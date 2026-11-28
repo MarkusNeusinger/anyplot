@@ -92,7 +92,7 @@ def test_a_sibling_with_another_extension_refuses(repo, sibling):
     _write(repo, IMPL, "x = 2\n")
     _write(repo, IMPL.removesuffix(".py") + sibling, "echo\n")
     result = _check(repo, _commit(repo))
-    assert result.returncode == 1 and f"{LIB}{sibling} (not this pair's implementation or metadata)" in result.stdout
+    assert result.returncode == 1 and f"{LIB}{sibling}\" (not this pair's implementation or metadata)" in result.stdout
 
 
 def test_main_moving_on_does_not_count_against_the_head(repo):
@@ -122,33 +122,70 @@ def test_any_other_path_refuses(repo, path):
     result = _check(repo, _commit(repo))
     assert result.returncode == 1
     assert result.stdout.startswith("::error::the pull request head changes more than its pair's two files: ")
-    assert f"{path} (not this pair's implementation or metadata)" in result.stdout
+    assert f'"{path}" (not this pair\'s implementation or metadata)' in result.stdout
 
 
 def test_a_symlink_an_executable_and_a_deletion_refuse(repo):
     (repo / IMPL).unlink()
     (repo / IMPL).symlink_to("../../../../etc/passwd")
     result = _check(repo, _commit(repo))
-    assert result.returncode == 1 and f"{IMPL} (status T, mode 120000)" in result.stdout
+    assert result.returncode == 1 and f'"{IMPL}" (status T, mode 120000)' in result.stdout
 
     _git(repo, "checkout", "-q", "main")
     _git(repo, "checkout", "-q", "-b", "exec")
     (repo / IMPL).chmod(0o755)
     result = _check(repo, _commit(repo))
-    assert result.returncode == 1 and f"{IMPL} (status M, mode 100755)" in result.stdout
+    assert result.returncode == 1 and f'"{IMPL}" (status M, mode 100755)' in result.stdout
 
     _git(repo, "checkout", "-q", "main")
     _git(repo, "checkout", "-q", "-b", "gone")
     (repo / META).unlink()
     result = _check(repo, _commit(repo))
-    assert result.returncode == 1 and f"{META} (status D, mode 000000)" in result.stdout
+    assert result.returncode == 1 and f'"{META}" (status D, mode 000000)' in result.stdout
 
 
-def test_a_path_with_a_newline_cannot_hide(repo):
-    """-z keeps a name with a newline one path, so it cannot pose as the pair's file."""
-    _write(repo, IMPL + "\nPIL/__init__.py")
+def test_a_path_with_a_newline_cannot_hide_or_start_a_workflow_command(repo):
+    """-z keeps a name with a newline one path; shown as JSON, it stays on the one ::error:: line."""
+    _write(repo, IMPL + "\n::warning::injected")
     result = _check(repo, _commit(repo))
     assert result.returncode == 1
+    assert result.stdout.count("\n") == 1 and "\\n::warning::injected" in result.stdout
+
+
+# --- in process, as the coverage gate counts it ------------------------------------------------
+
+
+def test_main_in_process_passes_refuses_and_fails_closed(repo, monkeypatch, capsys):
+    monkeypatch.chdir(repo)
+    argv = ["--base", "main", "--spec-id", SPEC, "--language", LANG, "--library", LIB, "--ext", ".py"]
+    _write(repo, IMPL, "x = 2\n")
+    head = _commit(repo)
+    assert pr_tree_check.main([*argv, "--head", head]) == 0
+    _write(repo, "PIL/__init__.py")
+    assert pr_tree_check.main([*argv, "--head", _commit(repo)]) == 1
+    assert pr_tree_check.main([*argv, "--head", "0" * 40]) == 2
+    assert pr_tree_check.main([*argv[:-2], "--ext", "py", "--head", head]) == 2
+    out = capsys.readouterr().out
+    assert "all the pair's own" in out and '"PIL/__init__.py"' in out and "git could not compare" in out
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        ":100644 100644 a b M\0path\0stray\0",  # odd number of fields
+        "100644 100644 a b M\0path\0",  # no leading colon
+        ":100644 a b M\0path\0",  # four fields
+    ],
+)
+def test_a_raw_diff_it_cannot_read_is_an_error(raw):
+    with pytest.raises(ValueError):
+        pr_tree_check.parse_raw(raw)
+
+
+def test_many_refusals_are_listed_up_to_ten():
+    entries = [("100644", "A", f"extra/{n}.py") for n in range(12)]
+    found = pr_tree_check.problems(entries, pr_tree_check.pair_files(SPEC, LANG, LIB, ".py"))
+    assert len(found) == 12 and found[0] == '"extra/0.py" (not this pair\'s implementation or metadata)'
 
 
 @pytest.mark.parametrize(

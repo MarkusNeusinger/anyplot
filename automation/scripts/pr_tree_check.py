@@ -30,6 +30,7 @@ caller stops either way). Stdlib only, a single file.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -56,25 +57,42 @@ def changes(base: str, head: str) -> list[tuple[str, str, str]]:
     out = subprocess.run(
         ["git", "diff", "--no-renames", "--raw", "-z", f"{base}...{head}"], capture_output=True, check=True
     ).stdout.decode("utf-8", "surrogateescape")
-    fields = out.split("\0")
+    return parse_raw(out)
+
+
+def parse_raw(raw: str) -> list[tuple[str, str, str]]:
+    """``(new mode, status, path)`` per entry of ``git diff --raw -z --no-renames``; ValueError on anything else.
+
+    Each entry is ``:<old mode> <new mode> <old sha> <new sha> <status>``, NUL, the path, NUL (one path per
+    entry with renames off), as ``spec_pr_guard.check_raw_diff`` reads it.
+    """
+    fields = raw.split("\0")
+    if fields and fields[-1] == "":
+        fields.pop()
+    if len(fields) % 2:
+        raise ValueError("unparseable raw diff: odd number of NUL-separated fields")
     entries = []
-    for meta, path in zip(fields[0::2], fields[1::2], strict=False):
-        if not meta:
-            continue
-        # ":<old mode> <new mode> <old sha> <new sha> <status>"
-        parts = meta.lstrip(":").split()
+    for meta, path in zip(fields[0::2], fields[1::2], strict=True):
+        parts = meta.lstrip(":").split(" ")
+        if not meta.startswith(":") or len(parts) != 5:
+            raise ValueError("unparseable raw diff entry")
         entries.append((parts[1], parts[4], path))
     return entries
 
 
 def problems(entries: list[tuple[str, str, str]], allowed: frozenset[str]) -> list[str]:
-    """What refuses the head, one item per path; empty when it passes."""
+    """What refuses the head, one item per path; empty when it passes.
+
+    A path comes from the pull request's tree, so it is shown as a JSON string: a newline or a control character
+    in a file name stays escaped and cannot start a workflow command of its own in the job's log.
+    """
     found = []
     for mode, status, path in entries:
+        shown = json.dumps(path)
         if path not in allowed:
-            found.append(f"{path} (not this pair's implementation or metadata)")
+            found.append(f"{shown} (not this pair's implementation or metadata)")
         elif status not in ("A", "M") or mode != REGULAR:
-            found.append(f"{path} (status {status}, mode {mode})")
+            found.append(f"{shown} (status {status}, mode {mode})")
     return found
 
 
@@ -95,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         entries = changes(args.base, args.head)
-    except (subprocess.CalledProcessError, OSError, IndexError) as error:
+    except (subprocess.CalledProcessError, OSError, ValueError) as error:
         print(f"::error::pr_tree_check: git could not compare {args.base} and {args.head} ({type(error).__name__})")
         return 2
     found = problems(entries, pair_files(args.spec_id, args.language, args.library, args.ext))
