@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-basic: Basic Bar Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-29
@@ -28,27 +28,27 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Columns: set these to your table's column names
 DEPARTMENT = "Department"  # role: category
-REVENUE = "Quarterly Revenue ($)"  # role: value
+BUDGET = "Quarterly Budget ($)"  # role: value
 
-# Data: replace this block with your own table, for example df = pd.read_csv("revenue.csv")
+# Data: replace this block with your own table, for example df = pd.read_csv("budget.csv")
 df = pd.DataFrame(
     {
         DEPARTMENT: ["Engineering", "Marketing", "Sales", "Support", "Design", "Operations"],
-        REVENUE: [38200, 21500, 45800, 14300, 27600, 19100],
+        BUDGET: [38200, 21500, 45800, 14300, 27600, 19100],
     }
 )
 
 # Plot: reads only df and the constants above
-table = df.sort_values(REVENUE, ascending=False, ignore_index=True)
-table["label"] = [f"${v / 1000:.1f}K" for v in table[REVENUE]]
+table = df.sort_values(BUDGET, ascending=False, ignore_index=True)
+table["label"] = [f"${v / 1000:.1f}K" for v in table[BUDGET]]
 # The top-ranked bar is fully saturated as the focal point, the others are muted
-table["alpha"] = [1.0 if v == table[REVENUE].max() else 0.55 for v in table[REVENUE]]
+table["alpha"] = [1.0 if v == table[BUDGET].max() else 0.55 for v in table[BUDGET]]
 source = ColumnDataSource(table)
 
 title = "bar-basic · python · bokeh · anyplot.ai"
 
 # HoverTool for the interactive HTML (the PNG has no toolbar)
-hover = HoverTool(tooltips=[(DEPARTMENT, f"@{{{DEPARTMENT}}}"), ("Revenue", f"@{{{REVENUE}}}{{$0,0}}")])
+hover = HoverTool(tooltips=[(DEPARTMENT, f"@{{{DEPARTMENT}}}"), ("Budget", f"@{{{BUDGET}}}{{$0,0}}")])
 
 p = figure(
     x_range=list(table[DEPARTMENT]),
@@ -56,7 +56,7 @@ p = figure(
     height=1800,
     title=title,
     x_axis_label=DEPARTMENT,
-    y_axis_label=REVENUE,
+    y_axis_label=BUDGET,
     toolbar_location=None,
     tools=[hover],
     min_border_bottom=160,
@@ -67,7 +67,7 @@ p = figure(
 
 p.vbar(
     x=DEPARTMENT,
-    top=REVENUE,
+    top=BUDGET,
     source=source,
     width=0.7,
     color=IMPRINT_PALETTE[0],
@@ -80,7 +80,7 @@ p.vbar(
 p.add_layout(
     LabelSet(
         x=DEPARTMENT,
-        y=REVENUE,
+        y=BUDGET,
         text="label",
         level="glyph",
         y_offset=10,
@@ -120,7 +120,7 @@ p.ygrid.grid_line_alpha = 0.15
 
 p.yaxis.formatter = NumeralTickFormatter(format="$0,0")
 p.y_range.start = 0
-p.y_range.end = table[REVENUE].max() * 1.18
+p.y_range.end = table[BUDGET].max() * 1.18
 
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
