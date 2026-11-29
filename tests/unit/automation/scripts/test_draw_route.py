@@ -63,6 +63,8 @@ def _signal(source: str, library: str = "pygal") -> bool:
         'chart.add("", [{"value": 0, "color": "#fff"}])',
         'chart.add("", values=[0.0])',
         'chart.add("", -0)',
+        'chart.add("", [float("nan")])',
+        'chart.add("", [math.nan, np.nan])',
         'EMPTY = [0, 0]\nchart.add("", EMPTY)',
         "",  # no series at all: the file draws everything itself
     ],
@@ -80,7 +82,8 @@ def test_a_file_that_hands_pygal_no_data_and_draws_itself_has_the_signal(series,
         'chart.add("", [0])\nchart.add("a", [4, 5])',  # a legend entry beside a real series
         'chart.add("a", [{"value": 1, "color": ramp(v)} for v in row])',  # the native heatmap
         'chart.add("a", [0.0 if v is None else v for v in row])',
-        'chart.add("a", [float("nan")])',
+        'chart.add("a", [float("1.5")])',
+        'chart.add("a", [float(value)])',
         'values = [0]\nvalues.append(3)\nchart.add("a", values)',
         'values = [0]\nvalues = rows\nchart.add("a", values)',
         'values = [0]\nvalues += rows\nchart.add("a", values)',
@@ -114,8 +117,16 @@ def test_text_groups_and_prose_are_no_marks(marks):
     assert not _signal(_pygal('chart.add("", [0])', marks))
 
 
-def test_the_header_docstring_is_no_mark():
-    source = '"""\nheatmap-basic draws <rect x="1"/> cells.\n"""\nimport pygal\n'
+@pytest.mark.parametrize(
+    "source",
+    [
+        '"""\nheatmap-basic draws <rect x="1"/> cells.\n"""\nimport pygal\n',
+        'def ramp(t):\n    """The color of a <rect x="1"/> cell."""\n    return t\n',
+        'class Own:\n    """Draws <line x1="0"/>."""\n',
+    ],
+    ids=["header", "function", "class"],
+)
+def test_a_docstring_is_no_mark(source):
     assert facts(source).marks == ()
 
 
@@ -131,6 +142,7 @@ def test_the_header_docstring_is_no_mark():
         'svg.node(group, tag="path")',
         "self.svg.node(group, shape)",  # a tag the file computes
         "self.svg.line(group, points, close=False)",
+        "parts.append('<svg:rect x=\"1\"/>')",
     ],
 )
 def test_every_spelling_of_a_mark_is_found(call):
@@ -150,10 +162,88 @@ def test_a_set_add_is_no_series():
 def test_a_file_that_does_not_parse_is_not_judged():
     assert facts("def broken(:\n") is None
     assert not signal("pygal", None)
-    assert build_record("def broken(:\n", None, language="python", library="pygal")["new"] == {
+    assert build_record("def broken(:\n", None, language="python", library="pygal", shape="table")["new"] == {
         "status": UNJUDGED,
         "signal": False,
     }
+
+
+# --- the specs the route is not asked of --------------------------------------
+
+
+PLOTS = SCRIPT.parents[2] / "plots"
+# A spec's shape follows from its own text or from the override list of core/spec_roles.py.
+DRAWN_EVERYWHERE = [
+    "chessboard-basic",
+    "chessboard-pieces",
+    "maze-circular",
+    "maze-printable",
+    "sudoku-basic",
+    "crossword-basic",
+    "qrcode-basic",
+    "datamatrix-basic",
+    "barcode-code128",
+    "barcode-ean13",
+    "feynman-basic",
+]
+
+
+def _shape(spec: str) -> str | None:
+    return draw_route.spec_shape(spec, (PLOTS / spec / "specification.md").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("spec", DRAWN_EVERYWHERE)
+def test_a_spec_every_library_draws_is_exempt(spec):
+    """Asking such a spec who drew it would take its files one library after another."""
+    assert _shape(spec) == draw_route.GENERATED
+    record = build_record(
+        _pygal('chart.add("", [0])'),
+        _pygal('chart.add("", [0])'),
+        language="python",
+        library="pygal",
+        shape=_shape(spec),
+    )
+    assert record["applies"] is False
+    assert record["new"]["signal"] is False and record["prev"]["signal"] is False
+
+
+@pytest.mark.parametrize("spec", ["heatmap-basic", "bar-basic", "sankey-basic", "network-basic", "heatmap-correlation"])
+def test_a_chart_of_data_is_asked(spec):
+    assert draw_route.applies(_shape(spec))
+
+
+@pytest.mark.parametrize("shape", [None, "generated"])
+@pytest.mark.parametrize(
+    ("language", "library"), [("python", "pygal"), ("python", "matplotlib"), ("javascript", "muix"), ("r", "ggplot2")]
+)
+def test_the_exemption_holds_in_every_library(shape, language, library):
+    record = build_record("chart.add('', [0])", None, language=language, library=library, shape=shape)
+    text = note(record)
+    assert "the drawing route applies to this spec: no" in text
+    assert "no cap for a workaround here" in text
+    assert "NOT FEASIBLE" not in text and "New implementation" not in text
+
+
+def test_an_unknown_shape_is_exempt_and_says_so():
+    """A file wrongly spared loses nothing; one wrongly scored 0 loses its place."""
+    assert draw_route.applies(None) is False
+    unknown = build_record(NATIVE, None, language="python", library="pygal", shape=None)
+    assert "the spec's data shape could not be read" in note(unknown)
+    assert "shape=unknown applies=no" in notice_line(unknown)
+
+
+@pytest.mark.parametrize("text", [None, "", "# no data section\n"])
+def test_a_spec_that_cannot_be_read_never_raises(text):
+    assert draw_route.spec_shape("no-such-spec", text) in (None, "table")
+
+
+def test_the_note_names_the_exemption_in_the_words_of_the_prompts():
+    prompts = SCRIPT.parents[2] / "prompts"
+    for path in ("quality-criteria.md", "workflow-prompts/ai-quality-review.md"):
+        text = (prompts / path).read_text(encoding="utf-8")
+        assert "`the drawing route applies to this spec: no`" in text, path
+    asked = build_record(NATIVE, None, language="python", library="pygal", shape="table")
+    assert "the drawing route applies to this spec: yes" in note(asked)
 
 
 # --- the record, the note and the notice --------------------------------------
@@ -161,7 +251,7 @@ def test_a_file_that_does_not_parse_is_not_judged():
 
 def test_the_record_names_lines_and_counts_only():
     source = _pygal('chart.add("secret title", [0])', "class Own(Graph):\n    x = chart._plot\n" + NODE)
-    record = build_record(source, NATIVE, language="python", library="pygal")
+    record = build_record(source, NATIVE, language="python", library="pygal", shape="table")
     assert record["version"] == draw_route.RECORD_VERSION
     assert record["new"]["status"] == READ and record["new"]["signal"] is True
     assert record["new"]["series"] == [] and len(record["new"]["placeholders"]) == 1
@@ -173,7 +263,7 @@ def test_the_record_names_lines_and_counts_only():
 
 
 def test_the_note_says_the_signal_of_both_sides_in_the_words_the_prompt_names():
-    record = build_record(_pygal('chart.add("", [0])'), NATIVE, language="python", library="pygal")
+    record = build_record(_pygal('chart.add("", [0])'), NATIVE, language="python", library="pygal", shape="table")
     text = note(record)
     new, prev = text.split("Predecessor:")
     assert "- signal NOT FEASIBLE: yes" in new and "- signal NOT FEASIBLE: no" in prev
@@ -183,24 +273,29 @@ def test_the_note_says_the_signal_of_both_sides_in_the_words_the_prompt_names():
 
 
 def test_a_first_generation_and_another_language_say_so():
-    first = build_record(NATIVE, None, language="python", library="pygal")
+    first = build_record(NATIVE, None, language="python", library="pygal", shape="table")
     assert first["prev"] == {"status": ABSENT, "signal": False}
     assert "Predecessor: no file" in note(first)
-    other = build_record("const x = 1;", None, language="javascript", library="d3")
+    other = build_record("const x = 1;", None, language="javascript", library="d3", shape="table")
     assert other["new"] == {"status": UNJUDGED, "signal": False}
     assert "New implementation: not judged" in note(other)
 
 
 def test_a_long_list_of_lines_is_cut():
-    lines = note(build_record(_pygal("", NODE * 20), None, language="python", library="pygal"))
+    lines = note(build_record(_pygal("", NODE * 20), None, language="python", library="pygal", shape="table"))
     assert "svg.node: 20 (lines " in lines and ", …)" in lines
 
 
 def test_the_notice_is_one_line():
-    record = build_record(_pygal('chart.add("", [0])'), NATIVE, language="python", library="pygal")
+    record = build_record(_pygal('chart.add("", [0])'), NATIVE, language="python", library="pygal", shape="table")
     assert notice_line(record) == (
-        "::notice::draw_route library=pygal new=signal/0/1/1 prev=ok/1/0/0 (verdict/series/placeholders/own marks)"
+        "::notice::draw_route library=pygal shape=table applies=yes new=signal/0/1/1 prev=ok/1/0/0 "
+        "(verdict/series/placeholders/own marks)"
     )
+
+
+ARGUMENTS = ["--language", "python", "--library", "pygal", "--spec-id", "heatmap-basic", "--spec-file"]
+ARGUMENTS.append(str(PLOTS / "heatmap-basic" / "specification.md"))
 
 
 @pytest.mark.parametrize("prev", [True, False], ids=["regeneration", "first"])
@@ -209,11 +304,14 @@ def test_the_command_writes_the_record_and_the_note(tmp_path, prev):
     script = tmp_path / "regen-tools" / "draw_route.py"
     script.parent.mkdir()
     script.write_bytes(SCRIPT.read_bytes())
+    script.with_name("adaptability_check.py").write_bytes(SCRIPT.with_name("adaptability_check.py").read_bytes())
     (tmp_path / "new.py").write_text(_pygal('chart.add("", [0])'), encoding="utf-8")
+    (tmp_path / "spec.md").write_bytes((PLOTS / "heatmap-basic" / "specification.md").read_bytes())
     if prev:
         (tmp_path / "prev.py").write_text(NATIVE, encoding="utf-8")
     result = subprocess.run(
         [sys.executable, "-I", str(script), "--source", "new.py", "--prev", "prev.py", "--language", "python"]
+        + ["--spec-id", "heatmap-basic", "--spec-file", "spec.md"]
         + ["--library", "pygal", "--out", "record.json", "--note", "note.txt"],
         capture_output=True,
         text=True,
@@ -221,7 +319,7 @@ def test_the_command_writes_the_record_and_the_note(tmp_path, prev):
         env={"PATH": "/usr/bin:/bin", "GITHUB_STEP_SUMMARY": str(tmp_path / "summary")},
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.startswith("::notice::draw_route library=pygal new=signal/")
+    assert result.stdout.startswith("::notice::draw_route library=pygal shape=table applies=yes new=signal/")
     record = json.loads((tmp_path / "record.json").read_text(encoding="utf-8"))
     assert record["new"]["signal"] is True
     assert record["prev"]["status"] == (READ if prev else ABSENT)
@@ -232,18 +330,44 @@ def test_the_command_writes_the_record_and_the_note(tmp_path, prev):
 def test_a_pair_without_the_signal_leaves_the_summary_alone(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "summary"))
     (tmp_path / "new.py").write_text(NATIVE, encoding="utf-8")
-    assert draw_route.main(["--source", str(tmp_path / "new.py"), "--language", "python", "--library", "pygal"]) == 0
+    assert draw_route.main(["--source", str(tmp_path / "new.py"), *ARGUMENTS]) == 0
     assert "new=ok/1/0/0 prev=absent" in capsys.readouterr().out
     assert not (tmp_path / "summary").exists()
 
 
 def test_a_missing_source_is_absent(tmp_path, capsys):
-    assert draw_route.main(["--source", str(tmp_path / "none.py"), "--language", "python", "--library", "pygal"]) == 0
+    assert draw_route.main(["--source", str(tmp_path / "none.py"), *ARGUMENTS]) == 0
     assert "new=absent" in capsys.readouterr().out
+
+
+def test_a_summary_that_cannot_be_written_never_costs_the_record(tmp_path, monkeypatch, capsys):
+    """The workflow step drops both files when the script fails."""
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(tmp_path / "no-such-directory" / "summary"))
+    (tmp_path / "new.py").write_text(_pygal('chart.add("", [0])'), encoding="utf-8")
+    record = tmp_path / "record.json"
+    assert draw_route.main(["--source", str(tmp_path / "new.py"), *ARGUMENTS, "--out", str(record)]) == 0
+    assert "::warning::draw_route: the job summary was not written" in capsys.readouterr().out
+    assert json.loads(record.read_text(encoding="utf-8"))["new"]["signal"] is True
+
+
+def test_a_lone_copy_without_the_mirror_exempts_every_spec(tmp_path):
+    script = tmp_path / "draw_route.py"
+    script.write_bytes(SCRIPT.read_bytes())
+    (tmp_path / "new.py").write_text(_pygal('chart.add("", [0])'), encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-I", str(script), "--source", "new.py", *ARGUMENTS],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+        env={"PATH": "/usr/bin:/bin"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert "shape=unknown applies=no new=ok/0/1/1" in result.stdout
 
 
 def test_the_script_needs_the_standard_library_only():
     """It runs under `python -I` from a lone copy, next to no package of this repository."""
     text = SCRIPT.read_text(encoding="utf-8")
     imports = {line.split()[1].split(".")[0] for line in text.splitlines() if line.startswith(("import ", "from "))}
-    assert imports <= {"__future__", "argparse", "ast", "json", "os", "re", "sys", "pathlib", "typing"}
+    standard = {"__future__", "argparse", "ast", "functools", "importlib", "json", "os", "re", "sys"}
+    assert imports <= standard | {"pathlib", "types", "typing"}

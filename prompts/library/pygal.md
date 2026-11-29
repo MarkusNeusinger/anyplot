@@ -58,7 +58,7 @@ A value can be a dict with a style of its own: `{"value": 3, "color": "#009E73",
 
 ## What pygal does not draw
 
-**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart drawn around pygal is not a pygal chart: an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG, or an SVG built by hand and handed to `cairosvg`. It scores 0 when no series holds data (`prompts/quality-criteria.md` → AR-06) and is capped at 55 otherwise ("The drawing route").
+**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart drawn around pygal is not a pygal chart: an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. It scores 0 when no series holds data (`prompts/quality-criteria.md` → AR-06) and is capped at 55 otherwise ("The drawing route"). The one exception is a generated spec, which holds no table of data and is drawn in every library: a chessboard, a maze, a sudoku, a crossword, a QR code or another barcode.
 
 A small extra is fine (a reference line, a label, a frame added to the SVG) while pygal draws the data. It earns no Library Mastery point.
 

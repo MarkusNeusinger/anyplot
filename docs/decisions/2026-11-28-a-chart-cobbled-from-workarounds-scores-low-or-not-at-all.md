@@ -17,5 +17,10 @@
   acts on it. On 2026-11-29 he saw it: the signal named 28 pygal files, 15 more than the first
   count, and he took all 28. A test run of the gate then showed that lifting the floor alone
   would keep most of these files for ever, because library mastery never carries a replacement;
-  he decided that the native route carries by itself. Nothing is removed without his word.
+  he decided that the native route carries by itself. He then objected that specs such as chess
+  or a labyrinth are always cobbled and must stay: the rule does not apply to the 19 generated
+  specs, in any library, which leaves 24 of the 28. And a documented extension point counts as
+  the library drawing the chart, also beside an empty series, so the JavaScript files that draw
+  that way keep their points until he has seen a checked list. Nothing is removed without his
+  word.
 - Where: #15207

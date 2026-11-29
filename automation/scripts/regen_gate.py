@@ -1712,8 +1712,13 @@ DRAW_ROUTE_INVALID = "invalid"
 DRAW_ROUTE_READ = "read"
 DRAW_ROUTE_STATUSES = (DRAW_ROUTE_MISSING, DRAW_ROUTE_INVALID, DRAW_ROUTE_READ)
 DRAW_ROUTE_SIDE_STATUSES = ("read", "absent", "unjudged")
-DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev")
+DRAW_ROUTE_RECORD_KEYS = ("status", "applies", "new", "prev")
 WORKAROUND_CAP = 55
+# The keeps that compared the pair. A new source with the signal takes their
+# place, so that a `regression` starts no retry of the same route.
+ROUTE_OVERRIDES = frozenset(
+    {"regression", "no_visible_improvement", "no_defect_improvement", "below_tolerance", "criterion_below"}
+)
 
 
 @dataclass(frozen=True)
@@ -1721,7 +1726,9 @@ class DrawRoute:
     """The drawing route's record: whether each source has the signal, and how many marks it draws itself.
 
     The default is a gate that was given none. A mark count is None on a side
-    whose source was not read (not Python, or no file).
+    whose source was not read (not Python, or no file). ``applies`` is False
+    on a spec the route is not asked of (a generated one: a chessboard, a
+    maze), and then nothing here keeps or carries anything.
     """
 
     status: str = DRAW_ROUTE_MISSING
@@ -1729,10 +1736,18 @@ class DrawRoute:
     prev: bool = False
     new_marks: int | None = None
     prev_marks: int | None = None
+    applies: bool = False
+
+    @property
+    def sources_agree(self) -> bool:
+        """The sources show a chart that draws less around its library than the live one, or say nothing (not Python)."""
+        if self.prev_marks is None or self.new_marks is None:
+            return self.prev_marks is None and self.new_marks is None
+        return self.new_marks < self.prev_marks or self.new_marks == 0
 
     def to_record(self) -> dict[str, Any]:
         """The gate record's ``draw_route`` block."""
-        return {"status": self.status, "new": self.new, "prev": self.prev}
+        return {"status": self.status, "applies": self.applies, "new": self.new, "prev": self.prev}
 
 
 def load_draw_route(path_text: str | None) -> DrawRoute:
@@ -1749,6 +1764,9 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
         return invalid
     if not _is_int(data.get("version")) or data["version"] != DRAW_ROUTE_VERSION:
         return invalid
+    applies = data.get("applies")
+    if not isinstance(applies, bool):
+        return invalid
     signals: list[bool] = []
     marks: list[int | None] = []
     for side in (data.get("new"), data.get("prev")):
@@ -1756,17 +1774,24 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
             return invalid
         if not isinstance(side.get("signal"), bool):
             return invalid
+        if side["signal"] and (side["status"] != "read" or not applies):
+            return invalid  # only a source that was read can have it, on a spec the route is asked of
         drawn = side.get("marks")
         if side["status"] != "read":
-            if side["signal"]:
-                return invalid  # only a source that was read can have it
             marks.append(None)
         elif isinstance(drawn, dict) and all(isinstance(lines, list) for lines in drawn.values()):
             marks.append(sum(len(lines) for lines in drawn.values()))
         else:
             return invalid
         signals.append(side["signal"])
-    return DrawRoute(status=DRAW_ROUTE_READ, new=signals[0], prev=signals[1], new_marks=marks[0], prev_marks=marks[1])
+    return DrawRoute(
+        status=DRAW_ROUTE_READ,
+        new=signals[0],
+        prev=signals[1],
+        new_marks=marks[0],
+        prev_marks=marks[1],
+        applies=applies,
+    )
 
 
 def is_workaround(checklist: Mapping[str, int]) -> bool:
@@ -1798,15 +1823,18 @@ def native_route(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
     on a criterion is no reason to keep it. The score tolerance and the
     regression rule hold as for any merge. One workaround never replaces
     another this way: a predecessor that is one by its re-score alone needs
-    the sources to agree, so where it draws marks of its own the new version
-    draws fewer, or the same reviewer judged the same route twice differently.
+    the sources to agree (``sources_agree``), or the same reviewer judged the
+    same route twice differently. Without a record of both sources, and on a
+    spec the route is not asked of, nothing is replaced this way.
     """
     route = inp.draw_route
+    if route.status != DRAW_ROUTE_READ or not route.applies:
+        return None
     if route.new or is_workaround(inp.new_checklist):
         return None
     if not all(_score_in_range(cid, inp.new_checklist.get(cid)) for cid in CRITERIA):
         return None  # nothing shows that the new version is none
-    if not route.prev and route.prev_marks and (route.new_marks is None or route.new_marks >= route.prev_marks):
+    if not route.prev and not route.sources_agree:
         return None
     return workaround_predecessor(inp, payload)
 
@@ -2088,6 +2116,16 @@ def decide(inp: GateInput) -> GateResult:
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
+    # First of the overrides: whatever the review scored and found, a file the
+    # library drew nothing of never replaces the live one, and its keep says
+    # so, because that is what the next generator has to change. A technical
+    # keep stays one: it judged nothing.
+    if inp.draw_route.new and (result.verdict == MERGE or result.code in ROUTE_OVERRIDES):
+        result.reason = (
+            "not feasible: no data of the new version passes through the library, "
+            f"so the live implementation stays (without it: {result.code})"
+        )
+        result.verdict, result.code = KEEP, NOT_FEASIBLE
     if result.verdict == MERGE and adapt.regression:
         result.reason = (
             f"adapt regression: {adapt_regression_text(adapt)}, "
@@ -2100,14 +2138,6 @@ def decide(inp: GateInput) -> GateResult:
             f"so the live implementation stays (without it: {result.code})"
         )
         result.verdict, result.code = KEEP, READINESS_REGRESSION
-    # Last: whatever the review scored, a file the library drew nothing of
-    # never replaces the live one.
-    if result.verdict == MERGE and inp.draw_route.new:
-        result.reason = (
-            "not feasible: no data of the new version passes through the library, "
-            f"so the live implementation stays (without it: {result.code})"
-        )
-        result.verdict, result.code = KEEP, NOT_FEASIBLE
     return result
 
 
@@ -3855,11 +3885,14 @@ def draw_route_record_errors(route: Any) -> list[str]:
     errors = []
     if route["status"] not in DRAW_ROUTE_STATUSES:
         errors.append("record.draw_route.status is not one of DRAW_ROUTE_STATUSES")
+    for name in ("applies", "new", "prev"):
+        if not isinstance(route[name], bool):
+            errors.append(f"record.draw_route.{name} must be true or false")
+        elif route[name] and route["status"] != DRAW_ROUTE_READ:
+            errors.append(f"record.draw_route.{name} is true only on a record that was read")
     for side in ("new", "prev"):
-        if not isinstance(route[side], bool):
-            errors.append(f"record.draw_route.{side} must be true or false")
-        elif route[side] and route["status"] != DRAW_ROUTE_READ:
-            errors.append(f"record.draw_route.{side} is true only on a record that was read")
+        if route[side] is True and route["applies"] is False:
+            errors.append(f"record.draw_route.{side} is true only on a spec the route applies to")
     return errors
 
 

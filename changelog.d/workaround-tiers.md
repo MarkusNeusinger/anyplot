@@ -4,10 +4,12 @@
   `draw_route.py`, reads from the source which series hold data and which
   marks a file draws itself, and hands the reviewer the counts. A pygal file
   in which no series holds data and which draws its own marks scores 0 (AR-06,
-  decided by the source alone); 28 of the 325 live pygal files have that
-  signal. A chart the reviewer judges to be drawn around its library gets LM-01
-  and LM-02 at 1 and at most 55 points. A small extra through internals or
-  around the output earns no library-mastery point and costs none.
+  decided by the source alone); 24 of the 325 live pygal files have that
+  signal. A chart the reviewer judges to be drawn around its library, through
+  its internals or into its finished output, gets LM-01 and LM-02 at 1 and at
+  most 55 points. A small extra of that kind earns no library-mastery point and
+  costs none. A documented extension point is a public call, and generated
+  specs (a chessboard, a maze, a QR code) are exempt in every library.
 - **The regen gate replaces a workaround by a chart the library draws.** The
   native route carries such a regeneration on its own, and the criterion floor
   doesn't hold against a workaround; the score tolerance and the regression

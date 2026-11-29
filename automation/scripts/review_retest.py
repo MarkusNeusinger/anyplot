@@ -975,7 +975,8 @@ def materialize(
     source = (bundle_dir / subject / f"{library}{ext}").read_text(encoding="utf-8")
     impl.write_text(reset_header_score(source), encoding="utf-8")
     prev_source = (bundle_dir / predecessor / f"{library}{ext}").read_text(encoding="utf-8") if regen else None
-    route = draw_route.build_record(source, prev_source, language=lang, library=library)
+    shape = draw_route.spec_shape(spec_id, (plots / "specification.md").read_text(encoding="utf-8"))
+    route = draw_route.build_record(source, prev_source, language=lang, library=library, shape=shape)
     tmp.draw_route.write_text(draw_route.note(route), encoding="utf-8")
 
     meta = workspace / metadata_path(spec_id, library)

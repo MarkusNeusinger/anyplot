@@ -7,6 +7,7 @@ checklist says which chart it judged a workaround (LM-01 and LM-02 at 1, the tot
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from automation.scripts.regen_gate import (
     REASON_CODES,
     WORKAROUND_CAP,
     DrawRoute,
+    Readiness,
     build_record,
     decide,
     draw_route_record_errors,
@@ -53,14 +55,16 @@ NATIVE = {**CRITERIA, "LM-01": 3, "LM-02": 1}
 LOSSY = {**NATIVE, "VQ-03": 4, "DE-01": 4, "SC-02": 3}
 LM_FIX = [{"ref": "P1", "rule": "LM-01", "what": "cells drawn by pygal", "where_visible": "cells, both renders"}]
 VQ_FIX = [{"ref": "P1", "rule": "VQ-03", "what": "larger cells", "where_visible": "cells, both renders"}]
-PREV_SIGNAL = DrawRoute("read", new=False, prev=True, new_marks=0, prev_marks=9)
-NEW_SIGNAL = DrawRoute("read", new=True, prev=False, new_marks=9, prev_marks=0)
+PREV_SIGNAL = DrawRoute("read", new=False, prev=True, new_marks=0, prev_marks=9, applies=True)
+NEW_SIGNAL = DrawRoute("read", new=True, prev=False, new_marks=9, prev_marks=0, applies=True)
+BOTH_SIGNAL = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9, applies=True)
+# Neither source has the signal, and the new one draws nothing itself: what a judged workaround needs.
+NO_SIGNAL = DrawRoute("read", new=False, prev=False, new_marks=0, prev_marks=9, applies=True)
 
 
-def _decide(score, rescored, prev, new, improvements, route=None, **overrides):
+def _decide(score, rescored, prev, new, improvements, route=NO_SIGNAL, **overrides):
     regen = _regen(prev_rescored=rescored, prev_checklist=prev, prev_weaknesses=[], improvements=improvements)
-    if route is not None:
-        overrides["draw_route"] = route
+    overrides["draw_route"] = route
     return decide(_inp(score, {**regen, **overrides.pop("regen", {})}, new_checklist=new, **overrides))
 
 
@@ -93,10 +97,10 @@ class TestNativeRoute:
         result = _decide(78, 82, WORKAROUND, LOSSY, LM_FIX, PREV_SIGNAL)
         assert (result.verdict, result.code) == (KEEP, "below_tolerance")
 
-    @pytest.mark.parametrize("route", [None, PREV_SIGNAL], ids=["capped", "signal"])
-    def test_a_regression_still_keeps(self, route):
+    @pytest.mark.parametrize(("route", "rescored"), [(NO_SIGNAL, WORKAROUND_CAP), (PREV_SIGNAL, 0)])
+    def test_a_regression_still_keeps(self, route, rescored):
         lost = {"regressions": [{"what": "the legend is gone", "where_visible": "both renders"}]}
-        result = _decide(78, 0 if route else WORKAROUND_CAP, WORKAROUND, LOSSY, LM_FIX, route, regen=lost)
+        result = _decide(78, rescored, WORKAROUND, LOSSY, LM_FIX, route, regen=lost)
         assert (result.verdict, result.code) == (KEEP, "regression")
 
     def test_a_basic_spec_keeps_its_scenario(self):
@@ -122,12 +126,33 @@ class TestNativeRoute:
             (3, 9, MERGE),
             (0, 9, MERGE),
             (0, 0, MERGE),  # a workaround the scan sees no mark of
+            (10, 0, KEEP),  # and a new file that draws more
+            (0, None, KEEP),
             (None, None, MERGE),  # not Python: the sources say nothing
         ],
     )
     def test_the_sources_have_to_agree_with_a_judged_workaround(self, new_marks, prev_marks, verdict):
-        route = DrawRoute("read", False, False, new_marks, prev_marks)
+        route = DrawRoute("read", False, False, new_marks, prev_marks, applies=True)
         assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).verdict == verdict
+
+    @pytest.mark.parametrize("status", ["missing", "invalid"])
+    def test_without_the_record_nothing_is_replaced_this_way(self, status):
+        """A record that says nothing about either side neither keeps a merge nor lifts the floor."""
+        route = DrawRoute(status)
+        assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
+        carried = [{**LM_FIX[0], "rule": "CQ-04"}]
+        floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
+        assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
+
+    @pytest.mark.parametrize("marks", [(0, 9), (None, None)], ids=["python", "javascript"])
+    def test_a_spec_the_route_is_not_asked_of_is_judged_as_before(self, marks):
+        """A chessboard or a maze: nothing is kept, carried or lifted for the route, in any library."""
+        route = DrawRoute("read", False, False, *marks, applies=False)
+        assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
+        carried = [{**LM_FIX[0], "rule": "CQ-04"}]
+        floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
+        assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
+        assert decide(_inp(draw_route=route)).verdict == MERGE
 
     @pytest.mark.parametrize("rescored", [WORKAROUND_CAP + 1, 81])
     def test_two_low_items_without_the_cap_are_no_workaround(self, rescored):
@@ -164,8 +189,7 @@ class TestNotFeasible:
 
     def test_the_live_files_re_score_is_still_read(self):
         """The write-back stores it: a live file with the same route has to lose its old score."""
-        both = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9)
-        result = _decide(0, 0, WORKAROUND, WORKAROUND, LM_FIX, both)
+        result = _decide(0, 0, WORKAROUND, WORKAROUND, LM_FIX, BOTH_SIGNAL)
         assert (result.verdict, result.code, result.prev_rescored) == (KEEP, NOT_FEASIBLE, 0)
         record = build_record(result, spec_id="heatmap-basic", library="pygal", score=0, prev_stored=84)
         assert record["prev_rescored"] == 0 and validate_record(record) == []
@@ -191,8 +215,56 @@ class TestNotFeasible:
         assert decide(_inp(score=0)).prev_rescored is None
 
     def test_it_holds_against_a_predecessor_that_is_no_better(self):
-        both = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9)
-        assert _decide(84, 0, WORKAROUND, CRITERIA, LM_FIX, both).verdict == KEEP
+        assert _decide(84, 0, WORKAROUND, CRITERIA, LM_FIX, BOTH_SIGNAL).verdict == KEEP
+
+    @pytest.mark.parametrize(
+        ("without", "overrides"),
+        [
+            ("regression", {"regen": {"regressions": [{"what": "the legend is gone", "where_visible": "both"}]}}),
+            ("below_tolerance", {"score": 60}),
+            ("no_visible_improvement", {"improvements": []}),
+            ("no_defect_improvement", {"improvements": LM_FIX}),
+            ("criterion_below", {"new": {**CRITERIA, "DE-01": 4}, "score": 85}),
+        ],
+    )
+    def test_it_takes_the_place_of_every_keep_that_compared_the_pair(self, without, overrides):
+        """`regression` above all: it would start a retry of the same route."""
+        arguments = {
+            "score": 84,
+            "rescored": 84,
+            "prev": {**CRITERIA, "VQ-03": 4},
+            "new": CRITERIA,
+            "improvements": VQ_FIX,
+        }
+        arguments |= overrides
+        plain = _decide(**arguments, route=NO_SIGNAL)
+        assert plain.code == without
+        flagged = _decide(**arguments, route=NEW_SIGNAL)
+        assert (flagged.verdict, flagged.code) == (KEEP, NOT_FEASIBLE)
+        assert flagged.reason.endswith(f"(without it: {without})")
+
+    @pytest.mark.parametrize(
+        ("code", "overrides"),
+        [
+            ("canvas_failed", {"canvas_failed": True}),
+            ("render_mismatch", {"render_mismatch": True}),
+            ("render_unverified", {"render_unverified": True}),
+            ("no_score", {"score": None}),
+            ("prev_renders_missing", {"prev_renders": False}),
+            ("context_failed", {"context_ok": False}),
+            ("regen_json_missing", {"regen": None, "regen_error": "missing"}),
+        ],
+    )
+    def test_a_technical_keep_stays_one(self, code, overrides):
+        """It judged nothing, and its pair comes back for another try."""
+        inp = replace(_inp(draw_route=NEW_SIGNAL), **overrides)
+        assert (decide(inp).verdict, decide(inp).code) == (KEEP, code)
+
+    def test_it_comes_before_the_readiness_regression(self):
+        """The keep note tells the next generator what to change, and that is the route."""
+        refused = Readiness(status="regression", new="blocked", prev="clean", added=("security:class",))
+        assert decide(_inp(readiness=refused)).code == "readiness_regression"
+        assert decide(_inp(readiness=refused, draw_route=NEW_SIGNAL)).code == NOT_FEASIBLE
 
     def test_the_predecessors_signal_alone_never_keeps(self):
         assert decide(_inp(draw_route=PREV_SIGNAL)).verdict == MERGE
@@ -220,6 +292,7 @@ def _route_record(**overrides) -> dict:
     side = {"status": "read", "signal": False, "marks": {"svg.node": [3, 4], "SVG markup": [9]}}
     return {
         "version": DRAW_ROUTE_VERSION,
+        "applies": True,
         "new": {**side, "signal": True},
         "prev": {"status": "absent", "signal": False},
         **overrides,
@@ -232,12 +305,15 @@ def test_the_gate_reads_what_the_script_writes(tmp_path):
     assert set(DRAW_ROUTE_SIDE_STATUSES) == set(draw_route.STATUSES)
     drawn = "import pygal\nchart = pygal.Bar()\nchart.add('', [0])\nchart.svg.node(group, 'rect')\n"
     native = "import pygal\nchart = pygal.Bar()\nchart.add('a', [1, 2])\n"
-    record = draw_route.build_record(native, drawn, language="python", library="pygal")
-    assert load_draw_route(_file(tmp_path, record)) == DrawRoute("read", False, True, 0, 1)
-    first = draw_route.build_record(drawn, None, language="python", library="pygal")
-    assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", True, False, 1, None)
-    other = draw_route.build_record("x <- 1", "x <- 2", language="r", library="ggplot2")
-    assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", False, False, None, None)
+    record = draw_route.build_record(native, drawn, language="python", library="pygal", shape="table")
+    assert load_draw_route(_file(tmp_path, record)) == DrawRoute("read", False, True, 0, 1, applies=True)
+    first = draw_route.build_record(drawn, None, language="python", library="pygal", shape="table")
+    assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", True, False, 1, None, applies=True)
+    other = draw_route.build_record("x <- 1", "x <- 2", language="r", library="ggplot2", shape="table")
+    assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", False, False, None, None, applies=True)
+    for shape in ("generated", None):
+        exempt = draw_route.build_record(drawn, drawn, language="python", library="pygal", shape=shape)
+        assert load_draw_route(_file(tmp_path, exempt)) == DrawRoute("read", False, False, 1, 1, applies=False)
 
 
 def test_no_record_is_missing(tmp_path):
@@ -258,6 +334,9 @@ def test_no_record_is_missing(tmp_path):
         {"new": {"status": "read", "signal": False, "marks": {"svg.node": 3}}},
         {"prev": {"status": "absent", "signal": True}},
         {"prev": {"status": "unjudged", "signal": True}},
+        {"applies": None},
+        {"applies": "yes"},
+        {"applies": False},  # with a side that has the signal
     ],
     ids=lambda overrides: json.dumps(overrides)[:60],
 )
@@ -313,7 +392,12 @@ def _gate_record(route: DrawRoute | None = None) -> dict:
 def test_the_gate_record_carries_the_block(route):
     record = _gate_record(route)
     expected = route or DrawRoute()
-    assert record["draw_route"] == {"status": expected.status, "new": expected.new, "prev": expected.prev}
+    assert record["draw_route"] == {
+        "status": expected.status,
+        "applies": expected.applies,
+        "new": expected.new,
+        "prev": expected.prev,
+    }
     assert validate_record(record) == []
     assert parse_record_markers(render_record_marker(record)) == [record]
 
@@ -327,11 +411,24 @@ def test_a_record_written_before_the_route_still_validates():
 @pytest.mark.parametrize(
     ("block", "error"),
     [
-        ("read", "record.draw_route must be an object with status, new, prev"),
-        ({"status": "read"}, "record.draw_route must be an object with status, new, prev"),
-        ({"status": "ok", "new": False, "prev": False}, "record.draw_route.status is not one of DRAW_ROUTE_STATUSES"),
-        ({"status": "read", "new": "no", "prev": False}, "record.draw_route.new must be true or false"),
-        ({"status": "missing", "new": False, "prev": True}, "record.draw_route.prev is true only on a record that"),
+        ("read", "record.draw_route must be an object with status, applies, new, prev"),
+        ({"status": "read"}, "record.draw_route must be an object with status, applies, new, prev"),
+        (
+            {"status": "ok", "applies": False, "new": False, "prev": False},
+            "record.draw_route.status is not one of DRAW_ROUTE_STATUSES",
+        ),
+        (
+            {"status": "read", "applies": True, "new": "no", "prev": False},
+            "record.draw_route.new must be true or false",
+        ),
+        (
+            {"status": "missing", "applies": False, "new": False, "prev": True},
+            "record.draw_route.prev is true only on a record that was read",
+        ),
+        (
+            {"status": "read", "applies": False, "new": True, "prev": False},
+            "record.draw_route.new is true only on a spec the route applies to",
+        ),
     ],
 )
 def test_a_malformed_block_is_rejected(block, error):
@@ -373,7 +470,7 @@ def test_decide_reads_the_flag(tmp_path, monkeypatch, capsys, given):
     outputs = _outputs(tmp_path / "gh_output")
     if given:
         assert (outputs["verdict"], outputs["code"]) == (KEEP, NOT_FEASIBLE)
-        assert record["draw_route"] == {"status": "read", "new": True, "prev": False}
+        assert record["draw_route"] == {"status": "read", "applies": True, "new": True, "prev": False}
         assert record["keep_note"].startswith("The last attempt was kept because none of its data passes")
     else:
         assert (outputs["verdict"], outputs["code"]) == (MERGE, "merge")

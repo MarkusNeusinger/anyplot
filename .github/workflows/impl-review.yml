@@ -1221,12 +1221,14 @@ jobs:
       # By which route the file at the PR head, and its predecessor on main,
       # draw their charts (automation/scripts/draw_route.py, the workflow-ref
       # copy): the facts the reviewer weighs, and the one signal nobody judges
-      # (no series holds data, and the file draws marks of its own). The note
-      # under /tmp is what the review prompt names, and holds counts and line
-      # numbers only; the record under $RUNNER_TEMP is what the regen gate
-      # reads. Both sources are parsed, never run. A step that fails leaves
-      # neither file: the reviewer then judges the route from the code, and
-      # the gate decides without the signal.
+      # (no series holds data, and the file draws marks of its own). A spec of
+      # the data shape `generated` (a chessboard, a maze, a QR code) is not
+      # asked for a route: every library draws it. The note under /tmp is what
+      # the review prompt names, and holds counts and line numbers only; the
+      # record under $RUNNER_TEMP is what the regen gate reads. Both sources
+      # are parsed, never run. A step that fails leaves neither file: the
+      # reviewer then doesn't ask for the route, and the gate decides without
+      # the signal.
       - name: Drawing route
         continue-on-error: true
         timeout-minutes: 2
@@ -1239,19 +1241,23 @@ jobs:
         run: |
           NEW="$RUNNER_TEMP/route-new-source"
           PREV="$RUNNER_TEMP/route-prev-source"
+          SPEC="$RUNNER_TEMP/route-spec.md"
           RECORD="$RUNNER_TEMP/draw-route.json"
           NOTE=/tmp/anyplot-draw-route.txt
           # A file of an earlier run must never stand in for this one's.
-          rm -f "$NEW" "$PREV" "$RECORD" "$NOTE"
+          rm -f "$NEW" "$PREV" "$SPEC" "$RECORD" "$NOTE"
           IMPL="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
           git show "${HEAD_SHA}:${IMPL}" > "$NEW" 2>/dev/null || rm -f "$NEW"
           git show "origin/main:${IMPL}" > "$PREV" 2>/dev/null || rm -f "$PREV"
+          # main's spec: its data shape says whether the route is asked of it.
+          git show "origin/main:plots/${SPEC_ID}/specification.md" > "$SPEC" 2>/dev/null || rm -f "$SPEC"
           if ! python3 -I "$RUNNER_TEMP/regen-tools/draw_route.py" --source "$NEW" --prev "$PREV" \
+               --spec-id "$SPEC_ID" --spec-file "$SPEC" \
                --language "$LANGUAGE" --library "$LIBRARY" --out "$RECORD" --note "$NOTE"; then
-            echo "::warning::drawing route not read; the review judges it from the code"
+            echo "::warning::drawing route not read; the review does not ask for it"
             rm -f "$RECORD" "$NOTE"
           fi
-          rm -f "$NEW" "$PREV"
+          rm -f "$NEW" "$PREV" "$SPEC"
 
       # Record-only (docs/concepts/adaptable-code.md, "Pipeline changes"). The
       # checker mirror runs on the PR's implementation and, on a regeneration,

@@ -265,7 +265,7 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 **Scoring defaults (start here, adjust up only with evidence beyond what the spec's Notes require and the library prompt mandates):**
 - LM-01 = 3 (correct usage). Raise to 5 only if expertly using high-level API.
 - LM-02 = 1 (generic usage). Raise only if using distinctive features.
-- First the route (`quality-criteria.md` → "The drawing route"): a chart whose data marks are drawn around the library is a workaround, with LM-01 = 1 and LM-02 = 1 and the cap of 55. A small extra through internals or around the output raises neither item and costs none.
+- First the route (`quality-criteria.md` → "The drawing route"; not on a generated spec such as a chessboard or a maze): a chart whose data marks are drawn around the library, through its internals or into its finished output, is a workaround, with LM-01 = 1 and LM-02 = 1 and the cap of 55. A documented extension point is a public call. A small extra of that kind raises neither item and costs none. LM-01 = 1 means a workaround and nothing else.
 - A feature that is itself an addition the spec's variant excludes, such as range selector buttons or a range slider on a `-basic` spec that does not ask for them, raises neither (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### Step 7: Apply Score Caps
