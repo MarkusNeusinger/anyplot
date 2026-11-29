@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-basic: Basic Bar Chart
 Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-05-28
+Quality: pending | Updated: 2026-05-28
 """
 
 import os
