@@ -40,7 +40,7 @@ function capReason(cap: unknown, libraryName: string): string | null {
   if (typeof max !== 'number') return null;
   return reason === 'unused'
     ? `At most ${max}: the code doesn't use ${libraryName} to draw the data.`
-    : `At most ${max}: ${libraryName} doesn't draw this chart's data, the code paints it itself.`;
+    : `At most ${max}: the code paints the data itself instead of handing it to ${libraryName}.`;
 }
 
 export function QualityTab({

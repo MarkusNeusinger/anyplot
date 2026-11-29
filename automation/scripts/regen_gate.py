@@ -196,7 +196,7 @@ Subcommands::
     regen_gate.py route-cap --score N [--route review_route.json] [--draw-route $RUNNER_TEMP/draw-route.json]
 
     regen_gate.py check-feedback [--weaknesses review_weaknesses.json] --checklist review_checklist.json \
-        [--route review_route.json [--score-file quality_score.txt]] \
+        [--route review_route.json [--score-file quality_score.txt] [--draw-note /tmp/anyplot-draw-route.txt]] \
         [--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json \
          --spec-file plots/S/specification.md [--prev-review review_prev.json]] [--warn-only]
 
@@ -1884,14 +1884,28 @@ def load_route(draw_route: str | None, review_route: Path) -> DrawRoute:
     return replace(load_draw_route(draw_route), new=route_word(payload, "new"), prev=route_word(payload, "prev"))
 
 
+def note_signals(text: str) -> frozenset[str]:
+    """The sides (``new``, ``prev``) the reviewer's note says the file draws itself (``draw_route.note``)."""
+    new, _, prev = text.partition("\nPredecessor")
+    yes = "signal THE FILE DRAWS THE DATA: yes"
+    return frozenset(side for side, part in (("new", new), ("prev", prev)) if yes in part)
+
+
 def route_problems(
-    payload: Any, checklist: Mapping[str, int], regen: Any = None, score: int | None = None
+    payload: Any,
+    checklist: Mapping[str, int],
+    regen: Any = None,
+    score: int | None = None,
+    signals: frozenset[str] = frozenset(),
 ) -> list[str]:
     """What is wrong with ``review_route.json``, against the review's own scores; empty when nothing is.
 
     ``regen`` (``review_regen.json``) asks for the predecessor's side as well.
-    A missing or malformed answer caps nothing, so it is named while the
-    session can still write it.
+    ``signals`` are the sides the source answers (``note_signals``): there the
+    cap holds whatever the review says, and an answer against it would leave a
+    held score without the line that says what to change. A missing or
+    malformed answer caps nothing, so it is named while the session can still
+    write it.
     """
     if not isinstance(payload, dict):
         return ["is not an object"]
@@ -1909,6 +1923,8 @@ def route_problems(
         if not isinstance(why, str) or not why.strip() or len(why) > ROUTE_WHY_LIMIT:
             problems.append(f'"{side}" needs a "why" that names the lines, at most {ROUTE_WHY_LIMIT} characters')
         if word != BY_FILE:
+            if side in signals:
+                problems.append(f'"{side}" must be "{BY_FILE}": the source decides it (the drawing-route note)')
             continue
         problems += [
             f'"{side}" says the file draws the data, so {cid} is at most {limit} (it is {scores[cid]})'
@@ -4492,9 +4508,12 @@ def cmd_check_feedback(args: argparse.Namespace) -> int:
         route, error = load_regen_json(Path(args.route))
         score_path = Path(args.score_file) if args.score_file else None
         score = parse_score(score_path.read_text(encoding="utf-8")) if score_path and score_path.is_file() else None
-        problems += [
-            f"{args.route} {p}" for p in ([error] if error else route_problems(route, checklist, regen, score))
-        ]
+        note_path = Path(args.draw_note) if args.draw_note else None
+        signals = (
+            note_signals(note_path.read_text(encoding="utf-8")) if note_path and note_path.is_file() else frozenset()
+        )
+        found = [error] if error else route_problems(route, checklist, regen, score, signals)
+        problems += [f"{args.route} {p}" for p in found]
     for problem in problems:
         print(f"::warning::{_one_line(problem)}" if args.warn_only else _one_line(problem))
     if args.warn_only:
@@ -4612,6 +4631,7 @@ def build_parser() -> argparse.ArgumentParser:
     fb.add_argument("--checklist", default="", help="review_checklist.json of the new render")
     fb.add_argument("--route", default="", help="review_route.json, who draws the data of each side")
     fb.add_argument("--score-file", default="", help="quality_score.txt, held against the route's cap")
+    fb.add_argument("--draw-note", default="", help="draw_route.py's note: the sides the source answers")
     fb.add_argument("--regen", default="", help="review_regen.json (regeneration only)")
     fb.add_argument(
         "--prev-weaknesses", default="", help="context's weaknesses JSON (/tmp/anyplot-prev-weaknesses.json)"

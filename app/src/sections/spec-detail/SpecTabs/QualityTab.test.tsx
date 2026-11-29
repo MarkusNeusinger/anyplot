@@ -121,8 +121,8 @@ describe('QualityTab', () => {
 
     it.each([
       ['unused', "At most 79: the code doesn't use seaborn to draw the data."],
-      ['no_data', "At most 79: seaborn doesn't draw this chart's data, the code paints it itself."],
-      ['file', "At most 79: seaborn doesn't draw this chart's data, the code paints it itself."],
+      ['no_data', 'At most 79: the code paints the data itself instead of handing it to seaborn.'],
+      ['file', 'At most 79: the code paints the data itself instead of handing it to seaborn.'],
     ])('says why (%s)', (reason, text) => {
       renderCapped(capped(reason));
       expect(screen.getByText('79/100')).toBeInTheDocument();

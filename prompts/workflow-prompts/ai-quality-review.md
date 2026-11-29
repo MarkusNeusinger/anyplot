@@ -557,7 +557,7 @@ EOF
 # /tmp/anyplot-regen-gate.py is the workflow's own copy of the regen gate; skip
 # the check when it is missing.
 if [ -f /tmp/anyplot-regen-gate.py ]; then
-  FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json --route review_route.json --score-file quality_score.txt)
+  FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json --route review_route.json --score-file quality_score.txt --draw-note /tmp/anyplot-draw-route.txt)
   if [ -f review_regen.json ]; then
     FLAGS+=(--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json --spec-file plots/${SPEC_ID}/specification.md --prev-review review_prev.json)
   fi
@@ -567,7 +567,7 @@ fi
 
 All scores and review files above (`quality_score.txt`, `review_checklist.json`, …) describe the **new** implementation, except `review_regen.json` and `review_prev.json`, which describe your re-score of the predecessor.
 
-Fix what `check-feedback` lists by changing the claim — a weakness line, a class or `rule` in `prev_weaknesses`, a `rule` or `kind` on an improvement, or an entry in `improvements` — never `prev_checklist` or `review_checklist.json`, which are final. A `review_prev.json` problem is fixed in `review_prev.json`: its checklist copies `prev_checklist`, never the other way round. A technical item below its maximum that no defect line names is fixed by writing the defect line the deduction rests on (8a); it is the one problem you settle at the end of 8a, so it should not appear here. `review_route.json` is the one exception to the final checklists: who draws the data is never changed to fit the scores. Where a side draws its data itself and an item or a score is above its limit, lower that item (with its category and the score) or that score. Then run the check once more.
+Fix what `check-feedback` lists by changing the claim — a weakness line, a class or `rule` in `prev_weaknesses`, a `rule` or `kind` on an improvement, or an entry in `improvements` — never `prev_checklist` or `review_checklist.json`, which are final. A `review_prev.json` problem is fixed in `review_prev.json`: its checklist copies `prev_checklist`, never the other way round. A technical item below its maximum that no defect line names is fixed by writing the defect line the deduction rests on (8a); it is the one problem you settle at the end of 8a, so it should not appear here. `review_route.json` is the one exception to the final checklists: who draws the data is never changed to fit the scores, only to follow the note's signal, with the LM-01 line it then needs. Where a side draws its data itself and an item or a score is above its limit, lower that item (with its category and the score) or that score. Then run the check once more.
 
 ### 11. Generate impl_tags
 

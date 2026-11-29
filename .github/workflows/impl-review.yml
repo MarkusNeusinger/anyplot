@@ -2496,7 +2496,7 @@ jobs:
           IS_REGEN: ${{ steps.regen.outputs.is_regen }}
         run: |
           FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json \
-                 --route review_route.json --score-file quality_score.txt)
+                 --route review_route.json --score-file quality_score.txt --draw-note /tmp/anyplot-draw-route.txt)
           if [ "$IS_REGEN" = "true" ] && [ -f review_regen.json ]; then
             FLAGS+=(--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json \
                     --spec-file "plots/${SPEC_ID}/specification.md" --prev-review review_prev.json)

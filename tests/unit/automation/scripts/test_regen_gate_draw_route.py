@@ -510,6 +510,36 @@ def test_on_a_regeneration_it_holds_the_predecessor_to_the_same(payload, prev, r
 
 
 @pytest.mark.parametrize(
+    ("new", "prev", "answer", "problems"),
+    [
+        (JS_EMPTY, JS_NATIVE, _word(BY_LIBRARY, BY_LIBRARY), ['"new" must be "file"']),
+        (JS_EMPTY, JS_EMPTY, _word(BY_LIBRARY, BY_LIBRARY), ['"new" must be "file"', '"prev" must be "file"']),
+        (JS_NATIVE, JS_EMPTY, _word(BY_LIBRARY, BY_LIBRARY), ['"prev" must be "file"']),
+        (JS_NATIVE, JS_EMPTY, _word(BY_LIBRARY, BY_FILE), []),
+        (JS_EMPTY, None, _word(BY_FILE), []),
+        (JS_NATIVE, JS_NATIVE, _word(BY_LIBRARY, BY_LIBRARY), []),
+        (JS_SIDE, JS_NATIVE, _word(BY_LIBRARY, BY_LIBRARY), []),  # the source leaves this one to the review
+    ],
+)
+def test_an_answer_against_the_source_is_named_while_it_can_be_changed(tmp_path, capsys, new, prev, answer, problems):
+    """Otherwise the score is held at 79 and no line tells the next generation why, or what to change."""
+    note = draw_route.note(draw_route.build_record(new, prev, language="javascript", library="chartjs"))
+    _file(tmp_path, note, "note.txt")
+    _file(tmp_path, answer, ROUTE_FILE)
+    arguments = ["check-feedback", "--route", str(tmp_path / ROUTE_FILE)]
+    if prev is None:
+        arguments += ["--weaknesses", _file(tmp_path, "[]", "weaknesses.json")]
+    else:
+        arguments += ["--regen", _file(tmp_path, _regen(prev_rescored=70, prev_checklist=PAINTED), "regen.json")]
+    main([*arguments, "--draw-note", str(tmp_path / "note.txt")])
+    printed = capsys.readouterr().out
+    assert [p for p in ('"new" must be "file"', '"prev" must be "file"') if p in printed] == problems
+    # Without the note (the step failed, an older caller) the answer stands as it is.
+    main([*arguments, "--draw-note", str(tmp_path / "none.txt")])
+    assert "the source decides it" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
     ("payload", "score", "problem"),
     [
         (_word(BY_LIBRARY), "94", None),

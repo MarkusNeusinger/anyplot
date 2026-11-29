@@ -100,6 +100,9 @@ The anyplot API is a **FastAPI-based REST API** serving plot data to the fronten
 }
 ```
 
+- `review_criteria_checklist` holds the six categories, and `score_cap` (`max`,
+  `reason`) beside them when the score is held: the code draws the data itself
+  (`no_data`, `file`) or doesn't use the library (`unused`).
 - `code` is always `null` here; the page loads it on demand from
   [`GET /specs/{spec_id}/{library}/code`](#get-specsspec_idlibrarycode).
 - `preview_url` and `preview_html` are legacy single-theme fields that resolve to the light variant.
