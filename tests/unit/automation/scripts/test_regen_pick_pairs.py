@@ -410,6 +410,7 @@ class TestReturningKeeps:
 
     def test_the_return_codes_are_the_regression_and_the_technical_keeps(self):
         judged = {"no_visible_improvement", "no_defect_improvement", "below_tolerance", "criterion_below", "score_zero"}
+        judged.add("route_regression")  # the live file is drawn by its library, so nothing is urgent
         assert set(regen_gate.REASON_CODES) - {"merge", "adapt_identity"} == rp.RETURN_CODES | judged | {
             "adapt_regression"
         }

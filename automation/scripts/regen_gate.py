@@ -67,7 +67,10 @@ has the signal of ``draw_route.py`` (``--draw-route``) or the review says so
 fewer marks of its own. Rules 4 and 7 hold as for any merge, and rule 8 does
 not hold against such a file. Both scores of rule 4 are held at ``ROUTE_CAP``
 for a file that draws its data itself: the new one by ``route-cap``, before the
-workflow reads it, and ``prev_rescored`` here.
+workflow reads it, and ``prev_rescored`` here. The other way round a *route
+regression* turns any merge into keep (``route_regression``): the new file
+draws its data itself, and the review says that the library draws the live
+one's.
 
 The *adapt route* (``docs/concepts/adaptable-code.md``, "The adapt route";
 ``adapt_assess``) merges a conversion to the adaptable-code convention on
@@ -246,6 +249,7 @@ REASON_CODES = (
     "no_defect_improvement",
     "below_tolerance",
     "criterion_below",
+    "route_regression",
     "adapt_regression",
     "readiness_regression",
     "merge",
@@ -1718,6 +1722,7 @@ DRAW_ROUTE_SIDE_STATUSES = ("read", "absent", "unjudged")
 DRAW_ROUTE_SIGNALS = ("", "no_data", "unused")
 DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev", "new_signal", "prev_signal")
 ROUTE_CAP = 79
+ROUTE_REGRESSION = "route_regression"
 # The most a file that draws its data itself gets for Library Mastery.
 ROUTE_LM_MAX = {"LM-01": 2, "LM-02": 1}
 # The review's word, next to review_checklist.json:
@@ -1756,6 +1761,11 @@ class DrawRoute:
         return bool(self.prev_signal) or self.prev == BY_FILE
 
     @property
+    def regression(self) -> bool:
+        """The new file draws its data itself, and the review says that the library draws the live one's."""
+        return self.new_by_file and self.prev == BY_LIBRARY and not self.prev_signal
+
+    @property
     def sources_agree(self) -> bool:
         """The sources show a chart that draws less around its library than the live one, or say nothing (not Python)."""
         if self.prev_marks is None or self.new_marks is None:
@@ -1770,6 +1780,16 @@ class DrawRoute:
 def capped_score(score: int, by_file: bool) -> int:
     """The score of a file, held at ``ROUTE_CAP`` when it draws its data itself."""
     return min(score, ROUTE_CAP) if by_file else score
+
+
+def route_limited(scores: Mapping[str, int], by_file: bool) -> dict[str, int]:
+    """A checklist with the Library Mastery items held at ``ROUTE_LM_MAX`` when the file draws its data itself.
+
+    For the comparison only. Where the source says so, the review may have
+    scored the items as if the library drew the chart.
+    """
+    limits = ROUTE_LM_MAX if by_file else {}
+    return {cid: min(value, limits.get(cid, value)) for cid, value in scores.items()}
 
 
 def load_draw_route(path_text: str | None) -> DrawRoute:
@@ -2143,8 +2163,9 @@ def decide(inp: GateInput) -> GateResult:
     The two sources' line counts are on every result when both were read,
     so an early keep still reports them. The adapt route is assessed once,
     with the review the decision reads (``_adapt_review``), and its
-    assessment is on every result. Last, the adapt regression turns any merge
-    into keep (``adapt_regression``), and then the readiness regression does
+    assessment is on every result. Last, the route regression turns any merge
+    into keep (``route_regression``), then the adapt regression does
+    (``adapt_regression``), and then the readiness regression
     (``readiness_regression``).
     """
     adapt = adapt_assess(inp, _adapt_review(inp))
@@ -2159,6 +2180,15 @@ def decide(inp: GateInput) -> GateResult:
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
+    # First of the overrides: never the other way round. The floor alone does
+    # not hold it, because a file that uses its library clumsily can have the
+    # same Library Mastery items as one that draws its data itself.
+    if result.verdict == MERGE and inp.draw_route.regression:
+        result.reason = (
+            "route regression: the file draws its data itself, and the library draws the live version's, "
+            f"so the live implementation stays (without it: {result.code})"
+        )
+        result.verdict, result.code = KEEP, ROUTE_REGRESSION
     if result.verdict == MERGE and adapt.regression:
         result.reason = (
             f"adapt regression: {adapt_regression_text(adapt)}, "
@@ -2553,7 +2583,10 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
         return None
     if native_route(inp):
         return None  # what a file scored for drawing its data itself is no reason to keep it
-    below = [f"{cid} {new} < {old}" for cid, new, old in fallen_criteria(inp.new_checklist, prev)]
+    fallen = fallen_criteria(
+        route_limited(inp.new_checklist, inp.draw_route.new_by_file), route_limited(prev, inp.draw_route.prev_by_file)
+    )
+    below = [f"{cid} {new} < {old}" for cid, new, old in fallen]
     if not below:
         return None
     return f"criterion below its re-score: {', '.join(below)} (new score {inp.score}, re-scored {payload['prev_rescored']})"
@@ -3166,7 +3199,7 @@ def load_regen_json(path: Path) -> tuple[Any, str | None]:
         return None, "missing"
     try:
         return json.loads(path.read_text(encoding="utf-8")), None
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         return None, f"unreadable ({_one_line(str(exc))[:200]})"
 
 
@@ -3476,6 +3509,7 @@ KEEP_NOTE_CODES = (
     "no_defect_improvement",
     ADAPT_REGRESSION,
     READINESS_REGRESSION,
+    ROUTE_REGRESSION,
 )
 # A stored note's ``review.last_kept`` keys (``last_kept_entry``).
 LAST_KEPT_KEYS = ("pr", "code", "note")
@@ -3558,6 +3592,7 @@ def keep_note(
     - ``no_visible_improvement``, ``no_defect_improvement``: one sentence.
     - ``adapt_regression``: the two sources' adaptability statuses.
     - ``readiness_regression``: the refusal keys only the attempt had.
+    - ``route_regression``: one sentence that asks to let the library draw.
 
     Merges and every other code return "". Text from the review goes
     through ``_note_text``, and the whole note through ``_finished_note``.
@@ -3614,6 +3649,11 @@ def keep_note(
                 f"{of} was kept because the agent chat's validator refused its source for "
                 f"{', '.join(keys)}, which it does not refuse the live version for."
             )
+    elif code == ROUTE_REGRESSION:
+        note = (
+            f"{of} was kept because its file draws the data itself, while the library draws the live version's. "
+            "Hand the values to the library and let it draw the marks, as the live version does."
+        )
     return _finished_note(note) if note else ""
 
 

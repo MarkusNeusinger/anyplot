@@ -564,16 +564,18 @@ How to score it:
 
 **The drawing route.** Every file answers one question: **who draws its data, the library or the file itself?** The library draws it when both hold:
 
-1. The file hands the values to the library as data: a series, a dataset, a trace, a mark, glyph or geom with data, a data join, or an artist placed in data coordinates.
+1. The file hands the values to the library as data: a series, a dataset, a trace, a mark, glyph or geom with data, a data join, or an artist of the kind its own plotting calls make (a matplotlib patch, collection, line or text on the Axes).
 2. The marks that show the values (bars, cells, points, lines, arcs, areas, the words of a word cloud) are the ones the library makes of them.
+
+A layer made to annotate a chart holds no data, also when it takes data coordinates: plotly's layout shapes, annotations and images, ECharts' `graphic`, bokeh's annotations, MUI X's reference lines. What is drawn only with it is the file's drawing. That is the difference between a plotly shape and a matplotlib patch: `bar()` makes patches, and no trace makes shapes.
 
 Otherwise the file draws its data itself: it paints or places the marks, through a plugin, a renderer, a layer of its own, the library's internals or the finished output, documented or not, and the library supplies the frame, the axes, the scales or nothing at all. The catalogue shows which library suits which chart, so **a file that draws its data itself scores at most 79**, and a score of 80 or more means that the library drew the chart.
 
-The question is asked of the file, never of the plot. Whether the library has a chart type for the plot does not matter: a maze handed over as line series, a chessboard as heatmap cells or a sudoku as patches in data coordinates is drawn by the library and can have every point. No plot is exempt, and none is ruled out.
+The question is asked of the file, never of the plot. Whether the library has a chart type for the plot does not matter: a maze handed over as line series, a chessboard as heatmap cells or a sudoku as text marks is drawn by the library and can have every point. No plot is exempt, and none is ruled out.
 
 | Library | The library draws the data | The file draws it itself |
 |---|---|---|
-| matplotlib | A plotting call, or a patch, collection, line or text on the Axes | A picture painted elsewhere (PIL, an array of pixels) and only shown |
+| matplotlib | A plotting call (an array of values in `imshow` included), or a patch, collection, line or text on the Axes | A picture painted elsewhere (PIL, a canvas) and only shown |
 | seaborn | A seaborn plotting call shows the data; matplotlib may add to it | Only `sns.set_theme()`, palettes or `sns.load_dataset()`: matplotlib draws the data |
 | plotly | Traces that hold the data (`go.*`, `px.*`, `ff.*`) | Only `layout.shapes`, `layout.annotations` or `layout.images` |
 | bokeh | Glyphs with data | Only annotations, or HTML and SVG written by the file |

@@ -701,7 +701,7 @@ A regeneration is an implementation PR for a (spec, library) pair that already h
 
    The score tolerance and the regression rule apply as above. The re-score is held at 79, so a native version needs 78 or more against a live file that stands at the cap. The criterion floor doesn't hold: what a file scored for drawing the chart itself is no reason to keep it. The reason starts with `native route:` when nothing else carried, and it names the floor on every such replacement.
 
-   The other way round, a file that draws its data itself has no path past a file its library draws: a re-score of 81 or more is out of its reach, and below that the criterion floor keeps the live file on LM-01, unless a change request the review confirms asked for it.
+   **Route regression.** The other way round nothing passes: when the new file draws its data itself and the review says that the library draws the live one's, the live implementation stays (`route_regression`), whatever else would replace it, a change request included. The floor alone wouldn't hold it, because a file that uses its library clumsily can have the same library-mastery items. Where the review gave no answer on the live file, the floor compares the two with the library-mastery items of a file that draws its data itself held at 2 and 1. The pair doesn't return early: its live file is the better one.
 
    **Adapt route.** A Python regeneration that converts the implementation to the adaptable-code convention ([Adaptable catalogue code](../concepts/adaptable-code.md)) changes the code but not the picture, so it has no visible improvement to carry it. It replaces the live implementation on render identity instead, when all of these hold:
    - the predecessor fails the adaptability check (the static check or the smoke run) and the new source passes both;
@@ -769,7 +769,7 @@ The note depends on the reason code:
 - `criterion_below`: each criterion the attempt scored below its re-score, with the new review's comment on it. A floor that couldn't be checked, because a checklist lacks a criterion, gets no note.
 - `below_tolerance`: both scores and the criteria that fell.
 - `no_visible_improvement` and `no_defect_improvement`: one sentence that the attempt showed no visible improvement, or fixed no defect the review named.
-- `adapt_regression`: the adaptability statuses of both sources. `readiness_regression`: the refusals only the attempt had.
+- `adapt_regression`: the adaptability statuses of both sources. `readiness_regression`: the refusals only the attempt had. `route_regression`: that the file draws the data itself, and to let the library draw it.
 - Every other keep (a failed canvas gate, a missing score or review file, a stop on the render hash) gets an empty note, because it says nothing about what the attempt did.
 
 A write-back whose keep has an empty note removes an older `review.last_kept`. In practice that's a `criterion_below` keep whose floor couldn't be checked: the other codes with an empty note have no re-score, so nothing is written back. A keep that writes nothing back leaves the stored note as it leaves the stored review, and so does a kept follow-up. The live file didn't change, so the note still describes a real failure against it. A merged regeneration drops the note with the rest of the old review, a review-free adapt merge included.

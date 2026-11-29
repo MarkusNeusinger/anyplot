@@ -22,21 +22,26 @@ from automation.scripts.regen_gate import (
     DRAW_ROUTE_SIGNALS,
     DRAW_ROUTE_VERSION,
     KEEP,
+    KEEP_NOTE_CODES,
     MERGE,
     NOTHING_TO_REPAIR_MIN,
     REASON_CODES,
     ROUTE_CAP,
     ROUTE_FILE,
     ROUTE_LM_MAX,
+    ROUTE_REGRESSION,
     ROUTE_WHY_LIMIT,
     DrawRoute,
+    Readiness,
     build_record,
     capped_score,
     decide,
     draw_route_record_errors,
+    keep_note,
     load_draw_route,
     load_route,
     main,
+    note_problem,
     parse_record_markers,
     render_record_marker,
     render_summary,
@@ -227,22 +232,71 @@ class TestNeverTheOtherWay:
         assert (result.verdict, result.code) == (KEEP, "criterion_below")
         assert "LM-01 2 < 3" in result.reason
 
-    def test_only_a_change_request_the_review_confirms_lifts_that_floor(self):
+    def test_a_clumsy_use_of_the_library_has_the_same_items_and_still_stays(self):
+        """LM 2 and 1 on both sides, so neither the tolerance nor the floor says anything."""
+        clumsy = {**PAINTED, "VQ-03": 4}
+        result = _decide(79, 76, clumsy, PAINTED, VQ_FIX, NEW_PAINTED)
+        assert (result.verdict, result.code) == (KEEP, ROUTE_REGRESSION)
+        assert result.reason.endswith("so the live implementation stays (without it: merge)")
+
+    def test_the_source_says_so_while_the_review_scored_as_if_the_library_drew_it(self):
+        strong = {**CRITERIA, "LM-01": 4, "LM-02": 3}
+        route = DrawRoute("read", "no_data", "", 9, 0, BY_LIBRARY, BY_LIBRARY)
+        assert _decide(79, 76, {**strong, "VQ-03": 4}, strong, VQ_FIX, route).verdict == KEEP
+        # Without the review's word on the live file, the items are compared at their limits, and the floor keeps it.
+        blind = replace(route, prev="")
+        result = _decide(79, 76, {**strong, "VQ-03": 4}, strong, VQ_FIX, blind)
+        assert (result.verdict, result.code) == (KEEP, "criterion_below")
+        assert "LM-01 2 < 4, LM-02 1 < 3" in result.reason
+
+    def test_a_change_request_does_not_lift_it(self):
         applied = {"change_request_applied": True}
         prev = {**NATIVE, "VQ-03": 4}
         result = _decide(79, 75, prev, PAINTED, VQ_FIX, NEW_PAINTED, regen=applied, change_request_present=True)
-        assert result.verdict == MERGE
+        assert (result.verdict, result.code) == (KEEP, ROUTE_REGRESSION)
+
+    @pytest.mark.parametrize("new_signal", DRAW_ROUTE_SIGNALS)
+    @pytest.mark.parametrize("new", ["", BY_LIBRARY, BY_FILE])
+    @pytest.mark.parametrize("prev", ["", BY_LIBRARY, BY_FILE])
+    @pytest.mark.parametrize("prev_signal", DRAW_ROUTE_SIGNALS)
+    @pytest.mark.parametrize("marks", [(0, 9), (9, 0), (None, None)])
+    def test_whatever_the_scores_are(self, new_signal, new, prev, prev_signal, marks):
+        """Every answer of both sources against every set of items that would otherwise merge."""
+        route = DrawRoute("read", new_signal, prev_signal, *marks, new, prev)
+        for rescored in (50, 76, 80):
+            for old in (PAINTED, NATIVE, {**CRITERIA, "LM-01": 4, "LM-02": 3}):
+                for young in (PAINTED, NATIVE, CRITERIA):
+                    score = capped_score(96, route.new_by_file)
+                    result = _decide(score, rescored, {**old, "VQ-03": 4}, young, VQ_FIX, route)
+                    if route.new_by_file and prev == BY_LIBRARY and not prev_signal:
+                        assert result.verdict == KEEP
+                    if route.new_by_file and not route.prev_by_file and old is not PAINTED:
+                        assert result.verdict == KEEP  # the floor, also without the review's word
+
+    def test_the_keep_tells_the_next_generator_what_to_change(self):
+        assert ROUTE_REGRESSION in REASON_CODES and ROUTE_REGRESSION in KEEP_NOTE_CODES
+        text = keep_note({"verdict": KEEP, "code": ROUTE_REGRESSION, "pr": 15300})
+        assert text.startswith("#15300 was kept because its file draws the data itself")
+        assert "Hand the values to the library" in text and note_problem(text) is None
+
+    def test_it_comes_before_the_other_regressions(self):
+        refused = Readiness(status="regression", new="blocked", prev="clean", added=("security:class",))
+        clumsy = {**PAINTED, "VQ-03": 4}
+        for route, code in ((BOTH_NATIVE, "readiness_regression"), (NEW_PAINTED, ROUTE_REGRESSION)):
+            assert _decide(79, 76, clumsy, PAINTED, VQ_FIX, route, readiness=refused).code == code
+
+
+def test_two_files_that_draw_their_data_themselves_are_compared_at_their_limits():
+    """The review scored the live one as if its library drew it; that is no reason to keep it."""
+    route = DrawRoute("read", "no_data", "no_data", 9, 9, BY_FILE, BY_LIBRARY)
+    old = {**CRITERIA, "LM-01": 4, "LM-02": 3, "VQ-03": 4}
+    assert _decide(79, 90, old, PAINTED, VQ_FIX, route).verdict == MERGE
 
 
 def test_an_ordinary_pair_is_judged_as_before():
     for route in (DrawRoute(), DrawRoute("read", "", "", 4, 4), BOTH_NATIVE):
         assert _decide(85, 85, CRITERIA, LOSSY, VQ_FIX, route).code == "no_defect_improvement"
         assert decide(_inp()).reason == decide(_inp(draw_route=route)).reason
-
-
-def test_the_route_has_no_reason_code_of_its_own():
-    """What it changes is a score and a floor; every keep says what the comparison found."""
-    assert not {code for code in REASON_CODES if "route" in code or "feasible" in code}
 
 
 # --- the record of "Drawing route" -------------------------------------------------------------------
@@ -449,6 +503,21 @@ def test_it_reads_the_predecessor_from_the_regeneration(tmp_path, capsys):
 
 
 # --- the command that caps ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("answer", ["", "{not json", "[]", "null", "[" * 200_000, "\x00", '"file"'])
+def test_a_broken_answer_never_takes_the_sources_signal_away(tmp_path, capsys, answer):
+    side = {"status": "read", "signal": "no_data", "marks": {}}
+    arguments = ["route-cap", "--score", "92", "--route", _file(tmp_path, answer, ROUTE_FILE)]
+    assert main([*arguments, "--draw-route", _file(tmp_path, _route_record(new=side))]) == 0
+    assert capsys.readouterr().out.strip() == "79"
+
+
+def test_an_answer_that_is_no_text_takes_nothing_away_either(tmp_path, capsys):
+    (tmp_path / ROUTE_FILE).write_bytes(b"\xff\xfe\x00")
+    arguments = ["route-cap", "--score", "92", "--route", str(tmp_path / ROUTE_FILE)]
+    assert main([*arguments, "--draw-route", _file(tmp_path, _route_record())]) == 0
+    assert capsys.readouterr().out.strip() == "79"
 
 
 @pytest.mark.parametrize(

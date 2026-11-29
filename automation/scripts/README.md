@@ -164,7 +164,8 @@ every other status changes nothing. Two sources say who draws each side's data:
 `review_route.json`, next to `--regen-json`. A `prev_rescored` of a live file
 that draws its data itself is held at 79, and a chart the library draws replaces
 such a file without a carrier and without the criterion floor (the native
-route). `route-cap` puts the same cap on the review's score, before the workflow
+route). The other way round a merge becomes keep with `route_regression`.
+`route-cap` puts the same cap on the review's score, before the workflow
 reads it. With `--render-mismatch` it keeps with
 `render_mismatch` before anything else is read, and with `--render-unverified`
 with `render_unverified`: impl-review's render-hash check stopped the review

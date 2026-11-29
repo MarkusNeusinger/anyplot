@@ -16,7 +16,8 @@
 - **The regen gate replaces a chart the file draws itself by one its library
   draws.** The native route carries such a regeneration on its own, and the
   criterion floor doesn't hold against such a live file; the score tolerance
-  and the regression rule still do.
+  and the regression rule still do. The other way round nothing passes
+  (`route_regression`).
 
 ### Changed
 
