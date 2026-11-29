@@ -21,6 +21,8 @@
   replacement by itself; gaps and low scores in the catalogue are wanted, because a visitor should
   see which library suits which chart. Nothing is removed. It has to work cleanly in all 15
   libraries, so the code itself names a file that hands its library an empty series. Whoever looks at
-  such a rating reads why it is 79, and not what the rating would have been. The stored scores fall
-  when each file comes up for review, not at once.
+  such a rating reads above it from what it was reduced to 79 and why, and the points look as on
+  every other plot: the agents had hidden them, and he took the open version, because the site can
+  say honestly what the score was reduced from. The stored scores fall when each file comes up for
+  review, not at once.
 - Where: #15207

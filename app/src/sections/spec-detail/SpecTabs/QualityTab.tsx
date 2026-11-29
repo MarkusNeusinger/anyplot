@@ -29,18 +29,28 @@ interface Category {
   }>;
 }
 
-// The key beside the six categories that says why a score is held below what
-// the items add up to (sync_to_postgres.py, stored_checklist).
+// The key beside the six categories that says why a score is lower than what
+// the categories add up to (sync_to_postgres.py, stored_checklist).
 const SCORE_CAP_KEY = 'score_cap';
 
-/** Why the score is held, or null: the code draws the data itself instead of handing it to the library. */
-function capReason(cap: unknown, libraryName: string): string | null {
+/**
+ * From what the score was reduced, and why, or null when it wasn't: the code draws the data
+ * itself instead of handing it to the library. The first number is the sum of the points shown
+ * below, so whoever adds them up finds it.
+ */
+function reductionText(
+  cap: unknown,
+  qualityScore: number | null,
+  categories: Array<[string, Category]>,
+  libraryName: string
+): string | null {
   if (!cap || typeof cap !== 'object') return null;
   const { max, reason } = cap as { max?: unknown; reason?: unknown };
-  if (typeof max !== 'number') return null;
+  const points = categories.reduce((sum, [, category]) => sum + (category.score ?? 0), 0);
+  if (typeof max !== 'number' || qualityScore !== max || points <= max) return null;
   return reason === 'unused'
-    ? `At most ${max}: the code doesn't use ${libraryName} to draw the data.`
-    : `At most ${max}: the code paints the data itself instead of handing it to ${libraryName}.`;
+    ? `Reduced from ${points} to ${max}: the code doesn't use ${libraryName} to draw the data.`
+    : `Reduced from ${points} to ${max}: the code paints the data itself instead of handing it to ${libraryName}.`;
 }
 
 export function QualityTab({
@@ -50,14 +60,16 @@ export function QualityTab({
   expandedCategories,
   onToggleCategory,
 }: QualityTabProps) {
-  const reason = capReason(criteriaChecklist?.[SCORE_CAP_KEY], libraryName);
   const categories = Object.entries(criteriaChecklist ?? {}).filter(
     (entry): entry is [string, Category] =>
       entry[0] !== SCORE_CAP_KEY && typeof entry[1] === 'object' && entry[1] !== null
   );
-  // A held score must not be read as a sum: the points would add up to the one
-  // the file would have had, which is not its score.
-  const showPoints = reason === null;
+  const reduction = reductionText(
+    criteriaChecklist?.[SCORE_CAP_KEY],
+    qualityScore,
+    categories,
+    libraryName
+  );
 
   return (
     <Box
@@ -85,7 +97,7 @@ export function QualityTab({
       >
         {qualityScore !== null ? `${Math.round(qualityScore)}/100` : 'N/A'}
       </Typography>
-      {reason && (
+      {reduction && (
         <Typography
           sx={{
             fontFamily: typography.fontFamily,
@@ -94,7 +106,7 @@ export function QualityTab({
             maxWidth: '60ch',
           }}
         >
-          {reason}
+          {reduction}
         </Typography>
       )}
 
@@ -146,39 +158,35 @@ export function QualityTab({
                         {category.replace(/_/g, ' ')}
                       </Typography>
                     </Box>
-                    {showPoints && (
-                      <Typography
-                        sx={{
-                          fontFamily: typography.fontFamily,
-                          fontSize: '0.85rem',
-                          color: semanticColors.mutedText,
-                        }}
-                      >
-                        {score}/{max}
-                      </Typography>
-                    )}
-                  </ButtonBase>
-                  {/* Progress bar */}
-                  {showPoints && (
-                    <Box
+                    <Typography
                       sx={{
-                        height: 4,
-                        bgcolor: 'var(--rule)',
-                        borderRadius: 2,
-                        overflow: 'hidden',
+                        fontFamily: typography.fontFamily,
+                        fontSize: '0.85rem',
+                        color: semanticColors.mutedText,
                       }}
                     >
-                      <Box
-                        sx={{
-                          height: '100%',
-                          width: `${pct}%`,
-                          bgcolor:
-                            pct >= 90 ? colors.success : pct >= 70 ? colors.warning : colors.error,
-                          borderRadius: 2,
-                        }}
-                      />
-                    </Box>
-                  )}
+                      {score}/{max}
+                    </Typography>
+                  </ButtonBase>
+                  {/* Progress bar */}
+                  <Box
+                    sx={{
+                      height: 4,
+                      bgcolor: 'var(--rule)',
+                      borderRadius: 2,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        height: '100%',
+                        width: `${pct}%`,
+                        bgcolor:
+                          pct >= 90 ? colors.success : pct >= 70 ? colors.warning : colors.error,
+                        borderRadius: 2,
+                      }}
+                    />
+                  </Box>
                   {/* Expandable items */}
                   <Collapse in={isExpanded}>
                     <Box
@@ -226,17 +234,15 @@ export function QualityTab({
                                 {item.name}
                               </Typography>
                             </Box>
-                            {showPoints && (
-                              <Typography
-                                sx={{
-                                  fontFamily: typography.fontFamily,
-                                  fontSize: '0.8rem',
-                                  color: 'var(--ink-muted)',
-                                }}
-                              >
-                                {item.score}/{item.max}
-                              </Typography>
-                            )}
+                            <Typography
+                              sx={{
+                                fontFamily: typography.fontFamily,
+                                fontSize: '0.8rem',
+                                color: 'var(--ink-muted)',
+                              }}
+                            >
+                              {item.score}/{item.max}
+                            </Typography>
                           </Box>
                           {item.comment && (
                             <Typography

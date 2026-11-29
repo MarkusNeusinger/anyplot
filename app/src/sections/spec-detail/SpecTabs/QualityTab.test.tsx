@@ -103,15 +103,21 @@ describe('QualityTab', () => {
     expect(screen.queryByTestId('ExpandLessIcon')).not.toBeInTheDocument();
   });
 
-  describe('a score held because the code draws the data itself', () => {
-    const capped = (reason: string) => ({
-      ...criteriaChecklist,
-      score_cap: { max: 79, reason },
+  describe('a score reduced because the code draws the data itself', () => {
+    const points = (visual: number, design: number) => ({
+      visual_quality: {
+        score: visual,
+        max: 60,
+        items: [
+          { id: 'VQ-01', name: 'Text legibility', score: 8, max: 8, passed: true, comment: 'Fine' },
+        ],
+      },
+      design_excellence: { score: design, max: 40, items: [] },
     });
-    const renderCapped = (checklist: Record<string, unknown>) =>
+    const renderCapped = (checklist: Record<string, unknown>, qualityScore: number | null = 79) =>
       render(
         <QualityTab
-          qualityScore={79}
+          qualityScore={qualityScore}
           criteriaChecklist={checklist}
           libraryName="seaborn"
           expandedCategories={{ visual_quality: true }}
@@ -120,29 +126,46 @@ describe('QualityTab', () => {
       );
 
     it.each([
-      ['unused', "At most 79: the code doesn't use seaborn to draw the data."],
-      ['no_data', 'At most 79: the code paints the data itself instead of handing it to seaborn.'],
-      ['file', 'At most 79: the code paints the data itself instead of handing it to seaborn.'],
-    ])('says why (%s)', (reason, text) => {
-      renderCapped(capped(reason));
+      ['unused', "Reduced from 86 to 79: the code doesn't use seaborn to draw the data."],
+      [
+        'no_data',
+        'Reduced from 86 to 79: the code paints the data itself instead of handing it to seaborn.',
+      ],
+      [
+        'file',
+        'Reduced from 86 to 79: the code paints the data itself instead of handing it to seaborn.',
+      ],
+    ])('says from what, to what and why (%s)', (reason, text) => {
+      renderCapped({ ...points(54, 32), score_cap: { max: 79, reason } });
       expect(screen.getByText('79/100')).toBeInTheDocument();
       expect(screen.getByText(text)).toBeInTheDocument();
     });
 
-    it('shows the criteria and their comments, but no points that add up to another score', () => {
-      renderCapped(capped('file'));
-      expect(screen.getByText('visual quality')).toBeInTheDocument();
-      expect(screen.getByText('Color harmony')).toBeInTheDocument();
-      expect(screen.getByText('Great palette')).toBeInTheDocument();
-      expect(screen.queryByText('18/20')).not.toBeInTheDocument();
-      expect(screen.queryByText('9/10')).not.toBeInTheDocument();
+    it('shows the points as on every plot, and they add up to the first number', () => {
+      renderCapped({ ...points(54, 32), score_cap: { max: 79, reason: 'file' } });
+      expect(screen.getByText('54/60')).toBeInTheDocument();
+      expect(screen.getByText('32/40')).toBeInTheDocument();
+      expect(screen.getByText('8/8')).toBeInTheDocument();
+      expect(screen.getByText('Fine')).toBeInTheDocument();
+      expect(screen.queryByText('score cap')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['the points add up to the score', points(47, 32), 79],
+      ['the points add up to less', points(40, 32), 72],
+      ['another cap holds the score lower', points(54, 32), 75],
+      ['there is no score', points(54, 32), null],
+      ['there are no categories', {}, 79],
+    ])('says nothing when nothing was reduced to it: %s', (_, checklist, score) => {
+      renderCapped({ ...checklist, score_cap: { max: 79, reason: 'file' } }, score);
+      expect(screen.queryByText(/Reduced/)).not.toBeInTheDocument();
       expect(screen.queryByText('score cap')).not.toBeInTheDocument();
     });
 
     it.each([[null], ['79'], [{ reason: 'file' }]])('ignores a malformed cap (%j)', cap => {
-      renderCapped({ ...criteriaChecklist, score_cap: cap });
-      expect(screen.queryByText(/At most/)).not.toBeInTheDocument();
-      expect(screen.getByText('18/20')).toBeInTheDocument();
+      renderCapped({ ...points(54, 32), score_cap: cap });
+      expect(screen.queryByText(/Reduced/)).not.toBeInTheDocument();
+      expect(screen.getByText('54/60')).toBeInTheDocument();
       expect(screen.queryByText('score cap')).not.toBeInTheDocument();
     });
   });

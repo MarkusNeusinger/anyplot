@@ -14,9 +14,10 @@
   overrules: no series of the file holds data (pygal, plotly, Chart.js,
   Highcharts, ECharts, MUI X), or the file never uses its library (all 15). It
   names 245 of the 4,863 live files.
-- **A held score says why.** The stored review carries `score_cap`, and the
-  quality tab shows the reason under the score and the criteria without points,
-  which would add up to the score the file would have had.
+- **A reduced score says from what, and why.** The stored review carries
+  `score_cap`, and the quality tab says under the score "Reduced from 86 to 79"
+  with the reason. The first number is the sum of the points, which are shown
+  as on every other plot.
 - **A review at 80 or more has to say who drew the data.** Where the source
   doesn't answer and the review doesn't either, it counts as missing output and
   runs once more.
