@@ -137,7 +137,7 @@ SCRIPT_MARKS = {
 # Every way to put data into a chart after it was written down.
 SCRIPT_FILLS = re.compile(
     r"\.(?:data|datasets|series)\s*(?:\[[^\]]*\]\s*)?(?:=(?![=>])|\.\s*(?:push|splice|unshift|concat)\s*\()|"
-    r"\.(?:addSeries|setData|addPoint|appendData|assign)\s*\("
+    r"\.(?:addSeries|setData|addPoint|appendData|assign|merge)\s*\("
 )
 _MUTATORS = frozenset({"append", "extend", "insert"})
 # A name can be bound to a name that is bound to a name; a literal nests. Deeper than this is not read.
@@ -327,6 +327,40 @@ def _unused(tree: ast.Module, library: str, docstrings: set[int]) -> bool:
     return True
 
 
+def _pygal_doubt(tree: ast.Module, docstrings: set[int]) -> bool:
+    """Whether a pygal file can add a series in a way the scan does not count.
+
+    ``add`` under another name or with unpacked arguments, pygal's call syntax
+    (``pygal.Bar()(1, 3, 3, 7)``), ``raw_series``.
+    """
+    called = {id(node.func) for node in ast.walk(tree) if isinstance(node, ast.Call)}
+    charts = {
+        target.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Assign)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Attribute)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    for node in ast.walk(tree):
+        match node:
+            case ast.Attribute(attr="raw_series") | ast.Constant(value="add" | "raw_series") if (
+                id(node) not in docstrings
+            ):
+                return True
+            case ast.Attribute(attr="add") if id(node) not in called:
+                return True
+            case ast.Call(func=ast.Call()):
+                return True
+            case ast.Call(func=ast.Name(id=name)) if name in charts:
+                return True
+            case ast.Call(func=ast.Attribute(attr="add"), args=args, keywords=keywords):
+                if any(isinstance(arg, ast.Starred) for arg in args) or any(item.arg is None for item in keywords):
+                    return True
+    return False
+
+
 def _plotly(tree: ast.Module) -> tuple[list[int], list[int], bool]:
     """The traces and the annotation layers a plotly file writes (line numbers), and whether it can hold no trace.
 
@@ -362,7 +396,9 @@ def _plotly(tree: ast.Module) -> tuple[list[int], list[int], bool]:
                 doubt = doubt or source != "plotly.subplots"
             case ast.Constant(value="data"):
                 doubt = True
-            case ast.Attribute(attr="data" | "add_trace" | "add_traces"):
+            case ast.Attribute(attr="data" | "add_trace" | "add_traces" | "append_trace"):
+                doubt = True
+            case ast.Attribute(attr=attr) if attr.startswith(("from_json", "read_json")):
                 doubt = True
     bases: set[int] = set()
     for node in ast.walk(tree):
@@ -376,8 +412,8 @@ def _plotly(tree: ast.Module) -> tuple[list[int], list[int], bool]:
                     layers.append(node.lineno)
                 else:
                     doubt = True
-            case ast.Call(func=ast.Attribute(attr="Figure" | "FigureWidget"), args=[_, *_]):
-                doubt = True
+            case ast.Call(func=ast.Attribute(attr="Figure" | "FigureWidget"), args=args, keywords=keywords):
+                doubt = doubt or bool(args) or any(item.arg is None for item in keywords)
             case ast.keyword(arg="data" | "frames"):
                 doubt = True
             case ast.keyword(arg="shapes" | "annotations" | "images", value=value):
@@ -528,12 +564,14 @@ def _script_facts(source: str, library: str) -> Facts | None:
             (empty if _empty_series(content, library) else filled).append(line)
         elif not (library == "highcharts" and re.compile(r"\s*:\s*\{").match(code, rest)):
             filled.append(line)  # `plotOptions.series` is the one object of that name, and it holds no data
-    # A spread, a quoted name and a later fill are data the loop above cannot see.
+    # Data the loop above cannot see: a spread, a quoted name, a later fill, the property read into another name
+    # (`const list = config.series`), and what a library draws without a series (the regions of an ECharts map).
     hidden = (
         re.search(rf"\.\.\.\s*{name}(?![\w$])", code)
         or re.search(rf"[\"'`](?:{name}|data)[\"'`]\s*[\]:]", bare)
         or SCRIPT_FILLS.search(code)
-        or (library == "echarts" and re.search(r"(?<![\w$.])dataset(?![\w$])", code))
+        or (library in ("chartjs", "highcharts") and re.search(rf"\.\s*{name}(?![\w$])", code))
+        or (library == "echarts" and re.search(r"(?<![\w$.])(?:dataset|geo)(?![\w$])", code))
         or (library == "muix" and not _muix_frames_only(bare, code))
     )
     kind, shapes, texts = SCRIPT_MARKS[library]
@@ -549,6 +587,7 @@ def _script_facts(source: str, library: str) -> Facts | None:
 def _muix_frames_only(bare: str, code: str) -> bool:
     """Whether a file imports nothing of MUI X that draws data; every doubt is a drawing component."""
     imports = re.findall(r"import\s+(type\s+)?([^;\"']*?)\s*from\s*[\"']@mui/x-charts[^\"']*[\"']", bare)
+    names: set[str] = set()
     for is_type, clause in imports:
         if is_type:
             continue
@@ -559,9 +598,25 @@ def _muix_frames_only(bare: str, code: str) -> bool:
             item = item.strip()
             if item and not item.startswith("type ") and (" as " in item or not MUIX_FRAMES.fullmatch(item)):
                 return False
-    dynamic = re.search(r"(?:import|require)\s*\(\s*[\"'`]@mui/x-charts", bare)
-    series_spread = re.search(r"<Chart\w*[^<>]*\{\s*\.\.\.", code)
-    return bool(imports) and not dynamic and not series_spread
+            names.add(item)
+    if not imports or re.search(r"(?:import|require)\s*\(\s*[\"'`]@mui/x-charts", bare):
+        return False
+    return not any(_spreads(code, match.end()) for match in re.finditer(r"<([A-Z]\w*)", code) if match[1] in names)
+
+
+def _spreads(code: str, start: int) -> bool:
+    """Whether the JSX tag whose name ends at ``start`` takes a spread, which can hold a series."""
+    i = start
+    while i < len(code) and code[i] != ">":
+        if code[i] == "{":
+            if re.compile(r"\{\s*\.\.\.").match(code, i):
+                return True
+            i = _closing(code, i)
+            if i < 0:
+                return True
+        else:
+            i += 1
+    return False
 
 
 def _search_facts(source: str, library: str) -> Facts | None:
@@ -606,7 +661,7 @@ def facts(source: str, library: str, language: str = "python") -> Facts | None:
                 if values is not None:
                     (placeholders if _is_placeholder(values, constants) else series).append(node.lineno)
     # Every mark of pygal comes from a series, so without one that holds data the marks are the file's.
-    no_data = library == "pygal" and not series and bool(marks)
+    no_data = library == "pygal" and not series and bool(marks) and not _pygal_doubt(tree, docstrings)
     if library == "plotly":
         series, layers, no_trace = _plotly(tree)
         marks += [(line, LAYER) for line in layers]

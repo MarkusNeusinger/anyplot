@@ -597,6 +597,80 @@ def test_plotly_colors_are_no_trace():
     assert _signal(PLOTLY.format(body=body), "plotly") == NO_DATA
 
 
+# --- data that goes in by a way of its own -------------------------------------
+
+PYGAL_DRAWN = "import pygal\nc = pygal.Bar()\n{data}\nc.svg.node(g, 'rect')\n"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "add = c.add\nadd('a', [1, 2])",
+        "c(1, 3, 3, 7)",  # pygal's call syntax
+        "c = pygal.Bar()(1, 3, 3, 7)(1, 6, 6, 4)",
+        "for row in rows:\n    c.add(*row)",
+        "c.add(**row)",
+        "getattr(c, 'add')('a', [1])",
+        "c.raw_series = [([1, 2], {'title': 'a'})]",
+        "setattr(c, 'raw_series', rows)",
+    ],
+)
+def test_every_other_way_to_give_pygal_a_series_is_a_doubt(data):
+    assert _signal(PYGAL_DRAWN.format(data=data)) == NO_SIGNAL
+    assert _signal(PYGAL_DRAWN.format(data="c.add('', [0])")) == NO_DATA
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "fig.append_trace(dict(type='scatter', y=[1]), 1, 1)",
+        "fig = go.Figure(**spec)",
+        "import plotly.io as pio\nfig = pio.from_json(text)",
+        "import plotly.io as pio\nfig = pio.read_json('fig.json')",
+        "fig['data'] = traces",
+    ],
+)
+def test_every_other_way_to_give_plotly_a_trace_is_a_doubt(body):
+    assert _signal(PLOTLY.format(body=body + "\nfig.add_shape(type='rect')"), "plotly") == NO_SIGNAL
+
+
+@pytest.mark.parametrize(
+    ("library", "source"),
+    [
+        # The empty array is read into another name and filled there.
+        ("chartjs", "const cfg = { data: { datasets: [] } };\nconst ds = cfg.data.datasets;\nds.push({ data: rows });"),
+        ("chartjs", "const cfg = { data: { datasets: [] } };\nconst [first] = cfg.data.datasets;\nfill(first);"),
+        ("highcharts", "const o = { series: [] };\nconst s = o.series;\ns.push({ data: rows });"),
+        ("highcharts", "const o = { series: [] };\nHighcharts.merge(true, o, extra);"),
+        # ECharts draws the regions of a map without any series.
+        (
+            "echarts",
+            "echarts.init(c).setOption({ geo: { map: 'world', regions: rows }, graphic: [{ type: 'text' }] });",
+        ),
+        # A spread into a component of MUI X can hold a series, behind an arrow function as well.
+        (
+            "muix",
+            'import { ChartContainer } from "@mui/x-charts";\n<ChartContainer onClick={() => 1} {...more}><rect /></ChartContainer>',
+        ),
+        (
+            "muix",
+            'import { ChartContainer } from "@mui/x-charts";\n<ChartContainer sx={{ a: 1 }} { ...more }><rect /></ChartContainer>',
+        ),
+    ],
+)
+def test_every_other_way_to_give_a_javascript_chart_its_data_is_a_doubt(library, source):
+    drawn = {
+        "chartjs": "new Chart(c, cfg);\nx.fillRect(1, 2, 3, 4);\n",
+        "highcharts": 'const ch = Highcharts.chart("c", o);\nch.renderer.rect(1, 2, 3, 4).add();\n',
+    }
+    assert _script(f"{source}\n{drawn.get(library, '')}", library) == NO_SIGNAL
+
+
+def test_a_spread_into_an_element_of_the_files_own_is_no_doubt():
+    own = 'import { ChartContainer } from "@mui/x-charts";\n<ChartContainer series={[]} sx={{ ...base }}><rect {...box} /></ChartContainer>'
+    assert _script(own, "muix") == NO_DATA
+
+
 # --- the signal in all fifteen libraries ---------------------------------------
 
 LOADED = {

@@ -13,7 +13,7 @@
   reviewer the counts, and it decides the unmistakable cases, which no review
   overrules: no series of the file holds data (pygal, plotly, Chart.js,
   Highcharts, ECharts, MUI X), or the file never uses its library (all 15). It
-  names 244 of the 4,863 live files.
+  names 245 of the 4,863 live files.
 - **A held score says why.** The stored review carries `score_cap`, and the
   quality tab shows the reason under the score and the criteria without points,
   which would add up to the score the file would have had.
