@@ -162,6 +162,34 @@ class TestNotFeasible:
         assert (result.verdict, result.code) == (KEEP, NOT_FEASIBLE)
         assert decide(_inp(score=0)).code == "score_zero"
 
+    def test_the_live_files_re_score_is_still_read(self):
+        """The write-back stores it: a live file with the same route has to lose its old score."""
+        both = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9)
+        result = _decide(0, 0, WORKAROUND, WORKAROUND, LM_FIX, both)
+        assert (result.verdict, result.code, result.prev_rescored) == (KEEP, NOT_FEASIBLE, 0)
+        record = build_record(result, spec_id="heatmap-basic", library="pygal", score=0, prev_stored=84)
+        assert record["prev_rescored"] == 0 and validate_record(record) == []
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"prev_renders": False},
+            {"context_ok": False},
+            {"regen": {"prev_rescored": 0}},  # not a whole review_regen.json
+            {"regen": _regen(prev_rescored="many")},
+            {"regen": _regen(prev_rescored=True)},
+        ],
+        ids=["no renders", "no context", "partial", "no number", "bool"],
+    )
+    def test_a_re_score_that_could_not_be_compared_is_not_read(self, overrides):
+        result = decide(_inp(score=0, draw_route=NEW_SIGNAL, **overrides))
+        assert (result.code, result.prev_rescored) == (NOT_FEASIBLE, None)
+        missing = decide(_inp(score=0, draw_route=NEW_SIGNAL)).prev_rescored
+        assert missing == 85  # the fixture's own, with nothing wrong
+
+    def test_any_other_score_of_0_reads_none(self):
+        assert decide(_inp(score=0)).prev_rescored is None
+
     def test_it_holds_against_a_predecessor_that_is_no_better(self):
         both = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9)
         assert _decide(84, 0, WORKAROUND, CRITERIA, LM_FIX, both).verdict == KEEP

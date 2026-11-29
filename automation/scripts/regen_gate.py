@@ -2111,6 +2111,21 @@ def decide(inp: GateInput) -> GateResult:
     return result
 
 
+def _readable_rescore(inp: GateInput) -> int | None:
+    """The re-score of a decision that never compares the pair, or None when it could not have been compared.
+
+    The same conditions ``_decide`` puts before ``_judge``: the predecessor's
+    renders and context were there, and ``review_regen.json`` is valid.
+    """
+    if not inp.prev_renders or not inp.context_ok or inp.regen is None:
+        return None
+    regen, _ = normalize_regen(inp.regen)
+    if validate_regen(regen, inp.known_weakness_ids, inp.characteristic_count):
+        return None
+    rescored: int = regen["prev_rescored"]
+    return rescored
+
+
 def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
     # First: the renders are not of this code, or nothing shows that they are,
     # so nothing below has anything to judge, and no review ran.
@@ -2127,8 +2142,14 @@ def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
     if inp.score is None:
         return GateResult(KEEP, "no valid review score", "no_score")
     if inp.score == 0 and inp.draw_route.new:
+        # Unlike the other scores of 0, this one says nothing against the
+        # session's re-score of the live file, which is what the write-back
+        # stores: a live file with the same route has to lose its old score.
         return GateResult(
-            KEEP, "not feasible: no data of the new version passes through the library (score 0)", NOT_FEASIBLE
+            KEEP,
+            "not feasible: no data of the new version passes through the library (score 0)",
+            NOT_FEASIBLE,
+            prev_rescored=_readable_rescore(inp),
         )
     if inp.score == 0:
         return GateResult(KEEP, "new render scored 0 (auto-reject)", "score_zero")
