@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-basic: Basic Bar Chart
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-05-28
@@ -16,8 +16,6 @@ sys.path = [p for p in sys.path if os.path.abspath(p) != _dir]
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
-    coord_cartesian,
     element_blank,
     element_line,
     element_rect,
@@ -40,55 +38,37 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
-
-# Data — non-monotonic: Clothing and Home & Garden are close rivals
-data = pd.DataFrame(
-    {
-        "category": ["Electronics", "Clothing", "Home & Garden", "Sports", "Books", "Toys"],
-        "value": [45200, 31400, 30800, 19700, 15300, 12400],
-    }
-)
-data["category"] = pd.Categorical(
-    data["category"], categories=data.sort_values("value", ascending=False)["category"], ordered=True
-)
-
-# Highlight the leading category
-data["highlight"] = data["value"] == data["value"].max()
-
-# Annotation: how far ahead is the leader
-top_val = data["value"].max()
-second_val = data["value"].nlargest(2).iloc[1]
-lead_pct = (top_val - second_val) / second_val * 100
-
-# Value label formatting
-data["label"] = data["value"].apply(lambda v: f"${v:,.0f}")
+BRAND = "#009E73"  # Imprint palette position 1 — accent on the leading bar
 
 title = "bar-basic · python · plotnine · anyplot.ai"
 
+# Columns
+CATEGORY = "Product Category"  # role: category
+VALUE = "Sales (USD)"  # role: value
+LEADER = "Leader"  # role: extra
+LABEL = "Label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: ["Electronics", "Clothing", "Home & Garden", "Sports", "Books", "Toys"],
+        VALUE: [45200, 31400, 30800, 19700, 15300, 12400],
+    }
+)
+
 # Plot
+df = df.sort_values(VALUE, ascending=False).reset_index(drop=True)
+df[LEADER] = df[VALUE] == df[VALUE].max()
+df[LABEL] = df[VALUE].apply(lambda v: f"${v:,.0f}")
+
 plot = (
-    ggplot(data, aes(x="category", y="value", fill="highlight"))
+    ggplot(df, aes(x=CATEGORY, y=VALUE, fill=LEADER))
     + geom_bar(stat="identity", width=0.7, show_legend=False)
     + scale_fill_manual(values={True: BRAND, False: INK_MUTED})
-    + geom_text(aes(label="label"), va="bottom", size=3.5, color=INK, nudge_y=600)
-    + annotate(
-        "text",
-        x=1,
-        y=top_val * 0.82,
-        label=f"▲ {lead_pct:.0f}% ahead\nof 2nd place",
-        size=3.0,
-        color=INK,
-        fontstyle="italic",
-        ha="center",
-        va="center",
-    )
-    + scale_y_continuous(
-        labels=lambda vals: [f"${v / 1000:.0f}K" for v in vals], breaks=range(0, 55000, 10000), expand=(0, 0, 0.08, 0)
-    )
-    + scale_x_discrete(expand=(0.05, 0.4))
-    + coord_cartesian(ylim=(0, None))
-    + labs(x="Product Category", y="Sales (USD)", title=title)
+    + geom_text(aes(label=LABEL), va="bottom", size=9, color=INK, nudge_y=df[VALUE].max() * 0.013)
+    + scale_y_continuous(labels=lambda vals: [f"${v / 1000:.0f}K" for v in vals], limits=(0, df[VALUE].max() * 1.1))
+    + scale_x_discrete(limits=df[CATEGORY].tolist(), expand=(0.05, 0.4))
+    + labs(title=title)
     + theme_minimal(base_size=8, base_family="sans-serif")
     + theme(
         figure_size=(8, 4.5),
