@@ -19,5 +19,8 @@
   circle is fine; the criterion floor of 2026-11-25 does not hold against a live file that draws its
   data itself, while the score, the regression rule and the tolerance do; the route carries such a
   replacement by itself; gaps and low scores in the catalogue are wanted, because a visitor should
-  see which library suits which chart. Nothing is removed.
+  see which library suits which chart. Nothing is removed. It has to work cleanly in all 15
+  libraries, so the code itself names a file that hands its library an empty series. Whoever looks at
+  such a rating reads why it is 79, and not what the rating would have been. The stored scores fall
+  when each file comes up for review, not at once.
 - Where: #15207
