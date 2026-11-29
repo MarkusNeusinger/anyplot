@@ -268,10 +268,8 @@ class TestNeverTheOtherWay:
                 for young in (PAINTED, NATIVE, CRITERIA):
                     score = capped_score(96, route.new_by_file)
                     result = _decide(score, rescored, {**old, "VQ-03": 4}, young, VQ_FIX, route)
-                    if route.new_by_file and prev == BY_LIBRARY and not prev_signal:
-                        assert result.verdict == KEEP
-                    if route.new_by_file and not route.prev_by_file and old is not PAINTED:
-                        assert result.verdict == KEEP  # the floor, also without the review's word
+                    if route.new_by_file and not route.prev_by_file:
+                        assert result.verdict == KEEP  # also without the review's word on the live file
 
     def test_the_keep_tells_the_next_generator_what_to_change(self):
         assert ROUTE_REGRESSION in REASON_CODES and ROUTE_REGRESSION in KEEP_NOTE_CODES

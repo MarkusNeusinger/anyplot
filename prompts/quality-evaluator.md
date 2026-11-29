@@ -22,7 +22,7 @@ If any fail: Score = 0, no AI review needed.
 ### Stage 1b: AI Auto-Reject (your responsibility)
 
 Before scoring, check for:
-- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec. A chart the file draws itself is never this one: "The drawing route" scores it (`quality-criteria.md` → Library Mastery)
+- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec, and the file shows something else in its place. A file that draws the chart the spec asks for itself is never this one: "The drawing route" scores it (`quality-criteria.md` → Library Mastery)
 - **AR-08: FAKE_FUNCTIONALITY** — Static library simulates interactive features
 - **AR-09: EDGE_CLIPPING** — Title, axis label, legend, or other text is clipped at the canvas border
 

@@ -51,7 +51,7 @@ A file that does not use its library is not rejected: it draws its data itself a
 
 ### AR-06: Not Feasible
 
-When a library cannot technically implement a spec (e.g., pygal cannot do 3D), this is an Auto-Reject. A chart the file draws itself shows what the spec asks for, so it is never this one: "The drawing route" under Library Mastery scores it.
+When a library cannot technically implement a spec and the file shows something else in its place (e.g., a flat chart where the spec asks for a 3D surface), this is an Auto-Reject. A file that draws the chart the spec asks for itself is never this one, whatever its library can do: "The drawing route" under Library Mastery scores it.
 
 ### AR-08: Fake Functionality
 

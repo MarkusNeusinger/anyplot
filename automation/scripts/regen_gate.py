@@ -69,8 +69,8 @@ not hold against such a file. Both scores of rule 4 are held at ``ROUTE_CAP``
 for a file that draws its data itself: the new one by ``route-cap``, before the
 workflow reads it, and ``prev_rescored`` here. The other way round a *route
 regression* turns any merge into keep (``route_regression``): the new file
-draws its data itself, and the review says that the library draws the live
-one's.
+draws its data itself, and neither the source nor the review says so of the
+live one.
 
 The *adapt route* (``docs/concepts/adaptable-code.md``, "The adapt route";
 ``adapt_assess``) merges a conversion to the adaptable-code convention on
@@ -1762,8 +1762,12 @@ class DrawRoute:
 
     @property
     def regression(self) -> bool:
-        """The new file draws its data itself, and the review says that the library draws the live one's."""
-        return self.new_by_file and self.prev == BY_LIBRARY and not self.prev_signal
+        """The new file draws its data itself, and neither its source nor the review says so of the live one.
+
+        Without an answer on the live file it counts as drawn by its library:
+        every uncertain input keeps.
+        """
+        return self.new_by_file and not self.prev_by_file
 
     @property
     def sources_agree(self) -> bool:
@@ -2185,7 +2189,7 @@ def decide(inp: GateInput) -> GateResult:
     # same Library Mastery items as one that draws its data itself.
     if result.verdict == MERGE and inp.draw_route.regression:
         result.reason = (
-            "route regression: the file draws its data itself, and the library draws the live version's, "
+            "route regression: the file draws its data itself, and nothing says so of the live version, "
             f"so the live implementation stays (without it: {result.code})"
         )
         result.verdict, result.code = KEEP, ROUTE_REGRESSION
@@ -3651,8 +3655,8 @@ def keep_note(
             )
     elif code == ROUTE_REGRESSION:
         note = (
-            f"{of} was kept because its file draws the data itself, while the library draws the live version's. "
-            "Hand the values to the library and let it draw the marks, as the live version does."
+            f"{of} was kept because its file draws the data itself, which the review did not find in the live version. "
+            "Hand the values to the library and let it draw the marks."
         )
     return _finished_note(note) if note else ""
 

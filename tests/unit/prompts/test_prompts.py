@@ -1725,7 +1725,7 @@ class TestTheDrawingRoute:
         review = self.REVIEW.read_text(encoding="utf-8")
         assert "### 6. Check for Auto-Reject (AR-08, AR-09)" in review
         rubric = self.CRITERIA.read_text(encoding="utf-8")
-        assert "A chart the file draws itself shows what the spec asks for, so it is never this one" in rubric
+        assert "A file that draws the chart the spec asks for itself is never this one" in rubric
         assert "A file that does not use its library is not rejected" in rubric
         assert "AR-05 → " not in rubric and "AR-05: Library not used" not in self.EVALUATOR.read_text(encoding="utf-8")
 
