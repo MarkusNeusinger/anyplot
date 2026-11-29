@@ -88,7 +88,8 @@ class TestDrawRouteStep:
 
     def test_another_language_is_not_judged(self, tmp_path, shell):
         repo = _repo(tmp_path, main=None, head=NATIVE)
-        repo.commit({f"plots/{SPEC}/implementations/javascript/d3.js": "const x = 1;\n"}, "feat: implement d3")
+        drawn = 'd3.select("#container").append("svg");\n'
+        repo.commit({f"plots/{SPEC}/implementations/javascript/d3.js": drawn}, "feat: implement d3")
         repo.push()
         result = _run(repo, shell, LANGUAGE="javascript", LIBRARY="d3", EXT=".js")
         assert result.returncode == 0, result.stdout + result.stderr

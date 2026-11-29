@@ -32,6 +32,7 @@ from automation.scripts.draw_route import (
     notice_line,
     signal,
 )
+from core.constants import SUPPORTED_LIBRARIES
 
 
 SCRIPT = Path(draw_route.__file__)
@@ -57,8 +58,12 @@ def _pygal(series: str, marks: str = NODE) -> str:
     return HEAD + f"chart = pygal.Bar()\n{series}\n{marks}"
 
 
-def _signal(source: str, library: str = "pygal") -> str:
-    return signal(library, facts(source, library))
+def _signal(source: str, library: str = "pygal", language: str = "python") -> str:
+    return signal(facts(source, library, language))
+
+
+def _script(source: str, library: str) -> str:
+    return _signal(source, library, "javascript")
 
 
 # --- the signal: no data passes through pygal ----------------------------------
@@ -169,7 +174,7 @@ LIBRARIES = ["altair", "bokeh", "letsplot", "matplotlib", "plotly", "plotnine", 
 
 
 @pytest.mark.parametrize("library", [library for library in LIBRARIES if library != "pygal"])
-def test_only_pygal_has_this_signal(library):
+def test_no_other_python_library_has_this_signal(library):
     """Elsewhere a mark the file draws may go through the library: a matplotlib patch, a bokeh glyph."""
     source = f"import {MODULES.get(library, library)} as lib\n" + _pygal('chart.add("", [0])') + "lib.lineplot(x)\n"
     assert _signal(source, library) == NO_SIGNAL
@@ -181,7 +186,7 @@ def test_a_set_add_is_no_series():
 
 def test_a_file_that_does_not_parse_is_not_judged():
     assert facts("def broken(:\n", "pygal") is None
-    assert signal("pygal", None) == NO_SIGNAL
+    assert signal(None) == NO_SIGNAL
     assert build_record("def broken(:\n", None, language="python", library="pygal")["new"] == {
         "status": UNJUDGED,
         "signal": NO_SIGNAL,
@@ -276,6 +281,358 @@ def test_the_library_not_used_comes_first():
     assert _signal("import cairosvg\nparts.append(f'<rect x=\"{x}\"/>')\n") == UNUSED
 
 
+# --- the signal: no data passes through a JavaScript chart ----------------------
+
+CHARTJS = """// anyplot.ai
+const ctx = document.getElementById("c").getContext("2d");
+const painter = {{ id: "painter", afterDraw(chart) {{ const c = chart.ctx; c.fillRect(0, 0, 4, 4); }} }};
+new Chart(ctx, {{
+  type: "scatter",
+  data: {{ {datasets} }},
+  plugins: [painter],
+}});
+"""
+HIGHCHARTS = """const chart = Highcharts.chart("container", {{
+  title: {{ text: "heatmap-basic · javascript · highcharts · anyplot.ai" }},
+  plotOptions: {{ series: {{ animation: false }} }},
+  {series}
+}});
+const r = chart.renderer;
+r.rect(1, 2, 3, 4, 0).add();
+"""
+ECHARTS = """const chart = echarts.init(document.getElementById("container"));
+chart.setOption({{
+  {series}
+  graphic: [{{ type: "line", shape: {{ x1: 0, y1: 0, x2: 1, y2: 1 }} }}],
+}});
+"""
+MUIX = """import {{ ChartsDataProvider }} from "@mui/x-charts/ChartsDataProvider";
+import {{ ChartsXAxis }} from "@mui/x-charts/ChartsXAxis";
+import {{ useXScale, useYScale }} from "@mui/x-charts/hooks";
+{imports}
+function Cells() {{
+  const x = useXScale();
+  return <g>{{cells.map((c) => <rect key={{c.id}} x={{x(c.x)}} width={{4}} />)}}</g>;
+}}
+export default function Chart() {{
+  return (
+    <ChartsDataProvider {series}>
+      <Cells />
+      <ChartsXAxis label="Don't panic" />
+    </ChartsDataProvider>
+  );
+}}
+"""
+
+
+def _chartjs(datasets: str) -> str:
+    return _script(CHARTJS.format(datasets=datasets), "chartjs")
+
+
+def _highcharts(series: str, more: str = "") -> str:
+    return _script(HIGHCHARTS.format(series=series) + more, "highcharts")
+
+
+def _echarts(series: str, more: str = "") -> str:
+    return _script(ECHARTS.format(series=series) + more, "echarts")
+
+
+def _muix(series: str = "series={[]}", imports: str = "", more: str = "") -> str:
+    return _script(MUIX.format(series=series, imports=imports) + more, "muix")
+
+
+@pytest.mark.parametrize(
+    "datasets",
+    [
+        "datasets: []",
+        "labels: ['a', 'b'], datasets: [ ]",
+        "datasets: [{ data: [] }]",
+        "datasets: [{ data: [], showLine: false, pointRadius: 0 }]",
+        'datasets: [{ label: "Retained", data: [ ], backgroundColor: t.palette[0] }, { label: "Churned", data: [] }]',
+        'datasets: [{ label: "only a legend entry" }]',
+        "datasets: [ /* nothing: the plugin draws */ ]",
+        'datasets: [{ label: "datasets: [1, 2]", data: [] }]',  # a string is no code
+    ],
+)
+def test_a_chartjs_file_with_empty_datasets_draws_its_data_itself(datasets):
+    assert _chartjs(datasets) == NO_DATA
+
+
+@pytest.mark.parametrize(
+    "datasets",
+    [
+        "datasets: [{ data: points }]",
+        "datasets: [{ data: [1, 2, 3] }]",
+        "datasets: [{ data: [] }, { data: points }]",
+        "datasets: [{ data }]",
+        "datasets: [{ ...base, data: [] }]",
+        "datasets: [...layers]",
+        "datasets: [makeDataset()]",
+        'datasets: [{ "data": points }]',
+        'datasets: [{ ["data"]: points }]',
+        "datasets: rows.map((r) => ({ data: r }))",
+        "datasets: layers",
+        "datasets",
+        '"datasets": layers',
+    ],
+)
+def test_a_chartjs_dataset_that_holds_or_may_hold_data_is_no_signal(datasets):
+    assert _chartjs(datasets) == NO_SIGNAL
+
+
+@pytest.mark.parametrize(
+    "fill",
+    [
+        "chart.data.datasets[0].data = points;",
+        "chart.data.datasets.push({ data: points });",
+        "chart.data.datasets = layers;",
+        "axisSets.forEach((set, k) => (set.data = axes[k]));",  # line-3d-trajectory, flagged by the first count
+        "chart.data.datasets[0].data.push(1);",
+        "Object.assign(chart.data.datasets[0], more);",
+    ],
+)
+def test_a_chart_that_is_filled_later_is_no_signal(fill):
+    assert _script(CHARTJS.format(datasets="datasets: [{ data: [] }]") + fill, "chartjs") == NO_SIGNAL
+
+
+@pytest.mark.parametrize("series", ["series: []", "series: [ ],", "series: [\n  // drawn by hand below\n  ],"])
+def test_a_highcharts_file_with_an_empty_series_draws_its_data_itself(series):
+    assert _highcharts(series) == NO_DATA
+
+
+@pytest.mark.parametrize(
+    "series",
+    [
+        # The five files the first count flagged wrongly: the series under a name, or a shorthand.
+        "series,",
+        "series: tiers,",
+        "series: tiers.map((t) => ({ data: t })),",
+        "series: [{ data: points }],",
+        "series: [{ data: [] }],",  # Highcharts draws a legend entry of it: the review weighs that
+        "series: [...groups],",
+        "...base,\n  series: more,",
+        '"series": groups,',
+        "",
+    ],
+)
+def test_a_highcharts_series_that_holds_or_may_hold_data_is_no_signal(series):
+    assert _highcharts(series) == NO_SIGNAL
+
+
+@pytest.mark.parametrize(
+    "more",
+    [
+        "chart.addSeries({ data: points });",
+        "chart.series[0].setData(points);",
+        "chart.series[0].addPoint(1);",
+        "const series = groups.map((g) => ({ data: g }));",
+        "const series = [];\nseries.push({ data: points });",
+        'chart.update({ ["series"]: groups });',
+    ],
+)
+def test_a_highcharts_series_that_is_added_later_is_no_signal(more):
+    assert _highcharts("series: [],", more) == NO_SIGNAL
+
+
+def test_highcharts_needs_the_renderer_and_a_mark():
+    without = 'Highcharts.chart("container", { series: [] });\n'
+    assert _script(without, "highcharts") == NO_SIGNAL
+    assert _script(without + "panel.rect(1, 2, 3, 4);\n", "highcharts") == NO_SIGNAL
+    assert _script(without + "chart.renderer.text(word, x, y).add();\n", "highcharts") == NO_DATA  # a word cloud
+
+
+@pytest.mark.parametrize("series", ["", "series: [],"])
+def test_an_echarts_file_with_graphic_elements_alone_draws_its_data_itself(series):
+    assert _echarts(series) == NO_DATA
+
+
+@pytest.mark.parametrize(
+    ("series", "more"),
+    [
+        ('series: [{ type: "heatmap", data: cells }],', ""),
+        # A custom series holds the data, and ECharts calls renderItem for each datum.
+        ('series: [{ type: "custom", renderItem: cell, data: cells }],', ""),
+        ("series,", ""),
+        ("series: layers,", ""),
+        ("dataset: { source: rows },", ""),
+        ('"series": layers,', ""),
+        ("...base,", "const base = { series: layers };"),
+        ("", "option.series = layers;"),
+        ("", "chart.setOption({ series: layers });"),
+    ],
+)
+def test_an_echarts_series_that_holds_or_may_hold_data_is_no_signal(series, more):
+    assert _echarts(series, more) == NO_SIGNAL
+
+
+@pytest.mark.parametrize("series", ["series={[]}", "series={ [ ] }", "width={800}"])
+def test_a_muix_file_without_a_plot_and_without_data_draws_its_data_itself(series):
+    assert _muix(series) == NO_DATA
+
+
+@pytest.mark.parametrize(
+    "imports",
+    [
+        'import type { ChartSeriesType } from "@mui/x-charts/internals";',
+        'import { ContinuousColorLegend } from "@mui/x-charts/ChartsLegend";',
+        'import { ChartsReferenceLine, ChartsGrid } from "@mui/x-charts";',
+        'import { Delaunay } from "d3-delaunay"\nimport { ChartsYAxis } from "@mui/x-charts/ChartsYAxis"',
+    ],
+)
+def test_what_muix_imports_for_the_frame_is_no_plot(imports):
+    assert _muix(imports=imports) == NO_DATA
+
+
+@pytest.mark.parametrize(
+    ("series", "imports", "more"),
+    [
+        ("series={groups}", "", ""),
+        ("series={[{ data: points }]}", "", ""),
+        ("{...chartProps}", "", "const chartProps = { series: groups };"),
+        ("{...chartProps}", "", ""),
+        ("series={[]}", 'import { ScatterPlot } from "@mui/x-charts/ScatterChart";', ""),
+        ("series={[]}", 'import { BarChart } from "@mui/x-charts";', ""),
+        ("series={[]}", 'import { SomethingNew } from "@mui/x-charts";', ""),
+        ("series={[]}", 'import { ChartsText as Plot } from "@mui/x-charts";', ""),
+        ("series={[]}", 'import * as charts from "@mui/x-charts";', ""),
+        ("series={[]}", 'import Charts from "@mui/x-charts";', ""),
+        ("series={[]}", "", 'const { BarPlot } = await import("@mui/x-charts/BarChart");'),
+        ("series={[]}", "", "const series = groups;"),
+        ("series={[]}", "", "<LineChart series={[{ data: points }]} />"),
+    ],
+)
+def test_a_muix_file_that_draws_or_may_draw_is_no_signal(series, imports, more):
+    assert _muix(series, imports, more) == NO_SIGNAL
+
+
+@pytest.mark.parametrize(
+    ("library", "source"),
+    [
+        ("chartjs", 'new Chart(c, { type: "bar", data: { datasets: [] } });\n'),
+        ("highcharts", 'const chart = Highcharts.chart("c", { series: [] });\nchart.renderer.g();\n'),
+        ("echarts", 'echarts.init(c).setOption({ title: { text: "graphic" } });\n'),
+        ("muix", 'import { ChartContainer } from "@mui/x-charts";\n<ChartContainer series={[]} />\n'),
+    ],
+)
+def test_a_file_that_draws_nothing_itself_is_no_signal(library, source):
+    """Then the scan has missed how the data goes in, or the picture is empty, which AR-04 finds."""
+    assert _script(source, library) == NO_SIGNAL
+
+
+@pytest.mark.parametrize(
+    "noise",
+    [
+        "// datasets: rows",
+        "/* datasets: rows,\n   chart.data.datasets[0].data = rows */",
+        'const text = "datasets: rows and chart.data.datasets[0].data = rows";',
+        "const text = 'it\\'s datasets: rows';",
+        "const text = `datasets: rows ${1 + 1} .data = rows`;",
+        "const text = `a ${`b ${1} datasets: rows`} c`;",
+        'const re = /datasets: [/]rows"/g;',
+        "const half = a / b; const c = d / e;",
+        "const url = 'https://anyplot.ai'; const n = 4 / 2; // datasets: rows",
+    ],
+)
+def test_comments_strings_templates_and_regexes_are_no_code(noise):
+    assert _script(noise + "\n" + CHARTJS.format(datasets="datasets: []"), "chartjs") == NO_DATA
+
+
+def test_what_a_template_holds_in_braces_is_code():
+    filled = "const text = `${(chart.data.datasets[0].data = rows).length} rows`;\n"
+    assert _script(CHARTJS.format(datasets="datasets: []") + filled, "chartjs") == NO_SIGNAL
+
+
+@pytest.mark.parametrize("broken", ["{", "[", "(", "`", '"', "/*", "datasets: [", "new Chart(c, { data: { datasets: ["])
+def test_a_script_that_does_not_parse_is_no_signal_and_never_an_error(broken):
+    source = CHARTJS.format(datasets="datasets: [{ data: points }]")
+    assert _script(source + broken, "chartjs") == NO_SIGNAL
+    assert _script(broken, "chartjs") in (NO_SIGNAL, UNUSED)
+
+
+# --- the signal: no trace in a plotly figure ------------------------------------
+
+PLOTLY = 'import plotly.graph_objects as go\nfig = go.Figure()\n{body}\nfig.write_image("plot.png")\n'
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        'fig.add_shape(type="rect", x0=0, x1=1, y0=0, y1=1)',
+        'fig.add_annotation(x=0, y=0, text="5")\nfig.update_layout(shapes=[{"type": "path", "path": p}])',
+        'fig.update_layout(go.Layout(images=[{"source": png}]))',
+        "fig = go.Figure(layout=go.Layout(shapes=tiles))",
+    ],
+)
+def test_a_plotly_figure_of_annotation_layers_alone_draws_its_data_itself(body):
+    assert _signal(PLOTLY.format(body=body), "plotly") == NO_DATA
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "fig.add_trace(go.Scatter(x=x, y=y))",
+        "fig.add_traces(traces)",
+        "fig.add_bar(x=x, y=y)",
+        "fig = go.Figure(go.Heatmap(z=z))",
+        "fig = go.Figure(data=traces)",
+        "fig = go.Figure({'data': traces})",
+        "fig.data = traces",
+        "fig.update(data=traces)",
+        "fig = go.Figure(frames=frames)",
+        "fig = build(go)",
+        "import plotly.figure_factory as ff\nfig = ff.create_gantt(df)",
+        "import plotly.express as px\nfig = px.bar(df)",
+        "from plotly.graph_objects import Scatter\nfig.add_shape()",
+        "import plotly\nfig = plotly.graph_objects.Figure(data)",
+        "",
+    ],
+)
+def test_a_plotly_figure_that_has_or_may_have_a_trace_is_no_signal(body):
+    shape = "\nfig.add_shape(type='rect')" if body else ""
+    assert _signal(PLOTLY.format(body=body + shape), "plotly") == NO_SIGNAL
+
+
+def test_plotly_colors_are_no_trace():
+    body = 'import plotly.express as px\nfig.add_shape(line_color=px.colors.qualitative.Set2[0], type="line")'
+    assert _signal(PLOTLY.format(body=body), "plotly") == NO_DATA
+
+
+# --- the signal in all fifteen libraries ---------------------------------------
+
+LOADED = {
+    "chartjs": ("javascript", "new Chart(c, { data: { datasets: [{ data: [1] }] } });"),
+    "d3": ("javascript", 'd3.select("#c").append("svg");'),
+    "echarts": ("javascript", "echarts.init(c).setOption({ series: [{ data: [1] }] });"),
+    "highcharts": ("javascript", 'Highcharts.chart("c", { series: [{ data: [1] }] });'),
+    "muix": ("javascript", 'import { BarChart } from "@mui/x-charts/BarChart";\n<BarChart series={[{ data: [1] }]} />'),
+    "ggplot2": ("r", "library(ggplot2)\nggplot(df, aes(x, y)) + geom_point()"),
+    "makie": ("julia", "using CairoMakie\nfig = Figure()\nscatter!(ax, x, y)"),
+}
+
+
+def test_every_library_of_the_catalogue_is_covered():
+    assert {*LIBRARIES, *LOADED} == set(SUPPORTED_LIBRARIES)
+    assert {lib for lib, (language, _) in LOADED.items() if language == "javascript"} == {
+        *draw_route.SCRIPT_NAMES,
+        "muix",
+    }
+
+
+@pytest.mark.parametrize("library", LOADED)
+def test_a_file_in_another_language_that_uses_its_library_is_no_signal(library):
+    language, source = LOADED[library]
+    assert _signal(source, library, language) == NO_SIGNAL
+
+
+@pytest.mark.parametrize("library", LOADED)
+def test_a_file_in_another_language_that_never_loads_its_library_does_not_use_it(library):
+    language = LOADED[library][0]
+    comment = "//" if language == "javascript" else "#"
+    name = {"chartjs": "Chart", "highcharts": "Highcharts", "makie": "CairoMakie"}.get(library, library)
+    source = f"{comment} Library: {name}\n{comment} drawn with {name}\nx = 1\n"
+    assert _signal(source, library, language) == UNUSED
+
+
 # --- the record, the note and the notice --------------------------------------
 
 
@@ -321,9 +678,31 @@ def test_a_first_generation_and_another_language_say_so():
     first = build_record(NATIVE, None, language="python", library="pygal")
     assert first["prev"] == {"status": ABSENT, "signal": NO_SIGNAL}
     assert "Predecessor: no file" in note(first)
-    other = build_record("const x = 1;", None, language="javascript", library="d3")
+    other = build_record('d3.select("#c");', None, language="javascript", library="d3")
     assert other["new"] == {"status": UNJUDGED, "signal": NO_SIGNAL}
     assert "New implementation: not judged" in note(other)
+
+
+def test_the_note_shows_the_facts_the_scan_can_read_for_the_library():
+    """A matplotlib file adds no series the scan knows, and "none" would read as if it handed over nothing."""
+    plain = note(
+        build_record("import matplotlib.pyplot as plt\nplt.plot(x)\n", None, language="python", library="matplotlib")
+    )
+    assert "series that hold data" not in plain and "classes derived" in plain
+    script = note(build_record(CHARTJS.format(datasets="datasets: []"), None, language="javascript", library="chartjs"))
+    assert (
+        "- series that hold data: none" in script and "- placeholder series (empty, zero or None): 1 (line 6)" in script
+    )
+    assert "canvas call: 1 (line 3)" in script and "classes derived" not in script
+    assert "- signal THE FILE DRAWS THE DATA: yes, no series holds data" in script
+
+
+def test_the_text_a_file_writes_is_no_mark_in_the_counts():
+    """The counts say which of two files draws less around its library; a value label is no drawing."""
+    labels = CHARTJS.format(datasets="datasets: [{ data: points }]").replace(
+        "fillRect(0, 0, 4, 4)", 'fillText("5", 1, 2)'
+    )
+    assert facts(labels, "chartjs", "javascript").marks == ()
 
 
 def test_a_long_list_of_lines_is_cut():

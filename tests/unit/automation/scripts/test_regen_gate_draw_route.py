@@ -329,8 +329,47 @@ def test_the_gate_reads_what_the_script_writes(tmp_path):
     assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", "no_data", "", 1, None)
     unused = draw_route.build_record("import matplotlib\n", native, language="python", library="pygal")
     assert load_draw_route(_file(tmp_path, unused)) == DrawRoute("read", "unused", "", 0, 0)
-    other = draw_route.build_record("x <- 1", "x <- 2", language="r", library="ggplot2")
+    other = draw_route.build_record("ggplot(df)", "ggplot(df2)", language="r", library="ggplot2")
     assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", "", "", None, None)
+    unloaded = draw_route.build_record("ggplot(df)", "plot(x)", language="r", library="ggplot2")
+    assert load_draw_route(_file(tmp_path, unloaded)) == DrawRoute("read", "", "unused", None, 0)
+
+
+# Chart.js in the four ways a file can draw: its datasets hold the data, hold nothing, or hold a side of it (the start
+# and the goal of a maze) while a plugin draws the walls, and the first with a small extra of its own.
+JS_NATIVE = "new Chart(ctx, { data: { datasets: [{ data: walls }] } });\n"
+JS_EMPTY = "new Chart(ctx, { data: { datasets: [] }, plugins: [walls] });\nc.lineTo(1, 2);\nc.fillRect(1, 2, 3, 4);\n"
+JS_SIDE = "new Chart(ctx, { data: { datasets: [{ data: goal }] }, plugins: [walls] });\nc.lineTo(1, 2);\nc.arc(1, 2);\n"
+JS_EXTRA = JS_NATIVE + "c.lineTo(1, 2);\n"
+
+
+@pytest.mark.parametrize(
+    ("new", "prev", "word", "verdict"),
+    [
+        # The source alone names an empty one, whatever the review says about it.
+        (JS_NATIVE, JS_EMPTY, (BY_LIBRARY, ""), MERGE),
+        (JS_NATIVE, JS_EMPTY, (BY_LIBRARY, BY_LIBRARY), MERGE),
+        (JS_EMPTY, JS_NATIVE, (BY_LIBRARY, BY_LIBRARY), KEEP),
+        (JS_EMPTY, JS_NATIVE, ("", ""), KEEP),
+        # Only the review can name one that hands over a side of its data, and the sources have to agree.
+        (JS_NATIVE, JS_SIDE, (BY_LIBRARY, BY_FILE), MERGE),
+        (JS_EXTRA, JS_SIDE, (BY_LIBRARY, BY_FILE), MERGE),
+        (JS_SIDE, JS_SIDE, (BY_LIBRARY, BY_FILE), KEEP),  # the same drawing, judged twice differently
+        (JS_SIDE, JS_NATIVE, (BY_FILE, BY_LIBRARY), KEEP),
+        (JS_SIDE, JS_NATIVE, (BY_FILE, ""), KEEP),
+        # Two files that draw their data themselves are an ordinary pair, and nothing here carries.
+        (JS_EMPTY, JS_EMPTY, (BY_FILE, BY_FILE), KEEP),
+        (JS_SIDE, JS_EMPTY, (BY_FILE, BY_FILE), KEEP),
+        (JS_EMPTY, JS_SIDE, (BY_FILE, BY_FILE), KEEP),
+        (JS_NATIVE, JS_NATIVE, (BY_LIBRARY, BY_LIBRARY), KEEP),
+    ],
+)
+def test_the_transitions_of_a_javascript_pair(tmp_path, new, prev, word, verdict):
+    record = draw_route.build_record(new, prev, language="javascript", library="chartjs")
+    route = replace(load_draw_route(_file(tmp_path, record)), new=word[0], prev=word[1])
+    result = _decide(capped_score(84, route.new_by_file), 79, PAINTED, NATIVE, LM_FIX, route)
+    assert result.verdict == verdict, result.reason
+    assert ("native route" in result.reason) is (verdict == MERGE)
 
 
 def test_no_record_is_missing(tmp_path):
@@ -640,7 +679,7 @@ def test_decide_reads_the_record_and_the_word(tmp_path, monkeypatch, with_record
     arguments += ["--weaknesses-json", str(tmp_path / "weaknesses.json"), "--prev-renders", "available"]
     arguments += ["--record-out", str(tmp_path / "record.json")]
     if with_record:
-        record = draw_route.build_record("const a = 1;", "const b = 2;", language="javascript", library="chartjs")
+        record = draw_route.build_record(JS_NATIVE, JS_SIDE, language="javascript", library="chartjs")
         arguments += ["--draw-route", _file(tmp_path, record)]
     assert main(arguments) == 0
     outputs = _outputs(tmp_path / "gh_output")

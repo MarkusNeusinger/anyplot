@@ -6,15 +6,16 @@ itself, and a file that does it itself scores at most 79
 (``prompts/quality-criteria.md``, "The drawing route"). Most of that is a
 judgement. Two things are not, and this script reads them from the source:
 
-- **The facts**, for every Python file: the calls that hand the chart a
-  series, the ones that hand it a placeholder, the marks the file draws itself
-  around the chart, the classes it derives from another class, and the private
+- **The facts**: the places that hand the chart a series, the ones that hand it
+  a placeholder, and the marks the file draws itself around the chart, for
+  Python also the classes it derives from another class and the private
   attributes it reads. The reviewer gets them as a note and weighs them.
 - **The signal**: the file draws the data itself, and the source shows it. It
-  has two forms. ``no_data``, for pygal only: *no* series of the file holds
-  data, and the file draws marks of its own. ``unused``, for every Python
-  library: the file never loads the library, or (seaborn) calls nothing of it
-  that draws. Nobody judges the signal: the cap holds whatever the review says.
+  has two forms. ``no_data``: the library takes its data as a series, *no*
+  series of the file holds any, and the file draws marks of its own (pygal,
+  plotly, Chart.js, Highcharts, ECharts, MUI X). ``unused``, for every library:
+  the file never loads it, or (seaborn) calls nothing of it that draws. Nobody
+  judges the signal: the cap holds whatever the review says.
 
 The script knows nothing of the spec. The question is asked of the file, so a
 maze or a chessboard needs no exception: a library that is handed its walls or
@@ -24,28 +25,36 @@ The signal is narrow on purpose, because nobody overrules it:
 
 - A placeholder next to real series (an empty series that only adds a legend
   entry) is no signal.
-- A mark is an element that can carry a value (``rect``, ``path``, ``circle``,
-  ``ellipse``, ``line``, ``polygon``, ``polyline``), never text or a group, so
-  a label, a title or a background note a file adds is none.
-- A series counts as a placeholder only when its values are written out as
-  empty, zero, ``None`` or NaN, in place or under a name that is bound once at
-  the top of the file and never changed. Anything the scan cannot read counts
-  as data.
-- A docstring is no drawing, whatever it says.
+- A Python mark is an element that can carry a value (``rect``, ``path``,
+  ``circle``, ``ellipse``, ``line``, ``polygon``, ``polyline``), never text or a
+  group, so a label, a title or a background note a file adds is none.
+- A Python series counts as a placeholder only when its values are written out
+  as empty, zero, ``None`` or NaN, in place or under a name that is bound once
+  at the top of the file and never changed.
+- A JavaScript series counts as empty only when it is an empty array, written in
+  place. A series under a name, a shorthand property, a spread, a later
+  assignment or a push counts as data, and so does a MUI X component the scan
+  does not know as a frame.
+- Anything the scan cannot read counts as data.
+- A docstring or a comment is no drawing, whatever it says.
 - A library counts as used as soon as the scan cannot rule it out: a name it
   does not know as styling, a string that names the module (``import_module``),
   the module handed on as a value.
-- A file that does not parse, or is not Python, is not judged.
+- A Python file that does not parse is not judged.
 
-What a signal cannot see stays with the reviewer: a file that hands pygal its
-data invisibly and draws the chart beside it passes here, and so does every
-JavaScript, R and Julia file.
+What a signal cannot see stays with the reviewer: a file that hands its library
+the data invisibly, or only a side of it (the start and the goal of a maze),
+and draws the chart beside it passes here. Where every drawing call takes the
+data (matplotlib, bokeh, altair, the ggplot family, makie, d3), only ``unused``
+can fire.
 
-Marks are found in three spellings: ``svg.node(parent, "rect")``, an element
-tree (``SubElement(parent, "rect")``, ``Element("{ns}rect")``), and markup in a
-string or f-string (``"<rect ..."``).
+Python marks are found in three spellings: ``svg.node(parent, "rect")``, an
+element tree (``SubElement(parent, "rect")``, ``Element("{ns}rect")``), and
+markup in a string or f-string (``"<rect ..."``). Python is parsed; JavaScript
+is read without its comments, strings and regular expressions, so brackets and
+names are code; R and Julia are only searched for the library.
 
-Stdlib only, and the file under review is parsed, never run: ``impl-review.yml``
+Stdlib only, and the file under review is read, never run: ``impl-review.yml``
 runs a copy taken at the workflow's own ref, so a PR head cannot choose its own
 rules.
 
@@ -76,8 +85,6 @@ RECORD_VERSION = 1
 NO_SIGNAL, NO_DATA, UNUSED = "", "no_data", "unused"
 SIGNALS = (NO_SIGNAL, NO_DATA, UNUSED)
 SIGNAL_TEXT = {NO_DATA: "no series holds data", UNUSED: "the library is not used"}
-# The library ``no_data`` judges: every mark of pygal comes from a series, and the scan knows how a file adds one.
-NO_DATA_LIBRARIES = frozenset({"pygal"})
 # The module of a library whose id is not its name.
 MODULES = {"letsplot": "lets_plot"}
 # What a file can use of seaborn without seaborn drawing anything.
@@ -87,14 +94,51 @@ SEABORN_STYLING = frozenset(
     "move_legend mpl_palette plotting_context reset_defaults reset_orig saturate set set_color_codes set_context "
     "set_hls_values set_palette set_style set_theme xkcd_palette".split()
 )
-# A side's status. ``absent``: no file. ``unjudged``: not Python, or it does not parse.
+# plotly's graph_objects that are no trace, and the figure methods that only annotate.
+PLOTLY_FRAMES = frozenset({"Figure", "FigureWidget", "Frame", "Layout", "layout"})
+PLOTLY_LAYERS = frozenset(
+    f"add_{name}" for name in ("shape", "annotation", "layout_image", "hline", "vline", "hrect", "vrect", "selection")
+)
+# What a MUI X file can import without MUI X drawing any data: the frame, the axes, the legend, hooks and types.
+MUIX_FRAMES = re.compile(
+    r"use[A-Z]\w*|ChartContainer|ResponsiveChartContainer|\w+Classes|\w+Props|"
+    r"Charts(?:Axis|AxisHighlight|AxisTooltip\w*|Clip\w*|Container|DataProvider|Grid|ItemTooltip\w*|Legend|"
+    r"LocalizationProvider|ReferenceLine|Surface|Text|Tooltip\w*|Wrapper|XAxis|YAxis)|"
+    r"(?:Continuous|Piecewise)ColorLegend"
+)
+# The property a JavaScript chart takes its data in, and the name the harness gives its library.
+SERIES_PROPERTY = {"chartjs": "datasets", "highcharts": "series", "echarts": "series", "muix": "series"}
+# The libraries whose series the scan finds. Elsewhere the drawing calls take the data, and "none" would mislead.
+SERIES_LIBRARIES = frozenset({"pygal", "plotly", *SERIES_PROPERTY})
+SCRIPT_NAMES = {"chartjs": "Chart", "d3": "d3", "echarts": "echarts", "highcharts": "Highcharts"}
+MUIX_MODULE = "@mui/x-charts"
+# A side's status. ``absent``: no file. ``unjudged``: Python that does not parse, or a file whose drawing calls all
+# take the data, so nothing but the library's absence can be read from it.
 READ, ABSENT, UNJUDGED = "read", "absent", "unjudged"
 STATUSES = (READ, ABSENT, UNJUDGED)
 
 MARKS = frozenset({"rect", "path", "circle", "ellipse", "line", "polygon", "polyline"})
 _MARKUP_RE = re.compile(r"<(?:[A-Za-z][\w.-]*:)?(?:" + "|".join(sorted(MARKS)) + r")[\s/>]")
-NODE, TREE, MARKUP = "svg.node", "element tree", "SVG markup"
-KINDS = (NODE, TREE, MARKUP)
+NODE, TREE, MARKUP, LAYER = "svg.node", "element tree", "SVG markup", "layout shape or annotation"
+CANVAS, RENDERER, ELEMENT, GRAPHIC = "canvas call", "renderer call", "SVG element", "graphic element"
+KINDS = (NODE, TREE, MARKUP, LAYER, CANVAS, RENDERER, ELEMENT, GRAPHIC)
+# The marks a JavaScript file draws itself, and the text that can be one (a word cloud), which only the signal counts.
+SCRIPT_MARKS = {
+    "chartjs": (
+        CANVAS,
+        r"\.(?:fillRect|strokeRect|rect|roundRect|arc|arcTo|ellipse|lineTo|bezierCurveTo|quadraticCurveTo|drawImage|"
+        r"putImageData)\s*\(",
+        r"\.(?:fillText|strokeText)\s*\(",
+    ),
+    "highcharts": (RENDERER, r"\.(?:rect|path|circle|arc|image|symbol)\s*\(", r"\.(?:text|label)\s*\("),
+    "muix": (ELEMENT, r"<(?:rect|path|circle|ellipse|line|polygon|polyline|image)(?=[\s/>])", r"<text(?=[\s/>])"),
+    "echarts": (GRAPHIC, r"(?<![\w$.])graphic(?=\s*[:=,(.])", r"(?!)"),
+}
+# Every way to put data into a chart after it was written down.
+SCRIPT_FILLS = re.compile(
+    r"\.(?:data|datasets|series)\s*(?:\[[^\]]*\]\s*)?(?:=(?![=>])|\.\s*(?:push|splice|unshift|concat)\s*\()|"
+    r"\.(?:addSeries|setData|addPoint|appendData|assign)\s*\("
+)
 _MUTATORS = frozenset({"append", "extend", "insert"})
 # A name can be bound to a name that is bound to a name; a literal nests. Deeper than this is not read.
 _DEPTH = 5
@@ -110,6 +154,7 @@ class Facts(NamedTuple):
     subclasses: tuple[int, ...]
     private: tuple[int, ...]
     unused: bool
+    no_data: bool
 
 
 def _constants(tree: ast.Module) -> dict[str, ast.expr]:
@@ -282,8 +327,257 @@ def _unused(tree: ast.Module, library: str, docstrings: set[int]) -> bool:
     return True
 
 
-def facts(source: str, library: str) -> Facts | None:
-    """The facts of one Python source, or None when it does not parse."""
+def _plotly(tree: ast.Module) -> tuple[list[int], list[int], bool]:
+    """The traces and the annotation layers a plotly file writes (line numbers), and whether it can hold no trace.
+
+    Every doubt is a trace: a name the scan does not know, figure_factory, a
+    ``data`` argument, key or attribute, a figure from anywhere else.
+    """
+    go: set[str] = set()
+    express: set[str] = set()
+    traces: list[int] = []
+    layers: list[int] = []
+    doubt = False
+    for node in ast.walk(tree):
+        match node:
+            case ast.Import(names=imported):
+                for item in imported:
+                    if item.name.split(".")[0] != "plotly":
+                        continue
+                    if item.name in ("plotly.graph_objects", "plotly.graph_objs") and item.asname:
+                        go.add(item.asname)
+                    elif item.name == "plotly.express" and item.asname:
+                        express.add(item.asname)
+                    elif item.name != "plotly.io":
+                        doubt = True
+            case ast.ImportFrom(module="plotly", names=imported, level=0):
+                for item in imported:
+                    if item.name in ("graph_objects", "graph_objs"):
+                        go.add(item.asname or item.name)
+                    elif item.name == "express":
+                        express.add(item.asname or item.name)
+                    elif item.name != "io":
+                        doubt = True
+            case ast.ImportFrom(module=str(source), level=0) if source.split(".")[0] == "plotly":
+                doubt = doubt or source != "plotly.subplots"
+            case ast.Constant(value="data"):
+                doubt = True
+            case ast.Attribute(attr="data" | "add_trace" | "add_traces"):
+                doubt = True
+    bases: set[int] = set()
+    for node in ast.walk(tree):
+        match node:
+            case ast.Attribute(value=ast.Name(id=name) as base, attr=attr) if name in go | express:
+                bases.add(id(base))
+                if attr not in (PLOTLY_FRAMES if name in go else {"colors"}):
+                    traces.append(node.lineno)
+            case ast.Call(func=ast.Attribute(attr=attr)) if attr.startswith("add_"):
+                if attr in PLOTLY_LAYERS:
+                    layers.append(node.lineno)
+                else:
+                    doubt = True
+            case ast.Call(func=ast.Attribute(attr="Figure" | "FigureWidget"), args=[_, *_]):
+                doubt = True
+            case ast.keyword(arg="data" | "frames"):
+                doubt = True
+            case ast.keyword(arg="shapes" | "annotations" | "images", value=value):
+                layers.append(value.lineno)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id in go | express and id(node) not in bases:
+            doubt = True  # the module handed on as a value
+    return traces, layers, not doubt and bool(go) and not traces
+
+
+def _line(text: str, position: int) -> int:
+    return text.count("\n", 0, position) + 1
+
+
+def _scripts(source: str) -> tuple[str, str]:
+    """A JavaScript source without its comments, and one without its strings, templates and regexes as well.
+
+    Both keep every line and position. What ``${…}`` holds stays code. A quote
+    that is not closed on its line is no string (the apostrophe of a JSX text).
+    """
+    bare, code = list(source), list(source)
+
+    def blank(buffer: list[str], start: int, end: int) -> None:
+        for k in range(start, min(end, len(buffer))):
+            if buffer[k] != "\n":
+                buffer[k] = " "
+
+    templates: list[int] = []  # the depth of braces inside each open `${`
+    i, last = 0, ""
+    in_template = False
+    while i < len(source):
+        char = source[i]
+        if in_template:
+            if char == "\\":
+                blank(code, i, i + 2)
+                i += 2
+            elif char == "`":
+                in_template, last = False, char
+                i += 1
+            elif source.startswith("${", i):
+                templates.append(0)
+                in_template, last = False, "{"
+                i += 2
+            else:
+                blank(code, i, i + 1)
+                i += 1
+            continue
+        if source.startswith("//", i):
+            end = source.find("\n", i)
+            end = len(source) if end < 0 else end
+        elif source.startswith("/*", i):
+            end = source.find("*/", i + 2)
+            end = len(source) if end < 0 else end + 2
+        else:
+            end = i
+        if end > i:
+            blank(bare, i, end)
+            blank(code, i, end)
+            i = end
+            continue
+        if char in "\"'" or (char == "/" and (not last or last in "(,=:[!&|?{};+-*%<>~^" or last == "\x00")):
+            match = re.compile(
+                r"\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|/(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[a-z]*"
+            ).match(source, i)
+            if match:
+                blank(code, i + 1, match.end() - 1)
+                i, last = match.end(), char
+                continue
+        if char == "`":
+            in_template = True
+        elif templates and char == "{":
+            templates[-1] += 1
+        elif templates and char == "}":
+            if templates[-1] == 0:
+                templates.pop()
+                in_template = True
+                i += 1
+                continue
+            templates[-1] -= 1
+        if not char.isspace():
+            last = char
+            if char.isalpha() and re.search(
+                r"(?:^|[^\w$.])(?:return|typeof|case|of|in)$", source[max(0, i - 8) : i + 1]
+            ):
+                last = "\x00"  # a word a regular expression can follow
+        i += 1
+    return "".join(bare), "".join(code)
+
+
+def _closing(code: str, start: int) -> int:
+    """The position after the bracket that closes the one at ``start``, or -1."""
+    depth = 0
+    for i in range(start, len(code)):
+        if code[i] in "([{":
+            depth += 1
+        elif code[i] in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return -1
+
+
+def _items(content: str) -> list[str]:
+    """The items of an array or object literal's content, split at its top level."""
+    items, depth, start = [], 0, 0
+    for i, char in enumerate(content):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+        elif char == "," and depth == 0:
+            items.append(content[start:i].strip())
+            start = i + 1
+    return [item for item in [*items, content[start:].strip()] if item]
+
+
+def _empty_series(content: str, library: str) -> bool:
+    """Whether the content of a series array holds no data: nothing at all, or (Chart.js) datasets with ``data: []``."""
+    for item in _items(content):
+        if library != "chartjs" or not item.startswith("{") or _closing(item, 0) != len(item):
+            return False
+        for entry in _items(item[1:-1]):
+            name = re.match(r"[\w$]+", entry)
+            if not name or entry.strip() == "data":
+                return False  # a spread, a computed or quoted name, a shorthand
+            if name[0] == "data" and not re.fullmatch(r"data\s*:\s*\[\s*\]", entry):
+                return False
+    return True
+
+
+def _script_facts(source: str, library: str) -> Facts | None:
+    """The facts of one JavaScript source; None for a library whose drawing calls take the data and that is used."""
+    bare, code = _scripts(source)
+    if library == "muix":
+        unused = MUIX_MODULE not in bare
+    else:
+        unused = library in SCRIPT_NAMES and not re.search(rf"(?<![\w$]){SCRIPT_NAMES[library]}(?![\w$])", code)
+    name = SERIES_PROPERTY.get(library)
+    if name is None:
+        return Facts((), (), (), (), (), True, False) if unused else None
+    filled, empty = [], []
+    for match in re.finditer(rf"(?<![\w$.]){name}(?![\w$])", code):
+        line, rest = _line(code, match.start()), match.end()
+        array = re.compile(r"\s*=\s*\{\s*\[" if library == "muix" else r"\s*:\s*\[").match(code, rest)
+        if array:
+            end = _closing(code, array.end() - 1)
+            content = code[array.end() : end - 1] if end > 0 else "?"
+            (empty if _empty_series(content, library) else filled).append(line)
+        elif not (library == "highcharts" and re.compile(r"\s*:\s*\{").match(code, rest)):
+            filled.append(line)  # `plotOptions.series` is the one object of that name, and it holds no data
+    # A spread, a quoted name and a later fill are data the loop above cannot see.
+    hidden = (
+        re.search(rf"\.\.\.\s*{name}(?![\w$])", code)
+        or re.search(rf"[\"'`](?:{name}|data)[\"'`]\s*[\]:]", bare)
+        or SCRIPT_FILLS.search(code)
+        or (library == "echarts" and re.search(r"(?<![\w$.])dataset(?![\w$])", code))
+        or (library == "muix" and not _muix_frames_only(bare, code))
+    )
+    kind, shapes, texts = SCRIPT_MARKS[library]
+    marks = [_line(code, match.start()) for match in re.finditer(shapes, code)]
+    if library == "highcharts" and "renderer" not in code:
+        marks = []
+    drawn = bool(marks) or bool(re.search(texts, code))
+    said = bool(empty) or library in ("echarts", "muix")  # these two draw a frame without the property as well
+    no_data = not unused and said and drawn and not filled and not hidden
+    return Facts(tuple(filled), tuple(empty), tuple((line, kind) for line in marks), (), (), unused, no_data)
+
+
+def _muix_frames_only(bare: str, code: str) -> bool:
+    """Whether a file imports nothing of MUI X that draws data; every doubt is a drawing component."""
+    imports = re.findall(r"import\s+(type\s+)?([^;\"']*?)\s*from\s*[\"']@mui/x-charts[^\"']*[\"']", bare)
+    for is_type, clause in imports:
+        if is_type:
+            continue
+        named = re.fullmatch(r"\{([^}]*)\}", clause.strip())
+        if not named:
+            return False
+        for item in named[1].split(","):
+            item = item.strip()
+            if item and not item.startswith("type ") and (" as " in item or not MUIX_FRAMES.fullmatch(item)):
+                return False
+    dynamic = re.search(r"(?:import|require)\s*\(\s*[\"'`]@mui/x-charts", bare)
+    series_spread = re.search(r"<Chart\w*[^<>]*\{\s*\.\.\.", code)
+    return bool(imports) and not dynamic and not series_spread
+
+
+def _search_facts(source: str, library: str) -> Facts | None:
+    """R and Julia: only whether the library is there at all; None when it is."""
+    code = re.sub(r"#=.*?=#", "", source, flags=re.S) if library == "makie" else source
+    code = re.sub(r"#[^\n]*", "", code)
+    used = r"Makie" if library == "makie" else r"ggplot|qplot|autoplot|geom_|stat_"
+    return None if re.search(used, code) else Facts((), (), (), (), (), True, False)
+
+
+def facts(source: str, library: str, language: str = "python") -> Facts | None:
+    """The facts of one source, or None when it is not judged."""
+    if language == "javascript":
+        return _script_facts(source, library)
+    if language != "python":
+        return _search_facts(source, library)
     try:
         tree = ast.parse(source)
     except SyntaxError, ValueError:
@@ -311,6 +605,12 @@ def facts(source: str, library: str) -> Facts | None:
                 values = _argument(node, 1, "values")
                 if values is not None:
                     (placeholders if _is_placeholder(values, constants) else series).append(node.lineno)
+    # Every mark of pygal comes from a series, so without one that holds data the marks are the file's.
+    no_data = library == "pygal" and not series and bool(marks)
+    if library == "plotly":
+        series, layers, no_trace = _plotly(tree)
+        marks += [(line, LAYER) for line in layers]
+        no_data = no_trace and bool(layers)
     return Facts(
         tuple(sorted(series)),
         tuple(sorted(placeholders)),
@@ -318,27 +618,26 @@ def facts(source: str, library: str) -> Facts | None:
         tuple(sorted(subclasses)),
         tuple(sorted(private)),
         _unused(tree, library, docstrings),
+        no_data,
     )
 
 
-def signal(library: str, found: Facts | None) -> str:
+def signal(found: Facts | None) -> str:
     """Why the source shows that the file draws the data itself (``SIGNAL_TEXT``), or ``NO_SIGNAL``."""
     if found is None:
         return NO_SIGNAL
-    if found.unused:
-        return UNUSED
-    return NO_DATA if library in NO_DATA_LIBRARIES and not found.series and found.marks else NO_SIGNAL
+    return UNUSED if found.unused else NO_DATA if found.no_data else NO_SIGNAL
 
 
 def _side(source: str | None, language: str, library: str) -> dict:
     if source is None:
         return {"status": ABSENT, "signal": NO_SIGNAL}
-    found = facts(source, library) if language == "python" else None
+    found = facts(source, library, language)
     if found is None:
         return {"status": UNJUDGED, "signal": NO_SIGNAL}
     return {
         "status": READ,
-        "signal": signal(library, found),
+        "signal": signal(found),
         "series": list(found.series),
         "placeholders": list(found.placeholders),
         "marks": {kind: [line for line, k in found.marks if k == kind] for kind in KINDS},
@@ -367,22 +666,25 @@ def _at(lines: list[int]) -> str:
     return f"{len(lines)} (line{'s' if len(lines) > 1 else ''} {shown}{more})"
 
 
-def side_lines(title: str, side: dict) -> list[str]:
-    """One side of the reviewer's note."""
+def side_lines(title: str, side: dict, language: str, library: str) -> list[str]:
+    """One side of the reviewer's note, with the facts the scan knows how to read for this library."""
     if side["status"] == ABSENT:
         return [f"{title}: no file"]
     if side["status"] == UNJUDGED:
-        return [f"{title}: not judged (the facts are read from Python files only)"]
-    marks = [f"{kind}: {_at(lines)}" for kind, lines in side["marks"].items() if lines]
-    return [
-        f"{title}:",
-        f"- series that hold data: {_at(side['series'])}",
-        f"- placeholder series (empty, zero or None): {_at(side['placeholders'])}",
-        f"- marks the file draws itself: {'; '.join(marks) or 'none'}",
-        f"- classes derived from another class: {_at(side['subclasses'])}",
-        f"- private attributes read: {_at(side['private'])}",
-        f"- signal THE FILE DRAWS THE DATA: {'yes, ' + SIGNAL_TEXT[side['signal']] if side['signal'] else 'no'}",
-    ]
+        return [f"{title}: not judged (the source alone says nothing here)"]
+    lines = [f"{title}:"]
+    if library in SERIES_LIBRARIES:
+        lines.append(f"- series that hold data: {_at(side['series'])}")
+        lines.append(f"- placeholder series (empty, zero or None): {_at(side['placeholders'])}")
+    marks = [f"{kind}: {_at(drawn)}" for kind, drawn in side["marks"].items() if drawn]
+    lines.append(f"- marks the file draws itself: {'; '.join(marks) or 'none'}")
+    if language == "python":
+        lines.append(f"- classes derived from another class: {_at(side['subclasses'])}")
+        lines.append(f"- private attributes read: {_at(side['private'])}")
+    lines.append(
+        f"- signal THE FILE DRAWS THE DATA: {'yes, ' + SIGNAL_TEXT[side['signal']] if side['signal'] else 'no'}"
+    )
+    return lines
 
 
 def note(record: dict) -> str:
@@ -393,9 +695,9 @@ def note(record: dict) -> str:
             "Counts and line numbers are facts and decide nothing by themselves. A signal that says yes is the answer",
             "for that side (review_route.json). One that says no leaves the question to you.",
             "",
-            *side_lines("New implementation", record["new"]),
+            *side_lines("New implementation", record["new"], record["language"], record["library"]),
             "",
-            *side_lines("Predecessor", record["prev"]),
+            *side_lines("Predecessor", record["prev"], record["language"], record["library"]),
             "",
         ]
     )
