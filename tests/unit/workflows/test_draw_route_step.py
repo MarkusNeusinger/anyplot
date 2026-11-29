@@ -31,24 +31,16 @@ DRAWN = "import pygal\nchart = pygal.Bar()\nchart.add('', [0])\nchart.svg.node(g
 NATIVE = "import pygal\nchart = pygal.Bar()\nchart.add('a', [1, 2, 3])\n"
 
 
-SPEC_FILE = f"plots/{SPEC}/specification.md"
-TABLE = "# t\n\n## Data\n\n- `x` (numeric) - Horizontal values\n- `y` (numeric) - Vertical values\n"
-# No role carries a numeric, categorical, datetime or boolean kind: the shape `generated`.
-GENERATED = "# t\n\n## Data\n\n- `content` (string) - The text to encode\n"
-
-
-def _repo(tmp_path: Path, *, main: str | None, head: str, spec: str | None = TABLE) -> Repo:
-    """A repository whose main holds `main` (or no pygal file) and `spec`, and whose PR head holds `head`."""
+def _repo(tmp_path: Path, *, main: str | None, head: str) -> Repo:
+    """A repository whose main holds `main` (or no pygal file) and whose PR head holds `head`."""
     repo = Repo(tmp_path)
     tools = repo.runner / "regen-tools"
     tools.mkdir()
-    for name in ("draw_route.py", "adaptability_check.py"):
-        shutil.copy(TOOLS / name, tools / name)
-    files = {path: text for path, text in ((PYGAL, main), (SPEC_FILE, spec)) if text is not None}
-    if files:
+    shutil.copy(TOOLS / "draw_route.py", tools / "draw_route.py")
+    if main is not None:
         branch = repo.git("rev-parse", "--abbrev-ref", "HEAD")
         repo.git("checkout", "-q", "main")
-        repo.commit(files, "feat: the live file")
+        repo.commit({PYGAL: main}, "feat: the live file")
         repo.git("push", "-q", "origin", "HEAD:refs/heads/main")
         repo.git("checkout", "-q", branch)
     repo.commit({PYGAL: head}, "feat: regenerate")
@@ -72,12 +64,11 @@ class TestDrawRouteStep:
         repo = _repo(tmp_path, main=DRAWN, head=NATIVE)
         result = _run(repo, shell)
         assert result.returncode == 0, result.stdout + result.stderr
-        notice = "::notice::draw_route library=pygal shape=table applies=yes new=ok/1/0/0 prev=signal/0/1/1"
-        assert notice in result.stdout
+        assert "::notice::draw_route library=pygal new=ok/1/0/0 prev=signal/0/1/1" in result.stdout
         record = _record(repo)
         assert (record["new"]["signal"], record["prev"]["signal"]) == (False, True)
         note = (repo.tmp / "note.txt").read_text(encoding="utf-8")
-        assert note.index("signal NOT FEASIBLE: no") < note.index("signal NOT FEASIBLE: yes")
+        assert note.index("signal NO DATA PASSES: no") < note.index("signal NO DATA PASSES: yes")
 
     def test_a_first_generation_has_no_predecessor(self, tmp_path, shell):
         repo = _repo(tmp_path, main=None, head=DRAWN)
@@ -99,27 +90,7 @@ class TestDrawRouteStep:
         repo.push()
         result = _run(repo, shell, LANGUAGE="javascript", LIBRARY="d3", EXT=".js")
         assert result.returncode == 0, result.stdout + result.stderr
-        assert "library=d3 shape=table applies=yes new=unjudged prev=absent" in result.stdout
-
-    @pytest.mark.parametrize(("spec", "shape"), [(GENERATED, "generated"), (None, "unknown")])
-    def test_a_generated_spec_or_one_that_is_missing_is_exempt(self, tmp_path, shell, spec, shape):
-        repo = _repo(tmp_path, main=DRAWN, head=DRAWN, spec=spec)
-        result = _run(repo, shell)
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert f"shape={shape} applies=no new=ok/0/1/1 prev=ok/0/1/1" in result.stdout
-        record = _record(repo)
-        assert (record["applies"], record["new"]["signal"], record["prev"]["signal"]) == (False, False, False)
-        note = (repo.tmp / "note.txt").read_text(encoding="utf-8")
-        assert "the drawing route applies to this spec: no" in note
-
-    def test_the_spec_is_mains_not_the_heads(self, tmp_path, shell):
-        """A branch based on an older main, or a head that carries another spec, exempts nothing."""
-        repo = _repo(tmp_path, main=DRAWN, head=DRAWN)
-        repo.commit({SPEC_FILE: GENERATED}, "docs: another spec")
-        repo.push()
-        result = _run(repo, shell)
-        assert result.returncode == 0, result.stdout + result.stderr
-        assert _record(repo)["applies"] is True and _record(repo)["new"]["signal"] is True
+        assert "library=d3 new=unjudged prev=absent" in result.stdout
 
     def test_a_failure_leaves_no_file_of_an_earlier_run(self, tmp_path, shell):
         repo = _repo(tmp_path, main=DRAWN, head=NATIVE)
@@ -164,9 +135,7 @@ def test_the_step_runs_before_the_review_for_every_language_and_never_fails_the_
 def test_the_script_is_the_workflow_refs_copy_and_runs_isolated():
     """Copied before the checkout of the PR head, so the head cannot choose its own rules."""
     checkout = str(_step("impl-review.yml", "Checkout PR code")["run"])
-    # The mirror beside it says which specs are exempt.
-    for script in ("draw_route.py", "adaptability_check.py"):
-        assert checkout.index(f"automation/scripts/{script}") < checkout.index("git checkout")
+    assert checkout.index("automation/scripts/draw_route.py") < checkout.index("git checkout")
     assert 'python3 -I "$RUNNER_TEMP/regen-tools/draw_route.py"' in str(_step("impl-review.yml", STEP)["run"])
 
 

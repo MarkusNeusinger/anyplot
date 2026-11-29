@@ -62,12 +62,14 @@ Merge requires ALL of:
 The *native route* (``native_route``; ``docs/workflows/overview.md``, "The
 drawing route") meets 5 and 6 as well: the live implementation is a
 *workaround*, a chart drawn around its library, and the new one is not. A
-workaround is a source with the not-feasible signal of ``draw_route.py``
-(``--draw-route``) or a re-score that judged it so (LM-01 and LM-02 at 1, the
-total capped at ``WORKAROUND_CAP``); a judged one counts only where the new
-source draws fewer marks of its own. Rules 4 and 7 hold as for any merge, and
-rule 8 does not hold against a workaround. A new source with the signal turns
-any merge into keep (``not_feasible``).
+workaround is a source with the signal of ``draw_route.py`` (``--draw-route``)
+or a re-score that judged it so (LM-01 and LM-02 at 1, the total capped at
+``WORKAROUND_CAP``); a judged one counts only where the new source draws fewer
+marks of its own. Rules 4 and 7 hold as for any merge, and rule 8 does not
+hold against a workaround. A new source with the signal turns any merge into
+keep (``not_feasible``). None of it applies to a *built plot*, one that fewer
+than ``TYPED_LIBRARIES`` libraries have a chart type for by the review's own
+answer (``review_route.json``): a maze is built in every library.
 
 The *adapt route* (``docs/concepts/adaptable-code.md``, "The adapt route";
 ``adapt_assess``) merges a conversion to the adaptable-code convention on
@@ -1699,12 +1701,15 @@ def readiness_summary_line(readiness: Readiness) -> str:
 
 # impl-review's "Drawing route" step reads both sources (``draw_route.py``)
 # before any model session of its job and writes a record, which ``decide
-# --draw-route`` loads. A side with the signal is *not feasible*: no series of
-# the file holds data, and it draws marks of its own. The review scores such a
-# file 0 (AR-06); a file the reviewer judges to be a workaround has LM-01 and
-# LM-02 at 1 and a total of at most ``WORKAROUND_CAP``
-# (``prompts/quality-criteria.md``, "The drawing route"). Only the checklist
-# and the record are read here, never the review's prose.
+# --draw-route`` loads. A side with the signal hands its library no data: no
+# series of the file holds any, and it draws marks of its own. On a plot that at
+# least two libraries have a chart type for (``review_route.json``) the review
+# scores such a file 0 (AR-06, *not feasible*); a file the reviewer judges to
+# be a workaround has LM-01 and LM-02 at 1 and a total of at most
+# ``WORKAROUND_CAP`` (``prompts/quality-criteria.md``, "The drawing route"). A
+# plot no two libraries have a chart type for is a built one, and its route is
+# not asked. Only the checklist, the record and the named libraries are read
+# here, never the review's prose.
 NOT_FEASIBLE = "not_feasible"
 DRAW_ROUTE_VERSION = 1
 DRAW_ROUTE_MISSING = "missing"
@@ -1712,8 +1717,21 @@ DRAW_ROUTE_INVALID = "invalid"
 DRAW_ROUTE_READ = "read"
 DRAW_ROUTE_STATUSES = (DRAW_ROUTE_MISSING, DRAW_ROUTE_INVALID, DRAW_ROUTE_READ)
 DRAW_ROUTE_SIDE_STATUSES = ("read", "absent", "unjudged")
-DRAW_ROUTE_RECORD_KEYS = ("status", "applies", "new", "prev")
+DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev", "typed")
 WORKAROUND_CAP = 55
+# The review names the libraries with a chart type made for the plot in this
+# file, next to review_checklist.json. The route is asked only where at least
+# this many have one: a plot only one library has a function for (packed
+# circles in d3) is built everywhere else.
+CHART_TYPES_FILE = "review_route.json"
+TYPED_LIBRARIES = 2
+CHART_TYPE_LIMIT = 120
+# core.constants.SUPPORTED_LIBRARIES, kept here as well because this file runs
+# alone; a unit test holds the two together.
+CATALOGUE_LIBRARIES = frozenset(
+    "altair bokeh chartjs d3 echarts ggplot2 highcharts letsplot makie matplotlib muix plotly plotnine pygal "
+    "seaborn".split()
+)
 # The keeps that compared the pair. A new source with the signal takes their
 # place, so that a `regression` starts no retry of the same route.
 ROUTE_OVERRIDES = frozenset(
@@ -1726,9 +1744,11 @@ class DrawRoute:
     """The drawing route's record: whether each source has the signal, and how many marks it draws itself.
 
     The default is a gate that was given none. A mark count is None on a side
-    whose source was not read (not Python, or no file). ``applies`` is False
-    on a spec the route is not asked of (a generated one: a chessboard, a
-    maze), and then nothing here keeps or carries anything.
+    whose source was not read (not Python, or no file). ``typed`` are the
+    libraries the review named a chart type of, made for this plot
+    (``load_chart_types``). With fewer than ``TYPED_LIBRARIES`` the plot is a
+    built one (a maze, a chessboard): it is built in every library, so its
+    route is not asked, and nothing here keeps or carries anything.
     """
 
     status: str = DRAW_ROUTE_MISSING
@@ -1736,7 +1756,22 @@ class DrawRoute:
     prev: bool = False
     new_marks: int | None = None
     prev_marks: int | None = None
-    applies: bool = False
+    typed: tuple[str, ...] = ()
+
+    @property
+    def asked(self) -> bool:
+        """The route is asked: both sources were looked at, and the plot has a chart type in enough libraries."""
+        return self.status == DRAW_ROUTE_READ and len(self.typed) >= TYPED_LIBRARIES
+
+    @property
+    def new_blocked(self) -> bool:
+        """The new source hands its library no data, on a plot that libraries have a chart type for."""
+        return self.asked and self.new
+
+    @property
+    def prev_blocked(self) -> bool:
+        """The live source hands its library no data, on a plot that libraries have a chart type for."""
+        return self.asked and self.prev
 
     @property
     def sources_agree(self) -> bool:
@@ -1747,7 +1782,7 @@ class DrawRoute:
 
     def to_record(self) -> dict[str, Any]:
         """The gate record's ``draw_route`` block."""
-        return {"status": self.status, "applies": self.applies, "new": self.new, "prev": self.prev}
+        return {"status": self.status, "new": self.new, "prev": self.prev, "typed": "/".join(self.typed)}
 
 
 def load_draw_route(path_text: str | None) -> DrawRoute:
@@ -1764,9 +1799,6 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
         return invalid
     if not _is_int(data.get("version")) or data["version"] != DRAW_ROUTE_VERSION:
         return invalid
-    applies = data.get("applies")
-    if not isinstance(applies, bool):
-        return invalid
     signals: list[bool] = []
     marks: list[int | None] = []
     for side in (data.get("new"), data.get("prev")):
@@ -1774,8 +1806,8 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
             return invalid
         if not isinstance(side.get("signal"), bool):
             return invalid
-        if side["signal"] and (side["status"] != "read" or not applies):
-            return invalid  # only a source that was read can have it, on a spec the route is asked of
+        if side["signal"] and side["status"] != "read":
+            return invalid  # only a source that was read can have it
         drawn = side.get("marks")
         if side["status"] != "read":
             marks.append(None)
@@ -1784,14 +1816,43 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
         else:
             return invalid
         signals.append(side["signal"])
-    return DrawRoute(
-        status=DRAW_ROUTE_READ,
-        new=signals[0],
-        prev=signals[1],
-        new_marks=marks[0],
-        prev_marks=marks[1],
-        applies=applies,
-    )
+    return DrawRoute(status=DRAW_ROUTE_READ, new=signals[0], prev=signals[1], new_marks=marks[0], prev_marks=marks[1])
+
+
+def chart_types_problem(payload: Any) -> str | None:
+    """Why ``review_route.json`` does not hold an answer, or None.
+
+    ``{"chart_types": [{"library": L, "type": T}, …]}``, each ``L`` a library
+    of the catalogue and named once, each ``T`` the name of its chart type.
+    An empty list is an answer: the plot is built in every library.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("chart_types"), list):
+        return 'is not an object with a "chart_types" list'
+    seen: set[str] = set()
+    for i, entry in enumerate(payload["chart_types"], start=1):
+        if not isinstance(entry, dict):
+            return f"chart_types[{i}] is not an object"
+        library, name = entry.get("library"), entry.get("type")
+        if not isinstance(library, str) or library not in CATALOGUE_LIBRARIES:
+            return f"chart_types[{i}].library is not a library of the catalogue"
+        if library in seen:
+            return f"chart_types[{i}].library is named twice"
+        if not isinstance(name, str) or not name.strip() or len(name) > CHART_TYPE_LIMIT:
+            return f"chart_types[{i}].type does not name a chart type"
+        seen.add(library)
+    return None
+
+
+def load_chart_types(path: Path) -> tuple[str, ...]:
+    """The libraries the review named a chart type of, sorted; none without a valid answer.
+
+    Every doubt spares the plot: a missing, unreadable or malformed file names
+    no library, and the route is not asked.
+    """
+    payload, error = load_regen_json(path)
+    if error or chart_types_problem(payload):
+        return ()
+    return tuple(sorted(entry["library"] for entry in payload["chart_types"]))
 
 
 def is_workaround(checklist: Mapping[str, int]) -> bool:
@@ -1806,7 +1867,7 @@ def workaround_predecessor(inp: GateInput, payload: Mapping[str, Any]) -> str | 
     Either its source has the signal, or its re-score says so twice: both
     library-mastery items at 1 and the total held by the cap.
     """
-    if inp.draw_route.prev:
+    if inp.draw_route.prev_blocked:
         return "no data passes through the library"
     rescored = payload.get("prev_rescored")
     if is_workaround(flat_scores(payload.get("prev_checklist"))) and _is_int(rescored) and rescored <= WORKAROUND_CAP:
@@ -1825,28 +1886,29 @@ def native_route(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
     another this way: a predecessor that is one by its re-score alone needs
     the sources to agree (``sources_agree``), or the same reviewer judged the
     same route twice differently. Without a record of both sources, and on a
-    spec the route is not asked of, nothing is replaced this way.
+    built plot, nothing is replaced this way.
     """
     route = inp.draw_route
-    if route.status != DRAW_ROUTE_READ or not route.applies:
+    if not route.asked:
         return None
-    if route.new or is_workaround(inp.new_checklist):
+    if route.new_blocked or is_workaround(inp.new_checklist):
         return None
     if not all(_score_in_range(cid, inp.new_checklist.get(cid)) for cid in CRITERIA):
         return None  # nothing shows that the new version is none
-    if not route.prev and not route.sources_agree:
+    if not route.prev_blocked and not route.sources_agree:
         return None
     return workaround_predecessor(inp, payload)
 
 
 def draw_route_summary_line(route: DrawRoute) -> str:
-    """``**Drawing route:** …`` for the PR comment; fixed text only."""
-    if route.status != DRAW_ROUTE_READ:
-        text = f"not judged ({route.status})"
+    """``**Drawing route:** …`` for the PR comment; fixed text and names of libraries only."""
+    sides = {True: "hands its library no data", False: "no signal"}
+    text = f"new version {sides[route.new]}, live version {sides[route.prev]}"
+    if route.asked:
+        why = f"chart type in {', '.join(route.typed)}"
     else:
-        sides = {True: "not feasible by its source", False: "no signal"}
-        text = f"new version {sides[route.new]}, live version {sides[route.prev]}"
-    return f"**Drawing route:** {text}"
+        why = f"not asked, a built plot: chart type in {', '.join(route.typed) or 'no library'}"
+    return f"**Drawing route:** {text} ({why})"
 
 
 # ---------------------------------------------------------------------------
@@ -2120,7 +2182,7 @@ def decide(inp: GateInput) -> GateResult:
     # library drew nothing of never replaces the live one, and its keep says
     # so, because that is what the next generator has to change. A technical
     # keep stays one: it judged nothing.
-    if inp.draw_route.new and (result.verdict == MERGE or result.code in ROUTE_OVERRIDES):
+    if inp.draw_route.new_blocked and (result.verdict == MERGE or result.code in ROUTE_OVERRIDES):
         result.reason = (
             "not feasible: no data of the new version passes through the library, "
             f"so the live implementation stays (without it: {result.code})"
@@ -2171,7 +2233,7 @@ def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
         return GateResult(MERGE, f"adapt route, no review: {adapt_route_text(adapt)}", ADAPT_IDENTITY)
     if inp.score is None:
         return GateResult(KEEP, "no valid review score", "no_score")
-    if inp.score == 0 and inp.draw_route.new:
+    if inp.score == 0 and inp.draw_route.new_blocked:
         # Unlike the other scores of 0, this one says nothing against the
         # session's re-score of the live file, which is what the write-back
         # stores: a live file with the same route has to lose its old score.
@@ -3885,14 +3947,15 @@ def draw_route_record_errors(route: Any) -> list[str]:
     errors = []
     if route["status"] not in DRAW_ROUTE_STATUSES:
         errors.append("record.draw_route.status is not one of DRAW_ROUTE_STATUSES")
-    for name in ("applies", "new", "prev"):
+    for name in ("new", "prev"):
         if not isinstance(route[name], bool):
             errors.append(f"record.draw_route.{name} must be true or false")
         elif route[name] and route["status"] != DRAW_ROUTE_READ:
             errors.append(f"record.draw_route.{name} is true only on a record that was read")
-    for side in ("new", "prev"):
-        if route[side] is True and route["applies"] is False:
-            errors.append(f"record.draw_route.{side} is true only on a spec the route applies to")
+    typed = route["typed"]
+    named = typed.split("/") if isinstance(typed, str) and typed else []
+    if not isinstance(typed, str) or len(set(named)) != len(named) or not set(named) <= CATALOGUE_LIBRARIES:
+        errors.append("record.draw_route.typed must be libraries of the catalogue joined by '/'")
     return errors
 
 
@@ -4202,8 +4265,12 @@ def cmd_decide(args: argparse.Namespace) -> int:
         adapt=_adapt_input(args, review_skipped=args.review_skipped, route_held=args.adapt_route_held),
         # Optional as well: without it the readiness regression is off.
         readiness=load_readiness(args.readiness),
-        # And this: without it no file has the not-feasible signal.
-        draw_route=load_draw_route(args.draw_route),
+        # And this: without it no file has the signal. The review's answer on
+        # the plot's chart types lies next to review_regen.json, so no flag of
+        # its own; without one the plot counts as built and the route is off.
+        draw_route=replace(
+            load_draw_route(args.draw_route), typed=load_chart_types(Path(args.regen_json).parent / CHART_TYPES_FILE)
+        ),
     )
     result = decide(inp)
     adapt = result.adapt or AdaptAssessment(why="no_record")
@@ -4369,6 +4436,13 @@ def cmd_check_feedback(args: argparse.Namespace) -> int:
         else:
             found, counts = check_weaknesses(weaknesses, checklist)
             problems += found
+    if args.chart_types:
+        # A missing or malformed answer spares the plot (it counts as built),
+        # so it is only named here, where the session can still write it.
+        chart_types, error = load_regen_json(Path(args.chart_types))
+        problem = error or chart_types_problem(chart_types)
+        if problem:
+            problems.append(f"{args.chart_types} {problem}")
     regen: Any = None
     if args.regen:
         regen, error = load_regen_json(Path(args.regen))
@@ -4475,6 +4549,7 @@ def build_parser() -> argparse.ArgumentParser:
     fb = sub.add_parser("check-feedback", help="Check the review's weakness lines and review_regen.json claims")
     fb.add_argument("--weaknesses", default="", help="review_weaknesses.json")
     fb.add_argument("--checklist", default="", help="review_checklist.json of the new render")
+    fb.add_argument("--chart-types", default="", help="review_route.json, the chart types made for the plot")
     fb.add_argument("--regen", default="", help="review_regen.json (regeneration only)")
     fb.add_argument(
         "--prev-weaknesses", default="", help="context's weaknesses JSON (/tmp/anyplot-prev-weaknesses.json)"

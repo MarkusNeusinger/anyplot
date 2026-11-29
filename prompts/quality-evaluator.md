@@ -23,7 +23,7 @@ If any fail: Score = 0, no AI review needed.
 ### Stage 1b: AI Auto-Reject (your responsibility)
 
 Before scoring, check for:
-- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec. A chart drawn around its library is this only when the workflow's note says `signal NOT FEASIBLE: yes` (`quality-criteria.md` → AR-06); otherwise "The drawing route" scores it
+- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec. A chart drawn around its library is this only when the workflow's note says `signal NO DATA PASSES: yes` and the plot is not a built one (`quality-criteria.md` → AR-06, "A built plot"); otherwise "The drawing route" scores it
 - **AR-08: FAKE_FUNCTIONALITY** — Static library simulates interactive features
 - **AR-09: EDGE_CLIPPING** — Title, axis label, legend, or other text is clipped at the canvas border
 
@@ -265,7 +265,7 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 **Scoring defaults (start here, adjust up only with evidence beyond what the spec's Notes require and the library prompt mandates):**
 - LM-01 = 3 (correct usage). Raise to 5 only if expertly using high-level API.
 - LM-02 = 1 (generic usage). Raise only if using distinctive features.
-- First the route (`quality-criteria.md` → "The drawing route"; not on a generated spec such as a chessboard or a maze): a chart whose data marks are drawn around the library, through its internals or into its finished output, is a workaround, with LM-01 = 1 and LM-02 = 1 and the cap of 55. A documented extension point is a public call. A small extra of that kind raises neither item and costs none. LM-01 = 1 means a workaround and nothing else.
+- First the route (`quality-criteria.md` → "The drawing route"; not on a built plot such as a chessboard or a maze, where fewer than two libraries have a chart type made for it): a chart whose data marks are drawn around the library, through its internals or into its finished output, is a workaround, with LM-01 = 1 and LM-02 = 1 and the cap of 55. A documented extension point is a public call, also beside an empty series. A small extra through internals or around the output raises neither item and costs none. LM-01 = 1 means a workaround and nothing else.
 - A feature that is itself an addition the spec's variant excludes, such as range selector buttons or a range slider on a `-basic` spec that does not ask for them, raises neither (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### Step 7: Apply Score Caps

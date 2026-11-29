@@ -16,12 +16,18 @@ from pathlib import Path
 
 import pytest
 
-from automation.scripts import contract_check
+from automation.scripts import contract_check, regen_gate
 from automation.scripts.regen_gate import DEFECT_RE, SUGGESTION_RE
 from automation.scripts.spec_characteristics_lint import check_contract
 from core.adaptability import LIBRARIES as PYTHON_LIBRARIES
 from core.adaptability import check_source, spec_context
-from core.constants import INTERACTIVE_LIBRARIES, LANGUAGE_FILE_EXTENSIONS, LIBRARIES_METADATA, SUPPORTED_LANGUAGES
+from core.constants import (
+    INTERACTIVE_LIBRARIES,
+    LANGUAGE_FILE_EXTENSIONS,
+    LIBRARIES_METADATA,
+    SUPPORTED_LANGUAGES,
+    SUPPORTED_LIBRARIES,
+)
 
 
 # Base paths
@@ -1677,18 +1683,46 @@ class TestTheDrawingRoute:
             assert idiom in route, idiom
         assert "a chart drawn around its library is never AR-06" in rubric
 
-    def test_a_generated_spec_is_exempt_from_all_of_it(self) -> None:
-        """Chess and mazes are drawn in every library: asking them would empty the spec, one library after another."""
+    def test_a_built_plot_is_exempt_from_all_of_it(self) -> None:
+        """Chess and mazes are built in every library: asking them would empty the spec, one library after another."""
         rubric = self.CRITERIA.read_text(encoding="utf-8")
-        route = rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
-        assert "with LM-01 at 2 or more, so the cap of 55 never applies there" in route
+        built = rubric[rubric.index("**A built plot.**") : rubric.index("**The drawing route.**")]
+        assert "they can score as high as any plot" in built
+        assert "with LM-01 at 2 or more, so the cap of 55 never applies there" in built
         rule = rubric[rubric.index("**No credit for a class, or for what only internals reach.**") :]
-        assert "On a spec the drawing route does not apply to, only the class itself earns nothing." in rule
+        assert "On a built plot, only the class itself earns nothing." in rule
+        assert "On a built plot it is neither." in rubric[: rubric.index("### AR-08: Fake Functionality")]
         review = self.REVIEW.read_text(encoding="utf-8")
-        assert "skip it where the note of step 6 is missing or says the route does not apply" in review
-        assert "there is no AR-06 for the route, no cap for a workaround, and no drawing route to judge" in review
+        assert "skip it on a built plot, where step 5g names fewer than two libraries" in review
+        assert "and on a built plot not even that: its files are scored by what they show" in review
         pygal = self.PYGAL.read_text(encoding="utf-8")
-        assert "The one exception is a generated spec" in pygal
+        assert "The one exception is a built plot" in pygal
+
+    def test_the_review_names_the_chart_types_instead_of_reading_a_list(self) -> None:
+        """A general question, answered by naming: no prompt holds a list of exempt spec ids."""
+        review = self.REVIEW.read_text(encoding="utf-8")
+        step = review[review.index("### 5g. Name the chart types") : review.index("### 6. Check for Auto-Reject")]
+        assert "Answer from the specification alone, before you look at how this file draws it" in step
+        assert "Fewer than **two** libraries: the plot is a built one." in step
+        assert "in doubt it does not count" in step
+        # General primitives are no type for a board, and a plain form of a chart is that chart.
+        assert "heatmap cells, rectangles, lines or text are no chart type for a chessboard" in step
+        assert "a Tanabe-Sugano diagram is a line chart of computed curves" in step
+        # Only what the catalogue loads counts, so the answer matches what an implementation could use.
+        assert "`packedbubble` in Highcharts or a Pro chart of MUI X does not count" in step
+        assert all(library in step for library in SUPPORTED_LIBRARIES)
+        rules = [step, *(p.read_text(encoding="utf-8") for p in (self.CRITERIA, self.PYGAL))]
+        assert not any(re.search(r"\b(maze-printable|chessboard-basic|sudoku-basic)\b", text) for text in rules)
+
+    def test_the_answer_file_is_the_one_the_gate_reads(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert f"write them to `{regen_gate.CHART_TYPES_FILE}`" in review
+        assert f"--chart-types {regen_gate.CHART_TYPES_FILE}" in review
+        example = re.search(r'```json\n(\{"chart_types".*\})\n```', review)
+        assert example and regen_gate.chart_types_problem(json.loads(example.group(1))) is None
+        # The form in step 10 names no library, so a session that copies it unchanged claims none.
+        form = re.search(r"cat > review_route\.json << 'EOF'\n(.*)\nEOF", review)
+        assert form and regen_gate.chart_types_problem(json.loads(form.group(1)))
 
     def test_a_documented_extension_point_is_a_public_call_beside_an_empty_series_too(self) -> None:
         rubric = self.CRITERIA.read_text(encoding="utf-8")
@@ -1705,7 +1739,9 @@ class TestTheDrawingRoute:
     def test_only_the_signal_scores_0(self) -> None:
         review = self.REVIEW.read_text(encoding="utf-8")
         step = review[review.index("### 6. Check for Auto-Reject") : review.index("**AR-08 — Fake interactivity")]
-        assert "You do not judge this and you do not overrule it" in step
+        assert "your answer of step 5g names at least two libraries, and" in step
+        assert "You do not judge the signal and you do not overrule it" in step
+        assert "your answer of 5g stays what it was" in step
         assert "never a score of 0" in step
         # The re-score of a predecessor with the signal still needs its 24 items: the gate's floor check reads them.
         assert "`prev_rescored` is 0, and `prev_checklist` still holds all 24 scores" in review

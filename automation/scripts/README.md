@@ -162,7 +162,10 @@ becomes keep with `readiness_regression` when that verdict is `regression`;
 every other status changes nothing. With `--draw-route`, the record of
 `draw_route.py`, a merge becomes keep with `not_feasible` when the new source
 has the signal, and a chart the library draws replaces a workaround without a
-carrier and without the criterion floor (the native route). With `--render-mismatch` it keeps with
+carrier and without the criterion floor (the native route). Both need the
+review's answer in `review_route.json`, next to `--regen-json`: with fewer than
+two named libraries, or without the file, the plot is a built one and neither
+applies. With `--render-mismatch` it keeps with
 `render_mismatch` before anything else is read, and with `--render-unverified`
 with `render_unverified`: impl-review's render-hash check stopped the review
 (the renders were made from other code, the hash is missing or couldn't be
@@ -293,9 +296,10 @@ step "Stop on the render hash" acts on those outputs. See
 Reads by which route one implementation file draws its chart (stdlib only).
 For every Python file it lists the series that hold data, the placeholder
 series, the marks the file draws itself, the classes derived from another
-class, and the private attributes. For pygal it also decides the not-feasible
-signal: no series holds data, and the file draws marks of its own. It parses
-the file and never runs it.
+class, and the private attributes. For pygal it also decides the signal: no
+series holds data, and the file draws marks of its own. It parses the file and
+never runs it, and it knows nothing of the spec: the signal counts only where
+the review names two libraries with a chart type made for the plot.
 
 `impl-review.yml` ("Drawing route") runs the workflow-ref copy on the file at
 the PR head and on `main`'s. `--note` writes the reviewer's text, `--out` the

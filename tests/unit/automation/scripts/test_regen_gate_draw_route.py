@@ -14,6 +14,8 @@ import pytest
 
 from automation.scripts import draw_route
 from automation.scripts.regen_gate import (
+    CATALOGUE_LIBRARIES,
+    CHART_TYPES_FILE,
     CRITERIA,
     DRAW_ROUTE_SIDE_STATUSES,
     DRAW_ROUTE_VERSION,
@@ -26,10 +28,12 @@ from automation.scripts.regen_gate import (
     DrawRoute,
     Readiness,
     build_record,
+    chart_types_problem,
     decide,
     draw_route_record_errors,
     is_workaround,
     keep_note,
+    load_chart_types,
     load_draw_route,
     main,
     note_problem,
@@ -38,6 +42,7 @@ from automation.scripts.regen_gate import (
     render_summary,
     validate_record,
 )
+from core.constants import SUPPORTED_LIBRARIES
 from tests.unit.automation.scripts.test_regen_gate import (
     NEW_CHECKLIST,
     _checklist_json,
@@ -55,11 +60,13 @@ NATIVE = {**CRITERIA, "LM-01": 3, "LM-02": 1}
 LOSSY = {**NATIVE, "VQ-03": 4, "DE-01": 4, "SC-02": 3}
 LM_FIX = [{"ref": "P1", "rule": "LM-01", "what": "cells drawn by pygal", "where_visible": "cells, both renders"}]
 VQ_FIX = [{"ref": "P1", "rule": "VQ-03", "what": "larger cells", "where_visible": "cells, both renders"}]
-PREV_SIGNAL = DrawRoute("read", new=False, prev=True, new_marks=0, prev_marks=9, applies=True)
-NEW_SIGNAL = DrawRoute("read", new=True, prev=False, new_marks=9, prev_marks=0, applies=True)
-BOTH_SIGNAL = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9, applies=True)
+# The review named two libraries with a chart type made for the plot, so it is no built one.
+TYPED = ("echarts", "seaborn")
+PREV_SIGNAL = DrawRoute("read", new=False, prev=True, new_marks=0, prev_marks=9, typed=TYPED)
+NEW_SIGNAL = DrawRoute("read", new=True, prev=False, new_marks=9, prev_marks=0, typed=TYPED)
+BOTH_SIGNAL = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9, typed=TYPED)
 # Neither source has the signal, and the new one draws nothing itself: what a judged workaround needs.
-NO_SIGNAL = DrawRoute("read", new=False, prev=False, new_marks=0, prev_marks=9, applies=True)
+NO_SIGNAL = DrawRoute("read", new=False, prev=False, new_marks=0, prev_marks=9, typed=TYPED)
 
 
 def _decide(score, rescored, prev, new, improvements, route=NO_SIGNAL, **overrides):
@@ -132,27 +139,31 @@ class TestNativeRoute:
         ],
     )
     def test_the_sources_have_to_agree_with_a_judged_workaround(self, new_marks, prev_marks, verdict):
-        route = DrawRoute("read", False, False, new_marks, prev_marks, applies=True)
+        route = DrawRoute("read", False, False, new_marks, prev_marks, typed=TYPED)
         assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).verdict == verdict
 
     @pytest.mark.parametrize("status", ["missing", "invalid"])
     def test_without_the_record_nothing_is_replaced_this_way(self, status):
         """A record that says nothing about either side neither keeps a merge nor lifts the floor."""
-        route = DrawRoute(status)
+        route = DrawRoute(status, typed=TYPED)
         assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
         carried = [{**LM_FIX[0], "rule": "CQ-04"}]
         floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
         assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
 
-    @pytest.mark.parametrize("marks", [(0, 9), (None, None)], ids=["python", "javascript"])
-    def test_a_spec_the_route_is_not_asked_of_is_judged_as_before(self, marks):
-        """A chessboard or a maze: nothing is kept, carried or lifted for the route, in any library."""
-        route = DrawRoute("read", False, False, *marks, applies=False)
-        assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
-        carried = [{**LM_FIX[0], "rule": "CQ-04"}]
-        floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
-        assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
-        assert decide(_inp(draw_route=route)).verdict == MERGE
+    @pytest.mark.parametrize("typed", [(), ("d3",)], ids=["a maze", "packed circles"])
+    @pytest.mark.parametrize("marks", [(0, 9), (9, 9), (None, None)], ids=["fewer marks", "same marks", "javascript"])
+    def test_a_built_plot_is_judged_as_before(self, marks, typed):
+        """Fewer than two libraries have a chart type for it: nothing is kept, carried or lifted for the route."""
+        for new, prev in ((False, False), (True, True), (False, True), (True, False)):
+            route = DrawRoute("read", new, prev, *marks, typed=typed)
+            assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
+            carried = [{**LM_FIX[0], "rule": "CQ-04"}]
+            floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
+            assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
+            # A file that hands its library no data merges like any other, and a 0 is any other 0.
+            assert decide(_inp(draw_route=route)).verdict == MERGE
+            assert decide(_inp(score=0, draw_route=route)).code == "score_zero"
 
     @pytest.mark.parametrize("rescored", [WORKAROUND_CAP + 1, 81])
     def test_two_low_items_without_the_cap_are_no_workaround(self, rescored):
@@ -292,7 +303,6 @@ def _route_record(**overrides) -> dict:
     side = {"status": "read", "signal": False, "marks": {"svg.node": [3, 4], "SVG markup": [9]}}
     return {
         "version": DRAW_ROUTE_VERSION,
-        "applies": True,
         "new": {**side, "signal": True},
         "prev": {"status": "absent", "signal": False},
         **overrides,
@@ -305,15 +315,90 @@ def test_the_gate_reads_what_the_script_writes(tmp_path):
     assert set(DRAW_ROUTE_SIDE_STATUSES) == set(draw_route.STATUSES)
     drawn = "import pygal\nchart = pygal.Bar()\nchart.add('', [0])\nchart.svg.node(group, 'rect')\n"
     native = "import pygal\nchart = pygal.Bar()\nchart.add('a', [1, 2])\n"
-    record = draw_route.build_record(native, drawn, language="python", library="pygal", shape="table")
-    assert load_draw_route(_file(tmp_path, record)) == DrawRoute("read", False, True, 0, 1, applies=True)
-    first = draw_route.build_record(drawn, None, language="python", library="pygal", shape="table")
-    assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", True, False, 1, None, applies=True)
-    other = draw_route.build_record("x <- 1", "x <- 2", language="r", library="ggplot2", shape="table")
-    assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", False, False, None, None, applies=True)
-    for shape in ("generated", None):
-        exempt = draw_route.build_record(drawn, drawn, language="python", library="pygal", shape=shape)
-        assert load_draw_route(_file(tmp_path, exempt)) == DrawRoute("read", False, False, 1, 1, applies=False)
+    record = draw_route.build_record(native, drawn, language="python", library="pygal")
+    assert load_draw_route(_file(tmp_path, record)) == DrawRoute("read", False, True, 0, 1)
+    first = draw_route.build_record(drawn, None, language="python", library="pygal")
+    assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", True, False, 1, None)
+    other = draw_route.build_record("x <- 1", "x <- 2", language="r", library="ggplot2")
+    assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", False, False, None, None)
+
+
+# --- the chart types the review names ---------------------------------------------------------------
+
+
+def _answer(*libraries: str) -> dict:
+    return {"chart_types": [{"library": library, "type": f"{library} heatmap"} for library in libraries]}
+
+
+def _answer_file(tmp_path, payload) -> Path:
+    path = tmp_path / CHART_TYPES_FILE
+    path.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding="utf-8")
+    return path
+
+
+def test_the_libraries_are_the_catalogues():
+    assert CATALOGUE_LIBRARIES == SUPPORTED_LIBRARIES
+
+
+@pytest.mark.parametrize("libraries", [(), ("d3",), ("seaborn", "echarts"), ("plotly", "d3", "altair")])
+def test_an_answer_names_libraries(tmp_path, libraries):
+    assert chart_types_problem(_answer(*libraries)) is None
+    assert load_chart_types(_answer_file(tmp_path, _answer(*libraries))) == tuple(sorted(libraries))
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "",
+        "{not json",
+        "[]",
+        {},
+        {"chart_types": None},
+        {"chart_types": "seaborn, echarts"},
+        {"chart_types": ["seaborn", "echarts"]},
+        {"chart_types": [{"library": "seaborn"}]},
+        {"chart_types": [{"library": "seaborn", "type": " "}]},
+        {"chart_types": [{"library": "seaborn", "type": 1}]},
+        {"chart_types": [{"library": "seaborn", "type": "x" * 121}]},
+        {"chart_types": [{"library": "gnuplot", "type": "splot"}, {"library": "d3", "type": "pack"}]},
+        {"chart_types": [{"library": ["d3"], "type": "pack"}]},
+        # One library twice is one library.
+        {"chart_types": [{"library": "seaborn", "type": "heatmap"}, {"library": "seaborn", "type": "clustermap"}]},
+        _answer("<one of the 15>"),  # the form of the prompt, copied unchanged
+    ],
+    ids=lambda payload: (payload if isinstance(payload, str) else json.dumps(payload))[:60],
+)
+def test_every_doubt_spares_the_plot(tmp_path, payload):
+    path = _answer_file(tmp_path, payload)
+    assert load_chart_types(path) == ()
+    assert not DrawRoute("read", True, True, 9, 9, typed=load_chart_types(path)).asked
+
+
+def test_no_answer_spares_the_plot(tmp_path):
+    assert load_chart_types(tmp_path / CHART_TYPES_FILE) == ()
+
+
+@pytest.mark.parametrize(
+    ("typed", "asked"), [((), False), (("d3",), False), (("d3", "plotly"), True), (("altair", "d3", "plotly"), True)]
+)
+def test_two_libraries_make_it_a_chart_type(typed, asked):
+    route = DrawRoute("read", True, True, 9, 9, typed=typed)
+    assert (route.asked, route.new_blocked, route.prev_blocked) == (asked, asked, asked)
+    assert not DrawRoute("missing", typed=typed).asked and not DrawRoute("invalid", typed=typed).asked
+
+
+@pytest.mark.parametrize(
+    ("payload", "problem"),
+    [(_answer("seaborn", "echarts"), None), (_answer(), None), (None, "missing"), ("[]", "is not an object")],
+)
+def test_the_reviews_self_check_names_a_missing_or_malformed_answer(tmp_path, capsys, payload, problem):
+    path = tmp_path / CHART_TYPES_FILE if payload is None else _answer_file(tmp_path, payload)
+    (tmp_path / "review_weaknesses.json").write_text("[]", encoding="utf-8")
+    arguments = ["check-feedback", "--weaknesses", str(tmp_path / "review_weaknesses.json")]
+    assert main([*arguments, "--chart-types", str(path)]) == (1 if problem else 0)
+    assert (problem or "no problems") in capsys.readouterr().out
+    # A caller without the flag, such as an older prompt, is asked for nothing.
+    assert main(arguments) == 0
 
 
 def test_no_record_is_missing(tmp_path):
@@ -334,16 +419,13 @@ def test_no_record_is_missing(tmp_path):
         {"new": {"status": "read", "signal": False, "marks": {"svg.node": 3}}},
         {"prev": {"status": "absent", "signal": True}},
         {"prev": {"status": "unjudged", "signal": True}},
-        {"applies": None},
-        {"applies": "yes"},
-        {"applies": False},  # with a side that has the signal
     ],
     ids=lambda overrides: json.dumps(overrides)[:60],
 )
 def test_a_record_that_is_not_the_scripts_decides_nothing(tmp_path, overrides):
     route = load_draw_route(_file(tmp_path, _route_record(**overrides)))
     assert route == DrawRoute(status="invalid")
-    assert decide(_inp(draw_route=route)).verdict == MERGE
+    assert decide(_inp(draw_route=replace(route, typed=TYPED))).verdict == MERGE
 
 
 @pytest.mark.parametrize("text", ["[1, 2]", "{not json", ""])
@@ -388,15 +470,18 @@ def _gate_record(route: DrawRoute | None = None) -> dict:
     return build_record(decide(inp), spec_id="scatter-annotated", library="altair", score=85, prev_stored=80)
 
 
-@pytest.mark.parametrize("route", [None, PREV_SIGNAL, NEW_SIGNAL, DrawRoute("invalid")])
+@pytest.mark.parametrize(
+    "route", [None, PREV_SIGNAL, NEW_SIGNAL, DrawRoute("invalid"), DrawRoute("read", True, True, 9, 9, typed=("d3",))]
+)
 def test_the_gate_record_carries_the_block(route):
+    """The named libraries too, so that the answers of one spec's reviews can be compared."""
     record = _gate_record(route)
     expected = route or DrawRoute()
     assert record["draw_route"] == {
         "status": expected.status,
-        "applies": expected.applies,
         "new": expected.new,
         "prev": expected.prev,
+        "typed": "/".join(expected.typed),
     }
     assert validate_record(record) == []
     assert parse_record_markers(render_record_marker(record)) == [record]
@@ -411,24 +496,20 @@ def test_a_record_written_before_the_route_still_validates():
 @pytest.mark.parametrize(
     ("block", "error"),
     [
-        ("read", "record.draw_route must be an object with status, applies, new, prev"),
-        ({"status": "read"}, "record.draw_route must be an object with status, applies, new, prev"),
+        ("read", "record.draw_route must be an object with status, new, prev, typed"),
+        ({"status": "read"}, "record.draw_route must be an object with status, new, prev, typed"),
         (
-            {"status": "ok", "applies": False, "new": False, "prev": False},
+            {"status": "ok", "new": False, "prev": False, "typed": ""},
             "record.draw_route.status is not one of DRAW_ROUTE_STATUSES",
         ),
+        ({"status": "read", "new": "no", "prev": False, "typed": ""}, "record.draw_route.new must be true or false"),
         (
-            {"status": "read", "applies": True, "new": "no", "prev": False},
-            "record.draw_route.new must be true or false",
-        ),
-        (
-            {"status": "missing", "applies": False, "new": False, "prev": True},
+            {"status": "missing", "new": False, "prev": True, "typed": ""},
             "record.draw_route.prev is true only on a record that was read",
         ),
-        (
-            {"status": "read", "applies": False, "new": True, "prev": False},
-            "record.draw_route.new is true only on a spec the route applies to",
-        ),
+        ({"status": "read", "new": False, "prev": False, "typed": "gnuplot"}, "record.draw_route.typed must be"),
+        ({"status": "read", "new": False, "prev": False, "typed": "d3/d3"}, "record.draw_route.typed must be"),
+        ({"status": "read", "new": False, "prev": False, "typed": ["d3"]}, "record.draw_route.typed must be"),
     ],
 )
 def test_a_malformed_block_is_rejected(block, error):
@@ -437,10 +518,14 @@ def test_a_malformed_block_is_rejected(block, error):
 
 
 def test_the_comment_names_a_side_with_the_signal():
+    line = "**Drawing route:** new version hands its library no data, live version no signal"
     summary = render_summary(decide(_inp(draw_route=NEW_SIGNAL)), "80", 85)
-    assert "**Drawing route:** new version not feasible by its source, live version no signal" in summary
+    assert f"{line} (chart type in echarts, seaborn)" in summary
+    for typed, named in (((), "no library"), (("d3",), "d3")):
+        summary = render_summary(decide(_inp(draw_route=replace(NEW_SIGNAL, typed=typed))), "80", 85)
+        assert f"{line} (not asked, a built plot: chart type in {named})" in summary
     summary = render_summary(decide(_inp(draw_route=PREV_SIGNAL)), "80", 85)
-    assert "**Drawing route:** new version no signal, live version not feasible by its source" in summary
+    assert "**Drawing route:** new version no signal, live version hands its library no data" in summary
 
 
 @pytest.mark.parametrize("route", [DrawRoute(), DrawRoute("invalid"), DrawRoute("read", False, False, 3, 3)])
@@ -451,8 +536,19 @@ def test_the_comment_says_nothing_about_any_other_pair(route):
 # --- the command ------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("given", [True, False], ids=["with the record", "without it"])
-def test_decide_reads_the_flag(tmp_path, monkeypatch, capsys, given):
+@pytest.mark.parametrize(
+    ("given", "named", "blocked"),
+    [
+        (True, ("seaborn", "echarts"), True),
+        (True, ("d3",), False),  # a built plot
+        (True, (), False),
+        (True, None, False),  # no answer
+        (False, ("seaborn", "echarts"), False),  # no record
+    ],
+)
+def test_decide_reads_the_record_and_the_answer(tmp_path, monkeypatch, capsys, given, named, blocked):
+    if named is not None:
+        _answer_file(tmp_path, _answer(*named))
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "gh_output"))
     regen = _regen()
     regen["improvements"] = _with_kind(regen["improvements"])
@@ -468,10 +564,14 @@ def test_decide_reads_the_flag(tmp_path, monkeypatch, capsys, given):
     assert main(arguments) == 0
     record = json.loads((tmp_path / "record.json").read_text(encoding="utf-8"))
     outputs = _outputs(tmp_path / "gh_output")
-    if given:
+    assert record["draw_route"] == {
+        "status": "read" if given else "missing",
+        "new": given,
+        "prev": False,
+        "typed": "/".join(sorted(named or ())),
+    }
+    if blocked:
         assert (outputs["verdict"], outputs["code"]) == (KEEP, NOT_FEASIBLE)
-        assert record["draw_route"] == {"status": "read", "applies": True, "new": True, "prev": False}
         assert record["keep_note"].startswith("The last attempt was kept because none of its data passes")
     else:
         assert (outputs["verdict"], outputs["code"]) == (MERGE, "merge")
-        assert record["draw_route"]["status"] == "missing"

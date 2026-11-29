@@ -457,7 +457,8 @@ class TestReviewWriteback:
         assert "automation/scripts/regen_writeback.py" in copy
 
     def test_a_stale_review_prev_never_stands_in(self):
-        assert "rm -f review_regen.json review_prev.json" in _step("impl-review.yml", "Detect regeneration")["run"]
+        script = _step("impl-review.yml", "Detect regeneration")["run"]
+        assert "rm -f review_regen.json review_prev.json review_route.json" in script
 
     def test_regen_context_records_the_blobs_the_review_reads(self):
         script = _step("impl-review.yml", "Regen context")["run"]

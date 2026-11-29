@@ -18,9 +18,11 @@
   count, and he took all 28. A test run of the gate then showed that lifting the floor alone
   would keep most of these files for ever, because library mastery never carries a replacement;
   he decided that the native route carries by itself. He then objected that specs such as chess
-  or a labyrinth are always cobbled and must stay: the rule does not apply to the 19 generated
-  specs, in any library, which leaves 24 of the 28. And a documented extension point counts as
-  the library drawing the chart, also beside an empty series, so the JavaScript files that draw
-  that way keep their points until he has seen a checked list. Nothing is removed without his
-  word.
+  or a labyrinth are always cobbled, must stay and must be able to score well, and he turned down
+  a list of exempt specs: it has to be a general rule that recognises that no library has a
+  function for a labyrinth. The reviewer answers that question in every review and names the
+  libraries; a plot that fewer than two libraries have a chart type for is a built one, and none
+  of this applies to it. A documented extension point counts as the library drawing the chart,
+  also beside an empty series, so the JavaScript files that draw that way keep their points until
+  he has seen a checked list. Nothing is removed without his word.
 - Where: #15207

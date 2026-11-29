@@ -11,20 +11,17 @@ judgement. Two things are not, and this script reads them from the source:
   around the chart, the classes it derives from another class, and the private
   attributes it reads. The reviewer gets them as a note and weighs them.
 - **The signal**, for pygal only: *no* series of the file holds data, and the
-  file draws marks of its own. Then the library supplied a frame at most, and
-  the review's AR-06 (not feasible) follows from the source alone. Nobody
-  judges it, so nothing but this signal sets a score to 0 for a workaround.
+  file draws marks of its own. Then the library supplied a frame at most.
+  Nobody judges the signal, and without it no workaround scores 0.
 
-**A generated spec has no route to ask for.** A chessboard, a maze, a sudoku, a
-QR code or a fractal holds no table of data, and most libraries have no chart
-type for it: every implementation draws it, so the question which library suits
-the chart has no answer there, and asking it would take such a spec's files one
-library after another. For a spec of the data shape ``generated``
-(``core/spec_roles.py``, read from ``plots/{spec}/specification.md`` through
-the standard-library mirror ``adaptability_check.py`` next to this file) the
-route does not apply: neither side ever has the signal, and the note tells the
-reviewer so. A shape that cannot be read counts the same way, because a file
-wrongly spared loses nothing.
+**The signal alone decides nothing.** Some plots are built in every library: a
+maze, a chessboard, a crossword have no chart type anywhere, and asking who
+drew them would take their files one library after another. So the reviewer
+first names the chart types made for the plot (``review_route.json``), and the
+signal counts (AR-06, a score of 0) only where at least two libraries have one
+(``prompts/quality-criteria.md``, "A built plot"). This script knows nothing
+of the spec: which plots are built is a question of meaning, and a list of
+them would have to be kept by hand.
 
 The signal is narrow on purpose, because a file it flags wrongly loses its
 place in the catalogue:
@@ -50,12 +47,12 @@ string or f-string (``"<rect ..."``).
 
 Stdlib only, and the file under review is parsed, never run: ``impl-review.yml``
 runs a copy taken at the workflow's own ref, so a PR head cannot choose its own
-rules. The spec is main's, for the same reason.
+rules.
 
 Usage::
 
-    draw_route.py --source NEW [--prev PREV] --spec-id S --spec-file SPEC.md \
-        --language L --library B [--out RECORD.json] [--note NOTE.txt]
+    draw_route.py --source NEW [--prev PREV] --language L --library B \
+        [--out RECORD.json] [--note NOTE.txt]
 
 ``--out`` is the record the regen gate reads, ``--note`` the text the reviewer
 reads. Both name counts, line numbers and fixed words, never text from the
@@ -66,21 +63,15 @@ from __future__ import annotations
 
 import argparse
 import ast
-import functools
-import importlib.util
 import json
 import os
 import re
 import sys
 from pathlib import Path
-from types import ModuleType
 from typing import NamedTuple
 
 
 RECORD_VERSION = 1
-# The data shape whose specs no library has a chart type for: the route does not apply to them.
-GENERATED = "generated"
-SHAPES = frozenset({"table", "matrix", "network", GENERATED, "excluded"})
 # The library whose files the signal judges. Elsewhere a hand-drawn mark goes through a public call of the library
 # (a matplotlib patch, a Chart.js plugin, an ECharts renderItem), which the route test allows.
 SIGNAL_LIBRARIES = frozenset({"pygal"})
@@ -284,46 +275,7 @@ def signal(library: str, found: Facts | None) -> bool:
     return library in SIGNAL_LIBRARIES and found is not None and not found.series and bool(found.marks)
 
 
-@functools.cache
-def _adaptability_checker() -> ModuleType | None:
-    """The standard-library mirror of the adaptability checker next to this file, or None without one.
-
-    Loaded from its path, so it is found under ``python -I`` and next to the workflow-ref copy alike.
-    """
-    path = Path(__file__).resolve().with_name("adaptability_check.py")
-    if not path.is_file():
-        return None
-    loader_spec = importlib.util.spec_from_file_location("anyplot_adaptability_check", path)
-    if loader_spec is None or loader_spec.loader is None:
-        return None
-    module = importlib.util.module_from_spec(loader_spec)
-    sys.modules[loader_spec.name] = module  # its dataclasses look their module up while they are built
-    try:
-        loader_spec.loader.exec_module(module)
-    except Exception:  # a broken mirror leaves the shape unknown, and the route does not apply
-        del sys.modules[loader_spec.name]
-        return None
-    return module
-
-
-def spec_shape(spec_id: str, spec_text: str | None) -> str | None:
-    """The spec's data shape by the adaptability checker's own rule, or None when it cannot be read."""
-    checker = _adaptability_checker()
-    if checker is None or not spec_text:
-        return None
-    try:
-        shape = checker.spec_shape(spec_id, checker.parse_roles(checker.data_bullets(spec_text)))
-    except Exception:  # a mirror without the shape rule, or one that fails on this spec
-        return None
-    return str(shape) if shape in SHAPES else None
-
-
-def applies(shape: str | None) -> bool:
-    """Whether the route is asked for at all: not on a generated spec, and not on one whose shape is unknown."""
-    return shape is not None and shape != GENERATED
-
-
-def _side(source: str | None, language: str, library: str, asked: bool) -> dict:
+def _side(source: str | None, language: str, library: str) -> dict:
     if source is None:
         return {"status": ABSENT, "signal": False}
     found = facts(source) if language == "python" else None
@@ -331,7 +283,7 @@ def _side(source: str | None, language: str, library: str, asked: bool) -> dict:
         return {"status": UNJUDGED, "signal": False}
     return {
         "status": READ,
-        "signal": asked and signal(library, found),
+        "signal": signal(library, found),
         "series": list(found.series),
         "placeholders": list(found.placeholders),
         "marks": {kind: [line for line, k in found.marks if k == kind] for kind in KINDS},
@@ -340,20 +292,14 @@ def _side(source: str | None, language: str, library: str, asked: bool) -> dict:
     }
 
 
-def build_record(new: str | None, prev: str | None, *, language: str, library: str, shape: str | None) -> dict:
-    """The record of one check: the facts of the file at the PR head and of its predecessor on main.
-
-    ``shape`` is the spec's data shape (``spec_shape``); None, or ``generated``, leaves the route unasked.
-    """
-    asked = applies(shape)
+def build_record(new: str | None, prev: str | None, *, language: str, library: str) -> dict:
+    """The record of one check: the facts of the file at the PR head and of its predecessor on main."""
     return {
         "version": RECORD_VERSION,
         "language": language,
         "library": library,
-        "shape": shape,
-        "applies": asked,
-        "new": _side(new, language, library, asked),
-        "prev": _side(prev, language, library, asked),
+        "new": _side(new, language, library),
+        "prev": _side(prev, language, library),
     }
 
 
@@ -380,29 +326,17 @@ def side_lines(title: str, side: dict) -> list[str]:
         f"- marks the file draws itself: {'; '.join(marks) or 'none'}",
         f"- classes derived from another class: {_at(side['subclasses'])}",
         f"- private attributes read: {_at(side['private'])}",
-        f"- signal NOT FEASIBLE: {'yes' if side['signal'] else 'no'}",
+        f"- signal NO DATA PASSES: {'yes' if side['signal'] else 'no'}",
     ]
 
 
 def note(record: dict) -> str:
     """The text the reviewer reads: the facts of both sides, and nothing the file itself says."""
-    if not record["applies"]:
-        why = (
-            "this spec is generated and holds no table of data, so every library draws it"
-            if record["shape"] == GENERATED
-            else "the spec's data shape could not be read"
-        )
-        return (
-            "Drawing route (automation/scripts/draw_route.py).\n"
-            f"the drawing route applies to this spec: no ({why}).\n"
-            "Score Library Mastery by the other rules, LM-01 at 2 or more. There is no AR-06 for the route and no cap "
-            "for a workaround here.\n"
-        )
     return "\n".join(
         [
             "Drawing route, read from the source (automation/scripts/draw_route.py).",
-            "the drawing route applies to this spec: yes",
-            "Counts and line numbers are facts. Only the signal decides anything by itself.",
+            "Counts and line numbers are facts and decide nothing by themselves. The signal counts only when the plot",
+            "is not a built one: first name the chart types made for it (review_route.json).",
             "",
             *side_lines("New implementation", record["new"]),
             "",
@@ -422,8 +356,7 @@ def notice_line(record: dict) -> str:
         return f"{'signal' if side['signal'] else 'ok'}/{len(side['series'])}/{len(side['placeholders'])}/{marks}"
 
     return (
-        f"::notice::draw_route library={record['library']} shape={record['shape'] or 'unknown'} "
-        f"applies={'yes' if record['applies'] else 'no'} new={brief(record['new'])} prev={brief(record['prev'])} "
+        f"::notice::draw_route library={record['library']} new={brief(record['new'])} prev={brief(record['prev'])} "
         "(verdict/series/placeholders/own marks)"
     )
 
@@ -441,16 +374,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0] if __doc__ else None)
     parser.add_argument("--source", required=True, help="the implementation at the PR head")
     parser.add_argument("--prev", help="the predecessor from main; a missing file is a first generation")
-    parser.add_argument("--spec-id", required=True)
-    parser.add_argument("--spec-file", required=True, help="the spec's specification.md; a missing file has no shape")
     parser.add_argument("--language", required=True)
     parser.add_argument("--library", required=True)
     parser.add_argument("--out", help="write the record as one JSON line")
     parser.add_argument("--note", help="write the reviewer's text")
     args = parser.parse_args(argv)
-    shape = spec_shape(args.spec_id, _read(args.spec_file))
-    sources = _read(args.source), _read(args.prev)
-    record = build_record(*sources, language=args.language, library=args.library, shape=shape)
+    record = build_record(_read(args.source), _read(args.prev), language=args.language, library=args.library)
     print(notice_line(record))
     if args.out:
         Path(args.out).write_text(json.dumps(record, sort_keys=True) + "\n", encoding="utf-8")
@@ -461,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         sides = [name for name in ("new", "prev") if record[name]["signal"]]
         try:
             with open(summary, "a", encoding="utf-8") as handle:
-                handle.write(f"**Drawing route:** signal not feasible ({', '.join(sides)})\n")
+                handle.write(f"**Drawing route:** signal, no data passes through the library ({', '.join(sides)})\n")
         except OSError as exc:  # the step drops both files on an error, and they are already written
             print(f"::warning::draw_route: the job summary was not written ({exc.__class__.__name__})")
     return 0
