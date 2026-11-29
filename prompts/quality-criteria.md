@@ -68,6 +68,8 @@ Implementation must use **plot functions** from the library, not just styling.
 
 When a library cannot technically implement a spec (e.g., pygal cannot do 3D), this is an Auto-Reject.
 
+A chart drawn around its library is this Auto-Reject on one condition only, which the source decides and no reviewer judges: the workflow's note `/tmp/anyplot-draw-route.txt` says `signal NOT FEASIBLE: yes` for the file. No series the file adds holds data, and it draws the marks itself, so the library supplied a frame at most. Then the score is 0, and one defect line names AR-06 with the counts of the note. Without the signal, or without the note, a chart drawn around its library is never AR-06: "The drawing route" under Library Mastery scores it.
+
 ### AR-08: Fake Functionality
 
 A static library (matplotlib, seaborn, plotnine, ggplot2, makie) simulates interactive features that cannot work in a PNG image.
@@ -561,7 +563,7 @@ How to score it:
 |--------|-----------|
 | 5 | Expertly uses the library's high-level API and recommended patterns |
 | 3 | Correct usage but doesn't leverage the library's best patterns |
-| 1 | Minimal library usage, mostly manual/low-level code |
+| 1 | The chart is a workaround: the marks that show the data are drawn around the library ("The drawing route") |
 
 ### LM-02: Distinctive Features (5 Points)
 
@@ -577,7 +579,24 @@ How to score it:
 
 **No credit for what the variant excludes.** A feature that is itself an addition the spec's variant excludes earns no LM-01 or LM-02 credit, however distinctive the library makes it. On a `-basic` spec, that is anything the spec neither requires nor offers as optional, by the test of "Variant creep on `-basic` specs" under SC-01, and also a control the spec does not ask for that changes what the chart shows (its range, its series or its view: range selector buttons, range sliders, dropdown or button menus), whether it is drawn in the PNG or appears only in the HTML. A read-out of what is shown (hover, tooltips, spike lines), wheel or drag zoom, an interactive legend and the library's default toolbar are not such additions. On other specs, what the spec's characteristic section excludes earns none either, and this paragraph grants nothing else: an addition the spec does not ask for, and how the library draws what the spec asks for, are judged by "Compliance is not mastery" above, as on any spec. Negative example: on `area-basic`, range selector buttons above the chart, a range slider switched on for the HTML, and a dotted trend line raise neither LM item. Positive example: a gradient fill of the required area, or a hover template written for the values the chart shows, can raise LM-02. The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does. This paragraph withholds LM credit only; what an addition costs SC-01 stays with the variant-creep paragraph.
 
-**No credit for a class.** A Python class earns no LM-01 or LM-02 credit, however far into the library it reaches: a pygal `Graph` or `Radar` subclass that overrides `_plot()` or draws through `self.svg`, or a subclass of a matplotlib artist. CQ-01 deducts every class, because the agent chat's validator refuses every class definition, so the item that deducts it and the item that would credit it would otherwise pull against each other. Score the drawing the class does by what it shows (SC-01, CQ-04), and the library use around it as on any file. The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does, so a regeneration that removes the class loses no LM point against it.
+**The drawing route.** Ask of every chart whether the library drew it. Two questions decide: does the data go in through a **public call** of the library (a series, a dataset, a data join, a mark with data), and do the marks that show it come out of one? A public call is one the library documents for its users, its extension points included: a matplotlib patch or collection, a Chart.js plugin, an ECharts `renderItem`, the Highcharts renderer, a ggplot2 `ggproto`, a d3 selection, a muix layer component. The marks that show the data are the ones that carry its values (bars, cells, points, lines, arcs, areas); a title, a legend, a color bar, value labels or a background panel are not.
+
+| What the file does | Library Mastery |
+|---|---|
+| **The library draws the data.** Both answers are yes. | Scored as on any file. |
+| **A small extra around it.** The library draws the data, and the file adds something through the library's internals or around its output: `chart.svg.node(...)`, an overridden private method, a replaced `_plot`, elements or text written into the finished SVG. | The extra earns no LM-01 and no LM-02 credit, however much it shows, and it costs none. What it adds for the reader can raise Design Excellence, like any other choice. |
+| **The chart is a workaround.** The marks that show the data are drawn around the library, which supplies a frame, the axes or a title. | LM-01 = 1 and LM-02 = 1, carried by one defect line that names both, the lines that draw the marks, and the chart type of the library that would. The score cap of 55 applies. |
+
+- LM-01 = 1 together with LM-02 = 1 means a workaround and nothing else. A chart the library draws in a plain way is LM-01 = 3 and LM-02 = 1, however generic it is.
+- When the library draws some of the data marks and the file draws others, the plot's main content decides.
+- A series the chart holds but hides (no stroke, no dots, no fill) while the file draws the same values beside it is a workaround, whatever the series holds.
+- `/tmp/anyplot-draw-route.txt`, when it is there, lists what the workflow read from the source: the series with and without data, the marks the file draws itself, its derived classes and its private attributes. Use it to find the place. The counts decide nothing by themselves: a file with many marks of its own can be a chart the library draws, and one with few can be a workaround. Only its signal decides (AR-06).
+- The route says nothing about the picture. Score VQ, SC, DQ and DE by what the renders show, on a workaround as on any file.
+- The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does.
+
+Examples: a pygal `Bar` whose bars are pygal's and whose median line is one `<line>` appended to the SVG has a small extra. A pygal `XY` with one invisible point and 400 `<rect>` cells written into the SVG is a workaround. A heatmap of `ax.add_patch(Rectangle(...))` cells is drawn by matplotlib: the patch is a public call that takes the data. A pygal heatmap of equal `StackedBar` segments, each colored by its value, is drawn by pygal: the datum goes in with the value (`"color"`, `"formatter"`), and the segments are pygal's.
+
+**No credit for a class, or for what only internals reach.** A Python class earns no LM-01 or LM-02 credit, however far into the library it reaches: a pygal `Graph` or `Radar` subclass that overrides `_plot()`, or a subclass of a matplotlib artist. Nor does any call the class makes that the library does not document: `self.svg.node(...)` inside it earns nothing, and the same call outside a class (`chart.svg.node(...)`) earns nothing either, because the route decides and not the class. CQ-01 deducts every class, because the agent chat's validator refuses every class definition, so the item that deducts it and the item that would credit it would otherwise pull against each other. Score the drawing the class does by what it shows (SC-01, CQ-04) and by its route (above), and the documented library use around it as on any file. The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does, so a regeneration that removes the class loses no LM point against it.
 
 **Note:** Basic library usage is checked by AR-05. Library Mastery evaluates *quality* of usage.
 
@@ -630,6 +649,7 @@ Certain errors limit the maximum score:
 | DQ-02 = 0 (controversial/sensitive data) | 49 |
 | **DE-01 ≤ 2 AND DE-02 ≤ 2** (generic + no visual refinement) | **75** |
 | **CQ-04 = 0** (fake functionality / gross over-engineering) | **70** |
+| **LM-01 = 1 AND LM-02 = 1** (a workaround: "The drawing route") | **55** |
 
 **The "correct but boring" cap:** A technically correct but visually generic plot (DE-01 ≤ 2) with no visual refinement (DE-02 ≤ 2) is capped at 75, even with perfect scores elsewhere. The complete style-guide baseline earns DE-01 = 4 and DE-02 = 2, so this cap never fires on a compliant implementation: it is for one that falls short of the baseline on both.
 

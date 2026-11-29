@@ -401,14 +401,15 @@ jobs:
           # same reason: a PR head must not choose the rules it is checked by.
           # So does the JavaScript header writer (impl_header.py), which
           # "Update metadata and implementation header" imports, the
-          # render-hash check, the contract check and the readiness check.
+          # render-hash check, the contract check, the drawing route and the
+          # readiness check.
           mkdir -p "$RUNNER_TEMP/regen-tools"
           cp automation/scripts/regen_gate.py automation/scripts/close_issue_if_complete.py \
              automation/scripts/review_provenance.py automation/scripts/regen_writeback.py \
              automation/scripts/adaptability_check.py automation/scripts/adapt_record.py \
              automation/scripts/impl_header.py automation/scripts/render_hash.py \
              automation/scripts/contract_check.py automation/scripts/readiness_record.py \
-             automation/scripts/regen_follow_up.py \
+             automation/scripts/draw_route.py automation/scripts/regen_follow_up.py \
              "$RUNNER_TEMP/regen-tools/"
           # The reviewer's step-10 self-check (`check-feedback`) runs this
           # same workflow-ref copy of the gate.
@@ -1215,6 +1216,41 @@ jobs:
           python3 "$RUNNER_TEMP/regen-tools/contract_check.py" check --source "$NEW" --prev "$PREV" \
             --spec-id "$SPEC_ID" --language "$LANGUAGE" --library "$LIBRARY" \
             || echo "::warning::contract check did not run"
+          rm -f "$NEW" "$PREV"
+
+      # By which route the file at the PR head, and its predecessor on main,
+      # draw their charts (automation/scripts/draw_route.py, the workflow-ref
+      # copy): the facts the reviewer weighs, and the one signal nobody judges
+      # (no series holds data, and the file draws marks of its own). The note
+      # under /tmp is what the review prompt names, and holds counts and line
+      # numbers only; the record under $RUNNER_TEMP is what the regen gate
+      # reads. Both sources are parsed, never run. A step that fails leaves
+      # neither file: the reviewer then judges the route from the code, and
+      # the gate decides without the signal.
+      - name: Drawing route
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          SPEC_ID: ${{ steps.pr.outputs.specification_id }}
+          LIBRARY: ${{ steps.pr.outputs.library }}
+          LANGUAGE: ${{ steps.lang.outputs.language }}
+          EXT: ${{ steps.lang.outputs.ext }}
+        run: |
+          NEW="$RUNNER_TEMP/route-new-source"
+          PREV="$RUNNER_TEMP/route-prev-source"
+          RECORD="$RUNNER_TEMP/draw-route.json"
+          NOTE=/tmp/anyplot-draw-route.txt
+          # A file of an earlier run must never stand in for this one's.
+          rm -f "$NEW" "$PREV" "$RECORD" "$NOTE"
+          IMPL="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
+          git show "${HEAD_SHA}:${IMPL}" > "$NEW" 2>/dev/null || rm -f "$NEW"
+          git show "origin/main:${IMPL}" > "$PREV" 2>/dev/null || rm -f "$PREV"
+          if ! python3 -I "$RUNNER_TEMP/regen-tools/draw_route.py" --source "$NEW" --prev "$PREV" \
+               --language "$LANGUAGE" --library "$LIBRARY" --out "$RECORD" --note "$NOTE"; then
+            echo "::warning::drawing route not read; the review judges it from the code"
+            rm -f "$RECORD" "$NOTE"
+          fi
           rm -f "$NEW" "$PREV"
 
       # Record-only (docs/concepts/adaptable-code.md, "Pipeline changes"). The
@@ -2117,6 +2153,10 @@ jobs:
           # The verdict of "Readiness check": a regression there turns a merge
           # into keep (readiness_regression). No file, no check.
           [ -s "$RUNNER_TEMP/readiness-verdict.json" ] && ADAPT+=(--readiness "$RUNNER_TEMP/readiness-verdict.json")
+          # The record of "Drawing route": a new source with the signal never
+          # merges (not_feasible), and a predecessor with it has no criterion
+          # floor. No file, no signal.
+          [ -s "$RUNNER_TEMP/draw-route.json" ] && ADAPT+=(--draw-route "$RUNNER_TEMP/draw-route.json")
           # A follow-up's record names its predecessor, and its decision
           # triggers no further follow-up (follow_up_trigger).
           if [ -n "$FOLLOW_UP_OF" ] && [ -n "$FOLLOW_UP_KIND" ]; then
@@ -2193,6 +2233,7 @@ jobs:
           rm -rf "$DIR/adapt/prev-src"
           cp /tmp/anyplot-adapt-new.json /tmp/anyplot-adapt-prev.json "$DIR/adapt/" 2>/dev/null || true
           cp "$RUNNER_TEMP/readiness-verdict.json" "$DIR/adapt/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/draw-route.json" "$DIR/adapt/" 2>/dev/null || true
           MAIN_SHA=$(git rev-parse -q --verify origin/main 2>/dev/null || echo "")
           jq -n --arg pr "$PR_NUM" --arg head "$HEAD_SHA" --arg main "$MAIN_SHA" --arg spec "$SPEC_ID" \
              --arg lib "$LIBRARY" --arg lang "$LANGUAGE" --arg ext "$EXT" --arg model "$MODEL_ID" \

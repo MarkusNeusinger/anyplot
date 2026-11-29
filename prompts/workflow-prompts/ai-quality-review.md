@@ -123,7 +123,13 @@ Visually estimate from each PNG — no pixel measurement needed. These are soft 
 
 Score this implementation exactly like any other in steps 6–8 — blind, without looking at its predecessor. The before/after comparison comes afterwards, in step 8b.
 
-### 6. Check for Auto-Reject (AR-08, AR-09)
+### 6. Check for Auto-Reject (AR-06 by its signal, AR-08, AR-09)
+
+**AR-06 — Not feasible, by the signal (read `/tmp/anyplot-draw-route.txt` when it is there):**
+
+The workflow reads both sources before you start and leaves this note: by which route each file draws its chart, as counts and line numbers. Where the line of the new implementation says `signal NOT FEASIBLE: yes`, the score is **0**: no series it adds holds data, and it draws the marks itself. You do not judge this and you do not overrule it, however good the render looks. Fill in the 24 items as on any file, and write one defect line: `AR-06 (code): no data passes through ${LIBRARY} (<n> series with data, <m> marks drawn by the file, lines …) → draw the data with a chart type of the library, or report the spec as not feasible for it. Likely cause: …`.
+
+`signal NOT FEASIBLE: no`, a side that was not judged, or no note at all: there is no AR-06 here. A chart drawn around its library is then a matter of "The drawing route" (`prompts/quality-criteria.md` → Library Mastery), never a score of 0.
 
 **AR-08 — Fake interactivity (static libraries only — matplotlib, seaborn, plotnine, ggplot2, makie):**
 
@@ -219,6 +225,8 @@ Score so that the reviews of the other libraries of this spec, written without s
 | LM-01 | Idiomatic Usage | 5 | Library's recommended patterns? High-level API? |
 | LM-02 | Distinctive Features | 5 | Features unique to this library? |
 
+**First the route** (`quality-criteria.md` → "The drawing route"): does the data go in through a public call of the library, and do the marks that show it come out of one? A chart whose data marks are drawn around the library is a workaround: LM-01 = 1 and LM-02 = 1 with one defect line that names both, and the cap of 55 applies. A small extra through internals or around the output earns no LM point and costs none; what it adds for the reader is Design Excellence. LM-01 = 1 with LM-02 = 1 means a workaround and nothing else.
+
 **Defaults:** LM-01=3, LM-02=1. Raise only with evidence: use of the library **beyond** what the spec's Notes require and what the library prompt and the style guide mandate. Name the feature or the idiom in the item's comment. A feature that is itself an addition the spec's variant excludes earns no LM-01 or LM-02 credit: on a `-basic` id, anything the SC-01 row calls an unasked addition, and an unasked control that changes what the chart shows (range selector buttons, range sliders, dropdown or button menus), in the PNG or only in the HTML; hover, tooltips, spike lines, zoom, interactive legends and the default toolbar are no such addition. On other specs, what the characteristic section excludes earns none either, and nothing else changes there: an addition the spec does not ask for, and how the library draws what the spec asks for, are judged by these defaults as on any spec. The same holds in the re-score of the predecessor (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### 8. Apply Score Caps
@@ -231,6 +239,7 @@ Score so that the reviews of the other libraries of this spec, written without s
 | DQ-02 = 0 (controversial data) | 49 |
 | DE-01 ≤ 2 AND DE-02 ≤ 2 (generic + no visual refinement) | 75 |
 | CQ-04 = 0 (fake functionality) | 70 |
+| LM-01 = 1 AND LM-02 = 1 (a workaround) | 55 |
 
 ### 8a. Strengths and weaknesses (every review)
 
@@ -274,7 +283,7 @@ A regeneration replaces an implementation that is already live on main. It gets 
 
 Your job is an honest comparison; the gate does the arithmetic. Workflow variables for this step: `PREV_RENDERS` (`available` / `missing`), `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (paths of the predecessor's renders), `PREV_LINES` and `NEW_LINES` (line counts of the previous and the new source).
 
-1. **Re-score the predecessor.** If `PREV_RENDERS` is `missing`, skip steps 1–5, do not write `review_regen.json` or `review_prev.json`, and say so in the comment (the gate keeps the live implementation). Otherwise open `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (the production renders currently on the website) and `/tmp/anyplot-prev-impl${EXT}` (their source — its header reads `Quality: hidden/100` on purpose; do not look the stored score up elsewhere, for example in main's metadata or git history), and score them against the **same** criteria — steps 5c–8, same score caps, same calibration. The variant rules apply to the predecessor exactly as to the new file: an addition its variant excludes earns it no DE-03, LM-01 or LM-02 credit, however distinctive. A function the new file carries over unchanged scores the same on CQ-01 in both checklists. The result is `prev_rescored`, and its 24 item scores are `prev_checklist` (`{"VQ-01": 7, "VQ-02": 4, …}`: every criterion, each an integer from 0 to its maximum). Number the predecessor's *defects* you find (8a) `P1`, `P2`, … and name the rule each one violates: the criterion, or the `C` id of an `A good version shows:` bullet. They become the defect lines of `review_prev.json` (step 5), except the ones step 3 lists as an `addition` or `polish`. The rule of 8a holds here too: every technical item `prev_checklist` scores below its maximum is carried by a `P` defect that names it.
+1. **Re-score the predecessor.** If `PREV_RENDERS` is `missing`, skip steps 1–5, do not write `review_regen.json` or `review_prev.json`, and say so in the comment (the gate keeps the live implementation). Otherwise open `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (the production renders currently on the website) and `/tmp/anyplot-prev-impl${EXT}` (their source — its header reads `Quality: hidden/100` on purpose; do not look the stored score up elsewhere, for example in main's metadata or git history), and score them against the **same** criteria — steps 5c–8, same score caps, same calibration. The variant rules apply to the predecessor exactly as to the new file: an addition its variant excludes earns it no DE-03, LM-01 or LM-02 credit, however distinctive. A function the new file carries over unchanged scores the same on CQ-01 in both checklists, and a drawing route it carries over scores the same on LM-01 and LM-02. Where the note of step 6 says `signal NOT FEASIBLE: yes` for the predecessor, `prev_rescored` is 0, and `prev_checklist` still holds all 24 scores. The result is `prev_rescored`, and its 24 item scores are `prev_checklist` (`{"VQ-01": 7, "VQ-02": 4, …}`: every criterion, each an integer from 0 to its maximum). Number the predecessor's *defects* you find (8a) `P1`, `P2`, … and name the rule each one violates: the criterion, or the `C` id of an `A good version shows:` bullet. They become the defect lines of `review_prev.json` (step 5), except the ones step 3 lists as an `addition` or `polish`. The rule of 8a holds here too: every technical item `prev_checklist` scores below its maximum is carried by a `P` defect that names it.
 2. **Read the previous review** `/tmp/anyplot-prev-review.md`. Its weaknesses carry stable ids `W1`..`Wn`, each tagged `(defect)`, `(suggestion)` or `(older review)`. When it has a "Characteristic bullets" list (`C1`..`Cn`, taken from the spec's "What a good version looks like" section), its `A good version shows:` bullets are properties a good version must show; its `Expected, not a defect:` bullets are permissions and can never be an improvement `ref`. When the list is absent, there are no `C` ids — never invent one.
 
    Then **classify every `W`**, looking at the predecessor's renders only (or its source, `/tmp/anyplot-prev-impl${EXT}`, for CQ items; not the new ones), as one of:

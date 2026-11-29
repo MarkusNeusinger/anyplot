@@ -233,6 +233,7 @@ REASON_CODES = (
     "criterion_below",
     "adapt_regression",
     "readiness_regression",
+    "not_feasible",
     "merge",
     "adapt_identity",
     "script_crashed",
@@ -1681,6 +1682,134 @@ def readiness_summary_line(readiness: Readiness) -> str:
 
 
 # ---------------------------------------------------------------------------
+# The drawing route
+# ---------------------------------------------------------------------------
+
+# impl-review's "Drawing route" step reads both sources (``draw_route.py``)
+# before any model session of its job and writes a record, which ``decide
+# --draw-route`` loads. A side with the signal is *not feasible*: no series of
+# the file holds data, and it draws marks of its own. The review scores such a
+# file 0 (AR-06); a file the reviewer judges to be a workaround has LM-01 and
+# LM-02 at 1 and a total of at most ``WORKAROUND_CAP``
+# (``prompts/quality-criteria.md``, "The drawing route"). Only the checklist
+# and the record are read here, never the review's prose.
+NOT_FEASIBLE = "not_feasible"
+DRAW_ROUTE_VERSION = 1
+DRAW_ROUTE_MISSING = "missing"
+DRAW_ROUTE_INVALID = "invalid"
+DRAW_ROUTE_READ = "read"
+DRAW_ROUTE_STATUSES = (DRAW_ROUTE_MISSING, DRAW_ROUTE_INVALID, DRAW_ROUTE_READ)
+DRAW_ROUTE_SIDE_STATUSES = ("read", "absent", "unjudged")
+DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev")
+WORKAROUND_CAP = 55
+
+
+@dataclass(frozen=True)
+class DrawRoute:
+    """The drawing route's record: whether each source has the signal, and how many marks it draws itself.
+
+    The default is a gate that was given none. A mark count is None on a side
+    whose source was not read (not Python, or no file).
+    """
+
+    status: str = DRAW_ROUTE_MISSING
+    new: bool = False
+    prev: bool = False
+    new_marks: int | None = None
+    prev_marks: int | None = None
+
+    def to_record(self) -> dict[str, Any]:
+        """The gate record's ``draw_route`` block."""
+        return {"status": self.status, "new": self.new, "prev": self.prev}
+
+
+def load_draw_route(path_text: str | None) -> DrawRoute:
+    """The record ``draw_route.py`` wrote, ``missing`` without one, ``invalid`` for anything else.
+
+    An invalid record says nothing about either side, so it neither keeps a
+    merge nor lifts the criterion floor.
+    """
+    data, problem = load_adapt_file(path_text)
+    if problem in (ABSENT, MISSING):
+        return DrawRoute()
+    invalid = DrawRoute(status=DRAW_ROUTE_INVALID)
+    if problem or not isinstance(data, dict):
+        return invalid
+    if not _is_int(data.get("version")) or data["version"] != DRAW_ROUTE_VERSION:
+        return invalid
+    signals: list[bool] = []
+    marks: list[int | None] = []
+    for side in (data.get("new"), data.get("prev")):
+        if not isinstance(side, dict) or side.get("status") not in DRAW_ROUTE_SIDE_STATUSES:
+            return invalid
+        if not isinstance(side.get("signal"), bool):
+            return invalid
+        drawn = side.get("marks")
+        if side["status"] != "read":
+            if side["signal"]:
+                return invalid  # only a source that was read can have it
+            marks.append(None)
+        elif isinstance(drawn, dict) and all(isinstance(lines, list) for lines in drawn.values()):
+            marks.append(sum(len(lines) for lines in drawn.values()))
+        else:
+            return invalid
+        signals.append(side["signal"])
+    return DrawRoute(status=DRAW_ROUTE_READ, new=signals[0], prev=signals[1], new_marks=marks[0], prev_marks=marks[1])
+
+
+def is_workaround(checklist: Mapping[str, int]) -> bool:
+    """A chart the review judged to be a workaround: both library-mastery items at 1 or below."""
+    lm01, lm02 = checklist.get("LM-01"), checklist.get("LM-02")
+    return _is_int(lm01) and _is_int(lm02) and lm01 <= 1 and lm02 <= 1
+
+
+def workaround_predecessor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
+    """Why the predecessor is a workaround, or None when it is none.
+
+    Either its source has the signal, or its re-score says so twice: both
+    library-mastery items at 1 and the total held by the cap.
+    """
+    if inp.draw_route.prev:
+        return "no data passes through the library"
+    rescored = payload.get("prev_rescored")
+    if is_workaround(flat_scores(payload.get("prev_checklist"))) and _is_int(rescored) and rescored <= WORKAROUND_CAP:
+        return f"capped at {WORKAROUND_CAP} as a workaround"
+    return None
+
+
+def native_route(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
+    """Why the new version replaces a workaround by a chart the library draws, or None when it does not.
+
+    The predecessor is a workaround and the new version is neither not
+    feasible nor capped. That is an improvement of its own, and the criterion
+    floor does not hold against such a predecessor: what a workaround scored
+    on a criterion is no reason to keep it. The score tolerance and the
+    regression rule hold as for any merge. One workaround never replaces
+    another this way: a predecessor that is one by its re-score alone needs
+    the sources to agree, so where it draws marks of its own the new version
+    draws fewer, or the same reviewer judged the same route twice differently.
+    """
+    route = inp.draw_route
+    if route.new or is_workaround(inp.new_checklist):
+        return None
+    if not all(_score_in_range(cid, inp.new_checklist.get(cid)) for cid in CRITERIA):
+        return None  # nothing shows that the new version is none
+    if not route.prev and route.prev_marks and (route.new_marks is None or route.new_marks >= route.prev_marks):
+        return None
+    return workaround_predecessor(inp, payload)
+
+
+def draw_route_summary_line(route: DrawRoute) -> str:
+    """``**Drawing route:** …`` for the PR comment; fixed text only."""
+    if route.status != DRAW_ROUTE_READ:
+        text = f"not judged ({route.status})"
+    else:
+        sides = {True: "not feasible by its source", False: "no signal"}
+        text = f"new version {sides[route.new]}, live version {sides[route.prev]}"
+    return f"**Drawing route:** {text}"
+
+
+# ---------------------------------------------------------------------------
 # Decision
 # ---------------------------------------------------------------------------
 
@@ -1725,6 +1854,9 @@ class GateInput:
     # The readiness check's verdict (``--readiness``). The default is
     # ``missing``, which never keeps.
     readiness: Readiness = field(default_factory=Readiness)
+    # The drawing route's record (``--draw-route``). The default is
+    # ``missing``: neither side has the signal.
+    draw_route: DrawRoute = field(default_factory=DrawRoute)
 
 
 @dataclass
@@ -1753,6 +1885,8 @@ class GateResult:
     adapt: AdaptAssessment | None = None
     # The readiness check's verdict (``decide`` copies it onto every result).
     readiness: Readiness = field(default_factory=Readiness)
+    # The drawing route's record (``decide`` copies it onto every result).
+    draw_route: DrawRoute = field(default_factory=DrawRoute)
 
 
 def _is_int(value: Any) -> TypeGuard[int]:
@@ -1938,6 +2072,7 @@ def decide(inp: GateInput) -> GateResult:
     result = _decide(inp, adapt)
     result.adapt = adapt
     result.readiness = inp.readiness
+    result.draw_route = inp.draw_route
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
@@ -1953,6 +2088,14 @@ def decide(inp: GateInput) -> GateResult:
             f"so the live implementation stays (without it: {result.code})"
         )
         result.verdict, result.code = KEEP, READINESS_REGRESSION
+    # Last: whatever the review scored, a file the library drew nothing of
+    # never replaces the live one.
+    if result.verdict == MERGE and inp.draw_route.new:
+        result.reason = (
+            "not feasible: no data of the new version passes through the library, "
+            f"so the live implementation stays (without it: {result.code})"
+        )
+        result.verdict, result.code = KEEP, NOT_FEASIBLE
     return result
 
 
@@ -1971,6 +2114,10 @@ def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
         return GateResult(MERGE, f"adapt route, no review: {adapt_route_text(adapt)}", ADAPT_IDENTITY)
     if inp.score is None:
         return GateResult(KEEP, "no valid review score", "no_score")
+    if inp.score == 0 and inp.draw_route.new:
+        return GateResult(
+            KEEP, "not feasible: no data of the new version passes through the library (score 0)", NOT_FEASIBLE
+        )
     if inp.score == 0:
         return GateResult(KEEP, "new render scored 0 (auto-reject)", "score_zero")
     if not inp.prev_renders:
@@ -2333,6 +2480,8 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
         return f"criterion floor: the new checklist lacks {', '.join(absent)}, so the floor cannot be checked"
     if inp.change_request_present and payload.get("change_request_applied") is True:
         return None
+    if native_route(inp, payload):
+        return None  # what a workaround scored on a criterion is no reason to keep it
     below = [f"{cid} {new} < {old}" for cid, new, old in fallen_criteria(inp.new_checklist, prev)]
     if not below:
         return None
@@ -2409,14 +2558,19 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     ready = readiness_gain(inp.readiness) and ready_why is None
     if ready_why:
         code_note += f" (readiness path: not counted — {ready_why})"
+    # The native route: a chart the library draws replaces a workaround. It
+    # carries on its own, and the criterion floor below does not hold.
+    native = native_route(inp, payload)
+    if native:
+        note += f" (the live version is a workaround, {native}, so the criterion floor does not hold)"
 
-    if not visible and not code_counted and not ready:
+    if not visible and not code_counted and not ready and not native:
         detail = " (every improvement needs a non-empty where_visible)" if counted or not (cited or obsolete) else ""
         result.code = "no_visible_improvement"
         result.reason = f"no visible improvement{detail}{note}{code_note}"
         return _adapt_instead(result, adapt)
 
-    if not carriers and not code_counted and not ready:
+    if not carriers and not code_counted and not ready and not native:
         kinds = [
             (sum(1 for i in visible if i["basis"] == basis), label)
             for basis, label in (
@@ -2467,6 +2621,11 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
         result.reason = (
             f"code path: {fixed} fixed, {result.prev_lines} → {result.new_lines} lines, no carrier, "
             f"no regressions, new score {inp.score} >= re-scored predecessor {prev_rescored} - 1{note}"
+        )
+    elif native and not ready:
+        result.reason = (
+            f"native route: the library draws the new version, no carrier, no regressions, "
+            f"new score {inp.score} >= re-scored predecessor {prev_rescored} - 1{note}"
         )
     else:
         result.reason = (
@@ -3039,6 +3198,9 @@ def render_summary(result: GateResult, prev_stored: str, score: int | None) -> s
     # Only with a verdict, so a caller without the readiness check prints the old block.
     if result.readiness.status != READINESS_MISSING:
         lines += ["", readiness_summary_line(result.readiness)]
+    # Only when a side has the signal: the line says nothing about any other pair.
+    if result.draw_route.new or result.draw_route.prev:
+        lines += ["", draw_route_summary_line(result.draw_route)]
     lines += ["", "**Regressions**"]
     if result.regressions:
         for item in result.regressions:
@@ -3088,6 +3250,7 @@ RECORD_KEYS = frozenset(
         "writeback",
         "adapt",
         "readiness",
+        "draw_route",
         "defect_lines",
         "follow_up_trigger",
         "follow_up_of",
@@ -3239,6 +3402,7 @@ KEEP_NOTE_CODES = (
     "no_defect_improvement",
     ADAPT_REGRESSION,
     READINESS_REGRESSION,
+    NOT_FEASIBLE,
 )
 # A stored note's ``review.last_kept`` keys (``last_kept_entry``).
 LAST_KEPT_KEYS = ("pr", "code", "note")
@@ -3377,6 +3541,11 @@ def keep_note(
                 f"{of} was kept because the agent chat's validator refused its source for "
                 f"{', '.join(keys)}, which it does not refuse the live version for."
             )
+    elif code == NOT_FEASIBLE:
+        note = (
+            f"{of} was kept because none of its data passes through the library: every series it adds is empty or "
+            "zero, or it adds none, and it draws the marks itself. Use a chart type of the library that draws the data."
+        )
     return _finished_note(note) if note else ""
 
 
@@ -3595,6 +3764,7 @@ def build_record(
         "at": at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "adapt": (result.adapt or AdaptAssessment(why="no_record")).to_record(),
         "readiness": result.readiness.to_record(),
+        "draw_route": result.draw_route.to_record(),
         **follow_up,
     }
 
@@ -3642,6 +3812,21 @@ def readiness_record_errors(readiness: Any) -> list[str]:
             errors.append(f"record.readiness.{name} must be refusal keys joined by {READINESS_KEY_SEPARATOR!r}")
     if isinstance(readiness["added"], str) and bool(readiness["added"]) != (readiness["status"] == "regression"):
         errors.append("record.readiness.added must name keys exactly when the status is regression")
+    return errors
+
+
+def draw_route_record_errors(route: Any) -> list[str]:
+    """Schema check for a record's ``draw_route`` block (``DrawRoute.to_record``)."""
+    if not isinstance(route, dict) or set(route) != set(DRAW_ROUTE_RECORD_KEYS):
+        return [f"record.draw_route must be an object with {', '.join(DRAW_ROUTE_RECORD_KEYS)}"]
+    errors = []
+    if route["status"] not in DRAW_ROUTE_STATUSES:
+        errors.append("record.draw_route.status is not one of DRAW_ROUTE_STATUSES")
+    for side in ("new", "prev"):
+        if not isinstance(route[side], bool):
+            errors.append(f"record.draw_route.{side} must be true or false")
+        elif route[side] and route["status"] != DRAW_ROUTE_READ:
+            errors.append(f"record.draw_route.{side} is true only on a record that was read")
     return errors
 
 
@@ -3732,6 +3917,8 @@ def validate_record(record: Any) -> list[str]:
         errors += adapt_record_errors(record["adapt"])
     if "readiness" in record:
         errors += readiness_record_errors(record["readiness"])
+    if "draw_route" in record:
+        errors += draw_route_record_errors(record["draw_route"])
     errors += follow_up_record_errors(record)
     if "keep_note" in record:
         why = note_problem(record["keep_note"])
@@ -3949,6 +4136,8 @@ def cmd_decide(args: argparse.Namespace) -> int:
         adapt=_adapt_input(args, review_skipped=args.review_skipped, route_held=args.adapt_route_held),
         # Optional as well: without it the readiness regression is off.
         readiness=load_readiness(args.readiness),
+        # And this: without it no file has the not-feasible signal.
+        draw_route=load_draw_route(args.draw_route),
     )
     result = decide(inp)
     adapt = result.adapt or AdaptAssessment(why="no_record")
@@ -4280,6 +4469,8 @@ def build_parser() -> argparse.ArgumentParser:
     dec.add_argument(
         "--readiness", default="", help="the verdict readiness_record.py wrote ($RUNNER_TEMP/readiness-verdict.json)"
     )
+    # The drawing route's record; without it neither source has the signal.
+    dec.add_argument("--draw-route", default="", help="the record draw_route.py wrote ($RUNNER_TEMP/draw-route.json)")
     # A follow-up regeneration names its predecessor; both or neither. Without
     # them the record carries the trigger keys only (older callers unchanged).
     dec.add_argument("--follow-up-of", default="", help="the predecessor PR of a follow-up regeneration")

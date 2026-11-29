@@ -2301,6 +2301,7 @@ class TestRecordCounts:
                 "writeback",
                 "adapt",
                 "readiness",
+                "draw_route",
                 "defect_lines",
                 "follow_up_trigger",
                 "follow_up_of",

@@ -23,7 +23,7 @@ If any fail: Score = 0, no AI review needed.
 ### Stage 1b: AI Auto-Reject (your responsibility)
 
 Before scoring, check for:
-- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec
+- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec. A chart drawn around its library is this only when the workflow's note says `signal NOT FEASIBLE: yes` (`quality-criteria.md` → AR-06); otherwise "The drawing route" scores it
 - **AR-08: FAKE_FUNCTIONALITY** — Static library simulates interactive features
 - **AR-09: EDGE_CLIPPING** — Title, axis label, legend, or other text is clipped at the canvas border
 
@@ -265,6 +265,7 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 **Scoring defaults (start here, adjust up only with evidence beyond what the spec's Notes require and the library prompt mandates):**
 - LM-01 = 3 (correct usage). Raise to 5 only if expertly using high-level API.
 - LM-02 = 1 (generic usage). Raise only if using distinctive features.
+- First the route (`quality-criteria.md` → "The drawing route"): a chart whose data marks are drawn around the library is a workaround, with LM-01 = 1 and LM-02 = 1 and the cap of 55. A small extra through internals or around the output raises neither item and costs none.
 - A feature that is itself an addition the spec's variant excludes, such as range selector buttons or a range slider on a `-basic` spec that does not ask for them, raises neither (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### Step 7: Apply Score Caps
@@ -277,6 +278,7 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 | DQ-02 = 0 (controversial data) | 49 |
 | DE-01 ≤ 2 AND DE-02 ≤ 2 (generic + no visual refinement) | 75 |
 | CQ-04 = 0 (fake functionality / over-engineering) | 70 |
+| LM-01 = 1 AND LM-02 = 1 (a workaround) | 55 |
 
 ### Step 8: Add up
 

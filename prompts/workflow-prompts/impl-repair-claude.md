@@ -22,6 +22,8 @@ Read both sources to understand what needs to be fixed:
 
 **Important:** If the review triggered AR-08 (FAKE_FUNCTIONALITY), this is NOT repairable via repair. The implementation must either be regenerated as a genuine static visualization or marked NOT_FEASIBLE. Do NOT fix by "improving" the fake elements.
 
+**An AR-06 line ("no data passes through …") or an LM-01, LM-02 line that names a workaround** asks for another route, not for a better drawing: the data goes into the library through one of its own chart types, and the library draws the marks. Never fix it by giving the chart an invisible series next to the drawing, which is the same workaround. Where no chart type of the library shows what the spec asks for, say so in the commit body instead of changing the drawing.
+
 ### Which weaknesses to fix
 
 Read the closing `## What a good version looks like` section of `plots/{SPEC_ID}/specification.md` (without one, use Description, Data and Notes) and decide per weakness:
