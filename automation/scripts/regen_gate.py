@@ -56,7 +56,18 @@ Merge requires ALL of:
    against each other and a carrier's gain must not pay for a loss elsewhere.
    An incomplete ``prev_checklist`` or new checklist keeps
    (``criterion_below``); a change request the review confirms applied lifts
-   the floor for a criterion that fell, never for a missing score.
+   the floor for a criterion that fell, never for a missing score, and so does
+   the native route (next paragraph).
+
+The *native route* (``native_route``; ``docs/workflows/overview.md``, "The
+drawing route") meets 5 and 6 as well: the live implementation is a
+*workaround*, a chart drawn around its library, and the new one is not. A
+workaround is a source with the not-feasible signal of ``draw_route.py``
+(``--draw-route``) or a re-score that judged it so (LM-01 and LM-02 at 1, the
+total capped at ``WORKAROUND_CAP``); a judged one counts only where the new
+source draws fewer marks of its own. Rules 4 and 7 hold as for any merge, and
+rule 8 does not hold against a workaround. A new source with the signal turns
+any merge into keep (``not_feasible``).
 
 The *adapt route* (``docs/concepts/adaptable-code.md``, "The adapt route";
 ``adapt_assess``) merges a conversion to the adaptable-code convention on
@@ -163,7 +174,8 @@ Subcommands::
         [--prev-impl /tmp/anyplot-prev-impl.EXT --new-impl plots/S/implementations/L/B.EXT]
         [--adapt-new /tmp/anyplot-adapt-new.json --adapt-prev /tmp/anyplot-adapt-prev.json \
          --adapt-pair $RUNNER_TEMP/adapt/pair.json] [--review-skipped] \
-        [--readiness $RUNNER_TEMP/readiness-verdict.json] [--follow-up-of N --follow-up-kind repair|retry]
+        [--readiness $RUNNER_TEMP/readiness-verdict.json] [--draw-route $RUNNER_TEMP/draw-route.json] \
+        [--follow-up-of N --follow-up-kind repair|retry]
 
     regen_gate.py retry-note --regen-json review_regen.json --spec-id S [--pr N] [--change-request-present]
 

@@ -1,0 +1,28 @@
+### Added
+
+- **The review asks whether the library drew the chart.** A new script,
+  `draw_route.py`, reads from the source which series hold data and which
+  marks a file draws itself, and hands the reviewer the counts. A pygal file
+  in which no series holds data and which draws its own marks scores 0 (AR-06,
+  decided by the source alone); 28 of the 325 live pygal files have that
+  signal. A chart the reviewer judges to be drawn around its library gets LM-01
+  and LM-02 at 1 and at most 55 points. A small extra through internals or
+  around the output earns no library-mastery point and costs none.
+- **The regen gate replaces a workaround by a chart the library draws.** The
+  native route carries such a regeneration on its own, and the criterion floor
+  doesn't hold against a workaround; the score tolerance and the regression
+  rule still do. A regeneration with the not-feasible signal never replaces
+  the live file (`not_feasible`).
+
+### Changed
+
+- **"No credit for a class" goes by the route, not by the class.** Calls that
+  only a library's internals reach, such as pygal's `svg.node(...)`, earn no
+  library-mastery point inside a class or outside one. Reviews had credited
+  them although the class itself earned nothing.
+- **The pygal prompt lists every native chart type.** It names the charts
+  pygal still draws itself without a type of their own (a heatmap as stacked
+  bars of equal length, floating bars on a transparent offset) and says what it
+  doesn't draw. The list had named 7 of the 24.
+- **The retest harness is version 3.** Every cell's session finds the
+  drawing-route note, so a baseline recorded on version 2 can't be compared.

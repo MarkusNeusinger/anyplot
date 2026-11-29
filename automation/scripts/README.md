@@ -159,7 +159,10 @@ with `adapt_regression`, and so does one whose predecessor passes the static
 check with an unknown smoke run while the new source fails the static check.
 With `--readiness`, the verdict file of `readiness_record.py`, a merge also
 becomes keep with `readiness_regression` when that verdict is `regression`;
-every other status changes nothing. With `--render-mismatch` it keeps with
+every other status changes nothing. With `--draw-route`, the record of
+`draw_route.py`, a merge becomes keep with `not_feasible` when the new source
+has the signal, and a chart the library draws replaces a workaround without a
+carrier and without the criterion floor (the native route). With `--render-mismatch` it keeps with
 `render_mismatch` before anything else is read, and with `--render-unverified`
 with `render_unverified`: impl-review's render-hash check stopped the review
 (the renders were made from other code, the hash is missing or couldn't be
@@ -285,6 +288,21 @@ step is fatal: a run that can't stage the hash fails before its review.
 the hash couldn't be downloaded. The script itself never fails the review; the
 step "Stop on the render hash" acts on those outputs. See
 [Renders tied to their code](../../docs/workflows/overview.md#renders-tied-to-their-code).
+
+### `draw_route.py`
+Reads by which route one implementation file draws its chart (stdlib only).
+For every Python file it lists the series that hold data, the placeholder
+series, the marks the file draws itself, the classes derived from another
+class, and the private attributes. For pygal it also decides the not-feasible
+signal: no series holds data, and the file draws marks of its own. It parses
+the file and never runs it.
+
+`impl-review.yml` ("Drawing route") runs the workflow-ref copy on the file at
+the PR head and on `main`'s. `--note` writes the reviewer's text, `--out` the
+record that `regen_gate.py decide --draw-route` reads. Both hold counts, line
+numbers, and fixed words, never text from the file. It prints a `draw_route`
+notice and always exits 0. See
+[The drawing route](../../docs/workflows/overview.md#the-drawing-route).
 
 ### `contract_check.py`
 Checks the static contract of one implementation file (stdlib only): the

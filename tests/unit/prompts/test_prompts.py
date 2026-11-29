@@ -1652,6 +1652,63 @@ class TestAdaptableCode:
         assert "python -m core.smoke_run selfcheck" in step and "At most three attempts" in step
 
 
+class TestTheDrawingRoute:
+    """Whether the library drew the chart: the rubric, the review and the pygal prompt say the same."""
+
+    CRITERIA = PROMPTS_DIR / "quality-criteria.md"
+    REVIEW = PROMPTS_DIR / "workflow-prompts" / "ai-quality-review.md"
+    PYGAL = PROMPTS_DIR / "library" / "pygal.md"
+
+    def test_the_rubric_asks_both_questions_and_names_three_outcomes(self) -> None:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        route = rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
+        assert "does the data go in through a **public call** of the library" in route
+        assert "do the marks that show it come out of one?" in route
+        for outcome in (
+            "**The library draws the data.**",
+            "**A small extra around it.**",
+            "**The chart is a workaround.**",
+        ):
+            assert outcome in route, outcome
+        # A small extra is design, never library mastery, and it costs nothing.
+        assert "earns no LM-01 and no LM-02 credit, however much it shows, and it costs none" in route
+        # The documented extension points are public calls, so no library's normal idiom reads as a workaround.
+        for idiom in ("a matplotlib patch", "a Chart.js plugin", "`renderItem`", "`ggproto`", "a d3 selection", "muix"):
+            assert idiom in route, idiom
+        assert "**never AR-06" in rubric or "is never AR-06" in rubric
+
+    def test_only_the_signal_scores_0(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        step = review[review.index("### 6. Check for Auto-Reject") : review.index("**AR-08 — Fake interactivity")]
+        assert "You do not judge this and you do not overrule it" in step
+        assert "never a score of 0" in step
+        # The re-score of a predecessor with the signal still needs its 24 items: the gate's floor check reads them.
+        assert "`prev_rescored` is 0, and `prev_checklist` still holds all 24 scores" in review
+
+    def test_the_class_rule_names_the_route(self) -> None:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        rule = rubric[rubric.index("**No credit for a class, or for what only internals reach.**") :]
+        assert "`self.svg.node(...)` inside it earns nothing" in rule
+        assert "(`chart.svg.node(...)`) earns nothing either, because the route decides and not the class" in rule
+
+    def test_the_pygal_prompt_lists_every_chart_type(self) -> None:
+        pygal = pytest.importorskip("pygal")
+        base = {"Graph", "BaseMap"}
+        types = {
+            name for name, value in vars(pygal).items() if isinstance(value, type) and issubclass(value, pygal.Graph)
+        }
+        text = self.PYGAL.read_text(encoding="utf-8")
+        section = text[text.index("## Chart Types") : text.index("## What pygal does not draw")]
+        missing = [name for name in sorted(types - base) if not re.search(rf"\b{name}\b", section)]
+        assert types and missing == []
+
+    def test_the_pygal_prompt_names_no_workaround_as_a_fix(self) -> None:
+        text = self.PYGAL.read_text(encoding="utf-8")
+        section = text[text.index("## What pygal does not draw") : text.index("## Add Data")]
+        assert "**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.**" in section
+        assert "the spec is not feasible for pygal: say so instead of drawing it around the library" in section
+
+
 class TestTextSizeIsJudgedAtFullSize:
     """VQ-01 measures text in the full-size render, against the style guide's own sizes.
 
