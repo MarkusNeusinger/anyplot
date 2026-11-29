@@ -6,4 +6,4 @@
   back, and one that edited a spec without naming it did not. It now lists the
   open PRs with their files, counts a PR whose file list came back cut off as
   touching the spec, and skips the polish when the listing fails. Only spec
-  mode is affected, because pair mode skips the polish anyway.
+  mode is affected, because pair mode skips the polish anyway. (#15206)
