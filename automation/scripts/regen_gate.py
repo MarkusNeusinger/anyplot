@@ -1786,6 +1786,47 @@ def capped_score(score: int, by_file: bool) -> int:
     return min(score, ROUTE_CAP) if by_file else score
 
 
+# What the stored review says about the cap (``review.score_cap``), so that whoever
+# reads a 79 also reads why: the reason is the source's signal, or ``file`` when
+# only the review says that the file draws its data itself.
+SCORE_CAP_KEYS = ("max", "reason")
+SCORE_CAP_REASONS = ("unused", "no_data", BY_FILE)
+
+
+def score_cap_entry(signal: str, word: str) -> dict[str, Any] | None:
+    """``review.score_cap`` of a side with this signal and this word of the review, or None for none."""
+    reason = signal or (BY_FILE if word == BY_FILE else "")
+    return {"max": ROUTE_CAP, "reason": reason} if reason else None
+
+
+def score_cap_problems(value: Any) -> list[str]:
+    """Schema check for a stored ``review.score_cap`` (``score_cap_entry``'s shape)."""
+    if not isinstance(value, Mapping) or set(value) != set(SCORE_CAP_KEYS):
+        return [f"review.score_cap must be a mapping with {', '.join(SCORE_CAP_KEYS)}"]
+    problems = []
+    if not _is_int(value["max"]) or value["max"] != ROUTE_CAP:
+        problems.append(f"review.score_cap.max must be {ROUTE_CAP}")
+    if value["reason"] not in SCORE_CAP_REASONS:
+        problems.append("review.score_cap.reason is not one of SCORE_CAP_REASONS")
+    return problems
+
+
+def unanswered_sides(route: DrawRoute, score: int | None, regen: Any) -> list[str]:
+    """The sides at 80 or more for which nobody says who draws the data: neither the source nor the review.
+
+    Such a review is incomplete, because a score of 80 or more promises that
+    the library drew the chart. Below that the answer changes nothing.
+    """
+    sides = []
+    if score is not None and score > ROUTE_CAP and not route.new_signal and not route.new:
+        sides.append("new")
+    rescored = regen.get("prev_rescored") if isinstance(regen, Mapping) else None
+    rescored = parse_score(rescored) if isinstance(rescored, str) else rescored
+    if _is_int(rescored) and rescored > ROUTE_CAP and not route.prev_signal and not route.prev:
+        sides.append("prev")
+    return sides
+
+
 def route_limited(scores: Mapping[str, int], by_file: bool) -> dict[str, int]:
     """A checklist with the Library Mastery items held at ``ROUTE_LM_MAX`` when the file draws its data itself.
 
@@ -4492,10 +4533,23 @@ def cmd_route_cap(args: argparse.Namespace) -> int:
 
     The one place the cap is put on a new file's score, first generations and
     regenerations alike. A score that is none is printed as it came: the
-    workflow's own check names it.
+    workflow's own check names it. ``--cap-out`` gets the stored review's
+    ``score_cap``, and no file without one. With ``--answer-required`` (rules
+    that ask for ``review_route.json``) a review that leaves a side at 80 or
+    more unanswered prints ``unanswered`` and nothing else.
     """
     score = parse_score(args.score)
     route = load_route(args.draw_route, Path(args.route))
+    cap = score_cap_entry(route.new_signal, route.new)
+    if args.cap_out and cap:
+        Path(args.cap_out).write_text(json.dumps(cap) + "\n", encoding="utf-8")
+    if args.answer_required:
+        regen, _ = load_regen_json(Path(args.regen_json)) if args.regen_json else (None, None)
+        missing = unanswered_sides(route, score, regen)
+        if missing:
+            print(f"review_route.json: no answer for {', '.join(missing)}", file=sys.stderr)
+            print("unanswered")
+            return 0
     print(args.score if score is None else capped_score(score, route.new_by_file))
     return 0
 
@@ -4516,6 +4570,11 @@ def build_parser() -> argparse.ArgumentParser:
     cap.add_argument("--score", required=True)
     cap.add_argument("--route", default=ROUTE_FILE, help="review_route.json, the review's word")
     cap.add_argument("--draw-route", default="", help="the record draw_route.py wrote")
+    cap.add_argument("--cap-out", default="", help="write review.score_cap here when the file draws its data itself")
+    cap.add_argument(
+        "--answer-required", action="store_true", help="print `unanswered` for a side at 80 or more nobody answered"
+    )
+    cap.add_argument("--regen-json", default="", help="review_regen.json of a regeneration (with --answer-required)")
     cap.set_defaults(func=cmd_route_cap)
 
     ctx = sub.add_parser("context", help="Extract the previous review with stable weakness ids")

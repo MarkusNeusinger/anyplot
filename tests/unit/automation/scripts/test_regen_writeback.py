@@ -444,6 +444,56 @@ class TestApply:
         old["review"]["last_kept"] = {"pr": 11000, "code": "regression", "note": "#11000 was kept."}
         assert wb.apply_review(old, _prev_review(), 80)["review"]["last_kept"] == old["review"]["last_kept"]
 
+    ROUTE = {"status": "read", "new": "", "prev": "file", "new_signal": "", "prev_signal": ""}
+
+    @pytest.mark.parametrize(
+        ("route", "cap"),
+        [
+            (ROUTE, {"max": 79, "reason": "file"}),
+            ({**ROUTE, "prev_signal": "no_data"}, {"max": 79, "reason": "no_data"}),
+            ({**ROUTE, "prev": "library", "prev_signal": "unused"}, {"max": 79, "reason": "unused"}),
+            ({**ROUTE, "prev": "library"}, None),
+            ({**ROUTE, "prev": ""}, None),
+            (
+                {**ROUTE, "prev": "", "new": "file", "new_signal": "no_data"},
+                None,
+            ),  # the kept attempt's, not the live file's
+            (None, None),
+        ],
+    )
+    @pytest.mark.parametrize("old_cap", [None, {"max": 79, "reason": "file"}])
+    def test_the_stored_review_says_why_it_is_held(self, route, cap, old_cap):
+        """And an older reason goes when the re-score finds none."""
+        old = yaml.safe_load(METADATA_TEXT)
+        if old_cap:
+            old["review"]["score_cap"] = old_cap
+        record = {**self._note_record(), **({"draw_route": route} if route else {})}
+        new = wb.apply_review(old, _prev_review(), 79, gate_record=record)
+        assert new["review"].get("score_cap") == cap and ("score_cap" in new["review"]) is (cap is not None)
+        assert wb.metadata_diff_problems(wb.dump_metadata(old), wb.dump_metadata(new)) == []
+
+    def test_without_a_gate_record_the_reason_stays_as_it_is(self):
+        old = yaml.safe_load(METADATA_TEXT)
+        old["review"]["score_cap"] = {"max": 79, "reason": "file"}
+        assert wb.apply_review(old, _prev_review(), 79)["review"]["score_cap"] == {"max": 79, "reason": "file"}
+
+    @pytest.mark.parametrize(
+        ("cap", "problem"),
+        [
+            ("79", "review.score_cap must be a mapping with max, reason"),
+            ({"max": 79}, "review.score_cap must be a mapping with max, reason"),
+            ({"max": 79, "reason": "file", "why": "x"}, "review.score_cap must be a mapping with max, reason"),
+            ({"max": 90, "reason": "file"}, "review.score_cap.max must be 79"),
+            ({"max": True, "reason": "file"}, "review.score_cap.max must be 79"),
+            ({"max": 79, "reason": "ugly"}, "review.score_cap.reason is not one of SCORE_CAP_REASONS"),
+            ({"max": 79, "reason": ["file"]}, "review.score_cap.reason is not one of SCORE_CAP_REASONS"),
+        ],
+    )
+    def test_a_write_back_never_stores_another_shape(self, cap, problem):
+        new = yaml.safe_load(METADATA_TEXT)
+        new["review"]["score_cap"] = cap
+        assert problem in wb.metadata_diff_problems(METADATA_TEXT, wb.dump_metadata(new))
+
     def test_cli_reads_the_gate_record(self, tmp_path):
         meta, prev, record = tmp_path / "meta.yaml", tmp_path / "review_prev.json", tmp_path / "record.json"
         meta.write_text(METADATA_TEXT, encoding="utf-8")
@@ -975,6 +1025,26 @@ class TestCheckPr:
     def test_an_empty_note_needs_no_note(self):
         gh = FakeGh(comments=[FakeGh.comment(_record(keep_note=""))])
         assert _check_pr(gh).status == "ok"
+
+    CAP = {"max": 79, "reason": "file"}
+    PAINTED = {"status": "read", "new": "library", "prev": "file", "new_signal": "", "prev_signal": ""}
+
+    @pytest.mark.parametrize(
+        ("route", "review", "status"),
+        [
+            (PAINTED, {"score_cap": dict(CAP)}, "ok"),
+            (PAINTED, None, "fail"),
+            (PAINTED, {"score_cap": {**CAP, "reason": "unused"}}, "fail"),
+            ({**PAINTED, "prev": "library"}, None, "ok"),
+            ({**PAINTED, "prev": "library"}, {"score_cap": dict(CAP)}, "fail"),
+            ({**PAINTED, "prev": "library"}, {"score_cap": None}, "fail"),
+        ],
+    )
+    def test_the_reason_of_the_cap_is_the_records(self, route, review, status):
+        gh = FakeGh(comments=[FakeGh.comment(_record(draw_route=route))])
+        result = _check_pr(gh, read=_head_files(review=review))
+        assert result.status == status, result.reason
+        assert status == "ok" or "review.score_cap is not the one its draw_route gives" in result.reason
 
     @pytest.mark.parametrize("review", [None, {"last_kept": dict(LAST_KEPT)}])
     def test_a_record_written_before_the_note_fixes_no_note(self, review):

@@ -31,6 +31,7 @@ from automation.scripts.regen_gate import (
     ROUTE_LM_MAX,
     ROUTE_REGRESSION,
     ROUTE_WHY_LIMIT,
+    SCORE_CAP_REASONS,
     DrawRoute,
     Readiness,
     build_record,
@@ -47,6 +48,9 @@ from automation.scripts.regen_gate import (
     render_summary,
     route_problems,
     route_word,
+    score_cap_entry,
+    score_cap_problems,
+    unanswered_sides,
     validate_record,
 )
 from tests.unit.automation.scripts.test_regen_gate import (
@@ -581,6 +585,77 @@ def test_route_cap_prints_the_score_the_workflow_goes_on_with(tmp_path, capsys, 
         arguments += ["--draw-route", _file(tmp_path, _route_record(new=side))]
     assert main(arguments) == 0
     assert capsys.readouterr().out.strip() == printed
+
+
+@pytest.mark.parametrize(
+    ("signal", "word", "reason"),
+    [
+        ("no_data", BY_LIBRARY, "no_data"),
+        ("no_data", "", "no_data"),
+        ("unused", BY_FILE, "unused"),
+        ("", BY_FILE, "file"),
+        ("", BY_LIBRARY, None),
+        ("", "", None),
+    ],
+)
+def test_the_stored_review_says_why_a_score_is_held(tmp_path, capsys, signal, word, reason):
+    """Whoever reads the 79 reads the reason beside it; no file is written where nothing is held."""
+    cap = {"max": ROUTE_CAP, "reason": reason} if reason else None
+    assert score_cap_entry(signal, word) == cap
+    assert cap is None or score_cap_problems(cap) == []
+    side = {"status": "read", "signal": signal, "marks": {}}
+    arguments = ["route-cap", "--score", "92", "--route", str(tmp_path / ROUTE_FILE)]
+    arguments += ["--draw-route", _file(tmp_path, _route_record(new=side)), "--cap-out", str(tmp_path / "cap.json")]
+    if word:
+        _file(tmp_path, _word(word), ROUTE_FILE)
+    assert main(arguments) == 0
+    assert capsys.readouterr().out.strip() == ("79" if reason else "92")
+    written = tmp_path / "cap.json"
+    assert written.exists() is (cap is not None)
+    assert cap is None or json.loads(written.read_text(encoding="utf-8")) == cap
+
+
+def test_every_signal_is_a_reason():
+    assert set(SCORE_CAP_REASONS) == set(DRAW_ROUTE_SIGNALS) - {""} | {BY_FILE}
+
+
+UNANSWERED = DrawRoute("read")
+
+
+@pytest.mark.parametrize(
+    ("route", "score", "rescored", "sides"),
+    [
+        # A score of 80 or more promises that the library drew the chart, so somebody has to say so.
+        (UNANSWERED, 80, None, ["new"]),
+        (UNANSWERED, 100, 92, ["new", "prev"]),
+        (UNANSWERED, 79, 92, ["prev"]),
+        (UNANSWERED, 79, 79, []),
+        (UNANSWERED, 0, 0, []),
+        (UNANSWERED, None, None, []),
+        (replace(UNANSWERED, new=BY_LIBRARY), 92, 92, ["prev"]),
+        (replace(UNANSWERED, new=BY_FILE, prev=BY_LIBRARY), 92, 92, []),
+        (replace(UNANSWERED, new_signal="no_data"), 92, None, []),
+        (replace(UNANSWERED, new=BY_LIBRARY, prev_signal="unused"), 92, 92, []),
+    ],
+)
+def test_a_review_at_80_or_more_has_to_answer(tmp_path, capsys, route, score, rescored, sides):
+    regen = None if rescored is None else {"prev_rescored": rescored}
+    assert unanswered_sides(route, score, regen) == sides
+    assert unanswered_sides(route, score, None if rescored is None else {"prev_rescored": str(rescored)}) == sides
+    side = {"status": "read", "marks": {}}
+    record = _route_record(new={**side, "signal": route.new_signal}, prev={**side, "signal": route.prev_signal})
+    answer = {s: {"draws": w, "why": "x"} for s, w in (("new", route.new), ("prev", route.prev)) if w}
+    arguments = ["route-cap", "--score", "n/a" if score is None else str(score)]
+    arguments += ["--route", _file(tmp_path, answer, ROUTE_FILE), "--draw-route", _file(tmp_path, record)]
+    if regen:
+        arguments += ["--regen-json", _file(tmp_path, regen, "review_regen.json")]
+    assert main([*arguments, "--answer-required"]) == 0
+    printed = capsys.readouterr()
+    assert (printed.out.strip() == "unanswered") is bool(sides)
+    assert not sides or f"no answer for {', '.join(sides)}" in printed.err
+    # Rules that do not ask for the answer are not held to it.
+    assert main(arguments) == 0
+    assert capsys.readouterr().out.strip() != "unanswered"
 
 
 # --- the record and the comment ---------------------------------------------------------------------

@@ -438,6 +438,7 @@ review:
 - Review feedback persisted for AI to improve on regeneration
 - A kept regeneration replaces `quality_score` and the review with its re-score of the live implementation, through a `review-writeback` PR that `impl-merge.yml` merges; `updated`, `review.rendered_at`, and `impl_tags` stay, because the code didn't change (see [Stored review on a keep](../workflows/overview.md#stored-review-on-a-keep))
 - Extended review data includes `image_description`, `criteria_checklist`, and `verdict` for targeted fixes
+- `review.score_cap` (`max` and `reason`) says why a score is held at 79: the file draws its data itself, or doesn't use its library (see [The drawing route](../workflows/overview.md#the-drawing-route)). It's absent otherwise, and it reaches the database as a key of `review_criteria_checklist`
 - `review.model`, `review.criteria_version` (git blob IDs of `prompts/quality-criteria.md`, `ai-quality-review.md`, `default-style-guide.md`, and the library prompt), and `review.rendered_at` record which model and rules produced the review; they aren't synced to the database. A value the review run can't determine is left out (removed if an earlier review wrote it), never filled with the model alias
 
 ### GCS storage

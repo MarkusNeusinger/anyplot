@@ -17,9 +17,11 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from tests.unit.workflows.test_pipeline_retry_gaps import _step, _steps
 from tests.unit.workflows.test_render_hash_steps import EXT, LANG, SHELL_IDS, SHELLS, SPEC, TOOLS, Repo
@@ -157,7 +159,7 @@ PAINTED = {"version": 1, "new": {"status": "read", "signal": "unused", "marks": 
 PAINTED["prev"] = {"status": "absent", "signal": ""}
 
 
-def _score(tmp_path: Path, shell: list[str], score: str | None, word, record, gate: bool = True):
+def _score(tmp_path: Path, shell: list[str], score: str | None, word, record, gate=True, prompt=None, regen=None):
     """Run the score step in a workspace with the files a review leaves, and return its outputs and log."""
     workspace, runner, stubs = tmp_path / "ws", tmp_path / "runner", tmp_path / "bin"
     for folder in (workspace, runner / "regen-tools", stubs):
@@ -170,6 +172,14 @@ def _score(tmp_path: Path, shell: list[str], score: str | None, word, record, ga
         (workspace / "review_route.json").write_text(json.dumps(word), encoding="utf-8")
     if record is not None:
         (runner / "draw-route.json").write_text(json.dumps(record), encoding="utf-8")
+    if prompt is not None:
+        path = workspace / "prompts/workflow-prompts/ai-quality-review.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(prompt, encoding="utf-8")
+    if regen is not None:
+        (workspace / "review_regen.json").write_text(json.dumps(regen), encoding="utf-8")
+    # A reason an earlier run left must never reach this one's metadata.
+    (runner / "score-cap.json").write_text('{"max": 79, "reason": "stale"}', encoding="utf-8")
     # The fallback for a missing score file: this run's review comment.
     comments = [{"user": {"login": "claude[bot]"}, "created_at": "2026-11-30T10:00:00Z", "body": "### Score: 93/100"}]
     (stubs / "gh").write_text(f"#!/bin/sh\ncat << 'EOF'\n{json.dumps(comments)}\nEOF\n", encoding="utf-8")
@@ -208,6 +218,42 @@ class TestTheCap:
         assert outputs == {"score": held, "has_output": "true"}
         typed = score or "93"
         assert (f"::notice::score {typed} held at {held}" in log) is (typed != held)
+        cap = tmp_path / "runner" / "score-cap.json"
+        by_file = record is PAINTED or word is BY_FILE
+        assert cap.exists() is by_file
+        assert not by_file or json.loads(cap.read_text(encoding="utf-8")) == {
+            "max": 79,
+            "reason": "unused" if record is PAINTED else "file",
+        }
+
+    @pytest.mark.parametrize(
+        ("score", "word", "record", "regen", "complete"),
+        [
+            ("92", BY_LIBRARY, None, None, True),
+            ("92", BY_FILE, None, None, True),
+            ("92", None, PAINTED, None, True),  # the source answers
+            ("79", None, None, None, True),  # below 80 the answer changes nothing
+            ("0", None, None, None, True),
+            ("92", None, None, None, False),
+            ("92", {"new": {"draws": "<library or file>", "why": "x"}}, None, None, False),
+            ("92", BY_LIBRARY, None, {"prev_rescored": 90}, False),
+            ("92", BY_LIBRARY, None, {"prev_rescored": 79}, True),
+            ("92", {**BY_LIBRARY, "prev": BY_LIBRARY["new"]}, None, {"prev_rescored": 90}, True),
+        ],
+    )
+    def test_a_review_at_80_or_more_that_does_not_answer_is_missing_output(
+        self, tmp_path, shell, score, word, record, regen, complete
+    ):
+        asks = "Write the answer to `review_route.json` in step 10."
+        outputs, log = _score(tmp_path, shell, score, word, record, prompt=asks, regen=regen)
+        assert outputs["has_output"] == ("true" if complete else "false")
+        assert complete or (outputs["score"] == "0" and "doesn't say who draws the data" in log)
+
+    @pytest.mark.parametrize("prompt", [None, "# Review rules of an older main"])
+    def test_rules_that_do_not_ask_are_not_held_to_it(self, tmp_path, shell, prompt):
+        """A PR branched before the rule carries prompts without it, and would never get a valid review."""
+        outputs, _ = _score(tmp_path, shell, "92", None, None, prompt=prompt)
+        assert outputs == {"score": "92", "has_output": "true"}
 
     def test_a_gate_that_cannot_run_never_costs_the_score(self, tmp_path, shell):
         outputs, log = _score(tmp_path, shell, "92", BY_FILE, PAINTED, gate=False)
@@ -225,6 +271,37 @@ def test_every_later_step_reads_the_capped_score():
     assert script.index("route-cap") < script.index('echo "score=$SCORE" >> $GITHUB_OUTPUT')
     readers = [s.get("name") for s in _steps("impl-review.yml") if "cat quality_score.txt" in str(s.get("run"))]
     assert readers == [SCORE]
+
+
+def test_the_rules_ask_for_the_answer_the_step_requires():
+    text = (ROOT / "prompts/workflow-prompts/ai-quality-review.md").read_text(encoding="utf-8")
+    script = str(_step("impl-review.yml", SCORE)["run"])
+    assert 'grep -q "review_route.json" prompts/workflow-prompts/ai-quality-review.md' in script
+    assert "review_route.json" in text
+
+
+WRITER = "Update metadata and implementation header"
+
+
+@pytest.mark.parametrize("stored", [None, {"max": 79, "reason": "file"}])
+@pytest.mark.parametrize("cap", [None, {"max": 79, "reason": "unused"}])
+def test_the_metadata_says_why_the_score_is_held(tmp_path, stored, cap):
+    """Set from this review's file, removed without one: a repair review starts from the metadata of the one before."""
+    run = str(_step("impl-review.yml", WRITER)["run"])
+    assert 'export SCORE_CAP_FILE="$RUNNER_TEMP/score-cap.json"' in run
+    writer = run.split("cat > /tmp/update_metadata.py << 'EOF'\n", 1)[1].split("\nEOF\n", 1)[0]
+    (tmp_path / "writer.py").write_text(writer, encoding="utf-8")
+    review = {"strengths": ["x"], **({"score_cap": stored} if stored else {})}
+    meta = tmp_path / "meta.yaml"
+    meta.write_text(yaml.safe_dump({"quality_score": 82, "review": review}), encoding="utf-8")
+    if cap:
+        (tmp_path / "score-cap.json").write_text(json.dumps(cap), encoding="utf-8")
+    env = {**os.environ, "SCORE_CAP_FILE": str(tmp_path / "score-cap.json")}
+    arguments = [sys.executable, "writer.py", str(meta), "79", "2026-11-30T10:00:00Z"]
+    result = subprocess.run(arguments, cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    data = yaml.safe_load(meta.read_text(encoding="utf-8"))
+    assert data["quality_score"] == 79 and data["review"].get("score_cap") == cap
 
 
 def test_a_stale_word_never_stands_in():

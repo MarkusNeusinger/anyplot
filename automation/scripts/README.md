@@ -166,7 +166,8 @@ that draws its data itself is held at 79, and a chart the library draws replaces
 such a file without a carrier and without the criterion floor (the native
 route). The other way round a merge becomes keep with `route_regression`.
 `route-cap` puts the same cap on the review's score, before the workflow
-reads it. With `--render-mismatch` it keeps with
+reads it, writes why (`--cap-out`), and with `--answer-required` names a review
+at 80 or more in which nobody says who drew the data. With `--render-mismatch` it keeps with
 `render_mismatch` before anything else is read, and with `--render-unverified`
 with `render_unverified`: impl-review's render-hash check stopped the review
 (the renders were made from other code, the hash is missing or couldn't be
@@ -221,12 +222,13 @@ implementation, written by the review as `review_prev.json` (step 8b of
   settings (an empty provenance value removes the key), and with `--impl` the
   score into the `Quality: N/100` header, and removes `review.carried`. With
   `--gate-record` (the kept PR's record) it sets `review.last_kept` to the
-  record's keep note, or removes an older one when the record has none; a
+  record's keep note, or removes an older one when the record has none, and
+  `review.score_cap` in the same way from the record's `draw_route`; a
   missing or invalid record fails the write-back. Nothing else changes.
 - `verify-diff` — against the merge base: only the pair's metadata (as parsed
   YAML, `quality_score` and those review keys) and its header number change;
-  `review.carried` may only be removed, and `review.last_kept` may come,
-  change, or go, in the shape `apply` writes.
+  `review.carried` may only be removed, and `review.last_kept` and
+  `review.score_cap` may come, change, or go, in the shape `apply` writes.
 - `check-pr` — the PR is an open `review-writeback/{spec}/{library}/{kept PR}`
   PR with the `review-writeback` label by `app/github-actions` (otherwise a
   no-op), and its score equals the `prev_rescored` of the first gate record
@@ -234,7 +236,8 @@ implementation, written by the review as `review_prev.json` (step 8b of
   (keep, same pair, `writeback: opened`, the same number in the header, and
   the record's `model` and `criteria_version` in the metadata's `review`; for a
   record with a `keep_note`, the `review.last_kept` it gives, or none for an
-  empty note; a record written before the key existed fixes none). It
+  empty note; a record written before the key existed fixes none; the same
+  holds for `draw_route` and `review.score_cap`). It
   waits up to `--wait` seconds for that record, because `impl-review.yml`
   dispatches the merge before it closes the kept PR.
 - `check-fresh` — `main` still holds the merge base's blobs of the pair's two
@@ -295,13 +298,13 @@ step "Stop on the render hash" acts on those outputs. See
 
 ### `draw_route.py`
 Reads by which route one implementation file draws its chart (stdlib only).
-For every Python file it lists the series that hold data, the placeholder
-series, the marks the file draws itself, the classes derived from another
-class, and the private attributes. It also decides the signal, that the file
-draws its data itself: no series holds data while the file draws marks of its
-own (pygal, `no_data`), or the file never loads its library or uses nothing of
-it that draws (every Python library, `unused`). It parses the file and never
-runs it, and it knows nothing of the spec.
+It lists the series that hold data, the placeholder series, and the marks the
+file draws itself, for Python also the classes derived from another class and
+the private attributes. It also decides the signal, that the file draws its
+data itself: no series holds data while the file draws marks of its own
+(`no_data`: pygal, plotly, Chart.js, Highcharts, ECharts, MUI X), or the file
+never loads its library or uses nothing of it that draws (`unused`, every
+library). It reads the file and never runs it, and it knows nothing of the spec.
 
 `impl-review.yml` ("Drawing route") runs the workflow-ref copy on the file at
 the PR head and on `main`'s. `--note` writes the reviewer's text, `--out` the

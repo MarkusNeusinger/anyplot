@@ -545,7 +545,8 @@ python3 -c "import json; json.load(open('review_prev.json'))"
 # Who draws the data (step 7, "First the route"): "draws" is "library" or
 # "file", "why" names the call or the lines in one sentence (at most 300
 # characters). "prev" is the predecessor (step 8b): leave it out on a first
-# generation and when PREV_RENDERS = missing.
+# generation and when PREV_RENDERS = missing. A review at 80 or more without
+# this answer is incomplete and runs again.
 cat > review_route.json << 'EOF'
 {"new": {"draws": "<library or file>", "why": "<the call or the lines>"}, "prev": {"draws": "<library or file>", "why": "<the call or the lines>"}}
 EOF

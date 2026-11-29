@@ -11,16 +11,54 @@ import { colors, semanticColors, typography } from 'src/theme';
 interface QualityTabProps {
   qualityScore: number | null;
   criteriaChecklist?: Record<string, unknown>;
+  libraryName?: string;
   expandedCategories: Record<string, boolean>;
   onToggleCategory: (category: string) => void;
+}
+
+interface Category {
+  score?: number;
+  max?: number;
+  items?: Array<{
+    id: string;
+    name: string;
+    score: number;
+    max: number;
+    passed: boolean;
+    comment?: string;
+  }>;
+}
+
+// The key beside the six categories that says why a score is held below what
+// the items add up to (sync_to_postgres.py, stored_checklist).
+const SCORE_CAP_KEY = 'score_cap';
+
+/** Why the score is held, or null: the code draws the data itself instead of handing it to the library. */
+function capReason(cap: unknown, libraryName: string): string | null {
+  if (!cap || typeof cap !== 'object') return null;
+  const { max, reason } = cap as { max?: unknown; reason?: unknown };
+  if (typeof max !== 'number') return null;
+  return reason === 'unused'
+    ? `At most ${max}: the code doesn't use ${libraryName} to draw the data.`
+    : `At most ${max}: ${libraryName} doesn't draw this chart's data, the code paints it itself.`;
 }
 
 export function QualityTab({
   qualityScore,
   criteriaChecklist,
+  libraryName = 'the library',
   expandedCategories,
   onToggleCategory,
 }: QualityTabProps) {
+  const reason = capReason(criteriaChecklist?.[SCORE_CAP_KEY], libraryName);
+  const categories = Object.entries(criteriaChecklist ?? {}).filter(
+    (entry): entry is [string, Category] =>
+      entry[0] !== SCORE_CAP_KEY && typeof entry[1] === 'object' && entry[1] !== null
+  );
+  // A held score must not be read as a sum: the points would add up to the one
+  // the file would have had, which is not its score.
+  const showPoints = reason === null;
+
   return (
     <Box
       sx={{
@@ -47,25 +85,25 @@ export function QualityTab({
       >
         {qualityScore !== null ? `${Math.round(qualityScore)}/100` : 'N/A'}
       </Typography>
+      {reason && (
+        <Typography
+          sx={{
+            fontFamily: typography.fontFamily,
+            fontSize: '0.95rem',
+            color: semanticColors.labelText,
+            maxWidth: '60ch',
+          }}
+        >
+          {reason}
+        </Typography>
+      )}
 
       {/* Criteria Checklist */}
-      {criteriaChecklist && Object.keys(criteriaChecklist).length > 0 && (
+      {categories.length > 0 && (
         <>
           <MdHeading level={2}>Breakdown</MdHeading>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {Object.entries(criteriaChecklist).map(([category, data]) => {
-              const catData = data as {
-                score?: number;
-                max?: number;
-                items?: Array<{
-                  id: string;
-                  name: string;
-                  score: number;
-                  max: number;
-                  passed: boolean;
-                  comment?: string;
-                }>;
-              };
+            {categories.map(([category, catData]) => {
               const score = catData.score ?? 0;
               const max = catData.max ?? 0;
               const pct = max > 0 ? (score / max) * 100 : 0;
@@ -108,35 +146,39 @@ export function QualityTab({
                         {category.replace(/_/g, ' ')}
                       </Typography>
                     </Box>
-                    <Typography
-                      sx={{
-                        fontFamily: typography.fontFamily,
-                        fontSize: '0.85rem',
-                        color: semanticColors.mutedText,
-                      }}
-                    >
-                      {score}/{max}
-                    </Typography>
+                    {showPoints && (
+                      <Typography
+                        sx={{
+                          fontFamily: typography.fontFamily,
+                          fontSize: '0.85rem',
+                          color: semanticColors.mutedText,
+                        }}
+                      >
+                        {score}/{max}
+                      </Typography>
+                    )}
                   </ButtonBase>
                   {/* Progress bar */}
-                  <Box
-                    sx={{
-                      height: 4,
-                      bgcolor: 'var(--rule)',
-                      borderRadius: 2,
-                      overflow: 'hidden',
-                    }}
-                  >
+                  {showPoints && (
                     <Box
                       sx={{
-                        height: '100%',
-                        width: `${pct}%`,
-                        bgcolor:
-                          pct >= 90 ? colors.success : pct >= 70 ? colors.warning : colors.error,
+                        height: 4,
+                        bgcolor: 'var(--rule)',
                         borderRadius: 2,
+                        overflow: 'hidden',
                       }}
-                    />
-                  </Box>
+                    >
+                      <Box
+                        sx={{
+                          height: '100%',
+                          width: `${pct}%`,
+                          bgcolor:
+                            pct >= 90 ? colors.success : pct >= 70 ? colors.warning : colors.error,
+                          borderRadius: 2,
+                        }}
+                      />
+                    </Box>
+                  )}
                   {/* Expandable items */}
                   <Collapse in={isExpanded}>
                     <Box
@@ -184,15 +226,17 @@ export function QualityTab({
                                 {item.name}
                               </Typography>
                             </Box>
-                            <Typography
-                              sx={{
-                                fontFamily: typography.fontFamily,
-                                fontSize: '0.8rem',
-                                color: 'var(--ink-muted)',
-                              }}
-                            >
-                              {item.score}/{item.max}
-                            </Typography>
+                            {showPoints && (
+                              <Typography
+                                sx={{
+                                  fontFamily: typography.fontFamily,
+                                  fontSize: '0.8rem',
+                                  color: 'var(--ink-muted)',
+                                }}
+                              >
+                                {item.score}/{item.max}
+                              </Typography>
+                            )}
                           </Box>
                           {item.comment && (
                             <Typography
@@ -219,18 +263,17 @@ export function QualityTab({
       )}
 
       {/* No data message */}
-      {qualityScore === null &&
-        (!criteriaChecklist || Object.keys(criteriaChecklist).length === 0) && (
-          <Typography
-            sx={{
-              fontFamily: typography.fontFamily,
-              fontSize: '0.85rem',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            No quality data available.
-          </Typography>
-        )}
+      {qualityScore === null && categories.length === 0 && (
+        <Typography
+          sx={{
+            fontFamily: typography.fontFamily,
+            fontSize: '0.85rem',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          No quality data available.
+        </Typography>
+      )}
     </Box>
   );
 }

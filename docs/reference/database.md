@@ -156,7 +156,7 @@ CREATE TABLE impls
 
     -- Extended review data (issue #2845)
     review_image_description TEXT,              -- AI's visual description of the plot
-    review_criteria_checklist JSONB,            -- Detailed scoring breakdown
+    review_criteria_checklist JSONB,            -- Detailed scoring breakdown; `score_cap` beside the categories says why a score is held
     review_verdict  VARCHAR(20),                -- "APPROVED" or "REJECTED"
 
     updated_at      TIMESTAMP DEFAULT NOW(),

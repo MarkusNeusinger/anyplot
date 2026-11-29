@@ -9,10 +9,17 @@
   cap on the score, whatever the review typed. The question is asked of the
   file, so no plot is exempt and no list names any. A small extra the file
   draws earns no library-mastery point and costs none.
-- **`draw_route.py` reads from the source who draws the data.** For Python it
-  hands the reviewer the counts, and it decides the unmistakable cases, which
-  no review overrules: a pygal file in which no series holds data, and a file
-  that never uses its library (28 pygal and 41 seaborn files of the catalogue).
+- **`draw_route.py` reads from the source who draws the data.** It hands the
+  reviewer the counts, and it decides the unmistakable cases, which no review
+  overrules: no series of the file holds data (pygal, plotly, Chart.js,
+  Highcharts, ECharts, MUI X), or the file never uses its library (all 15). It
+  names 244 of the 4,863 live files.
+- **A held score says why.** The stored review carries `score_cap`, and the
+  quality tab shows the reason under the score and the criteria without points,
+  which would add up to the score the file would have had.
+- **A review at 80 or more has to say who drew the data.** Where the source
+  doesn't answer and the review doesn't either, it counts as missing output and
+  runs once more.
 - **The regen gate replaces a chart the file draws itself by one its library
   draws.** The native route carries such a regeneration on its own, and the
   criterion floor doesn't hold against such a live file; the score tolerance
