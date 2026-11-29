@@ -2,8 +2,9 @@
 
 The step runs automation/scripts/draw_route.py, the workflow-ref copy, on the
 implementation at the PR head and on main's, before any model session of the
-job. The reviewer reads the note under /tmp, the regen gate the record under
-$RUNNER_TEMP. A step that fails leaves neither file.
+job. The reviewer reads the note under /tmp; "Extract quality score", which
+holds the score of a file that draws its data itself at 79, and the regen gate
+read the record under $RUNNER_TEMP. A step that fails leaves neither file.
 
 The step script runs here under `bash -e` and `bash -eo pipefail` against the
 scratch origin of test_render_hash_steps, with the note's fixed /tmp path
@@ -13,6 +14,7 @@ moved into the test's own directory (the tests run in parallel).
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -66,23 +68,23 @@ class TestDrawRouteStep:
         assert result.returncode == 0, result.stdout + result.stderr
         assert "::notice::draw_route library=pygal new=ok/1/0/0 prev=signal/0/1/1" in result.stdout
         record = _record(repo)
-        assert (record["new"]["signal"], record["prev"]["signal"]) == (False, True)
+        assert (record["new"]["signal"], record["prev"]["signal"]) == ("", "no_data")
         note = (repo.tmp / "note.txt").read_text(encoding="utf-8")
-        assert note.index("signal NO DATA PASSES: no") < note.index("signal NO DATA PASSES: yes")
+        assert note.index("signal THE FILE DRAWS THE DATA: no") < note.index("signal THE FILE DRAWS THE DATA: yes")
 
     def test_a_first_generation_has_no_predecessor(self, tmp_path, shell):
         repo = _repo(tmp_path, main=None, head=DRAWN)
         result = _run(repo, shell)
         assert result.returncode == 0, result.stdout + result.stderr
         assert "new=signal/0/1/1 prev=absent" in result.stdout
-        assert _record(repo)["prev"] == {"status": "absent", "signal": False}
+        assert _record(repo)["prev"] == {"status": "absent", "signal": ""}
 
     def test_the_head_is_read_not_the_workspace(self, tmp_path, shell):
         repo = _repo(tmp_path, main=NATIVE, head=DRAWN)
         (repo.ws / PYGAL).write_text(NATIVE, encoding="utf-8")
         result = _run(repo, shell)
         assert result.returncode == 0, result.stdout + result.stderr
-        assert _record(repo)["new"]["signal"] is True
+        assert _record(repo)["new"]["signal"] == "no_data"
 
     def test_another_language_is_not_judged(self, tmp_path, shell):
         repo = _repo(tmp_path, main=None, head=NATIVE)
@@ -143,6 +145,90 @@ def test_the_gate_and_the_pair_artifact_get_the_record():
     gate = str(_step("impl-review.yml", "Regen gate")["run"])
     assert '[ -s "$RUNNER_TEMP/draw-route.json" ] && ADAPT+=(--draw-route "$RUNNER_TEMP/draw-route.json")' in gate
     assert 'cp "$RUNNER_TEMP/draw-route.json" "$DIR/adapt/"' in str(_step("impl-review.yml", "Stage regen pair")["run"])
+
+
+# --- the cap on the score --------------------------------------------------------------------------------------------
+
+SCORE = "Extract quality score"
+BY_FILE = {"new": {"draws": "file", "why": "renderer.rect in lines 40 to 52"}}
+BY_LIBRARY = {"new": {"draws": "library", "why": "series in line 30"}}
+PAINTED = {"version": 1, "new": {"status": "read", "signal": "unused", "marks": {}}, "prev": {}}
+PAINTED["prev"] = {"status": "absent", "signal": ""}
+
+
+def _score(tmp_path: Path, shell: list[str], score: str | None, word, record, gate: bool = True):
+    """Run the score step in a workspace with the files a review leaves, and return its outputs and log."""
+    workspace, runner, stubs = tmp_path / "ws", tmp_path / "runner", tmp_path / "bin"
+    for folder in (workspace, runner / "regen-tools", stubs):
+        folder.mkdir(parents=True)
+    if gate:
+        shutil.copy(TOOLS / "regen_gate.py", runner / "regen-tools" / "regen_gate.py")
+    if score is not None:
+        (workspace / "quality_score.txt").write_text(f"{score}\n", encoding="utf-8")
+    if word is not None:
+        (workspace / "review_route.json").write_text(json.dumps(word), encoding="utf-8")
+    if record is not None:
+        (runner / "draw-route.json").write_text(json.dumps(record), encoding="utf-8")
+    # The fallback for a missing score file: this run's review comment.
+    comments = [{"user": {"login": "claude[bot]"}, "created_at": "2026-11-30T10:00:00Z", "body": "### Score: 93/100"}]
+    (stubs / "gh").write_text(f"#!/bin/sh\ncat << 'EOF'\n{json.dumps(comments)}\nEOF\n", encoding="utf-8")
+    (stubs / "gh").chmod(0o755)
+    output = tmp_path / "output"
+    env = {"PATH": f"{stubs}:{os.environ['PATH']}", "RUNNER_TEMP": str(runner), "GITHUB_OUTPUT": str(output)}
+    env |= {"PR_NUM": "7", "REPOSITORY": "o/r", "REVIEW_STARTED_AT": "2026-11-30T09:00:00Z", "GH_TOKEN": "x"}
+    script = str(_step("impl-review.yml", SCORE)["run"])
+    result = subprocess.run([*shell, script], cwd=workspace, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return dict(line.split("=", 1) for line in output.read_text(encoding="utf-8").splitlines()), result.stdout
+
+
+SHELL_COMMANDS = {"bash-e": ["bash", "-e", "-c"], "pipefail": ["bash", "-eo", "pipefail", "-c"]}
+
+
+@pytest.mark.parametrize("shell", SHELL_COMMANDS.values(), ids=SHELL_COMMANDS.keys())
+class TestTheCap:
+    @pytest.mark.parametrize(
+        ("score", "word", "record", "held"),
+        [
+            ("92", BY_FILE, None, "79"),  # JavaScript: the review's word alone
+            ("92", BY_LIBRARY, PAINTED, "79"),  # the source, whatever the review says
+            ("92", None, PAINTED, "79"),
+            ("80", BY_FILE, None, "79"),
+            ("79", BY_FILE, None, "79"),
+            ("61", BY_FILE, PAINTED, "61"),
+            ("0", BY_FILE, PAINTED, "0"),
+            ("92", BY_LIBRARY, None, "92"),
+            ("92", None, None, "92"),
+            (None, BY_FILE, None, "79"),  # the score of the comment is held as well
+        ],
+    )
+    def test_a_file_that_draws_its_data_itself_is_held_at_79(self, tmp_path, shell, score, word, record, held):
+        outputs, log = _score(tmp_path, shell, score, word, record)
+        assert outputs == {"score": held, "has_output": "true"}
+        typed = score or "93"
+        assert (f"::notice::score {typed} held at {held}" in log) is (typed != held)
+
+    def test_a_gate_that_cannot_run_never_costs_the_score(self, tmp_path, shell):
+        outputs, log = _score(tmp_path, shell, "92", BY_FILE, PAINTED, gate=False)
+        assert outputs == {"score": "92", "has_output": "true"}
+        assert "::warning::the drawing route's cap was not checked" in log
+
+    def test_an_invalid_score_stays_missing_output(self, tmp_path, shell):
+        outputs, _ = _score(tmp_path, shell, "ninety", BY_FILE, PAINTED)
+        assert outputs == {"score": "0", "has_output": "false"}
+
+
+def test_every_later_step_reads_the_capped_score():
+    """The cap sits where the score becomes an output, so the gate, the labels and the metadata all get it."""
+    script = str(_step("impl-review.yml", SCORE)["run"])
+    assert script.index("route-cap") < script.index('echo "score=$SCORE" >> $GITHUB_OUTPUT')
+    readers = [s.get("name") for s in _steps("impl-review.yml") if "cat quality_score.txt" in str(s.get("run"))]
+    assert readers == [SCORE]
+
+
+def test_a_stale_word_never_stands_in():
+    detect = str(_step("impl-review.yml", "Detect regeneration")["run"])
+    assert detect.index("review_route.json") < detect.index("git fetch")
 
 
 def test_the_reviewer_is_pointed_at_the_note_the_step_writes():

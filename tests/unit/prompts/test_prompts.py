@@ -1659,92 +1659,108 @@ class TestAdaptableCode:
 
 
 class TestTheDrawingRoute:
-    """Whether the library drew the chart: the rubric, the review and the pygal prompt say the same."""
+    """Who draws a file's data: the rubric, the review, the generator and the library prompts say the same."""
 
     CRITERIA = PROMPTS_DIR / "quality-criteria.md"
     REVIEW = PROMPTS_DIR / "workflow-prompts" / "ai-quality-review.md"
+    EVALUATOR = PROMPTS_DIR / "quality-evaluator.md"
+    GENERATOR = PROMPTS_DIR / "plot-generator.md"
+    REPAIR = PROMPTS_DIR / "workflow-prompts" / "impl-repair-claude.md"
     PYGAL = PROMPTS_DIR / "library" / "pygal.md"
 
-    def test_the_rubric_asks_both_questions_and_names_three_outcomes(self) -> None:
+    def _route(self) -> str:
         rubric = self.CRITERIA.read_text(encoding="utf-8")
-        route = rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
-        assert "does the data go in through a **public call** of the library" in route
-        assert "do the marks that show it come out of one?" in route
+        return rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
+
+    def test_the_rubric_asks_one_question_and_names_three_outcomes(self) -> None:
+        route = self._route()
+        assert "**who draws its data, the library or the file itself?**" in route
+        assert "1. The file hands the values to the library as data" in route
+        assert "2. The marks that show the values" in route
         for outcome in (
             "**The library draws the data.**",
             "**A small extra around it.**",
-            "**The chart is a workaround.**",
+            "**The file draws the data.**",
         ):
             assert outcome in route, outcome
+        assert f"**a file that draws its data itself scores at most {regen_gate.ROUTE_CAP}**" in route
         # A small extra is design, never library mastery, and it costs nothing.
         assert "earns no LM-01 and no LM-02 credit, however much it shows, and it costs none" in route
-        # The documented extension points are public calls, so no library's normal idiom reads as a workaround.
-        for idiom in ("a matplotlib patch", "a Chart.js plugin", "`renderItem`", "`ggproto`", "a d3 selection", "muix"):
-            assert idiom in route, idiom
-        assert "a chart drawn around its library is never AR-06" in rubric
 
-    def test_a_built_plot_is_exempt_from_all_of_it(self) -> None:
-        """Chess and mazes are built in every library: asking them would empty the spec, one library after another."""
+    def test_the_question_is_asked_of_the_file_and_no_plot_is_exempt(self) -> None:
+        """A chessboard or a maze needs no exception: a library that is handed its squares or walls draws it."""
+        route = self._route()
+        assert "The question is asked of the file, never of the plot." in route
+        assert "No plot is exempt, and none is ruled out." in route
+        for text in (self.REVIEW, self.EVALUATOR):
+            assert "the question is asked of the file" in text.read_text(encoding="utf-8").lower(), text.name
+        # No list of specs anywhere, and nothing left of the question that was asked of the plot.
+        for path in (self.CRITERIA, self.REVIEW, self.EVALUATOR, self.GENERATOR, self.REPAIR, self.PYGAL):
+            text = path.read_text(encoding="utf-8")
+            assert not re.search(r"\b(maze-printable|chessboard-basic|sudoku-basic)\b", text), path.name
+            assert not re.search(r"built plot|built one|5g|chart_types|NO DATA PASSES", text), path.name
+
+    def test_the_table_names_every_library_once(self) -> None:
+        rows = [line for line in self._route().splitlines() if line.startswith("| ") and "|" in line[2:]]
+        table = rows[rows.index("| Library | The library draws the data | The file draws it itself |") + 1 :]
+        table = table[: next(i for i, row in enumerate(table) if row.startswith("| What the file does"))]
+        named = [name for row in table for name in row.split("|")[1].strip().split(", ")]
+        assert sorted(named) == sorted(SUPPORTED_LIBRARIES)
+        assert all(len(row.split("|")) == 5 for row in table)
+
+    def test_the_review_asks_before_it_scores_and_the_source_is_never_overruled(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        mastery = review[review.index("#### Library Mastery (10 pts)") : review.index("### 8. Apply Score Caps")]
+        assert mastery.index("**First the route**") < mastery.index("**Defaults:** LM-01=3, LM-02=1.")
+        assert (
+            "`signal THE FILE DRAWS THE DATA: yes` is the answer for that side, and you do not overrule it" in mastery
+        )
+        assert "In doubt, the library draws the data." in mastery
+        # The predecessor is asked the same, or a painted live file keeps its old score against every successor.
+        assert (
+            "when the predecessor draws its data itself, the limits on its LM items and the cap of 79 apply" in review
+        )
+
+    def test_the_route_never_scores_0(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert "### 6. Check for Auto-Reject (AR-08, AR-09)" in review
         rubric = self.CRITERIA.read_text(encoding="utf-8")
-        built = rubric[rubric.index("**A built plot.**") : rubric.index("**The drawing route.**")]
-        assert "they can score as high as any plot" in built
-        assert "with LM-01 at 2 or more, so the cap of 55 never applies there" in built
-        rule = rubric[rubric.index("**No credit for a class, or for what only internals reach.**") :]
-        assert "On a built plot, only the class itself earns nothing." in rule
-        assert "On a built plot it is neither." in rubric[: rubric.index("### AR-08: Fake Functionality")]
-        review = self.REVIEW.read_text(encoding="utf-8")
-        assert "skip it on a built plot, where step 5g names fewer than two libraries" in review
-        assert "and on a built plot not even that: its files are scored by what they show" in review
-        pygal = self.PYGAL.read_text(encoding="utf-8")
-        assert "The one exception is a built plot" in pygal
-
-    def test_the_review_names_the_chart_types_instead_of_reading_a_list(self) -> None:
-        """A general question, answered by naming: no prompt holds a list of exempt spec ids."""
-        review = self.REVIEW.read_text(encoding="utf-8")
-        step = review[review.index("### 5g. Name the chart types") : review.index("### 6. Check for Auto-Reject")]
-        assert "Answer from the specification alone, before you look at how this file draws it" in step
-        assert "Fewer than **two** libraries: the plot is a built one." in step
-        assert "in doubt it does not count" in step
-        # General primitives are no type for a board, and a plain form of a chart is that chart.
-        assert "heatmap cells, rectangles, lines or text are no chart type for a chessboard" in step
-        assert "a Tanabe-Sugano diagram is a line chart of computed curves" in step
-        # Only what the catalogue loads counts, so the answer matches what an implementation could use.
-        assert "`packedbubble` in Highcharts or a Pro chart of MUI X does not count" in step
-        assert all(library in step for library in SUPPORTED_LIBRARIES)
-        rules = [step, *(p.read_text(encoding="utf-8") for p in (self.CRITERIA, self.PYGAL))]
-        assert not any(re.search(r"\b(maze-printable|chessboard-basic|sudoku-basic)\b", text) for text in rules)
+        assert "A chart the file draws itself shows what the spec asks for, so it is never this one" in rubric
+        assert "A file that does not use its library is not rejected" in rubric
+        assert "AR-05 → " not in rubric and "AR-05: Library not used" not in self.EVALUATOR.read_text(encoding="utf-8")
 
     def test_the_answer_file_is_the_one_the_gate_reads(self) -> None:
         review = self.REVIEW.read_text(encoding="utf-8")
-        assert f"write them to `{regen_gate.CHART_TYPES_FILE}`" in review
-        assert f"--chart-types {regen_gate.CHART_TYPES_FILE}" in review
-        example = re.search(r'```json\n(\{"chart_types".*\})\n```', review)
-        assert example and regen_gate.chart_types_problem(json.loads(example.group(1))) is None
-        # The form in step 10 names no library, so a session that copies it unchanged claims none.
+        assert f"Write the answer to `{regen_gate.ROUTE_FILE}`" in review
+        assert f"--route {regen_gate.ROUTE_FILE} --score-file quality_score.txt" in review
+        # The form in step 10 answers nothing, so a session that copies it unchanged caps nothing and is told so.
         form = re.search(r"cat > review_route\.json << 'EOF'\n(.*)\nEOF", review)
-        assert form and regen_gate.chart_types_problem(json.loads(form.group(1)))
+        assert form
+        payload = json.loads(form.group(1))
+        assert set(payload) == {"new", "prev"} and all(set(side) == {"draws", "why"} for side in payload.values())
+        assert regen_gate.route_word(payload, "new") == "" and regen_gate.route_problems(payload, {})
+        answered = {side: {"draws": "library", "why": "ax.imshow in line 40"} for side in payload}
+        assert regen_gate.route_problems(answered, {}) == []
 
-    def test_a_documented_extension_point_is_a_public_call_beside_an_empty_series_too(self) -> None:
-        rubric = self.CRITERIA.read_text(encoding="utf-8")
-        assert "also when the chart beside them holds no series" in rubric
-        assert "so no file of those libraries is a workaround for it" in rubric
-        assert "A hook that only edits the finished output, such as pygal's `add_xml_filter`, is none." in rubric
-
-    def test_lm_01_at_1_is_reserved_for_a_workaround(self) -> None:
-        """The cap reads the two numbers, so plain or clumsy use of a library must never land on them."""
-        rubric = self.CRITERIA.read_text(encoding="utf-8")
-        assert "- LM-01 = 1 means a workaround and nothing else." in rubric
-        assert "one that uses the library clumsily or barely is LM-01 = 2" in rubric
-
-    def test_only_the_signal_scores_0(self) -> None:
+    def test_the_answer_is_never_changed_to_fit_the_scores(self) -> None:
+        """The self-check names an item above its limit; the way out must not be the other answer."""
         review = self.REVIEW.read_text(encoding="utf-8")
-        step = review[review.index("### 6. Check for Auto-Reject") : review.index("**AR-08 — Fake interactivity")]
-        assert "your answer of step 5g names at least two libraries, and" in step
-        assert "You do not judge the signal and you do not overrule it" in step
-        assert "your answer of 5g stays what it was" in step
-        assert "never a score of 0" in step
-        # The re-score of a predecessor with the signal still needs its 24 items: the gate's floor check reads them.
-        assert "`prev_rescored` is 0, and `prev_checklist` still holds all 24 scores" in review
+        assert "who draws the data is never changed to fit the scores" in review
+        assert "lower that item (with its category and the score) or that score" in review
+
+    def test_the_generator_lets_the_library_draw(self) -> None:
+        generator = self.GENERATOR.read_text(encoding="utf-8")
+        rule = generator[generator.index("**Let the library draw the data**") :].split("\n>\n")[0]
+        assert f"scores at most {regen_gate.ROUTE_CAP}, documented way or not" in rule
+        assert "a hidden or placeholder series beside the drawing changes nothing" in rule
+        assert "A small extra the file draws beside the library's marks costs nothing." in rule
+        repair = self.REPAIR.read_text(encoding="utf-8")
+        assert "Never fix it by giving the chart a hidden or placeholder series next to the drawing" in repair
+
+    @pytest.mark.parametrize("library", ["chartjs", "highcharts", "muix", "pygal"])
+    def test_the_libraries_that_paint_most_name_the_cap(self, library) -> None:
+        text = (PROMPTS_DIR / "library" / f"{library}.md").read_text(encoding="utf-8")
+        assert f"scores at most {regen_gate.ROUTE_CAP}" in " ".join(text.split())
 
     def test_the_class_rule_names_the_route(self) -> None:
         rubric = self.CRITERIA.read_text(encoding="utf-8")
@@ -1763,11 +1779,11 @@ class TestTheDrawingRoute:
         missing = [name for name in sorted(types - base) if not re.search(rf"\b{name}\b", section)]
         assert types and missing == []
 
-    def test_the_pygal_prompt_names_no_workaround_as_a_fix(self) -> None:
+    def test_the_pygal_prompt_names_the_drawing_as_the_last_resort(self) -> None:
         text = self.PYGAL.read_text(encoding="utf-8")
         section = text[text.index("## What pygal does not draw") : text.index("## Add Data")]
         assert "**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.**" in section
-        assert "the spec is not feasible for pygal: say so instead of drawing it around the library" in section
+        assert "Draw the chart yourself only when no type above and no form of it can carry the data" in section
 
 
 class TestTextSizeIsJudgedAtFullSize:
