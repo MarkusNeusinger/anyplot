@@ -86,6 +86,7 @@ from automation.scripts.regen_gate import (
     parse_record_markers,
     permission_refs,
     reset_header_score,
+    route_word,
 )
 
 
@@ -1195,6 +1196,7 @@ def collect(
     flat = flatten_checklist(checklist_raw)
     weaknesses_raw, _ = _read_json(workspace / "review_weaknesses.json")
     strengths_raw, _ = _read_json(workspace / "review_strengths.json")
+    route_raw, _ = _read_json(workspace / "review_route.json")
     regen, regen_error = (None, None)
     gate = None
     counts = None
@@ -1295,6 +1297,8 @@ def collect(
         "regen_counts": counts,
         "spec_characteristics": spec_characteristics,
         "gate": gate,
+        # Who draws the data, by the review's own word: cells of one item should agree on it.
+        "route": {side: route_word(route_raw, side) for side in ("new", "prev")},
         "prev_stored": int(prev_stored) if (prev_stored or "").isdigit() else None,
         "comment_written": (workspace / "review_comment.md").is_file(),
         "collected_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

@@ -962,6 +962,7 @@ class TestCollect:
         assert record["checklist_sum"] == 11  # canonical items only
         assert record["weaknesses"] == ["Legend circles invisible", "Add a subtitle"]
         assert record["gate"] is None and record["order"] is None
+        assert record["route"] == {"new": "", "prev": ""}  # rules that write no review_route.json
         assert record["spec_characteristics"] is None  # regen cells only
         assert record["comment_written"] is True
         assert record["rules_sha"] == B and record["criteria_version"] == "qc-a"
@@ -974,6 +975,32 @@ class TestCollect:
             "review_strengths.json",
             "review_weaknesses.json",
         ]
+
+    @pytest.mark.parametrize(
+        ("answer", "route"),
+        [
+            ('{"new": {"draws": "file", "why": "lines 3 to 9"}}', {"new": "file", "prev": ""}),
+            ('{"new": {"draws": "library"}, "prev": {"draws": "file"}}', {"new": "library", "prev": "file"}),
+            ("not json", {"new": "", "prev": ""}),
+        ],
+    )
+    def test_the_record_holds_who_draws_the_data(self, workspace, tmp_path, answer, route):
+        """So that an arm shows whether the cells of one item agree on it; the score stays what was typed."""
+        _write_review(workspace, score=88)
+        (workspace / "review_route.json").write_text(answer, encoding="utf-8")
+        cell = _cell("f-bubble-basic-matplotlib", "fresh")
+        record = rt.collect(
+            workspace,
+            cell,
+            tmp_path / "cell",
+            execution_file=str(_execution(tmp_path, OK_RESULT)),
+            review_outcome="success",
+            materialize_ok=True,
+            gate_script=GATE_SCRIPT,
+            prev_stored="n/a",
+        )
+        assert record["route"] == route and record["score_typed"] == 88
+        assert (tmp_path / "cell" / "files" / "review_route.json").is_file()
 
     @pytest.mark.parametrize("init", [None, {"type": "system", "subtype": "init", "model": "not a model id!"}])
     def test_unresolved_model_is_none_never_the_alias(self, workspace, tmp_path, capsys, init):
