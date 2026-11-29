@@ -60,16 +60,14 @@ Merge requires ALL of:
    the native route (next paragraph).
 
 The *native route* (``native_route``; ``docs/workflows/overview.md``, "The
-drawing route") meets 5 and 6 as well: the live implementation is a
-*workaround*, a chart drawn around its library, and the new one is not. A
-workaround is a source with the signal of ``draw_route.py`` (``--draw-route``)
-or a re-score that judged it so (LM-01 and LM-02 at 1, the total capped at
-``WORKAROUND_CAP``); a judged one counts only where the new source draws fewer
-marks of its own. Rules 4 and 7 hold as for any merge, and rule 8 does not
-hold against a workaround. A new source with the signal turns any merge into
-keep (``not_feasible``). None of it applies to a *built plot*, one that fewer
-than ``TYPED_LIBRARIES`` libraries have a chart type for by the review's own
-answer (``review_route.json``): a maze is built in every library.
+drawing route") meets 5 and 6 as well: the live file draws its data itself and
+the library draws the new one's. A file draws its data itself when its source
+has the signal of ``draw_route.py`` (``--draw-route``) or the review says so
+(``review_route.json``); where only the review does, the new source has to draw
+fewer marks of its own. Rules 4 and 7 hold as for any merge, and rule 8 does
+not hold against such a file. Both scores of rule 4 are held at ``ROUTE_CAP``
+for a file that draws its data itself: the new one by ``route-cap``, before the
+workflow reads it, and ``prev_rescored`` here.
 
 The *adapt route* (``docs/concepts/adaptable-code.md``, "The adapt route";
 ``adapt_assess``) merges a conversion to the adaptable-code convention on
@@ -192,7 +190,10 @@ Subcommands::
     regen_gate.py nothing-to-repair --score N [--checklist review_checklist.json] \
         [--weaknesses review_weaknesses.json]
 
+    regen_gate.py route-cap --score N [--route review_route.json] [--draw-route $RUNNER_TEMP/draw-route.json]
+
     regen_gate.py check-feedback [--weaknesses review_weaknesses.json] --checklist review_checklist.json \
+        [--route review_route.json [--score-file quality_score.txt]] \
         [--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json \
          --spec-file plots/S/specification.md [--prev-review review_prev.json]] [--warn-only]
 
@@ -247,7 +248,6 @@ REASON_CODES = (
     "criterion_below",
     "adapt_regression",
     "readiness_regression",
-    "not_feasible",
     "merge",
     "adapt_identity",
     "script_crashed",
@@ -679,7 +679,7 @@ def nothing_to_repair(score: int | None, checklist: Mapping[str, int], weaknesse
 
     A missing or incomplete checklist never qualifies, nor does one that does
     not add up to the score: no score cap can apply here (each needs a
-    technical item at 0, or lands at 75), so a typed score off the sum is a
+    technical item at 0, or lands at 79 or below), so a typed score off the sum is a
     deduction the checklist does not carry. A weakness list that is not a
     list of strings never qualifies either.
     """
@@ -1699,79 +1699,61 @@ def readiness_summary_line(readiness: Readiness) -> str:
 # The drawing route
 # ---------------------------------------------------------------------------
 
-# impl-review's "Drawing route" step reads both sources (``draw_route.py``)
-# before any model session of its job and writes a record, which ``decide
-# --draw-route`` loads. A side with the signal hands its library no data: no
-# series of the file holds any, and it draws marks of its own. On a plot that at
-# least two libraries have a chart type for (``review_route.json``) the review
-# scores such a file 0 (AR-06, *not feasible*); a file the reviewer judges to
-# be a workaround has LM-01 and LM-02 at 1 and a total of at most
-# ``WORKAROUND_CAP`` (``prompts/quality-criteria.md``, "The drawing route"). A
-# plot no two libraries have a chart type for is a built one, and its route is
-# not asked. Only the checklist, the record and the named libraries are read
-# here, never the review's prose.
-NOT_FEASIBLE = "not_feasible"
+# Who draws a file's data, its library or the file itself (``prompts/
+# quality-criteria.md``, "The drawing route"). Two sources answer, per side: the
+# signal of ``draw_route.py``, which impl-review's "Drawing route" step reads
+# from the source before any model session of its job (``--draw-route``), and
+# the review's own word in ``review_route.json``. Either of them is enough. A
+# file that draws its data itself scores at most ``ROUTE_CAP``, so that a score
+# of 80 or more always means that the library drew the chart. Only these two
+# are read here, never the review's prose.
 DRAW_ROUTE_VERSION = 1
 DRAW_ROUTE_MISSING = "missing"
 DRAW_ROUTE_INVALID = "invalid"
 DRAW_ROUTE_READ = "read"
 DRAW_ROUTE_STATUSES = (DRAW_ROUTE_MISSING, DRAW_ROUTE_INVALID, DRAW_ROUTE_READ)
 DRAW_ROUTE_SIDE_STATUSES = ("read", "absent", "unjudged")
-DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev", "typed")
-WORKAROUND_CAP = 55
-# The review names the libraries with a chart type made for the plot in this
-# file, next to review_checklist.json. The route is asked only where at least
-# this many have one: a plot only one library has a function for (packed
-# circles in d3) is built everywhere else.
-CHART_TYPES_FILE = "review_route.json"
-TYPED_LIBRARIES = 2
-CHART_TYPE_LIMIT = 120
-# core.constants.SUPPORTED_LIBRARIES, kept here as well because this file runs
-# alone; a unit test holds the two together.
-CATALOGUE_LIBRARIES = frozenset(
-    "altair bokeh chartjs d3 echarts ggplot2 highcharts letsplot makie matplotlib muix plotly plotnine pygal "
-    "seaborn".split()
-)
-# The keeps that compared the pair. A new source with the signal takes their
-# place, so that a `regression` starts no retry of the same route.
-ROUTE_OVERRIDES = frozenset(
-    {"regression", "no_visible_improvement", "no_defect_improvement", "below_tolerance", "criterion_below"}
-)
+# ``draw_route.SIGNALS``, kept here as well because this file runs alone; a
+# unit test holds the two together.
+DRAW_ROUTE_SIGNALS = ("", "no_data", "unused")
+DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev", "new_signal", "prev_signal")
+ROUTE_CAP = 79
+# The most a file that draws its data itself gets for Library Mastery.
+ROUTE_LM_MAX = {"LM-01": 2, "LM-02": 1}
+# The review's word, next to review_checklist.json:
+# {"new": {"draws": …, "why": …}, "prev": {"draws": …, "why": …}}.
+ROUTE_FILE = "review_route.json"
+BY_LIBRARY, BY_FILE = "library", "file"
+ROUTE_WHY_LIMIT = 300
 
 
 @dataclass(frozen=True)
 class DrawRoute:
-    """The drawing route's record: whether each source has the signal, and how many marks it draws itself.
+    """Who draws the data on each side: the signal of its source, and the review's word.
 
-    The default is a gate that was given none. A mark count is None on a side
-    whose source was not read (not Python, or no file). ``typed`` are the
-    libraries the review named a chart type of, made for this plot
-    (``load_chart_types``). With fewer than ``TYPED_LIBRARIES`` the plot is a
-    built one (a maze, a chessboard): it is built in every library, so its
-    route is not asked, and nothing here keeps or carries anything.
+    ``new`` and ``prev`` are the review's (``library``, ``file``, or empty
+    without a valid answer), ``new_signal`` and ``prev_signal`` the source's.
+    A mark count is None on a side whose source was not read (not Python, or
+    no file). The default is a gate that was given neither.
     """
 
     status: str = DRAW_ROUTE_MISSING
-    new: bool = False
-    prev: bool = False
+    new_signal: str = ""
+    prev_signal: str = ""
     new_marks: int | None = None
     prev_marks: int | None = None
-    typed: tuple[str, ...] = ()
+    new: str = ""
+    prev: str = ""
 
     @property
-    def asked(self) -> bool:
-        """The route is asked: both sources were looked at, and the plot has a chart type in enough libraries."""
-        return self.status == DRAW_ROUTE_READ and len(self.typed) >= TYPED_LIBRARIES
+    def new_by_file(self) -> bool:
+        """The new file draws its data itself, by its source or by the review."""
+        return bool(self.new_signal) or self.new == BY_FILE
 
     @property
-    def new_blocked(self) -> bool:
-        """The new source hands its library no data, on a plot that libraries have a chart type for."""
-        return self.asked and self.new
-
-    @property
-    def prev_blocked(self) -> bool:
-        """The live source hands its library no data, on a plot that libraries have a chart type for."""
-        return self.asked and self.prev
+    def prev_by_file(self) -> bool:
+        """The live file draws its data itself, by its source or by the review."""
+        return bool(self.prev_signal) or self.prev == BY_FILE
 
     @property
     def sources_agree(self) -> bool:
@@ -1782,14 +1764,19 @@ class DrawRoute:
 
     def to_record(self) -> dict[str, Any]:
         """The gate record's ``draw_route`` block."""
-        return {"status": self.status, "new": self.new, "prev": self.prev, "typed": "/".join(self.typed)}
+        return {name: getattr(self, name) for name in DRAW_ROUTE_RECORD_KEYS}
+
+
+def capped_score(score: int, by_file: bool) -> int:
+    """The score of a file, held at ``ROUTE_CAP`` when it draws its data itself."""
+    return min(score, ROUTE_CAP) if by_file else score
 
 
 def load_draw_route(path_text: str | None) -> DrawRoute:
     """The record ``draw_route.py`` wrote, ``missing`` without one, ``invalid`` for anything else.
 
-    An invalid record says nothing about either side, so it neither keeps a
-    merge nor lifts the criterion floor.
+    An invalid record says nothing about either side, so it neither caps a
+    score nor lifts the criterion floor.
     """
     data, problem = load_adapt_file(path_text)
     if problem in (ABSENT, MISSING):
@@ -1799,12 +1786,12 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
         return invalid
     if not _is_int(data.get("version")) or data["version"] != DRAW_ROUTE_VERSION:
         return invalid
-    signals: list[bool] = []
+    signals: list[str] = []
     marks: list[int | None] = []
     for side in (data.get("new"), data.get("prev")):
         if not isinstance(side, dict) or side.get("status") not in DRAW_ROUTE_SIDE_STATUSES:
             return invalid
-        if not isinstance(side.get("signal"), bool):
+        if not isinstance(side.get("signal"), str) or side["signal"] not in DRAW_ROUTE_SIGNALS:
             return invalid
         if side["signal"] and side["status"] != "read":
             return invalid  # only a source that was read can have it
@@ -1816,99 +1803,93 @@ def load_draw_route(path_text: str | None) -> DrawRoute:
         else:
             return invalid
         signals.append(side["signal"])
-    return DrawRoute(status=DRAW_ROUTE_READ, new=signals[0], prev=signals[1], new_marks=marks[0], prev_marks=marks[1])
+    return DrawRoute(DRAW_ROUTE_READ, signals[0], signals[1], marks[0], marks[1])
 
 
-def chart_types_problem(payload: Any) -> str | None:
-    """Why ``review_route.json`` does not hold an answer, or None.
+def route_word(payload: Any, side: str) -> str:
+    """The review's word on one side (``new`` or ``prev``): ``library``, ``file``, or empty without a valid one."""
+    entry = payload.get(side) if isinstance(payload, dict) else None
+    draws = entry.get("draws") if isinstance(entry, dict) else None
+    return draws if isinstance(draws, str) and draws in (BY_LIBRARY, BY_FILE) else ""
 
-    ``{"chart_types": [{"library": L, "type": T}, …]}``, each ``L`` a library
-    of the catalogue and named once, each ``T`` the name of its chart type.
-    An empty list is an answer: the plot is built in every library.
+
+def load_route(draw_route: str | None, review_route: Path) -> DrawRoute:
+    """The record of "Drawing route" with the review's word of ``review_route.json`` added."""
+    payload, _ = load_regen_json(review_route)
+    return replace(load_draw_route(draw_route), new=route_word(payload, "new"), prev=route_word(payload, "prev"))
+
+
+def route_problems(
+    payload: Any, checklist: Mapping[str, int], regen: Any = None, score: int | None = None
+) -> list[str]:
+    """What is wrong with ``review_route.json``, against the review's own scores; empty when nothing is.
+
+    ``regen`` (``review_regen.json``) asks for the predecessor's side as well.
+    A missing or malformed answer caps nothing, so it is named while the
+    session can still write it.
     """
-    if not isinstance(payload, dict) or not isinstance(payload.get("chart_types"), list):
-        return 'is not an object with a "chart_types" list'
-    seen: set[str] = set()
-    for i, entry in enumerate(payload["chart_types"], start=1):
-        if not isinstance(entry, dict):
-            return f"chart_types[{i}] is not an object"
-        library, name = entry.get("library"), entry.get("type")
-        if not isinstance(library, str) or library not in CATALOGUE_LIBRARIES:
-            return f"chart_types[{i}].library is not a library of the catalogue"
-        if library in seen:
-            return f"chart_types[{i}].library is named twice"
-        if not isinstance(name, str) or not name.strip() or len(name) > CHART_TYPE_LIMIT:
-            return f"chart_types[{i}].type does not name a chart type"
-        seen.add(library)
-    return None
+    if not isinstance(payload, dict):
+        return ["is not an object"]
+    prev = regen if isinstance(regen, Mapping) else None
+    sides = [("new", checklist, score, "the score")]
+    if prev is not None:
+        sides.append(("prev", flat_scores(prev.get("prev_checklist")), prev.get("prev_rescored"), "prev_rescored"))
+    problems = []
+    for side, scores, total, name in sides:
+        word = route_word(payload, side)
+        if not word:
+            problems.append(f'"{side}" must be an object with "draws" ("{BY_LIBRARY}" or "{BY_FILE}") and "why"')
+            continue
+        why = payload[side].get("why")
+        if not isinstance(why, str) or not why.strip() or len(why) > ROUTE_WHY_LIMIT:
+            problems.append(f'"{side}" needs a "why" that names the lines, at most {ROUTE_WHY_LIMIT} characters')
+        if word != BY_FILE:
+            continue
+        problems += [
+            f'"{side}" says the file draws the data, so {cid} is at most {limit} (it is {scores[cid]})'
+            for cid, limit in ROUTE_LM_MAX.items()
+            if _is_int(scores.get(cid)) and scores[cid] > limit
+        ]
+        if _is_int(total) and total > ROUTE_CAP:
+            problems.append(f'"{side}" says the file draws the data, so {name} is at most {ROUTE_CAP} (it is {total})')
+    return problems
 
 
-def load_chart_types(path: Path) -> tuple[str, ...]:
-    """The libraries the review named a chart type of, sorted; none without a valid answer.
+def native_route(inp: GateInput) -> str | None:
+    """Why the new version, drawn by its library, replaces a file that draws its data itself, or None when it does not.
 
-    Every doubt spares the plot: a missing, unreadable or malformed file names
-    no library, and the route is not asked.
-    """
-    payload, error = load_regen_json(path)
-    if error or chart_types_problem(payload):
-        return ()
-    return tuple(sorted(entry["library"] for entry in payload["chart_types"]))
-
-
-def is_workaround(checklist: Mapping[str, int]) -> bool:
-    """A chart the review judged to be a workaround: both library-mastery items at 1 or below."""
-    lm01, lm02 = checklist.get("LM-01"), checklist.get("LM-02")
-    return _is_int(lm01) and _is_int(lm02) and lm01 <= 1 and lm02 <= 1
-
-
-def workaround_predecessor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
-    """Why the predecessor is a workaround, or None when it is none.
-
-    Either its source has the signal, or its re-score says so twice: both
-    library-mastery items at 1 and the total held by the cap.
-    """
-    if inp.draw_route.prev_blocked:
-        return "no data passes through the library"
-    rescored = payload.get("prev_rescored")
-    if is_workaround(flat_scores(payload.get("prev_checklist"))) and _is_int(rescored) and rescored <= WORKAROUND_CAP:
-        return f"capped at {WORKAROUND_CAP} as a workaround"
-    return None
-
-
-def native_route(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
-    """Why the new version replaces a workaround by a chart the library draws, or None when it does not.
-
-    The predecessor is a workaround and the new version is neither not
-    feasible nor capped. That is an improvement of its own, and the criterion
-    floor does not hold against such a predecessor: what a workaround scored
-    on a criterion is no reason to keep it. The score tolerance and the
-    regression rule hold as for any merge. One workaround never replaces
-    another this way: a predecessor that is one by its re-score alone needs
-    the sources to agree (``sources_agree``), or the same reviewer judged the
-    same route twice differently. Without a record of both sources, and on a
-    built plot, nothing is replaced this way.
+    That is an improvement of its own, and the criterion floor does not hold
+    against such a predecessor: what a file scored for drawing the chart itself
+    is no reason to keep it. The score tolerance and the regression rule hold
+    as for any merge. The review has to say that the library draws the new
+    version, no signal may say otherwise, and a predecessor that only the
+    review names needs the sources to agree (``sources_agree``): else the same
+    reviewer may have judged the same route twice differently. Without a record
+    of both sources nothing is replaced this way.
     """
     route = inp.draw_route
-    if not route.asked:
-        return None
-    if route.new_blocked or is_workaround(inp.new_checklist):
+    if route.status != DRAW_ROUTE_READ or route.new != BY_LIBRARY or route.new_signal or not route.prev_by_file:
         return None
     if not all(_score_in_range(cid, inp.new_checklist.get(cid)) for cid in CRITERIA):
-        return None  # nothing shows that the new version is none
-    if not route.prev_blocked and not route.sources_agree:
-        return None
-    return workaround_predecessor(inp, payload)
+        return None  # the review is incomplete, and the floor below would be the check
+    if route.prev_signal:
+        return "by its source"
+    return "by the review" if route.sources_agree else None
 
 
 def draw_route_summary_line(route: DrawRoute) -> str:
-    """``**Drawing route:** …`` for the PR comment; fixed text and names of libraries only."""
-    sides = {True: "hands its library no data", False: "no signal"}
-    text = f"new version {sides[route.new]}, live version {sides[route.prev]}"
-    if route.asked:
-        why = f"chart type in {', '.join(route.typed)}"
-    else:
-        why = f"not asked, a built plot: chart type in {', '.join(route.typed) or 'no library'}"
-    return f"**Drawing route:** {text} ({why})"
+    """``**Drawing route:** …`` for the PR comment; fixed text only."""
+
+    def side(signal: str, word: str) -> str:
+        if signal or word == BY_FILE:
+            return f"the file itself ({'its source' if signal else 'the review'})"
+        return "its library" if word == BY_LIBRARY else "not answered"
+
+    return (
+        f"**Drawing route:** the data of the new version is drawn by {side(route.new_signal, route.new)}, "
+        f"of the live version by {side(route.prev_signal, route.prev)}. "
+        f"A file that draws its data itself scores at most {ROUTE_CAP}."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -2178,16 +2159,6 @@ def decide(inp: GateInput) -> GateResult:
     if inp.prev_source is not None and inp.new_source is not None:
         result.prev_lines = len(inp.prev_source.splitlines())
         result.new_lines = len(inp.new_source.splitlines())
-    # First of the overrides: whatever the review scored and found, a file the
-    # library drew nothing of never replaces the live one, and its keep says
-    # so, because that is what the next generator has to change. A technical
-    # keep stays one: it judged nothing.
-    if inp.draw_route.new_blocked and (result.verdict == MERGE or result.code in ROUTE_OVERRIDES):
-        result.reason = (
-            "not feasible: no data of the new version passes through the library, "
-            f"so the live implementation stays (without it: {result.code})"
-        )
-        result.verdict, result.code = KEEP, NOT_FEASIBLE
     if result.verdict == MERGE and adapt.regression:
         result.reason = (
             f"adapt regression: {adapt_regression_text(adapt)}, "
@@ -2201,21 +2172,6 @@ def decide(inp: GateInput) -> GateResult:
         )
         result.verdict, result.code = KEEP, READINESS_REGRESSION
     return result
-
-
-def _readable_rescore(inp: GateInput) -> int | None:
-    """The re-score of a decision that never compares the pair, or None when it could not have been compared.
-
-    The same conditions ``_decide`` puts before ``_judge``: the predecessor's
-    renders and context were there, and ``review_regen.json`` is valid.
-    """
-    if not inp.prev_renders or not inp.context_ok or inp.regen is None:
-        return None
-    regen, _ = normalize_regen(inp.regen)
-    if validate_regen(regen, inp.known_weakness_ids, inp.characteristic_count):
-        return None
-    rescored: int = regen["prev_rescored"]
-    return rescored
 
 
 def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
@@ -2233,16 +2189,6 @@ def _decide(inp: GateInput, adapt: AdaptAssessment | None = None) -> GateResult:
         return GateResult(MERGE, f"adapt route, no review: {adapt_route_text(adapt)}", ADAPT_IDENTITY)
     if inp.score is None:
         return GateResult(KEEP, "no valid review score", "no_score")
-    if inp.score == 0 and inp.draw_route.new_blocked:
-        # Unlike the other scores of 0, this one says nothing against the
-        # session's re-score of the live file, which is what the write-back
-        # stores: a live file with the same route has to lose its old score.
-        return GateResult(
-            KEEP,
-            "not feasible: no data of the new version passes through the library (score 0)",
-            NOT_FEASIBLE,
-            prev_rescored=_readable_rescore(inp),
-        )
     if inp.score == 0:
         return GateResult(KEEP, "new render scored 0 (auto-reject)", "score_zero")
     if not inp.prev_renders:
@@ -2605,8 +2551,8 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
         return f"criterion floor: the new checklist lacks {', '.join(absent)}, so the floor cannot be checked"
     if inp.change_request_present and payload.get("change_request_applied") is True:
         return None
-    if native_route(inp, payload):
-        return None  # what a workaround scored on a criterion is no reason to keep it
+    if native_route(inp):
+        return None  # what a file scored for drawing its data itself is no reason to keep it
     below = [f"{cid} {new} < {old}" for cid, new, old in fallen_criteria(inp.new_checklist, prev)]
     if not below:
         return None
@@ -2623,8 +2569,11 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     if errors:
         return GateResult(KEEP, "invalid review_regen.json: " + "; ".join(errors), "regen_json_invalid")
 
-    payload: dict[str, Any] = regen
-    prev_rescored: int = payload["prev_rescored"]
+    # The cap of the drawing route, as the workflow puts it on the new score
+    # (``route-cap``): the two are compared, and the write-back stores this one.
+    rescored = capped_score(regen["prev_rescored"], inp.draw_route.prev_by_file)
+    payload: dict[str, Any] = {**regen, "prev_rescored": rescored}
+    prev_rescored: int = rescored
     improvements = classify_improvements(payload, inp)
     # A change request is the only thing that may legitimately swap the
     # scenario or add encodings on a -basic spec — and only one that exists.
@@ -2683,11 +2632,11 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     ready = readiness_gain(inp.readiness) and ready_why is None
     if ready_why:
         code_note += f" (readiness path: not counted — {ready_why})"
-    # The native route: a chart the library draws replaces a workaround. It
-    # carries on its own, and the criterion floor below does not hold.
-    native = native_route(inp, payload)
+    # The native route: a chart the library draws replaces one the file draws
+    # itself. It carries on its own, and the criterion floor does not hold.
+    native = native_route(inp)
     if native:
-        note += f" (the live version is a workaround, {native}, so the criterion floor does not hold)"
+        note += f" (the live file draws its data itself, {native}, so the criterion floor does not hold)"
 
     if not visible and not code_counted and not ready and not native:
         detail = " (every improvement needs a non-empty where_visible)" if counted or not (cited or obsolete) else ""
@@ -3323,8 +3272,8 @@ def render_summary(result: GateResult, prev_stored: str, score: int | None) -> s
     # Only with a verdict, so a caller without the readiness check prints the old block.
     if result.readiness.status != READINESS_MISSING:
         lines += ["", readiness_summary_line(result.readiness)]
-    # Only when a side has the signal: the line says nothing about any other pair.
-    if result.draw_route.new or result.draw_route.prev:
+    # Only when a side draws its data itself: the line says nothing about any other pair.
+    if result.draw_route.new_by_file or result.draw_route.prev_by_file:
         lines += ["", draw_route_summary_line(result.draw_route)]
     lines += ["", "**Regressions**"]
     if result.regressions:
@@ -3527,7 +3476,6 @@ KEEP_NOTE_CODES = (
     "no_defect_improvement",
     ADAPT_REGRESSION,
     READINESS_REGRESSION,
-    NOT_FEASIBLE,
 )
 # A stored note's ``review.last_kept`` keys (``last_kept_entry``).
 LAST_KEPT_KEYS = ("pr", "code", "note")
@@ -3666,11 +3614,6 @@ def keep_note(
                 f"{of} was kept because the agent chat's validator refused its source for "
                 f"{', '.join(keys)}, which it does not refuse the live version for."
             )
-    elif code == NOT_FEASIBLE:
-        note = (
-            f"{of} was kept because none of its data passes through the library: every series it adds is empty or "
-            "zero, or it adds none, and it draws the marks itself. Use a chart type of the library that draws the data."
-        )
     return _finished_note(note) if note else ""
 
 
@@ -3948,14 +3891,13 @@ def draw_route_record_errors(route: Any) -> list[str]:
     if route["status"] not in DRAW_ROUTE_STATUSES:
         errors.append("record.draw_route.status is not one of DRAW_ROUTE_STATUSES")
     for name in ("new", "prev"):
-        if not isinstance(route[name], bool):
-            errors.append(f"record.draw_route.{name} must be true or false")
-        elif route[name] and route["status"] != DRAW_ROUTE_READ:
-            errors.append(f"record.draw_route.{name} is true only on a record that was read")
-    typed = route["typed"]
-    named = typed.split("/") if isinstance(typed, str) and typed else []
-    if not isinstance(typed, str) or len(set(named)) != len(named) or not set(named) <= CATALOGUE_LIBRARIES:
-        errors.append("record.draw_route.typed must be libraries of the catalogue joined by '/'")
+        if route[name] not in (BY_LIBRARY, BY_FILE, ""):
+            errors.append(f"record.draw_route.{name} must be {BY_LIBRARY}, {BY_FILE} or empty")
+        signal = route[f"{name}_signal"]
+        if signal not in DRAW_ROUTE_SIGNALS:
+            errors.append(f"record.draw_route.{name}_signal is not one of DRAW_ROUTE_SIGNALS")
+        elif signal and route["status"] != DRAW_ROUTE_READ:
+            errors.append(f"record.draw_route.{name}_signal is set only on a record that was read")
     return errors
 
 
@@ -4265,12 +4207,9 @@ def cmd_decide(args: argparse.Namespace) -> int:
         adapt=_adapt_input(args, review_skipped=args.review_skipped, route_held=args.adapt_route_held),
         # Optional as well: without it the readiness regression is off.
         readiness=load_readiness(args.readiness),
-        # And this: without it no file has the signal. The review's answer on
-        # the plot's chart types lies next to review_regen.json, so no flag of
-        # its own; without one the plot counts as built and the route is off.
-        draw_route=replace(
-            load_draw_route(args.draw_route), typed=load_chart_types(Path(args.regen_json).parent / CHART_TYPES_FILE)
-        ),
+        # And this: without it no file has the signal. The review's word lies
+        # next to review_regen.json, so it has no flag of its own.
+        draw_route=load_route(args.draw_route, Path(args.regen_json).parent / ROUTE_FILE),
     )
     result = decide(inp)
     adapt = result.adapt or AdaptAssessment(why="no_record")
@@ -4436,13 +4375,6 @@ def cmd_check_feedback(args: argparse.Namespace) -> int:
         else:
             found, counts = check_weaknesses(weaknesses, checklist)
             problems += found
-    if args.chart_types:
-        # A missing or malformed answer spares the plot (it counts as built),
-        # so it is only named here, where the session can still write it.
-        chart_types, error = load_regen_json(Path(args.chart_types))
-        problem = error or chart_types_problem(chart_types)
-        if problem:
-            problems.append(f"{args.chart_types} {problem}")
     regen: Any = None
     if args.regen:
         regen, error = load_regen_json(Path(args.regen))
@@ -4471,6 +4403,13 @@ def cmd_check_feedback(args: argparse.Namespace) -> int:
                     problems += [f"review_prev.json: {p}" for p in _defect_id_problems(i, line.strip(), prev_checklist)]
             if isinstance(lines, list):
                 problems += [f"review_prev.json: {p}" for p in _silent_deduction_problems(lines, prev_checklist)]
+    if args.route:
+        route, error = load_regen_json(Path(args.route))
+        score_path = Path(args.score_file) if args.score_file else None
+        score = parse_score(score_path.read_text(encoding="utf-8")) if score_path and score_path.is_file() else None
+        problems += [
+            f"{args.route} {p}" for p in ([error] if error else route_problems(route, checklist, regen, score))
+        ]
     for problem in problems:
         print(f"::warning::{_one_line(problem)}" if args.warn_only else _one_line(problem))
     if args.warn_only:
@@ -4504,6 +4443,19 @@ def cmd_nothing_to_repair(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_route_cap(args: argparse.Namespace) -> int:
+    """Print the review's score, held at ``ROUTE_CAP`` when the file draws its data itself.
+
+    The one place the cap is put on a new file's score, first generations and
+    regenerations alike. A score that is none is printed as it came: the
+    workflow's own check names it.
+    """
+    score = parse_score(args.score)
+    route = load_route(args.draw_route, Path(args.route))
+    print(args.score if score is None else capped_score(score, route.new_by_file))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -4515,6 +4467,12 @@ def build_parser() -> argparse.ArgumentParser:
     ntr.add_argument("--checklist", default="review_checklist.json")
     ntr.add_argument("--weaknesses", default="review_weaknesses.json")
     ntr.set_defaults(func=cmd_nothing_to_repair)
+
+    cap = sub.add_parser("route-cap", help=f"The review's score, at most {ROUTE_CAP} when the file draws its data")
+    cap.add_argument("--score", required=True)
+    cap.add_argument("--route", default=ROUTE_FILE, help="review_route.json, the review's word")
+    cap.add_argument("--draw-route", default="", help="the record draw_route.py wrote")
+    cap.set_defaults(func=cmd_route_cap)
 
     ctx = sub.add_parser("context", help="Extract the previous review with stable weakness ids")
     ctx.add_argument("--metadata", required=True)
@@ -4549,7 +4507,8 @@ def build_parser() -> argparse.ArgumentParser:
     fb = sub.add_parser("check-feedback", help="Check the review's weakness lines and review_regen.json claims")
     fb.add_argument("--weaknesses", default="", help="review_weaknesses.json")
     fb.add_argument("--checklist", default="", help="review_checklist.json of the new render")
-    fb.add_argument("--chart-types", default="", help="review_route.json, the chart types made for the plot")
+    fb.add_argument("--route", default="", help="review_route.json, who draws the data of each side")
+    fb.add_argument("--score-file", default="", help="quality_score.txt, held against the route's cap")
     fb.add_argument("--regen", default="", help="review_regen.json (regeneration only)")
     fb.add_argument(
         "--prev-weaknesses", default="", help="context's weaknesses JSON (/tmp/anyplot-prev-weaknesses.json)"

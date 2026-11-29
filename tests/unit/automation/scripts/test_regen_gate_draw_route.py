@@ -1,7 +1,8 @@
-"""The regen gate and the drawing route: a chart the library draws replaces a workaround, and never the other way.
+"""The regen gate and the drawing route: a file that draws its data itself scores at most 79.
 
-`draw_route.py` says which source has the signal (no series holds data, and the file draws the marks), the review's
-checklist says which chart it judged a workaround (LM-01 and LM-02 at 1, the total capped at 55). The gate reads both.
+Two sources say who draws a side's data: the signal `draw_route.py` reads from the source, and the review's word in
+`review_route.json`. Either is enough. The cap holds on both scores the gate compares, and a chart the library draws
+replaces one the file draws itself, never the other way round.
 """
 
 from __future__ import annotations
@@ -14,35 +15,35 @@ import pytest
 
 from automation.scripts import draw_route
 from automation.scripts.regen_gate import (
-    CATALOGUE_LIBRARIES,
-    CHART_TYPES_FILE,
+    BY_FILE,
+    BY_LIBRARY,
     CRITERIA,
     DRAW_ROUTE_SIDE_STATUSES,
+    DRAW_ROUTE_SIGNALS,
     DRAW_ROUTE_VERSION,
     KEEP,
-    KEEP_NOTE_CODES,
     MERGE,
-    NOT_FEASIBLE,
+    NOTHING_TO_REPAIR_MIN,
     REASON_CODES,
-    WORKAROUND_CAP,
+    ROUTE_CAP,
+    ROUTE_FILE,
+    ROUTE_LM_MAX,
+    ROUTE_WHY_LIMIT,
     DrawRoute,
-    Readiness,
     build_record,
-    chart_types_problem,
+    capped_score,
     decide,
     draw_route_record_errors,
-    is_workaround,
-    keep_note,
-    load_chart_types,
     load_draw_route,
+    load_route,
     main,
-    note_problem,
     parse_record_markers,
     render_record_marker,
     render_summary,
+    route_problems,
+    route_word,
     validate_record,
 )
-from core.constants import SUPPORTED_LIBRARIES
 from tests.unit.automation.scripts.test_regen_gate import (
     NEW_CHECKLIST,
     _checklist_json,
@@ -54,257 +55,211 @@ from tests.unit.automation.scripts.test_regen_gate import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
-WORKAROUND = {**CRITERIA, "LM-01": 1, "LM-02": 1}
+PAINTED = {**CRITERIA, "LM-01": 2, "LM-02": 1}
 NATIVE = {**CRITERIA, "LM-01": 3, "LM-02": 1}
 # The native version is worse on several criteria, as a plain chart beside an elaborate drawing is.
 LOSSY = {**NATIVE, "VQ-03": 4, "DE-01": 4, "SC-02": 3}
 LM_FIX = [{"ref": "P1", "rule": "LM-01", "what": "cells drawn by pygal", "where_visible": "cells, both renders"}]
 VQ_FIX = [{"ref": "P1", "rule": "VQ-03", "what": "larger cells", "where_visible": "cells, both renders"}]
-# The review named two libraries with a chart type made for the plot, so it is no built one.
-TYPED = ("echarts", "seaborn")
-PREV_SIGNAL = DrawRoute("read", new=False, prev=True, new_marks=0, prev_marks=9, typed=TYPED)
-NEW_SIGNAL = DrawRoute("read", new=True, prev=False, new_marks=9, prev_marks=0, typed=TYPED)
-BOTH_SIGNAL = DrawRoute("read", new=True, prev=True, new_marks=9, prev_marks=9, typed=TYPED)
-# Neither source has the signal, and the new one draws nothing itself: what a judged workaround needs.
-NO_SIGNAL = DrawRoute("read", new=False, prev=False, new_marks=0, prev_marks=9, typed=TYPED)
+# The live file draws its data itself, the library draws the new one's: by the source, by the review, and with no
+# source to read (JavaScript).
+BY_SOURCE = DrawRoute("read", "", "no_data", 0, 9, BY_LIBRARY, BY_FILE)
+BY_REVIEW = DrawRoute("read", "", "", 0, 9, BY_LIBRARY, BY_FILE)
+BY_REVIEW_JS = DrawRoute("read", "", "", None, None, BY_LIBRARY, BY_FILE)
+BOTH_PAINTED = DrawRoute("read", "no_data", "no_data", 9, 9, BY_FILE, BY_FILE)
+NEW_PAINTED = DrawRoute("read", "", "", 9, 0, BY_FILE, BY_LIBRARY)
+BOTH_NATIVE = DrawRoute("read", "", "", 0, 0, BY_LIBRARY, BY_LIBRARY)
 
 
-def _decide(score, rescored, prev, new, improvements, route=NO_SIGNAL, **overrides):
+def _decide(score, rescored, prev, new, improvements, route, **overrides):
     regen = _regen(prev_rescored=rescored, prev_checklist=prev, prev_weaknesses=[], improvements=improvements)
     overrides["draw_route"] = route
     return decide(_inp(score, {**regen, **overrides.pop("regen", {})}, new_checklist=new, **overrides))
 
 
-# --- a chart the library draws replaces a workaround ------------------------------------------------
+# --- the cap -----------------------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("score", "by_file", "expected"), [(94, True, 79), (80, True, 79), (79, True, 79), (61, True, 61), (94, False, 94)]
+)
+def test_a_score_of_80_or_more_means_that_the_library_drew_the_chart(score, by_file, expected):
+    assert capped_score(score, by_file) == expected
+
+
+def test_the_cap_is_the_rubrics():
+    for path in ("quality-criteria.md", "quality-evaluator.md", "workflow-prompts/ai-quality-review.md"):
+        text = (ROOT / "prompts" / path).read_text(encoding="utf-8")
+        rows = [line for line in text.splitlines() if line.startswith("|") and "he file draws its data itself" in line]
+        assert len(rows) == 1 and rows[0].rstrip("| ").strip("*").split()[-1].strip("*") == str(ROUTE_CAP), path
+        assert f"LM-01 is at most {ROUTE_LM_MAX['LM-01']} and LM-02 at most {ROUTE_LM_MAX['LM-02']}" in text or (
+            f"LM-01 at most {ROUTE_LM_MAX['LM-01']} and LM-02 at most {ROUTE_LM_MAX['LM-02']}" in text
+        ), path
+
+
+def test_a_capped_review_always_gets_its_repairs():
+    """`nothing-to-repair` approves a first generation from 80 on, and no capped score reaches that."""
+    assert ROUTE_CAP < NOTHING_TO_REPAIR_MIN
+
+
+@pytest.mark.parametrize("route", [BOTH_PAINTED, replace(BY_REVIEW, new=""), replace(BY_SOURCE, prev="")])
+def test_the_live_files_re_score_is_held_too(route):
+    """The write-back stores it, and the new score is compared with it."""
+    result = _decide(79, 92, {**PAINTED, "VQ-03": 4}, PAINTED, VQ_FIX, route)
+    assert result.prev_rescored == ROUTE_CAP
+    record = build_record(result, spec_id="heatmap-basic", library="pygal", score=79, prev_stored=92)
+    assert record["prev_rescored"] == ROUTE_CAP and validate_record(record) == []
+
+
+def test_a_re_score_under_the_cap_stays_as_it_is():
+    assert _decide(79, 66, PAINTED, PAINTED, VQ_FIX, BOTH_PAINTED).prev_rescored == 66
+
+
+@pytest.mark.parametrize(
+    "route", [DrawRoute(), BOTH_NATIVE, NEW_PAINTED, replace(BOTH_PAINTED, prev="", prev_signal="")]
+)
+def test_the_re_score_of_a_file_its_library_draws_is_never_held(route):
+    assert _decide(92, 92, {**CRITERIA, "VQ-03": 4}, CRITERIA, VQ_FIX, route).prev_rescored == 92
+
+
+# --- a chart the library draws replaces one the file draws itself ------------------------------------
+
+
+@pytest.mark.parametrize("route", [BY_SOURCE, BY_REVIEW, BY_REVIEW_JS], ids=["source", "review", "review, JavaScript"])
 class TestNativeRoute:
     @pytest.mark.parametrize("new", [NATIVE, LOSSY], ids=["equal", "worse on some criteria"])
-    def test_it_carries_against_a_capped_predecessor(self, new):
-        """LM never carries a merge, so without the route the gate would keep the workaround for ever."""
-        result = _decide(78, WORKAROUND_CAP, WORKAROUND, new, LM_FIX)
+    def test_it_carries(self, route, new):
+        """LM never carries a merge, so without the route the gate would keep the drawing for ever."""
+        result = _decide(84, 79, PAINTED, new, LM_FIX, route)
         assert (result.verdict, result.code) == (MERGE, "merge")
         assert result.reason.startswith("native route: the library draws the new version, no carrier, no regressions")
-        assert f"workaround, capped at {WORKAROUND_CAP} as a workaround, so the criterion floor" in result.reason
+        why = "by its source" if route.prev_signal else "by the review"
+        assert f"the live file draws its data itself, {why}, so the criterion floor" in result.reason
 
-    def test_it_carries_against_a_predecessor_with_the_signal(self):
-        result = _decide(78, 0, WORKAROUND, LOSSY, [], PREV_SIGNAL)
-        assert (result.verdict, result.code) == (MERGE, "merge")
-        assert "no data passes through the library" in result.reason
+    @pytest.mark.parametrize("rescored", [79, 86, 94])
+    def test_a_score_of_78_is_enough_against_any_re_score(self, route, rescored):
+        assert _decide(78, rescored, PAINTED, LOSSY, LM_FIX, route).verdict == MERGE
+        below = _decide(77, rescored, PAINTED, LOSSY, LM_FIX, route)
+        assert (below.verdict, below.code) == (KEEP, "below_tolerance")
 
-    def test_a_carrier_rides_with_it_and_the_floor_stays_off(self):
-        result = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, [{**LM_FIX[0], "rule": "CQ-04"}])
+    def test_a_carrier_rides_with_it_and_the_floor_stays_off(self, route):
+        result = _decide(84, 79, {**PAINTED, "CQ-04": 1}, LOSSY, [{**LM_FIX[0], "rule": "CQ-04"}], route)
         assert (result.verdict, result.code) == (MERGE, "merge")
         assert "1 carrying (P1)" in result.reason and "criterion floor does not hold" in result.reason
 
-    def test_the_score_still_has_to_hold(self):
-        result = _decide(WORKAROUND_CAP - 2, WORKAROUND_CAP, WORKAROUND, LOSSY, LM_FIX)
-        assert (result.verdict, result.code) == (KEEP, "below_tolerance")
-        # A reviewer that re-scored a predecessor with the signal above 0 sets the bar it wrote.
-        result = _decide(78, 82, WORKAROUND, LOSSY, LM_FIX, PREV_SIGNAL)
-        assert (result.verdict, result.code) == (KEEP, "below_tolerance")
-
-    @pytest.mark.parametrize(("route", "rescored"), [(NO_SIGNAL, WORKAROUND_CAP), (PREV_SIGNAL, 0)])
-    def test_a_regression_still_keeps(self, route, rescored):
+    def test_a_regression_still_keeps(self, route):
         lost = {"regressions": [{"what": "the legend is gone", "where_visible": "both renders"}]}
-        result = _decide(78, rescored, WORKAROUND, LOSSY, LM_FIX, route, regen=lost)
+        result = _decide(84, 79, PAINTED, LOSSY, LM_FIX, route, regen=lost)
         assert (result.verdict, result.code) == (KEEP, "regression")
 
-    def test_a_basic_spec_keeps_its_scenario(self):
+    def test_a_basic_spec_keeps_its_scenario(self, route):
         changed = {"scenario_changed": True}
-        result = _decide(78, WORKAROUND_CAP, WORKAROUND, LOSSY, LM_FIX, regen=changed, spec_id="heatmap-basic")
+        result = _decide(84, 79, PAINTED, LOSSY, LM_FIX, route, regen=changed, spec_id="heatmap-basic")
         assert (result.verdict, result.code) == (KEEP, "regression")
-
-    def test_one_workaround_never_replaces_another_this_way(self):
-        result = _decide(WORKAROUND_CAP, WORKAROUND_CAP, {**WORKAROUND, "DE-01": 4}, WORKAROUND, LM_FIX)
-        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
-        # With a fix that carries, two workarounds are judged as any pair, the floor included.
-        fixed = _decide(WORKAROUND_CAP, WORKAROUND_CAP, {**WORKAROUND, "VQ-03": 4}, WORKAROUND, VQ_FIX)
-        assert (fixed.verdict, fixed.code) == (MERGE, "merge") and "native route" not in fixed.reason
-        traded = _decide(WORKAROUND_CAP, WORKAROUND_CAP, {**WORKAROUND, "VQ-03": 4}, {**WORKAROUND, "DE-01": 4}, VQ_FIX)
-        assert (traded.verdict, traded.code) == (KEEP, "criterion_below")
-
-    @pytest.mark.parametrize(
-        ("new_marks", "prev_marks", "verdict"),
-        [
-            (9, 9, KEEP),  # the same drawing, judged twice differently
-            (12, 9, KEEP),
-            (None, 9, KEEP),  # the new source could not be read
-            (3, 9, MERGE),
-            (0, 9, MERGE),
-            (0, 0, MERGE),  # a workaround the scan sees no mark of
-            (10, 0, KEEP),  # and a new file that draws more
-            (0, None, KEEP),
-            (None, None, MERGE),  # not Python: the sources say nothing
-        ],
-    )
-    def test_the_sources_have_to_agree_with_a_judged_workaround(self, new_marks, prev_marks, verdict):
-        route = DrawRoute("read", False, False, new_marks, prev_marks, typed=TYPED)
-        assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).verdict == verdict
-
-    @pytest.mark.parametrize("status", ["missing", "invalid"])
-    def test_without_the_record_nothing_is_replaced_this_way(self, status):
-        """A record that says nothing about either side neither keeps a merge nor lifts the floor."""
-        route = DrawRoute(status, typed=TYPED)
-        assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
-        carried = [{**LM_FIX[0], "rule": "CQ-04"}]
-        floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
-        assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
-
-    @pytest.mark.parametrize("typed", [(), ("d3",)], ids=["a maze", "packed circles"])
-    @pytest.mark.parametrize("marks", [(0, 9), (9, 9), (None, None)], ids=["fewer marks", "same marks", "javascript"])
-    def test_a_built_plot_is_judged_as_before(self, marks, typed):
-        """Fewer than two libraries have a chart type for it: nothing is kept, carried or lifted for the route."""
-        for new, prev in ((False, False), (True, True), (False, True), (True, False)):
-            route = DrawRoute("read", new, prev, *marks, typed=typed)
-            assert _decide(84, WORKAROUND_CAP, WORKAROUND, NATIVE, LM_FIX, route).code == "no_defect_improvement"
-            carried = [{**LM_FIX[0], "rule": "CQ-04"}]
-            floor = _decide(78, WORKAROUND_CAP, {**WORKAROUND, "CQ-04": 1}, LOSSY, carried, route)
-            assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
-            # A file that hands its library no data merges like any other, and a 0 is any other 0.
-            assert decide(_inp(draw_route=route)).verdict == MERGE
-            assert decide(_inp(score=0, draw_route=route)).code == "score_zero"
-
-    @pytest.mark.parametrize("rescored", [WORKAROUND_CAP + 1, 81])
-    def test_two_low_items_without_the_cap_are_no_workaround(self, rescored):
-        result = _decide(81, rescored, WORKAROUND, NATIVE, LM_FIX)
-        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
 
     @pytest.mark.parametrize("missing", ["LM-01", "VQ-01"])
-    def test_an_incomplete_new_checklist_shows_no_native_chart(self, missing):
+    def test_an_incomplete_review_shows_no_native_chart(self, route, missing):
         new = {cid: score for cid, score in NATIVE.items() if cid != missing}
-        assert _decide(84, WORKAROUND_CAP, WORKAROUND, new, LM_FIX).verdict == KEEP
+        assert _decide(84, 79, PAINTED, new, LM_FIX, route).verdict == KEEP
 
-    def test_an_incomplete_re_score_fails_closed(self):
-        result = _decide(78, 0, {"LM-01": 1, "LM-02": 1}, LOSSY, LM_FIX, PREV_SIGNAL)
+    def test_an_incomplete_re_score_fails_closed(self, route):
+        result = _decide(84, 79, {"LM-01": 1, "LM-02": 1}, LOSSY, LM_FIX, route)
         assert (result.verdict, result.code) == (KEEP, "criterion_below")
 
-    def test_an_ordinary_pair_is_judged_as_before(self):
-        assert _decide(85, 85, CRITERIA, LOSSY, VQ_FIX).code == "no_defect_improvement"
-        assert decide(_inp()).reason == decide(_inp(draw_route=DrawRoute("read", False, False, 4, 4))).reason
+    @pytest.mark.parametrize("word", ["", BY_FILE])
+    def test_the_review_has_to_say_that_the_library_draws_the_new_one(self, route, word):
+        result = _decide(84, 79, PAINTED, NATIVE, LM_FIX, replace(route, new=word))
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+
+    def test_no_signal_may_say_otherwise(self, route):
+        result = _decide(79, 79, PAINTED, NATIVE, LM_FIX, replace(route, new_signal="unused"))
+        assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+
+    @pytest.mark.parametrize("status", ["missing", "invalid"])
+    def test_without_the_record_of_both_sources_nothing_is_replaced_this_way(self, route, status):
+        blind = DrawRoute(status, new=BY_LIBRARY, prev=BY_FILE)
+        assert _decide(84, 79, PAINTED, NATIVE, LM_FIX, blind).code == "no_defect_improvement"
+        carried = [{**LM_FIX[0], "rule": "CQ-04"}]
+        floor = _decide(78, 79, {**PAINTED, "CQ-04": 1}, LOSSY, carried, blind)
+        assert (floor.verdict, floor.code) == (KEEP, "criterion_below")
 
 
-# --- a version the library drew nothing of never replaces the live one ------------------------------
+@pytest.mark.parametrize(
+    ("new_marks", "prev_marks", "verdict"),
+    [
+        (9, 9, KEEP),  # the same drawing, judged twice differently
+        (12, 9, KEEP),
+        (None, 9, KEEP),  # the new source could not be read
+        (3, 9, MERGE),
+        (0, 9, MERGE),
+        (0, 0, MERGE),  # a drawing the scan sees no mark of
+        (10, 0, KEEP),  # and a new file that draws more
+        (0, None, KEEP),
+        (None, None, MERGE),  # not Python: the sources say nothing
+    ],
+)
+def test_the_sources_have_to_agree_where_only_the_review_names_the_predecessor(new_marks, prev_marks, verdict):
+    route = DrawRoute("read", "", "", new_marks, prev_marks, BY_LIBRARY, BY_FILE)
+    assert _decide(84, 79, PAINTED, NATIVE, LM_FIX, route).verdict == verdict
 
 
-class TestNotFeasible:
-    def test_a_merge_becomes_a_keep(self):
-        result = decide(_inp(draw_route=NEW_SIGNAL))
-        assert (result.verdict, result.code) == (KEEP, NOT_FEASIBLE)
-        assert result.reason.endswith("(without it: merge)")
-
-    def test_a_review_that_scored_it_0_says_why(self):
-        result = decide(_inp(score=0, draw_route=NEW_SIGNAL))
-        assert (result.verdict, result.code) == (KEEP, NOT_FEASIBLE)
-        assert decide(_inp(score=0)).code == "score_zero"
-
-    def test_the_live_files_re_score_is_still_read(self):
-        """The write-back stores it: a live file with the same route has to lose its old score."""
-        result = _decide(0, 0, WORKAROUND, WORKAROUND, LM_FIX, BOTH_SIGNAL)
-        assert (result.verdict, result.code, result.prev_rescored) == (KEEP, NOT_FEASIBLE, 0)
-        record = build_record(result, spec_id="heatmap-basic", library="pygal", score=0, prev_stored=84)
-        assert record["prev_rescored"] == 0 and validate_record(record) == []
-
-    @pytest.mark.parametrize(
-        "overrides",
-        [
-            {"prev_renders": False},
-            {"context_ok": False},
-            {"regen": {"prev_rescored": 0}},  # not a whole review_regen.json
-            {"regen": _regen(prev_rescored="many")},
-            {"regen": _regen(prev_rescored=True)},
-        ],
-        ids=["no renders", "no context", "partial", "no number", "bool"],
-    )
-    def test_a_re_score_that_could_not_be_compared_is_not_read(self, overrides):
-        result = decide(_inp(score=0, draw_route=NEW_SIGNAL, **overrides))
-        assert (result.code, result.prev_rescored) == (NOT_FEASIBLE, None)
-        missing = decide(_inp(score=0, draw_route=NEW_SIGNAL)).prev_rescored
-        assert missing == 85  # the fixture's own, with nothing wrong
-
-    def test_any_other_score_of_0_reads_none(self):
-        assert decide(_inp(score=0)).prev_rescored is None
-
-    def test_it_holds_against_a_predecessor_that_is_no_better(self):
-        assert _decide(84, 0, WORKAROUND, CRITERIA, LM_FIX, BOTH_SIGNAL).verdict == KEEP
-
-    @pytest.mark.parametrize(
-        ("without", "overrides"),
-        [
-            ("regression", {"regen": {"regressions": [{"what": "the legend is gone", "where_visible": "both"}]}}),
-            ("below_tolerance", {"score": 60}),
-            ("no_visible_improvement", {"improvements": []}),
-            ("no_defect_improvement", {"improvements": LM_FIX}),
-            ("criterion_below", {"new": {**CRITERIA, "DE-01": 4}, "score": 85}),
-        ],
-    )
-    def test_it_takes_the_place_of_every_keep_that_compared_the_pair(self, without, overrides):
-        """`regression` above all: it would start a retry of the same route."""
-        arguments = {
-            "score": 84,
-            "rescored": 84,
-            "prev": {**CRITERIA, "VQ-03": 4},
-            "new": CRITERIA,
-            "improvements": VQ_FIX,
-        }
-        arguments |= overrides
-        plain = _decide(**arguments, route=NO_SIGNAL)
-        assert plain.code == without
-        flagged = _decide(**arguments, route=NEW_SIGNAL)
-        assert (flagged.verdict, flagged.code) == (KEEP, NOT_FEASIBLE)
-        assert flagged.reason.endswith(f"(without it: {without})")
-
-    @pytest.mark.parametrize(
-        ("code", "overrides"),
-        [
-            ("canvas_failed", {"canvas_failed": True}),
-            ("render_mismatch", {"render_mismatch": True}),
-            ("render_unverified", {"render_unverified": True}),
-            ("no_score", {"score": None}),
-            ("prev_renders_missing", {"prev_renders": False}),
-            ("context_failed", {"context_ok": False}),
-            ("regen_json_missing", {"regen": None, "regen_error": "missing"}),
-        ],
-    )
-    def test_a_technical_keep_stays_one(self, code, overrides):
-        """It judged nothing, and its pair comes back for another try."""
-        inp = replace(_inp(draw_route=NEW_SIGNAL), **overrides)
-        assert (decide(inp).verdict, decide(inp).code) == (KEEP, code)
-
-    def test_it_comes_before_the_readiness_regression(self):
-        """The keep note tells the next generator what to change, and that is the route."""
-        refused = Readiness(status="regression", new="blocked", prev="clean", added=("security:class",))
-        assert decide(_inp(readiness=refused)).code == "readiness_regression"
-        assert decide(_inp(readiness=refused, draw_route=NEW_SIGNAL)).code == NOT_FEASIBLE
-
-    def test_the_predecessors_signal_alone_never_keeps(self):
-        assert decide(_inp(draw_route=PREV_SIGNAL)).verdict == MERGE
-
-    def test_the_code_is_known_everywhere_it_is_read(self):
-        assert NOT_FEASIBLE in REASON_CODES and NOT_FEASIBLE in KEEP_NOTE_CODES
-
-    def test_the_next_generator_learns_what_to_do(self):
-        text = keep_note({"verdict": KEEP, "code": NOT_FEASIBLE, "pr": 15300})
-        assert text.startswith("#15300 was kept because none of its data passes through the library")
-        assert "Use a chart type of the library that draws the data." in text
-        assert note_problem(text) is None
+def test_one_drawing_never_replaces_another_this_way():
+    result = _decide(79, 79, {**PAINTED, "DE-01": 4}, PAINTED, LM_FIX, BOTH_PAINTED)
+    assert (result.verdict, result.code) == (KEEP, "no_defect_improvement")
+    # With a fix that carries, two drawings are judged as any pair, the floor included.
+    fixed = _decide(79, 79, {**PAINTED, "VQ-03": 4}, PAINTED, VQ_FIX, BOTH_PAINTED)
+    assert (fixed.verdict, fixed.code) == (MERGE, "merge") and "native route" not in fixed.reason
+    traded = _decide(79, 79, {**PAINTED, "VQ-03": 4}, {**PAINTED, "DE-01": 4}, VQ_FIX, BOTH_PAINTED)
+    assert (traded.verdict, traded.code) == (KEEP, "criterion_below")
 
 
-# --- what the gate reads ----------------------------------------------------------------------------
+class TestNeverTheOtherWay:
+    """A file that draws its data itself never replaces one its library draws."""
+
+    @pytest.mark.parametrize("rescored", [81, 85, 92])
+    def test_a_re_score_of_81_or_more_is_out_of_its_reach(self, rescored):
+        result = _decide(79, rescored, {**NATIVE, "VQ-03": 4}, PAINTED, VQ_FIX, NEW_PAINTED)
+        assert (result.verdict, result.code) == (KEEP, "below_tolerance")
+
+    @pytest.mark.parametrize("rescored", [60, 75, 80])
+    def test_below_that_the_criterion_floor_keeps_it(self, rescored):
+        result = _decide(79, rescored, {**NATIVE, "VQ-03": 4}, PAINTED, VQ_FIX, NEW_PAINTED)
+        assert (result.verdict, result.code) == (KEEP, "criterion_below")
+        assert "LM-01 2 < 3" in result.reason
+
+    def test_only_a_change_request_the_review_confirms_lifts_that_floor(self):
+        applied = {"change_request_applied": True}
+        prev = {**NATIVE, "VQ-03": 4}
+        result = _decide(79, 75, prev, PAINTED, VQ_FIX, NEW_PAINTED, regen=applied, change_request_present=True)
+        assert result.verdict == MERGE
 
 
-def _file(tmp_path, record) -> str:
-    path = tmp_path / "draw-route.json"
-    path.write_text(json.dumps(record), encoding="utf-8")
+def test_an_ordinary_pair_is_judged_as_before():
+    for route in (DrawRoute(), DrawRoute("read", "", "", 4, 4), BOTH_NATIVE):
+        assert _decide(85, 85, CRITERIA, LOSSY, VQ_FIX, route).code == "no_defect_improvement"
+        assert decide(_inp()).reason == decide(_inp(draw_route=route)).reason
+
+
+def test_the_route_has_no_reason_code_of_its_own():
+    """What it changes is a score and a floor; every keep says what the comparison found."""
+    assert not {code for code in REASON_CODES if "route" in code or "feasible" in code}
+
+
+# --- the record of "Drawing route" -------------------------------------------------------------------
+
+
+def _file(tmp_path, record, name: str = "draw-route.json") -> str:
+    path = tmp_path / name
+    path.write_text(record if isinstance(record, str) else json.dumps(record), encoding="utf-8")
     return str(path)
 
 
 def _route_record(**overrides) -> dict:
-    side = {"status": "read", "signal": False, "marks": {"svg.node": [3, 4], "SVG markup": [9]}}
+    side = {"status": "read", "signal": "", "marks": {"svg.node": [3, 4], "SVG markup": [9]}}
     return {
         "version": DRAW_ROUTE_VERSION,
-        "new": {**side, "signal": True},
-        "prev": {"status": "absent", "signal": False},
+        "new": {**side, "signal": "no_data"},
+        "prev": {"status": "absent", "signal": ""},
         **overrides,
     }
 
@@ -313,92 +268,17 @@ def test_the_gate_reads_what_the_script_writes(tmp_path):
     """The two files run alone, each from its own copy, so this holds their contract together."""
     assert DRAW_ROUTE_VERSION == draw_route.RECORD_VERSION
     assert set(DRAW_ROUTE_SIDE_STATUSES) == set(draw_route.STATUSES)
+    assert DRAW_ROUTE_SIGNALS == draw_route.SIGNALS
     drawn = "import pygal\nchart = pygal.Bar()\nchart.add('', [0])\nchart.svg.node(group, 'rect')\n"
     native = "import pygal\nchart = pygal.Bar()\nchart.add('a', [1, 2])\n"
     record = draw_route.build_record(native, drawn, language="python", library="pygal")
-    assert load_draw_route(_file(tmp_path, record)) == DrawRoute("read", False, True, 0, 1)
+    assert load_draw_route(_file(tmp_path, record)) == DrawRoute("read", "", "no_data", 0, 1)
     first = draw_route.build_record(drawn, None, language="python", library="pygal")
-    assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", True, False, 1, None)
+    assert load_draw_route(_file(tmp_path, first)) == DrawRoute("read", "no_data", "", 1, None)
+    unused = draw_route.build_record("import matplotlib\n", native, language="python", library="pygal")
+    assert load_draw_route(_file(tmp_path, unused)) == DrawRoute("read", "unused", "", 0, 0)
     other = draw_route.build_record("x <- 1", "x <- 2", language="r", library="ggplot2")
-    assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", False, False, None, None)
-
-
-# --- the chart types the review names ---------------------------------------------------------------
-
-
-def _answer(*libraries: str) -> dict:
-    return {"chart_types": [{"library": library, "type": f"{library} heatmap"} for library in libraries]}
-
-
-def _answer_file(tmp_path, payload) -> Path:
-    path = tmp_path / CHART_TYPES_FILE
-    path.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding="utf-8")
-    return path
-
-
-def test_the_libraries_are_the_catalogues():
-    assert CATALOGUE_LIBRARIES == SUPPORTED_LIBRARIES
-
-
-@pytest.mark.parametrize("libraries", [(), ("d3",), ("seaborn", "echarts"), ("plotly", "d3", "altair")])
-def test_an_answer_names_libraries(tmp_path, libraries):
-    assert chart_types_problem(_answer(*libraries)) is None
-    assert load_chart_types(_answer_file(tmp_path, _answer(*libraries))) == tuple(sorted(libraries))
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        "",
-        "{not json",
-        "[]",
-        {},
-        {"chart_types": None},
-        {"chart_types": "seaborn, echarts"},
-        {"chart_types": ["seaborn", "echarts"]},
-        {"chart_types": [{"library": "seaborn"}]},
-        {"chart_types": [{"library": "seaborn", "type": " "}]},
-        {"chart_types": [{"library": "seaborn", "type": 1}]},
-        {"chart_types": [{"library": "seaborn", "type": "x" * 121}]},
-        {"chart_types": [{"library": "gnuplot", "type": "splot"}, {"library": "d3", "type": "pack"}]},
-        {"chart_types": [{"library": ["d3"], "type": "pack"}]},
-        # One library twice is one library.
-        {"chart_types": [{"library": "seaborn", "type": "heatmap"}, {"library": "seaborn", "type": "clustermap"}]},
-        _answer("<one of the 15>"),  # the form of the prompt, copied unchanged
-    ],
-    ids=lambda payload: (payload if isinstance(payload, str) else json.dumps(payload))[:60],
-)
-def test_every_doubt_spares_the_plot(tmp_path, payload):
-    path = _answer_file(tmp_path, payload)
-    assert load_chart_types(path) == ()
-    assert not DrawRoute("read", True, True, 9, 9, typed=load_chart_types(path)).asked
-
-
-def test_no_answer_spares_the_plot(tmp_path):
-    assert load_chart_types(tmp_path / CHART_TYPES_FILE) == ()
-
-
-@pytest.mark.parametrize(
-    ("typed", "asked"), [((), False), (("d3",), False), (("d3", "plotly"), True), (("altair", "d3", "plotly"), True)]
-)
-def test_two_libraries_make_it_a_chart_type(typed, asked):
-    route = DrawRoute("read", True, True, 9, 9, typed=typed)
-    assert (route.asked, route.new_blocked, route.prev_blocked) == (asked, asked, asked)
-    assert not DrawRoute("missing", typed=typed).asked and not DrawRoute("invalid", typed=typed).asked
-
-
-@pytest.mark.parametrize(
-    ("payload", "problem"),
-    [(_answer("seaborn", "echarts"), None), (_answer(), None), (None, "missing"), ("[]", "is not an object")],
-)
-def test_the_reviews_self_check_names_a_missing_or_malformed_answer(tmp_path, capsys, payload, problem):
-    path = tmp_path / CHART_TYPES_FILE if payload is None else _answer_file(tmp_path, payload)
-    (tmp_path / "review_weaknesses.json").write_text("[]", encoding="utf-8")
-    arguments = ["check-feedback", "--weaknesses", str(tmp_path / "review_weaknesses.json")]
-    assert main([*arguments, "--chart-types", str(path)]) == (1 if problem else 0)
-    assert (problem or "no problems") in capsys.readouterr().out
-    # A caller without the flag, such as an older prompt, is asked for nothing.
-    assert main(arguments) == 0
+    assert load_draw_route(_file(tmp_path, other)) == DrawRoute("read", "", "", None, None)
 
 
 def test_no_record_is_missing(tmp_path):
@@ -412,54 +292,189 @@ def test_no_record_is_missing(tmp_path):
         {"version": True},
         {"version": None},
         {"new": None},
-        {"new": {"status": "read", "signal": "yes", "marks": {}}},
-        {"new": {"status": "fine", "signal": False, "marks": {}}},
-        {"new": {"status": "read", "signal": False}},
-        {"new": {"status": "read", "signal": False, "marks": []}},
-        {"new": {"status": "read", "signal": False, "marks": {"svg.node": 3}}},
-        {"prev": {"status": "absent", "signal": True}},
-        {"prev": {"status": "unjudged", "signal": True}},
+        {"new": {"status": "read", "signal": True, "marks": {}}},
+        {"new": {"status": "read", "signal": "painted", "marks": {}}},
+        {"new": {"status": "read", "signal": ["no_data"], "marks": {}}},
+        {"new": {"status": "fine", "signal": "", "marks": {}}},
+        {"new": {"status": "read", "signal": ""}},
+        {"new": {"status": "read", "signal": "", "marks": []}},
+        {"new": {"status": "read", "signal": "", "marks": {"svg.node": 3}}},
+        {"prev": {"status": "absent", "signal": "no_data"}},
+        {"prev": {"status": "unjudged", "signal": "unused"}},
     ],
     ids=lambda overrides: json.dumps(overrides)[:60],
 )
 def test_a_record_that_is_not_the_scripts_decides_nothing(tmp_path, overrides):
     route = load_draw_route(_file(tmp_path, _route_record(**overrides)))
     assert route == DrawRoute(status="invalid")
-    assert decide(_inp(draw_route=replace(route, typed=TYPED))).verdict == MERGE
+    assert not route.new_by_file and not route.prev_by_file
 
 
 @pytest.mark.parametrize("text", ["[1, 2]", "{not json", ""])
 def test_a_broken_file_decides_nothing(tmp_path, text):
-    path = tmp_path / "draw-route.json"
-    path.write_text(text, encoding="utf-8")
-    assert load_draw_route(str(path)).status in ("invalid", "missing")
-    assert not load_draw_route(str(path)).new
+    route = load_draw_route(_file(tmp_path, text))
+    assert route.status in ("invalid", "missing") and not route.new_by_file
+
+
+# --- the review's word -------------------------------------------------------------------------------
+
+
+def _word(new: object = BY_LIBRARY, prev: object = None) -> dict:
+    sides = {"new": {"draws": new, "why": "chart.add(...) in line 40"}}
+    if prev is not None:
+        sides["prev"] = {"draws": prev, "why": "svg.node(...) in lines 60 to 71"}
+    return sides
 
 
 @pytest.mark.parametrize(
-    ("checklist", "expected"),
+    ("payload", "new", "prev"),
     [
-        ({"LM-01": 1, "LM-02": 1}, True),
-        ({"LM-01": 0, "LM-02": 1}, True),
-        ({"LM-01": 3, "LM-02": 1}, False),
-        ({"LM-01": 1, "LM-02": 2}, False),
-        ({"LM-01": 1}, False),
-        ({"LM-01": True, "LM-02": 1}, False),
-        ({}, False),
+        (_word(BY_LIBRARY), BY_LIBRARY, ""),
+        (_word(BY_FILE), BY_FILE, ""),
+        (_word(BY_LIBRARY, BY_FILE), BY_LIBRARY, BY_FILE),
+        ({**_word(), "prev": "file"}, BY_LIBRARY, ""),
+        (_word("<library or file>", "<library or file>"), "", ""),  # the form of the prompt, copied unchanged
+        (_word("File"), "", ""),
+        (_word(["file"]), "", ""),
+        (_word(None), "", ""),
+        ({}, "", ""),
+        ([], "", ""),
+        ("file", "", ""),
+        (None, "", ""),
+    ],
+    ids=lambda value: json.dumps(value)[:50],
+)
+def test_the_word_of_each_side(tmp_path, payload, new, prev):
+    assert (route_word(payload, "new"), route_word(payload, "prev")) == (new, prev)
+    route = load_route("", Path(_file(tmp_path, payload, ROUTE_FILE)))
+    assert (route.new, route.prev, route.status) == (new, prev, "missing")
+
+
+def test_a_missing_answer_caps_nothing_by_itself(tmp_path):
+    """It fails open, and the source's signal holds without it."""
+    route = load_route("", tmp_path / ROUTE_FILE)
+    assert route == DrawRoute() and not route.new_by_file
+    route = load_route(_file(tmp_path, _route_record()), tmp_path / ROUTE_FILE)
+    assert route.new_by_file and not route.prev_by_file
+
+
+def test_either_source_is_enough():
+    for signal, word, by_file in (
+        ("", "", False),
+        ("", BY_LIBRARY, False),
+        ("", BY_FILE, True),
+        ("no_data", BY_LIBRARY, True),
+        ("unused", "", True),
+    ):
+        assert DrawRoute("read", signal, "", new=word).new_by_file is by_file
+        assert DrawRoute("read", "", signal, prev=word).prev_by_file is by_file
+
+
+# --- the review's self-check -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("payload", "checklist", "score", "problem"),
+    [
+        (_word(BY_LIBRARY), CRITERIA, 94, None),
+        (_word(BY_FILE), PAINTED, 79, None),
+        (_word(BY_FILE), PAINTED, None, None),
+        (_word(BY_FILE), {**PAINTED, "LM-01": 1}, 60, None),
+        (_word(BY_FILE), {}, 79, None),
+        (_word(BY_FILE), {**PAINTED, "LM-01": 4}, 79, "LM-01 is at most 2 (it is 4)"),
+        (_word(BY_FILE), {**PAINTED, "LM-02": 3}, 79, "LM-02 is at most 1 (it is 3)"),
+        (_word(BY_FILE), PAINTED, 84, "the score is at most 79 (it is 84)"),
+        (_word("<library or file>"), CRITERIA, 80, '"new" must be an object with "draws"'),
+        ({}, CRITERIA, 80, '"new" must be an object with "draws"'),
+        ([], CRITERIA, 80, "is not an object"),
+        ({"new": {"draws": BY_LIBRARY}}, CRITERIA, 80, '"new" needs a "why"'),
+        ({"new": {"draws": BY_LIBRARY, "why": " "}}, CRITERIA, 80, '"new" needs a "why"'),
+        ({"new": {"draws": BY_FILE, "why": "x" * (ROUTE_WHY_LIMIT + 1)}}, PAINTED, 70, '"new" needs a "why"'),
+    ],
+    ids=lambda value: str(value)[:40],
+)
+def test_what_the_self_check_finds_on_a_first_generation(payload, checklist, score, problem):
+    found = route_problems(payload, checklist, score=score)
+    assert (len(found) == 1 and problem in found[0]) if problem else found == []
+
+
+@pytest.mark.parametrize(
+    ("payload", "prev", "rescored", "problem"),
+    [
+        (_word(BY_LIBRARY, BY_LIBRARY), CRITERIA, 92, None),
+        (_word(BY_LIBRARY, BY_FILE), PAINTED, 79, None),
+        (_word(BY_LIBRARY), CRITERIA, 92, '"prev" must be an object with "draws"'),
+        (_word(BY_LIBRARY, BY_FILE), CRITERIA, 79, "LM-01 is at most 2"),
+        (_word(BY_LIBRARY, BY_FILE), PAINTED, 86, "prev_rescored is at most 79 (it is 86)"),
+    ],
+    ids=lambda value: str(value)[:40],
+)
+def test_on_a_regeneration_it_holds_the_predecessor_to_the_same(payload, prev, rescored, problem):
+    found = route_problems(payload, CRITERIA, _regen(prev_rescored=rescored, prev_checklist=prev), 94)
+    assert bool(found) is bool(problem) and (problem is None or problem in found[0])
+
+
+@pytest.mark.parametrize(
+    ("payload", "score", "problem"),
+    [
+        (_word(BY_LIBRARY), "94", None),
+        (_word(BY_FILE), "94", "the score is at most 79"),
+        (_word(BY_FILE), None, "LM-01 is at most 2"),
+        (None, "94", "missing"),
+        ("{not json", "94", ROUTE_FILE),
     ],
 )
-def test_what_reads_as_a_judged_workaround(checklist, expected):
-    assert is_workaround(checklist) is expected
+def test_the_command_names_every_problem(tmp_path, capsys, payload, score, problem):
+    _file(tmp_path, "[]", "review_weaknesses.json")
+    _file(tmp_path, _checklist_json(CRITERIA), "review_checklist.json")
+    if payload is not None:
+        _file(tmp_path, payload, ROUTE_FILE)
+    if score is not None:
+        _file(tmp_path, score + "\n", "quality_score.txt")
+    arguments = ["check-feedback", "--weaknesses", str(tmp_path / "review_weaknesses.json")]
+    arguments += ["--checklist", str(tmp_path / "review_checklist.json")]
+    route = ["--route", str(tmp_path / ROUTE_FILE), "--score-file", str(tmp_path / "quality_score.txt")]
+    assert main([*arguments, *route]) == (1 if problem else 0)
+    assert (problem or "no problems") in capsys.readouterr().out
+    # The workflow's own run of it only warns, and a caller without the flag is asked for nothing.
+    assert main([*arguments, *route, "--warn-only"]) == 0
+    assert main(arguments) == 0
 
 
-def test_the_cap_is_the_rubrics():
-    for path in ("prompts/quality-criteria.md", "prompts/quality-evaluator.md"):
-        rows = [
-            line for line in (ROOT / path).read_text(encoding="utf-8").splitlines() if "LM-01 = 1 AND LM-02" in line
-        ]
-        assert len(rows) == 1 and str(WORKAROUND_CAP) in rows[0], path
-    review = (ROOT / "prompts/workflow-prompts/ai-quality-review.md").read_text(encoding="utf-8")
-    assert f"| LM-01 = 1 AND LM-02 = 1 (a workaround) | {WORKAROUND_CAP} |" in review
+def test_it_reads_the_predecessor_from_the_regeneration(tmp_path, capsys):
+    _file(tmp_path, _regen(prev_rescored=86, prev_checklist=PAINTED), "review_regen.json")
+    _file(tmp_path, _word(BY_LIBRARY, BY_FILE), ROUTE_FILE)
+    main(["check-feedback", "--regen", str(tmp_path / "review_regen.json"), "--route", str(tmp_path / ROUTE_FILE)])
+    assert "prev_rescored is at most 79 (it is 86)" in capsys.readouterr().out
+
+
+# --- the command that caps ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("score", "word", "signal", "printed"),
+    [
+        ("92", BY_FILE, "", "79"),
+        ("92", BY_LIBRARY, "no_data", "79"),
+        ("92", None, "unused", "79"),
+        ("92", BY_LIBRARY, "", "92"),
+        ("92", None, "", "92"),
+        ("92", None, None, "92"),
+        ("61", BY_FILE, "no_data", "61"),
+        ("0", BY_FILE, "no_data", "0"),
+        ("101", BY_FILE, "", "101"),
+        ("n/a", BY_FILE, "", "n/a"),
+    ],
+)
+def test_route_cap_prints_the_score_the_workflow_goes_on_with(tmp_path, capsys, score, word, signal, printed):
+    arguments = ["route-cap", "--score", score, "--route", str(tmp_path / ROUTE_FILE)]
+    if word:
+        _file(tmp_path, _word(word), ROUTE_FILE)
+    if signal is not None:
+        side = {"status": "read", "signal": signal, "marks": {}}
+        arguments += ["--draw-route", _file(tmp_path, _route_record(new=side))]
+    assert main(arguments) == 0
+    assert capsys.readouterr().out.strip() == printed
 
 
 # --- the record and the comment ---------------------------------------------------------------------
@@ -470,18 +485,16 @@ def _gate_record(route: DrawRoute | None = None) -> dict:
     return build_record(decide(inp), spec_id="scatter-annotated", library="altair", score=85, prev_stored=80)
 
 
-@pytest.mark.parametrize(
-    "route", [None, PREV_SIGNAL, NEW_SIGNAL, DrawRoute("invalid"), DrawRoute("read", True, True, 9, 9, typed=("d3",))]
-)
+@pytest.mark.parametrize("route", [None, BY_SOURCE, BY_REVIEW, BOTH_PAINTED, DrawRoute("invalid", new=BY_FILE)])
 def test_the_gate_record_carries_the_block(route):
-    """The named libraries too, so that the answers of one spec's reviews can be compared."""
     record = _gate_record(route)
     expected = route or DrawRoute()
     assert record["draw_route"] == {
         "status": expected.status,
         "new": expected.new,
         "prev": expected.prev,
-        "typed": "/".join(expected.typed),
+        "new_signal": expected.new_signal,
+        "prev_signal": expected.prev_signal,
     }
     assert validate_record(record) == []
     assert parse_record_markers(render_record_marker(record)) == [record]
@@ -494,84 +507,82 @@ def test_a_record_written_before_the_route_still_validates():
 
 
 @pytest.mark.parametrize(
-    ("block", "error"),
+    ("change", "error"),
     [
-        ("read", "record.draw_route must be an object with status, new, prev, typed"),
-        ({"status": "read"}, "record.draw_route must be an object with status, new, prev, typed"),
-        (
-            {"status": "ok", "new": False, "prev": False, "typed": ""},
-            "record.draw_route.status is not one of DRAW_ROUTE_STATUSES",
-        ),
-        ({"status": "read", "new": "no", "prev": False, "typed": ""}, "record.draw_route.new must be true or false"),
-        (
-            {"status": "missing", "new": False, "prev": True, "typed": ""},
-            "record.draw_route.prev is true only on a record that was read",
-        ),
-        ({"status": "read", "new": False, "prev": False, "typed": "gnuplot"}, "record.draw_route.typed must be"),
-        ({"status": "read", "new": False, "prev": False, "typed": "d3/d3"}, "record.draw_route.typed must be"),
-        ({"status": "read", "new": False, "prev": False, "typed": ["d3"]}, "record.draw_route.typed must be"),
+        ("read", "record.draw_route must be an object with status, new, prev, new_signal, prev_signal"),
+        ({"typed": ""}, "record.draw_route must be an object with"),
+        ({"status": "ok"}, "record.draw_route.status is not one of DRAW_ROUTE_STATUSES"),
+        ({"new": "pygal"}, "record.draw_route.new must be library, file or empty"),
+        ({"prev": ["file"]}, "record.draw_route.prev must be library, file or empty"),
+        ({"prev_signal": True}, "record.draw_route.prev_signal is not one of DRAW_ROUTE_SIGNALS"),
+        ({"status": "missing"}, "record.draw_route.new_signal is set only on a record that was read"),
     ],
 )
-def test_a_malformed_block_is_rejected(block, error):
+def test_a_malformed_block_is_rejected(change, error):
+    block = {"status": "read", "new": BY_FILE, "prev": "", "new_signal": "no_data", "prev_signal": ""}
+    assert draw_route_record_errors(block) == []
+    block = change if isinstance(change, str) else {**block, **change}
     assert any(error in problem for problem in draw_route_record_errors(block))
     assert any(error in problem for problem in validate_record({**_gate_record(), "draw_route": block}))
 
 
-def test_the_comment_names_a_side_with_the_signal():
-    line = "**Drawing route:** new version hands its library no data, live version no signal"
-    summary = render_summary(decide(_inp(draw_route=NEW_SIGNAL)), "80", 85)
-    assert f"{line} (chart type in echarts, seaborn)" in summary
-    for typed, named in (((), "no library"), (("d3",), "d3")):
-        summary = render_summary(decide(_inp(draw_route=replace(NEW_SIGNAL, typed=typed))), "80", 85)
-        assert f"{line} (not asked, a built plot: chart type in {named})" in summary
-    summary = render_summary(decide(_inp(draw_route=PREV_SIGNAL)), "80", 85)
-    assert "**Drawing route:** new version no signal, live version hands its library no data" in summary
+@pytest.mark.parametrize(
+    ("route", "new", "live"),
+    [
+        (BY_SOURCE, "its library", "the file itself (its source)"),
+        (BY_REVIEW, "its library", "the file itself (the review)"),
+        (NEW_PAINTED, "the file itself (the review)", "its library"),
+        (DrawRoute("read", "unused", "", 0, 0), "the file itself (its source)", "not answered"),
+    ],
+)
+def test_the_comment_names_who_draws_each_side(route, new, live):
+    line = f"**Drawing route:** the data of the new version is drawn by {new}, of the live version by {live}. "
+    summary = render_summary(decide(_inp(draw_route=route)), "80", 85)
+    assert line + "A file that draws its data itself scores at most 79." in summary
 
 
-@pytest.mark.parametrize("route", [DrawRoute(), DrawRoute("invalid"), DrawRoute("read", False, False, 3, 3)])
+@pytest.mark.parametrize("route", [DrawRoute(), DrawRoute("invalid"), BOTH_NATIVE])
 def test_the_comment_says_nothing_about_any_other_pair(route):
     assert "Drawing route" not in render_summary(decide(_inp(draw_route=route)), "80", 85)
 
 
-# --- the command ------------------------------------------------------------------------------------
+# --- the command that decides ------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("given", "named", "blocked"),
+    ("with_record", "word", "verdict", "rescored"),
     [
-        (True, ("seaborn", "echarts"), True),
-        (True, ("d3",), False),  # a built plot
-        (True, (), False),
-        (True, None, False),  # no answer
-        (False, ("seaborn", "echarts"), False),  # no record
+        (True, _word(BY_LIBRARY, BY_FILE), MERGE, ROUTE_CAP),
+        (True, _word(BY_LIBRARY, BY_LIBRARY), KEEP, 92),
+        (True, None, KEEP, 92),
+        (False, _word(BY_LIBRARY, BY_FILE), KEEP, ROUTE_CAP),
     ],
+    ids=["painted to native", "native to native", "no word", "no record"],
 )
-def test_decide_reads_the_record_and_the_answer(tmp_path, monkeypatch, capsys, given, named, blocked):
-    if named is not None:
-        _answer_file(tmp_path, _answer(*named))
+def test_decide_reads_the_record_and_the_word(tmp_path, monkeypatch, with_record, word, verdict, rescored):
+    """End to end: a live file re-scored at 92 that draws its data itself loses to a plain 80 its library draws."""
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "gh_output"))
-    regen = _regen()
-    regen["improvements"] = _with_kind(regen["improvements"])
-    (tmp_path / "review_regen.json").write_text(json.dumps(regen), encoding="utf-8")
-    (tmp_path / "review_checklist.json").write_text(json.dumps(_checklist_json(NEW_CHECKLIST)), encoding="utf-8")
-    (tmp_path / "weaknesses.json").write_text(json.dumps([{"id": "W2", "text": "legend", "class": "defect"}]))
-    arguments = ["decide", "--spec-id", "scatter-annotated", "--library", "pygal", "--score", "85"]
-    arguments += ["--prev-stored", "80", "--regen-json", str(tmp_path / "review_regen.json")]
+    regen = _regen(prev_rescored=92, prev_checklist=PAINTED, prev_weaknesses=[], improvements=_with_kind(LM_FIX))
+    _file(tmp_path, regen, "review_regen.json")
+    _file(tmp_path, _checklist_json(NATIVE), "review_checklist.json")
+    _file(tmp_path, [], "weaknesses.json")
+    if word is not None:
+        _file(tmp_path, word, ROUTE_FILE)
+    arguments = ["decide", "--spec-id", "scatter-annotated", "--library", "chartjs", "--score", "80"]
+    arguments += ["--prev-stored", "92", "--regen-json", str(tmp_path / "review_regen.json")]
     arguments += ["--weaknesses-json", str(tmp_path / "weaknesses.json"), "--prev-renders", "available"]
     arguments += ["--record-out", str(tmp_path / "record.json")]
-    if given:
-        arguments += ["--draw-route", _file(tmp_path, _route_record())]
+    if with_record:
+        record = draw_route.build_record("const a = 1;", "const b = 2;", language="javascript", library="chartjs")
+        arguments += ["--draw-route", _file(tmp_path, record)]
     assert main(arguments) == 0
-    record = json.loads((tmp_path / "record.json").read_text(encoding="utf-8"))
     outputs = _outputs(tmp_path / "gh_output")
-    assert record["draw_route"] == {
-        "status": "read" if given else "missing",
-        "new": given,
-        "prev": False,
-        "typed": "/".join(sorted(named or ())),
-    }
-    if blocked:
-        assert (outputs["verdict"], outputs["code"]) == (KEEP, NOT_FEASIBLE)
-        assert record["keep_note"].startswith("The last attempt was kept because none of its data passes")
-    else:
-        assert (outputs["verdict"], outputs["code"]) == (MERGE, "merge")
+    record = json.loads((tmp_path / "record.json").read_text(encoding="utf-8"))
+    assert (outputs["verdict"], outputs["prev_rescored"]) == (verdict, str(rescored))
+    assert record["draw_route"]["status"] == ("read" if with_record else "missing")
+    assert record["draw_route"]["prev"] == (word or {}).get("prev", {}).get("draws", "")
+    assert validate_record(record) == []
+
+
+def test_a_complete_review_of_a_first_generation_has_no_predecessor_side():
+    assert route_problems(_word(BY_LIBRARY), NEW_CHECKLIST, score=85) == []

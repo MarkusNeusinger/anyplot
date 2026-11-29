@@ -58,11 +58,11 @@ A value can be a dict with a style of its own: `{"value": 3, "color": "#009E73",
 
 ## What pygal does not draw
 
-**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart drawn around pygal is not a pygal chart: an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. It scores 0 when no series holds data (`prompts/quality-criteria.md` → AR-06) and is capped at 55 otherwise ("The drawing route"). The one exception is a built plot, which fewer than two libraries have a chart type for and every library builds: a maze, a chessboard, a sudoku, a crossword, a QR code, packed circles (`quality-criteria.md` → "A built plot"). There the drawing costs nothing and can score well.
+**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart the file draws around pygal scores at most 79 (`prompts/quality-criteria.md` → "The drawing route"): an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. That holds for every plot, and a plot without a pygal type needs no drawing for it: a maze is line runs in an `XY`, a chessboard equal stacked bars.
 
-A small extra is fine (a reference line, a label, a frame added to the SVG) while pygal draws the data. It earns no Library Mastery point.
+A small extra is fine (a reference line, a label, a circle or a frame added to the SVG) while pygal draws the data. It earns no Library Mastery point and costs none.
 
-When no type above and no form of it shows what the spec asks for, and the plot is not a built one (a sankey, a network, a filled contour), the spec is not feasible for pygal: say so instead of drawing it around the library.
+Draw the chart yourself only when no type above and no form of it can carry the data (a sankey, a network, a filled contour).
 
 ## Add Data
 

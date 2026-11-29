@@ -123,31 +123,7 @@ Visually estimate from each PNG — no pixel measurement needed. These are soft 
 
 Score this implementation exactly like any other in steps 6–8 — blind, without looking at its predecessor. The before/after comparison comes afterwards, in step 8b.
 
-### 5g. Name the chart types made for this plot (every review)
-
-Some plots have no chart type anywhere and are built in every library: a maze, a chessboard, a sudoku, a crossword, a QR code, a Feynman diagram. They are welcome in the catalogue and can score as high as any plot. Others have one in several libraries: a heatmap, a sankey, a gantt, a contour, a radar, a treemap. Only of those does the review ask whether the library drew the chart (`prompts/quality-criteria.md` → "A built plot").
-
-Answer from the specification alone, before you look at how this file draws it: which of the 15 libraries (altair, bokeh, chartjs, d3, echarts, ggplot2, highcharts, letsplot, makie, matplotlib, muix, plotly, plotnine, pygal, seaborn) document a chart type, series type, layout or plotting call **made for this plot**? Name the library and the call, at most three libraries, and write them to `review_route.json` (repository root):
-
-```json
-{"chart_types": [{"library": "seaborn", "type": "sns.heatmap()"}, {"library": "echarts", "type": "series type heatmap"}]}
-```
-
-- **Made for this plot** means a reader of that library's documentation would look the plot up under that name or purpose. A general primitive that can be arranged into it is not: heatmap cells, rectangles, lines or text are no chart type for a chessboard, a maze or a crossword, and a scatter of circles is none for packed circles (d3's `pack` layout is).
-- A plot that **is** a plain form of a general chart names that form: a Tanabe-Sugano diagram is a line chart of computed curves, a Mandelbrot set is a heatmap, a ridge of densities is a density plot.
-- Count each library **as the catalogue loads it**: Highcharts with its core bundle (no `highcharts-more`, no modules), Chart.js with its eight core types, the plain ECharts bundle, d3's default bundle, MUI X community. `packedbubble` in Highcharts or a Pro chart of MUI X does not count.
-- Name only what you know the library documents. When you cannot name it, it does not count, and in doubt it does not count.
-- `{"chart_types": []}` is an answer: no library has one.
-- Fewer than **two** libraries: the plot is a built one. Two or more: the drawing route is asked (step 6 and Library Mastery).
-- The answer is about the plot, not about ${LIBRARY}: reviews of the other libraries of this spec should come to the same one.
-
-### 6. Check for Auto-Reject (AR-06 by its signal, AR-08, AR-09)
-
-**AR-06 — Not feasible, by the signal (read `/tmp/anyplot-draw-route.txt` when it is there):**
-
-The workflow reads both sources before you start and leaves this note: by which route each file draws its chart, as counts and line numbers. The score is **0** when both hold: your answer of step 5g names at least two libraries, and the line of the new implementation says `signal NO DATA PASSES: yes` (no series it adds holds data, and it draws the marks itself). You do not judge the signal and you do not overrule it, however good the render looks, and your answer of 5g stays what it was. Fill in the 24 items as on any file, and write one defect line: `AR-06 (code): no data passes through ${LIBRARY} (<n> series with data, <m> marks drawn by the file, lines …) → draw the data with a chart type of the library, or report the spec as not feasible for it. Likely cause: …`.
-
-On a built plot, with `signal NO DATA PASSES: no`, on a side that was not judged, and without the note, there is no AR-06 here. A chart drawn around its library is then at most a matter of "The drawing route" (`prompts/quality-criteria.md` → Library Mastery), never a score of 0, and on a built plot not even that: its files are scored by what they show.
+### 6. Check for Auto-Reject (AR-08, AR-09)
 
 **AR-08 — Fake interactivity (static libraries only — matplotlib, seaborn, plotnine, ggplot2, makie):**
 
@@ -243,7 +219,14 @@ Score so that the reviews of the other libraries of this spec, written without s
 | LM-01 | Idiomatic Usage | 5 | Library's recommended patterns? High-level API? |
 | LM-02 | Distinctive Features | 5 | Features unique to this library? |
 
-**First the route** (`quality-criteria.md` → "The drawing route"; skip it on a built plot, where step 5g names fewer than two libraries, and where the note of step 6 is missing; LM-01 is then 2 or more): does the data go in through a public call of the library, and do the marks that show it come out of one? A documented extension point is a public call (a matplotlib patch, a Chart.js plugin, an ECharts `renderItem`, the Highcharts renderer, a d3 selection, a muix layer), also beside an empty series. A chart whose data marks are drawn around the library, through its internals or into its finished output, is a workaround: LM-01 = 1 and LM-02 = 1 with one defect line that names both, and the cap of 55 applies. A small extra of that kind earns no LM point and costs none; what it adds for the reader is Design Excellence. LM-01 = 1 means a workaround and nothing else; clumsy or minimal use of a library that draws the data is LM-01 = 2.
+**First the route** (`quality-criteria.md` → "The drawing route", with its table per library): **who draws the data, ${LIBRARY} or the file itself?** Answer it before you score the two items, from the code:
+
+1. Read `/tmp/anyplot-draw-route.txt` when it is there: what the workflow read from both sources, as counts and line numbers. `signal THE FILE DRAWS THE DATA: yes` is the answer for that side, and you do not overrule it. `no` and `not judged` leave the question to you.
+2. The library draws the data when the file hands it the values as data (a series, a dataset, a trace, a mark, glyph or geom with data, a data join, an artist in data coordinates) and the marks you see are the ones it makes of them. Otherwise the file draws it: a plugin, a renderer or a layer of its own beside an empty, hidden or placeholder series, the library's internals, the finished output, or no use of the library at all. A documented way changes nothing about that. Whether the library has a chart type for the plot does not matter either: the question is asked of the file, on a chessboard as on a bar chart.
+3. A small extra the file draws beside marks of the library earns no LM point and costs none. When both draw data marks, the plot's main content decides. In doubt, the library draws the data.
+4. **The file draws the data:** LM-01 is at most 2 and LM-02 at most 1, one defect line names LM-01 (the lines that draw the marks, and the call of ${LIBRARY} that would take the data, or that it has none), and the cap of 79 applies. Everything else is scored by what the renders show.
+
+Write the answer to `review_route.json` in step 10. It is final once you score the items.
 
 **Defaults:** LM-01=3, LM-02=1. Raise only with evidence: use of the library **beyond** what the spec's Notes require and what the library prompt and the style guide mandate. Name the feature or the idiom in the item's comment. A feature that is itself an addition the spec's variant excludes earns no LM-01 or LM-02 credit: on a `-basic` id, anything the SC-01 row calls an unasked addition, and an unasked control that changes what the chart shows (range selector buttons, range sliders, dropdown or button menus), in the PNG or only in the HTML; hover, tooltips, spike lines, zoom, interactive legends and the default toolbar are no such addition. On other specs, what the characteristic section excludes earns none either, and nothing else changes there: an addition the spec does not ask for, and how the library draws what the spec asks for, are judged by these defaults as on any spec. The same holds in the re-score of the predecessor (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
@@ -257,7 +240,7 @@ Score so that the reviews of the other libraries of this spec, written without s
 | DQ-02 = 0 (controversial data) | 49 |
 | DE-01 ≤ 2 AND DE-02 ≤ 2 (generic + no visual refinement) | 75 |
 | CQ-04 = 0 (fake functionality) | 70 |
-| LM-01 = 1 AND LM-02 = 1 (a workaround) | 55 |
+| The file draws its data itself (step 7, "First the route") | 79 |
 
 ### 8a. Strengths and weaknesses (every review)
 
@@ -301,7 +284,7 @@ A regeneration replaces an implementation that is already live on main. It gets 
 
 Your job is an honest comparison; the gate does the arithmetic. Workflow variables for this step: `PREV_RENDERS` (`available` / `missing`), `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (paths of the predecessor's renders), `PREV_LINES` and `NEW_LINES` (line counts of the previous and the new source).
 
-1. **Re-score the predecessor.** If `PREV_RENDERS` is `missing`, skip steps 1–5, do not write `review_regen.json` or `review_prev.json`, and say so in the comment (the gate keeps the live implementation). Otherwise open `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (the production renders currently on the website) and `/tmp/anyplot-prev-impl${EXT}` (their source — its header reads `Quality: hidden/100` on purpose; do not look the stored score up elsewhere, for example in main's metadata or git history), and score them against the **same** criteria — steps 5c–8, same score caps, same calibration. The variant rules apply to the predecessor exactly as to the new file: an addition its variant excludes earns it no DE-03, LM-01 or LM-02 credit, however distinctive. A function the new file carries over unchanged scores the same on CQ-01 in both checklists, and a drawing route it carries over scores the same on LM-01 and LM-02. Your answer of step 5g holds for the predecessor too: where it names at least two libraries and the note of step 6 says `signal NO DATA PASSES: yes` for the predecessor, `prev_rescored` is 0, and `prev_checklist` still holds all 24 scores. The result is `prev_rescored`, and its 24 item scores are `prev_checklist` (`{"VQ-01": 7, "VQ-02": 4, …}`: every criterion, each an integer from 0 to its maximum). Number the predecessor's *defects* you find (8a) `P1`, `P2`, … and name the rule each one violates: the criterion, or the `C` id of an `A good version shows:` bullet. They become the defect lines of `review_prev.json` (step 5), except the ones step 3 lists as an `addition` or `polish`. The rule of 8a holds here too: every technical item `prev_checklist` scores below its maximum is carried by a `P` defect that names it.
+1. **Re-score the predecessor.** If `PREV_RENDERS` is `missing`, skip steps 1–5, do not write `review_regen.json` or `review_prev.json`, and say so in the comment (the gate keeps the live implementation). Otherwise open `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (the production renders currently on the website) and `/tmp/anyplot-prev-impl${EXT}` (their source — its header reads `Quality: hidden/100` on purpose; do not look the stored score up elsewhere, for example in main's metadata or git history), and score them against the **same** criteria — steps 5c–8, same score caps, same calibration. The variant rules apply to the predecessor exactly as to the new file: an addition its variant excludes earns it no DE-03, LM-01 or LM-02 credit, however distinctive. A function the new file carries over unchanged scores the same on CQ-01 in both checklists, and a drawing route it carries over gets the same answer ("First the route" in step 7), for the predecessor under the note's `Predecessor` heading: when the predecessor draws its data itself, the limits on its LM items and the cap of 79 apply to it as to any file. The result is `prev_rescored`, and its 24 item scores are `prev_checklist` (`{"VQ-01": 7, "VQ-02": 4, …}`: every criterion, each an integer from 0 to its maximum). Number the predecessor's *defects* you find (8a) `P1`, `P2`, … and name the rule each one violates: the criterion, or the `C` id of an `A good version shows:` bullet. They become the defect lines of `review_prev.json` (step 5), except the ones step 3 lists as an `addition` or `polish`. The rule of 8a holds here too: every technical item `prev_checklist` scores below its maximum is carried by a `P` defect that names it.
 2. **Read the previous review** `/tmp/anyplot-prev-review.md`. Its weaknesses carry stable ids `W1`..`Wn`, each tagged `(defect)`, `(suggestion)` or `(older review)`. When it has a "Characteristic bullets" list (`C1`..`Cn`, taken from the spec's "What a good version looks like" section), its `A good version shows:` bullets are properties a good version must show; its `Expected, not a defect:` bullets are permissions and can never be an improvement `ref`. When the list is absent, there are no `C` ids — never invent one.
 
    Then **classify every `W`**, looking at the predecessor's renders only (or its source, `/tmp/anyplot-prev-impl${EXT}`, for CQ items; not the new ones), as one of:
@@ -439,8 +422,8 @@ Use this EXACT format:
 ### Score Caps Applied
 - [ ] None / [describe cap if applied]
 
-### Chart types made for this plot
-- [library: call, library: call] / [none or one: a built plot] (step 5g)
+### Who draws the data
+- [the library: call, lines] / [the file: lines] (step 7)
 
 ### Strengths
 <!-- What the current criteria credit: a native library idiom, library-native interactivity (5e). Never an unrequested addition, a hand-built stand-in for a native feature, an annotation layer or displaced marks (8a). -->
@@ -559,10 +542,12 @@ cat > review_prev.json << 'EOF'
 EOF
 python3 -c "import json; json.load(open('review_prev.json'))"
 
-# Your answer of step 5g, unchanged; an empty list when no library has a chart
-# type made for this plot. Without this file the plot counts as built.
+# Who draws the data (step 7, "First the route"): "draws" is "library" or
+# "file", "why" names the call or the lines in one sentence (at most 300
+# characters). "prev" is the predecessor (step 8b): leave it out on a first
+# generation and when PREV_RENDERS = missing.
 cat > review_route.json << 'EOF'
-{"chart_types": [{"library": "<one of the 15>", "type": "<its chart type or call>"}]}
+{"new": {"draws": "<library or file>", "why": "<the call or the lines>"}, "prev": {"draws": "<library or file>", "why": "<the call or the lines>"}}
 EOF
 
 # Self-check, last: the weakness lines against your checklist and, on a
@@ -571,7 +556,7 @@ EOF
 # /tmp/anyplot-regen-gate.py is the workflow's own copy of the regen gate; skip
 # the check when it is missing.
 if [ -f /tmp/anyplot-regen-gate.py ]; then
-  FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json --chart-types review_route.json)
+  FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json --route review_route.json --score-file quality_score.txt)
   if [ -f review_regen.json ]; then
     FLAGS+=(--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json --spec-file plots/${SPEC_ID}/specification.md --prev-review review_prev.json)
   fi
@@ -581,7 +566,7 @@ fi
 
 All scores and review files above (`quality_score.txt`, `review_checklist.json`, …) describe the **new** implementation, except `review_regen.json` and `review_prev.json`, which describe your re-score of the predecessor.
 
-Fix what `check-feedback` lists by changing the claim — a weakness line, a class or `rule` in `prev_weaknesses`, a `rule` or `kind` on an improvement, or an entry in `improvements` — never `prev_checklist` or `review_checklist.json`, which are final. A `review_prev.json` problem is fixed in `review_prev.json`: its checklist copies `prev_checklist`, never the other way round. A technical item below its maximum that no defect line names is fixed by writing the defect line the deduction rests on (8a); it is the one problem you settle at the end of 8a, so it should not appear here. Then run the check once more.
+Fix what `check-feedback` lists by changing the claim — a weakness line, a class or `rule` in `prev_weaknesses`, a `rule` or `kind` on an improvement, or an entry in `improvements` — never `prev_checklist` or `review_checklist.json`, which are final. A `review_prev.json` problem is fixed in `review_prev.json`: its checklist copies `prev_checklist`, never the other way round. A technical item below its maximum that no defect line names is fixed by writing the defect line the deduction rests on (8a); it is the one problem you settle at the end of 8a, so it should not appear here. `review_route.json` is the one exception to the final checklists: who draws the data is never changed to fit the scores. Where a side draws its data itself and an item or a score is above its limit, lower that item (with its category and the score) or that score. Then run the check once more.
 
 ### 11. Generate impl_tags
 

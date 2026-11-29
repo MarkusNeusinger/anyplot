@@ -400,7 +400,9 @@ Must pass all code quality criteria (CQ-01 through CQ-05) from `prompts/quality-
 - Any other charting library (Recharts, Nivo, Visx, …) — `muix` demonstrates MUI X only.
 - Manual `ReactDOM.render` / `createRoot` or inline HTML — the harness mounts your default-exported component itself.
 
-> If a library cannot implement a plot type natively, **do not** fall back to another library's **plotting functions** (e.g., don't use `plt.scatter()` inside plotnine). The implementation should **fail** rather than use workarounds. Each library should demonstrate only its own native plotting capabilities.
+> **Let the library draw the data** (`quality-criteria.md` → "The drawing route"). Use its chart type for the plot. Where it has none, hand it the values in another form it draws: a maze as line series, a chessboard as heatmap cells or rectangles, a heatmap as equal stacked bars. A file that draws its data itself (a plugin, a renderer or a layer of its own, internals, the finished output, or the library left unused) scores at most 79, documented way or not, and a hidden or placeholder series beside the drawing changes nothing. Do it only where nothing of the library can carry the data. A small extra the file draws beside the library's marks costs nothing.
+>
+> If a library cannot implement a plot type natively, **do not** fall back to another library's **plotting functions** (e.g., don't use `plt.scatter()` inside plotnine). Each library should demonstrate only its own plotting capabilities.
 
 **Allowed cross-library usage:**
 - ✅ Using `sns.load_dataset()` for test data in any library (highcharts, plotly, etc.)

@@ -1,30 +1,26 @@
 #!/usr/bin/env python3
 """By which route a chart is drawn: facts about one implementation file.
 
-The review asks of every chart whether the library drew it: the data goes in
-through a public call of the library, and the marks that show it come out of
-one (``prompts/quality-criteria.md``, "The drawing route"). Most of that is a
+The review asks of every file who draws its data, the library or the file
+itself, and a file that does it itself scores at most 79
+(``prompts/quality-criteria.md``, "The drawing route"). Most of that is a
 judgement. Two things are not, and this script reads them from the source:
 
 - **The facts**, for every Python file: the calls that hand the chart a
   series, the ones that hand it a placeholder, the marks the file draws itself
   around the chart, the classes it derives from another class, and the private
   attributes it reads. The reviewer gets them as a note and weighs them.
-- **The signal**, for pygal only: *no* series of the file holds data, and the
-  file draws marks of its own. Then the library supplied a frame at most.
-  Nobody judges the signal, and without it no workaround scores 0.
+- **The signal**: the file draws the data itself, and the source shows it. It
+  has two forms. ``no_data``, for pygal only: *no* series of the file holds
+  data, and the file draws marks of its own. ``unused``, for every Python
+  library: the file never loads the library, or (seaborn) calls nothing of it
+  that draws. Nobody judges the signal: the cap holds whatever the review says.
 
-**The signal alone decides nothing.** Some plots are built in every library: a
-maze, a chessboard, a crossword have no chart type anywhere, and asking who
-drew them would take their files one library after another. So the reviewer
-first names the chart types made for the plot (``review_route.json``), and the
-signal counts (AR-06, a score of 0) only where at least two libraries have one
-(``prompts/quality-criteria.md``, "A built plot"). This script knows nothing
-of the spec: which plots are built is a question of meaning, and a list of
-them would have to be kept by hand.
+The script knows nothing of the spec. The question is asked of the file, so a
+maze or a chessboard needs no exception: a library that is handed its walls or
+squares draws it.
 
-The signal is narrow on purpose, because a file it flags wrongly loses its
-place in the catalogue:
+The signal is narrow on purpose, because nobody overrules it:
 
 - A placeholder next to real series (an empty series that only adds a legend
   entry) is no signal.
@@ -36,10 +32,14 @@ place in the catalogue:
   the top of the file and never changed. Anything the scan cannot read counts
   as data.
 - A docstring is no drawing, whatever it says.
+- A library counts as used as soon as the scan cannot rule it out: a name it
+  does not know as styling, a string that names the module (``import_module``),
+  the module handed on as a value.
 - A file that does not parse, or is not Python, is not judged.
 
 What a signal cannot see stays with the reviewer: a file that hands pygal its
-data invisibly and draws the chart beside it passes here.
+data invisibly and draws the chart beside it passes here, and so does every
+JavaScript, R and Julia file.
 
 Marks are found in three spellings: ``svg.node(parent, "rect")``, an element
 tree (``SubElement(parent, "rect")``, ``Element("{ns}rect")``), and markup in a
@@ -72,9 +72,21 @@ from typing import NamedTuple
 
 
 RECORD_VERSION = 1
-# The library whose files the signal judges. Elsewhere a hand-drawn mark goes through a public call of the library
-# (a matplotlib patch, a Chart.js plugin, an ECharts renderItem), which the route test allows.
-SIGNAL_LIBRARIES = frozenset({"pygal"})
+# The signal of a side: none, or why the source shows that the file draws the data itself.
+NO_SIGNAL, NO_DATA, UNUSED = "", "no_data", "unused"
+SIGNALS = (NO_SIGNAL, NO_DATA, UNUSED)
+SIGNAL_TEXT = {NO_DATA: "no series holds data", UNUSED: "the library is not used"}
+# The library ``no_data`` judges: every mark of pygal comes from a series, and the scan knows how a file adds one.
+NO_DATA_LIBRARIES = frozenset({"pygal"})
+# The module of a library whose id is not its name.
+MODULES = {"letsplot": "lets_plot"}
+# What a file can use of seaborn without seaborn drawing anything.
+SEABORN_STYLING = frozenset(
+    "axes_style blend_palette color_palette crayon_palette cubehelix_palette dark_palette desaturate despine "
+    "diverging_palette get_data_home get_dataset_names hls_palette husl_palette light_palette load_dataset "
+    "move_legend mpl_palette plotting_context reset_defaults reset_orig saturate set set_color_codes set_context "
+    "set_hls_values set_palette set_style set_theme xkcd_palette".split()
+)
 # A side's status. ``absent``: no file. ``unjudged``: not Python, or it does not parse.
 READ, ABSENT, UNJUDGED = "read", "absent", "unjudged"
 STATUSES = (READ, ABSENT, UNJUDGED)
@@ -97,6 +109,7 @@ class Facts(NamedTuple):
     marks: tuple[tuple[int, str], ...]
     subclasses: tuple[int, ...]
     private: tuple[int, ...]
+    unused: bool
 
 
 def _constants(tree: ast.Module) -> dict[str, ast.expr]:
@@ -232,7 +245,44 @@ def _docstrings(tree: ast.Module) -> set[int]:
     return found
 
 
-def facts(source: str) -> Facts | None:
+def _unused(tree: ast.Module, library: str, docstrings: set[int]) -> bool:
+    """The file never loads the library's module or, of seaborn, uses nothing that draws.
+
+    Every doubt is a use: an unknown name, a string that names the module, the
+    module itself handed on.
+    """
+    module = MODULES.get(library, library)
+    styling = SEABORN_STYLING if library == "seaborn" else frozenset()
+    names: set[str] = set()
+    attribute_bases: set[int] = set()
+    for node in ast.walk(tree):
+        match node:
+            case ast.Import(names=imported):
+                for item in imported:
+                    root, _, submodule = item.name.partition(".")
+                    if root != module:
+                        continue
+                    if not styling or submodule:
+                        return False
+                    names.add(item.asname or root)
+            case ast.ImportFrom(module=str(source), names=imported, level=0) if source.split(".")[0] == module:
+                if source != module or any(item.name not in styling for item in imported):
+                    return False
+            case ast.Constant(value=str(text)) if id(node) not in docstrings:
+                if text == module or text.startswith(f"{module}."):
+                    return False
+            case ast.Attribute(value=ast.Name() as base):
+                attribute_bases.add(id(base))
+    for node in ast.walk(tree):
+        match node:
+            case ast.Attribute(value=ast.Name(id=name), attr=attr) if name in names and attr not in styling:
+                return False
+            case ast.Name(id=name) if name in names and id(node) not in attribute_bases:
+                return False
+    return True
+
+
+def facts(source: str, library: str) -> Facts | None:
     """The facts of one Python source, or None when it does not parse."""
     try:
         tree = ast.parse(source)
@@ -267,20 +317,25 @@ def facts(source: str) -> Facts | None:
         tuple(sorted(marks)),
         tuple(sorted(subclasses)),
         tuple(sorted(private)),
+        _unused(tree, library, docstrings),
     )
 
 
-def signal(library: str, found: Facts | None) -> bool:
-    """The library drew none of the data: no series holds any, and the file draws marks of its own."""
-    return library in SIGNAL_LIBRARIES and found is not None and not found.series and bool(found.marks)
+def signal(library: str, found: Facts | None) -> str:
+    """Why the source shows that the file draws the data itself (``SIGNAL_TEXT``), or ``NO_SIGNAL``."""
+    if found is None:
+        return NO_SIGNAL
+    if found.unused:
+        return UNUSED
+    return NO_DATA if library in NO_DATA_LIBRARIES and not found.series and found.marks else NO_SIGNAL
 
 
 def _side(source: str | None, language: str, library: str) -> dict:
     if source is None:
-        return {"status": ABSENT, "signal": False}
-    found = facts(source) if language == "python" else None
+        return {"status": ABSENT, "signal": NO_SIGNAL}
+    found = facts(source, library) if language == "python" else None
     if found is None:
-        return {"status": UNJUDGED, "signal": False}
+        return {"status": UNJUDGED, "signal": NO_SIGNAL}
     return {
         "status": READ,
         "signal": signal(library, found),
@@ -326,7 +381,7 @@ def side_lines(title: str, side: dict) -> list[str]:
         f"- marks the file draws itself: {'; '.join(marks) or 'none'}",
         f"- classes derived from another class: {_at(side['subclasses'])}",
         f"- private attributes read: {_at(side['private'])}",
-        f"- signal NO DATA PASSES: {'yes' if side['signal'] else 'no'}",
+        f"- signal THE FILE DRAWS THE DATA: {'yes, ' + SIGNAL_TEXT[side['signal']] if side['signal'] else 'no'}",
     ]
 
 
@@ -335,8 +390,8 @@ def note(record: dict) -> str:
     return "\n".join(
         [
             "Drawing route, read from the source (automation/scripts/draw_route.py).",
-            "Counts and line numbers are facts and decide nothing by themselves. The signal counts only when the plot",
-            "is not a built one: first name the chart types made for it (review_route.json).",
+            "Counts and line numbers are facts and decide nothing by themselves. A signal that says yes is the answer",
+            "for that side (review_route.json). One that says no leaves the question to you.",
             "",
             *side_lines("New implementation", record["new"]),
             "",
@@ -387,10 +442,10 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.note).write_text(note(record), encoding="utf-8")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary and (record["new"]["signal"] or record["prev"]["signal"]):
-        sides = [name for name in ("new", "prev") if record[name]["signal"]]
+        sides = [f"{name}: {SIGNAL_TEXT[record[name]['signal']]}" for name in ("new", "prev") if record[name]["signal"]]
         try:
             with open(summary, "a", encoding="utf-8") as handle:
-                handle.write(f"**Drawing route:** signal, no data passes through the library ({', '.join(sides)})\n")
+                handle.write(f"**Drawing route:** the file draws the data ({'; '.join(sides)})\n")
         except OSError as exc:  # the step drops both files on an error, and they are already written
             print(f"::warning::draw_route: the job summary was not written ({exc.__class__.__name__})")
     return 0
