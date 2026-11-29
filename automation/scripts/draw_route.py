@@ -395,7 +395,8 @@ def note(record: dict) -> str:
         return (
             "Drawing route (automation/scripts/draw_route.py).\n"
             f"the drawing route applies to this spec: no ({why}).\n"
-            "Score Library Mastery as on any file. There is no AR-06 for the route and no cap for a workaround here.\n"
+            "Score Library Mastery by the other rules, LM-01 at 2 or more. There is no AR-06 for the route and no cap "
+            "for a workaround here.\n"
         )
     return "\n".join(
         [

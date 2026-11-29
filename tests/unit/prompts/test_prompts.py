@@ -1677,6 +1677,31 @@ class TestTheDrawingRoute:
             assert idiom in route, idiom
         assert "a chart drawn around its library is never AR-06" in rubric
 
+    def test_a_generated_spec_is_exempt_from_all_of_it(self) -> None:
+        """Chess and mazes are drawn in every library: asking them would empty the spec, one library after another."""
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        route = rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
+        assert "with LM-01 at 2 or more, so the cap of 55 never applies there" in route
+        rule = rubric[rubric.index("**No credit for a class, or for what only internals reach.**") :]
+        assert "On a spec the drawing route does not apply to, only the class itself earns nothing." in rule
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert "skip it where the note of step 6 is missing or says the route does not apply" in review
+        assert "there is no AR-06 for the route, no cap for a workaround, and no drawing route to judge" in review
+        pygal = self.PYGAL.read_text(encoding="utf-8")
+        assert "The one exception is a generated spec" in pygal
+
+    def test_a_documented_extension_point_is_a_public_call_beside_an_empty_series_too(self) -> None:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        assert "also when the chart beside them holds no series" in rubric
+        assert "so no file of those libraries is a workaround for it" in rubric
+        assert "A hook that only edits the finished output, such as pygal's `add_xml_filter`, is none." in rubric
+
+    def test_lm_01_at_1_is_reserved_for_a_workaround(self) -> None:
+        """The cap reads the two numbers, so plain or clumsy use of a library must never land on them."""
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        assert "- LM-01 = 1 means a workaround and nothing else." in rubric
+        assert "one that uses the library clumsily or barely is LM-01 = 2" in rubric
+
     def test_only_the_signal_scores_0(self) -> None:
         review = self.REVIEW.read_text(encoding="utf-8")
         step = review[review.index("### 6. Check for Auto-Reject") : review.index("**AR-08 — Fake interactivity")]
