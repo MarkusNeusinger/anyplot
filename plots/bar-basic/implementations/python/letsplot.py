@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-basic: Basic Bar Chart
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-29
+Quality: pending | Updated: 2026-11-29
 """
 
 import os
