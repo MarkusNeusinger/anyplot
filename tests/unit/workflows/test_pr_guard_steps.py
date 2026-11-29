@@ -1672,6 +1672,9 @@ REPOSITORY_FILTERS = (
 # they count every pull request, a fork's included (a fork's open edit is one
 # the held-back work could race). Each must stay a bare count.
 HOLD_BACK_ONLY = {("daily-regen.yml", "Skip-gate — open PRs touching this spec?")}
+# A bare count: only the file fields, and a filter that ends in `length`, so no
+# number, title or branch of a pull request ever leaves the listing.
+HOLD_BACK_COUNT = re.compile(r"--json changedFiles,files\s+--jq '[^']*\| length'")
 # A `gh pr list` in command position (not inside a message), any flag spelling.
 LISTING = re.compile(r"(?:^|[\s(|;&])gh pr list(?=\s)")
 
@@ -1693,6 +1696,36 @@ def _listings(script: str) -> list[str]:
     """Each `gh pr list` command of a script, its continuation lines joined."""
     joined = re.sub(r"\\\n\s*", " ", _code_only(script))
     return [line[m.start() :].lstrip(" (|;&") for line in joined.splitlines() for m in LISTING.finditer(line)]
+
+
+# `gh pr list` as gh runs it: the listing from $GH_LIST_JSON, only the asked-for
+# fields, through the real jq with the call's own filter. GH_FAIL=1 fails it.
+GH_LIST_WITH_JQ = """#!/bin/bash
+[ "$GH_FAIL" = "1" ] && { echo "HTTP 502" >&2; exit 1; }
+while [ $# -gt 0 ]; do
+  case "$1" in --json) fields="$2"; shift ;; --jq) filter="$2"; shift ;; esac
+  shift
+done
+jq -c --arg f "$fields" '($f | split(",")) as $keys | map(with_entries(select(.key | IN($keys[]))))' \\
+  <<< "$GH_LIST_JSON" | jq -r "$filter"
+exit $(( PIPESTATUS[0] | PIPESTATUS[1] ))
+"""
+
+
+def _open_pr(*paths: str, title: str = "", total: int | None = None) -> dict[str, Any]:
+    """An open pull request as `gh pr list` reports it; `total` above the paths is a cut-off file list."""
+    files = [{"path": path, "additions": 1, "deletions": 0} for path in paths]
+    return {"number": 7, "title": title, "changedFiles": total or len(paths), "files": files}
+
+
+def _polish_gate(tmp: Path, **env: str) -> str:
+    """Run the polish gate's script for bar-basic as Actions does; return its `skip_polish` output."""
+    script = _render(_step("daily-regen.yml", "Skip-gate — open PRs touching this spec?")["run"])
+    run = _run(
+        script, tmp, shell=["bash", "-e", "-c"], stage=False, fake_gh=GH_LIST_WITH_JQ, SPEC_ID="bar-basic", **env
+    )
+    assert run.rc == 0, run.log
+    return run.outputs["skip_polish"]
 
 
 class TestEveryPullRequestReader:
@@ -1762,7 +1795,7 @@ class TestEveryPullRequestReader:
                 continue
             if (filename, step.get("name")) in HOLD_BACK_ONLY:
                 for listing in listings:
-                    assert "--json number --jq 'length'" in listing, (filename, listing)
+                    assert HOLD_BACK_COUNT.search(listing), (filename, listing)
                 continue
             # A field list kept in a variable of the step counts as written out.
             variables = dict(re.findall(r'\b([A-Z_]+_FIELDS)="([^"]+)"', step["run"]))
@@ -1775,6 +1808,29 @@ class TestEveryPullRequestReader:
     def test_the_hold_back_listings_still_exist(self):
         for filename, name in HOLD_BACK_ONLY:
             assert _listings(_step(filename, name)["run"]), (filename, name)
+
+    @pytest.mark.parametrize(
+        ("prs", "skip"),
+        [
+            pytest.param([], "0", id="no open pr"),
+            pytest.param([_open_pr("plots/bar-basic/specification.md")], "1", id="edits the spec"),
+            pytest.param(
+                [_open_pr("README.md", "plots/bar-basic/metadata/r/ggplot2.yaml")], "1", id="one of its files"
+            ),
+            # Names the spec in its text, touches nothing of it.
+            pytest.param([_open_pr("automation/retest/set-v4.yaml", title="bar-basic")], "0", id="only names it"),
+            pytest.param([_open_pr("plots/bar-basic-grouped/specification.md")], "0", id="a longer spec id"),
+            pytest.param([_open_pr("docs/plots/bar-basic/x.md")], "0", id="the directory elsewhere"),
+            pytest.param([_open_pr("README.md", total=101)], "1", id="a cut-off file list"),
+            pytest.param([_open_pr("README.md"), _open_pr("plots/bar-basic/specification.md")], "1", id="one of two"),
+        ],
+    )
+    def test_the_polish_gate_goes_by_the_files(self, tmp_path, prs, skip):
+        assert _polish_gate(tmp_path, GH_LIST_JSON=json.dumps(prs)) == skip
+
+    @pytest.mark.parametrize("env", [{"GH_FAIL": "1"}, {"GH_LIST_JSON": "not json"}])
+    def test_the_polish_gate_skips_when_the_listing_fails(self, tmp_path, env):
+        assert _polish_gate(tmp_path, **env) == "1"
 
     def test_a_listing_under_another_flag_spelling_is_found(self):
         script = 'X=$(gh pr list -R "$REPO" --json number | jq length)\necho "gh pr list failed"'
