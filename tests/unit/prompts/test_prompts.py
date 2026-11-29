@@ -1675,7 +1675,7 @@ class TestTheDrawingRoute:
         # The documented extension points are public calls, so no library's normal idiom reads as a workaround.
         for idiom in ("a matplotlib patch", "a Chart.js plugin", "`renderItem`", "`ggproto`", "a d3 selection", "muix"):
             assert idiom in route, idiom
-        assert "**never AR-06" in rubric or "is never AR-06" in rubric
+        assert "a chart drawn around its library is never AR-06" in rubric
 
     def test_only_the_signal_scores_0(self) -> None:
         review = self.REVIEW.read_text(encoding="utf-8")
