@@ -12,119 +12,121 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 78
 review:
   strengths:
-  - 'Perfect spec compliance: all five required features (regression line, prediction
-    band, equation, R², dashed projection lines) present and correctly implemented'
-  - Both light and dark renders are fully theme-adaptive with correct backgrounds
-    (#FAF8F1/#1A1A17) and no dark-on-dark or light-on-light failures
-  - 'Semantic color choice: red (#AE3030) for unknown sample is justified; redundant
-    shape encoding (circle vs diamond) ensures CVD safety'
-  - stat_smooth(method='lm') with fill is idiomatic plotnine/ggplot2 approach — avoids
-    manual CI calculation and keeps code concise
-  - 'Data generation is realistic: concentrations, molar absorptivity, noise level,
-    and R²=0.99901 reflect an authentic UV-Vis spectrophotometry calibration curve'
+  - stat_smooth(method='lm', fullrange=True) draws the regression line and the prediction
+    band in one grammar layer
+  - The red diamond against green circles uses both hue and shape, so the pair stays
+    CVD-safe
+  - x breaks every 2 mg/L and y every 0.1 let the reader read every standard and the
+    unknown off the axes
+  - Both themes are fully adaptive with correct backgrounds and no dark-on-dark text
   weaknesses:
-  - Annotation label text (geom_label size=3.5mm) renders slightly small on 3200×1800
-    canvas — increase to 4.0–4.5mm for better at-a-glance readability
-  - Title fontsize 10pt is below the 12pt style-guide starting value — 11–12pt would
-    give more visual presence at full resolution without overflow
-  - Tick marks remain visible adding minor chrome clutter — consider axis_ticks_length=0
-    in theme() for a cleaner minimal look
+  - 'VQ-01 (both): the equation and R² labels (geom_label size=3.5) render at about
+    4 pt against the 8 pt tick labels and read small for the key content they carry
+    → at least the tick-label size (about +4 pt). Likely cause: geom_label size=3.5.'
+  - 'SC-02 (both): the dashed projection lines stop at x=0 and y=0, short of the axes
+    at x=−0.5 and y=−0.02, so they do not run to both axes (C4) → start them at the
+    panel limits. Likely cause: df_seg_h x=0.0 and df_seg_v y=0.0.'
+  - 'VQ-05 (both): the legend frame does not fit its content: an empty band at the
+    left, ''Unknown Sample'' butting the right frame edge, and page-colored key tiles
+    on the elevated fill → a frameless legend with keys on its own fill. Likely cause:
+    legend_background color=INK_SOFT and legend_key fill=PAGE_BG.'
+  - 'VQ-03 (dark): the prediction band (#009E73 at alpha 0.15) reads only as a faint
+    dark fringe on #1A1A17 → raise its alpha in the dark theme (for example 0.3).
+    Likely cause: stat_smooth alpha=0.15 for both themes.'
+  - 'Suggestion: a 12 pt title would give the mandated title more presence; it fits
+    comfortably.'
+  - 'Suggestion: axis_ticks_length=0 would remove the small tick marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "calibration-beer-lambert · python · plotnine · anyplot.ai" in bold dark ink, clearly readable; x-axis label "Concentration (mg/L)" and y-axis label "Absorbance" in bold dark ink; tick labels in medium grey (#4A4A44 INK_SOFT) — all readable
-      Data: Seven green (#009E73) circle markers for calibration standards with green regression line and subtle light-green prediction band (alpha=0.15); red diamond (#AE3030) for unknown sample at ~(10.4, 0.47); dashed grey projection lines to both axes; annotation boxes with regression equation and R²
+      Background: warm off-white #FAF8F1.
+      Chrome: the bold title at about 55 % width, the bold axis titles in dark ink, the INK_SOFT tick labels (x every 2 from 0 to 12, y every 0.1 from 0.0 to 0.6), subtle horizontal grid lines. The equation and R² boxes at upper left are tiny, at about 4 pt. The bottom legend has a dark frame and page-colored key tiles on the elevated fill, an empty band at its left, and 'Unknown Sample' touching the right frame edge.
+      Data: seven green #009E73 circles on a green regression line with a narrow light-green prediction band; a red #AE3030 diamond for the unknown at about (10.3, 0.47); dashed grey lines from it to x=0 and y=0, stopping short of the axes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface
-      Chrome: Title and axis labels in light off-white (#F0EFE8 INK) — clearly readable; tick labels in lighter grey (#B8B7B0 INK_SOFT) — readable, no dark-on-dark failures observed; annotation boxes use elevated dark background (#242420) with light text
-      Data: Green calibration markers and regression line identical in color to light render (#009E73) — theme-independent data colors confirmed; red unknown sample diamond (#AE3030) clearly visible; dashed projection lines visible against dark background
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks; light-framed legend with dark key tiles; light text on the annotation boxes. No dark-on-dark text.
+      Data: the same green and red marks as in the light render; the prediction band reads only as a faint dark fringe; the dashed lines are light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: All text readable in both themes; annotation labels size=3.5mm slightly
-          small for 3200×1800 canvas; title 10pt below 12pt starting value
+        comment: Sizes set; the equation and R² labels (geom_label size=3.5) are about
+          4 pt against 8 pt ticks and read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; annotation boxes in empty upper-left region
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Sparse data (7 points) with size=4 markers appropriate; regression
-          line and prediction band clearly visible
+        comment: The markers suit sparse data; the prediction band is barely visible
+          in the dark render (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green pair uses redundant shape encoding (circle vs diamond)
-          for CVD safety
+        comment: Shape backs up the red versus green colors
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800); proportions balanced; generous whitespace;
-          no overflow
+        comment: 'The legend frame does not fit its content: an empty band at the
+          left, ''Unknown Sample'' butting the right frame edge, and page-colored
+          key tiles on the elevated fill (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis includes units (mg/L); Y-axis 'Absorbance' correct; title
-          format correct
+        comment: Units on x, 'Absorbance' on y
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 first series; semantic red #AE3030 for unknown;
-          backgrounds #FAF8F1/#1A1A17 correct; all chrome theme-adaptive'
+        comment: '#009E73 first, semantic #AE3030; theme chrome correct'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom Imprint palette with semantic hierarchy; prediction band adds
-          statistical depth; rounded annotation boxes; above-baseline polish
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: theme_minimal base; x-axis major grid removed; only subtle y-axis
-          gridlines; explicit axis lines re-added; bottom legend with elevated background
+        passed: false
+        comment: Grid reduced to horizontal lines, but the framed legend with mismatched
+          key tiles offsets it; baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed projection lines clearly demonstrate calibration curve usage;
-          regression equation and R² reinforce analytical rigor; clear focal point
-          on unknown sample
+        passed: false
+        comment: Only what the spec prescribes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,27 +134,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Calibration curve scatter plot with linear regression — correct
+        comment: Correct
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All required features: regression equation, R², prediction band,
-          dashed projection lines, unknown sample point'
+        comment: The dashed projection lines stop at x=0 and y=0 instead of reaching
+          the axes (C4) (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Concentration on x-axis, absorbance on y-axis; all data fully visible
+        comment: Correct mapping; x breaks every 2, y every 0.1
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches spec-id · python · plotnine · anyplot.ai format; legend
-          labels descriptive and correct
+        comment: Mandated title; legend explains both markers
     data_quality:
       score: 15
       max: 15
@@ -162,22 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Calibration standards, regression fit, prediction interval, unknown
-          sample, dashed lines, equation and R² all present
+        comment: Blank, 7 standards, unknown inside the range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Seven standards at 0–12 mg/L; molar absorptivity 0.045; realistic
-          noise; R²=0.99901 authentic for UV-Vis spectrophotometry
+        comment: UV-Vis calibration
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Axis ranges sensible for domain; limits provide breathing room without
-          distortion
+        comment: 'Checked: the unknown at ≈10.3 mg/L from (0.47 − b)/m matches the
+          render; the line matches the stated equation'
     code_quality:
       score: 10
       max: 10
@@ -187,51 +186,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean procedural script
+        comment: Top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output
+        comment: Seed 42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols used; no dead imports
+        comment: All used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; clear minimal data preparation
+        comment: Appropriate; the repeated geom_label and geom_segment blocks are
+          a few lines of taste
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via f-string; correct filename pattern
+        comment: plot-{THEME}.png
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Full grammar-of-graphics layering; stat_smooth(method='lm') for regression+CI;
-          inherit_aes=False discipline; scale_shape_manual for redundant encoding
+        comment: Grammar layering with per-layer data, inherit_aes=False, merged manual
+          scales
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: stat_smooth with fill for prediction band is distinctively plotnine;
-          geom_label label_r for rounded corners; multiple scale_*_manual for legend
-          merging; good but no faceting or coord transforms
+        passed: false
+        comment: stat_smooth(method='lm', fullrange=True) band; geom_label label_r
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 15419
+    code: regression
+    note: '#15419 was kept because the review found it worse than the live version
+      here: Concentration axis breaks thinned from every 2 mg/L to 0, 5, 10, so the
+      standards'' and the unknown''s concentrations can no longer be read off (x axis,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - scipy
