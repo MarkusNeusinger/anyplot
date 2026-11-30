@@ -2,137 +2,133 @@ library: letsplot
 language: python
 specification_id: arc-basic
 created: '2025-12-23T08:49:14Z'
-updated: '2026-05-30T01:19:17Z'
+updated: '2026-11-30T16:41:09Z'
 generated_by: claude-sonnet
-workflow_run: 26669781475
+workflow_run: 46463413562
 issue: 991
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Perfect Imprint palette compliance: Weak=green (pos 1), Moderate=lavender (pos
-    2), Strong=blue (pos 3), nodes=ochre (pos 4) — semantic and canonical order'
-  - 'Theme adaptation fully correct: INK/INK_SOFT tokens thread through all text elements
-    in both renders with no dark-on-dark failures'
-  - 'Multi-encoding design: weight encoded via color + line thickness + transparency
-    simultaneously'
-  - Alice hub-highlighting with brand green ring is a thoughtful storytelling touch
-  - '''longest range'' italic annotation adds direct viewer guidance to the spanning
-    arc'
-  - Arc height proportional to node distance correctly implemented via parametric
-    sin curves
-  - layer_tooltips() provides letsplot-native interactivity (connection name + strength
-    on hover)
-  - Perfect spec compliance and data quality scores (30/30 combined)
+  - 'Native lets-plot legend: color, size and alpha mapped through scale_*_manual
+    with one shared name merge into a single ''Connection strength'' key'
+  - Arc height scales exactly with node distance via a parametric half-cosine path,
+    so long-range links rise above short ones
+  - Node labels sit clear below the outlined nodes, readable in both themes with theme-token
+    ink
+  - Weight encoded redundantly by color, width and alpha; semi-transparent arcs stay
+    traceable where they cross
+  - layer_tooltips() gives per-arc pair and strength and per-node names in the HTML
+    output
+  - 'Basic-variant scope respected: no highlights, callouts or node sizing'
   weaknesses:
-  - Bottom margin slightly tight — node labels at y=0.022 with vjust=1 leave limited
-    padding before ylim=-0.12; extend ylim lower bound from -0.12 to ~-0.16 for breathing
-    room
-  - Adjacent node labels could benefit from slight size reduction (geom_text size=9
-    to size=8) to reduce crowding risk for longer names like Carol, David, Grace,
-    Henry in the middle cluster
-  - 'DE-01 headroom: arc diagram could benefit from a subtle emphasis (thicker stroke
-    or glow) on the Alice-Jack longest-range arc to reinforce the ''longest range''
-    annotation story'
+  - 'VQ-07 (both): the ordered strength levels Weak/Moderate/Strong are drawn in categorical
+    Imprint positions 1-3 (#009E73, #C475FD, #4467A3) as if unrelated groups → three
+    steps of the imprint_seq marks ramp in Weak→Strong order with the theme''s stops.
+    Likely cause: level_colors = IMPRINT_PALETTE[: len(levels)].'
+  - 'DQ-02 (both): the characters are the generic placeholder list Alice, Bob, Carol,
+    David, Eve … Jack, which reads as a test fixture rather than a story → names of
+    a plausible fictional cast. Likely cause: the names in the df edge list.'
+  - 'Suggestion: the legend key column draws a separate darker strip behind the glyphs
+    inside the elevated legend box; giving legend_key the legend''s fill would make
+    the box read as one surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "arc-basic · python · letsplot · anyplot.ai" bold dark ink, readable. Subtitle in INK_SOFT. Manual legend "Connection Strength" with Strong/Moderate/Weak line samples. Node labels (Alice through Jack) in bold ink below baseline. "longest range" italic annotation above apex of largest arc. All text readable against light background.
-      Data: Arcs in #009E73 (Weak/green), #C475FD (Moderate/lavender), #4467A3 (Strong/blue) with weight-scaled thickness. Ochre (#BD8233) nodes; Alice node has additional brand green (#009E73) ring. Node sizes vary by total connection weight.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'arc-basic · python · letsplot · anyplot.ai', INK_SOFT subtitle 'Character interactions in a story chapter — arc height grows with the distance between characters'. Native legend 'Connection strength' (Weak/Moderate/Strong) in an elevated box upper left. Bold dark node labels Alice…Jack below the baseline, clear of the nodes and of each other. No axes, no grid.
+      Data: 10 ochre nodes with dark outline on a soft baseline; 15 semi-transparent arcs above, Weak #009E73 thin, Moderate #C475FD medium, Strong #4467A3 thick; heights grow with node distance, Alice-Jack tallest.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light (#F0EFE8) text — clearly readable. Subtitle, legend text, node name labels all in INK_SOFT (#B8B7B0). "longest range" annotation visible in light italic. No dark-on-dark failures observed — all labels clearly legible against the near-black surface.
-      Data: Arc colors identical to light render (#009E73, #C475FD, #4467A3) — only chrome flipped. Ochre nodes and brand green Alice ring both remain visible on dark background. Brand green #009E73 reads well on #1A1A17.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and node labels in light ink, subtitle and legend text in INK_SOFT, legend box on the dark elevated surface; no dark-on-dark text.
+      Data: arc colors identical to the light render (only alpha blending against the dark page changes their look); nodes outlined in light ink; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title (size=16), subtitle (size=13), legend, node labels, and annotation
-          all readable in both themes. Minor: node name labels slightly tight across
-          10-node spread but no overlap or clipping.'
+        comment: Title 16, subtitle 13, legend 12/11, bold node labels all set explicitly
+          and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All text and arc elements distinct. Minor crowding between adjacent
-          middle node labels but no actual overlap.
+        comment: Node labels sit clear below the nodes and of each other; arc crossings
+          are expected (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three arc weight levels clearly distinguished by color AND thickness.
-          Nodes prominent. Alice green highlight visible in both themes.
+        comment: Weakest arc at 2.4 still clear; nodes prominent with theme-ink outline;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. No red-green-only encoding.
+        comment: Weight told apart by color, width and alpha together; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct. Title and legend well-placed. Bottom margin
-          slightly tight for node labels but nothing clips.
+        comment: 3200x1800; drawing fills the width, tall arcs use the height, legend
+          in the empty upper-left corner; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format. Subtitle provides informative context.
-          Axis chrome correctly suppressed for arc diagram.
+        comment: Mandated title plus descriptive subtitle; value axes correctly suppressed
+          for an arc diagram (C1)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Weak=#009E73 (pos 1), Moderate=#C475FD (pos 2), Strong=#4467A3 (pos
-          3), nodes=#BD8233 (pos 4). Backgrounds #FAF8F1/#1A1A17 correct. Both renders
-          theme-correct.'
+        passed: false
+        comment: Backgrounds and chrome theme-correct, but the ordered Weak/Moderate/Strong
+          levels use categorical positions 1-3 instead of steps of an Imprint ramp
+          (defect line)
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Above default 4. Semantic color-to-weight mapping intentional. Alice
-          highlighted as hub. Manual legend avoids default styling. Arc transparency
-          varies by weight. Coherent visual logic.
+        passed: false
+        comment: Clear title/subtitle/legend hierarchy; weight tiered in color, width
+          and alpha together as one coherent scale
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Above default 2. All axes/ticks/spines removed (appropriate for arc
-          genre). Clean background. No unnecessary chrome.
+        passed: false
+        comment: Legend boxed in the elevated surface in the empty corner beside the
+          tallest arcs; arcs start at node centres hidden under the outlined nodes;
+          subtle baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Above default 2. Arc height encodes distance, thickness encodes weight,
-          node size encodes total strength, Alice highlighted as hub, 'longest range'
-          annotation guides viewer.
+        passed: false
+        comment: Data shown cleanly; no focal point chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,31 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct arc diagram: nodes on horizontal line, arcs curving above,
-          height proportional to node distance.'
+        comment: 'Correct basic arc diagram: one row, arcs above; thickness and color
+          by weight, both allowed; no extra layers'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Nodes, edges, weights (arc thickness + color), semi-transparent arcs,
-          node labels, color coding by type/weight all present.
+        comment: 'All Notes and C1-C5 met: sequence order, height by distance, semi-transparent
+          arcs, readable labels, basic scope'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 10 character nodes evenly spaced, 15 edges as arcs, arc heights correctly
-          scale with distance between connected nodes.
+        comment: Nodes in first-appearance order, height 0.45 x node distance, arcs
+          join their exact nodes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'arc-basic · python · letsplot · anyplot.ai' correct. Legend
-          labels Strong/Moderate/Weak with weight values.
+        comment: Title format correct; native merged legend 'Connection strength'
+          with Weak/Moderate/Strong
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demonstrates nodes, edges, three weight levels, distance-proportional
-          arc heights, hub node highlighting, long-range vs short-range connections.
+        comment: Short and long-range links, nesting and crossing, hubs, three weight
+          levels
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Character interactions in a story chapter — neutral, plausible, no
-          controversial content.
+        passed: false
+        comment: Story chapter character interactions are plausible and neutral, but
+          the cast is the generic Alice/Bob/Carol placeholder list (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes (within 10-50 typical), 15 edges, three weight levels —
-          well-calibrated for readability.
+        comment: 10 nodes (inside 10-50), 15 edges, weights 1-3; no Check values in
+          the Notes
     code_quality:
       score: 10
       max: 10
@@ -199,62 +195,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clean top-level sequential script.
+        comment: 'Top to bottom: imports, constants, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data. No random generation needed.
+        comment: Deterministic hard-coded edge list
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols are used.
+        comment: All imported names are used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Manual arc path construction via parametric sin curve is correct
-          approach. No fake UI. Appropriate complexity.
+        comment: Parametric arc paths are the necessary construction; native scales
+          replace any hand-built legend
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave with plot-{THEME}.png (scale=4) and plot-{THEME}.html correct.
+        comment: ggsave plot-{THEME}.png (scale=4) and .html; current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: geom_path for arcs, geom_point for nodes, geom_segment for baseline/legend,
-          geom_text for labels, scale_*_identity for pre-mapped aesthetics — all idiomatic
-          letsplot grammar.
+        passed: false
+        comment: Mapped color/size/alpha through scale_*_manual sharing one name,
+          so lets-plot merges them into one native legend; geom_path with group
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() leverages letsplot-specific interactive tooltip
-          system. HTML export via ggsave. Above default.
+        passed: false
+        comment: layer_tooltips() with title and line per arc and per node in the
+          HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-30T16:37:25Z'
 impl_tags:
   dependencies: []
   techniques:
-  - custom-legend
-  - annotations
   - hover-tooltips
   - html-export
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
