@@ -1,89 +1,82 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-02
 """
 
 import os
-import sys
-
-
-# Remove this file's own directory from sys.path before importing pygal,
-# so the installed package is found rather than this script itself.
-_here = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
-# Theme
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — first series must be brand green per Imprint rule.
-# F/G Stars: lavender replaces amber #DDCC77 (reserved for warning/caution only).
-SPECTRAL_COLORS = (
-    "#009E73",  # O/B Stars — brand green (Imprint first-series rule)
-    "#2ABCCD",  # A Stars — Imprint cyan
-    "#C475FD",  # F/G Stars — Imprint lavender (replaces out-of-pool #DDCC77)
-    "#BD8233",  # K Stars — Imprint ochre (orange-cool)
-    "#AE3030",  # M Stars — Imprint matte red (cool, red)
-    INK,  # Sun ☉ — theme-adaptive ink (distinct reference marker)
-)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — synthetic stellar populations for the HR diagram
+# Constants
+# Imprint positions for the spectral classes, hot to cool: green, cyan, lavender, ochre, red
+SPECTRAL_COLOR_IDX = [0, 5, 1, 3, 4, 2, 6, 7]
+SPECTRAL_BOUNDS = [  # (class, lower temperature bound in K), hot to cool
+    ("O/B Stars", 10000),
+    ("A Stars", 7500),
+    ("F/G Stars", 5200),
+    ("K Stars", 3700),
+    ("M Stars", 0),
+]
+SUN_NAME = "The Sun"
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Surface Temperature (K)"  # role: temperature
+LUMINOSITY = "log₁₀ Luminosity (L☉)"  # role: luminosity
+SPECTRAL_TYPE = "Spectral class"  # role: spectral_type
+STAR_NAME = "Star name"  # role: star_name
+REGION = "Region"  # role: region
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
 # Main sequence stars (diagonal band: hot/bright to cool/dim)
-n_main = 200
-main_temp = np.random.uniform(3000, 35000, n_main)
-main_log_lum = np.interp(main_temp, [3000, 5000, 8000, 15000, 35000], [-2, -0.5, 1.5, 3.5, 5.5])
-main_log_lum += np.random.normal(0, 0.3, n_main)
+main_temp = np.random.uniform(3000, 35000, 200)
+main_lum = np.interp(main_temp, [3000, 5000, 8000, 15000, 35000], [-2, -0.5, 1.5, 3.5, 5.5])
+main_lum += np.random.normal(0, 0.3, 200)
+# Red giants (cool but luminous), supergiants (very luminous), white dwarfs (hot but dim)
+giant_temp, giant_lum = np.random.uniform(3200, 5500, 40), np.random.uniform(1.5, 3.2, 40)
+super_temp, super_lum = np.random.uniform(3500, 25000, 15), np.random.uniform(4.0, 5.8, 15)
+wd_temp, wd_lum = np.random.uniform(5000, 30000, 30), np.random.uniform(-4, -1.5, 30)
 
-# Red giants (cool but luminous)
-n_giants = 40
-giant_temp = np.random.uniform(3200, 5500, n_giants)
-giant_log_lum = np.random.uniform(1.5, 3.2, n_giants)
+df = pd.DataFrame(
+    {
+        TEMPERATURE: np.concatenate([main_temp, giant_temp, super_temp, wd_temp, [5778.0]]),
+        LUMINOSITY: np.concatenate([main_lum, giant_lum, super_lum, wd_lum, [0.0]]),
+        REGION: ["main sequence"] * 200
+        + ["red giants"] * 40
+        + ["supergiants"] * 15
+        + ["white dwarfs"] * 30
+        + ["main sequence"],
+        STAR_NAME: [""] * 285 + [SUN_NAME],
+    }
+)
+df[SPECTRAL_TYPE] = np.select(
+    [df[TEMPERATURE] >= lo for _, lo in SPECTRAL_BOUNDS], [name for name, _ in SPECTRAL_BOUNDS], default=""
+)
+df = df.sort_values(TEMPERATURE, ascending=False, kind="stable").reset_index(drop=True)
 
-# Supergiants (very luminous, range of temperatures)
-n_super = 15
-super_temp = np.random.uniform(3500, 25000, n_super)
-super_log_lum = np.random.uniform(4.0, 5.8, n_super)
-
-# White dwarfs (hot but very dim)
-n_wd = 30
-wd_temp = np.random.uniform(5000, 30000, n_wd)
-wd_log_lum = np.random.uniform(-4, -1.5, n_wd)
-
-# Sun as reference
-sun_temp = 5778.0
-sun_log_lum = 0.0
-
-# Combine all stars
-all_temps = np.concatenate([main_temp, giant_temp, super_temp, wd_temp])
-all_log_lums = np.concatenate([main_log_lum, giant_log_lum, super_log_lum, wd_log_lum])
-
-# Spectral type classification based on temperature
-spectral_bounds = [
-    ("O/B Stars", 10000, 50000),
-    ("A Stars", 7500, 10000),
-    ("F/G Stars", 5200, 7500),
-    ("K Stars", 3700, 5200),
-    ("M Stars", 2000, 3700),
+# Plot: reads only df and the constants above
+sun = df[df[STAR_NAME] == SUN_NAME]
+stars = df[df[STAR_NAME] != SUN_NAME]
+spectral_groups = stars.groupby(SPECTRAL_TYPE, sort=False)
+series_colors = [
+    IMPRINT_PALETTE[SPECTRAL_COLOR_IDX[i % len(SPECTRAL_COLOR_IDX)]] for i in range(spectral_groups.ngroups)
 ]
 
-groups = {name: [] for name, _, _ in spectral_bounds}
-for t, log_l in zip(all_temps, all_log_lums, strict=True):
-    for name, lo, hi in spectral_bounds:
-        if lo <= t < hi or (name == "O/B Stars" and t >= hi):
-            groups[name].append((-np.log10(float(t)), float(log_l)))
-            break
-
-# Style — Imprint palette with theme-adaptive chrome
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 custom_style = Style(
     background=PAGE_BG,
@@ -92,11 +85,12 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
-    colors=SPECTRAL_COLORS,
+    major_guide_stroke_color=INK_MUTED,
+    colors=series_colors,
     font_family=font,
     title_font_family=font,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     legend_font_family=font,
@@ -108,21 +102,19 @@ custom_style = Style(
     opacity_hover=0.95,
 )
 
-# Custom x-axis labels: map -log10(T) values to human-readable temperatures
+# Axis x is -log10(T): hotter stars sit on the left, the astrophysical convention
 x_label_temps = [40000, 25000, 10000, 7500, 5000, 3500, 2500]
 x_labels = [{"value": -np.log10(t), "label": f"{t:,} K"} for t in x_label_temps]
+x_all = -np.log10(df[TEMPERATURE])
+y_all = df[LUMINOSITY]
 
-# Dot sizes per spectral group (M Stars increased from 5→7 for better visibility)
-dot_sizes = {"O/B Stars": 10, "A Stars": 9, "F/G Stars": 8, "K Stars": 7, "M Stars": 7}
-
-# Chart — XY scatter; -log10(T) x-axis reverses direction and spreads cool stars
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title="scatter-hr-diagram · python · pygal · anyplot.ai",
     x_title="Hot  ←  Surface Temperature (K)  →  Cool",
-    y_title="log₁₀ Luminosity (L☉)",
+    y_title=LUMINOSITY,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=6,
@@ -133,8 +125,8 @@ chart = pygal.XY(
     show_y_guides=True,
     x_labels=x_labels,
     x_label_rotation=-30,
-    xrange=(-np.log10(45000), -np.log10(2200)),
-    range=(-5, 7.5),
+    xrange=(x_all.min() - 0.05, x_all.max() + 0.05),
+    range=(np.floor(y_all.min()) - 1, np.ceil(y_all.max()) + 1.7),
     x_value_formatter=lambda x: f"{10 ** abs(x):,.0f} K",
     value_formatter=lambda y: f"{y:.1f}",
     margin_bottom=120,
@@ -154,44 +146,48 @@ chart = pygal.XY(
             f" fill:{INK} !important; paint-order:stroke fill;"
             f" stroke:{PAGE_BG} !important; stroke-width:5px !important;}}"
         ),
-        # Soften grid: solid thin lines, low opacity; remove full box frame.
+        # Soften grid: solid thin lines, low opacity; remove the box frames
         (
             "inline:"
             ".guide{stroke-dasharray:none !important;"
             " stroke-width:1.5px !important;"
             " stroke-opacity:0.18 !important;}"
-            ".background,.chart-background"
+            ".background,.chart-background,.plot .background"
             "{stroke:none !important;}"
         ),
     ],
     js=[],
 )
 
-# Add each spectral group as a separate series
-series_order = ["O/B Stars", "A Stars", "F/G Stars", "K Stars", "M Stars"]
-for stype in series_order:
-    pts = groups.get(stype, [])
-    chart.add(stype, pts, stroke=False, dots_size=dot_sizes[stype])
+# One series per spectral class, hottest first; dots shrink toward the cool end
+for i, (stype, group) in enumerate(spectral_groups):
+    pts = list(zip(-np.log10(group[TEMPERATURE]), group[LUMINOSITY], strict=True))
+    chart.add(stype, pts, stroke=False, dots_size=max(7, 10 - i))
 
-# Add the Sun as a distinct reference point (6th color = INK, theme-adaptive)
+# The Sun: a larger marker in the theme-adaptive ink
 chart.add(
     "Sun ☉",
-    [{"value": (-np.log10(sun_temp), sun_log_lum), "label": "The Sun (5,778 K, 1 L☉)"}],
+    [
+        {"value": (-np.log10(t), lum), "color": INK, "label": f"{SUN_NAME} ({t:,.0f} K)"}
+        for t, lum in zip(sun[TEMPERATURE], sun[LUMINOSITY], strict=True)
+    ],
     stroke=False,
     dots_size=16,
 )
 
-# Region labels placed in low-density zones to minimise data overlap
-region_labels = [
-    ("Supergiants", -np.log10(8000), 5.8),
-    ("Main Sequence", -np.log10(6000), 2.5),
-    ("Red Giants", -np.log10(4000), 2.6),
-    ("White Dwarfs", -np.log10(15000), -2.8),
-]
-for region_name, rx, ry in region_labels:
-    chart.add(None, [{"value": (rx, ry), "label": region_name}], stroke=False, dots_size=2, show_dots=True)
+# Region labels, one near-invisible point each, placed in low-density zones
+region_labels = {
+    "supergiants": (8000, 5.8),
+    "main sequence": (13000, 0.9),
+    "red giants": (3300, 2.6),
+    "white dwarfs": (15000, -2.8),
+}
+for region_name in df[REGION].unique():
+    if region_name not in region_labels:
+        continue
+    rt, ry = region_labels[region_name]
+    chart.add(None, [{"value": (-np.log10(rt), ry), "label": region_name.title()}], stroke=False, dots_size=2)
 
-# Save — theme-suffixed output files (always in this script's directory)
-chart.render_to_png(os.path.join(_here, f"plot-{THEME}.png"))
-with open(os.path.join(_here, f"plot-{THEME}.html"), "wb") as f:
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
     f.write(chart.render())
