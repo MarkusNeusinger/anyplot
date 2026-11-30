@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: indicator-ichimoku
 created: '2026-03-12T14:16:38Z'
-updated: '2026-11-30T21:57:44Z'
+updated: '2026-11-30T22:05:36Z'
 generated_by: claude-sonnet
-workflow_run: 46521056940
+workflow_run: 46522366804
 issue: 4669
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,56 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 86
 review:
   strengths:
-  - All five Ichimoku lines computed with the standard 9/26/52 parameters, Senkou
+  - All five Ichimoku lines computed with the standard 9/26/52 parameters; Senkou
     spans shifted 26 periods ahead so the cloud runs past the last candle, Chikou
     shifted 26 back and ending early.
-  - Candles drawn natively from geom_segment wicks and geom_rect bodies with per-candle
-    fills via scale_fill_identity.
-  - Theme tokens threaded through every chrome element; both renders fully readable.
-  - Distinct, readable date ticks every 20 trading days; legend text at the 8 pt reference.
+  - Kumo split into runs at the interpolated span crossings with a group aesthetic,
+    so each tint fills only where its span is on top and changes exactly at the crossings.
+  - Candles and cloud in Imprint brand green and matte red, with the five lines on
+    the remaining Imprint hues, so every line reads apart from the candles in both
+    themes.
+  - Candles drawn natively from geom_segment wicks and geom_rect bodies; TK crossover
+    diamonds mapped to a shape scale with their own 'Signal' legend group.
+  - Theme tokens threaded through every chrome element; frameless legend on the elevated
+    surface; both renders fully readable.
   weaknesses:
-  - 'SC-03, SC-02 (both): the bullish and bearish clouds are two geom_ribbon layers
-    over filtered subsets, so each ribbon bridges the gaps between its segments and
-    paints diagonal tinted slivers (red band Sep-Dec under the green cloud, green
-    wedge Sep-Oct, a thin red seam Jan-Feb) where that tint''s spans are not → tint
-    only the stretches where that span is on top, with the crossing points interpolated
-    and no fill across the gaps (C2). Likely cause: geom_ribbon(data=cloud_vis[cloud_vis[''span_a'']
-    >= cloud_vis[''span_b'']]) and its bearish twin without a run group or NaN breaks.'
-  - 'VQ-07 (both): candles and cloud use custom hexes #2E7D32/#C62828 (wicks #1B5E20/#8E0000)
-    although Imprint covers up/down with #009E73 and #AE3030 → Imprint brand green
-    and matte red (semantic exception). Likely cause: BULL_COLOR / BEAR_COLOR constants
-    and the wick color literals.'
-  - 'SC-04 (both): the amber TK crossover diamonds have no legend entry or label,
-    so the reader cannot tell what they mark → key them (e.g. a shape legend entry
-    ''TK cross''). Likely cause: geom_point(data=crossovers) with fixed aesthetics
-    outside any scale.'
-  - 'VQ-03 (both): the crossover diamonds are drawn before the indicator lines and
-    are mostly covered by them (Nov 06, Dec 04, Jan 01) → draw them above the lines.
-    Likely cause: geom_point layer placed before geom_line.'
-  - 'DE-02 (both): legend keeps an INK_SOFT frame and page-shade key tiles behind
-    the swatches, against the library prompt''s chrome mapping → legend_background
-    color=''none'' and legend_key on ELEVATED_BG. Likely cause: legend_background=element_rect(color=INK_SOFT)
-    and no legend_key.'
-  - 'Suggestion: add the year to the date ticks (e.g. ''Aug 14 \''23'' on the first
-    tick and at the year change) so the time span reads at a glance.'
+  - 'Suggestion: extend the date ticks into the forward cloud stretch (beyond the
+    last candle) so the 26 projected periods carry dates too.'
+  - 'Suggestion: build the five-line long frame with one pd.melt instead of five near-identical
+    chained blocks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'indicator-ichimoku · python · plotnine · anyplot.ai', 'Price ($)' y title, $110-$150 ticks, date ticks Aug 14 ... Feb 26, framed legend 'Ichimoku Indicators' with five entries at 8 pt; all readable.
-      Data: green/red candlesticks Aug-Mar; Tenkan-sen #009E73, Kijun-sen #C475FD, Chikou #954477 (ends ~Jan 29), Senkou A #BD8233, Senkou B #AE3030; cloud green where A on top, red where B on top, continuing 26 periods past the last candle; diagonal tinted slivers bridge gaps between cloud segments; small amber diamonds at TK crosses, largely covered by the lines.
+      Chrome: bold dark title 'indicator-ichimoku · python · plotnine · anyplot.ai', 'Price ($)' y title, $110-$150 ticks, date ticks Aug 14 ... Feb 26 every 20 trading days; frameless legend on #FFFDF6 with groups 'Ichimoku Indicators' (five lines) and 'Signal' (TK cross diamond); all readable.
+      Data: ~148 candles in #009E73 (up) and #AE3030 (down); Tenkan-sen blue #4467A3, Kijun-sen lavender #C475FD, Chikou rose #954477 ending around Jan 29, Senkou A ochre #BD8233, Senkou B cyan #2ABCCD; cloud green where A is on top (Oct-Dec), red where B is on top (Sep, Jan onward), switching at the crossings with no gap-bridging slivers and running about 26 periods past the last candle; four amber diamonds with dark outline at TK crossings, drawn above the lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, y title and ticks in light ink; legend on #242420 with light frame, darker key tiles visible; no dark-on-dark text.
-      Data: line, candle and cloud colors identical to light; cloud reads darker (alpha on dark page), green cloud faint but visible; same gap-bridging slivers; diamonds visible in light fill.
+      Chrome: title, y title, ticks and legend text in light ink; legend on #242420 without frame; no dark-on-dark text.
+      Data: candle, line, cloud and diamond colors identical to light; cloud reads darker through alpha on the dark page but both tints visible; diamonds outlined in light ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,8 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis title 10 pt, ticks 8 pt, legend 8 pt, all explicitly
-          set; readable in both themes
+        comment: Title 12 pt, axis title 10 pt, ticks and legend 8 pt, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -79,18 +64,18 @@ review:
         comment: No text collisions; lines over candles are inherent to the overlay
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Lines, candles and cloud visible; the amber crossover diamonds sit
-          under the indicator lines and are largely hidden (defect line)
+        passed: true
+        comment: Candles, five lines, cloud and TK diamonds all visible; diamonds
+          drawn above the lines; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Spec-mandated green/red for candles and cloud; indicator lines from
-          distinct Imprint hues
+        comment: Spec-mandated green/red for candles and cloud; lines in five distinct
+          non-green, non-red Imprint hues
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -106,38 +91,39 @@ review:
         comment: Price ($) with unit; date ticks make the blank x title acceptable
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and lines correct, but candles and cloud use custom
-          hexes #2E7D32/#C62828/#1B5E20/#8E0000 instead of Imprint green/red (defect
-          line)'
+        passed: true
+        comment: 'Candles and cloud in Imprint #009E73/#AE3030 (semantic up/down exception);
+          lines use Imprint positions 2,3,4,6,7; backgrounds correct in both themes'
     design_excellence:
-      score: 9
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Style-guide baseline; nothing beyond it
+        comment: Green/red reserved for the up/down semantics and the lines moved
+          to the remaining Imprint hues, so price and indicators read as two separate
+          layers
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Spine and grid rules met (y-only grid); legend keeps a frame and
-          page-shade key tiles against the library prompt (defect line)
+        comment: Frameless legend on the elevated surface with two titled groups in
+          a chosen order; y-only hairline grid; ticks every 20 trading days
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: TK crossover diamonds chosen as signal points beyond the Notes (+1),
-          weakened by being unkeyed and hidden under lines
+        comment: TK crossover diamonds, keyed as 'Signal', mark the bullish/bearish
+          turning points beyond the Notes
     spec_compliance:
-      score: 12
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,29 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Ichimoku overlay on candlesticks, correct type
+        comment: Ichimoku overlay on a candlestick chart
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'All five lines, shifts and cloud present; C2 partly missed: the
-          split ribbons bridge gaps and paint tinted slivers where that tint does
-          not apply (defect line)'
+        passed: true
+        comment: 'All Notes bullets and C1-C5 met: candles, cloud tint by span order
+          with crossings, +26 cloud, -26 Chikou, distinct lines'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Spurious diagonal ribbon bands between disjoint cloud segments show
-          cloud values the data does not have (defect line)
+        passed: true
+        comment: Cloud split into runs at interpolated crossings, no fill across gaps;
+          all marks at computed values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct, five lines keyed; the amber crossover diamonds have
-          no key (defect line)
+        passed: true
+        comment: Title in mandated format; five lines and the TK cross keyed
     data_quality:
       score: 15
       max: 15
@@ -177,7 +161,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Up and down candles, bullish and bearish cloud, crossings, forward
+        comment: Up and down candles, bullish and bearish cloud, span crossings, forward
           cloud and lagging Chikou all shown
       - id: DQ-02
         name: Realistic Context
@@ -190,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: windows 9/26/52, Senkou shift +26, Chikou shift
-          -26; prices $110-155 plausible'
+        comment: 'Checked in code: rolling windows 9/26/52, Senkou shift +26, Chikou
+          shift(-26); prices $110-155 plausible. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, column constants, no functions
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +203,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity; crossing interpolation needed because plotnine
+          has no tint-switching fill
       - id: CQ-05
         name: Output & API
         score: 1
@@ -232,22 +217,23 @@ review:
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: false
-        comment: Grammar-of-graphics layering with per-layer data; integer day index
-          instead of a date scale keeps it at default
+        comment: Grammar-of-graphics layering with per-layer data, group aesthetic
+          splitting the ribbon into runs, mapped color and shape scales with manual
+          values
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: scale_fill_identity for per-candle fills and guide_legend(override_aes)
-          for legend glyphs (+1)
+        comment: scale_fill_identity and guide_legend(override_aes) - nothing beyond
+          the default
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T21:54:01Z'
+  rendered_at: '2026-11-30T22:01:35Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,10 +241,10 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
+  - wide-to-long
   dataprep:
   - rolling-window
   - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
