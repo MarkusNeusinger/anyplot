@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
-Library: altair 6.2.1 | Python 3.13.13
-Quality: pending | Updated: 2026-06-10
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import importlib
