@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -64,6 +64,7 @@ QUALITY_SCALE = 100  # variant quality is drawn as a share of this value, from t
 CHEVRON_STEP = 25  # strand chevrons along the gene body
 CHEVRON_LENGTH = 400  # bp
 CHEVRON_HEIGHT = 0.14  # track units
+LABEL_GUTTER = 9000  # bp of margin left of the region that holds the track labels and value scales
 
 # Columns: set these to your table's column names
 CHROM = "chromosome"  # role: chromosome
@@ -187,13 +188,27 @@ for name in reversed(names):
     cursor = bands[name][1] + BAND_GAP
 y_lo, y_hi = -0.2, cursor - BAND_GAP + 0.3
 
+x_lo = region_lo - LABEL_GUTTER
 shaded = pd.DataFrame(
-    [(region_lo, region_hi, *bands[n]) for n in names if kinds[n] in SHADED_KINDS],
-    columns=["xmin", "xmax", "ymin", "ymax"],
+    [(x_lo, region_hi, *bands[n]) for n in names if kinds[n] in SHADED_KINDS], columns=["xmin", "xmax", "ymin", "ymax"]
 )
 separators = pd.DataFrame({"yintercept": [bands[n][0] - BAND_GAP / 2 for n in names[:-1]]})
 track_labels = pd.DataFrame(
-    {"x": region_lo + 800, "y": [bands[n][1] - 0.12 for n in names], "text": [str(n).title() for n in names]}
+    {"x": x_lo + 600, "y": [sum(bands[n]) / 2 for n in names], "text": [str(n).title() for n in names]}
+)
+
+# Value scale of each quantitative track: zero at the band baseline, the top value at the band top
+scale_rows = []
+for name in names:
+    sub = df[df[TRACK] == name]
+    top = sub[VALUE].max() if kinds[name] == AREA else QUALITY_SCALE
+    if kinds[name] in (AREA, LOLLIPOP):
+        scale_rows += [(bands[name][0], "0"), (bands[name][1], f"{top:.0f}")]
+value_scales = pd.DataFrame(scale_rows, columns=["y", "text"])
+value_scales["x"] = region_lo - 350
+axis_rule = pd.DataFrame(
+    [(region_lo, region_lo, *bands[n]) for n in names if kinds[n] in (AREA, LOLLIPOP)],
+    columns=["x", "xend", "y", "yend"],
 )
 
 layers = []
@@ -248,7 +263,7 @@ for name in names:
             geom_text(
                 data=gene_label,
                 mapping=aes(x="x", y="y", label="text"),
-                size=4.5,
+                size=8,
                 color=INK,
                 fontstyle="italic",
                 fontweight="bold",
@@ -322,15 +337,17 @@ plot = (
     plot
     + scale_color_manual(name=variant_title, values=variant_palette, guide=guide_legend(order=1))
     + scale_fill_manual(name=regulatory_title, values=regulatory_palette, guide=guide_legend(order=2))
+    + geom_segment(data=axis_rule, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.4)
+    + geom_text(data=value_scales, mapping=aes(x="x", y="y", label="text"), size=7, ha="right", color=INK_SOFT)
     + geom_text(
-        data=track_labels,
-        mapping=aes(x="x", y="y", label="text"),
-        size=4.5,
-        ha="left",
-        fontweight="bold",
-        color=INK_SOFT,
+        data=track_labels, mapping=aes(x="x", y="y", label="text"), size=8, ha="left", fontweight="bold", color=INK_SOFT
     )
-    + scale_x_continuous(labels=lambda x: [f"{int(v):,}" for v in x], limits=(region_lo, region_hi), expand=(0.01, 0))
+    + scale_x_continuous(
+        breaks=np.arange(np.ceil(region_lo / 10_000) * 10_000, region_hi + 1, 10_000),
+        labels=lambda x: [f"{int(v):,}" for v in x],
+        limits=(x_lo, region_hi),
+        expand=(0.01, 0),
+    )
     + scale_y_continuous(limits=(y_lo, y_hi), breaks=[], expand=(0, 0))
     + labs(
         title="genome-track-multi · python · plotnine · anyplot.ai", x=f"Genomic Position ({df[CHROM].iloc[0]})", y=""
