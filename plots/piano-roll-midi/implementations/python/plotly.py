@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-03
@@ -12,7 +12,9 @@ import sys
 sys.path = [p for p in sys.path if p != os.path.dirname(os.path.abspath(__file__))]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -23,13 +25,30 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Velocity colorscale: Imprint blue (soft/piano) → Imprint red (forte/loud)
-VEL_SCALE = [[0.0, "#4467A3"], [1.0, "#AE3030"]]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - C major chord progression (I-V-vi-IV) with melody over 4 measures
+# Imprint diverging scale for marks, soft (blue) to loud (red), grey midpoint that keeps 3:1 on the page
+VEL_SCALE = [[0.0, "#4467A3"], [0.5, "#6B6A63" if THEME == "light" else "#686762"], [1.0, "#AE3030"]]
+
+# Constants
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-BLACK_KEY_INDICES = {1, 3, 6, 8, 10}
+BLACK_KEY_INDICES = {1, 3, 6, 8, 10}  # pitch classes of the black piano keys
+BEATS_PER_MEASURE = 4
+MIN_VIS_WIDTH = 0.12  # shortest drawn note, in beats, so very short notes stay visible
+GRID_PAD = 0.3  # how far the row shading and separators reach past the first and last beat
+X_PAD = 0.5  # axis margin around the beat range
 
+# Columns: set these to your table's column names
+START = "start"  # role: start
+DURATION = "duration"  # role: duration
+PITCH = "pitch"  # role: pitch
+VELOCITY = "velocity"  # role: velocity
+CHORD = "chord"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("notes.csv")
+# C major chord progression (I-V-vi-IV) with a melody over 4 measures
+chord_names = ["C maj", "G maj", "A min", "F maj"]
 notes = [
     # (start_beat, duration, midi_pitch, velocity)
     # Measure 1 - C major chord
@@ -90,32 +109,27 @@ notes = [
     (14.0, 2.0, 65, 74),
     (14.0, 2.0, 72, 120),
 ]
+df = pd.DataFrame(notes, columns=[START, DURATION, PITCH, VELOCITY])
+df[CHORD] = [chord_names[int(s // BEATS_PER_MEASURE)] for s in df[START]]
 
-starts = np.array([n[0] for n in notes])
-durations = np.array([n[1] for n in notes])
-pitches = np.array([n[2] for n in notes])
-velocities = np.array([n[3] for n in notes])
+# Plot: reads only df and the constants above
+starts = df[START].to_numpy()
+durations = df[DURATION].to_numpy()
+pitches = df[PITCH].to_numpy()
+velocities = df[VELOCITY].to_numpy()
 
-pitch_min = int(pitches.min()) - 1
-pitch_max = int(pitches.max()) + 1
-total_beats = 16
-beats_per_measure = 4
+pitch_min = int(np.nanmin(pitches)) - 1
+pitch_max = int(np.nanmax(pitches)) + 1
+n_measures = int(np.ceil(np.nanmax(starts + durations) / BEATS_PER_MEASURE))
+total_beats = n_measures * BEATS_PER_MEASURE
 
-# Classify notes: melody (highest pitch per onset) vs accompaniment
-is_melody = np.zeros(len(notes), dtype=bool)
-for s in np.unique(starts):
-    mask = starts == s
-    idx = np.where(mask)[0]
-    is_melody[idx[np.argmax(pitches[idx])]] = True
+# Melody = the highest pitch at each onset, accompaniment = the rest
+is_melody = (df.groupby(START)[PITCH].transform("max") == df[PITCH]).fillna(False).to_numpy(dtype=bool)
 
-# Velocity → color: Imprint blue (#4467A3 = soft) → Imprint red (#AE3030 = loud)
-vel_min, vel_max = float(velocities.min()), float(velocities.max())
+# Velocity to color on the Imprint diverging scale
+vel_min, vel_max = float(np.nanmin(velocities)), float(np.nanmax(velocities))
 vel_norm = (velocities - vel_min) / (vel_max - vel_min)
-_r0, _g0, _b0 = 0x44, 0x67, 0xA3
-_r1, _g1, _b1 = 0xAE, 0x30, 0x30
-note_colors = [
-    f"rgb({int(_r0 + v * (_r1 - _r0))},{int(_g0 + v * (_g1 - _g0))},{int(_b0 + v * (_b1 - _b0))})" for v in vel_norm
-]
+note_colors = sample_colorscale(VEL_SCALE, list(np.nan_to_num(vel_norm, nan=0.5)))
 
 # Theme-adaptive structural colors
 black_key_fill = "rgba(26,26,23,0.07)" if THEME == "light" else "rgba(240,239,232,0.07)"
@@ -123,9 +137,6 @@ measure_line = "rgba(26,26,23,0.35)" if THEME == "light" else "rgba(240,239,232,
 beat_line = "rgba(26,26,23,0.10)" if THEME == "light" else "rgba(240,239,232,0.10)"
 pitch_line = "rgba(26,26,23,0.05)" if THEME == "light" else "rgba(240,239,232,0.05)"
 
-MIN_VIS_WIDTH = 0.12
-
-# Plot
 fig = go.Figure()
 
 # Black key row shading
@@ -133,8 +144,8 @@ for p in range(pitch_min, pitch_max + 1):
     if (p % 12) in BLACK_KEY_INDICES:
         fig.add_shape(
             type="rect",
-            x0=-0.3,
-            x1=total_beats + 0.3,
+            x0=-GRID_PAD,
+            x1=total_beats + GRID_PAD,
             y0=p - 0.5,
             y1=p + 0.5,
             fillcolor=black_key_fill,
@@ -143,11 +154,11 @@ for p in range(pitch_min, pitch_max + 1):
         )
 
 # Measure boundary lines
-for m in range(total_beats // beats_per_measure + 1):
+for m in range(n_measures + 1):
     fig.add_shape(
         type="line",
-        x0=m * beats_per_measure,
-        x1=m * beats_per_measure,
+        x0=m * BEATS_PER_MEASURE,
+        x1=m * BEATS_PER_MEASURE,
         y0=pitch_min - 0.8,
         y1=pitch_max + 0.8,
         line={"color": measure_line, "width": 2},
@@ -156,7 +167,7 @@ for m in range(total_beats // beats_per_measure + 1):
 
 # Beat subdivision grid lines
 for b in range(total_beats + 1):
-    if b % beats_per_measure != 0:
+    if b % BEATS_PER_MEASURE != 0:
         fig.add_shape(
             type="line",
             x0=b,
@@ -171,8 +182,8 @@ for b in range(total_beats + 1):
 for p in range(pitch_min, pitch_max + 2):
     fig.add_shape(
         type="line",
-        x0=-0.3,
-        x1=total_beats + 0.3,
+        x0=-GRID_PAD,
+        x1=total_beats + GRID_PAD,
         y0=p - 0.5,
         y1=p - 0.5,
         line={"color": pitch_line, "width": 0.5},
@@ -180,9 +191,9 @@ for p in range(pitch_min, pitch_max + 2):
     )
 
 # Measure number labels
-for m in range(total_beats // beats_per_measure):
+for m in range(n_measures):
     fig.add_annotation(
-        x=m * beats_per_measure + beats_per_measure / 2,
+        x=m * BEATS_PER_MEASURE + BEATS_PER_MEASURE / 2,
         y=pitch_max + 1.5,
         text=f"<b>Measure {m + 1}</b>",
         showarrow=False,
@@ -190,21 +201,22 @@ for m in range(total_beats // beats_per_measure):
         yref="y",
     )
 
-# Chord labels below the roll
-chord_names = ["C maj", "G maj", "A min", "F maj"]
-for m, chord in enumerate(chord_names):
-    fig.add_annotation(
-        x=m * beats_per_measure + beats_per_measure / 2,
-        y=pitch_min - 1.8,
-        text=f"<i>{chord}</i>",
-        showarrow=False,
-        font={"size": 10, "color": INK_MUTED, "family": "Arial"},
-        yref="y",
-    )
+# Chord labels below the roll: the chord of the first note in each measure
+for m in range(n_measures):
+    in_measure = (starts >= m * BEATS_PER_MEASURE) & (starts < (m + 1) * BEATS_PER_MEASURE)
+    if in_measure.any():
+        fig.add_annotation(
+            x=m * BEATS_PER_MEASURE + BEATS_PER_MEASURE / 2,
+            y=pitch_min - 1.8,
+            text=f"<i>{df[CHORD][in_measure].iloc[0]}</i>",
+            showarrow=False,
+            font={"size": 10, "color": INK_MUTED, "family": "Arial"},
+            yref="y",
+        )
 
-# Note rectangles — melody notes taller/more opaque for visual hierarchy
-for i in range(len(notes)):
-    vis_dur = max(durations[i], MIN_VIS_WIDTH)
+# Note rectangles: melody notes taller and more opaque for visual hierarchy
+for i in range(len(df)):
+    vis_dur = np.fmax(durations[i], MIN_VIS_WIDTH)
     height = 0.42 if is_melody[i] else 0.32
     opacity = 0.95 if is_melody[i] else 0.72
     border_w = 2.0 if is_melody[i] else 1.0
@@ -223,10 +235,10 @@ for i in range(len(notes)):
 
 # Invisible scatter: hover tooltips + colorbar
 hover_labels = [
-    f"{'♪ ' if is_melody[i] else ''}{NOTE_NAMES[p % 12]}{p // 12 - 1}"
+    f"{'♪ ' if is_melody[i] else ''}{NOTE_NAMES[int(p) % 12]}{int(p) // 12 - 1}"
     f"<br>Beat: {s:.1f}<br>Duration: {d:.2g} beats<br>Velocity: {v}"
     f"<br>{'Melody' if is_melody[i] else 'Accompaniment'}"
-    for i, (s, d, p, v) in enumerate(notes)
+    for i, (s, d, p, v) in enumerate(zip(starts, durations, pitches, velocities, strict=True))
 ]
 fig.add_trace(
     go.Scatter(
@@ -239,8 +251,10 @@ fig.add_trace(
             "color": velocities,
             "colorscale": VEL_SCALE,
             "colorbar": {
-                "title": {"text": "Velocity<br>(MIDI 0–127)", "font": {"size": 10, "color": INK}},
+                "title": {"text": "Velocity", "font": {"size": 10, "color": INK}},
                 "tickfont": {"size": 10, "color": INK_SOFT},
+                "tickvals": [vel_min, vel_max],
+                "ticktext": [f"{int(vel_min)} soft", f"{int(vel_max)} loud"],
                 "thickness": 18,
                 "len": 0.55,
                 "outlinewidth": 0,
@@ -249,8 +263,8 @@ fig.add_trace(
                 "bordercolor": INK_SOFT,
                 "borderwidth": 1,
             },
-            "cmin": int(vel_min),
-            "cmax": int(vel_max),
+            "cmin": vel_min,
+            "cmax": vel_max,
         },
         text=hover_labels,
         hoverinfo="text",
@@ -266,7 +280,7 @@ display_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in display_pitches]
 
 # X-axis: measure.beat labels
 beat_ticks = list(range(total_beats + 1))
-beat_labels = [f"M{b // beats_per_measure + 1}.{b % beats_per_measure + 1}" for b in beat_ticks]
+beat_labels = [f"M{b // BEATS_PER_MEASURE + 1}.{b % BEATS_PER_MEASURE + 1}" for b in beat_ticks]
 
 title_text = "piano-roll-midi · python · plotly · anyplot.ai"
 title_n = len(title_text)
@@ -286,7 +300,7 @@ fig.update_layout(
         "tickvals": beat_ticks,
         "ticktext": beat_labels,
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [-0.5, total_beats + 0.5],
+        "range": [-X_PAD, total_beats + X_PAD],
         "showgrid": False,
         "zeroline": False,
         "linecolor": INK_SOFT,
