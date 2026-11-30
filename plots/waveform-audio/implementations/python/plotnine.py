@@ -1,7 +1,7 @@
 """ anyplot.ai
 waveform-audio: Audio Waveform Plot
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-06-03
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -36,10 +36,20 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1, 2, 3 for Attack, Sustain, Release phases
+# Imprint palette: all eight positions, one per phase in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - synthetic audio waveform: tone with harmonics and amplitude envelope
+# Constants
+CHUNK_SIZE = 128  # samples per min/max bucket, at least one 220 Hz period (~100 samples) so no peak is dropped
+ALPHA_RANGE = (0.85, 0.55)  # fill opacity from the first to the last phase
+LABEL_Y = 0.9  # phase labels sit near the top of the normalized -1..1 range
+
+# Columns: set these to your table's column names
+TIME = "Time (seconds)"  # role: time
+AMPLITUDE = "Amplitude (normalized)"  # role: amplitude
+PHASE = "Phase"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("audio.csv")
 np.random.seed(42)
 sample_rate = 22050
 duration = 1.5
@@ -64,54 +74,47 @@ vibrato = 1.0 + 0.03 * np.sin(2 * np.pi * 5 * time)
 noise = np.random.normal(0, 0.02, num_samples)
 amplitude = np.clip((signal * envelope * vibrato) + noise, -1.0, 1.0)
 
-# Downsample using min/max envelope to avoid aliasing
-chunk_size = 64
-num_chunks = num_samples // chunk_size
-time_chunks = np.array([time[i * chunk_size] for i in range(num_chunks)])
-amp_min = np.array([amplitude[i * chunk_size : (i + 1) * chunk_size].min() for i in range(num_chunks)])
-amp_max = np.array([amplitude[i * chunk_size : (i + 1) * chunk_size].max() for i in range(num_chunks)])
+phase = np.where(time < 0.05, "Attack", np.where(time < 1.1, "Sustain", "Release"))
 
-attack_time = 0.05
-sustain_time = 1.1
-phase = []
-for t in time_chunks:
-    if t < attack_time:
-        phase.append("Attack")
-    elif t < sustain_time:
-        phase.append("Sustain")
-    else:
-        phase.append("Release")
+df = pd.DataFrame({TIME: time, AMPLITUDE: amplitude, PHASE: phase})
 
-df = pd.DataFrame(
+# Plot: reads only df and the constants above
+# Min/max envelope per bucket of samples keeps every peak and avoids aliasing
+phases = df[PHASE].dropna().unique().tolist()
+bucket = np.arange(len(df)) // CHUNK_SIZE
+grouped = df.groupby(bucket)
+env = pd.DataFrame(
     {
-        "time": time_chunks,
-        "amp_min": amp_min,
-        "amp_max": amp_max,
-        "phase": pd.Categorical(phase, categories=["Attack", "Sustain", "Release"], ordered=True),
+        "t": grouped[TIME].first(),
+        "amp_min": grouped[AMPLITUDE].min(),
+        "amp_max": grouped[AMPLITUDE].max(),
+        "phase": pd.Categorical(grouped[PHASE].first(), categories=phases, ordered=True),
     }
 )
 
-# Imprint palette: Attack=green (pos 1), Sustain=lavender (pos 2), Release=blue (pos 3)
-phase_colors = {"Attack": IMPRINT_PALETTE[0], "Sustain": IMPRINT_PALETTE[1], "Release": IMPRINT_PALETTE[2]}
-phase_alphas = {"Attack": 0.85, "Sustain": 0.65, "Release": 0.55}
+phase_colors = dict(zip(phases, IMPRINT_PALETTE, strict=False))
+phase_alphas = dict(zip(phases, np.linspace(*ALPHA_RANGE, len(phases)), strict=False))
+
+# Phase spans taken from the data: where each phase starts and ends in time
+starts = df.groupby(PHASE, sort=False)[TIME].min()
+ends = df.groupby(PHASE, sort=False)[TIME].max()
+boundaries = starts.iloc[1:].tolist()
+centers = ((starts + ends) / 2).to_dict()
 
 title = "waveform-audio · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
-    ggplot(df, aes(x="time"))
+    ggplot(env, aes(x="t"))
     + geom_ribbon(aes(ymin="amp_min", ymax="amp_max", fill="phase", alpha="phase"), show_legend=False)
-    + scale_fill_manual(values=phase_colors)
-    + scale_alpha_manual(values=phase_alphas)
+    + scale_fill_manual(values=phase_colors, limits=phases)
+    + scale_alpha_manual(values=phase_alphas, limits=phases)
     + geom_hline(yintercept=0, color=INK_MUTED, size=0.4, linetype="solid")
-    + geom_vline(xintercept=attack_time, color=INK_SOFT, size=0.3, linetype="dashed", alpha=0.5)
-    + geom_vline(xintercept=sustain_time, color=INK_SOFT, size=0.3, linetype="dashed", alpha=0.5)
-    + annotate("text", x=0.025, y=0.90, label="Attack", size=3.5, color=IMPRINT_PALETTE[0], fontstyle="italic")
-    + annotate("text", x=0.575, y=0.90, label="Sustain", size=3.5, color=IMPRINT_PALETTE[1], fontstyle="italic")
-    + annotate("text", x=1.30, y=0.90, label="Release", size=3.5, color=IMPRINT_PALETTE[2], fontstyle="italic")
-    + labs(x="Time (seconds)", y="Amplitude", title=title)
+    + geom_vline(xintercept=boundaries, color=INK_SOFT, size=0.3, linetype="dashed", alpha=0.5)
+    + labs(x=TIME, y=AMPLITUDE, title=title)
     + scale_x_continuous(
-        breaks=np.arange(0, duration + 0.1, 0.25), labels=lambda lst: [f"{v:.2f}" for v in lst], expand=(0.01, 0.01)
+        breaks=np.arange(0, df[TIME].max() + 0.1, 0.25),
+        labels=lambda lst: [f"{v:.2f}" for v in lst],
+        expand=(0.01, 0.01),
     )
     + scale_y_continuous(limits=(-1.0, 1.0), breaks=np.arange(-1.0, 1.1, 0.25))
     + theme_minimal()
@@ -133,5 +136,7 @@ plot = (
         axis_ticks_major_y=element_blank(),
     )
 )
+for name, color in phase_colors.items():
+    plot += annotate("text", x=centers[name], y=LABEL_Y, label=name, size=8, color=color, fontstyle="italic")
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
