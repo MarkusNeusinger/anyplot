@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:29Z'
-updated: '2026-11-30T22:02:34Z'
+updated: '2026-11-30T22:09:45Z'
 generated_by: claude-sonnet
-workflow_run: 46521813778
+workflow_run: 46523195171
 issue: 4670
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,40 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 88
 review:
   strengths:
   - patheffects.withStroke halos in the page color keep every event marker legible
     against both arm colors and against neighbouring markers
   - Rounded FancyBboxPatch bars sorted by duration with the longest at the top, arm
     color coding and arm-colored ongoing arrows read at a glance
+  - Legend glyphs sized from each event marker's own area, so every legend symbol
+    matches the marks it explains
   - 'Theme tokens threaded through every chrome element: both renders readable, data
     colors identical'
   - Data block ends in one tidy event-level df read through column constants; arm
     colors and event styles derive from df, with a fallback style for unknown event
     types
   weaknesses:
-  - 'VQ-03 (both): the Complete Response legend star at markersize 7 is a fraction
-    of the s=220 stars in the plot and reads as a dot → a star sized like the plotted
-    marks (about markersize 12, +5). Likely cause: one markersize=7 for every legend
-    Line2D handle.'
   - 'Suggestion: draw the events with one ax.scatter call per event type instead of
     one per point.'
+  - 'Suggestion: give the Ongoing legend glyph the arrow shape of the plotted -|>
+    marks so it reads as the same symbol.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'swimmer-clinical-timeline · python · matplotlib · anyplot.ai', x label 'Time on Study (weeks)', y label 'Patient', 25 monospace patient-ID ticks and x ticks in dark ink, legend on an elevated frame lower right; all readable.
-      Data: 25 rounded horizontal bars sorted by duration (PT-012 longest at top, PT-011 shortest at bottom), Arm A in #009E73, Arm B in lavender #C475FD; ochre triangles (partial response), blue stars (complete response), red diamonds (progressive disease), amber X (adverse event) with page-colored halos; arm-colored arrows on six ongoing bars; dashed data-cutoff line with an 8 pt rotated note below the top bars.
+      Chrome: title 'swimmer-clinical-timeline · python · matplotlib · anyplot.ai', x label 'Time on Study (weeks)', y label 'Patient', 25 monospace patient-ID ticks and x ticks 0-40 in dark ink, legend on an elevated frame lower right; all readable.
+      Data: 25 rounded horizontal bars sorted by duration (PT-012 longest at top, PT-011 shortest at bottom), Arm A in #009E73, Arm B in lavender #C475FD; ochre triangles (partial response), blue stars (complete response), red diamonds (progressive disease), amber X (adverse event) with page-colored halos; arm-colored arrows on six ongoing bars; dashed data-cutoff line with a rotated italic note. Legend glyphs now match the plotted marks, including a full-size Complete Response star.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis labels and ticks in light ink; legend frame #242420 with light text; no dark-on-dark text.
-      Data: bar and marker colors identical to the light render; marker halos now in the dark page color; brand green clearly visible.
+      Data: bar and marker colors identical to the light render; marker halos in the dark page color; brand green clearly visible; legend star full size.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -53,43 +53,43 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text at or above the style-guide sizes (title 12, labels 10,
-          ticks and legend 8, cutoff note 8) and readable in both themes
+        comment: All sizes explicit and at the matplotlib prompt's references (title
+          12, axis titles 10, ticks/legend/cutoff note 8); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the cutoff note sits clear of every bar; marker
-          proximity on PT-019/PT-025 is permitted by the spec
+        comment: No text collisions; the rotated cutoff note sits clear of every bar;
+          marker proximity on PT-019/PT-025 is permitted by C6
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars, markers and ongoing arrows clearly visible in both themes;
-          the Complete Response legend star at markersize 7 is far smaller than the
-          s=220 stars it explains (defect line)
+        comment: Bars, halo-stroked markers and ongoing arrows clearly visible in
+          both themes; legend glyphs sized from each marker's area (sqrt(s)*0.8),
+          so the Complete Response star matches the plotted stars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types carry shape and color redundantly; arms green vs lavender
-          are CVD-distinct
+        comment: Event types carry shape and color redundantly; green vs lavender
+          arms are CVD-distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Plot fills the 3200x1800 canvas; legend sits in the empty lower-right
-          corner under the short bars; nothing cut off
+          corner beneath the short bars; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (weeks)'' with unit, ''Patient'' on y'
+        comment: '''Time on Study (weeks)'' with unit; ''Patient'' on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -99,7 +99,7 @@ review:
           red, adverse event on the amber warning anchor; backgrounds #FAF8F1/#1A1A17,
           chrome flips'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,11 +111,11 @@ review:
           patient IDs aligned as a column, page-colored halo around every event marker'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
         comment: Halo strokes separate markers from bars and from each other, elevated
-          legend frame, x-only grid at alpha 0.12
+          legend frame, x-only grid at alpha 0.12 chosen for a horizontal-bar chart
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -146,8 +146,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to duration, markers at their event times; no displacement;
-          x axis starts at 0
+        comment: Bars from 0 to duration, markers at their event times, no displacement;
+          x axis starts at 0 with ticks every 10 weeks
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -164,22 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two arms of unequal behaviour, four event types, ongoing patients,
-          patients with none to four events, wide duration range
+        comment: Two arms, four event types, ongoing patients, patients with zero
+          to four events, wide duration range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, PT-### IDs, Arm A/Arm B — neutral
-          and plausible
+        comment: Simulated Phase II oncology trial, PT-### IDs, Arm A/Arm B — the
+          spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 25 patients, 4-48 weeks on study, response before progression; no
-          Check values in the spec
+        comment: 'Checked: 25 patients, 4-48 weeks on study, responses before progression,
+          progression only on non-ongoing patients (lines 56-67); no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -189,8 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save at the top level; only a
-          sort-key lambda
+        comment: Imports -> constants -> Data -> Plot -> Save at the top level; only
+          a sort-key lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -216,17 +217,17 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: ax.* API, patches, annotate arrows, handles-based legend; a per-event
-          scatter call per point rather than one call per event type keeps it at the
-          default
+        comment: ax.* API, patches, annotate arrows, handles-based legend; one scatter
+          call per event point rather than per event type keeps it near the default
+          (+1 for the handle-driven legend and add_patch idioms)
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -237,17 +238,21 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-30T21:59:03Z'
+  rendered_at: '2026-11-30T22:06:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - annotations
   - patches
+  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - publication-ready
+  - alpha-blending
+  - edge-highlighting
+  - grid-styling

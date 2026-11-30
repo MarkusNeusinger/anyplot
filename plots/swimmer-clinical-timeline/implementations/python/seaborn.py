@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -167,7 +167,7 @@ ax.text(
     0.60,
     f"Median duration — {median_text}",
     transform=ax.transAxes,
-    fontsize=7,
+    fontsize=8,
     color=INK_MUTED,
     ha="right",
     va="top",
@@ -203,7 +203,7 @@ ongoing_handle = Line2D(
 
 legend = ax.legend(
     handles=arm_handles + event_handles + [ongoing_handle],
-    fontsize=7,
+    fontsize=8,
     loc="lower right",
     ncol=2,
     framealpha=0.92,
