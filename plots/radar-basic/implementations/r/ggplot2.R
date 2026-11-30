@@ -13,13 +13,8 @@ set.seed(42)
 coord_radar <- function(theta = "x", start = 0, direction = 1) {
   theta <- match.arg(theta, c("x", "y"))
   r <- if (theta == "x") "y" else "x"
-  # clip = "off": CoordPolar defaults to clip = "on", which hard-clips
-  # panel content to the circular/hexagonal boundary. The category-label
-  # layer sits close to that boundary (label_radius near the y-scale max),
-  # and its text bounding box — laid out horizontally, not radially — pokes
-  # past the boundary on off-axis vertices, silently shaving off whichever
-  # glyph sits at the extreme edge (e.g. the leading "P" of a left-side
-  # label). Disabling clip removes that failure mode entirely.
+  # clip = "off": the category labels sit near the panel boundary, so the
+  # default clip would shave off glyphs of labels on off-axis vertices.
   ggproto("CoordRadar", CoordPolar,
     theta = theta, r = r, start = start,
     direction = sign(direction),
@@ -61,10 +56,8 @@ closing_points <- reviews %>%
 
 radar_df <- bind_rows(reviews, closing_points)
 
-# Category labels are drawn as a manual geom_text() layer, not axis.text.x:
-# ggplot2's CoordPolar computes a per-angle hjust for axis text, and at
-# certain angles that computation clips/mis-renders the leading glyph.
-# A fixed hjust/vjust text layer sidesteps that rendering path entirely.
+# Category labels are a geom_text() layer with fixed hjust/vjust placed just
+# outside the outermost gridline, instead of axis.text.x.
 label_df <- tibble::tibble(
   axis_pos   = seq_len(n_axes),
   competency = competencies
