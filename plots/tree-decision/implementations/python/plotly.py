@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-30
@@ -39,6 +39,12 @@ PRUNED = "pruned"  # role: pruned
 X = "layout_x"  # role: extra
 Y = "layout_y"  # role: extra
 
+
+def usd(value):
+    """Signed payoff in thousands: +$500K, −$50K, $0K."""
+    return f"{'−' if value < 0 else '+' if value > 0 else ''}${abs(value):,.0f}K"
+
+
 # Data: two-stage product launch investment decision; replace with your own tree table
 df = pd.DataFrame(
     [
@@ -67,6 +73,17 @@ parents = set(tree[PARENT_ID].dropna())
 # Node kind from the tree structure: the root decides, nodes with children are chances, the rest are outcomes
 kind = {nid: DECISION if nid == root else CHANCE if nid in parents else TERMINAL for nid in nodes}
 
+# Canvas geometry in CSS px, so node shapes can be true circles and squares in data units
+WIDTH, HEIGHT = 800, 450
+MARGIN = {"l": 80, "r": 40, "t": 100, "b": 60}
+X_RANGE = [df[X].min() - 0.08, df[X].max() + 0.23]
+Y_RANGE = [df[Y].min() - 0.11, df[Y].max() + 0.12]
+PX_PER_X = (WIDTH - MARGIN["l"] - MARGIN["r"]) / (X_RANGE[1] - X_RANGE[0])
+PX_PER_Y = (HEIGHT - MARGIN["t"] - MARGIN["b"]) / (Y_RANGE[1] - Y_RANGE[0])
+NODE_RADIUS_PX = 28
+node_rx = NODE_RADIUS_PX / PX_PER_X
+node_ry = NODE_RADIUS_PX / PX_PER_Y
+
 fig = go.Figure()
 
 # Draw edges (branches)
@@ -84,7 +101,7 @@ for nid, n in nodes.items():
     if n[PROBABILITY] is not None:
         hover_parts.append(f"Probability: {n[PROBABILITY]:.0%}")
     if n[PAYOFF] is not None:
-        hover_parts.append(f"Payoff: ${n[PAYOFF]:+,.0f}")
+        hover_parts.append(f"Payoff: {usd(n[PAYOFF])}")
     if n[PRUNED]:
         hover_parts.append("<i>Pruned (suboptimal)</i>")
     edge_hover = "<br>".join(hover_parts)
@@ -102,16 +119,18 @@ for nid, n in nodes.items():
         )
     )
 
-    # Branch label at midpoint
-    t = (0.6 if kind[nid] == TERMINAL else 0.42) if n[PARENT_ID] == root else 0.5
+    # Branch label on the outer side of its own branch: the lowest of several siblings below, the others above;
+    # the text extends away from the branch so the line never runs through it
+    t = 0.5 if n[PARENT_ID] == root else 0.65
     mid_x = p_x + (c_x - p_x) * t
     mid_y = p_y + (c_y - p_y) * t
     label_text = n[BRANCH_LABEL] or ""
     if n[PROBABILITY] is not None:
         label_text = f"{n[BRANCH_LABEL]} (p={n[PROBABILITY]})"
     text_color = C_PRUNED if n[PRUNED] else INK
-
-    yshift = -18 if n[PRUNED] and n[PARENT_ID] == root else 22
+    siblings = tree.loc[tree[PARENT_ID] == n[PARENT_ID], Y]
+    above = not (len(siblings) > 1 and c_y == siblings.min())
+    ascending = c_y > p_y
 
     fig.add_annotation(
         x=mid_x,
@@ -119,7 +138,9 @@ for nid, n in nodes.items():
         text=f"<b>{label_text}</b>",
         showarrow=False,
         font={"size": 14, "color": text_color, "family": "Arial, sans-serif"},
-        yshift=yshift,
+        xanchor="right" if above == ascending else "left",
+        yanchor="bottom" if above else "top",
+        yshift=6 if above else -6,
     )
 
 # Pruned double-strike marks
@@ -135,10 +156,6 @@ for nid, n in nodes.items():
     )
 
 # Draw nodes — decision (rect), chance (circle), terminal (triangle)
-base_size_x = 0.032
-base_size_y = 0.05
-max_emv = df[EMV].max()
-
 for nid, n in nodes.items():
     if nid not in positions:
         continue
@@ -151,18 +168,14 @@ for nid, n in nodes.items():
         node_color = C_CHANCE
     else:
         node_color = C_TERMINAL
-    node_opacity = 0.65 if n[PRUNED] else 1.0
-
-    # Scale node size by EMV magnitude (min 0.85×, max 1.4× base)
-    emv_scale = max(0.85, min(1.4, n[EMV] / max_emv)) if n[EMV] is not None else 1.0
-    shape_size_x = base_size_x * emv_scale
-    shape_size_y = base_size_y * emv_scale
+    # Pruned terminals fade; shapes stay opaque so the EMV text keeps its contrast
+    marker_opacity = 0.65 if n[PRUNED] else 1.0
 
     hover_parts = [f"<b>{nid}</b> — {kind[nid].title()} Node"]
     if n[EMV] is not None:
-        hover_parts.append(f"EMV: <b>${n[EMV]:,.0f}</b>")
+        hover_parts.append(f"EMV: <b>${n[EMV]:,.0f}K</b>")
     if n[PAYOFF] is not None:
-        hover_parts.append(f"Payoff: <b>${n[PAYOFF]:+,.0f}</b>")
+        hover_parts.append(f"Payoff: <b>{usd(n[PAYOFF])}</b>")
     if n[PROBABILITY] is not None:
         hover_parts.append(f"Probability: {n[PROBABILITY]:.0%}")
     if n[BRANCH_LABEL]:
@@ -176,12 +189,11 @@ for nid, n in nodes.items():
     if kind[nid] == DECISION:
         fig.add_shape(
             type="rect",
-            x0=n_x - shape_size_x,
-            y0=n_y - shape_size_y,
-            x1=n_x + shape_size_x,
-            y1=n_y + shape_size_y,
+            x0=n_x - node_rx,
+            y0=n_y - node_ry,
+            x1=n_x + node_rx,
+            y1=n_y + node_ry,
             fillcolor=node_color,
-            opacity=node_opacity,
             line={"color": PAGE_BG, "width": 2.5},
             xref="x",
             yref="y",
@@ -189,12 +201,11 @@ for nid, n in nodes.items():
     elif kind[nid] == CHANCE:
         fig.add_shape(
             type="circle",
-            x0=n_x - shape_size_x,
-            y0=n_y - shape_size_y,
-            x1=n_x + shape_size_x,
-            y1=n_y + shape_size_y,
+            x0=n_x - node_rx,
+            y0=n_y - node_ry,
+            x1=n_x + node_rx,
+            y1=n_y + node_ry,
             fillcolor=node_color,
-            opacity=node_opacity,
             line={"color": PAGE_BG, "width": 2.5},
             xref="x",
             yref="y",
@@ -211,7 +222,7 @@ for nid, n in nodes.items():
                     "color": node_color,
                     "symbol": "triangle-right",
                     "line": {"color": PAGE_BG, "width": 2.5},
-                    "opacity": node_opacity,
+                    "opacity": marker_opacity,
                 },
                 hoverinfo="text",
                 hovertext=[node_hover],
@@ -238,13 +249,12 @@ for nid, n in nodes.items():
     # EMV label inside decision/chance nodes
     if n[EMV] is not None:
         # Fixed text colors that keep contrast on each node fill in both themes
-        emv_text_color = "#FAF8F1" if kind[nid] == CHANCE and not n[PRUNED] else "#1A1A17"
-        if n[PRUNED]:
-            emv_text_color = PAGE_BG
+        # (the pruned grey fill is opaque, so the page color contrasts with it in both themes)
+        emv_text_color = PAGE_BG if n[PRUNED] else "#FAF8F1" if kind[nid] == CHANCE else "#1A1A17"
         fig.add_annotation(
             x=n_x,
             y=n_y,
-            text=f"<b>${n[EMV]:.0f}</b>",
+            text=f"<b>${n[EMV]:.0f}K</b>",
             showarrow=False,
             font={"size": 14, "color": emv_text_color, "family": "Arial, sans-serif"},
         )
@@ -255,10 +265,11 @@ for nid, n in nodes.items():
         fig.add_annotation(
             x=n_x,
             y=n_y,
-            text=f"<b>${n[PAYOFF]:+,.0f}</b>",
+            text=f"<b>{usd(n[PAYOFF])}</b>",
             showarrow=False,
             font={"size": 14, "color": payoff_color, "family": "Arial, sans-serif"},
-            xshift=58,
+            xanchor="left",
+            xshift=34,
         )
 
 # Legend entries
@@ -305,9 +316,9 @@ title_full = (
 # Style
 fig.update_layout(
     autosize=False,
-    width=800,
-    height=450,
-    margin={"l": 80, "r": 40, "t": 100, "b": 60},
+    width=WIDTH,
+    height=HEIGHT,
+    margin=MARGIN,
     title={
         "text": title_full,
         "font": {"size": title_fontsize, "color": INK, "family": "Arial, sans-serif"},
@@ -318,26 +329,17 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    xaxis={
-        "showgrid": False,
-        "zeroline": False,
-        "showticklabels": False,
-        "showline": False,
-        "range": [df[X].min() - 0.08, df[X].max() + 0.23],
-    },
-    yaxis={
-        "showgrid": False,
-        "zeroline": False,
-        "showticklabels": False,
-        "showline": False,
-        "range": [df[Y].min() - 0.11, df[Y].max() + 0.12],
-    },
+    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": X_RANGE},
+    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": Y_RANGE},
     legend={
         "font": {"size": 10, "family": "Arial, sans-serif", "color": INK_SOFT},
-        "x": 0.01,
-        "y": 0.01,
-        "xanchor": "left",
-        "yanchor": "bottom",
+        "orientation": "h",
+        "xref": "container",
+        "yref": "container",
+        "x": 0.5,
+        "y": 0.89,
+        "xanchor": "center",
+        "yanchor": "top",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
@@ -348,5 +350,5 @@ fig.update_layout(
 )
 
 # Save
-fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
+fig.write_image(f"plot-{THEME}.png", width=WIDTH, height=HEIGHT, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")
