@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-30
@@ -10,18 +10,17 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
+    coord_fixed,
     element_blank,
     element_rect,
     element_text,
     geom_text,
     geom_tile,
     ggplot,
-    guide_legend,
     labs,
-    scale_color_identity,
     scale_fill_manual,
     scale_x_continuous,
-    scale_y_discrete,
+    scale_y_continuous,
     theme,
     theme_void,
 )
@@ -49,34 +48,27 @@ VALUE = "Production (thousand tonnes)"  # role: value
 df = pd.DataFrame({CATEGORY: ["Apples", "Grapes", "Oranges", "Bananas", "Strawberries"], VALUE: [35, 28, 22, 18, 12]})
 
 # Plot
+GREEN = IMPRINT_PALETTE[0]
+LEGEND_LABEL = f"Each square = {UNIT}k tonnes"
 categories = df[CATEGORY].tolist()
-fruit_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
-cat_order = categories[::-1]  # first row of the table at the top
+row_y = {cat: len(categories) - i for i, cat in enumerate(categories)}  # first row of the table at the top
 
-tile_w, tile_h = 0.82, 0.70
+tile = 0.8  # square icons: equal width and height, with coord_fixed
 
 tile_rows = []
 for cat, val in zip(df[CATEGORY], df[VALUE], strict=True):
     full_icons = int(val // UNIT)
     frac = (val % UNIT) / UNIT
     for i in range(full_icons):
-        tile_rows.append({CATEGORY: cat, "col": i + 1, "border": "none", "width": tile_w, "layer": "full"})
+        tile_rows.append({"y": row_y[cat], "col": i + 1, "width": tile, "layer": "full"})
     if frac > 0:
         px = full_icons + 1
-        filled_w = tile_w * frac
-        tile_rows.append({CATEGORY: cat, "col": px, "border": fruit_colors[cat], "width": tile_w, "layer": "outline"})
-        tile_rows.append(
-            {
-                CATEGORY: cat,
-                "col": px - (tile_w - filled_w) / 2,
-                "border": "none",
-                "width": filled_w,
-                "layer": "partial",
-            }
-        )
+        filled_w = tile * frac
+        tile_rows.append({"y": row_y[cat], "col": px, "width": tile, "layer": "outline"})
+        tile_rows.append({"y": row_y[cat], "col": px - (tile - filled_w) / 2, "width": filled_w, "layer": "partial"})
 
 tiles = pd.DataFrame(tile_rows)
-tiles[CATEGORY] = pd.Categorical(tiles[CATEGORY], categories=cat_order, ordered=True)
+tiles["unit"] = LEGEND_LABEL
 df_full = tiles[tiles["layer"] == "full"]
 df_outline = tiles[tiles["layer"] == "outline"]
 df_partial = tiles[tiles["layer"] == "partial"]
@@ -84,48 +76,37 @@ df_partial = tiles[tiles["layer"] == "partial"]
 # Value labels just after the last (possibly partial) icon of each row
 n_icons = np.ceil(df[VALUE] / UNIT)
 label_df = pd.DataFrame(
-    {
-        CATEGORY: pd.Categorical(df[CATEGORY], categories=cat_order, ordered=True),
-        "col": n_icons + 0.7,
-        "label": [f"{v:g}k" for v in df[VALUE]],
-    }
+    {"y": [row_y[c] for c in categories], "col": n_icons + 0.7, "label": [f"{v:g}k" for v in df[VALUE]]}
 )
-x_max = n_icons.max() + 2.0
+x_max = n_icons.max() + 1.8
 
 TITLE = "pictogram-basic · python · plotnine · anyplot.ai"
 
 plot = (
-    ggplot(df_full, aes(x="col", y=CATEGORY))
-    # Layer 1: Full icon tiles — fill mapped to category via Imprint palette
-    + geom_tile(aes(fill=CATEGORY), width=tile_w, height=tile_h)
-    # Layer 2: Partial icon outline (dashed border, faint fill so unfilled region is visible)
+    ggplot(df_full, aes(x="col", y="y"))
+    # Layer 1: full icon tiles
+    + geom_tile(aes(fill="unit"), width=tile, height=tile)
+    # Layer 2: partial icon outline (dashed border, faint fill so the unfilled region is visible)
     + geom_tile(
-        aes(fill=CATEGORY, color="border"),
+        aes(fill="unit"),
         data=df_outline,
-        height=tile_h,
-        width=tile_w,
-        alpha=0.5,
+        height=tile,
+        width=tile,
+        alpha=0.35,
+        color=GREEN,
         linetype="dashed",
         size=0.6,
         show_legend=False,
     )
-    # Layer 3: Partial icon fill (left-aligned proportion)
-    + geom_tile(aes(fill=CATEGORY, width="width"), data=df_partial, height=tile_h, show_legend=False)
-    # Layer 4: Value labels
-    + geom_text(
-        aes(x="col", y=CATEGORY, label="label"), data=label_df, size=5.5, color=INK, ha="left", fontweight="bold"
-    )
-    + scale_fill_manual(
-        name=f"Each square = {UNIT}k tonnes",
-        values=fruit_colors,
-        breaks=categories[:1],
-        labels=[""],
-        guide=guide_legend(nrow=1),
-    )
-    + scale_color_identity()
+    # Layer 3: partial icon fill (left-aligned proportion)
+    + geom_tile(aes(fill="unit", width="width"), data=df_partial, height=tile, show_legend=False)
+    # Layer 4: value labels
+    + geom_text(aes(label="label"), data=label_df, size=9, color=INK, ha="left", fontweight="bold")
+    + scale_fill_manual(values={LEGEND_LABEL: GREEN}, name="")
     + scale_x_continuous(limits=(0.3, x_max), expand=(0, 0))
-    + scale_y_discrete(expand=(0.08, 0.1))
-    + labs(x="", y="", title=TITLE, caption="Partial squares show fractional units  ·  Source: FAO estimates")
+    + scale_y_continuous(breaks=list(row_y.values()), labels=categories, expand=(0.08, 0.1))
+    + coord_fixed(ratio=1)
+    + labs(x="", y="", title=TITLE, caption="Partial squares show fractional units")
     + theme_void()
     + theme(
         figure_size=(8, 4.5),
@@ -133,12 +114,13 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
         plot_title=element_text(size=12, weight="bold", color=INK, margin={"b": 15}),
         plot_caption=element_text(size=7, color=INK_MUTED, ha="left", margin={"t": 12}),
-        axis_text_y=element_text(size=8, color=INK_SOFT, ha="right", margin={"r": 10}),
+        axis_text_y=element_text(size=9, color=INK_SOFT, ha="right", margin={"r": 10}),
         axis_text_x=element_blank(),
         legend_position="bottom",
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
-        legend_title=element_text(size=8, weight="bold", color=INK_SOFT),
-        legend_text=element_text(size=8, color=INK_SOFT),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_title=element_blank(),
+        legend_text=element_text(size=9, color=INK_SOFT),
         plot_margin=0.03,
     )
 )
