@@ -3,10 +3,7 @@
 // Library: muix 9.16.0 | JavaScript 22.23.3
 // Quality: 86/100 | Updated: 2026-10-24
 //# anyplot-orientation: square
-import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
-import { ChartsXAxis } from "@mui/x-charts/ChartsXAxis";
-import { ChartsYAxis } from "@mui/x-charts/ChartsYAxis";
-import { useDrawingArea, useXScale, useYScale } from "@mui/x-charts/hooks";
+import { BarChart } from "@mui/x-charts/BarChart";
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -22,59 +19,29 @@ const N_RANKS = 8;
 
 // Plot: reads only the parameters and the constants above
 const files = Array.from({ length: N_FILES }, (_, i) => String.fromCharCode(97 + i));
-const ranksTopToBottom = Array.from({ length: N_RANKS }, (_, i) => String(N_RANKS - i));
+const ranks = Array.from({ length: N_RANKS }, (_, i) => i + 1);
 
-// a1 is dark, so a square is light when file index + rank is even (h1 and a8 light)
-const squares = ranksTopToBottom.flatMap((rank) =>
-  files.map((file, fIdx) => ({
-    id: `${file}${rank}`,
-    file,
-    rank,
-    fill: (fIdx + Number(rank)) % 2 === 0 ? SQUARE_COLOR.light : SQUARE_COLOR.dark,
+// Each rank is one light and one dark stacked series of unit-high bars, so a column
+// stacks its squares bottom to top. a1 is dark: a square is light when file index + rank is even.
+const isLight = (fIdx: number, rank: number) => (fIdx + rank) % 2 === 0;
+const series = ranks.flatMap((rank) =>
+  (["dark", "light"] as const).map((tone) => ({
+    id: `${tone}-${rank}`,
+    stack: "board",
+    color: SQUARE_COLOR[tone],
+    data: files.map((_, fIdx) => (isLight(fIdx, rank) === (tone === "light") ? 1 : null)),
   })),
 );
 
 const TITLE = "chessboard-basic · javascript · muix · anyplot.ai";
-const SUBTITLE = `${squares.length} squares (${files.length}×${ranksTopToBottom.length}) · Algebraic notation (${files[0]}–${files[files.length - 1]}, ${ranksTopToBottom[ranksTopToBottom.length - 1]}–${ranksTopToBottom[0]})`;
+const SUBTITLE = `${N_FILES * N_RANKS} squares (${N_FILES}×${N_RANKS}) · Algebraic notation (${files[0]}–${files[N_FILES - 1]}, 1–${N_RANKS})`;
 
-function BoardLayer() {
-  const xScale = useXScale("file");
-  const yScale = useYScale("rank");
-  const { left, top, width, height } = useDrawingArea();
-  const cellW = xScale.bandwidth();
-  const cellH = yScale.bandwidth();
-
-  return (
-    <g>
-      {squares.map((sq) => (
-        <rect
-          key={sq.id}
-          x={xScale(sq.file)}
-          y={yScale(sq.rank)}
-          width={cellW}
-          height={cellH}
-          fill={sq.fill}
-          stroke={t.pageBg}
-          strokeWidth={1.5}
-        />
-      ))}
-      <rect
-        x={left}
-        y={top}
-        width={width}
-        height={height}
-        fill="none"
-        stroke={t.ink}
-        strokeWidth={3}
-      />
-    </g>
-  );
-}
+const tickLabelStyle = { fontSize: 16, fontWeight: 600, fill: t.inkSoft };
+const frame = { disableTicks: true, tickLabelStyle: { display: "none" } };
 
 export default function Chart() {
   const { width, height } = window.ANYPLOT_SIZE;
-  const availH = height - HEADER_H;
-  const containerSide = Math.min(width, availH);
+  const side = Math.min(width, height - HEADER_H);
 
   return (
     <div
@@ -99,18 +66,17 @@ export default function Chart() {
           paddingTop: 6,
         }}
       >
-        <div style={{ fontSize: 22, fontWeight: 600, color: t.ink }}>
-          {TITLE}
-        </div>
+        <div style={{ fontSize: 22, fontWeight: 600, color: t.ink }}>{TITLE}</div>
         <div style={{ fontSize: 15, color: t.inkSoft }}>{SUBTITLE}</div>
       </div>
 
-      <ChartsContainer
-        width={containerSide}
-        height={containerSide}
+      <BarChart
+        width={side}
+        height={side}
         margin={{ top: PAD, right: PAD, bottom: PAD, left: PAD }}
         skipAnimation
-        series={[]}
+        hideLegend
+        series={series}
         xAxis={[
           {
             id: "file",
@@ -118,36 +84,31 @@ export default function Chart() {
             data: files,
             categoryGapRatio: 0,
             height: AXIS_SIZE,
-            disableLine: true,
             disableTicks: true,
-            tickLabelStyle: {
-              fontSize: 16,
-              fontWeight: 600,
-              fill: t.inkSoft,
-            },
+            tickLabelStyle,
           },
+          { id: "top", scaleType: "band", data: files, position: "top", categoryGapRatio: 0, height: 0, ...frame },
         ]}
         yAxis={[
           {
             id: "rank",
-            scaleType: "band",
-            data: ranksTopToBottom,
-            categoryGapRatio: 0,
+            min: 0,
+            max: N_RANKS,
             width: AXIS_SIZE,
             disableLine: true,
             disableTicks: true,
-            tickLabelStyle: {
-              fontSize: 16,
-              fontWeight: 600,
-              fill: t.inkSoft,
-            },
+            // one label per row, centered on the row between two gridlines
+            tickInterval: ranks.map((r) => r - 0.5),
+            valueFormatter: (v: number) => String(v + 0.5),
+            tickLabelStyle,
           },
+          { id: "right", min: 0, max: N_RANKS, position: "right", width: AXIS_SIZE, ...frame },
         ]}
-      >
-        <BoardLayer />
-        <ChartsXAxis axisId="file" />
-        <ChartsYAxis axisId="rank" />
-      </ChartsContainer>
+        sx={{
+          "& .MuiBarChart-element": { stroke: t.pageBg, strokeWidth: 1.5 },
+          "& .MuiChartsAxis-line": { stroke: t.ink, strokeWidth: 3 },
+        }}
+      />
     </div>
   );
 }
