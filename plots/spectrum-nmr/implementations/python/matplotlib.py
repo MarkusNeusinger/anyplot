@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -116,7 +116,7 @@ for center, ratio, rlabel in [(1.18, 3, "3H"), (2.61, 1, "1H"), (3.69, 2, "2H")]
     )
     ax.text(
         center,
-        bar_y - 0.028 * top,
+        bar_y - 0.035 * top,
         rlabel,
         ha="center",
         va="top",
@@ -143,7 +143,7 @@ ax.set_ylabel(INTENSITY, fontsize=10, color=INK)
 
 # NMR conventions: reversed x-axis, no y-ticks
 ax.set_xlim(np.nanmax(ppm), np.nanmin(ppm))
-ax.set_ylim(-0.12 * top, 1.30 * top)
+ax.set_ylim(-0.20 * top, 1.30 * top)
 ax.set_yticks([])
 
 # Spine styling — remove top, right, left (NMR convention); keep bottom
