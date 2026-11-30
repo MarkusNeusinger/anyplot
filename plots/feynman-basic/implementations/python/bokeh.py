@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-30
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -33,11 +33,12 @@ GLUON_COLOR = "#BD8233"  # pos 4: ochre        — curly gluon radiation
 TYPE_COLORS = {"fermion": FERMION_COLOR, "photon": PHOTON_COLOR, "boson": BOSON_COLOR, "gluon": GLUON_COLOR}
 
 # Data: Higgs-strahlung e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g
-# Coordinates spread wide to fill the 16:9 canvas (x: 0.3–13.8, y: −0.7–7.0)
+# Coordinates spread wide to fill the 16:9 canvas (x: 0.3–13.3, y: −0.7–7.0)
 v1 = (3.0, 3.75)  # e⁻e⁺ annihilation vertex
 v2 = (7.0, 3.75)  # virtual Z*/γ endpoint + ZH-splitting vertex
 v3 = (10.5, 5.8)  # Z → μ⁻μ⁺ decay vertex
-v4 = (10.5, 1.7)  # H → bb̄g decay vertex
+v4 = (10.5, 1.7)  # H → bb̄ decay vertex
+v5 = (11.06, 1.5)  # gluon radiated from the b̄ line (valid b̄-b̄-g vertex)
 
 propagators = [
     # Incoming fermions
@@ -49,12 +50,12 @@ propagators = [
     # Scalar Higgs (dashed)
     {"start": v2, "end": v4, "type": "boson", "label": "H"},
     # Z decay products
-    {"start": v3, "end": (13.8, 7.0), "type": "fermion", "label": "μ⁻", "arrow": "forward"},
-    {"start": v3, "end": (13.8, 4.6), "type": "fermion", "label": "μ⁺", "arrow": "backward"},
+    {"start": v3, "end": (13.3, 7.0), "type": "fermion", "label": "μ⁻", "arrow": "forward"},
+    {"start": v3, "end": (13.3, 4.6), "type": "fermion", "label": "μ⁺", "arrow": "backward"},
     # H decay products
-    {"start": v4, "end": (13.8, 3.2), "type": "fermion", "label": "b", "arrow": "forward"},
-    {"start": v4, "end": (13.8, 0.7), "type": "fermion", "label": "b̄", "arrow": "backward"},
-    {"start": v4, "end": (13.5, -0.7), "type": "gluon", "label": "g"},
+    {"start": v4, "end": (13.3, 3.2), "type": "fermion", "label": "b", "arrow": "forward"},
+    {"start": v4, "end": (13.3, 0.7), "type": "fermion", "label": "b̄", "arrow": "backward"},
+    {"start": v5, "end": (11.9, -0.7), "type": "gluon", "label": "g"},
 ]
 
 # Plot
@@ -125,14 +126,16 @@ for prop in propagators:
         )
 
     elif prop["type"] == "gluon":
-        n_coils = max(5, int(length * 2.5))
+        n_coils = max(5, int(length * 3.5))
         t = np.linspace(0, 1, 1400)
         angle = 2 * np.pi * n_coils * t
         taper = np.minimum(t * 5, 1.0) * np.minimum((1 - t) * 5, 1.0)
-        eff_t = t - (0.18 * 1.2 / length) * np.sin(angle)
+        # Trochoid: the backward step (0.17) exceeds the pitch, so the curve closes into loops
+        along = t * length - 0.17 * np.sin(angle) * taper
+        across = 0.13 * (1 - np.cos(angle)) * taper
         p.line(
-            (x0 + eff_t * dx + 0.18 * np.sin(angle) * perp_x * taper).tolist(),
-            (y0 + eff_t * dy + 0.18 * np.sin(angle) * perp_y * taper).tolist(),
+            (x0 + along * dx / length + across * perp_x).tolist(),
+            (y0 + along * dy / length + across * perp_y).tolist(),
             line_width=4,
             color=color,
         )
@@ -156,8 +159,8 @@ for prop in propagators:
     )
 
 # Vertex dots (white-bordered filled circles)
-verts_x = [v1[0], v2[0], v3[0], v4[0]]
-verts_y = [v1[1], v2[1], v3[1], v4[1]]
+verts_x = [v1[0], v2[0], v3[0], v4[0], v5[0]]
+verts_y = [v1[1], v2[1], v3[1], v4[1], v5[1]]
 p.scatter(verts_x, verts_y, size=28, color=INK, line_color=PAGE_BG, line_width=4)
 
 # Legend — upper-right corner, past the outgoing particle endpoints
@@ -208,8 +211,10 @@ for i, (name, color, style) in enumerate(legend_entries):
         t_l = np.linspace(0, 1, 400)
         al = 2 * np.pi * 3 * t_l
         tap = np.minimum(t_l * 5, 1.0) * np.minimum((1 - t_l) * 5, 1.0)
-        eff = t_l - (0.08 / leg_len) * np.sin(al)
-        p.line((leg_x0 + eff * leg_len).tolist(), (y + 0.08 * np.sin(al) * tap).tolist(), line_width=4, color=color)
+        along_l = t_l * leg_len - 0.12 * np.sin(al) * tap
+        p.line(
+            (leg_x0 + along_l).tolist(), (y - 0.09 + 0.09 * (1 - np.cos(al)) * tap).tolist(), line_width=4, color=color
+        )
     elif style == "dashed":
         p.line([leg_x0, lx1], [y, y], line_width=7, color=color, line_dash=[16, 8])
 
@@ -276,6 +281,12 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, OUTER_H)
 driver.get(f"file://{html_path.resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
