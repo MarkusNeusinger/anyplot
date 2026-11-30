@@ -73,8 +73,10 @@ df_segments = pd.DataFrame(
 df_eq = pd.DataFrame(
     {
         "x": [x.min() + 0.03 * x_span],
-        "y": [y.max() + 0.05 * y_span],
-        "label": [f"y = {slope:.4f}x + {intercept:.4f}\nR² = {r_squared:.5f}"],
+        "y": [y.max() - 0.02 * y_span],
+        "label": [
+            f"y = {slope:.4f}x + {intercept:.4f}\nR² = {r_squared:.5f}\nShaded band: {CONFIDENCE:.0%} prediction interval"
+        ],
     }
 )
 df_unknown_label = pd.DataFrame(
@@ -141,8 +143,9 @@ plot = (
         panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_border=element_blank(),
+        axis_line=element_line(color=INK_SOFT, size=0.5),
         axis_ticks=element_blank(),
         axis_ticks_length=0,
         plot_margin=[30, 40, 20, 20],
