@@ -2,104 +2,104 @@ library: pygal
 language: python
 specification_id: waveform-audio
 created: '2026-03-07T14:58:06Z'
-updated: '2026-06-03T01:50:43Z'
+updated: '2026-11-30T19:24:10Z'
 generated_by: claude-sonnet
-workflow_run: 26857545980
+workflow_run: 46490227412
 issue: 4563
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Perfect spec compliance: fills all required features (filled waveform, zero-line,
-    semi-transparent fill, envelope, time axis, normalized amplitude)'
-  - 'Excellent data quality: physically realistic A3 musical note with harmonics and
-    exponential decay, appropriate scale'
-  - 'Flawless code quality: clean KISS structure, seeded for reproducibility, all
-    imports used, correct pygal API'
-  - 'Correct Imprint palette usage: green waveform, purple envelope, semantic red
-    for peak transient'
-  - Both themes render correctly with proper chrome adaptation — no dark-on-dark failures
-  - 'Idiomatic pygal: per-point dict tooltips, cubic interpolation, explicit canvas
-    sizing'
-  - Interactive HTML output with rich per-point tooltip labels (time + amplitude for
-    each of 1200 points)
+  - Filled XY waveform mirrored around zero with a semi-transparent Imprint green
+    fill (opacity 0.65), a dashed zero line that stays visible through the fill in
+    both themes, and a fixed -1.0 to +1.0 y range that shows the headroom against
+    full scale
+  - Theme tokens threaded through the pygal Style object, including guide_stroke_color
+    and major_guide_stroke_color, so the y-grid reads as subtle but visible on both
+    the light and the dark page
+  - Uniform 44 px tick labels on both axes (label_font_size = major_label_font_size),
+    so no axis shows two type sizes
+  - 'Clear visual hierarchy: green signal, dashed purple decay envelope bounds with
+    round line caps, one red peak-transient dot as the focal point of the attack'
+  - 'Idiomatic pygal: per-point dict values with tooltip labels for every one of the
+    1200 drawn points in the HTML, per-series stroke_style overrides (dasharray, linecap),
+    legend_at_bottom, explicit_size'
+  - 'Physically plausible data: a 220 Hz A3 note with 2nd, 3rd and 5th harmonics,
+    a 5 ms attack and an exponential decay at 44.1 kHz (6615 samples), deterministic'
   weaknesses:
-  - Zero reference line is somewhat subtle behind the dense waveform fill — could
-    use a slightly higher stroke-width or INK color to stand out more clearly
-  - 'Design excellence is moderate: while the color hierarchy and dashed envelope
-    show intent, the chart retains pygal default box frame and does not push into
-    highly polished territory'
-  - 'Data storytelling is functional but not exceptional: no annotations beyond the
-    peak marker, envelope story is implicit rather than guided'
+  - 'Suggestion: the y tick labels carry three decimals (0.200, -0.400); two (0.20)
+    or one decimal would read cleaner on a normalized-amplitude axis.'
+  - 'Suggestion: the three legend entries spread across the full width with large
+    gaps; grouping them closer together would tie them to the chart.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface
-      Chrome: Title "waveform-audio · python · pygal · anyplot.ai" in dark ink — clearly readable. X-axis label "Time (s)" and Y-axis label "Amplitude" visible at appropriate sizes. Tick labels on both axes readable. Legend at bottom with "Waveform", "Decay envelope", "Peak transient" — all legible.
-      Data: Green (#009E73, Imprint pos 1) semi-transparent filled waveform showing oscillatory A3 note with decay. Purple (#C475FD, Imprint pos 2) dashed upper/lower envelope bounds. Red (#AE3030, semantic) dot marking peak transient at ~0.014s. Dashed gray zero-reference line at y=0.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: title "waveform-audio · python · pygal · anyplot.ai" centered in dark ink; y-axis title "Amplitude" (rotated) and x-axis title "Time (s)" in dark ink; y tick labels -1.000 to 1.000 every 0.2 and x tick labels 0.00 to 0.14 every 0.02, all one size; dotted muted-gray horizontal grid, subtle but visible; legend at the bottom with Waveform, Decay envelope and Peak transient. All text readable.
+      Data: a semi-transparent #009E73 filled waveform (A3 note with harmonics) mirrored around zero, attack to about 0.92 at 0.014 s, then exponential decay to about 0.17 at 0.15 s; dashed purple #C475FD upper and lower decay envelope bounds; one red #AE3030 dot at the peak; dashed gray zero line visible through the fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title, axis labels, tick labels, and legend all flip to light text — clearly readable. No dark-on-dark failures detected.
-      Data: Identical data colors to light render — green waveform, purple envelope, red peak, gray zero line. Brand green #009E73 reads clearly on dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend in light ink, all clearly readable; no dark-on-dark text; the dotted grid is muted light gray and visible on the dark page.
+      Data: identical categorical colors to the light render: green fill, purple dashed envelopes, red peak dot; the light-gray zero line stays visible through the fill; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes correctly set per pygal guide (title=66, label=56, major_label=44,
-          legend=44). Both renders fully legible.
+        comment: Explicit sizes (title 66, ticks 44 on both axes, legend 44); everything
+          readable in both themes, one tick size per axis
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Clean layout throughout. No collisions between text, data, or annotations.
+        comment: No text collisions; peak dot sits on the envelope crest without hiding
+          text
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Waveform fill, envelope dashed lines, and peak marker are visible.
-          Zero reference line somewhat subtle behind dense fill.
+        comment: Fill, envelopes, zero line and peak dot visible in both themes; legend
+          swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used correctly. CVD-safe green/purple/red combination.
+        comment: Green, purple and red are told apart by role and style (fill, dashed
+          line, dot), not by red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct. Canvas gate passed. Generous margins, nothing
-          clipped.
+        comment: 3200x1800, canvas gate passed; plot fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title matches required format. X: Time (s), Y: Amplitude — descriptive
-          with units.'
+        comment: Time (s) with unit; Amplitude (normalized, unitless)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct. Imprint positions used. Backgrounds
-          #FAF8F1/#1A1A17 correct. Both renders theme-correct.'
+        comment: 'First series #009E73, Imprint position 2 for the envelope, #AE3030
+          for the peak; backgrounds and grid theme-correct in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -109,25 +109,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults. Intentional color hierarchy: green primary, purple
-          envelope, semantic red peak. Semi-transparent fill, cubic interpolation,
-          dashed envelope with round linecaps.'
+        comment: 'Deliberate layered hierarchy: filled signal, dashed round-capped
+          envelope bounds, a single red accent'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Y-guides only (correct for waveform). Dashed stroke with custom dasharray
-          and round linecaps, opacity on fill. Pygal box frame present (expected for
-          library).
+        comment: x-guides turned off and only y-guides kept for a waveform; dashed
+          zero line drawn on top of the fill
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Red peak marker creates clear focal point. Decay envelope provides
-          dynamic range context. Color hierarchy guides eye from primary signal to
-          boundary to extreme event.
+        comment: Decay envelope and the peak-transient dot frame the attack-then-decay
+          story the implementation chose
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled area waveform, symmetric above and below zero, time
-          domain.
+        comment: Filled area waveform mirrored around zero
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled area, zero-line, semi-transparent fill, envelope, x-axis in
-          seconds, y-axis -1 to 1.
+        comment: 'C1 to C4 met (filled mirrored waveform, -1..+1 axis, zero line visible
+          through the fill, semi-transparent fill); C5 is conditional: 33 cycles over
+          3200 px are not dense, and the drawn outline reaches the envelope at every
+          cycle'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time in seconds 0.0-0.15, Y: normalized amplitude -1.0 to 1.0.
-          ~6600 samples (within 5000-50000 spec range).'
+        comment: Time 0-0.15 s on x, amplitude -1 to 1 on y; marks at their values,
+          no visible spline overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'waveform-audio · python · pygal · anyplot.ai'. Legend
-          labels clear and descriptive.
+        comment: Title in the mandated format; legend entries readable and match the
+          series
     data_quality:
       score: 15
       max: 15
@@ -169,22 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Oscillatory shape, attack-decay dynamics, harmonics, dynamic range,
-          peak transient, envelope bounds, zero baseline.
+        comment: Attack transient, decay dynamics, harmonic waveform shape, headroom
+          against full scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A3 musical note (220 Hz) with physical harmonics and exponential
-          decay. Standard 44100 Hz sample rate.
+        comment: Synthesized A3 (220 Hz) note at 44.1 kHz, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Y: -1.0 to +1.0 normalized. Amplitude peaks at 0.92 — realistic
-          headroom. 0.15s shows attack-sustain-decay pattern.'
+        comment: 6615 samples (within 5000-50000), peak 0.92 normalized; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -194,35 +191,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Flat linear structure.
+        comment: Flat Imports, Constants, Data, Plot, Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. Signal fully deterministic.
+        comment: Deterministic signal, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported modules used.
+        comment: All imports used; the importlib/sys block avoids the file shadowing
+          pygal
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Per-point dict format with value/label is correct pygal pattern.
-          Import shadowing workaround is necessary and commented.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses current pygal
-          3.1.0 API.
+        comment: plot-{THEME}.png and plot-{THEME}.html, pygal 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,20 +226,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Per-point dict format with value/label tuples, stroke_style dict,
-          fill=True, interpolate=cubic, legend_at_bottom, explicit_size — all idiomatic
-          pygal.
+        comment: pygal.XY with per-point dict values, per-series stroke_style and
+          show_dots/fill overrides, Style tokens, explicit_size
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Rich per-point interactive tooltips across 1200 data points (distinctive
-          pygal feature). Interactive HTML output. Custom stroke dasharray/linecap.
+        comment: Per-point tooltip labels across 1200 points in the interactive SVG/HTML
+          output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-11-30T19:20:09Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -252,3 +252,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
+  - grid-styling
