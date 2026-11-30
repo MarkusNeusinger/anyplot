@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import importlib
@@ -39,20 +39,22 @@ ARC_RISE = 0.42  # arc height per node of distance, in node-spacing units
 POINTS_PER_ARC = 60
 
 # Columns: set these to your table's column names
-EDGE_ENDS = ["Source", "Target"]  # role: edges
+SOURCE = "Source"  # role: edges
+TARGET = "Target"  # role: extra
+EDGE_ENDS = [SOURCE, TARGET]
 WEIGHT = "Interaction strength"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv").
 # Nodes sit on the line in the order they first appear in the table.
 df = pd.DataFrame(
     {
-        EDGE_ENDS[0]: [
-            "Alice", "Bob", "Alice", "Carol", "David", "Eve", "Alice", "Frank",
-            "Grace", "Alice", "Bob", "Carol", "David", "Henry", "Iris",
+        SOURCE: [
+            "Mara", "Tobias", "Mara", "Wren", "Odell", "Isolde", "Mara", "Corin",
+            "Petra", "Mara", "Tobias", "Wren", "Odell", "Silas", "Linnea",
         ],
-        EDGE_ENDS[1]: [
-            "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris",
-            "Jack", "Jack", "Frank", "David", "Henry", "Iris", "Jack",
+        TARGET: [
+            "Tobias", "Wren", "Odell", "Isolde", "Corin", "Petra", "Silas", "Linnea",
+            "Garrick", "Garrick", "Corin", "Odell", "Silas", "Linnea", "Garrick",
         ],
         WEIGHT: [3, 2, 2, 1, 2, 1, 1, 1, 2, 1, 2, 3, 2, 1, 2],
     }
@@ -111,7 +113,7 @@ arcs = (
             hover,
             alt.value(0.95),
             alt.StrokeOpacity(
-                WEIGHT.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[0.8, 0.9]), legend=None
+                WEIGHT.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[1.0, 0.85]), legend=None
             ),
         ),
         color=alt.Color(

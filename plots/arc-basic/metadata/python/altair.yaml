@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: arc-basic
 created: '2025-12-23T08:49:37Z'
-updated: '2026-11-30T02:56:19Z'
+updated: '2026-11-30T03:02:30Z'
 generated_by: claude-sonnet
-workflow_run: 46343160717
+workflow_run: 46344015746
 issue: 991
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,48 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
   - Each arc is one mark_line via detail + order channels over a vectorised half-ellipse,
-    with height proportional to node distance and nodes placed in order of first appearance
+    height proportional to node distance, nodes in order of first appearance
   - Weight is read twice, by stroke width and by the theme's imprint_seq marks stops
     built as a multi-stop Altair scale
-  - autosize fit with contains='padding' fills the 3200x1800 canvas; the horizontal
-    gradient legend sits below the node row on the elevated fill
+  - autosize fit with contains='padding' fills the 3200x1800 canvas; horizontal gradient
+    legend below the node row on the elevated fill
   - Hover selection (selection_point on pointerover with alt.condition) lifts the
     hovered arc, and tooltips name each connection in the HTML
   - 'Theme-adaptive chrome: all text readable in both renders'
   weaknesses:
-  - 'VQ-07 (both): arc opacity rises with weight (0.8 for weight 1 to 0.9 for weight
-    3), so the thin low-end arcs, the dark render''s olive #6F7E20 most visibly, are
-    mixed with the page and no longer match the key''s low end → keep the low end
-    opaque and let opacity fall from 1 at weight 1 to about 0.85 at weight 3 (style
-    guide, Continuous Data → Opacity). Likely cause: StrokeOpacity scale range=[0.8,
-    0.9].'
-  - 'DQ-02 (both): the ten characters are named Alice, Bob, Carol … Jack in alphabetical
-    order, which reads as placeholder names rather than a story''s cast → characters
-    of a plausible fictional chapter, still in their order of appearance. Likely cause:
-    the names in the EDGE_ENDS lists.'
   - 'Suggestion: format the legend labels as integers (1, 2, 3) since the weights
     are whole levels.'
-  - 'Suggestion: center the legend under the node row with the legend''s own anchor
-    instead of the fixed legendX=270.'
+  - 'Suggestion: draw the nodes opaque (mark_circle defaults to opacity 0.7) so the
+    arc ends do not show through the node circles.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas
-      Chrome: title 'arc-basic · python · altair · anyplot.ai' in dark bold text centered at the top; bold dark node labels Alice..Jack under the node row; horizontal gradient legend 'Interaction strength' (1.0 / 2.0 / 3.0) centered below the labels on the elevated fill with a rounded ink-soft border. All readable.
-      Data: ten ochre (#BD8233) nodes with ink outline, evenly spaced on one line; 15 half-ellipse arcs above it, height growing with node distance (Alice-Jack tallest). Arc color follows the light imprint_seq marks ramp (green #009E73 for weight 1, deep blue for 2, dark violet for 3), width 1.5-5 px by weight. No axes or grid.
+      Chrome: title 'arc-basic · python · altair · anyplot.ai' in dark bold text centered at the top; bold dark node labels Mara, Tobias, Wren, Odell, Isolde, Corin, Petra, Silas, Linnea, Garrick below the node row; horizontal gradient legend 'Interaction strength' (1.0 / 2.0 / 3.0) centered below the labels on the elevated fill with a rounded border. All readable.
+      Data: ten ochre (#BD8233) nodes with ink outline evenly spaced on one line; 15 half-ellipse arcs above, height growing with distance (Mara-Garrick tallest); arc color on the light imprint_seq marks ramp (green #009E73 for weight 1, deep blue for 2, dark violet for 3), width 1.5-5 px by weight, the thin weight-1 arcs fully opaque. No axes or grid.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, node labels in light ink, legend text in soft light ink on the #242420 elevated fill; no dark-on-dark text.
-      Data: same geometry and ochre nodes; the arcs use the dark imprint_seq marks stops (olive #6F7E20 for weight 1, green-teal for 2, pale blue for 3), as a continuous ramp should. Brand green visible in the legend ramp. Weak olive arcs are visible but slightly dulled by their 0.8 opacity.
+      Chrome: title and node labels in light ink, legend title and labels in light/soft ink on the #242420 elevated fill; no dark-on-dark text.
+      Data: identical geometry and ochre nodes; arcs use the dark imprint_seq marks stops (olive for weight 1, teal for 2, pale lavender for 3), as a continuous ramp should; the olive weight-1 arcs are opaque and clearly visible. Brand green visible in the legend ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,15 +58,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Node labels evenly spaced with no collisions; the legend sits clear
-          below the label row
+        comment: Node labels evenly spaced without collisions; legend sits clear below
+          the label row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs 1.5-5 px by weight are clearly visible; 260-size nodes with
-          ink outline; gradient legend visible in both themes
+        comment: Arcs 1.5-5 px by weight clearly visible on both surfaces, including
+          the olive weight-1 arcs on dark; nodes outlined in ink
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,23 +79,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; arcs, label row and legend
-          use the full height without large empty bands
+        comment: autosize fit fills 3200x1800; arcs, label row and legend use the
+          full height
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No value axes needed; legend title 'Interaction strength' is reader
+        comment: No value axes by design; legend title 'Interaction strength' is reader
           text
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: imprint_seq marks stops per theme and correct backgrounds, but arc
-          opacity rises 0.8 -> 0.9 with weight instead of keeping the low end opaque
-          (defect line)
+        passed: true
+        comment: 'imprint_seq marks stops per theme, arcs opaque at the low end and
+          falling to 0.85 at the high end per the style guide; correct backgrounds;
+          nodes in Imprint #BD8233'
     design_excellence:
       score: 10
       max: 20
@@ -116,22 +106,21 @@ review:
         max: 8
         passed: true
         comment: Bold node labels as the only axis, centered horizontal gradient legend
-          on the elevated fill with rounded corners, thin weak arcs receding behind
-          heavy strong ones
+          on the elevated fill with rounded corners
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Legend placed below the line rather than over the arcs, compact x
-          domain (-0.5..n-0.5) so the line spans the width, view stroke removed
+        comment: Legend placed below the node row rather than over the arcs, compact
+          x domain (-0.5..n-0.5) so the line spans the width, view stroke removed
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: true
-        comment: Data displayed with the encodings the spec allows; no further hierarchy
-          chosen
+        comment: Data displayed with the encodings the spec allows; no hierarchy chosen
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -148,25 +137,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 nodes in data order on one line with no axes or grid; C2 height
-          grows with distance; C3 semi-transparent arcs; C4 labels at nodes; C5 basic
-          variant only
+        comment: C1 order of first appearance, no axes/grid; C2 height proportional
+          to distance; C3 arcs translucent toward the high end and followable; C4
+          labels at nodes; C5 basic variant only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 10 nodes and 15 edges drawn at their sequence positions; legend
-          reads 1-3
+        comment: All 10 nodes and 15 edges at their sequence positions; legend reads
+          1-3
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'arc-basic · python · altair · anyplot.ai'; color/width keyed
-          by the 'Interaction strength' legend
+        comment: Title 'arc-basic · python · altair · anyplot.ai'; weight keyed by
+          the 'Interaction strength' legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Short and long-range arcs, nesting and crossing, a hub (Alice), three
+        comment: Short and long-range arcs, nesting and crossing, a hub (Mara), three
           weight levels
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Character interactions is neutral, but the names Alice..Jack read
-          as alphabetical placeholders (defect line)
+        comment: Character interactions in a novel, as the spec's example asks, with
+          a plausible fictional cast (Mara, Tobias, Wren ...)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes within the 10-50 range, 15 edges with weights 1-3; no Check
-          values in the spec
+        comment: 10 nodes within the 10-50 range, 15 edges with weights 1-3; the spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -199,7 +188,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> Data -> Plot -> Save at the top level, no functions
+        comment: Imports -> tokens -> Data -> Plot -> Save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,10 +212,10 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the canvas block
-          from the library prompt
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the library prompt's
+          canvas block
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -238,15 +227,15 @@ review:
           to draw each arc as one line, multi-stop scale with interpolate='rgb'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: selection_point(on='pointerover') with alt.condition to lift a hovered
-          arc's opacity, plus tooltips in the HTML
+        comment: selection_point(on='pointerover') with alt.condition lifts a hovered
+          arc, plus tooltips naming each connection in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T02:52:00Z'
+  rendered_at: '2026-11-30T02:59:12Z'
 impl_tags:
   dependencies:
   - pillow
@@ -254,10 +243,8 @@ impl_tags:
   - layer-composition
   - hover-tooltips
   - html-export
-  - colorbar
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - custom-colormap
