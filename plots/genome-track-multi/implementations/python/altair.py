@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -50,17 +50,17 @@ LABEL = "label"  # role: label
 # Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
 np.random.seed(42)
 exon_spans = [
-    ("EGFR", "+", 55_142_000, 55_143_200),
-    ("EGFR", "+", 55_144_500, 55_145_800),
-    ("EGFR", "+", 55_148_000, 55_149_500),
-    ("EGFR", "+", 55_152_000, 55_154_800),
-    ("VOPP1", "-", 55_160_000, 55_161_500),
-    ("VOPP1", "-", 55_163_000, 55_164_200),
-    ("VOPP1", "-", 55_167_000, 55_168_800),
-    ("VOPP1", "-", 55_171_000, 55_172_500),
-    ("VOPP1", "-", 55_175_000, 55_177_800),
+    ("GENE-A", "+", 55_142_000, 55_143_200),
+    ("GENE-A", "+", 55_144_500, 55_145_800),
+    ("GENE-A", "+", 55_148_000, 55_149_500),
+    ("GENE-A", "+", 55_152_000, 55_154_800),
+    ("GENE-B", "-", 55_160_000, 55_161_500),
+    ("GENE-B", "-", 55_163_000, 55_164_200),
+    ("GENE-B", "-", 55_167_000, 55_168_800),
+    ("GENE-B", "-", 55_171_000, 55_172_500),
+    ("GENE-B", "-", 55_175_000, 55_177_800),
 ]
-gene_spans = [("EGFR", "+", 55_142_000, 55_155_000), ("VOPP1", "-", 55_160_000, 55_178_000)]
+gene_spans = [("GENE-A", "+", 55_142_000, 55_155_000), ("GENE-B", "-", 55_160_000, 55_178_000)]
 rows = [("chr7", s, e, "genes", "gene", np.nan, strand, name) for name, strand, s, e in gene_spans]
 rows += [("chr7", s, e, "genes", "exon", np.nan, strand, name) for name, strand, s, e in exon_spans]
 
