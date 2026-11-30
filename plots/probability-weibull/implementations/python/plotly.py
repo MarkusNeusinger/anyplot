@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -221,7 +221,7 @@ fig.update_layout(
     updatemenus=[
         {
             "type": "buttons",
-            "showactive": True,
+            "showactive": False,
             "x": 0.02,
             "y": 0.58,
             "xanchor": "left",
