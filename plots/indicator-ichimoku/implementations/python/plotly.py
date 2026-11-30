@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -271,7 +271,7 @@ for idx in range(1, len(tk_diff)):
                 arrowsize=1.2,
                 arrowcolor=BULL_COLOR,
                 ax=0,
-                ay=-50,
+                ay=-95,
                 font={"size": 10, "color": BULL_COLOR},
                 bgcolor=ELEVATED_BG,
                 bordercolor=BULL_COLOR,
