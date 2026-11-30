@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 83/100 | Updated: 2026-06-02
@@ -19,184 +19,180 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — positions 1-4 for phases; semantic red for critical path
+# Imprint palette: positions 1-4 for phases, position 5 (semantic red) for the critical path
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-CRITICAL_COLOR = "#AE3030"  # semantic red for critical path and milestone
+CRITICAL_COLOR = IMPRINT_PALETTE[4]
 
-# Data — software development project with 4 phases and inter-task dependencies
-tasks_data = {
-    "task": [
-        "Requirements Phase",
-        "Gather Requirements",
-        "Document Specs",
-        "Review Requirements",
-        "Design Phase",
-        "System Architecture",
-        "Database Design",
-        "UI/UX Design",
-        "Design Review",
-        "Development Phase",
-        "Backend Development",
-        "Frontend Development",
-        "API Integration",
-        "Code Review",
-        "Testing Phase",
-        "Unit Testing",
-        "Integration Testing",
-        "User Acceptance Testing",
-    ],
-    "start": [
-        pd.Timestamp("2024-01-01"),
-        pd.Timestamp("2024-01-01"),
-        pd.Timestamp("2024-01-08"),
-        pd.Timestamp("2024-01-15"),
-        pd.Timestamp("2024-01-22"),
-        pd.Timestamp("2024-01-22"),
-        pd.Timestamp("2024-02-05"),
-        pd.Timestamp("2024-02-05"),
-        pd.Timestamp("2024-02-19"),
-        pd.Timestamp("2024-02-26"),
-        pd.Timestamp("2024-02-26"),
-        pd.Timestamp("2024-03-11"),
-        pd.Timestamp("2024-03-25"),
-        pd.Timestamp("2024-04-08"),
-        pd.Timestamp("2024-04-15"),
-        pd.Timestamp("2024-04-15"),
-        pd.Timestamp("2024-04-22"),
-        pd.Timestamp("2024-04-29"),
-    ],
-    "end": [
-        pd.Timestamp("2024-01-19"),
-        pd.Timestamp("2024-01-07"),
-        pd.Timestamp("2024-01-14"),
-        pd.Timestamp("2024-01-19"),
-        pd.Timestamp("2024-02-23"),
-        pd.Timestamp("2024-02-02"),
-        pd.Timestamp("2024-02-16"),
-        pd.Timestamp("2024-02-16"),
-        pd.Timestamp("2024-02-23"),
-        pd.Timestamp("2024-04-12"),
-        pd.Timestamp("2024-03-08"),
-        pd.Timestamp("2024-03-22"),
-        pd.Timestamp("2024-04-05"),
-        pd.Timestamp("2024-04-12"),
-        pd.Timestamp("2024-05-10"),
-        pd.Timestamp("2024-04-21"),
-        pd.Timestamp("2024-04-28"),
-        pd.Timestamp("2024-05-10"),
-    ],
-    "group": [
-        None,
-        "Requirements Phase",
-        "Requirements Phase",
-        "Requirements Phase",
-        None,
-        "Design Phase",
-        "Design Phase",
-        "Design Phase",
-        "Design Phase",
-        None,
-        "Development Phase",
-        "Development Phase",
-        "Development Phase",
-        "Development Phase",
-        None,
-        "Testing Phase",
-        "Testing Phase",
-        "Testing Phase",
-    ],
-    "depends_on": [
-        [],
-        [],
-        ["Gather Requirements"],
-        ["Document Specs"],
-        ["Requirements Phase"],
-        [],
-        ["System Architecture"],
-        ["System Architecture"],
-        ["Database Design", "UI/UX Design"],
-        ["Design Phase"],
-        [],
-        ["Backend Development"],
-        ["Backend Development", "Frontend Development"],
-        ["API Integration"],
-        ["Development Phase"],
-        [],
-        ["Unit Testing"],
-        ["Integration Testing"],
-    ],
+# Columns: set these to your table's column names
+TASK = "Project Tasks"  # role: task
+START = "Start"  # role: start
+END = "End"  # role: end
+GROUP = "Phase"  # role: group
+DEPENDS_ON = "Depends on"  # role: depends_on
+
+# Data: replace this block with your own table, for example df = pd.read_csv("project.csv")
+# A task that other rows name in GROUP is a phase header; DEPENDS_ON holds its predecessor task names, separated by ";".
+df = pd.DataFrame(
+    {
+        TASK: [
+            "Requirements Phase",
+            "Gather Requirements",
+            "Document Specs",
+            "Review Requirements",
+            "Design Phase",
+            "System Architecture",
+            "Database Design",
+            "UI/UX Design",
+            "Design Review",
+            "Development Phase",
+            "Backend Development",
+            "Frontend Development",
+            "API Integration",
+            "Code Review",
+            "Testing Phase",
+            "Unit Testing",
+            "Integration Testing",
+            "User Acceptance Testing",
+        ],
+        START: pd.to_datetime(
+            [
+                "2024-01-01",
+                "2024-01-01",
+                "2024-01-08",
+                "2024-01-15",
+                "2024-01-22",
+                "2024-01-22",
+                "2024-02-05",
+                "2024-02-05",
+                "2024-02-19",
+                "2024-02-26",
+                "2024-02-26",
+                "2024-03-11",
+                "2024-03-25",
+                "2024-04-08",
+                "2024-04-15",
+                "2024-04-15",
+                "2024-04-22",
+                "2024-04-29",
+            ]
+        ),
+        END: pd.to_datetime(
+            [
+                "2024-01-19",
+                "2024-01-07",
+                "2024-01-14",
+                "2024-01-19",
+                "2024-02-23",
+                "2024-02-02",
+                "2024-02-16",
+                "2024-02-16",
+                "2024-02-23",
+                "2024-04-12",
+                "2024-03-08",
+                "2024-03-22",
+                "2024-04-05",
+                "2024-04-12",
+                "2024-05-10",
+                "2024-04-21",
+                "2024-04-28",
+                "2024-05-10",
+            ]
+        ),
+        GROUP: [None]
+        + ["Requirements Phase"] * 3
+        + [None]
+        + ["Design Phase"] * 4
+        + [None]
+        + ["Development Phase"] * 4
+        + [None]
+        + ["Testing Phase"] * 3,
+        DEPENDS_ON: [
+            "",
+            "",
+            "Gather Requirements",
+            "Document Specs",
+            "Requirements Phase",
+            "",
+            "System Architecture",
+            "System Architecture",
+            "Database Design; UI/UX Design",
+            "Design Phase",
+            "",
+            "Backend Development",
+            "Backend Development; Frontend Development",
+            "API Integration",
+            "Development Phase",
+            "",
+            "Unit Testing",
+            "Integration Testing",
+        ],
+    }
+)
+
+# Plot: reads only df and the constants above
+tasks = df[TASK].tolist()
+n_tasks = len(tasks)
+task_y = {t: n_tasks - 1 - i for i, t in enumerate(tasks)}  # first row at the top
+task_end = dict(zip(df[TASK], df[END], strict=True))
+task_group = dict(zip(df[TASK], df[GROUP], strict=True))
+task_deps = {
+    t: [p.strip() for p in d.split(";") if p.strip()] if isinstance(d, str) else []
+    for t, d in zip(df[TASK], df[DEPENDS_ON], strict=True)
 }
 
-df = pd.DataFrame(tasks_data)
-df["duration"] = (df["end"] - df["start"]).dt.days
-task_to_idx = {task: i for i, task in enumerate(df["task"])}
+# A task other rows name as their group is a phase header; phases take palette positions in order
+phases = [g for g in dict.fromkeys(df[GROUP].dropna()) if g in task_y]
+phase_colors = {p: IMPRINT_PALETTE[i] for i, p in enumerate(phases)}
 
-# Phase colors — Imprint palette positions 1-4
-phase_colors = {
-    "Requirements Phase": IMPRINT_PALETTE[0],  # #009E73 brand green
-    "Design Phase": IMPRINT_PALETTE[1],  # #C475FD lavender
-    "Development Phase": IMPRINT_PALETTE[2],  # #4467A3 blue
-    "Testing Phase": IMPRINT_PALETTE[3],  # #BD8233 ochre
-}
-
-# Critical path — iterative DP on dependency DAG (no function definitions)
-task_successors = {t: [] for t in df["task"]}
-for _, r in df.iterrows():
-    for dep in r["depends_on"]:
+# Critical path: longest chain through the dependency DAG (Kahn's topological sort + DP)
+task_successors = {t: [] for t in tasks}
+for t in tasks:
+    for dep in task_deps[t]:
         if dep in task_successors:
-            task_successors[dep].append(r["task"])
+            task_successors[dep].append(t)
 
-# Implicit edges: phase header → first children; last child → dependent phase header
-for phase_name in phase_colors:
-    children = df[df["group"] == phase_name]
-    for _, child in children.iterrows():
-        if not child["depends_on"]:
-            task_successors[phase_name].append(child["task"])
-    if not children.empty:
-        last_child = children.loc[children["end"].idxmax(), "task"]
-        for _, r in df.iterrows():
-            if phase_name in r["depends_on"] and r["task"] in phase_colors:
-                task_successors[last_child].append(r["task"])
+# Implicit edges: phase header -> its first children; last child -> dependent phase header
+for phase in phases:
+    children = df.loc[df[GROUP].eq(phase).fillna(False).astype(bool), TASK].tolist()
+    for child in children:
+        if not task_deps[child]:
+            task_successors[phase].append(child)
+    if children:
+        last_child = max(children, key=lambda c: task_end[c])
+        for t in phases:
+            if phase in task_deps[t]:
+                task_successors[last_child].append(t)
 
-# Kahn's topological sort
-in_degree = dict.fromkeys(df["task"], 0)
-for t in df["task"]:
+in_degree = dict.fromkeys(tasks, 0)
+for t in tasks:
     for s in task_successors[t]:
-        if s in in_degree:
-            in_degree[s] += 1
+        in_degree[s] += 1
 
-queue = [t for t in df["task"] if in_degree[t] == 0]
+queue = [t for t in tasks if in_degree[t] == 0]
 topo_order = []
 while queue:
     node = queue.pop(0)
     topo_order.append(node)
     for s in task_successors[node]:
-        if s in in_degree:
-            in_degree[s] -= 1
-            if in_degree[s] == 0:
-                queue.append(s)
+        in_degree[s] -= 1
+        if in_degree[s] == 0:
+            queue.append(s)
 
-# Longest path via DP — dist[t] = length of longest path ending at t
-dist = dict.fromkeys(df["task"], 1)
-prev_node = dict.fromkeys(df["task"])
+dist = dict.fromkeys(tasks, 1)
+prev_node = dict.fromkeys(tasks)
 for t in topo_order:
     for s in task_successors[t]:
         if dist[t] + 1 > dist[s]:
             dist[s] = dist[t] + 1
             prev_node[s] = t
 
-end_task = max(dist, key=dist.get)
-critical_path = []
-node = end_task
+critical_set = set()
+node = max(dist, key=dist.get)
 while node is not None:
-    critical_path.append(node)
+    critical_set.add(node)
     node = prev_node[node]
-critical_set = set(critical_path)
 
-# Plot
-n_tasks = len(df)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 ax.set_axisbelow(True)
@@ -209,118 +205,89 @@ for i in range(n_tasks):
     if i % 2 == 0:
         ax.axhspan(i - 0.5, i + 0.5, alpha=0.04, color=INK, zorder=0)
 
-for _, row in df.iterrows():
-    task = row["task"]
-    start = row["start"]
-    duration = row["duration"]
-    group = row["group"]
-    y_pos = n_tasks - 1 - task_to_idx[task]
-    is_group = group is None and task in phase_colors
+for task, start, end, group in zip(df[TASK], df[START], df[END], df[GROUP], strict=True):
+    is_phase = task in phase_colors
     on_critical = task in critical_set
-
-    if is_group:
-        edge_clr = CRITICAL_COLOR if on_critical else INK_SOFT
+    edge_clr = CRITICAL_COLOR if on_critical else INK_SOFT
+    if is_phase:
+        color, height, alpha = phase_colors[task], group_bar_height, 0.95
         edge_w = 2.0 if on_critical else 1.2
-        ax.barh(
-            y_pos,
-            duration,
-            left=start,
-            height=group_bar_height,
-            color=phase_colors[task],
-            alpha=0.95,
-            edgecolor=edge_clr,
-            linewidth=edge_w,
-            zorder=3,
-        )
     else:
-        color = phase_colors[group] if group and group in phase_colors else IMPRINT_PALETTE[0]
-        edge_clr = CRITICAL_COLOR if on_critical else INK_SOFT
+        color, height, alpha = phase_colors.get(group, IMPRINT_PALETTE[0]), bar_height, 0.85 if on_critical else 0.70
         edge_w = 1.8 if on_critical else 0.5
-        ax.barh(
-            y_pos,
-            duration,
-            left=start,
-            height=bar_height,
-            color=color,
-            alpha=0.85 if on_critical else 0.70,
-            edgecolor=edge_clr,
-            linewidth=edge_w,
-            zorder=3,
-        )
+    ax.barh(
+        task_y[task],
+        (end - start).days,
+        left=start,
+        height=height,
+        color=color,
+        alpha=alpha,
+        edgecolor=edge_clr,
+        linewidth=edge_w,
+        zorder=3,
+    )
 
-# Dependency arrows — offset endpoints into inter-bar gaps; alternate curvature for multi-predecessor tasks
-for _, row in df.iterrows():
-    task = row["task"]
-    y_pos = n_tasks - 1 - task_to_idx[task]
-    for dep_i, dep in enumerate(row["depends_on"]):
-        if dep not in task_to_idx:
+# Dependency arrows: endpoints offset into the inter-bar gaps; alternating curvature separates converging arrows
+for task, start in zip(df[TASK], df[START], strict=True):
+    y_pos = task_y[task]
+    for dep_i, dep in enumerate(task_deps[task]):
+        if dep not in task_y:
             continue
-        dep_y = n_tasks - 1 - task_to_idx[dep]
-        dep_end = df[df["task"] == dep].iloc[0]["end"]
+        dep_y = task_y[dep]
         dy = abs(y_pos - dep_y)
         rad = 0.15 if dy <= 2 else (0.10 if dy <= 5 else 0.07)
         is_crit = dep in critical_set and task in critical_set
-
-        # Vertical offset routes arrows through the gap between bars rather than crossing them
         y_dir = 1 if dep_y > y_pos else -1
         v_off = 0.20
-        # Alternate curvature for multi-predecessor cases to spread converging arrows apart
         rad_sign = 1 if dep_i % 2 == 0 else -1
-        arrow = FancyArrowPatch(
-            (dep_end, dep_y - y_dir * v_off),
-            (row["start"], y_pos + y_dir * v_off),
-            arrowstyle="-|>",
-            color=CRITICAL_COLOR if is_crit else INK_SOFT,
-            linewidth=1.8 if is_crit else 1.0,
-            connectionstyle=f"arc3,rad={rad_sign * rad}",
-            alpha=0.85 if is_crit else 0.45,
-            mutation_scale=7,
-            zorder=5 if is_crit else 4,
+        ax.add_patch(
+            FancyArrowPatch(
+                (task_end[dep], dep_y - y_dir * v_off),
+                (start, y_pos + y_dir * v_off),
+                arrowstyle="-|>",
+                color=CRITICAL_COLOR if is_crit else INK_SOFT,
+                linewidth=1.8 if is_crit else 1.0,
+                connectionstyle=f"arc3,rad={rad_sign * rad}",
+                alpha=0.85 if is_crit else 0.45,
+                mutation_scale=7,
+                zorder=5 if is_crit else 4,
+            )
         )
-        ax.add_patch(arrow)
 
-# Y-axis labels — phase headers bold in INK, child tasks indented with wider margin in INK_SOFT
-task_labels = df["task"].tolist()[::-1]
-styled_labels = [f"    {lbl}" if df[df["task"] == lbl].iloc[0]["group"] is not None else lbl for lbl in task_labels]
-ax.set_yticks(range(len(task_labels)))
-ax.set_yticklabels(styled_labels, fontsize=6.5, color=INK_SOFT)
-for i, lbl in enumerate(task_labels):
-    row_data = df[df["task"] == lbl].iloc[0]
-    if row_data["group"] is None and lbl in phase_colors:
-        tick_lbl = ax.get_yticklabels()[i]
+# Y-axis labels: phase headers bold in INK, child tasks indented in INK_SOFT
+ax.set_yticks([task_y[t] for t in tasks])
+ax.set_yticklabels([t if t in phase_colors else f"    {t}" for t in tasks], fontsize=8, color=INK_SOFT)
+for t, tick_lbl in zip(tasks, ax.get_yticklabels(), strict=True):
+    if t in phase_colors:
         tick_lbl.set_fontweight("bold")
         tick_lbl.set_color(INK)
 
-# X-axis date formatting — axes methods only (no plt.xticks)
+# X-axis date formatting
 ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
 ax.xaxis.set_major_locator(mdates.WeekdayLocator(interval=2))
 ax.tick_params(axis="x", labelsize=8, colors=INK_SOFT, labelrotation=45)
-ax.tick_params(axis="y", length=0)  # hide tick marks, keep labels — cleaner alongside no left spine
+ax.tick_params(axis="y", length=0)
 plt.setp(ax.get_xticklabels(), ha="right")
 
 # Labels and title
 title = "gantt-dependencies · python · matplotlib · anyplot.ai"
-title_n = len(title)
-title_fs = max(8, round(12 * 67 / title_n)) if title_n > 67 else 12
+title_fs = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=8)
-ax.set_xlabel("Timeline (2024)", fontsize=10, color=INK)
-ax.set_ylabel("Project Tasks", fontsize=10, color=INK)
+ax.set_xlabel(f"Timeline ({df[START].min().year})", fontsize=10, color=INK)
+ax.set_ylabel(TASK, fontsize=10, color=INK)
 
-# Grid — x-axis only; alternating row bands handle horizontal scanability
+# Grid on the x-axis only; the row bands carry horizontal scanability
 ax.grid(True, axis="x", alpha=0.15, linewidth=0.6, color=INK)
 
-# Spines — remove top, right, and left for a clean open composition
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-ax.spines["left"].set_visible(False)
+for side in ("top", "right", "left"):
+    ax.spines[side].set_visible(False)
 ax.spines["bottom"].set_color(INK_SOFT)
 
-# Milestone marker at project completion
-project_end = df["end"].max()
-last_y = n_tasks - 1 - task_to_idx["User Acceptance Testing"]
+# Milestone marker at project completion, on the row of the last-finishing task
+last_task = df.loc[df[END].idxmax(), TASK]
 ax.plot(
-    project_end,
-    last_y,
+    df[END].max(),
+    task_y[last_task],
     marker="D",
     markersize=7,
     color=CRITICAL_COLOR,
@@ -330,11 +297,11 @@ ax.plot(
 )
 
 # Legend
-legend_patches = [
+legend_handles = [
     Patch(facecolor=clr, alpha=0.85, edgecolor=INK_SOFT, linewidth=0.5, label=phase)
     for phase, clr in phase_colors.items()
 ]
-legend_patches += [
+legend_handles += [
     Line2D(
         [0],
         [0],
@@ -369,12 +336,12 @@ legend_patches += [
     ),
 ]
 leg = ax.legend(
-    handles=legend_patches, loc="lower right", fontsize=7, framealpha=0.95, edgecolor=INK_SOFT, fancybox=False
+    handles=legend_handles, loc="lower left", fontsize=7, framealpha=0.95, edgecolor=INK_SOFT, fancybox=False
 )
-if leg:
-    leg.get_frame().set_facecolor(ELEVATED_BG)
-    plt.setp(leg.get_texts(), color=INK_SOFT)
+leg.get_frame().set_facecolor(ELEVATED_BG)
+plt.setp(leg.get_texts(), color=INK_SOFT)
 
-ax.set_xlim(df["start"].min() - pd.Timedelta(days=3), df["end"].max() + pd.Timedelta(days=3))
+ax.set_ylim(-0.5, n_tasks - 0.5)
+ax.set_xlim(df[START].min() - pd.Timedelta(days=3), df[END].max() + pd.Timedelta(days=3))
 fig.subplots_adjust(left=0.25, right=0.98, top=0.93, bottom=0.15)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
