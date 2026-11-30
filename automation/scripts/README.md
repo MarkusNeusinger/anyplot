@@ -508,7 +508,7 @@ python3 -I automation/scripts/pr_tree_check.py --base origin/main --head <sha> \
 
 ### `workspace_overlay.py`
 
-Gives a workspace that has a pull request's head checked out every file outside `plots/` from the workflow's own ref, because a head cut from an older `main` brings that `main`'s version of the rest. `impl-review.yml` and `impl-repair.yml` run it from their own copy right after the checkout. It compares the result with the ref, refuses files that git doesn't know outside `plots/`, and hides what it changed from git, so a commit on the branch holds the pair's files only. `HEAD` stays the head. Run it once, at the top of a fresh checkout: a second run refuses. Exits 0, 1 (with an `::error::` line), or 2 (a usage error). Standard library only. See [Pull requests the pipeline acts on](../../docs/workflows/overview.md#pull-requests-the-pipeline-acts-on).
+Gives a workspace that has a pull request's head checked out every file outside `plots/` from the workflow's own ref, because a head cut from an older `main` brings that `main`'s version of the rest. `impl-review.yml` and `impl-repair.yml` run it from their own copy right after the checkout. It compares every file with the ref, refuses files outside `plots/` that the ref neither has nor ignores, and hides what it changed from git, so a commit on the branch holds the pair's files only. `HEAD` stays the head. Run it once, at the top of a fresh checkout: a second run refuses. Exits 0, 1 (with an `::error::` line), or 2 (a usage error). Standard library only. See [Pull requests the pipeline acts on](../../docs/workflows/overview.md#pull-requests-the-pipeline-acts-on).
 
 ```bash
 python3 -I "$RUNNER_TEMP/regen-tools/workspace_overlay.py" --ref "$GITHUB_SHA"

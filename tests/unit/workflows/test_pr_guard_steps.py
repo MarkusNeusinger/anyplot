@@ -583,7 +583,12 @@ class TestImplRepair:
 
     def test_the_failure_handler_stays_off_a_refused_pull_request(self):
         handler = _step("impl-repair.yml", "Handle repair failure")
-        assert handler["if"] == "failure() && steps.guard.outputs.refused != 'true'"
+        # Neither the guard's refusal nor the tree check's gets a label, a comment or a retry.
+        assert handler["if"] == (
+            "failure() && steps.guard.outputs.refused != 'true' && steps.checkout.outputs.refused != 'true'"
+        )
+        assert _step("impl-repair.yml", "Checkout PR branch")["id"] == "checkout"
+        assert handler["env"]["GATE"].startswith("${{ steps.checkout.outputs.gate || ")
         assert handler["env"]["GUARD_ALLOWED"] == "${{ steps.guard.outputs.allowed }}"
         assert handler["env"]["GUARD_REF"] == "${{ github.sha }}"
 
@@ -1299,7 +1304,9 @@ class TestRepairStartsFromTheCheckedHead:
     IMPL = "plots/spec-a/implementations/python/plotly.py"
     TOOLS = ("pr_tree_check.py", "workspace_overlay.py")
 
-    def _checkout(self, origin: WriteOrigin, head_sha: str, shell=PIPEFAIL) -> Run:
+    def _checkout(
+        self, origin: WriteOrigin, head_sha: str, shell=PIPEFAIL, *, stray: bool = False, EXT: str = ".py"
+    ) -> Run:
         """The job's own checkout is a main that moved on since the branch was cut: new prompts, and the tools."""
         _git(origin.ws, origin.env, "checkout", "-q", "main")
         scripts = origin.ws / "automation" / "scripts"
@@ -1311,6 +1318,8 @@ class TestRepairStartsFromTheCheckedHead:
         _git(origin.ws, origin.env, "add", "-A")
         _git(origin.ws, origin.env, "commit", "-q", "-m", "main moved on")
         self.workflow_ref = _git(origin.ws, origin.env, "rev-parse", "HEAD")
+        if stray:
+            (origin.ws / "stray.py").write_text("x = 1\n", encoding="utf-8")
         return _run(
             _step("impl-repair.yml", "Checkout PR branch")["run"],
             origin.tmp,
@@ -1321,7 +1330,7 @@ class TestRepairStartsFromTheCheckedHead:
             SPEC_ID="spec-a",
             LIBRARY="plotly",
             LANGUAGE="python",
-            EXT=".py",
+            EXT=EXT,
             GITHUB_SHA=self.workflow_ref,
             GITHUB_ENV=str(origin.tmp / "github_env"),
         )
@@ -1375,6 +1384,43 @@ class TestRepairStartsFromTheCheckedHead:
         ]
         assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
         assert "start_sha" not in (tmp_path / "github_env").read_text(encoding="utf-8")
+        assert run.outputs == {"refused": "true"}
+
+    @SHELLS
+    def test_a_head_that_took_in_a_newer_main_passes(self, tmp_path, shell):
+        """The job's checkout leaves origin/main at the run's own commit; the branch was updated since."""
+        origin = WriteOrigin(tmp_path)
+        _git(origin.ws, origin.env, "checkout", "-q", "main")
+        other = tmp_path / "mover"
+        subprocess.run([REAL_GIT, "clone", "-q", str(origin.origin), str(other)], env=origin.env, check=True)
+        (other / "core").mkdir()
+        (other / "core" / "newer.py").write_text("x = 1\n", encoding="utf-8")
+        _git(other, origin.env, "add", "-A")
+        _git(other, origin.env, "commit", "-q", "-m", "newer main")
+        _git(other, origin.env, "push", "-q", "origin", "main", f"HEAD:refs/heads/{BRANCH}")
+        head = _git(other, origin.env, "rev-parse", "HEAD")
+        run = self._checkout(origin, head, shell)
+        assert run.rc == 0, run.log
+        # The run's own commit is older than that main, and the workspace is the run's.
+        assert not (origin.ws / "core" / "newer.py").exists()
+        assert (origin.ws / "prompts" / "rules.md").read_text(encoding="utf-8") == "today's rules\n"
+
+    @SHELLS
+    def test_an_overlay_that_fails_names_its_gate(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        head = self._push_to_the_branch(origin, {self.IMPL: "import plotly  # generated\n"})
+        run = self._checkout(origin, head, shell, stray=True)
+        assert run.rc == 1
+        assert any("workspace_overlay: files that git doesn't know" in line for line in run.errors()), run.log
+        assert run.outputs == {"gate": "the workspace could not take the files of the workflow's own commit"}
+        assert "start_sha" not in (tmp_path / "github_env").read_text(encoding="utf-8")
+
+    @SHELLS
+    def test_a_tree_check_that_cannot_run_is_a_crash_and_no_refusal(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        run = self._checkout(origin, origin.head, shell, EXT="py")
+        assert run.rc == 2 and run.outputs == {}
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
 
     @SHELLS
     def test_a_branch_that_moved_after_the_check_is_refused_before_the_session(self, tmp_path, shell):

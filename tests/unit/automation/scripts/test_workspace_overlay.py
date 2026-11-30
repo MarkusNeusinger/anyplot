@@ -224,6 +224,21 @@ def test_a_file_git_does_not_know_fails_closed(repo, name):
     assert result.stdout.startswith("::error::workspace_overlay: files that git doesn't know lie outside plots/")
 
 
+def test_a_file_only_the_index_knows_fails_closed(repo):
+    """Neither the head nor the ref has it, so no diff between the two lists it."""
+    _write(repo.path, "core/staged.py", "import os\n")
+    _git(repo.path, "add", "core/staged.py")
+    result = repo.overlay()
+    assert result.returncode == 1
+    assert result.stdout.startswith("::error::workspace_overlay: files that git doesn't know lie outside plots/")
+
+
+def test_the_machines_line_endings_do_not_count(repo):
+    _git(repo.path, "config", "core.autocrlf", "true")
+    assert repo.overlay().returncode == 0
+    assert (repo.path / "prompts/rules.md").read_bytes() == b"new rules\n"
+
+
 def test_an_untracked_file_under_plots_is_the_pairs_business(repo):
     _write(repo.path, "plots/heatmap-basic/implementations/python/plot-light.png", "png\n")
     assert repo.overlay().returncode == 0
@@ -237,6 +252,84 @@ def test_a_file_of_the_gitignore_is_no_stray(repo):
     repo.checkout_head()
     _write(repo.path, ".venv/pyvenv.cfg", "x\n")
     assert repo.overlay().returncode == 0 and repo.status() == ""
+
+
+def test_a_changed_mode_alone_is_the_refs_too(repo):
+    _git(repo.path, "checkout", "-q", "main")
+    (repo.path / "prompts/rules.md").chmod(0o755)
+    repo.ref = repo.commit("executable")
+    repo.checkout_head()
+    assert repo.overlay().returncode == 0
+    assert os.access(repo.path / "prompts/rules.md", os.X_OK) and repo.status() == ""
+
+
+@pytest.mark.parametrize("head_has", ["link", "directory"])
+def test_a_link_and_a_directory_of_the_same_name(repo, head_has):
+    """The link points at a directory that both have, which the overlay must not write into or remove."""
+
+    def put(kind: str) -> None:
+        if kind == "link":
+            (repo.path / "swap").symlink_to("core")
+        else:
+            _write(repo.path, "swap/helper.py", "VALUE = 'swap'\n")
+
+    ref_has = "directory" if head_has == "link" else "link"
+    _git(repo.path, "checkout", "-q", "-b", "swapped", repo.head)
+    put(head_has)
+    repo.head = repo.commit("at the head")
+    _git(repo.path, "checkout", "-q", "main")
+    put(ref_has)
+    repo.ref = repo.commit("in the ref")
+    repo.checkout_head()
+    assert repo.overlay().returncode == 0
+    assert repo.files() == repo.tree(repo.ref) and repo.status() == ""
+
+
+def test_a_file_both_have_but_the_disk_has_otherwise_fails_closed(repo):
+    """Git takes such a file for unchanged: the head's attributes wrote it with other line endings."""
+    _git(repo.path, "checkout", "-q", "-b", "attributes", repo.head)
+    _write(repo.path, ".gitattributes", "* text eol=crlf\n")
+    repo.head = repo.commit("attributes")
+    same = repo.path / "same.txt"
+    same.unlink()
+    _git(repo.path, "checkout", "-q", "--", "same.txt")
+    assert same.read_bytes().endswith(b"\r\n") and repo.status() == ""
+    result = repo.overlay()
+    assert result.returncode == 1 and "the workspace still differs" in result.stdout
+
+
+def test_a_sparse_checkout_fails_closed(repo):
+    """Git would leave files out of the workspace, with the bit the overlay itself uses."""
+    _git(repo.path, "sparse-checkout", "set", "--no-cone", "/*", "!/prompts/")
+    assert repo.overlay().returncode == 1
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["reset", "-q", "--hard"],
+        ["checkout", "-q", "--", "."],
+        ["checkout", "-q", "-f"],
+        ["restore", "."],
+        ["clean", "-q", "-fd"],
+    ],
+    ids=" ".join,
+)
+def test_a_later_git_command_brings_no_old_file_back(repo, command):
+    repo.overlay()
+    _git(repo.path, *command)
+    assert repo.files() == repo.tree(repo.ref)
+
+
+def test_main_holds_no_text_file_that_a_clean_checkout_would_show_as_changed():
+    """One committed with CRLF under `text eol=lf` would differ from itself and stop every review and repair."""
+    root = Path(__file__).resolve().parents[4]
+    listing = subprocess.run(["git", "ls-files", "--eol", "-z"], cwd=root, capture_output=True, text=True)
+    if listing.returncode != 0:
+        pytest.skip("not a git checkout")
+    entries = [line.split("\t", 1) for line in listing.stdout.split("\0") if line]
+    crlf = ("i/crlf", "i/mixed")
+    assert [name for info, name in entries if info.startswith(crlf) and "attr/-text" not in info] == []
 
 
 @pytest.mark.parametrize("ref", ["main", "", "HEAD", "abc123", "0" * 39, "--help-me"])

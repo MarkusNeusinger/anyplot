@@ -435,7 +435,10 @@ jobs:
           # The head may change only its pair's implementation and metadata, as
           # regular files: the pipeline writes nothing else on the branch, and
           # anything else would sit in the workspace for every later step.
-          # Checked from this ref's copy before the checkout; fail closed.
+          # Checked from this ref's copy before the checkout; fail closed. The
+          # job's checkout sets origin/main to this run's own commit, and a head
+          # updated from a newer main is compared with that one.
+          git fetch origin "+refs/heads/main:refs/remotes/origin/main"
           python3 -I automation/scripts/pr_tree_check.py --base origin/main --head "$HEAD_SHA" \
             --spec-id "$SPEC_ID" --language "$LANGUAGE" --library "$LIBRARY" --ext "$EXT"
           git checkout "$HEAD_SHA"

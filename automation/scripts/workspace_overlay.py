@@ -29,9 +29,11 @@ Stdlib only, a single file.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -42,6 +44,8 @@ OUTSIDE = [".", f":(top,exclude){KEPT}"]
 ABSENT = "000000"
 SUBMODULE = "160000"
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+# Only the ref's attributes may convert line endings, not a setting of the machine.
+GIT = ["git", "-c", "core.autocrlf=false"]
 
 
 class OverlayError(Exception):
@@ -56,13 +60,13 @@ class Change(NamedTuple):
     in_ref: bool
 
 
-def git(*args: str, paths: list[bytes] | None = None) -> bytes:
+def git(*args: str, paths: list[bytes] | None = None, env: dict[str, str] | None = None) -> bytes:
     """Run git here; ``paths`` go in as literal path names, one per NUL."""
-    command = ["git", "--literal-pathspecs", *args] if paths is not None else ["git", *args]
+    command = [*GIT, "--literal-pathspecs", *args] if paths is not None else [*GIT, *args]
     if paths is not None:
         command += ["--pathspec-from-file=-", "--pathspec-file-nul"]
     stdin = b"\0".join(paths) if paths is not None else b""
-    result = subprocess.run(command, input=stdin, capture_output=True)
+    result = subprocess.run(command, input=stdin, capture_output=True, env=env)
     if result.returncode != 0:
         raise OverlayError(f"git {args[0]} failed with exit {result.returncode}")
     return result.stdout
@@ -87,15 +91,18 @@ def changes(ref: str) -> list[Change]:
 
 
 def check_equal(ref: str) -> None:
-    """Outside ``plots/``, the index and the files on disk are exactly the ref's, and nothing lies beside them."""
-    for where in (["--cached"], []):
-        result = subprocess.run(
-            ["git", "diff", "--no-ext-diff", "--quiet", *where, ref, "--", *OUTSIDE], capture_output=True
-        )
-        if result.returncode != 0:
-            raise OverlayError(f"the {'index' if where else 'workspace'} still differs from {ref[:12]}")
-    if git("ls-files", "--others", "--exclude-standard", "-z", "--", *OUTSIDE):
-        raise OverlayError("files that git doesn't know lie outside plots/")
+    """Outside ``plots/``, the files on disk are exactly the ref's, and nothing lies beside them."""
+    # The checkout's index answers from file times for what it knows already. An
+    # index of the ref alone has none, so git reads every file, and a file that
+    # only the head has counts as one it doesn't know.
+    with tempfile.TemporaryDirectory() as fresh:
+        env = {**os.environ, "GIT_INDEX_FILE": str(Path(fresh) / "index")}
+        git("read-tree", ref, env=env)
+        diff = [*GIT, "diff", "--no-ext-diff", "--quiet", "--", *OUTSIDE]
+        if subprocess.run(diff, capture_output=True, env=env).returncode != 0:
+            raise OverlayError(f"the workspace still differs from {ref[:12]}")
+        if git("ls-files", "--others", "--exclude-standard", "-z", "--", *OUTSIDE, env=env):
+            raise OverlayError("files that git doesn't know lie outside plots/")
 
 
 def exclude_line(path: bytes) -> bytes:
@@ -112,7 +119,7 @@ def hide(found: list[Change]) -> None:
     git("reset", "-q", "HEAD", paths=[change.path for change in found])
     if tracked:
         result = subprocess.run(
-            ["git", "update-index", "--skip-worktree", "-z", "--stdin"], input=b"\0".join(tracked), capture_output=True
+            [*GIT, "update-index", "--skip-worktree", "-z", "--stdin"], input=b"\0".join(tracked), capture_output=True
         )
         if result.returncode != 0:
             raise OverlayError(f"git update-index failed with exit {result.returncode}")
