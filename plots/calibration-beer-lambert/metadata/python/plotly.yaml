@@ -2,54 +2,45 @@ library: plotly
 language: python
 specification_id: calibration-beer-lambert
 created: '2026-03-09T10:51:36Z'
-updated: '2026-06-03T08:03:56Z'
+updated: '2026-11-30T19:41:59Z'
 generated_by: claude-sonnet
-workflow_run: 26871227956
+workflow_run: 46496751256
 issue: 4410
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'First calibration standard is #009E73 (Imprint brand green) — correct palette
-    lead'
-  - 'All four spec-required features present: regression equation, R² annotation,
-    prediction interval band, unknown sample dashed guide lines'
-  - 'Semantic color choices are well-reasoned: blue (#4467A3) for fit line, matte
-    red (#AE3030) for unknown sample creates clear focal hierarchy'
-  - Data is scientifically rigorous — molar absorptivity, realistic noise, 95% t-distribution
-    prediction interval computed correctly
-  - 'Idiomatic Plotly patterns: fill=toself for confidence band, hovertemplate with
-    extra tag, paper_bgcolor/plot_bgcolor split, both PNG and HTML outputs'
-  - Both themes fully readable — INK token correctly threaded through title, axes,
-    ticks, legend, and annotation box
-  - Marker size hierarchy (calibration standards size=17, unknown size=21) naturally
-    draws the eye to the analytical result
-  - 'Perfect code structure: KISS flat layout, np.random.seed(42), only used imports'
+  - 'First series (calibration standards) is #009E73; fit #4467A3 and unknown #AE3030
+    give a clear role hierarchy in both themes'
+  - 'All four spec features present: equation + R² annotation, 95% prediction band
+    visible in both themes, unknown on the line with dashed guides running to both
+    axes'
+  - Regression and prediction interval computed from the data (np.polyfit, stats.t.ppf),
+    so equation, line and read-back agree (8.34 mg/L)
+  - 'Idiomatic plotly graph objects: fill=''toself'' band, add_shape guides, paper-referenced
+    annotation, rich hovertemplates in the HTML output'
+  - Page-colored marker outlines and a y-only grid keep the markers crisp against
+    the line and band
   weaknesses:
-  - Prediction interval fill rgba(68,103,163,0.12) is nearly invisible on the dark
-    background (#1A1A17) — 12% opacity of the blue fill blends into near-black; increase
-    to ~0.20 and optionally add a dashed borderline on the band edges so the interval
-    is perceptible in both themes
-  - 'DE-01/DE-02: design is refined but not at publication-ready level — removing
-    the top and right spines (or confirming they are absent via showline=False) and
-    tightening the legend border to a hairline would elevate polish'
+  - 'Suggestion: the unknown diamond sits flush against the 8 mg/L standard; an unknown
+    absorbance between two standards (e.g. 0.42) would separate the two markers'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "calibration-beer-lambert · python · plotly · anyplot.ai" centered in dark ink, clearly readable; x-axis label "Concentration (mg/L)" and y-axis label "Absorbance" both in dark ink at 12px; tick labels at 10px in INK_SOFT (#4A4A44), all readable; legend box with elevated background (#FFFDF6) and INK_SOFT border
-      Data: Eight green circles (#009E73, size=17) for calibration standards on a near-perfect linear trend; blue regression line (#4467A3, width=3); barely perceptible light-blue prediction interval band (rgba(68,103,163,0.12)) hugging the line; large red diamond (#AE3030, size=21) for the unknown sample at ~8.3 mg/L; dashed red guide lines extending horizontally and vertically to both axes; bottom-right annotation box with bold equation "y = 0.0453x + 0.0020" and "R² = 0.99935" on elevated background
-      Legibility verdict: PASS — all text, labels, and elements clearly readable against the warm off-white background
+      Background: warm off-white #FAF8F1
+      Chrome: title 'calibration-beer-lambert · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Concentration (mg/L)' and 'Absorbance' dark; ticks in INK_SOFT; elevated legend top-left and equation box bottom-right with thin borders — all readable
+      Data: eight #009E73 circles with page-colored outlines from 0 to 14 mg/L on a #4467A3 fit line; a soft blue 95% prediction band clearly visible around the line; red #AE3030 diamond at 8.3 mg/L / 0.38 with red dashed guides reaching the y axis and the x axis; box reads 'y = 0.0453x + 0.0020' / 'R² = 0.99935'
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: Title in light ink (#F0EFE8), clearly readable against the dark background; axis labels and tick labels in light INK_SOFT (#B8B7B0), all readable; legend box with elevated dark background (#242420) and light border; annotation box with light text on elevated dark background
-      Data: Data colors are identical to the light render — green circles (#009E73) for calibration standards, blue regression line (#4467A3), red diamond (#AE3030) for unknown sample, red dashed guide lines. The 95% prediction interval band (rgba(68,103,163,0.12)) is nearly invisible on the dark background — the 12% opacity of the blue fill blends into the near-black surface, making the band very hard to perceive
-      Legibility verdict: PASS — all text and major data elements are readable; minor concern: prediction interval band nearly invisible in dark theme due to very low fill opacity on dark surface
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles in light ink, ticks in light INK_SOFT, legend and equation box on #242420 with light borders — no dark-on-dark text
+      Data: identical green/blue/red colors to the light render; the prediction band reads as a dark-blue band around the line; dashed guides reach both axes
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,56 +51,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title 16px, axis labels 12px, ticks
-          10px, legend 10px, annotation 16px; both themes fully readable; proportions
-          well-balanced
+        comment: Title 16 px, axis titles 12 px, ticks/legend 10 px per the plotly
+          prompt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; legend, annotation box, and
-          data points well-spaced
+        comment: No text collisions; the unknown diamond touches the 8 mg/L standard
+          but both stay distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 sparse data points use appropriately large markers (size=17 for
-          standards, size=21 for unknown); regression line width=3; prediction interval
-          band subtle but present
+        comment: 8 sparse points at size 17, unknown at 21, line width 3; band visible
+          in both themes (alpha 0.28)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three distinct hue families (green, blue, red) plus redundant encoding
-          via marker shapes (circle vs diamond); white outlines on markers; Imprint
-          palette is CVD-safe
+        comment: Green/blue/red hue families plus circle vs diamond shape; page-colored
+          outlines on markers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct; explicit margins (l=80,r=40,t=80,b=60);
-          plot fills canvas well; no cut-off elements in either render
+        comment: 3200x1800 canvas, explicit margins, plot area uses the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Concentration (mg/L)'' with units; Y-axis: ''Absorbance''
-          (dimensionless per spec)'
+        comment: '''Concentration (mg/L)'' with unit, ''Absorbance'' as the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Imprint brand green); regression line #4467A3
-          (position 3); unknown sample #AE3030 (semantic red anchor); backgrounds
-          #FAF8F1 light / #1A1A17 dark; chrome theme-adaptive in both renders'
+        comment: 'Standards #009E73 first, fit #4467A3, unknown #AE3030; backgrounds
+          #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,26 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above well-configured default: intentional semantic color hierarchy
-          (green standards, blue fit, red unknown), size variation between markers,
-          styled annotation box; not yet at FiveThirtyEight publication level'
+        comment: 'Above baseline: deliberate role hierarchy (green standards, blue
+          fit, larger red diamond unknown), bold equation line over plain R² in an
+          elevated box'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-only grid (subtle, correct), x-grid off, L-shaped axis frame, white
-          marker outlines, styled legend with elevated background; not every detail
-          fully polished
+        comment: Page-colored marker outlines separating markers from the line, x-grid
+          off with y-grid only, equation box and legend placed in the two empty corners
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear analytical narrative: calibration standards → fit → prediction
-          interval → unknown determination via guide lines; red diamond with dashed
-          guide lines creates strong focal point; R² annotation confirms excellent
-          linearity'
+        comment: The larger red diamond and its matching red guides make the read-back
+          the focal point; the legend states the read concentration
     spec_compliance:
       score: 15
       max: 15
@@ -146,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct plot type: scatter calibration curve with linear regression
-          fit line and confidence band'
+        comment: Scatter of standards with linear fit — correct calibration curve
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All 4 spec features present: regression equation annotation, R²
-          value, 95% prediction interval band, unknown sample with dashed guide lines
-          to both axes'
+        comment: Equation + R² annotation, prediction band visible in both themes,
+          unknown on the line with dashed guides running to both axes (C1–C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Concentration (mg/L), Y: Absorbance; linear Beer-Lambert relationship;
-          all 8 standards visible'
+        comment: X concentration, Y absorbance; marks at their values; axes fitted
+          to the data range with a small pad
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels descriptive and accurate
+        comment: Title in the mandated format; legend entries describe band, fit,
+          standards and unknown
     data_quality:
       score: 15
       max: 15
@@ -178,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all calibration curve aspects: blank (zero), standards, linear
-          fit, prediction interval, unknown determination'
+        comment: Blank, 8 standards, fit, prediction band, unknown read-back all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: UV-Vis spectrophotometry in neutral scientific context; appropriate
-          noise model; blank included
+        comment: UV-Vis calibration in mg/L — neutral, plausible lab scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Molar absorptivity 0.045 realistic for UV-Vis; absorbance 0-0.7 within
-          Beer-Lambert linear range; noise level scientifically plausible
+        comment: 'Checked: slope 0.0453 vs generating 0.045, intercept 0.0020, unknown
+          (0.38-0.0020)/0.0453 = 8.34 mg/L matches the 8.3 mg/L label and the vertical
+          guide; absorbance 0-0.65 within the linear range'
     code_quality:
       score: 10
       max: 10
@@ -203,65 +184,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: imports → constants → data → regression → plot traces → layout
-          → save; no functions or classes'
+        comment: Flat top-to-bottom file, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects imported — all used
+        comment: os, numpy, pandas, plotly, scipy.stats — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, appropriate complexity; good variable naming; no
-          over-engineering
+        comment: Appropriate complexity; t critical value from stats.t.ppf
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Plotly API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expert use of go.Scatter modes, fill=toself for confidence band,
-          add_shape for guide lines, add_annotation for equation box, comprehensive
-          update_layout
+        comment: go.Scatter traces with fill='toself' for the band, add_shape for
+          the guides, add_annotation with paper refs, one update_layout
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Uses Plotly-specific features: fill=toself with reversed array concatenation
-          for bands, hovertemplate with HTML formatting and <extra></extra> trace
-          suppression, paper_bgcolor vs plot_bgcolor split, write_html for interactive
-          output'
+        comment: Per-trace hovertemplate with <extra></extra>, legend glyphs generated
+          from the traces, write_html interactive output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T19:38:29Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - annotations
-  - hover-tooltips
+  - layer-composition
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   dataprep:
   - regression
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
