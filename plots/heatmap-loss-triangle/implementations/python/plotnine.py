@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-03
@@ -8,6 +8,7 @@ import os
 
 import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, to_rgb
 from plotnine import (
     aes,
     element_blank,
@@ -19,7 +20,7 @@ from plotnine import (
     labs,
     scale_alpha_manual,
     scale_color_identity,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_x_continuous,
     scale_y_reverse,
     theme,
@@ -33,8 +34,26 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+BRAND = "#009E73"
 
-# Actuarial loss development triangle data
+# Imprint sequential ramp for fields (colored cells that fill the plot), as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+PROJECTED_ALPHA = 0.35  # opacity of the projected (estimated) cells
+
+# Columns: set these to your table's column names
+ACCIDENT_YEAR = "Accident Year"  # role: accident_year
+DEV_PERIOD = "Development Period (Years)"  # role: development_period
+AMOUNT = "Cumulative Amount"  # role: cumulative_amount
+IS_PROJECTED = "Is Projected"  # role: is_projected
+DEV_FACTOR = "Dev Factor"  # role: development_factor
+
+# Data: replace this block with your own table, for example df = pd.read_csv("triangle.csv")
 np.random.seed(42)
 accident_years = list(range(2015, 2025))
 development_periods = list(range(1, 11))
@@ -43,75 +62,92 @@ n_periods = len(development_periods)
 
 # 2019 is a catastrophe year with ~50% higher initial claims
 base_claims = np.array([3200, 3450, 3100, 3600, 5200, 3500, 3900, 4100, 3700, 4200])
-dev_factors = np.array([2.50, 1.60, 1.30, 1.15, 1.08, 1.05, 1.03, 1.02, 1.01])
+age_factors = np.array([2.50, 1.60, 1.30, 1.15, 1.08, 1.05, 1.03, 1.02, 1.01])
 
 cumulative = np.zeros((n_years, n_periods))
 for i in range(n_years):
     cumulative[i, 0] = base_claims[i] + np.random.normal(0, 100)
     for j in range(1, n_periods):
         noise = 1 + np.random.normal(0, 0.02)
-        cumulative[i, j] = cumulative[i, j - 1] * dev_factors[j - 1] * noise
+        cumulative[i, j] = cumulative[i, j - 1] * age_factors[j - 1] * noise
 cumulative = np.round(cumulative, 0).astype(int)
 
 rows = []
 for i, ay in enumerate(accident_years):
     for j, dp in enumerate(development_periods):
-        is_projected = (i + j) >= n_years
         rows.append(
             {
-                "accident_year": ay,
-                "development_period": dp,
-                "cumulative_amount": cumulative[i, j],
-                "is_projected": is_projected,
+                ACCIDENT_YEAR: ay,
+                DEV_PERIOD: dp,
+                AMOUNT: cumulative[i, j],
+                IS_PROJECTED: (i + j) >= n_years,
+                # factor linking this period to the next one; the last period has none
+                DEV_FACTOR: age_factors[j] if j < n_periods - 1 else np.nan,
             }
         )
-
 df = pd.DataFrame(rows)
-df["label"] = df["cumulative_amount"].apply(lambda v: f"{v:,}")
-df["region"] = df["is_projected"].map({False: "Actual", True: "Projected"})
 
-# Theme-adaptive text color for cell annotations
-amount_thresh = df["cumulative_amount"].quantile(0.45)
-light_ink = "#FAF8F1" if THEME == "light" else "#F0EFE8"
-df["text_color"] = df["cumulative_amount"].apply(lambda v: light_ink if v > amount_thresh else INK)
+# Plot: reads only df and the constants above
+df["label"] = df[AMOUNT].apply(lambda v: f"{v:,}")
+df["region"] = df[IS_PROJECTED].map({False: "Actual", True: "Projected"})
 
-# Development factors row positioned below main triangle
-dev_factor_y = max(accident_years) + 1.3
+# Cell annotation color: pick the ink with better contrast against the tile as it is drawn
+ramp = LinearSegmentedColormap.from_list("imprint_seq", [(p, c) for p, c in SEQ_FIELDS])
+page_rgb = np.array(to_rgb(PAGE_BG))
+amount_pos = (df[AMOUNT] - df[AMOUNT].min()) / (df[AMOUNT].max() - df[AMOUNT].min())
+alpha = np.where(df[IS_PROJECTED], PROJECTED_ALPHA, 1.0)
+tile_rgb = np.array([ramp(p)[:3] for p in amount_pos]) * alpha[:, None] + page_rgb * (1 - alpha[:, None])
+
+
+def luminance(rgb):
+    lin = np.where(rgb <= 0.03928, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    return lin @ np.array([0.2126, 0.7152, 0.0722])
+
+
+dark_ink, light_ink = "#1A1A17", "#F0EFE8"
+lum = luminance(tile_rgb)
+contrast_dark = (lum + 0.05) / (luminance(np.array(to_rgb(dark_ink))) + 0.05)
+contrast_light = (luminance(np.array(to_rgb(light_ink))) + 0.05) / (lum + 0.05)
+df["text_color"] = np.where(contrast_dark >= contrast_light, dark_ink, light_ink)
+
+# Development factors in a separate row below the triangle, centred between the periods they link
+dev_factor_y = df[ACCIDENT_YEAR].max() + 1.3
+df_dev = df.dropna(subset=[DEV_FACTOR]).drop_duplicates(DEV_PERIOD)
 df_dev = pd.DataFrame(
     {
-        "development_period": [j + 1.5 for j in range(len(dev_factors))],
-        "accident_year": dev_factor_y,
-        "label": [f"{f:.2f}" for f in dev_factors],
-        "cumulative_amount": 0.0,
-        "region": "Actual",
+        DEV_PERIOD: df_dev[DEV_PERIOD] + 0.5,
+        ACCIDENT_YEAR: dev_factor_y,
+        "label": df_dev[DEV_FACTOR].map(lambda f: f"{f:.2f}"),
     }
 )
+periods = sorted(df[DEV_PERIOD].unique())
+years = sorted(df[ACCIDENT_YEAR].unique())
 
 plot = (
-    ggplot(df, aes(x="development_period", y="accident_year"))
-    + geom_tile(aes(fill="cumulative_amount", alpha="region"), color=PAGE_BG, size=0.8)
-    + geom_text(aes(label="label", color="text_color"), size=3.0)
+    ggplot(df, aes(x=DEV_PERIOD, y=ACCIDENT_YEAR))
+    + geom_tile(aes(fill=AMOUNT, alpha="region"), color=PAGE_BG, size=0.8)
+    + geom_text(aes(label="label", color="text_color"), size=4.2)
     + geom_text(
-        aes(x="development_period", y="accident_year", label="label"),
+        aes(x=DEV_PERIOD, y=ACCIDENT_YEAR, label="label"),
         data=df_dev,
-        size=3.0,
-        color="#009E73",
+        size=4.2,
+        color=BRAND,
         fontweight="bold",
         inherit_aes=False,
     )
-    # Imprint sequential: brand green (low magnitude) → blue (high magnitude)
-    + scale_fill_gradient(low="#009E73", high="#4467A3", name="Cumulative\nAmount")
-    + scale_alpha_manual(values={"Actual": 1.0, "Projected": 0.35}, name="Region")
+    # Imprint sequential ramp for fields: green (low magnitude) to deep violet-blue (high magnitude)
+    + scale_fill_gradientn(
+        colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Cumulative\nAmount"
+    )
+    + scale_alpha_manual(values={"Actual": 1.0, "Projected": PROJECTED_ALPHA}, name="Region")
     + scale_color_identity()
-    + scale_x_continuous(breaks=development_periods, labels=[str(d) for d in development_periods], expand=(0, 0.5))
+    + scale_x_continuous(breaks=periods, labels=[str(d) for d in periods], expand=(0, 0.5))
     + scale_y_reverse(
-        breaks=accident_years + [dev_factor_y],
-        labels=[str(y) for y in accident_years] + ["Dev Factor"],
-        expand=(0, 0.2, 0, 1.0),
+        breaks=years + [dev_factor_y], labels=[str(y) for y in years] + [DEV_FACTOR], expand=(0, 0.2, 0, 1.0)
     )
     + labs(
-        x="Development Period (Years)",
-        y="Accident Year",
+        x=DEV_PERIOD,
+        y=ACCIDENT_YEAR,
         title="heatmap-loss-triangle · python · plotnine · anyplot.ai",
         subtitle="Cumulative Paid Claims — Actual vs Projected  ·  Development Factors shown below",
     )
@@ -127,7 +163,8 @@ plot = (
         legend_title=element_text(size=8, weight="bold", color=INK),
         legend_text=element_text(size=7, color=INK_SOFT),
         legend_position="right",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_box_margin=0,
         panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
