@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -41,7 +41,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Piano key shading and grid lines (theme-adaptive structure, not data colors)
 WHITE_KEY_BG = "#EDE9DE" if THEME == "light" else "#272720"
 BLACK_KEY_BG = "#D8D4C8" if THEME == "light" else "#0D0D0B"
-BEAT_LINE = "#C4C0B4" if THEME == "light" else "#2C2C29"
+BEAT_LINE = "#C4C0B4" if THEME == "light" else "#3A3A35"
 MEASURE_LINE = "#8A8780" if THEME == "light" else "#4A4A46"
 OCTAVE_LINE = "#ABA89C" if THEME == "light" else "#363632"
 CLIMAX = "#AE3030"  # Imprint red, semantic: the peak of the phrase
@@ -184,14 +184,14 @@ plot = (
         x=peak[END] + 0.1,
         y=peak[PITCH] + 1.0,
         label="← climax",
-        size=5.0,
+        size=8,
         color=CLIMAX,
         fontstyle="italic",
         ha="left",
     )
     # Chord labels above, dynamic markings below
     + geom_text(chords, aes(x=START, y=PITCH, label=LABEL), size=6.0, color=INK_SOFT, fontstyle="italic")
-    + geom_text(dynamics, aes(x=START, y=PITCH, label=LABEL), size=5.5, color=INK_MUTED, fontstyle="italic")
+    + geom_text(dynamics, aes(x=START, y=PITCH, label=LABEL), size=8, color=INK_MUTED, fontstyle="italic")
     + scale_fill_gradientn(
         colors=[c for _, c in SEQ_MARKS],
         values=[p for p, _ in SEQ_MARKS],
