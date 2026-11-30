@@ -2,113 +2,109 @@ library: altair
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:44:54Z'
-updated: '2026-06-02T23:08:03Z'
+updated: '2026-11-30T18:34:57Z'
 generated_by: claude-sonnet
-workflow_run: 26852842665
+workflow_run: 46484637387
 issue: 4566
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - 'Perfect spec compliance: all tornado diagram features implemented correctly (reference
-    line, sorted bars, dual colors, value labels, base case label)'
-  - 'Excellent semantic color use: brand green for high/gain, matte red for low/loss
-    — a correct Imprint semantic exception for finance context'
-  - Realistic, neutral, professional NPV sensitivity data with appropriate parameter
-    ordering and magnitudes
-  - 'Idiomatic Altair: x/x2 diverging bars, layer composition, transform_filter, interactive
-    selections all used correctly'
-  - Both renders pass theme readability checks — no dark-on-dark or light-on-light
-    failures
-  - Value labels formatted as dollars with matching scenario colors enhance readability
+  - 'Correct tornado diagram: x/x2 bars anchored at the $250M base, sorted by |high-low|
+    with Discount Rate on top'
+  - 'Semantic Imprint assignment: brand green #009E73 for the high (upside) scenario,
+    matte red #AE3030 for the low (downside) one, identical in both themes'
+  - autosize type='fit' with padding=10 makes the chart fill the 3200x1800 canvas
+    without any post-save padding
+  - Scenario-colored bold dollar labels just outside each bar end and a base-case
+    label lifted clear of the top bar
+  - Escaped column constants with explicit type= and a data-derived x domain keep
+    the chart adaptable to other tables
+  - Hover and click selection_point combined via alt.condition plus tooltips give
+    real interactivity in the HTML output
   weaknesses:
-  - Bar borders always visible (2px stroke) because alt.selection_point(empty=True)
-    makes the click condition truthy for all bars in the default state — intended
-    for click-to-focus but results in a permanently framed look in the static PNG;
-    use empty=False on the click selection
-  - Value label fontSize=10 at the inner view scale is at the minimum readable size
-    — a slight increase to 11-12 would improve legibility at mobile widths without
-    crowding
-  - 'DE-01 could reach 6+ with further refinement: consider removing the top spine
-    or adjusting whitespace to give bars more breathing room between rows'
+  - 'Suggestion: the edge tick labels 160/170 and 330/340 sit close together because
+    the outer labels are flushed inward; ticks every $20M (axis tickCount or values)
+    would read calmer.'
+  - 'Suggestion: a thin top-row emphasis (e.g. bolder parameter name for the dominant
+    driver) could strengthen the focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "bar-tornado-sensitivity · python · altair · anyplot.ai" in bold dark #1A1A17 — clearly readable. Subtitle in muted gray. Y-axis parameter names in #4A4A44 (INK_SOFT). X-axis title "Net Present Value ($M)" in dark ink. Tick values (160–340) in INK_SOFT. All chrome text clearly readable against light background.
-      Data: 8 horizontal diverging bars — Low Scenario in matte red #AE3030, High Scenario in brand green #009E73. Bars extend from base_value ($250M) to scenario values. Dashed reference line at $250M. "Base: $250M" label in dark INK anchored at top row. Dollar-value labels outside bar ends in matching scenario colors. All bars have a visible 2px dark border (consequence of alt.selection_point empty=True making click condition truthy for all bars in static render). Legend at bottom: framed box with elevated background #FFFDF6, two swatches labeled "Low Scenario" (red) and "High Scenario" (green).
-      Legibility verdict: PASS — all text readable, no light-on-light issues, no edge clipping.
+      Background: warm off-white #FAF8F1, correct, not pure white.
+      Chrome: bold dark title 'bar-tornado-sensitivity · python · altair · anyplot.ai' at the top-left edge, muted grey subtitle; parameter names and ticks (160-340 every 10) in INK_SOFT, bold axis title 'Net Present Value ($M)' in INK. All readable.
+      Data: 8 horizontal bars from the dashed $250M base line, low scenario #AE3030 left, high scenario #009E73 right, sorted Discount Rate (195-320) on top down to Inflation Rate (238-265). Bold value labels in the scenario color sit outside each bar end. 'Base: $250M' in bold INK above the top bar, clear of it. Framed legend under the axis title: 'Low scenario' red, 'High scenario' green.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title and subtitle in light #F0EFE8 (INK in dark mode) — clearly readable against dark background. Y-axis parameter names in #B8B7B0 (INK_SOFT dark mode) — visible. X-axis tick values and axis title in light-colored ink. "Base: $250M" label uses INK=#F0EFE8 at render time — visible in dark mode. Legend box uses elevated dark background #242420 with INK_SOFT border — well-styled. No dark-on-dark failures detected.
-      Data: Data colors identical to light render — matte red #AE3030 for Low Scenario, brand green #009E73 for High Scenario. Imprint palette identity preserved across themes. Bar borders in light #F0EFE8 (INK dark mode) — consistent with selection state. Both colors remain clearly distinguishable against the dark background.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark issues, data colors correctly unchanged.
+      Background: warm near-black #1A1A17, correct, not pure black.
+      Chrome: title, subtitle, parameter names, ticks and axis title in light ink; base label light; legend box on #242420 with light border. No dark-on-dark text.
+      Data: same #AE3030 / #009E73 as the light render; dashed base line light and visible across all bars; value labels in scenario colors remain readable on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Title, subtitle, axis labels, tick
-          labels, value labels all readable in both themes. Minor: value labels at
-          fontSize=10 are at minimum readable size.'
+        comment: All sizes set explicitly (title 18, subtitle 12, ticks 12, axis title
+          14, value labels 12 bold, legend 12); every text readable in both themes,
+          x and y tick labels balanced
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements. Parameter names,
-          value labels, and base case label are well-separated.
+        comment: 'Value labels clear of bar ends, ''Base: $250M'' sits above the top
+          bar clear of it; edge tick labels 160/170 and 330/340 sit close but do not
+          touch'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars at height=22 are well-proportioned and clearly visible. Dashed
-          reference line is distinct. Value labels correctly positioned outside bar
-          ends.
+        comment: 8 bars at height 26 with comfortable gaps, dashed base line visible
+          across all bars, legend swatches match the bar fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic red/green use reinforced by spatial encoding (left=low,
-          right=high), providing redundant CVD-safe differentiation.
+        comment: Red/green carries scenario, but side of the base line and colored
+          value labels give a redundant non-hue cue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas passes dimension gate. Chart fills ~65% of canvas with balanced
-          margins. Legend proximate to chart at bottom.
+        comment: autosize fit fills the 3200x1800 canvas; title near the top-left
+          edge, axes reaching toward both sides, legend directly under the x-axis
+          title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: Net Present Value ($M) — descriptive with units. Y-axis
-          title intentionally omitted; parameter names serve as axis labels, appropriate
-          for tornado charts.'
+        comment: '''Net Present Value ($M)'' descriptive with unit; category axis
+          untitled, parameter names serve as labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'High Scenario = #009E73 (Imprint position 1). Low Scenario = #AE3030
-          (Imprint position 5) — correct semantic exception for finance loss/downside.
-          Backgrounds #FAF8F1 / #1A1A17. Data colors identical across renders. All
-          chrome is theme-adaptive.'
+        comment: 'High scenario #009E73 (Imprint 1), low scenario #AE3030 (Imprint
+          5) as the semantic loss anchor; backgrounds #FAF8F1 / #1A1A17; data colors
+          identical across themes, chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -116,27 +112,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above library defaults: semantic Imprint color assignment, dollar-formatted
-          value labels, reference line with label, descriptive subtitle, corner radius
-          on bars. Reduced from 6 due to always-on 2px bar borders (empty=True side
-          effect) giving a slightly framed rather than clean look.'
+        comment: 'Beyond baseline: bold value labels colored by their scenario, muted
+          explanatory subtitle under the title, bold base-case label in INK, rounded
+          bar corners'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled on both axes (clean), view stroke removed, legend styled
-          with custom colors and padding. Axis domain lines visible (standard for
-          bar charts). Good whitespace.
+        comment: Grid removed entirely, view stroke off, labels placed just outside
+          bar ends with fixed dx, base label lifted above the top bar; edge ticks
+          slightly crowded
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Sorted tornado structure immediately reveals which parameters drive
-          most uncertainty. Semantic colors reinforce story. Subtitle explains wider
-          bars = stronger influence. Clear visual hierarchy guides reader to Discount
-          Rate as dominant driver.
+        comment: Semantic red-downside / green-upside assignment and the subtitle
+          telling the reader to read width as influence guide the eye to Discount
+          Rate
     spec_compliance:
       score: 15
       max: 15
@@ -146,32 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct tornado diagram: horizontal bars extending left and right
-          from central base case value, sorted by range descending.'
+        comment: Horizontal tornado diagram, bars from base to low and high results
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Vertical base case reference line, bars sorted by (high-low) descending,
-          two distinct colors for low/high scenarios, parameter names on Y-axis, value
-          labels at bar ends — all present.
+        comment: Base reference line, sorted by |high-low| widest on top, two scenario
+          colors with legend, parameter names on y, values at bar ends clear of bars/line/names
+          (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = NPV output metric, Y-axis = parameter names. Bars use x/x2
-          encoding anchored at base_value. Sort order correctly computed from span
-          column.
+        comment: x = NPV, y = parameter; bars anchored at base via x2; round ticks
+          every $10M across 160-340 (non-zero start permitted by the spec)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: bar-tornado-sensitivity · python · altair · anyplot.ai —
-          matches required format. Legend labels Low Scenario / High Scenario match
-          data.'
+        comment: Title 'bar-tornado-sensitivity · python · altair · anyplot.ai'; legend
+          'Low scenario' / 'High scenario'; base line directly labelled
     data_quality:
       score: 15
       max: 15
@@ -181,26 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all tornado diagram features: 8 parameters with varying influence
-          magnitudes (range $27M-$125M), both left-extending (low) and right-extending
-          (high) bars, sorted correctly, reference line visible.'
+        comment: 8 parameters, spans $27M-$125M taper cleanly, unequal reach to the
+          two sides shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity analysis for a capital investment project. All parameters
-          (Discount Rate, Revenue Growth, Operating Costs, Terminal Value, CapEx Estimate,
-          Tax Rate, Working Capital, Inflation Rate) are standard financial modeling
-          inputs. Neutral business context.
+        comment: NPV sensitivity of a capital project with standard financial assumptions;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base NPV of $250M with sensitivity ranges ±$27M-$70M is realistic
-          for a mid-size capital project. Parameter ordering (Discount Rate most influential,
-          Inflation Rate least) aligns with typical NPV sensitivity findings.
+        comment: 'Checked: every low < $250M base < every high (lines 51-53), sort
+          order matches spans 125,110,95,80,70,55,40,27; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -210,69 +197,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports → tokens → data → chart layers → save. No
-          functions or classes.'
+        comment: 'Flat: imports, tokens, column constants, Data block, Plot, Save;
+          no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data, no random seed needed.
+        comment: Deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: importlib (dynamic alt import), os (theme env),
-          sys (path fix), pandas (DataFrame), PIL.Image (padding).'
+        comment: importlib, os, sys, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layer composition. Dynamic altair import with sys.path fix
-          is the required pattern for this codebase. Interactive selections are real
-          Altair features (not fake interactivity).
+        comment: Melt to long form plus one bar layer; axis domain derived from the
+          data; real Vega-Lite selections, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (padded to 3200x1800) and plot-{THEME}.html.
-          Current Altair API throughout.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html; Altair 6
+          API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Altair usage: x/x2 encoding for diverging bars, layer composition
-          with +, transform_filter() for per-side labels, EncodingSortField for Y
-          ordering, alt.condition() for interactive encoding, alt.selection_point()
-          for hover + click.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Uses distinctly Altair/Vega-Lite features: x2 diverging bar encoding,
-          layer composition, interactive selections with conditional opacity and stroke,
-          transform_filter() inside layers. HTML interactive output is a genuine Altair
-          advantage. -1 as core horizontal diverging bar pattern is achievable in
-          other libraries.'
+        comment: x/x2 bars from the base, df.melt to tidy form, layered + composition,
+          transform_filter per label layer, escaped fields with explicit type=, sort
+          list on Y
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Hover and click selection_point combined in alt.condition for a highlight
+          stroke, plus tooltips, in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T18:31:00Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
-  - data-generation
+  - wide-to-long
   dataprep: []
   styling: []
