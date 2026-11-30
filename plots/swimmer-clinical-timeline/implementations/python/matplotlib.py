@@ -1,8 +1,9 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
+
 import os
 
 import matplotlib.patches as mpatches
@@ -173,7 +174,7 @@ ax.set_ylim(-0.8, n_rows - 0.2)
 
 # Legend
 legend_handles = [mpatches.Patch(color=color, alpha=0.85, label=arm) for arm, color in arm_colors.items()]
-for marker, mcolor, label, _ in event_styles.values():
+for marker, mcolor, label, msize in event_styles.values():
     legend_handles.append(
         plt.Line2D(
             [0],
@@ -181,7 +182,7 @@ for marker, mcolor, label, _ in event_styles.values():
             marker=marker,
             color="w",
             markerfacecolor=mcolor,
-            markersize=7,
+            markersize=msize**0.5 * 0.8,  # legend glyph sized like the plotted mark
             label=label,
             markeredgecolor=PAGE_BG,
             markeredgewidth=0.5,
