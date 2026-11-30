@@ -12,41 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Correct NMR spectrum with reversed x-axis following scientific convention
-  - All four peak groups (TMS, CH₃ triplet, OH singlet, CH₂ quartet) correctly synthesized
-    with accurate Lorentzian splitting patterns
-  - Full theme-adaptive chrome — backgrounds, text, axis elements all switch correctly
-    between light and dark renders
-  - Excellent Altair layer composition using region shading, drop-lines, peak labels,
-    interactive crosshair, and hover point
-  - Scientific subtitle provides context; peak labels include both chemical group
-    name and ppm value
-  - Code is clean, flat, reproducible (seed=42), and follows KISS structure
+  - Reversed chemical-shift axis with a continuous Lorentzian trace and correct 1:2:1
+    triplet and 1:3:3:1 quartet intensities
+  - Peak labels name the chemical group, multiplicity and shift of each signal, including
+    the TMS reference
+  - Theme tokens threaded through every chrome element; both renders read cleanly
+  - 'Native Altair interactivity: nearest-point selection drives a crosshair and hover
+    point, with zoom and pan in the HTML'
   weaknesses:
-  - 'Title is missing the required language designator: current is "spectrum-nmr ·
-    altair · anyplot.ai" but must be "spectrum-nmr · python · altair · anyplot.ai"
-    per the SC-04 title format {spec-id} · {language} · {library} · anyplot.ai'
-  - 'Background region shading (opacity=0.08) is nearly invisible in the dark render
-    — the faint teal tint on #1A1A17 is barely perceptible; raise opacity to ~0.12-0.15
-    or use ELEVATED_BG fill instead of BRAND for dark mode'
-  - Drop-lines (opacity=0.25) are quite faint in both renders — consider raising to
-    0.35 for better visibility
+  - 'SC-04 (both): the title reads spectrum-nmr · altair · anyplot.ai, without the
+    language segment → spectrum-nmr · python · altair · anyplot.ai. Likely cause:
+    the alt.Title string.'
+  - 'VQ-05 (both): the 620x320 chart is padded onto the 3200x1800 canvas, leaving
+    wide empty margins (roughly 13 % on each side and above the title) → size the
+    chart to fill the canvas. Likely cause: .properties(width=620, height=320) with
+    padding instead of autosize fit.'
+  - 'Suggestion: the signal bands at opacity 0.08 are barely perceptible on the dark
+    background; a slightly higher opacity would let them read in both themes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Bold title "spectrum-nmr · altair · anyplot.ai" in dark ink, clearly readable; italic subtitle "Ethanol ¹H NMR — Synthetic 300 MHz Spectrum" in gray INK_SOFT; Y-axis label "Intensity (a.u.)" and X-axis label "Chemical Shift (ppm)" in dark text, both readable; tick labels in soft gray, legible
-      Data: Single spectrum line in brand green #009E73; four peak groups (TMS at 0 ppm, CH₃ triplet at 1.18 ppm, OH singlet at 2.61 ppm, CH₂ quartet at 3.69 ppm) clearly visible; subtly shaded background rectangles per peak group (very low opacity, barely perceptible); dashed vertical drop-lines at peak centers; bold peak annotation labels with chemical names and ppm values
-      X-axis reversed (5.0 left → −0.5 right): correct NMR convention
-      Legibility verdict: PASS — all text clearly readable against the off-white background
+      Background: warm off-white #FAF8F1
+      Chrome: bold title "spectrum-nmr · altair · anyplot.ai" and italic subtitle centered; axis titles "Chemical Shift (ppm)" and "Intensity (a.u.)" in dark ink; ticks every 0.5 ppm and 0.2 a.u.; no grid; all readable. The chart is small on the canvas with wide empty margins on every side
+      Data: one #009E73 trace, x reversed 5.0 to -0.5; CH2 quartet, OH singlet, CH3 triplet and TMS singlet, each in a faint green band with a dashed center line and a bold label naming group, multiplicity and shift
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title and subtitle render in light INK (#F0EFE8) — clearly visible against dark background; axis labels in light text, readable; tick labels in B8B7B0, legible; no dark-on-dark failures observed
-      Data: Spectrum line remains identical brand green #009E73 — confirms palette data colors are unchanged between themes; peak annotation labels render in #F0EFE8 (INK), clearly readable; region shading is nearly invisible (opacity=0.08 teal on near-black is barely detectable — functional but unnoticeable); drop-lines at 0.25 opacity similarly faint but detectable
-      Legibility verdict: PASS — all text readable; minor note that background region shading is imperceptible in dark mode
+      Background: warm near-black #1A1A17
+      Chrome: title, labels and ticks in light ink; no dark-on-dark text
+      Data: the same #009E73 trace; bands nearly invisible, drop lines faint
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -57,53 +54,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text (title, subtitle, axis labels, tick labels, peak annotations)
-          clearly readable in both themes; font sizes explicitly set throughout
+        comment: Font sizes set explicitly (title 16, subtitle 12, axis titles 12,
+          ticks 10, peak labels 11 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak labels well-placed with dy=-18 offset, no text-text or text-data
-          collisions in either render
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Spectrum line and peak labels clearly visible; region shading at
-          opacity=0.08 nearly invisible in dark render; drop-lines at opacity=0.25
-          faint but detectable
+        comment: 1.5 px trace crisp; bands faint in dark but they are an extra, the
+          required elements are all visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single series using brand green #009E73, CVD-safe; no red-green
-          sole-distinguishing signal'
+        comment: Single green trace, high contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (3200x1800); proportions good; title centered;
-          sufficient whitespace around plot area; no overflow
+        passed: false
+        comment: 620x320 chart padded onto the 3200x1800 canvas leaves wide empty
+          margins on all sides (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Chemical Shift (ppm)'' with units; Y-axis: ''Intensity
-          (a.u.)'' with units'
+        comment: Chemical shift (ppm) and Intensity (a.u.) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series uses #009E73 (brand green); backgrounds #FAF8F1 light
-          / #1A1A17 dark; both renders theme-correct'
+        comment: 'Single series #009E73; #FAF8F1 / #1A1A17 backgrounds; chrome flips
+          correctly'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,27 +104,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above-default: region shading, drop-lines, scientific subtitle,
-          interactive crosshair with hover point; functional but not artistically
-          exceptional'
+        comment: 'Clear type hierarchy beyond baseline: bold title, italic INK_SOFT
+          subtitle, bold two-line peak labels in INK'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No grid lines (appropriate for NMR), configure_view(stroke=None)
-          removes frame border, explicit font family and weight hierarchy, clean axis
-          domain styling
+        comment: Rounded low-opacity bands, hairline domain and ticks, no grid
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Strong storytelling: peak labels identify chemical groups with ppm
-          values, region shading highlights each group, drop-lines indicate centers,
-          subtitle provides scientific context'
+        comment: Bands and drop lines frame each signal; labels name the chemical
+          group, multiplicity and shift
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,30 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct NMR spectrum: line chart with reversed x-axis, Lorentzian
-          peaks, splitting patterns'
+        comment: 'Correct NMR spectrum: continuous line, reversed shift axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis reversed; triplet/quartet/singlet splitting patterns; all
-          peaks labeled; TMS reference at 0 ppm; clean baseline with minimal noise
+        comment: Reversed axis, singlet/triplet/quartet splitting, labeled shifts,
+          TMS at 0 ppm, low-noise baseline; C1-C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Chemical Shift (ppm) reversed 5.0→-0.5; Y=Intensity; all peak groups
-          visible; 5000 data points
+        comment: Shift 5.0 to -0.5 reversed, intensity from just below zero; all signals
+          in view; marks at their values
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 1
         max: 3
         passed: false
-        comment: 'Title is ''spectrum-nmr · altair · anyplot.ai'' — missing required
-          ''python'' language designator. Required format: ''spectrum-nmr · python
-          · altair · anyplot.ai'''
+        comment: Title spectrum-nmr · altair · anyplot.ai misses the python segment
+          (defect line)
     data_quality:
       score: 15
       max: 15
@@ -172,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All NMR features: reversed axis, multiple splitting patterns (singlet/triplet/quartet),
-          TMS reference, peak labels, Lorentzian line shape'
+        comment: Singlet, triplet, quartet, reference peak, Lorentzian line shapes,
+          1:2:1 and 1:3:3:1 intensities
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ethanol 1H NMR is a well-known non-controversial molecule; splitting
-          patterns physically correct (CH3 triplet J~7Hz, CH2 quartet, OH singlet)
+        comment: Ethanol 1H NMR at 300 MHz, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Chemical shifts 0-5 ppm typical for 1H NMR; intensity normalized
-          appropriately; coupling constant J~0.07 ppm reasonable for 300 MHz
+        comment: No Check values in the Notes; shifts 1.18, 2.61, 3.69, 0.00 ppm read
+          off the axis
     code_quality:
       score: 10
       max: 10
@@ -197,55 +183,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes; chart objects composed with
-          alt.layer()
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) for noise component
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean readable code; Altair layer composition idiomatic; real interactivity
-          (not faked)
+        comment: Appropriate complexity; real interactivity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (with PIL padding to 3200x1800) and plot-{THEME}.html;
-          current Altair API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper encoding types (:Q, :N), alt.Scale(domain=[5.0,-0.5]) for
-          reversed axis, alt.layer() composition, configure_axis/view/title pattern,
-          proper vl-convert save
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: alt.selection_point(nearest=True, on='pointerover') for hover; transform_filter(nearest)
-          for crosshair/hover-point; mark_rect for region shading; mark_rule for drop-lines;
-          .interactive() for zoom/pan. Genuine Altair-native interactivity beyond
-          generic charts
+        comment: alt.layer composition sharing one reversed scale, configure_* chrome
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: selection_point(nearest=True, on='pointerover') driving a crosshair
+          rule and hover point, plus .interactive() zoom/pan in the HTML
+  verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 15452
+    code: criterion_below
+    note: '#15452 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Peak detection hand-rolled with rolling maxima
+      (lines 60-68) where scipy.signal.find_peaks computes it (defect line). Do not
+      score lower than the live version on them.'
 impl_tags:
   dependencies:
   - pillow
