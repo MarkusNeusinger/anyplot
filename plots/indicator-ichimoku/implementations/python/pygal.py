@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -37,7 +37,7 @@ KIJUN_CLR = IMPRINT_PALETTE[2]
 SPAN_A_CLR = IMPRINT_PALETTE[7]
 SPAN_B_CLR = IMPRINT_PALETTE[3]
 CHIKOU_CLR = IMPRINT_PALETTE[5]
-CLOUD_OPA = "0.25" if THEME == "light" else "0.35"
+CLOUD_OPA = "0.25" if THEME == "light" else "0.22"
 
 # Constants: standard Ichimoku parameters and the window the chart shows
 TENKAN_P, KIJUN_P, SENKOU_B_P, SHIFT = 9, 26, 52, 26
@@ -217,33 +217,34 @@ for k, part in enumerate(parts):
         )
 svg = "".join(parts)
 
-# Kumo cloud: translucent polygons between Span A and Span B, in SVG pixel space
-bg_rects = re.findall(r'<rect[^>]*width="([^"]*)"[^>]*height="([^"]*)"[^>]*class="background"', svg)
-if len(bg_rects) >= 2:
-    inner_w, inner_h = float(bg_rects[1][0]), float(bg_rects[1][1])
-    x_range_d = total_x + 1
-    y_lo = p_min - p_pad
-    y_range_d = (p_max + p_pad) - y_lo
 
-    span_a_dict = dict(span_a_pts)
-    span_b_dict = dict(span_b_pts)
-    common_x = sorted(set(span_a_dict) & set(span_b_dict))
+# Kumo cloud: translucent polygons between the drawn Span A and Span B paths, in SVG pixel space
+def path_pixels(serie_index, count):
+    """Pixel (x, y) pairs of one drawn series path, as pygal's own view placed them."""
+    found = re.search(rf'<g class="series serie-{serie_index} [^"]*">\s*<path d="([^"]*)"', svg)
+    nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", found.group(1))] if found else []
+    return list(zip(nums[0::2], nums[1::2], strict=False)) if len(nums) == 2 * count else []
+
+
+span_a_px = path_pixels(6, len(span_a_pts))
+span_b_px = path_pixels(7, len(span_b_pts))
+if span_a_px and span_b_px:
+    a_px = dict(zip((x for x, _ in span_a_pts), span_a_px, strict=True))
+    b_px = dict(zip((x for x, _ in span_b_pts), span_b_px, strict=True))
+    a_val, b_val = dict(span_a_pts), dict(span_b_pts)
+    common_x = sorted(set(a_px) & set(b_px))
 
     polys = []
     for x1, x2 in zip(common_x[:-1], common_x[1:], strict=True):
         if x2 - x1 > 2:
             continue
-        a1, b1 = span_a_dict[x1], span_b_dict[x1]
-        a2, b2 = span_a_dict[x2], span_b_dict[x2]
-        fill = BULL_CLR if (a1 + a2) >= (b1 + b2) else BEAR_CLR
-        corners = [(x1, a1), (x2, a2), (x2, b2), (x1, b1)]
-        coords = " ".join(
-            f"{x / x_range_d * inner_w:.1f},{inner_h - (y - y_lo) / y_range_d * inner_h:.1f}" for x, y in corners
-        )
+        fill = BULL_CLR if (a_val[x1] + a_val[x2]) >= (b_val[x1] + b_val[x2]) else BEAR_CLR
+        corners = [a_px[x1], a_px[x2], b_px[x2], b_px[x1]]
+        coords = " ".join(f"{px:.1f},{py:.1f}" for px, py in corners)
         polys.append(f'<polygon points="{coords}" fill="{fill}" fill-opacity="{CLOUD_OPA}" stroke="none" />')
 
     if polys:
-        svg = svg.replace('<g class="series serie-0', "\n".join(polys) + '\n<g class="series serie-0')
+        svg = svg.replace('<g class="series serie-0', "\n".join(polys) + '\n<g class="series serie-0', 1)
 
 # Save PNG and interactive HTML
 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
