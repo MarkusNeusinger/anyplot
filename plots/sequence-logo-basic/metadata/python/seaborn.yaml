@@ -2,139 +2,132 @@ library: seaborn
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:26:36Z'
-updated: '2026-06-02T12:09:55Z'
+updated: '2026-11-30T17:33:23Z'
 generated_by: claude-sonnet
-workflow_run: 26817125894
+workflow_run: 46473375396
 issue: 4421
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 78
 review:
   strengths:
-  - Technically sophisticated sequence logo implementation using TextPath/PathPatch
-    for properly scaled letter glyphs
-  - Two-panel layout (sequence logo + frequency heatmap) provides both the visual
-    consensus and the underlying numerical data
-  - Semantic DNA color mapping using Imprint palette members (A=#009E73, C=#4467A3,
-    G=#BD8233, T=#AE3030) — biologically standard and palette-compliant
-  - Conservation annotation with highlight span and arrow callout effectively communicates
-    the key biological insight
-  - Both renders fully pass theme-readability — proper chrome token use including
-    the C-label contrast fix for dark mode
-  - 'Perfect spec compliance: IC calculation, letter ordering, axis labels, glyph
-    rendering all match specification exactly'
-  - Canvas correctly 3200x1800 px without bbox_inches=tight — no canvas drift
+  - 'Logo drawn alone as the basic variant asks: one stack per position, no highlight
+    band, callout or companion panel, so the conserved core TGA(C) at positions 2-5
+    and the strong C at position 10 read at once'
+  - 'Letters are true scaled glyphs: TextPath outlines stretched by an Affine2D transform
+    so each letter''s drawn height is frequency x information content, stacked least-frequent-first
+    so the most frequent letter sits on top'
+  - Information content is computed from the table (log2 of the alphabet size plus
+    sum f*log2 f per position) and the y limit follows log2 of the alphabet size,
+    so the axis runs from zero to the 2-bit DNA maximum; position 3 reads 1.37 bits
+    and position 10 0.98 bits, matching the frequencies
+  - 'Standard DNA colors from Imprint members (A #009E73 green, C #4467A3 blue, G
+    #BD8233 ochre, T #AE3030 red), identical in both renders, with the letter shapes
+    as a redundant CVD-safe cue'
+  - Theme tokens threaded through sns.set_theme rc so both renders are fully readable;
+    plt.tight_layout fills the 3200x1800 canvas without bbox_inches
   weaknesses:
-  - Heatmap cell annotation numbers (annot_kws size=5) are too small at thumbnail/mobile
-    display sizes (~7px at 800px width) — increase to size=7 or 8 for readability
-    at reduced scales
-  - At near-zero IC positions (e.g. positions 1, 6, 8), multiple letters crowd the
-    base of the stack with heights just above the 0.01 threshold — these micro-glyphs
-    are visually noisy; consider raising the minimum render threshold to ~0.03-0.05
-    to hide near-zero letters cleanly
-  - The seaborn-distinctive panel (heatmap) is secondary to the matplotlib-rendered
-    sequence logo — LM score is limited by this architecture, which is unavoidable
-    but worth noting
+  - 'LM-01 (code): seaborn draws none of the data; every letter is a matplotlib PathPatch
+    added with ax.add_patch in lines 87-102, and seaborn contributes only sns.set_theme
+    and sns.despine → seaborn has no plotting call that takes stacked letter glyphs,
+    so the drawing route stays the file''s and LM-01 and LM-02 are 0. Likely cause:
+    the plot type has no seaborn equivalent.'
+  - 'Suggestion: the per-position information content (lines 76-81) could come from
+    scipy.stats.entropy(freqs, base=2) in a groupby, which would read more directly
+    than the nested np.where.'
+  - 'Suggestion: a slightly narrower or wider LETTER_WIDTH tuned so neighbouring stacks
+    breathe would refine the rhythm of the logo.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: Title "sequence-logo-basic · python · seaborn · anyplot.ai" at 12pt clearly readable in dark ink. Axis labels "Position" and "Information content (bits)" at 10pt readable. Tick labels at 8pt readable. Annotation text at 7pt italic readable.
-      Data: Letter glyphs A=#009E73 (green), C=#4467A3 (blue), G=#BD8233 (ochre), T=#AE3030 (red). All clearly visible. Heatmap uses imprint_seq (green-to-blue) colormap with annotated cell values. Colorbar labeled "Freq." visible.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title "sequence-logo-basic · python · seaborn · anyplot.ai" at 12 pt in dark ink, about 55 % of the width; x label "Position" and y label "Information content (bits)" at 10 pt; tick labels 1-10 and 0.00-2.00 at 8 pt in INK_SOFT; top and right spines removed; subtle horizontal grid. All text readable.
+      Data: one stack per position of stretched bold glyphs, most frequent on top: T (red, ~0.98 bits) at 2, G (ochre, ~1.37 bits, tallest) at 3, A (green) at 4, C (blue) at 5, A at 7, T at 9, C (~0.98 bits) at 10; positions 1, 6 and 8 nearly empty (permitted). A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030. y axis from 0 to 2.1 bits. No highlight, callout or companion panel.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, and tick labels flip to light text (INK=#F0EFE8 / INK_SOFT=#B8B7B0). All text clearly readable against dark background. Annotation text uses INK_SOFT (#B8B7B0) — readable. Colorbar tick labels and label use INK_SOFT. No dark-on-dark failures observed.
-      Data: Letter glyph colors identical to light render (A=green, C=blue, G=ochre, T=red — data colors do not change with theme). Heatmap imprint_seq colormap identical. Heatmap cell annotation text uses INK_SOFT (light gray) — readable on colored cells.
-      Special note: C y-axis label in heatmap uses INK_SOFT instead of the base blue (#4467A3) in dark mode — correctly handled in code to address ~3:1 contrast limitation.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and axis labels in light ink (#F0EFE8), tick labels and spines in #B8B7B0, grid subtle dark grey. No dark-on-dark text.
+      Data: glyph colors identical to the light render (A green, C blue, G ochre, T red); the blue C and red T stay clearly visible against the dark page; layout identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title 12pt, axis labels 10pt, tick labels 8pt, annotation 7pt —
-          all explicitly set. Minor deduction: heatmap annot_kws size=5 is too small
-          (~7px at 800px thumbnail width)'
+        comment: Title 12 pt, axis labels 10 pt, ticks 8 pt, all explicitly set and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: At low-IC positions (1, 6, 8), near-zero-height letter glyphs crowd
-          together at stack base — expected for sequence logos but slightly noisy
+        comment: No text collisions; micro-glyphs at low-information positions are
+          permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: High-IC letter glyphs bold and prominent; heatmap cells clearly colored;
-          all elements visible at canvas scale
+        comment: Conserved letters large and solid; the glyphs fill 0.78 of each slot
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic DNA base colors are Imprint palette members; letter shapes
-          provide redundant CVD-safe encoding
+        comment: Letter shape is a redundant cue beside hue; all four colors stand
+          out on both pages
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two-panel layout with height_ratios=[3.5, 1] appropriate. Canvas
-          3200x1800 correct. Margins well-balanced with subplots_adjust.
+        comment: tight_layout fills the 3200x1800 canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Position'', Y: ''Information content (bits)'' — matches spec
-          exactly'
+        comment: '''Position'' and ''Information content (bits)'' with unit, as the
+          spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1/#1A1A17 correct. Heatmap uses imprint_seq. DNA
-          colors are Imprint members with valid semantic exception. Chrome theme-adaptive
-          in both renders.'
+        comment: 'Standard DNA colors from Imprint members (A #009E73 first); backgrounds
+          and chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Well above defaults — TextPath/PathPatch glyph rendering is technically
-          sophisticated, two-panel design is intentional, conservation highlight/annotation
-          adds professional polish
+        comment: The style-guide baseline, nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Spines removed (top/right on logo, all on heatmap), grid subtle at
-          alpha=0.15, thin heatmap cell separators — clearly above library defaults
+        comment: 'Spines removed, subtle grid: the baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Most conserved position highlighted with span + annotation arrow.
-          Two-panel layout connects visual consensus to numerical frequencies. Clear
-          focal point at position 3.
+        comment: Data displayed; the motif's own shape carries it, no hierarchy chosen
+          beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -144,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sequence logo with scaled stacked letter glyphs via TextPath/PathPatch
+        comment: Sequence logo alone, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: stacked letters, IC-scaled heights, DNA
-          color scheme, scaled glyphs, IC y-axis, position x-axis, axis labels'
+        comment: 'Stacks by IC, frequency order with most frequent on top, stretched
+          glyphs, standard colors, axis labels: C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Positions 1-10 on x-axis, IC 0-2.1 bits on y-axis, frequency*IC for
-          heights, most-frequent on top
+        comment: Positions 1-10 on x, bits from zero to the 2-bit maximum on y, ticks
+          every 0.25
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'sequence-logo-basic · python · seaborn · anyplot.ai' correct.
-          Heatmap colorbar provides frequency scale.
+        comment: Title format correct; the letters label their own colors, no legend
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -175,22 +168,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full IC spectrum: near-uniform, moderately conserved, and highly
-          conserved positions. Conserved core (pos 2-5) biologically realistic.'
+        comment: Near-uniform, moderate and strongly conserved positions all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 10-position DNA transcription factor binding site motif — canonical
-          bioinformatics use case, neutral and scientifically plausible
+        comment: 10-position transcription factor binding motif, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis 0-2.1 bits appropriate (DNA max=2 bits). Frequencies sum to
-          1 per position. IC = 2 + sum(f*log2(f)) correctly computed.
+        comment: 'Checked: frequencies sum to 1; IC at position 3 = 1.37 bits and
+          at 10 = 0.98 bits by hand, matching the render'
     code_quality:
       score: 10
       max: 10
@@ -200,71 +191,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flat script: imports -> theme tokens -> data -> IC -> canvas
-          -> logo -> heatmap -> save. No functions/classes.'
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic data (manually defined frequency array)
+        comment: Deterministic frequency table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 10 imports used: os, matplotlib.pyplot, matplotlib.transforms,
-          numpy, pandas, seaborn, LinearSegmentedColormap, FontProperties, PathPatch,
-          TextPath'
+        comment: All nine imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the plot type. Nested loop for letter
-          rendering is necessary and well-structured. No fake UI.
+        comment: Appropriate complexity for glyph stacking
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, no bbox_inches='tight'
+        comment: plot-{THEME}.png, no bbox_inches
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: sns.set_theme() with full rc dict, sns.heatmap(), sns.despine() are
-          idiomatic. Core sequence logo uses matplotlib primitives (unavoidable for
-          this plot type).
+        passed: false
+        comment: 'The file draws the data: matplotlib PathPatch glyphs, seaborn only
+          themes (route note: yes)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: sns.heatmap() with annotated cells, imprint_seq colormap, colored
-          y-tick labels per DNA base, and colorbar customization. Seaborn distinctive
-          features confined to secondary panel.
+        passed: false
+        comment: 'The file draws the data: no seaborn plotting call'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T17:29:53Z'
+  drawn_by_file: unused
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
-  - annotations
-  - colorbar
   - patches
+  - custom-glyphs
   - manual-ticks
   patterns:
-  - data-generation
-  - matrix-construction
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
-  styling:
-  - custom-colormap
-  - alpha-blending
-  - grid-styling
+  dataprep:
+  - information-content
+  styling: []

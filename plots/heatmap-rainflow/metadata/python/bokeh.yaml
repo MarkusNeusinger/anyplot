@@ -2,59 +2,45 @@ library: bokeh
 language: python
 specification_id: heatmap-rainflow
 created: '2026-03-02T21:05:10Z'
-updated: '2026-06-02T10:11:11Z'
+updated: '2026-11-30T17:30:36Z'
 generated_by: claude-sonnet
-workflow_run: 26811512613
+workflow_run: 46472550466
 issue: 4465
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Correct 2D heatmap with amplitude on y-axis and mean on x-axis per spec
-  - Imprint sequential colormap (green→blue) used correctly for single-polarity continuous
-    data
-  - LogColorMapper + LogTicker is the right choice for cycle count data spanning 3
-    orders of magnitude
-  - All font sizes explicitly set with proper bokeh pt sizing — title (50pt), axis
-    labels (42pt), tick labels (34pt) all well-proportioned on 2400×2400 canvas
-  - 'Full theme-adaptive chrome: background, text, axis colors, colorbar all use theme
-    tokens; data colors identical between light and dark renders'
-  - Annotations with elevated background boxes guide viewer to dominant loading cluster
-    and rare severe events — good data storytelling
-  - Subtle cell borders (line_alpha=0.2) add visual hierarchy at transition zones
-    without distracting from data
-  - Spines and grid explicitly removed for clean heatmap aesthetic
-  - Zero-count bins show as background (nan_color=PAGE_BG) matching spec requirement
-  - HoverTool provides interactive tooltips in HTML output; construct_color_bar()
-    idiomatic bokeh pattern
-  - CDP setDeviceMetricsOverride ensures reliable 2400×2400 screenshot with PIL fallback
-    pin
+  - 'Theme-correct imprint_seq fields ramp: light runs pale mint to dark violet, dark
+    runs dark olive to pale blue, so frequent bins stand out from the page in both
+    themes'
+  - LogColorMapper with a LogTicker color bar spreads the 3-4990 count range so rare
+    and frequent bins are clearly told apart
+  - Zero-count bins are left out of the ColumnDataSource, so the page shows through
+    and empty bins never read as low counts
+  - Callout targets and the peak count are computed from the data rather than hard-coded
+  - HoverTool exposes amplitude, mean and count per cell in the HTML output
   weaknesses:
-  - 'Rare severe events annotation is mispositioned: label is placed at mean=150 MPa,
-    amplitude=193 MPa but the actual rare cluster center is at amplitude=150 MPa,
-    mean=100 MPa — the ↓ arrow does not clearly point to the cluster'
-  - Dominant loading cluster annotation is at mean=100, amplitude=25 MPa while the
-    actual cluster center is mean=80, amplitude=40 MPa — slightly off but the ↑ arrow
-    still approximately indicates the correct region
-  - 'DE-01 and DE-03 have room to grow: annotation placement precision and minor additional
-    polish (e.g. colorbar border subtlety) would push aesthetic sophistication higher'
+  - 'Suggestion: the ''Dominant loading cluster'' label box grazes the lower edge
+    of the bottom row of cells by a few pixels; a slightly larger bottom range padding
+    would clear it.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface, no pure white.
-      Chrome: Title "heatmap-rainflow · python · bokeh · anyplot.ai" in dark #1A1A17, spans ~65% of canvas width at 50pt — well-proportioned. X-axis label "Cycle Mean Stress (MPa)" and Y-axis label "Cycle Amplitude (MPa)" in dark INK at 42pt — balanced and readable. Tick labels at 34pt in INK_SOFT, fully legible. Colorbar title "Cycle Count" and log-scale tick labels visible. Two annotation boxes with ELEVATED_BG (#FFFDF6) fill and dark INK text: "↑ Dominant loading cluster (~5000 cycles)" at bottom-center, "↓ Rare severe events" near top-center — both readable.
-      Data: Imprint sequential colormap from #009E73 (green, low counts ~10) to #4467A3 (dark blue, high counts ~5000). Arch-shaped heatmap with dominant dark-blue cluster at low amplitude / mid mean (peak at ~amplitude=40, mean=80 MPa). Sparse outer cells in teal-green. Zero-count bins show as background color. Log colorbar on right with correct scale.
-      Legibility verdict: PASS — all text is clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, no frame.
+      Chrome: title 'heatmap-rainflow · python · bokeh · anyplot.ai' bold dark, axis titles 'Cycle mean stress (MPa)' / 'Cycle amplitude (MPa)' in italic dark ink, ticks -100..300 and 50..200 in soft ink, log color bar 10^1..10^3 with title 'Cycle count'. Two bold callouts in elevated boxes: '↓ Rare severe events' above the top row, '↑ Dominant loading cluster (peak 4990 cycles)' below the bottom row. All readable.
+      Data: 20x20 rect matrix forming a stepped arch; imprint_seq fields ramp from pale mint (rare edge bins) through brand green #009E73 to deep blue and dark violet at the peak (amplitude ~35, mean ~90). Empty bins show the page.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct Imprint dark surface, not pure black.
-      Chrome: Title in light #F0EFE8 (INK dark-mode), clearly visible against dark background. Axis labels in #F0EFE8, tick labels in #B8B7B0 (INK_SOFT dark-mode) — all readable. Colorbar title and tick values in appropriate light colors. Annotation boxes with #242420 (ELEVATED_BG dark-mode) fill and #F0EFE8 text — no dark-on-dark failure observed; both annotation labels are legible. No axis lines (set to None).
-      Data: Data colors identical to light render — same green-to-blue Imprint sequential palette. The arch shape of cycle counts is preserved. No hue drift between themes. Colorbar renders identically.
-      Legibility verdict: PASS — all text is readable against the dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks and color-bar labels in light soft ink, callout boxes #242420 with light text. No dark-on-dark text.
+      Data: same matrix with the dark-theme fields stops: dark olive at rare edges, brand green mid-range, pale blue at the peak — the continuous ramp correctly flips per theme. Lowest olive cells remain distinct from the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -65,83 +51,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 50pt, axis labels 42pt, tick
-          labels 34pt, colorbar 38pt/34pt, annotations 34pt). Well-proportioned title
-          at ~65% width. Balanced axis labels. Both themes legible.
+        comment: All sizes set explicitly (title 50pt, axis titles 42pt, ticks and
+          color-bar labels 34pt); every element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. Annotation boxes placed in distinct
-          areas (bottom-center and top-center). No tick label collisions.
+        comment: No text collides with other text; the two callouts the spec does
+          not request sit in the plot padding (their placement is polish, 8a)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells clearly visible with proper rect glyphs. Colorbar well-sized
-          at width=120 for 2400px canvas. Log scale ensures low-count cells remain
-          visible.
+        comment: All 20x20-grid cells clearly visible; lowest-count cells (pale mint
+          / dark olive) still distinct from the page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap (green to blue) is CVD-safe by design.
-          No red-green signals.
+        comment: Ramp varies strongly in lightness, CVD-safe, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400×2400). Generous min_border margins. Plot
-          fills ~65% of canvas with balanced whitespace. Colorbar on right is well-integrated.
+        comment: 2400x2400 canvas well used; matrix, color bar and labels balanced,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Cycle Mean Stress (MPa)'', Y: ''Cycle Amplitude (MPa)'', colorbar:
-          ''Cycle Count'' — all descriptive with physical units.'
+        comment: '''Cycle mean stress (MPa)'', ''Cycle amplitude (MPa)'', color bar
+          ''Cycle count'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint sequential colormap (imprint_seq: #009E73 → #4467A3) used
-          correctly for single-polarity count data. Background #FAF8F1 light / #1A1A17
-          dark. Full theme-adaptive chrome. Data colors identical across themes.'
+        comment: 'imprint_seq fields stops per theme (mint->green->blue->violet light;
+          olive->green->pale blue dark), sampled with ramp_color; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above defaults: Imprint sequential colormap, log scale, subtle cell
-          borders, no spines, no grid, theme-adaptive annotations with elevated background.
-          Not quite publication-ready level but clearly thoughtful.'
+        comment: Style-guide baseline with explicit hierarchy; nothing clearly beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Spines explicitly removed (outline_line_color=None, axis_line_color=None).
-          Grid explicitly removed. Generous min_border margins. Colorbar with label_standoff
-          and padding. Tick marks kept for reference at INK_SOFT.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Two annotations guide viewer to dominant cluster and rare events
-          — adds storytelling value. However, 'Rare severe events' label at mean=150,
-          amp=193 is mispositioned from actual cluster at mean=100, amp=150. 'Dominant
-          cluster' annotation also slightly off-center from actual peak at mean=80,
-          amp=40.
+        comment: Cell borders at line_alpha 0.2 separate bins without a grid; callouts
+          moved into the padding above and below the matrix so no cell is covered
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: true
+        comment: Two callouts derived from the data (densest bin with its exact 4990-cycle
+          peak, highest-amplitude counted bin) set a focal point the spec does not
+          prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -151,29 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D heatmap (rect glyphs) for rainflow counting matrix.
+        comment: 2D rainflow heatmap of rect cells
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Amplitude on y-axis, mean on x-axis, sequential colormap, log scale,
-          colorbar with cycle count, physical units (MPa), zero-count bins shown as
-          background, 20×20 bin grid (within 10×10–64×64 spec range).
+        comment: Amplitude on y, mean on x, sequential log color scale, color bar
+          naming the count, MPa units, zero bins show the page (C1-C3 met; C4 ticks
+          are round values, not bin labels)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: cycle mean stress (−100 to 300 MPa), Y: cycle amplitude (10 to
-          210 MPa), color: cycle count. All axes show full data range.'
+        comment: Every cell at its amplitude/mean center with bin-width rects; axes
+          show all bins; log color bar ticks 10^1-10^3 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''heatmap-rainflow · python · bokeh · anyplot.ai'' — correct
-          format. No categorical legend needed (colorbar serves as the scale indicator).'
+        comment: Title in the mandated format; color bar title 'Cycle count'
     data_quality:
       score: 15
       max: 15
@@ -183,26 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Three distinct cycle density clusters: dominant low-amplitude cluster
-          (~5000 cycles), secondary moderate cluster (~800), and rare high-amplitude
-          events (~50). Log scale makes all visible. Shows the full distributional
-          character of rainflow results.'
+        comment: Dominant low-amplitude cluster, secondary moderate cluster, sparse
+          high-amplitude tail, empty region outside; 3+ decades of counts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated rainflow counting matrix for a vehicle suspension component
-          — realistic engineering scenario. MPa units, physically plausible cycle
-          distributions, neutral non-controversial topic.
+        comment: Stress-based rainflow matrix in MPa, neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Amplitude 10–210 MPa, mean stress −100 to 300 MPa (includes compressive),
-          cycle counts 50–5000 — all plausible for a vehicle suspension under variable-amplitude
-          loading. 3 orders of magnitude in counts justifies log scale.
+        comment: 'Amplitudes 10-210 MPa, means -100 to 300 MPa, counts 3-4990: plausible;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -212,63 +185,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → source → figure → glyphs → colorbar
-          → hover → chrome → annotations → save HTML → Selenium screenshot → PIL pin.
-          No functions or classes.'
+        comment: Linear Imports -> tokens -> Data -> Plot -> Save; only the library-prompt
+          ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: default_rng(42), data deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, time, pathlib, numpy, bokeh.io, bokeh.models,
-          bokeh.plotting, PIL, selenium.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. No over-engineering, no fake UI elements.
-          The CDPsetDeviceMetricsOverride pattern is a legitimate workaround for bokeh
-          viewport reliability.
+        comment: Bin widths and annotation targets computed from df; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current bokeh 3.9.0
-          API used throughout.
+        comment: plot-{THEME}.png and .html, current bokeh 3.9 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource with field-mapped fill_color, LogColorMapper with
-          LogTicker, construct_color_bar() method, HoverTool with renderers=, add_layout()
-          for colorbar and annotations — all idiomatic bokeh patterns.
+        comment: ColumnDataSource with field+transform fill_color, rect glyph, r.construct_color_bar()
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Uses bokeh-specific: LogColorMapper (not available in matplotlib
-          by default), LogTicker on colorbar, construct_color_bar() API, HoverTool
-          for interactive HTML, and the HTML→Selenium→PNG workflow that gives bokeh
-          its interactive+static dual output advantage.'
+        passed: false
+        comment: LogColorMapper paired with LogTicker on the color bar, HoverTool
+          with formatted tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T17:26:37Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - colorbar
   - annotations
@@ -276,9 +242,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - columndatasource
-  dataprep: []
+  dataprep:
+  - binning
   styling:
-  - custom-colormap
   - alpha-blending

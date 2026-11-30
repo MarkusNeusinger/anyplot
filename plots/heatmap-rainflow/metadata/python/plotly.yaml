@@ -2,49 +2,49 @@ library: plotly
 language: python
 specification_id: heatmap-rainflow
 created: '2026-03-02T21:05:10Z'
-updated: '2026-06-02T09:55:11Z'
+updated: '2026-11-30T17:33:20Z'
 generated_by: claude-sonnet
-workflow_run: 26811411430
+workflow_run: 46473398285
 issue: 4465
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Physically realistic two-regime rainflow data (exponential amplitude decay + dual
-    Gaussian mean clusters) with clear scientific motivation
-  - sqrt-transform with matching colorbar tick labels is technically elegant and perceptually
-    correct for this data range
-  - 'customdata + hovertemplate decoupling: sqrt-transformed z drives color but hover
-    shows original cycle counts — excellent plotly idiom'
-  - Data-coordinate annotation placement (axref/ayref=x/y) is robust to zoom and keeps
-    arrows stable
-  - Full theme-adaptive chrome with all tokens applied correctly — both renders pass
-    readability check
+  - go.Heatmap takes the binned matrix directly, and colorbar tickvals/ticktext at
+    log10 positions label the log color scale with the original counts (2, 10, 100,
+    610)
+  - customdata + hovertemplate carry the raw cycle counts into the HTML hover while
+    z holds log10 values
+  - Zero-count bins become NaN so the page shows through; empty bins stay distinct
+    from the rarest counted bins in both themes (mint vs off-white, olive vs near-black)
+  - imprint_seq fields stops per theme with a log scale separate frequent and rare
+    bins across the whole 2-610 span
+  - 'Full theme-token chrome: Palatino typography, colorbar on an elevated panel,
+    all text readable in both renders'
   weaknesses:
-  - 'The bulk of the heatmap (~80% of cells) maps to nearly identical teal shades,
-    making it visually hard to distinguish moderate count differences; consider adding
-    a mid-stop to imprint_seq (e.g. #009E73 → #2ABCCD → #4467A3) to improve perceptual
-    separation across the full count range'
+  - 'Suggestion: the x=0 zero line and the y grid line at 160 MPa show through the
+    1 px cell gaps and past the matrix edge as dashes; hiding grid and zero line (showgrid=False,
+    zeroline=False) would leave the cells as the only structure.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "heatmap-rainflow · python · plotly · anyplot.ai" in dark Palatino serif, clearly readable. Axis labels "Cycle Amplitude (MPa)" and "Cycle Mean Stress (MPa)" in dark text at size 12. Tick labels in INK_SOFT (#4A4A44) at size 10 — all readable. Colorbar labeled "Cycle Count" with ticks 2, 25, 100, 200, 400, 610 — readable.
-      Data: imprint_seq colorscale (green #009E73 at low counts → blue #4467A3 at high counts). High-count cluster (blue) in bottom-center of matrix at low amplitude / mean ~100–175 MPa. Bulk of matrix is near-uniform teal-green. Zero-count bins in upper-right corners are transparent. Two annotation boxes with arrows identify primary service loads and tensile-dominated regime.
+      Background: warm off-white #FAF8F1; colorbar on a slightly lighter elevated #FFFDF6 panel.
+      Chrome: centred title 'heatmap-rainflow · python · plotly · anyplot.ai' in dark Palatino; axis titles 'Cycle Mean Stress (MPa)' (x, -50..250) and 'Cycle Amplitude (MPa)' (y, 20..180); grey tick labels; colorbar 'Cycle Count' with log ticks 2, 10, 100, 610. All text readable.
+      Data: 20x20 cells with 1 px gaps on the imprint_seq fields ramp (log scale): mint for the rare high-amplitude bins, brand green #009E73 in the mid range, deep blue to dark violet for the 300-610 cycle bins at amplitude 15-40 MPa, mean 70-150 MPa. A handful of zero bins at the top corners show the page and read clearly as empty. The x=0 zero line shows as small dashes in the cell gaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title and axis labels in light cream (#F0EFE8), tick labels in #B8B7B0 — all readable against dark surface. Colorbar panel uses ELEVATED_BG (#242420), distinct from page. Annotation boxes flip to dark fill (#242420) with light text — readable. No dark-on-dark failure anywhere.
-      Data: Colors identical to light render — same green-to-blue gradient, same cluster positions, same transparent zero-count bins. Data colors unchanged between themes as required.
+      Background: warm near-black #1A1A17; colorbar on #242420 panel.
+      Chrome: title and axis titles in light cream, tick labels light grey; no dark-on-dark text anywhere.
+      Data: the dark fields stops (olive -> brand green -> pale blue #CDD9FF) for the same matrix; the frequent low-amplitude bins glow pale blue, rare bins olive; empty corner bins show the near-black page and stay distinct from the olive cells. Ramp is the theme's own stops, as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -52,49 +52,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels, colorbar text, and annotations all
-          legible at appropriate sizes in both themes
+        comment: Title 16, axis titles 12, ticks 10 (library baseline); all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotations well-positioned with arrows; no text collisions
+        comment: No text over data; colorbar beside the matrix
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Color gradient visible at extremes but bulk of matrix is near-uniform
-          teal, limiting perceptual discrimination of moderate count differences
+        comment: 20x20 cells with 1 px gaps clearly visible in both themes; colorbar
+          fully visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe; differs in hue and luminance
+        comment: Ramp varies strongly in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 correctly chosen; margins adequate; nothing clipped
+        comment: Square 2400x2400, matrix fills the canvas, colorbar beside it, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Cycle Mean Stress (MPa), Cycle Amplitude (MPa), Cycle Count colorbar
-          — all descriptive with units
+        comment: Cycle Mean Stress (MPa), Cycle Amplitude (MPa), Cycle Count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq for continuous data; correct backgrounds #FAF8F1/#1A1A17;
-          full theme-adaptive chrome'
+        comment: 'imprint_seq fields stops per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -102,23 +101,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Palatino serif font, sqrt-transform with matched colorbar ticks,
-          styled annotations — above average but near-uniform green field limits visual
-          impact
+        comment: Palatino serif typography and an elevated, outline-free colorbar
+          panel go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: xgap/ygap cell separation, clean colorbar styling (outlinewidth=0),
-          annotation padding/borders, minimal chrome
+        comment: xgap/ygap cell separation refines the grid; grid lines still peek
+          through the gaps
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Two targeted annotations guide viewer to physically meaningful clusters;
-          sqrt transform reveals structure; realistic two-regime data adds narrative
+        comment: Data displayed; the log scale is a Notes allowance, no hierarchy
+          chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +126,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D rainflow heatmap
+        comment: 'Rainflow heatmap: amplitude on y, mean on x, count as color'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sequential colormap, colorbar, MPa units, bin-center tick labels,
-          transparent zero-count bins
+        comment: Log color scale (C2), colorbar naming the count, units in labels,
+          zero bins as page (C3); all Notes and good-version bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Amplitude on Y, mean on X, full range displayed
+        comment: Every bin at its centre; axes span all bins; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format; colorbar correctly labeled
+        comment: Mandated title; colorbar titled Cycle Count
     data_quality:
       score: 15
       max: 15
@@ -157,22 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 20x20 matrix, exponential amplitude decay, dual Gaussian mean
-          regimes, transparent zero-count bins
+        comment: Full 20x20 matrix, count pile-up at low amplitude, two mean regimes,
+          empty bins at the top corners
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Amplitude 10-200 MPa, mean -50 to 250 MPa, counts 2-610 — physically
-          plausible fatigue measurement; neutral domain
+        comment: Fatigue stress cycles in MPa, neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20x20 within spec range; count magnitudes realistic; sqrt transform
-          appropriate for 2-600 span
+        comment: Amplitudes 10-200 MPa, means -50..250 MPa, counts 2-610 plausible;
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -182,7 +179,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script, no functions or classes
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,51 +191,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized data generation; sqrt-transform with matched colorbar
-          ticks; data-coordinate annotations
+        comment: Vectorised generation, pivot to matrix, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + plot-{THEME}.html; autosize=False; current plotly
-          API
+        comment: plot-{THEME}.png + .html, autosize=False, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: go.Heatmap with customdata+hovertemplate; data-coordinate annotations;
-          connectgaps=False; explicit margins
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: customdata trick for original counts in hover despite sqrt-transformed
-          z; axref/ayref data-coord annotations; xgap/ygap cell separation
+        comment: go.Heatmap fed the pivoted matrix; colorbar tickvals/ticktext map
+          log positions to raw counts
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: customdata + hovertemplate carry raw counts into the hover; xgap/ygap
+          cell separation
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T17:29:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
   - hover-tooltips
   - html-export
+  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
+  - long-to-wide
   dataprep:
-  - normalization
+  - binning
   styling:
   - custom-colormap
+  - publication-ready
