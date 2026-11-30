@@ -202,23 +202,6 @@ jobs:
             echo "head_sha=$HEAD_SHA"
           } >> "$GITHUB_OUTPUT"
 
-      # The repair starts from the commit the guard checked, never from one
-      # the branch moved to since.
-      - name: Checkout PR branch
-        env:
-          BRANCH: ${{ steps.guard.outputs.branch }}
-          HEAD_SHA: ${{ steps.guard.outputs.head_sha }}
-        run: |
-          echo "branch=$BRANCH" >> $GITHUB_ENV
-          git fetch origin "$BRANCH"
-          git checkout "$BRANCH"
-          if [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
-            echo "::error::${BRANCH} is at $(git rev-parse --short=12 HEAD), not at the checked ${HEAD_SHA:0:12}: no repair on a commit the guard did not check"
-            exit 1
-          fi
-          # The head this repair starts from; "Check the repair's push" needs it.
-          echo "start_sha=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-
       - name: Derive language + extension from library
         id: lang
         env:
@@ -251,6 +234,44 @@ jobs:
           echo "language=$LANGUAGE" >> $GITHUB_OUTPUT
           echo "ext=$EXT"           >> $GITHUB_OUTPUT
           echo "::notice::Repair: $LANGUAGE/$LIBRARY (ext: $EXT)"
+
+      # The repair starts from the commit the guard checked, never from one
+      # the branch moved to since. As in impl-review, that head may change only
+      # its pair's two files, and the rest of the workspace outside plots/ comes
+      # from this workflow's ref instead of the main the branch was cut from:
+      # the session's prompts and settings, the local actions, the lock files
+      # and the packages the steps below import. Both scripts run from this
+      # ref's copies and fail closed. What the overlay replaces is hidden from
+      # git, so the session's commit holds the pair's file only.
+      - name: Checkout PR branch
+        env:
+          BRANCH: ${{ steps.guard.outputs.branch }}
+          HEAD_SHA: ${{ steps.guard.outputs.head_sha }}
+          SPEC_ID: ${{ inputs.specification_id }}
+          LIBRARY: ${{ inputs.library }}
+          LANGUAGE: ${{ steps.lang.outputs.language }}
+          EXT: ${{ steps.lang.outputs.ext }}
+        run: |
+          echo "branch=$BRANCH" >> $GITHUB_ENV
+          mkdir -p "$RUNNER_TEMP/checkout-tools"
+          cp automation/scripts/pr_tree_check.py automation/scripts/workspace_overlay.py "$RUNNER_TEMP/checkout-tools/"
+          git fetch origin "$BRANCH"
+          FETCHED=$(git rev-parse "origin/$BRANCH")
+          if [ "$FETCHED" != "$HEAD_SHA" ]; then
+            echo "::error::${BRANCH} is at ${FETCHED:0:12}, not at the checked ${HEAD_SHA:0:12}: no repair on a commit the guard did not check"
+            exit 1
+          fi
+          python3 -I "$RUNNER_TEMP/checkout-tools/pr_tree_check.py" --base origin/main --head "$HEAD_SHA" \
+            --spec-id "$SPEC_ID" --language "$LANGUAGE" --library "$LIBRARY" --ext "$EXT"
+          git checkout "$BRANCH"
+          # A local branch of that name would be checked out instead.
+          if [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
+            echo "::error::${BRANCH} is at $(git rev-parse --short=12 HEAD), not at the checked ${HEAD_SHA:0:12}: no repair on a commit the guard did not check"
+            exit 1
+          fi
+          python3 -I "$RUNNER_TEMP/checkout-tools/workspace_overlay.py" --ref "$GITHUB_SHA"
+          # The head this repair starts from; "Check the repair's push" needs it.
+          echo "start_sha=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
 
       - name: Resolve model
         id: model

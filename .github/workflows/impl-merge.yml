@@ -126,10 +126,14 @@ jobs:
           echo "pr_number=$PR_NUM" >> $GITHUB_OUTPUT
           echo "should_run=true" >> $GITHUB_OUTPUT
 
+      # Never the pull request's tree: on the label event the workflow's own
+      # commit is the pull request's merge commit, so main is checked out, and a
+      # later step that runs a file of the workspace runs main's.
       - name: Checkout repository
         if: steps.check.outputs.should_run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: ${{ github.event_name == 'pull_request' && 'main' || github.sha }}
           fetch-depth: 0
 
       # The pipeline acts only on its own pull requests: same repository,
@@ -140,8 +144,8 @@ jobs:
       # a pull request. The same step, word for word, stands in every job that
       # takes a pull request (tests/unit/workflows/test_pr_guard_steps.py);
       # docs/workflows/overview.md#pull-requests-the-pipeline-acts-on.
-      # On the label event the workflow's commit is the pull request's merge
-      # commit, so the guard comes from main as this checkout fetched it.
+      # On the label event that commit is the pull request's merge commit, so
+      # the guard comes from main as this checkout fetched it.
       - name: Stage the pull request guard
         if: steps.check.outputs.should_run == 'true'
         env:

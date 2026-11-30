@@ -133,7 +133,7 @@ class TestImplReviewProvenance:
     def test_rules_version_is_recorded_after_the_overlay_and_before_the_review(self):
         names = _step_names("impl-review.yml")
         rules = names.index("Record rules version")
-        assert names.index("Overlay prompts/ from trigger ref (branch-level prompt iteration)") < rules
+        assert names.index("Checkout PR code") < rules  # it ends with the overlay
         assert rules < names.index("Run AI Quality Review")
         step = _step("impl-review.yml", "Record rules version")
         assert step["continue-on-error"] is True

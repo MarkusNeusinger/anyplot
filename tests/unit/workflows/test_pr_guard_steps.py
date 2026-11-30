@@ -1296,8 +1296,21 @@ class TestReviewWritesOntoTheCheckedHead:
 
 
 class TestRepairStartsFromTheCheckedHead:
+    IMPL = "plots/spec-a/implementations/python/plotly.py"
+    TOOLS = ("pr_tree_check.py", "workspace_overlay.py")
+
     def _checkout(self, origin: WriteOrigin, head_sha: str, shell=PIPEFAIL) -> Run:
+        """The job's own checkout is a main that moved on since the branch was cut: new prompts, and the tools."""
         _git(origin.ws, origin.env, "checkout", "-q", "main")
+        scripts = origin.ws / "automation" / "scripts"
+        scripts.mkdir(parents=True)
+        for name in self.TOOLS:
+            shutil.copyfile(Path(pr_guard.__file__).with_name(name), scripts / name)
+        (origin.ws / "prompts").mkdir()
+        (origin.ws / "prompts" / "rules.md").write_text("today's rules\n", encoding="utf-8")
+        _git(origin.ws, origin.env, "add", "-A")
+        _git(origin.ws, origin.env, "commit", "-q", "-m", "main moved on")
+        self.workflow_ref = _git(origin.ws, origin.env, "rev-parse", "HEAD")
         return _run(
             _step("impl-repair.yml", "Checkout PR branch")["run"],
             origin.tmp,
@@ -1305,8 +1318,27 @@ class TestRepairStartsFromTheCheckedHead:
             shell=shell,
             BRANCH=BRANCH,
             HEAD_SHA=head_sha,
+            SPEC_ID="spec-a",
+            LIBRARY="plotly",
+            LANGUAGE="python",
+            EXT=".py",
+            GITHUB_SHA=self.workflow_ref,
             GITHUB_ENV=str(origin.tmp / "github_env"),
         )
+
+    def _push_to_the_branch(self, origin: WriteOrigin, files: dict[str, str]) -> str:
+        """A commit on the implementation branch with these files; the guard then checks this head."""
+        other = origin.tmp / "pusher"
+        subprocess.run(
+            [REAL_GIT, "clone", "-q", "-b", BRANCH, str(origin.origin), str(other)], env=origin.env, check=True
+        )
+        for name, text in files.items():
+            (other / name).parent.mkdir(parents=True, exist_ok=True)
+            (other / name).write_text(text, encoding="utf-8")
+        _git(other, origin.env, "add", "-A")
+        _git(other, origin.env, "commit", "-q", "-m", "pushed")
+        _git(other, origin.env, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}")
+        return _git(other, origin.env, "rev-parse", "HEAD")
 
     @SHELLS
     def test_the_checked_head_is_repaired(self, tmp_path, shell):
@@ -1314,6 +1346,35 @@ class TestRepairStartsFromTheCheckedHead:
         run = self._checkout(origin, origin.head, shell)
         assert run.rc == 0, run.log
         assert f"start_sha={origin.head}" in (tmp_path / "github_env").read_text(encoding="utf-8")
+
+    @SHELLS
+    def test_the_session_gets_the_workflows_files_and_commits_the_pairs_only(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        head = self._push_to_the_branch(origin, {self.IMPL: "import plotly  # generated\n"})
+        run = self._checkout(origin, head, shell)
+        assert run.rc == 0, run.log
+        assert (origin.ws / "prompts" / "rules.md").read_text(encoding="utf-8") == "today's rules\n"
+        assert (origin.ws / self.IMPL).read_text(encoding="utf-8") == "import plotly  # generated\n"
+        assert _git(origin.ws, origin.env, "rev-parse", "--abbrev-ref", "HEAD") == BRANCH
+        # A session that stages everything still commits the pair's file only.
+        (origin.ws / self.IMPL).write_text("import plotly  # repaired\n", encoding="utf-8")
+        _git(origin.ws, origin.env, "add", "-A")
+        _git(origin.ws, origin.env, "commit", "-q", "-m", "fix")
+        assert _git(origin.ws, origin.env, "diff", "--name-only", head, "HEAD").split() == [self.IMPL]
+
+    @SHELLS
+    @pytest.mark.parametrize("name", [".claude/settings.json", "core/constants.py", "plots/spec-b/specification.md"])
+    def test_a_head_with_more_than_its_pair_is_refused_before_the_checkout(self, tmp_path, shell, name):
+        origin = WriteOrigin(tmp_path)
+        head = self._push_to_the_branch(origin, {self.IMPL: "x = 1\n", name: "{}\n"})
+        run = self._checkout(origin, head, shell)
+        assert run.rc == 1
+        assert run.errors() == [
+            f'::error::the pull request head changes more than its pair\'s two files: "{name}" '
+            "(not this pair's implementation or metadata)"
+        ]
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
+        assert "start_sha" not in (tmp_path / "github_env").read_text(encoding="utf-8")
 
     @SHELLS
     def test_a_branch_that_moved_after_the_check_is_refused_before_the_session(self, tmp_path, shell):
@@ -1637,8 +1698,13 @@ NUMBER_FROM_TRIGGER = re.compile(
     r"|needs\.[A-Za-z0-9_-]+\.outputs\.pr_number"
 )
 # The only checkout refs allowed before the guard: none (the workflow's own
-# commit), or the default branch.
-CHECKOUT_REFS_BEFORE_THE_GUARD = ("", "${{ github.event.repository.default_branch }}")
+# commit), the default branch, or main on a pull-request event, whose own commit
+# is the pull request's merge commit, and the workflow's commit otherwise.
+CHECKOUT_REFS_BEFORE_THE_GUARD = (
+    "",
+    "${{ github.event.repository.default_branch }}",
+    "${{ github.event_name == 'pull_request' && 'main' || github.sha }}",
+)
 GUARD_RUN = re.compile(r'pr_guard\.py" (check|filter)|"\$PR_GUARD" filter')
 # Jobs that take a pull request of another of the pipeline's shapes, each with
 # the check that stands in for the guard there and must stay in the job.

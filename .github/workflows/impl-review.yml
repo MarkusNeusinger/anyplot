@@ -410,6 +410,7 @@ jobs:
              automation/scripts/impl_header.py automation/scripts/render_hash.py \
              automation/scripts/contract_check.py automation/scripts/readiness_record.py \
              automation/scripts/draw_route.py automation/scripts/regen_follow_up.py \
+             automation/scripts/workspace_overlay.py \
              "$RUNNER_TEMP/regen-tools/"
           # The reviewer's step-10 self-check (`check-feedback`) runs this
           # same workflow-ref copy of the gate.
@@ -438,6 +439,14 @@ jobs:
           python3 -I automation/scripts/pr_tree_check.py --base origin/main --head "$HEAD_SHA" \
             --spec-id "$SPEC_ID" --language "$LANGUAGE" --library "$LIBRARY" --ext "$EXT"
           git checkout "$HEAD_SHA"
+          # The head was cut from some main, and the checkout brought that
+          # main's version of everything else: the prompts the session reads,
+          # its settings, the packages a step imports. Outside plots/ they all
+          # become the ones of this workflow's ref, hidden from git, so the
+          # commit further down still holds the pair's files only. That also
+          # covers a run from a feature branch (impl-generate.yml dispatches
+          # the review on its own ref): it reviews with that branch's prompts.
+          python3 -I "$RUNNER_TEMP/regen-tools/workspace_overlay.py" --ref "$GITHUB_SHA"
 
       # The interpreter for the readiness self-scan: a venv of its own with only
       # the pinned pydantic, the validator's one package beyond the standard
@@ -459,19 +468,6 @@ jobs:
             echo "::warning::readiness scan interpreter not ready; the readiness check reads the staged record only"
             rm -rf "$VENV"
           fi
-
-      # Pre-merge test hook (impl-generate.yml dispatches the review on its own
-      # ref when run from a feature branch): review with that branch's
-      # prompts/. Unstaged right away so the metadata commit below can never
-      # pick the overlay up. No-op on main and on repository_dispatch.
-      - name: Overlay prompts/ from trigger ref (branch-level prompt iteration)
-        if: github.ref_name != 'main' && github.event_name == 'workflow_dispatch'
-        env:
-          WORKFLOW_SHA: ${{ github.sha }}
-        run: |
-          git checkout "$WORKFLOW_SHA" -- prompts/
-          git reset -q -- prompts/
-          echo "::notice::Overlaid prompts/ from ${WORKFLOW_SHA} (unstaged)"
 
       # Regen = the pair already has an implementation on main. Decided here
       # from origin/main, never from the PR's `regen` label (a lost label must
@@ -1517,7 +1513,8 @@ jobs:
 
       # Provenance: which rules this review reads — git blob ids of the rubric
       # files and the library prompt, plus the prompts/ tree id — computed
-      # after the overlay above, so it hashes exactly what the reviewer opens.
+      # after "Checkout PR code" gave the workspace this ref's files, so it
+      # hashes exactly what the reviewer opens.
       # Never gating: without it, review.criteria_version is left out.
       - name: Record rules version
         id: rules
@@ -1860,8 +1857,8 @@ jobs:
           # A review that gives those points and doesn't say who drew the
           # data, where the source doesn't either, is incomplete: it reads as
           # missing output, so the one automatic re-review follows. Only when
-          # the rules the session read ask for the answer: a PR branched from
-          # an older main carries prompts that don't.
+          # the rules the session read ask for the answer: a run from a
+          # feature branch can carry prompts that don't.
           ANSWER=()
           if grep -q "review_route.json" prompts/workflow-prompts/ai-quality-review.md 2>/dev/null; then
             ANSWER=(--answer-required --regen-json review_regen.json)
