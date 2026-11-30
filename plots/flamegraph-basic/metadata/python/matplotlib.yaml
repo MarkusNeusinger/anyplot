@@ -2,125 +2,110 @@ library: matplotlib
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:28:17Z'
-updated: '2026-06-08T20:45:44Z'
-generated_by: claude-opus
-workflow_run: 27164501738
+updated: '2026-11-30T22:42:43Z'
+generated_by: claude-sonnet
+workflow_run: 46528778512
 issue: 4665
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Theme-adaptive chrome correctly threaded through every element (background, ink,
-    spines, annotation box) — both renders fully readable with no dark-on-dark or
-    light-on-light failures
-  - 'Custom warm flame colormap built from Imprint palette anchors (#DDCC77, #BD8233,
-    #AE3030) — honors the spec''s ''warm flame aesthetic'' requirement as a semantic
-    exception while staying in palette'
-  - Programmatic hot-path detection (widest child at each depth) called out with a
-    curved-arrow annotation in an elevated rounded box — strong data storytelling
-    and clear focal point
-  - 'Smart label-fit heuristic: tries ''name (XX%)'' first, falls back to name only,
-    skips when neither fits — narrow-bar overflow from attempt 1 is fixed'
-  - Trace count expanded to 57 stacks across 6 depth levels — now sits inside the
-    spec's 50-500 range and produces a dense, realistic CPU profile
-  - Switched from FancyBboxPatch to mpatches.Rectangle — siblings now sit directly
-    adjacent with only a thin PAGE_BG edge separator, matching spec note about minimal
-    gaps
-  - Path-effect strokes (pe.withStroke) on in-bar labels keep text readable across
-    the full amber→ochre→red color range; text-color flip uses the data-color value,
-    not the theme (correct)
-  - Correct canvas (3200×1800), no bbox_inches='tight', deterministic data, clean
-    linear KISS structure with no functions or classes
+  - 'Correct flame graph geometry: root at the bottom, each callee within its caller''s
+    width, siblings directly adjacent with hairline page-colored separators'
+  - Warm flame ramp built from the Imprint ochre and red positions plus the amber
+    token, with intensity rising non-linearly with sample share so the hot path reads
+    without any callout
+  - In-bar labels adapt to the fill (dark text on amber/ochre, light on red) with
+    a patheffects halo, and fall back from 'name (NN%)' to name only to no label so
+    nothing spills past its bar
+  - Theme tokens threaded through title, axis labels, ticks and spines; both renders
+    readable, data colors identical
+  - Clean linear script with a tabular data block, deterministic data and correct
+    plot-{THEME}.png output
   weaknesses:
-  - The annotation 'Hot path (CPU bottleneck)' box at xytext y=hot_leaf[0]+1.25 floats
-    above the topmost bar and into negative-data-space; it reads fine here but the
-    magic offset (260 samples horizontally, 1.25 depth units vertically) would break
-    if the hot path landed near the right edge of the canvas — consider clamping xytext
-    to ax.get_xlim() so future repairs do not push the box past the canvas right edge
-  - LM-02 is solid but not exceptional — uses path_effects + LinearSegmentedColormap
-    + annotate-with-bbox, all standard matplotlib idioms; a hex-tile or treemap-style
-    sub-block could showcase more distinctive features but is not required by spec
+  - 'SC-02 (both): the send_response frame at depth 2 (120 samples, about 13 % of
+    the width, roughly 360 px wide) stays unlabeled although ''send_response'' at
+    7.5 pt needs only about 300 px, so the C4 property ''function names inside the
+    bars wide enough to fit them'' is missed → label it. Likely cause: the fixed-width
+    estimate char_w_samples = fontsize * 0.55 / 72 * samples_per_inch with the 0.92
+    margin overestimates the text width; measure the text with Text.get_window_extent()
+    against the bar width instead.'
+  - 'Suggestion: drop the unused ELEVATED_BG and INK_MUTED tokens.'
+  - 'Suggestion: ax.barh(depths, widths, left=starts) would draw all frames in one
+    call instead of a Rectangle per frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (~#FAF8F1) — correct PAGE_BG for light theme, not pure white.
-      Chrome: Title 'flamegraph-basic · python · matplotlib · anyplot.ai' in dark ink (#1A1A17) at top, fully readable. Y-axis 'Stack Depth' (0-5) and x-axis 'CPU Samples' (0-800) labels in dark ink, tick labels in INK_SOFT (#4A4A44), all readable. Top/right spines hidden; left/bottom spines in INK_SOFT at 0.6 linewidth.
-      Data: Warm Imprint-derived flame palette — amber #DDCC77 (cool/low-sample), ochre #BD8233 (midtone), matte red #AE3030 (hot). Six rows of stacked bars bottom-to-top: depth 0 'main (100%)' full-width in deep red; depth 1 'process_request (84%)' + 'initialize' (small amber); depth 2 'parse_input' / 'compute (47%)' / etc; up to depth 5 with 'simd_loop' and many narrow amber bars. In-bar labels show name + percentage for wide bars, name only for medium bars, omitted entirely for narrow bars (<4% width). Text color flips between dark #1A1A17 on amber/ochre bars and light #FBEFE2 on red bars based on color_val, with pe.withStroke for legibility. 'Hot path (CPU bottleneck)' annotation in elevated rounded box (#FFFDF6 facecolor, INK_SOFT edge) with curved arrow pointing to the simd_loop bar at depth 5.
-      Legibility verdict: PASS — all chrome text readable, in-bar labels readable, no overflow into neighbors. Title sits well above the bar area, no clipping at any canvas edge.
+      Background: warm off-white, matches #FAF8F1, not pure white.
+      Chrome: title 'flamegraph-basic · python · matplotlib · anyplot.ai' in dark ink at the top; x-axis 'CPU Samples' (0–800 ticks), y-axis 'Stack Depth' (0–5) in dark ink, ticks in soft ink; top/right spines removed, no grid. All readable.
+      Data: six rows of adjacent rectangles, root 'main (100%)' full width at the bottom, 'process_request (84%)' and 'initialize' at depth 1, 'parse_input' / 'compute (47%)' at depth 2, 'tokenize' / 'matrix_multiply (29%)' / 'transform' at depth 3, 'dot_product' at depth 4, 'simd_loop' at depth 5, many narrow unlabeled amber frames. Warm ramp: matte red #AE3030 for the widest frames, ochre #BD8233 midtones, amber #DDCC77 for small frames; thin page-colored separators. Labels dark on amber/ochre, light on red, each with a halo; none spills past its bar. The 120-sample send_response frame at depth 2 is unlabeled. No callouts or highlights. Categorical first-series green does not apply (spec mandates the warm palette).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (~#1A1A17) — correct PAGE_BG for dark theme, not pure black.
-      Chrome: Title in light ink (#F0EFE8) at top, clearly readable. Axis labels and tick labels in soft light ink (#B8B7B0), all readable against the dark background. Hot-path annotation box uses dark ELEVATED_BG (#242420) fill with INK_SOFT edge and light ink text — fully readable, no dark-on-dark failure.
-      Data: Identical warm flame palette to the light render (#DDCC77 / #BD8233 / #AE3030) — only the chrome flipped, as required. Same bar layout, same in-bar labels, same hot-path annotation pointing to simd_loop. The dark amber bars retain enough lightness against the near-black background to be clearly distinguishable from the matte red.
-      Legibility verdict: PASS — no dark-on-dark failures; theme tokens correctly threaded through every element (title, labels, ticks, spines, annotation box). Edge separators between sibling bars use PAGE_BG so the boundary between adjacent bars is visible without dominating the chart.
+      Background: warm near-black, matches #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks and spines in soft light ink; no dark-on-dark text anywhere.
+      Data: identical frame layout and identical warm data colors to the light render; only the chrome and the frame separators (now near-black) flipped. Amber frames stand out clearly from the dark page; in-bar labels keep the same fill-based color and stay readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All chrome and in-bar labels readable in both themes. Path-effect
-          stroke on bar labels keeps them readable across the warm color range. Minor:
-          bar labels at smallest sizes (~7.5pt) are at the lower edge of comfortable
-          mobile readability when scaled to 400px.'
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, in-bar labels 7.5/9 pt;
+          all readable in both themes, labels flip dark/light by bar fill with a stroke
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Smart label-fit heuristic prevents bar labels from overflowing into
-          neighbors. Hot path annotation sits above the bar area without colliding
-          with data. Sibling bars adjacent with only a thin PAGE_BG separator.
+        comment: No text collisions; every in-bar label stays within its own bar
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Wide bars are prominent, narrow bars (5-50 samples) remain visible.
-          Hot-path annotation is the clear focal point. Adaptive font sizing keeps
-          the visual hierarchy intact.
+        comment: Narrow frames stay visible; thin page-colored separators keep adjacent
+          frames apart in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm amber→ochre→red palette is CVD-safe (no red/green discrimination
-          required). Color encodes the same quantity as bar width so it is redundant,
-          not the sole signal.
+        comment: Warm amber-ochre-red ramp, no red-green signal; color is redundant
+          with bar width
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas verified 3200×1800 (gate file absent). No bbox_inches='tight'.
-          Title fills ~70-80% of width as expected for mandated title length. No overflow
-          at any edge.
+        comment: 3200x1800 canvas (gate passed); bars fill the plot area, nothing
+          cut off, title proportion as expected
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Stack Depth'' and ''CPU Samples'' are clear, domain-correct labels.
-          Title format is exact: ''flamegraph-basic · python · matplotlib · anyplot.ai''.'
+        comment: '''CPU Samples'' and ''Stack Depth'' read as samples and depth, never
+          as time'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Warm flame palette is a valid semantic exception — spec explicitly
-          calls for ''warm color palette (yellows, oranges, reds)''. All three stops
-          (#DDCC77 amber, #BD8233 position 4, #AE3030 position 5) are Imprint palette
-          members. Backgrounds #FAF8F1 / #1A1A17 correct in both themes.'
+        comment: 'Spec-mandated warm flame palette from Imprint ochre/red and the
+          amber token; backgrounds #FAF8F1 / #1A1A17; data colors identical in both
+          themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -128,29 +113,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Custom warm sequential cmap with non-linear color scaling (proportion**0.6
-          * 1.8 clip) creates intentional hierarchy; programmatic hot-path detection
-          and annotation; adaptive fontweight tiers (bold for wide bars, medium for
-          narrow). Above-default polish but not exceptional.
+        comment: Two label tiers (bold 9 pt for frames over 18 %, medium 7.5 pt otherwise)
+          and fill-aware text color with a halo stroke give a typographic hierarchy
+          beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines hidden, left/bottom in subtle INK_SOFT at 0.6 linewidth.
-          No grid (correct choice — flame graphs do not benefit from grids). Bar edge
-          linewidth 0.6 in PAGE_BG color creates clean separation.
+        comment: No grid chosen for this chart, hairline page-colored frame separators,
+          x-limits fitted tightly to the root frame
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear focal point: hot path annotation + color intensity gradient
-          both direct the eye to the CPU bottleneck. Hierarchy: red anchors the dominant
-          call paths, amber recedes for low-sample frames. Strong narrative for a
-          profiling chart.'
+        comment: Non-linear share-to-color mapping (proportion**0.6) makes the dominant
+          main > process_request > compute > matrix_multiply path read hottest without
+          any callout
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,30 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct flame graph — horizontal bars stacked bottom-to-top, width
-          proportional to samples, caller-to-callee depth ordering.
+        comment: Correct flame graph, single profile, no reference lines, highlights
+          or callouts
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Spec features present: warm palette, bars directly adjacent at each
-          depth (Rectangle, not Fancy), in-bar function name labels when bar wide
-          enough, hierarchical call stack from main downward.'
+        passed: false
+        comment: Root at bottom, adjacent siblings, warm palette met; C4 missed for
+          send_response, wide enough to fit its name but unlabeled (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = sample width (cumulative from parent), Y-axis = stack depth.
-          All 57 stack traces represented.
+        comment: Width = samples, row = depth, callees within caller width, all 57
+          stacks drawn
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact match. No legend needed (color encoding is identical
-          to width encoding, made obvious by visual).
+        comment: Exact title format; legend N/A (color redundant with width)
     data_quality:
       score: 15
       max: 15
@@ -191,23 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 57 stack traces across 6 depth levels covers branches/leaves, hot
-          path, GC, init, request handling, compute kernels. Spec range 50-500 satisfied.
+        comment: '57 stacks over 6 depths: wide and narrow frames, ragged towers,
+          self time'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Plausible server-style CPU profile: main → process_request → {parse_input,
-          compute, send_response, log_request} + initialize + gc_collect. Neutral,
-          no controversial domain.'
+        comment: Plausible request-handling server profile with real-looking function
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Total 950 samples, with leaf frames in the 8-30 range and hot frames
-          in the 100-280 range — realistic CPU profile distribution.
+        comment: 'Checked children never exceed parents: main 950 >= 940, process_request
+          800 >= 780, compute 450 >= 430; ''process_request (84%)'' and ''compute
+          (47%)'' match 800/950 and 450/950'
     code_quality:
       score: 10
       max: 10
@@ -217,66 +197,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions, no classes — pure linear script.
+        comment: Linear Imports > Data > Plot > Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic — fixed dict literal, no randomness.
+        comment: Deterministic dict literal
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, mcolors, mpatches, pe, plt, np.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Hot-path detection loop and label-fit heuristic are appropriately
-          complex for the task. No fake UI — annotation is a legitimate matplotlib
-          annotate call, not a simulated tooltip.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, dpi=400, facecolor=PAGE_BG, no bbox_inches='tight'
-          (comment explicitly notes why).
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses mpatches.Rectangle, LinearSegmentedColormap.from_list, pe.withStroke,
-          ax.annotate with arrowprops + bbox + connectionstyle, ax.add_patch — all
-          canonical matplotlib idioms applied correctly.
+        comment: Rectangle patches via add_patch and LinearSegmentedColormap.from_list;
+          standard idioms, nothing beyond
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: patheffects, LinearSegmentedColormap, and arc3-connection annotation
-          are matplotlib distinctive features but baseline. Does not reach for advanced
-          features like transforms, blended axes, or path manipulation.
+        comment: patheffects.withStroke halo on in-bar labels, a matplotlib-specific
+          text effect
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T22:38:55Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - patches
-  - manual-ticks
-  patterns:
-  - explicit-figure
-  - iteration-over-groups
-  dataprep: []
-  styling:
   - custom-colormap
-  - edge-highlighting
+  - path-effects
+  - text-labels
+  patterns:
+  - data-generation
+  - iteration-over-groups
+  dataprep:
+  - hierarchical-data
+  styling:
   - publication-ready
+  - custom-colormap
