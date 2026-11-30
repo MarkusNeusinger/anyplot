@@ -2,135 +2,145 @@ library: plotly
 language: python
 specification_id: heatmap-loss-triangle
 created: '2026-03-09T11:57:31Z'
-updated: '2026-06-03T10:11:51Z'
+updated: '2026-11-30T20:05:23Z'
 generated_by: claude-sonnet
-workflow_run: 26876806147
+workflow_run: 46500745556
 issue: 4581
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - 'Excellent spec coverage: all required features (diagonal line, amber tint, dev
-    factors row, cell annotations, legend, colorbar) are present'
-  - Correct imprint_seq colorscale for continuous heatmap data; amber (#DDCC77) semantic
-    anchor used correctly for projected region
-  - 'Strong data storytelling: diagonal separator + amber overlay + font weight distinction
-    work together to make the actual/projected boundary unmistakable in dark render'
-  - Canvas gate passed; correct 2400x2400 square format; theme-adaptive chrome correctly
-    implemented for both renders
-  - Development factors annotation row with proper label is a sophisticated actuarial
-    addition matching the spec requirement exactly
+  - Canonical imprint_seq fields stops per theme with value-aware text colour flipping,
+    so the ramp reads correctly in both renders
+  - Staircase boundary drawn as an SVG path along the cell edges of the latest evaluation
+    diagonal, in INK so it reads in both themes
+  - Bold observed vs regular projected cell values add a second, colour-independent
+    cue for the two regions
+  - Age-to-age factors computed from the observed cells (volume-weighted chain ladder)
+    and placed between the periods they link
+  - hovertemplate with customdata gives year, period and amount on hover in the HTML
   weaknesses:
-  - 'Boundary diagonal cell annotations invisible in light render: font_color is computed
-    as ''#F0EFE8'' for cells with relative value > 0.50, but these cells also get
-    ELEVATED_BG=''#FFFDF6'' as annotation bgcolor — near-white text on near-white
-    background creates ~8 invisible boundary cells along the diagonal. Fix: when boundary=True,
-    override font_color to INK (dark text in light mode) unconditionally, since ELEVATED_BG
-    already provides a visible box background.'
+  - 'VQ-01 (both): a few cell labels next to the text-flip threshold read with low
+    contrast — light: dark ink on mid-teal cells (25,418, 26,994, 28,368, 26,178);
+    dark: dark ink on dark-green cells (14,435, 16,877, 16,118) → flip to the opposite
+    ink earlier so every label keeps clear contrast with its fill. Likely cause: TEXT_FLIP
+    = 0.55 (light) / 0.22 (dark) set too far along the ramp.'
+  - 'VQ-03, SC-04 (both): the legend swatches are a solid #009E73 square and a solid
+    #DDCC77 square, but no cell has either colour — observed cells span the whole
+    ramp and projected cells carry only a 22 % amber tint → make the legend glyphs
+    show the styling that actually separates the regions (e.g. the tint/outline treatment
+    on a neutral swatch). Likely cause: dummy Scatter traces with IMPRINT_PALETTE[0]
+    and ANYPLOT_AMBER fills.'
+  - 'SC-02 (both): the projected styling is weak — in the dark render the 22 % amber
+    tint is barely visible over the pale ramp end, and in the light render it shifts
+    the high values to a maroon that is not on the colorbar (C2, C4) → a projected
+    styling that is distinct in both themes and keeps the ramp readable, such as a
+    stronger outline or pattern rather than a hue-shifting tint. Likely cause: rgba(221,204,119,0.22)
+    rectangles layered above the heatmap.'
+  - 'DQ-03 (both): projected cumulative amounts fall along four rows (2017 34,719
+    → 34,579; 2019 37,300 → 36,465; 2020 41,899 → 41,091; 2024 48,330 → 47,859) and
+    are not the chain-ladder projections of the factors shown below → project each
+    unobserved cell as the previous cell times the displayed factor. Likely cause:
+    the random-noise growth loop fills the projected cells too.'
+  - 'Suggestion: the factors row sits below the x-axis title, far from the column
+    headers; moving it directly under the ticks would tie it closer to the periods.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface
-      Chrome: Title 'heatmap-loss-triangle · python · plotly · anyplot.ai' readable in dark ink; X-axis label 'Development Period (Years)' and Y-axis label 'Accident Year' both readable; tick labels readable at 10px; colorbar 'Cumulative Claims ($)' readable; legend items readable
-      Data: imprint_seq (green #009E73 to blue #4467A3) heatmap gradient; amber (#DDCC77, 22% opacity) overlay on projected lower-right triangle; dashed diagonal separator; dev factors row below x-axis
-      Critical issue: Boundary diagonal cells have ELEVATED_BG='#FFFDF6' annotation bgcolor with font_color='#F0EFE8' for cells where cumulative value > 50% of z-range (~8 of 10 boundary cells) — near-white text on near-white box = invisible. These cells appear as unexplained empty white boxes along the diagonal.
-      Legibility verdict: FAIL — boundary cell annotations invisible for ~8 of 10 diagonal cells (light-on-light contrast failure)
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'heatmap-loss-triangle · python · plotly · anyplot.ai', axis titles 'Accident year' / 'Development period (years)', year and period ticks, colorbar 'Cumulative claims ($)' and the 'Age-to-age factors' row all dark ink, readable. Legend box (ELEVATED_BG) with green and amber squares.
+      Data: 10x10 heatmap on imprint_seq light fields stops (#66E2B2 -> #009E73 -> #024582 -> #351E45); observed values bold, projected regular; projected cells have a faint amber tint that turns the high values maroon; dashed black staircase along the latest diagonal; factors 2.485 ... 1.012 between the columns.
+      Legibility verdict: PASS (a few dark-on-mid-teal labels have low contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title visible in light ink (#F0EFE8); axis labels readable; tick labels readable; all text clearly distinguishable against dark background; no dark-on-dark failures
-      Data: Colors identical to light render (imprint_seq same green-to-blue gradient; amber overlay identical); boundary cells now correctly visible with ELEVATED_BG=#242420 (dark) providing contrast for light font text — values like '31,545', '33,711', '33,079' visible along diagonal
-      Legibility verdict: PASS — all text readable including boundary diagonal cells; brand green #009E73 visible at low end of colorscale
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks, colorbar and factors in light ink; no dark-on-dark chrome.
+      Data: imprint_seq dark fields stops (#404C02 -> #009E73 -> #CDD9FF), so the ramp flips as intended; text flips to dark on the light high end; dashed staircase in light ink; legend swatch colours identical to the light render; the amber tint is barely visible.
+      Legibility verdict: PASS (dark labels on dark-green cells in columns 2-3 read with low contrast)
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 7
         max: 8
         passed: false
-        comment: '~8 of 10 boundary diagonal cells invisible in light render: font_color=''#F0EFE8''
-          on ELEVATED_BG=''#FFFDF6'' = near-white on near-white. Title/axis labels/ticks
-          all readable in both themes.'
+        comment: Explicit sizes (title 16, axis 13, ticks 11, cells 10). Chrome readable
+          in both themes; a few cell labels near the text-flip threshold read with
+          low contrast (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; cell annotations, dev factors row, legend,
-          and title well-separated
+        comment: No collisions; legend, title, factors row and colorbar separate.
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Heatmap cells clearly visible; amber overlay distinguishable; colorbar
-          well-sized. Minor deduction for boundary cell annotation invisibility in
-          light render.
+        passed: false
+        comment: Cells and boundary clearly visible; legend swatches do not match
+          the marks they explain (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is CVD-safe; amber (#DDCC77) perceptually distinct from
-          green-blue range
+        comment: imprint_seq is CVD-safe; distinction also carried by font weight
+          and the dashed boundary.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (2400x2400 square). No edge clipping. Good margins.
-          Title, dev factors, colorbar well-placed.
+        comment: 2400x2400 square, no clipping, triangle fills the canvas well.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches spec format; 'Development Period (Years)'; 'Accident
-          Year'; 'Cumulative Claims ($)' on colorbar
+        comment: '''Development period (years)'', ''Accident year'', ''Cumulative
+          claims ($)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq correctly used for continuous heatmap; amber (#DDCC77)
-          is correct semantic anchor; theme-adaptive PAGE_BG; both renders have correct
-          warm backgrounds
+        comment: Canonical imprint_seq fields stops per theme; correct page backgrounds;
+          amber semantic anchor for projected.
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Well above defaults: imprint_seq colorscale, amber tint overlay,
-          diagonal dashed separator, different font families for actual/projected,
-          styled colorbar, dev factors annotation row'
+        passed: false
+        comment: Bold observed vs regular projected values form a typographic hierarchy;
+          text colour flips per theme with the ramp.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle 15%-opacity grid, proper whitespace, well-integrated colorbar
-          with border and tickformat, clean legend placement
+        passed: false
+        comment: xgap/ygap cell separation; the boundary follows the cell edges as
+          a staircase instead of a crude diagonal.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Diagonal line + amber overlay + font weight distinction create clear
-          actual/projected story; dev factors add analytical depth; color gradient
-          encodes magnitude
+        passed: false
+        comment: Weight hierarchy plus the staircase make the latest evaluation diagonal
+          the focal edge.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -138,30 +148,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular heatmap for actuarial loss development
+        comment: Triangular loss development heatmap.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Actual/projected distinction; diagonal separator; cell annotations
-          with thousands format; dev factors row; colorbar; legend
+        passed: false
+        comment: Rows/columns labeled, every cell annotated with thousands separator,
+          factors between periods, colorbar, legend, boundary. Projected styling is
+          weak (defect line, C2/C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: dev periods 1-10; Y: accident years 2015-2024; color: cumulative
-          amount; triangular structure correct'
+        comment: Every cell at its year and period; colorbar ticks readable.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'Title: ''heatmap-loss-triangle · python · plotly · anyplot.ai'';
-          legend: Actual (observed) and Projected (est. IBNR)'
+        passed: false
+        comment: Title correct; legend names both regions but its swatches show colours
+          the cells do not have (defect line).
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,22 +179,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 55 actual + 45 projected cells; dev factors; color gradient;
-          triangle boundary
+        comment: 55 observed + 45 projected cells, single observed cell for 2024,
+          factors flattening.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Actuarial context with 2015-2024 accident years; realistic dev factors
-          (2.50 to 1.01 declining); plausible claim ranges
+        comment: Plausible cumulative paid claims triangle 2015-2024.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Standard 10x10 triangle; reasonable $4K-$50K synthetic claims; decreasing
-          dev factors match mature triangle
+        passed: false
+        comment: Factors are computed from the observed cells (volume-weighted, 2.485
+          ... 1.012, checked in code). Projected cumulatives fall in four rows and
+          are not projected with those factors (defect line).
     code_quality:
       score: 10
       max: 10
@@ -194,64 +204,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean linear procedural structure
+        comment: Linear imports, data, plot, save.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, plotly.graph_objects — all used
+        comment: os, sys, numpy, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake interactivity
+        comment: Appropriate complexity; factors via vectorised nansum.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: plot-{THEME}.png and .html.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Heatmap with colorscale/zmin/zmax/colorbar; hovertemplate+customdata;
-          shapes API; autosize=False with explicit width/height
+        passed: false
+        comment: go.Heatmap with zmin/zmax, xgap/ygap, colorbar tickformat; native
+          legend entries; SVG path shape for the staircase.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: hovertemplate+customdata for rich hover; shapes for per-cell amber
-          rectangles; per-cell annotation bgcolor and font family; HTML interactive
-          export
+        passed: false
+        comment: hovertemplate with customdata for year/period hover; path shapes
+          in data coordinates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T20:00:57Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
+  - custom-legend
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
   - custom-colormap
-  - alpha-blending
+  - edge-highlighting
