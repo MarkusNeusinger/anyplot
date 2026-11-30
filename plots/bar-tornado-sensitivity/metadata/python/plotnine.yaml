@@ -2,133 +2,130 @@ library: plotnine
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:45:22Z'
-updated: '2026-06-02T23:22:22Z'
+updated: '2026-11-30T18:48:23Z'
 generated_by: claude-sonnet
-workflow_run: 26852922575
+workflow_run: 46487050295
 issue: 4566
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Perfect spec compliance — correct tornado diagram with sorted bars, base-case
-    reference line, dual Imprint semantic colors, and optional bar-end value labels
-  - 'Strong semantic color usage: High Scenario (#009E73 brand green) and Low Scenario
-    (#AE3030 matte red) correctly apply the Imprint semantic exception for gain/loss
-    context'
-  - Visual storytelling through alpha-based emphasis (top 3 parameters at full opacity,
-    remaining 7 at 0.55) creates clear visual hierarchy without annotations alone
-  - Complete theme adaptation — both light and dark renders pass readability checks
-    with all chrome tokens correctly assigned
-  - Realistic and professional NPV sensitivity data (10 financial parameters, base
-    NPV $120M) — highly contextually appropriate for the tornado plot type
-  - Clean, deterministic code using KISS structure with idiomatic plotnine grammar-of-graphics
-    composition
+  - 'Correct tornado: ten bars sorted widest at top, dashed base-case line at $120M
+    visible across all bars in both themes'
+  - 'Imprint semantic pair: High Scenario in brand green #009E73, Low Scenario in
+    matte red #AE3030 as the bad pole, identical in both renders'
+  - 'Self-chosen focal point: the three widest drivers at full opacity, the rest muted
+    to 0.55 via scale_alpha_identity'
+  - A label function on scale_y_continuous turns plotted deviations back into absolute
+    NPV ticks ($100M/$120M/$140M)
+  - Theme tokens threaded through every text element; no dark-on-dark or light-on-light
+    text
   weaknesses:
-  - Bar end labels (geom_text size=3.2 mm ≈ 9pt) and annotation text (size=2.8 mm
-    ≈ 8pt) are on the small side — at mobile-scaled widths (~400 px) they will be
-    barely readable; consider raising geom_text size to 3.8–4.0 mm for the bar labels
-  - 'LM-02 moderate score: while coord_flip + scale_alpha_identity + factor-ordering
-    is idiomatic, no distinctly plotnine-only feature is exploited (e.g. stat_summary,
-    geom_label with label.padding, or facet_grid for multi-panel comparison)'
+  - 'VQ-01 (both): the bar-end value labels ($95M ... $148M) render at about 3.8 pt,
+    below the 8 pt tick-label reference, and read small beside the 8 pt ticks and
+    bold parameter names → about 7-8 pt (+3 to +4 pt). Likely cause: geom_text size=3.8
+    on lines 120 and 122 (plotnine passes geom_text size as points, not mm).'
+  - 'Suggestion: the ''Primary driver'' note at size 3.4 is barely noticeable in the
+    top-right corner; dropping it or sizing it like the value labels would tidy the
+    corner.'
+  - 'Suggestion: a legend title such as ''Scenario'' or ordering Low before High would
+    match the left-to-right reading order.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, visually matches the expected cream surface.
-      Chrome: Title "bar-tornado-sensitivity · python · plotnine · anyplot.ai" in bold dark INK at ~12pt, fully readable. Y-axis parameter labels in bold dark INK, clearly legible. X-axis tick labels ($100M/$120M/$140M) and label "Net Present Value ($M)" in dark INK_SOFT. Legend at top ("High Scenario" green, "Low Scenario" red) readable. Caption "Dashed line: base case NPV $120M" in small INK_MUTED at bottom right. Bar-end value labels (size 3.2mm) are small but readable at full canvas resolution.
-      Data: High Scenario bars in #009E73 (brand green), Low Scenario bars in #AE3030 (matte red). Top 3 parameters (Discount Rate, Revenue Growth, Material Cost) at full opacity; remaining 7 at alpha=0.55 creating intentional muting. Dashed vertical reference line at base case $120M. All 10 tornado bars correctly sorted widest-at-top.
-      Legibility verdict: PASS — all primary text elements clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1 across the canvas; legend sits in a slightly lighter elevated box.
+      Chrome: bold dark title 'bar-tornado-sensitivity · python · plotnine · anyplot.ai' at ~64% width; bold dark parameter names on the left; tick labels $100M/$120M/$140M and axis title 'Net Present Value ($M)' in dark ink; caption 'Dashed line: base case NPV $120M' bottom right; all readable. Bar-end value labels in muted grey are legible but small.
+      Data: ten horizontal bars split at a dashed dark-grey base line at $120M, sorted Discount Rate (widest, $95M-$148M) down to Terminal Value ($116M-$124.5M). High Scenario #009E73 on the right, Low Scenario #AE3030 on the left; top three at full opacity, the rest at 0.55 (pink / mint). Small 'Primary driver: $53M NPV range' note top right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, matches expected dark surface.
-      Chrome: Title in light F0EFE8 on dark background — clearly visible. Y-axis parameter labels in light INK (F0EFE8) bold — readable. X-axis ticks and label in B8B7B0 (INK_SOFT dark) — readable. Legend text readable. Caption visible in muted INK_MUTED dark tone. No dark-on-dark failures observed.
-      Data: Bar colors are identical to the light render — #009E73 green and #AE3030 red unchanged. Alpha emphasis preserved. Dashed reference line visible in INK_SOFT dark. The muted-alpha bars (0.55) remain distinguishable against the dark background.
-      Legibility verdict: PASS — all text elements readable against the near-black background; no dark-on-dark issues detected.
+      Background: warm near-black #1A1A17; legend box in elevated #242420.
+      Chrome: title, parameter names, ticks, axis title and caption all in light ink, clearly readable; no dark-on-dark text. Base-case line in light grey dashes visible across all bars.
+      Data: identical #009E73 / #AE3030 fills as the light render; muted bars blend toward the dark page (dark maroon / dark green) but stay distinct. Value labels in light muted grey, legible but small.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; bar-end geom_text at 3.2mm and annotation
-          at 2.8mm are small but readable at canvas resolution; may be marginal at
-          mobile scale
+        passed: false
+        comment: Bar-end value labels at geom_text size 3.8 (about 3.8 pt rendered)
+          read small beside the 8 pt tick labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements across both renders
+        comment: No text collides with text or bars in either render; bar-end labels
+          sit clear of the bars and the base-case line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible; muted alpha=0.55 bars still readable; full-opacity
-          top-3 bars prominent
+        comment: Ten bars of width 0.7 clearly visible; muted bars (alpha 0.55) still
+          read against both backgrounds; legend swatches match the full-opacity fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red semantic pair has redundant encoding through bar direction
-          (left=low, right=high from baseline); CVD-safe
+        comment: Red/green pair differs strongly in luminance and the side of the
+          base line encodes the scenario redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Well-proportioned landscape layout; balanced margins; legend at top
-          close to chart; caption bottom-right
+        comment: Landscape canvas well used; legend at top, caption bottom right,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Net Present Value ($M)' descriptive with units; Y-axis intentionally
-          blank (parameter names serve as labels)
+        comment: Value axis 'Net Present Value ($M)' with units; category axis carries
+          the parameter names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint semantic exception correctly applied: High Scenario=#009E73
-          (brand green), Low Scenario=#AE3030 (matte red). Backgrounds #FAF8F1 light
-          / #1A1A17 dark. Chrome tokens correct in both renders.'
+        comment: 'High Scenario #009E73, Low Scenario matte red #AE3030 as the bad
+          pole; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above well-configured default: semantic color assignment with intentional
-          alpha-based emphasis hierarchy; annotation callout for primary driver. Not
-          quite FiveThirtyEight-level but clearly above generic defaults.'
+        passed: false
+        comment: 'Bold INK parameter names against softer tick text, elevated legend
+          box, muted caption: a typographic hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal base, y-axis grid removed, x-axis grid only with alpha=0.15,
-          elevated legend background, axis line styled. Clean and refined layout.
+        passed: false
+        comment: Category grid removed, only a faint value grid; value labels aligned
+          outward at each bar end
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Alpha-emphasis clearly highlights top-3 influential parameters vs
-          the rest; sorted order inherently creates visual hierarchy; annotation ''Primary
-          driver: $53M NPV range'' adds concrete insight.'
+        passed: false
+        comment: 'Self-chosen focal point: the three widest drivers at full opacity,
+          the other seven at 0.55'
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal tornado bar chart with bars extending left and
-          right from base case line
+        comment: 'Correct tornado diagram: horizontal bars from low to high result
+          split at the base case'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: vertical reference line, sorted bars, dual
-          colors, parameter names on y-axis, optional bar-end value labels'
+        comment: Dashed base-case line, bars sorted widest at top, two scenario colors
+          with legend, parameter names on the category axis, bar-end values (C1-C4
+          all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Parameters on y-axis, NPV on x-axis, deviations from base correctly
-          computed and displayed
+        comment: Bars at their data values from the base case; every label matches
+          its value, $124.5M included
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-tornado-sensitivity · python · plotnine · anyplot.ai'
-          matches required format; legend labels 'High Scenario' and 'Low Scenario'
-          accurate
+        comment: Title in the mandated format; legend entries 'High Scenario' / 'Low
+          Scenario'
     data_quality:
       score: 15
       max: 15
@@ -171,24 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '10 parameters showing full range of tornado chart features: varying
-          bar widths, both positive/negative deviations, sorted ranking, clear tornado
-          shape'
+        comment: Ten parameters with tapering ranges, unequal reach to both sides,
+          full tornado shape
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity analysis with financial parameters (Discount Rate,
-          Revenue Growth, Material Cost, etc.) is highly realistic and a canonical
-          use case for tornado diagrams
+        comment: NPV sensitivity with financial assumptions (discount rate, revenue
+          growth, capex) - realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base NPV $120M reasonable; $25-53M parameter ranges realistic; Discount
-          Rate as most influential is correct for NPV analysis
+        comment: Base NPV $120M, swings of $8.5M-$53M plausible; no Check values in
+          the spec; range labels checked against the data lists
     code_quality:
       score: 10
       max: 10
@@ -198,62 +193,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports → data → plot → save, no functions or
-          classes'
+        comment: Imports -> constants -> Data -> Plot -> Save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: hardcoded parameter lists, no random data'
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no unused symbols
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality or over-engineering
+        comment: Appropriate complexity; one loop builds the long frame, title sizing
+          in one line
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png') with theme-aware filename, verbose=False,
-          current plotnine 0.15.5 API
+        comment: plot.save(f'plot-{THEME}.png', dpi=400) with the current plotnine
+          API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expertly uses grammar-of-graphics composition: aes(), geom_col,
-          coord_flip, scale_fill_manual, scale_alpha_identity, theme() — all idiomatic
-          plotnine patterns'
+        passed: false
+        comment: 'Grammar composition: geom_col with position=''identity'', coord_flip,
+          scale_fill_manual, a label function on scale_y_continuous to show absolute
+          NPV from deviations'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses coord_flip for horizontal orientation, scale_alpha_identity
-          with data-driven alpha column, pd.Categorical for factor-order control —
-          library-specific but not beyond standard ggplot2 repertoire
+        passed: false
+        comment: scale_alpha_identity(guide=None) mapping a data column to opacity;
+          layered geom_text with per-layer data subsets
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T18:44:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
-  - data-generation
-  - groupby-aggregation
+  - wide-to-long
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
