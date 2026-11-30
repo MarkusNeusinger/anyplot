@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-02
@@ -41,111 +41,111 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-GRID_COLOR = "#E0DED8" if THEME == "light" else "#2A2A27"
+GRID_COLOR = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
 # Imprint categorical palette — first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-COLOR_LOCKDOWN = IMPRINT_PALETTE[4]  # matte red — restriction / caution
-COLOR_VACC = IMPRINT_PALETTE[5]  # cyan — health intervention
+EVENT_COLORS = [IMPRINT_PALETTE[4], IMPRINT_PALETTE[5], IMPRINT_PALETTE[3], IMPRINT_PALETTE[6]]  # one per event
 
-# Data — simulated foodborne outbreak with point-source shape
+# Constants
+TITLE = "histogram-epidemic · python · letsplot · anyplot.ai"
+MS_PER_DAY = 86_400_000
+
+# Columns: set these to your table's column names
+ONSET_DATE = "Date of Symptom Onset"  # role: onset_date
+CASE_COUNT = "Daily New Cases"  # role: case_count
+CASE_TYPE = "Case Classification"  # role: case_type
+EVENT_DATE = "Event date"  # role: events
+EVENT_LABEL = "Event"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("cases.csv")
+# (one row per date and case type; the event columns are filled on the first rows only)
 np.random.seed(42)
-
-outbreak_start = pd.Timestamp("2024-03-01")
 n_days = 45
-dates = pd.date_range(outbreak_start, periods=n_days, freq="D")
-
+dates = pd.date_range("2024-03-01", periods=n_days, freq="D")
 days = np.arange(n_days)
-confirmed_rate = 120 * np.exp(-0.5 * ((np.log(days + 1) - np.log(12)) / 0.45) ** 2)
-probable_rate = 35 * np.exp(-0.5 * ((np.log(days + 1) - np.log(14)) / 0.5) ** 2)
-suspect_rate = 15 * np.exp(-0.5 * ((np.log(days + 1) - np.log(10)) / 0.55) ** 2)
-
-confirmed_counts = np.random.poisson(np.maximum(confirmed_rate, 0.1)).astype(int)
-probable_counts = np.random.poisson(np.maximum(probable_rate, 0.1)).astype(int)
-suspect_counts = np.random.poisson(np.maximum(suspect_rate, 0.1)).astype(int)
-
+rates = {
+    "Confirmed": 120 * np.exp(-0.5 * ((np.log(days + 1) - np.log(12)) / 0.45) ** 2),
+    "Probable": 35 * np.exp(-0.5 * ((np.log(days + 1) - np.log(14)) / 0.5) ** 2),
+    "Suspect": 15 * np.exp(-0.5 * ((np.log(days + 1) - np.log(10)) / 0.55) ** 2),
+}
+counts = {kind: np.random.poisson(np.maximum(rate, 0.1)).astype(int) for kind, rate in rates.items()}
+event_dates = [pd.Timestamp("2024-03-15"), pd.Timestamp("2024-04-05")]
+event_labels = ["Lockdown", "Vaccination"]
+n_rows = n_days * len(counts)
 df = pd.DataFrame(
     {
-        "onset_date": np.tile(dates, 3),
-        "case_count": np.concatenate([confirmed_counts, probable_counts, suspect_counts]),
-        "case_type": ["Confirmed"] * n_days + ["Probable"] * n_days + ["Suspect"] * n_days,
+        ONSET_DATE: np.tile(dates, len(counts)),
+        CASE_COUNT: np.concatenate(list(counts.values())),
+        CASE_TYPE: np.repeat(list(counts), n_days),
+        EVENT_DATE: pd.Series(event_dates + [pd.NaT] * (n_rows - len(event_dates)), dtype="datetime64[ns]"),
+        EVENT_LABEL: event_labels + [None] * (n_rows - len(event_labels)),
     }
 )
 
-# Cumulative overlay line (scaled to share primary y-axis)
-daily_total = confirmed_counts + probable_counts + suspect_counts
-cumulative = np.cumsum(daily_total)
-max_daily = int(daily_total.max())
-max_cumulative = int(cumulative[-1])
-scale_factor = max_daily * 0.90 / max_cumulative
+# Plot: reads only df and the constants above
+case_types = list(dict.fromkeys(df[CASE_TYPE]))
+daily = df.groupby(ONSET_DATE, sort=True)[CASE_COUNT].sum()
+cumulative = daily.cumsum()
+max_daily = daily.max()
+total_cases = int(daily.sum())
+scale_factor = max_daily * 0.90 / cumulative.iloc[-1]
+cumulative_line = pd.DataFrame({ONSET_DATE: daily.index, "cumulative": cumulative.to_numpy() * scale_factor})
 
-df_cumulative = pd.DataFrame({"onset_date": dates, "scaled_cumulative": cumulative * scale_factor})
+events = df[[EVENT_DATE, EVENT_LABEL]].dropna().reset_index(drop=True)
+events["ms"] = events[EVENT_DATE].map(lambda d: d.timestamp() * 1000)
+events["y"] = max_daily * (0.94 - 0.10 * events.index)
+events["side"] = np.where(events.index % 2 == 0, 1, -1)
 
-# Intervention markers — ms timestamps required for lets-plot datetime axis
-lockdown_date = pd.Timestamp("2024-03-15")
-vaccination_date = pd.Timestamp("2024-04-05")
-lockdown_ms = lockdown_date.timestamp() * 1000
-vaccination_ms = vaccination_date.timestamp() * 1000
-
-df_ann_lockdown = pd.DataFrame({"onset_date": [lockdown_date], "y_pos": [max_daily * 0.94], "label": ["Lockdown"]})
-df_ann_vacc = pd.DataFrame({"onset_date": [vaccination_date], "y_pos": [max_daily * 0.84], "label": ["Vaccination"]})
-
-# Weekly x-axis breaks
-weekly_dates = pd.date_range(outbreak_start, periods=7, freq="7D")
-weekly_ms = [d.timestamp() * 1000 for d in weekly_dates]
+# Weekly x-axis ticks from the first onset date
+weekly_ms = [d.timestamp() * 1000 for d in pd.date_range(daily.index.min(), daily.index.max(), freq="7D")]
 
 # Title fontsize scaled for length (floor 11px per lets-plot family)
-title = "histogram-epidemic · python · letsplot · anyplot.ai"
-n_chars = len(title)
-ratio = 67 / n_chars if n_chars > 67 else 1.0
+ratio = 67 / len(TITLE) if len(TITLE) > 67 else 1.0
 title_size = max(11, round(16 * ratio))
 
-# Plot
 plot = (
-    ggplot(df, aes(x="onset_date", y="case_count", fill="case_type"))
+    ggplot(df, aes(x=ONSET_DATE, y=CASE_COUNT, fill=CASE_TYPE))
     + geom_bar(
-        stat="identity", position="stack", width=0.8, tooltips=layer_tooltips().line("@case_type|@case_count cases")
+        stat="identity",
+        position="stack",
+        width=1.0,
+        color=PAGE_BG,
+        size=0.2,
+        tooltips=layer_tooltips().line(f"@{{{CASE_TYPE}}}|@{{{CASE_COUNT}}} cases"),
     )
     + geom_line(
-        data=df_cumulative,
-        mapping=aes(x="onset_date", y="scaled_cumulative"),
+        data=cumulative_line,
+        mapping=aes(x=ONSET_DATE, y="cumulative"),
         color=INK_SOFT,
         size=1.2,
         alpha=0.75,
         inherit_aes=False,
     )
-    + geom_vline(xintercept=lockdown_ms, color=COLOR_LOCKDOWN, size=1.0, linetype="dashed")
-    + geom_vline(xintercept=vaccination_ms, color=COLOR_VACC, size=1.0, linetype="dashed")
-    + geom_text(
-        data=df_ann_lockdown,
-        mapping=aes(x="onset_date", y="y_pos", label="label"),
-        color=COLOR_LOCKDOWN,
+)
+for i, event in events.iterrows():
+    color = EVENT_COLORS[i % len(EVENT_COLORS)]
+    plot = plot + geom_vline(xintercept=event["ms"], color=color, size=1.0, linetype="dashed")
+    plot = plot + geom_text(
+        x=event["ms"] + event["side"] * MS_PER_DAY * 0.9,
+        y=event["y"],
+        label=event[EVENT_LABEL],
+        color=color,
         size=4,
         fontface="bold",
-        hjust=0,
-        nudge_x=80000000,
-        inherit_aes=False,
+        hjust=0 if event["side"] > 0 else 1,
     )
-    + geom_text(
-        data=df_ann_vacc,
-        mapping=aes(x="onset_date", y="y_pos", label="label"),
-        color=COLOR_VACC,
-        size=4,
-        fontface="bold",
-        hjust=1,
-        nudge_x=-80000000,
-        inherit_aes=False,
-    )
+plot = (
+    plot
     + scale_fill_manual(
-        values={"Confirmed": IMPRINT_PALETTE[0], "Probable": IMPRINT_PALETTE[1], "Suspect": IMPRINT_PALETTE[2]},
-        name="Case Classification",
+        values={kind: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, kind in enumerate(case_types)}, name=CASE_TYPE
     )
-    + scale_x_datetime(name="Date of Symptom Onset", format="%b %d", breaks=weekly_ms)
-    + scale_y_continuous(name="Daily New Cases", format="d")
+    + scale_x_datetime(name=ONSET_DATE, format="%b %d", breaks=weekly_ms)
+    + scale_y_continuous(name=CASE_COUNT, format="d")
     + labs(
-        title=title,
+        title=TITLE,
         subtitle="Foodborne outbreak epi curve — daily cases by classification with cumulative trend",
-        caption=f"Grey line = cumulative cases (scaled to axis)  ·  {max_cumulative:,} total cases",
+        caption=f"Grey line = cumulative cases (scaled to axis)  ·  {total_cases:,} total cases",
     )
     + theme_minimal()
     + theme(
@@ -157,7 +157,7 @@ plot = (
         axis_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=10, color=INK, face="bold"),
         legend_text=element_text(size=10, color=INK_SOFT),
-        plot_caption=element_text(size=9, color=INK_MUTED, hjust=0.5),
+        plot_caption=element_text(size=10, color=INK_MUTED, hjust=0.5),
         legend_position=[0.82, 0.28],
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.3),
         panel_grid_major_x=element_blank(),
