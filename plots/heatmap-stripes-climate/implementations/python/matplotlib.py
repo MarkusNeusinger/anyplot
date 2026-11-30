@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-stripes-climate: Climate Warming Stripes
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: pending | Updated: 2026-06-02
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-11-30
 """
 
 import os
