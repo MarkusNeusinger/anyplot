@@ -2,64 +2,62 @@ library: bokeh
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:22:12Z'
-updated: '2026-06-03T06:18:48Z'
+updated: '2026-11-30T19:32:12Z'
 generated_by: claude-sonnet
-workflow_run: 26866329837
+workflow_run: 46495125574
 issue: 4667
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 81
 review:
   strengths:
-  - Correct Imprint palette applied in canonical order (green fermion, lavender photon,
-    blue Higgs, ochre gluon)
-  - All four spec-required particle types with distinct line styles (solid/wavy/dashed/curly)
-    plus redundant shape encoding
-  - Higgs-strahlung e⁻e⁺ → Z* → ZH process is a real, scientifically accurate physics
-    interaction (used for Higgs boson discovery at LEP)
-  - Process equation annotation and time arrow create an immediate narrative — viewer
-    understands particle flow without prior knowledge
-  - 'Perfect theme adaptation: INK/INK_SOFT/INK_MUTED tokens propagated to all chrome
-    elements, vertex dots flip from black+page_bg-border in light to white+dark-border
-    in dark'
-  - 'Clean KISS code: deterministic hardcoded data, no functions/classes, all imports
-    used, idiomatic Bokeh Arrow/NormalHead/BoxAnnotation usage'
-  - Gluon line uses tapered sin-coil with np.minimum taper — subtle physical realism
-    detail
-  - All font sizes explicitly set at appropriate sizes (50pt title, 34pt labels, 28pt
-    legend/time)
+  - Each particle type has its own line shape and Imprint color in canonical order
+    (green fermion, lavender photon/Z, blue dashed Higgs, ochre gluon), distinguishable
+    by shape alone
+  - Fermion arrows follow the particle/antiparticle convention and run consistently
+    through every vertex
+  - Theme tokens reach every chrome element; vertex dots flip ink with a page-colored
+    halo, and the dark render has no frame artifact
+  - Particle labels are offset perpendicular to their own line, so each symbol sits
+    next to the propagator it names
+  - Line-style key drawn under its swatches so all four samples read clearly in both
+    themes
   weaknesses:
-  - Dark render has a faint thin rectangular outline/border around the entire canvas
-    — likely a browser CSS artifact from the headless Chrome screenshot; removing
-    it would improve DE-02 visual polish (no hard fix needed — the dark background
-    itself could be set on the html/body via CSS injection to eliminate any default
-    canvas border)
-  - Legend line swatches at leg_len=0.9 data units are on the small side — wavy photon
-    line in the legend is visible but somewhat fine at this scale; increasing leg_len
-    to ~1.2 and widening the box slightly would improve swatch legibility at mobile
-    widths
-  - 'LM-02: The core diagram drawing (line, add_layout) uses generic Bokeh primitives
-    — could leverage Bokeh server callbacks or interactive HoverTool for the particle
-    labels to showcase Bokeh-specific interactive capabilities in the HTML artifact'
+  - 'VQ-02 (both): the outgoing μ- and μ+ fermion lines end exactly on the legend
+    card''s left edge at x=13.8, so the lines run into the card''s frame → keep the
+    card clear of every line by at least about 0.3 data units (move the card or end
+    the outgoing lines earlier, e.g. x ≈ 13.3). Likely cause: the outgoing endpoints
+    at x=13.8 equal the quad''s left=13.8.'
+  - 'SC-02 (both): the gluon reads as a spiky zig-zag with small hooks at the crests
+    rather than the curly, looped coils C1 asks for → closed loops (a cycloid with
+    the backward step larger than the amplitude, e.g. eff_t = t - (r*1.6/length)*sin
+    and offset r*(1-cos), r≈0.18). Likely cause: eff_t''s backward term 0.18*1.2/length
+    is too small relative to the 0.18 sin amplitude, so the curve never loops.'
+  - 'DQ-03 (both): the gluon leaves the H → b b̄ vertex itself, a four-line H-b-b̄-g
+    vertex that does not exist → attach the gluon to a vertex on the b or b̄ line
+    (a fifth vertex where the quark radiates it). Likely cause: the gluon propagator''s
+    start is v4.'
+  - 'Suggestion: a HoverTool on the propagator lines naming the particle and its type
+    would add Bokeh-native inspection to the HTML artifact.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, fills entire canvas cleanly with no visible border
-      Chrome: Bold centered title "feynman-basic · python · bokeh · anyplot.ai" in dark #1A1A17 ink at ~65-70% canvas width; italic process equation "e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g" in #4A4A44 INK_SOFT below the title; particle labels (e⁻, e⁺, Z*/γ, Z, H, μ⁻, μ⁺, b, b̄, g) in dark ink; time arrow with "time" label in #6B6A63 INK_MUTED at bottom — all clearly readable
-      Data: 4-vertex Higgs-strahlung Feynman diagram: incoming e⁻/e⁺ fermion lines in brand green #009E73 with directional NormalHead arrows; horizontal and diagonal wavy photon/Z propagators in lavender #C475FD; dashed Higgs scalar in blue #4467A3; curly gluon decay in ochre #BD8233; vertex dots in dark ink with off-white border; upper-right legend box on #FFFDF6 elevated background with matching line style samples
-      Legibility verdict: PASS — all text readable, no overlap, no clipping, all font sizes explicitly set
+      Background: warm off-white #FAF8F1 across the whole 3200x1796 canvas, no frame or border.
+      Chrome: bold centered title 'feynman-basic · python · bokeh · anyplot.ai' in dark ink; italic particle labels (e-, e+, Z*/γ, Z, H, μ-, μ+, b, b̄, g) in dark ink beside their lines; grey time arrow along the bottom with a fully visible 'time' label; upper-right legend card on #FFFDF6 with solid-arrow, wavy, dashed and curly swatches and labels 'fermion', 'photon / Z', 'Higgs (H)', 'gluon'. All readable.
+      Data: four-vertex Higgs-strahlung diagram: green #009E73 fermion lines with mid-line arrowheads (e- and μ-/b forward, e+ and μ+/b̄ backward), lavender #C475FD wavy Z*/γ and Z, blue #4467A3 dashed H, ochre #BD8233 gluon drawn as a spiky zig-zag with small hooks; black vertex dots with a page-colored halo. The μ- and μ+ lines end exactly on the legend card's left edge.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct; a faint thin rectangular browser-CSS outline is just visible around the canvas edge (minor artifact, not clipping)
-      Chrome: Title in #F0EFE8 light ink — clearly readable; process equation in #B8B7B0 INK_SOFT — readable; particle labels in #F0EFE8 — all readable; "time" label in #A8A79F INK_MUTED — readable; legend text in #B8B7B0 — readable; NO dark-on-dark failures detected
-      Data: Fermion lines #009E73 (identical to light ✓), photon/Z lavender #C475FD (identical ✓), Higgs blue #4467A3 (identical ✓), gluon ochre #BD8233 (identical ✓); vertex dots correctly flip to white #F0EFE8 with dark page_bg border; legend box on #242420 elevated dark background
-      Legibility verdict: PASS — all text readable against dark background, data colors identical to light render, no dark-on-dark failures
+      Background: warm near-black #1A1A17, no frame line around the canvas or plot area.
+      Chrome: title and particle labels in light #F0EFE8, legend text in #B8B7B0, time arrow and label in #A8A79F; legend card on #242420. No dark-on-dark text.
+      Data: green, lavender, blue and ochre identical to the light render; vertex dots flip to light ink with a dark halo; same layout and legend-edge contact as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,90 +65,80 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (50pt title, 34pt particle labels,
-          32pt equation, 28pt legend/time); well-proportioned across both themes;
-          title at ~65-70% canvas width; all readable at desktop and mobile scale
+        comment: All text sized explicitly (50 pt title, 34 pt italic particle labels,
+          28 pt legend and time label) and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlapping text detected; perpendicular label offsets keep all
-          particle symbols clear of their propagators; legend entries well-spaced
+        comment: The outgoing mu- and mu+ fermion lines run straight into the legend
+          card's left edge (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All particle types clearly visible: fermion lines 5px, photon wavy
-          5px, gluon 4px, Higgs dashed 7px; vertex dots size=28 with contrasting border;
-          NormalHead arrows size=30'
+        comment: Lines 4-7 px, vertex dots size 28 with a page-colored halo, arrowheads
+          size 30; legend swatches visible in both themes and match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 4 distinct hue families (green/purple/blue/yellow) from CVD-safe
-          Imprint palette; redundant encoding via line styles (solid/wavy/dashed/curly)
-          ensures accessibility beyond color alone
+        comment: Four Imprint hues plus redundant line-style encoding; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; diagram fills ~70-75% of canvas with generous
-          balanced margins; explicit min_border settings; time arrow anchors bottom,
-          legend fills upper-right corner; no clipping
+        comment: Diagram fills the canvas with balanced margins; time arrow and label
+          fully inside; canvas gate passed; empty space is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes needed for Feynman diagram type; time arrow with
-          'time' label replaces x-axis; mandatory title format correct; process equation
-          provides reaction context
+        comment: N/A for data axes (permitted by the spec); time direction labeled;
+          title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in canonical order: fermion=#009E73, photon=#C475FD,
-          Higgs=#4467A3, gluon=#BD8233; backgrounds #FAF8F1 light / #1A1A17 dark;
-          INK/INK_SOFT/INK_MUTED tokens applied throughout chrome in both themes'
+        comment: 'Fermion #009E73, photon #C475FD, Higgs #4467A3, gluon #BD8233 in
+          canonical order; #FAF8F1 / #1A1A17 backgrounds with theme tokens on all
+          chrome; no frame artifact'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design clearly above defaults: custom Imprint palette applied
-          semantically, no-axis minimalist layout appropriate for physics diagrams,
-          tapered gluon coil shows physical realism, clean typography hierarchy; not
-          quite FiveThirtyEight-level but genuinely professional'
+        comment: Italic physics-style particle symbols set against upright sans legend
+          and time text give a deliberate type hierarchy; elevated legend card on
+          the ELEVATED_BG token
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: axes/grid completely removed, explicit generous
-          margins, elevated legend box with ELEVATED_BG token, tapered gluon, proper
-          vertex dot styling; minor deduction for faint browser-CSS canvas border
-          visible in dark render'
+        comment: Particle labels offset perpendicular to each propagator, gluon coils
+          tapered to zero at the vertices, vertex dots with a page-colored halo so
+          lines meet them cleanly
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Excellent storytelling: process equation annotation provides reaction
-          context, time arrow establishes left-to-right temporal flow, color coding
-          by particle type creates immediate visual hierarchy, redundant line styles
-          reinforce particle identity; viewer can follow the Higgs-strahlung cascade
-          clearly'
+        passed: false
+        comment: The diagram is displayed with the elements the Notes ask for; no
+          hierarchy chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,34 +146,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Feynman diagram with all four required particle line types:
-          solid+arrow fermions, wavy photons, dashed Higgs, curly gluon'
+        comment: Correct Feynman diagram; no formula, callout or other excluded addition
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All spec features present: distinct line styles, directional arrows
-          on fermions (forward=particle/backward=antiparticle), labeled time axis,
-          vertex dots, particle symbol labels on all propagators'
+        comment: 'C1 partly missed: the gluon reads as a spiky zig-zag with small
+          hooks rather than curly, looped coils (defect line); arrows, vertex dots,
+          labels, time label and line-style key present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Vertices at physically correct positions, propagators correctly connecting
-          them, arrow directions follow QFT convention, diagram topology is correct
-          for Higgs-strahlung
+        comment: Schematic layout, every propagator meets its vertices exactly; arrow
+          direction consistent through each vertex
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandatory format 'feynman-basic · python ·
-          bokeh · anyplot.ai'; legend correctly labels all 4 particle types with matching
-          line style samples
+        comment: Title in mandated format; legend key labels match all four line styles
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -193,25 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Feynman diagram features: all 4 particle types, both incoming
-          and outgoing fermions, internal virtual propagators, multi-vertex cascade,
-          particle/antiparticle arrow convention'
+        comment: All four propagator types, incoming and outgoing particles and antiparticles,
+          internal lines across four vertices
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Higgs-strahlung e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g is a real LEP/ILC
-          physics process; scientifically accurate topology; real particle symbols;
-          non-controversial
+        comment: Higgs-strahlung at an e+e- collider is a real, neutral physics process
+          with correct particle symbols
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Process equation physically correct; arrow directions follow QFT
-          conventions; vertex positions create plausible symmetric layout; all particle
-          identities and interactions are physically valid
+        comment: 'Checked the vertex topology: the gluon leaves the H -> b b-bar vertex
+          itself, a four-line H-b-b-bar-g vertex that does not exist (defect line);
+          the e-e-Z, ZZH and Z-mu-mu vertices are valid'
     code_quality:
       score: 10
       max: 10
@@ -221,67 +203,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports → tokens → data → figure → draw propagators
-          → vertex dots → legend → time arrow → process equation → save; no functions/classes'
+        comment: 'Imports -> tokens -> Data -> # Plot -> Save, top to bottom; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all coordinates hardcoded, no random data generation,
-          no seed needed'
+        comment: Fully deterministic hard-coded layout
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 9 imports are used (os, time, Path, numpy, bokeh.io, bokeh.models
-          ×5, bokeh.plotting, selenium, Options)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code; propagator loop handles 4 types cleanly with
-          elif; numpy vectorized gluon taper; no fake interactivity
+        comment: Loop over propagators with one branch per type; vectorised numpy
+          curves; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Bokeh API;
-          Selenium pattern with OUTER_H=1939 for correct 3200×1800 viewport
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium per the
+          library prompt; current Bokeh 3 API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of Bokeh annotation API: Arrow+NormalHead for arrowheads,
-          Label for text overlays, BoxAnnotation for legend box, Range1d for explicit
-          axis extents, output_file+save+Selenium for HTML+PNG export'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses Bokeh-specific BoxAnnotation, NormalHead arrowheads, Range1d,
-          and HTML+CSS-injection export pattern; core diagram drawing is generic line
-          primitives replicable in matplotlib — could add HoverTool to HTML artifact
-          for a more distinctly Bokeh showcase
+        comment: figure glyph API (line, scatter, quad) plus Arrow/NormalHead and
+          Label annotation models; default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond the library prompt's baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T19:28:22Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - html-export
   - custom-legend
+  - html-export
   patterns:
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready

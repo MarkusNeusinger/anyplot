@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-03
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-11-30
 """
 
 import os
@@ -31,7 +31,7 @@ COLORS = {
 }
 LINE_W = 4
 
-# Data — Higgs-strahlung: e+e- → Z* → ZH → μ+μ- γγ (lepton collider)
+# Data: Higgs-strahlung e+e- → Z* → ZH → μ+μ- γγ (lepton collider)
 # Showcases all 4 line types: fermion (straight + arrow), vector Z (wavy),
 # photon (wavy), scalar H (dashed)
 vertices = {
@@ -55,8 +55,8 @@ propagators = [
 
 # Label offsets (dx, dy) from propagator midpoint
 label_offsets = [
-    (-0.04, 0.06),  # e⁻
-    (-0.04, -0.06),  # e⁺
+    (-0.07, 0.07),  # e⁻
+    (-0.07, -0.07),  # e⁺
     (0.00, 0.07),  # Z*
     (0.00, 0.07),  # Z
     (0.00, -0.07),  # H
@@ -66,8 +66,8 @@ label_offsets = [
     (-0.04, -0.05),  # γ lower
 ]
 
+# Plot
 fig = go.Figure()
-
 for i, prop in enumerate(propagators):
     p0 = vertices[prop["from"]] if isinstance(prop["from"], str) else prop["from"]
     p1 = vertices[prop["to"]] if isinstance(prop["to"], str) else prop["to"]
@@ -102,7 +102,7 @@ for i, prop in enumerate(propagators):
             ayref="y",
             showarrow=True,
             arrowhead=3,
-            arrowsize=2.5,
+            arrowsize=1.5,
             arrowwidth=3.5,
             arrowcolor=color,
             text="",
@@ -166,7 +166,7 @@ for name, (vx, vy) in vertices.items():
 
 # Legend — 4 particle types with miniature line samples, horizontal row at bottom
 leg_items = [
-    ("fermion", "Fermion (straight)"),
+    ("fermion", "Fermion (solid)"),
     ("vector", "Z boson (wavy)"),
     ("photon", "Photon (wavy)"),
     ("boson", "Higgs (dashed)"),
