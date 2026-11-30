@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-03
@@ -27,8 +27,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — canonical order, 7 positions for 7 material families
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette — canonical order, one position per material family
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -47,7 +47,16 @@ sns.set_theme(
     },
 )
 
-# Data — density (kg/m³) vs Young's modulus (GPa) for common engineering materials
+# Constants
+PERFORMANCE_INDICES = [0.01, 1.0]  # guide lines of constant E/rho (GPa per kg/m³)
+
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Material family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young's Modulus (GPa)"  # role: property_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 np.random.seed(42)
 
 families = {
@@ -154,7 +163,7 @@ families = {
 rows = []
 for family, props in families.items():
     for d, m in props["materials"]:
-        rows.append({"family": family, "density": d, "modulus": m})
+        rows.append((family, d, m))
     extra_n = props["n"] - len(props["materials"])
     if extra_n > 0:
         log_d_min, log_d_max = np.log10(props["density"][0]), np.log10(props["density"][1])
@@ -162,25 +171,28 @@ for family, props in families.items():
         extra_d = 10 ** np.random.uniform(log_d_min, log_d_max, extra_n)
         extra_m = 10 ** np.random.uniform(log_m_min, log_m_max, extra_n)
         for d, m in zip(extra_d, extra_m, strict=True):
-            rows.append({"family": family, "density": d, "modulus": m})
+            rows.append((family, d, m))
 
-df = pd.DataFrame(rows)
-df["log_density"] = np.log10(df["density"])
-df["log_modulus"] = np.log10(df["modulus"])
+df = pd.DataFrame(rows, columns=[FAMILY, DENSITY, MODULUS])
+df[MATERIAL] = df[FAMILY] + " " + (df.groupby(FAMILY, sort=False).cumcount() + 1).astype(str)
 
-family_order = list(families.keys())
-palette = dict(zip(family_order, IMPRINT_PALETTE, strict=False))
+# Plot
+family_order = list(df[FAMILY].dropna().unique())
+palette = {family: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, family in enumerate(family_order)}
+
+# Both properties span decades: draw in log10 space and label the ticks with the real values
+log_d = np.log10(df[DENSITY])
+log_m = np.log10(df[MODULUS])
 
 # Canvas — landscape 3200×1800 px (figsize=(8, 4.5) × dpi=400, no bbox_inches="tight")
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# KDE envelopes — seaborn's idiomatic family-region feature (operates in log-space)
+# KDE envelopes — seaborn's idiomatic family-region feature
 sns.kdeplot(
-    data=df,
-    x="log_density",
-    y="log_modulus",
-    hue="family",
+    x=log_d,
+    y=log_m,
+    hue=df[FAMILY],
     hue_order=family_order,
     palette=palette,
     levels=2,
@@ -196,14 +208,13 @@ sns.kdeplot(
 
 # Scatter points
 sns.scatterplot(
-    data=df,
-    x="log_density",
-    y="log_modulus",
-    hue="family",
+    x=log_d,
+    y=log_m,
+    hue=df[FAMILY],
     hue_order=family_order,
     palette=palette,
-    style="family",
-    s=60,
+    style=df[FAMILY],
+    s=80,
     alpha=0.75,
     edgecolor=PAGE_BG,
     linewidth=0.4,
@@ -212,38 +223,34 @@ sns.scatterplot(
     zorder=3,
 )
 
-# Performance index guide lines E/ρ = const — ratios 0.01, 1, 100 (Ashby chart signature)
-log_d_range = np.linspace(np.log10(10), np.log10(20000), 200)
-guide_indices = [(0.01, "E/ρ=0.01"), (1.0, "E/ρ=1"), (100.0, "E/ρ=100")]
-for ratio, label in guide_indices:
-    log_m_line = np.log10(ratio) + log_d_range
-    mask = (log_m_line >= np.log10(5e-4)) & (log_m_line <= np.log10(1000))
-    if mask.sum() > 0:
-        ax.plot(
-            log_d_range[mask], log_m_line[mask], color=INK_MUTED, linewidth=0.7, linestyle="--", alpha=0.5, zorder=0
-        )
-        vis_d = log_d_range[mask]
-        vis_m = log_m_line[mask]
-        if len(vis_d) > 10:
-            idx = int(len(vis_d) * 0.12)
-            ax.text(
-                vis_d[idx],
-                vis_m[idx] + 0.1,
-                label,
-                fontsize=6,
-                color=INK_MUTED,
-                fontstyle="italic",
-                rotation=30,
-                ha="center",
-                va="bottom",
-                zorder=0,
-            )
+# Performance index guide lines E/rho = const, clipped to the span of the data
+guide_d = np.linspace(log_d.min() - 0.3, log_d.max() + 0.3, 200)
+for ratio in PERFORMANCE_INDICES:
+    guide_m = np.log10(ratio) + guide_d
+    inside = (guide_m >= log_m.min() - 0.3) & (guide_m <= log_m.max() + 0.3)
+    ax.plot(guide_d[inside], guide_m[inside], color=INK_MUTED, linewidth=0.7, linestyle="--", alpha=0.5, zorder=0)
+    if not inside.any():
+        continue
+    idx = int(inside.sum() * 0.12)
+    ax.text(
+        guide_d[inside][idx],
+        guide_m[inside][idx] + 0.1,
+        f"E/ρ={ratio:g}",
+        fontsize=8,
+        color=INK_MUTED,
+        fontstyle="italic",
+        rotation=30,
+        ha="center",
+        va="bottom",
+        zorder=0,
+    )
 
-# Lightweight & stiff directional annotation
+# Lightweight & stiff: the corner of the chart that guide-line slopes point to
 ax.annotate(
     "Lightweight\n& Stiff ↗",
-    xy=(np.log10(200), np.log10(80)),
-    fontsize=6,
+    xy=(0.1, 0.9),
+    xycoords="axes fraction",
+    fontsize=8,
     fontstyle="italic",
     color=INK_SOFT,
     ha="center",
@@ -258,30 +265,23 @@ ax.annotate(
     },
 )
 
-# Family labels near cluster centroids
-label_offsets = {
-    "Metals": (0.3, 0.35),
-    "Ceramics": (-0.4, 0.35),
-    "Composites": (-0.35, -0.35),
-    "Polymers": (0.2, 0.0),
-    "Elastomers": (0.0, 0.0),
-    "Foams": (0.0, 0.0),
-    "Natural Materials": (-0.2, 0.2),
-}
-
+# Family labels: pushed sideways away from the middle of all family centroids, up or down by height
+centroids = pd.DataFrame({"x": log_d, "y": log_m, "family": df[FAMILY]}).groupby("family", sort=False).mean()
+middle = centroids.mean()
+low_third = centroids["y"].quantile(0.3)  # only the lowest families get their label below
 for family in family_order:
-    subset = df[df["family"] == family]
+    cx, cy = centroids.loc[family]
+    direction = np.array(
+        [np.sign(cx - middle["x"]) * 0.8 + (cx - middle["x"]) * 1.5, np.clip((cy - low_third) * 0.8, -1, 1)]
+    )
+    direction = direction / max(np.hypot(*direction), 1e-9)
     color = palette[family]
-    centroid_log_d = subset["log_density"].mean()
-    centroid_log_m = subset["log_modulus"].mean()
-    offset = label_offsets.get(family, (0, 0))
-    label_log_d = centroid_log_d + offset[0]
-    label_log_m = centroid_log_m + offset[1]
     ax.annotate(
         family,
-        xy=(centroid_log_d, centroid_log_m),
-        xytext=(label_log_d, label_log_m),
-        fontsize=7,
+        xy=(cx, cy),
+        xytext=tuple(direction * 48),
+        textcoords="offset points",
+        fontsize=8,
         fontweight="bold",
         color=color,
         ha="center",
@@ -294,26 +294,28 @@ for family in family_order:
             "edgecolor": color,
             "linewidth": 0.5,
         },
-        arrowprops={"arrowstyle": "-", "color": color, "alpha": 0.5, "linewidth": 0.8} if offset != (0, 0) else None,
+        arrowprops={"arrowstyle": "-", "color": color, "alpha": 0.5, "linewidth": 0.8},
     )
 
-# Custom tick labels showing real values on log-transformed axes
-density_ticks = [10, 100, 1000, 10000]
-modulus_ticks = [0.001, 0.01, 0.1, 1, 10, 100]
-ax.set_xticks([np.log10(v) for v in density_ticks])
-ax.set_xticklabels([str(v) for v in density_ticks])
-ax.set_yticks([np.log10(v) for v in modulus_ticks])
-ax.set_yticklabels([str(v) for v in modulus_ticks])
+# Tick labels showing real values on the log10 axes: one tick per decade of the data
+density_ticks = 10.0 ** np.arange(np.floor(log_d.min()), np.ceil(log_d.max()) + 1)
+modulus_ticks = 10.0 ** np.arange(np.floor(log_m.min()), np.floor(log_m.max()) + 1)
+ax.set_xticks(np.log10(density_ticks))
+ax.set_xticklabels([f"{v:g}" for v in density_ticks])
+ax.set_yticks(np.log10(modulus_ticks))
+ax.set_yticklabels([f"{v:g}" for v in modulus_ticks])
 
-ax.set_xlabel("Density (kg/m³)", fontsize=10, color=INK)
-ax.set_ylabel("Young's Modulus (GPa)", fontsize=10, color=INK)
+ax.set_xlabel(DENSITY, fontsize=10, color=INK)
+ax.set_ylabel(MODULUS, fontsize=10, color=INK)
 ax.set_title("scatter-ashby-material · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
-ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
-ax.xaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
+ax.grid(True, alpha=0.15, linewidth=0.6, color=INK)
+
+ax.set_ylim(log_m.min() - 0.5, log_m.max() + 1.0)  # headroom for the family labels above the dense corner
 
 sns.despine(ax=ax)
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
