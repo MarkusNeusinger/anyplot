@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -85,6 +85,10 @@ df_unknown_label = pd.DataFrame(
     }
 )
 
+df_band_label = pd.DataFrame(
+    {"x": [x_fit[-1]], "y": [(y_fit + pi)[-1] + 0.05 * y_span], "label": [f"{CONFIDENCE:.0%} prediction interval"]}
+)
+
 x_lim = [x.min() - 0.04 * x_span, x.max() + 0.12 * x_span]
 y_lim = [y.min() - 0.04 * y_span, y.max() + 0.16 * y_span]
 
@@ -129,6 +133,7 @@ plot = (
     + geom_text(
         aes(x="x", y="y", label="label"), data=df_unknown_label, size=5.5, color=FOCAL, hjust=0, fontface="italic"
     )
+    + geom_text(aes(x="x", y="y", label="label"), data=df_band_label, size=5, color=INK_SOFT, hjust=1)
     + labs(x=CONCENTRATION, y=ABSORBANCE, title="calibration-beer-lambert · python · letsplot · anyplot.ai")
     + coord_cartesian(xlim=x_lim, ylim=y_lim)
     + ggsize(800, 450)
@@ -141,7 +146,7 @@ plot = (
         panel_grid_major_y=element_line(color=GRID, size=0.3),
         panel_grid_minor=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_border=element_blank(),
         axis_ticks=element_blank(),
         axis_ticks_length=0,
