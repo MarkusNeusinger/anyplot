@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-05-30
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 79/100 | Updated: 2026-11-30
 """
 
 import os
@@ -11,15 +11,20 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import to_rgb
 from matplotlib.path import Path
 
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 sns.set_theme(
     style="ticks",
@@ -38,124 +43,74 @@ sns.set_theme(
     },
 )
 
-# Data: AI-assisted diagnostics policy survey, 1,000 respondents over 4 quarterly waves
-# Pattern: gradual drift from net-skeptical to net-supportive as clinical evidence grows
-waves = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
-categories = ["Strongly Support", "Support", "Neutral", "Oppose", "Strongly Oppose"]
-
-# Imprint palette — semantic mapping: positive→green/cyan, neutral→muted, negative→ochre/red
-category_colors = {
-    "Strongly Support": "#009E73",
-    "Support": "#2ABCCD",
+# Constants
+# Imprint semantic mapping: positive -> green/cyan, neutral -> muted, negative -> ochre/red
+SEMANTIC = {
+    "Strongly Support": IMPRINT_PALETTE[0],
+    "Support": IMPRINT_PALETTE[5],
     "Neutral": INK_MUTED,
-    "Oppose": "#BD8233",
-    "Strongly Oppose": "#AE3030",
+    "Oppose": IMPRINT_PALETTE[3],
+    "Strongly Oppose": IMPRINT_PALETTE[4],
 }
+STABLE_ALPHA = 0.58  # flows of respondents who keep their category
+CHANGER_ALPHA = 0.25  # flows of respondents who switch category
+BAR_WIDTH = 0.55  # node width in x units
+TOTAL_HEIGHT = 100  # every wave column is scaled to this height
 
-# Desaturated variants for changing flows (seaborn-native desaturation — lower ratio = more muted)
+# Columns: set these to your table's column names
+WAVE = "Wave"  # role: wave
+NEXT_WAVE = "Next wave"  # role: extra
+SOURCE = "Opinion in wave"  # role: source_category
+TARGET = "Opinion in next wave"  # role: target_category
+RESPONDENTS = "Respondents"  # role: flow_count
+
+# Data: AI-assisted diagnostics policy survey, 1,000 respondents over 4 quarterly waves.
+# Replace this block with your own table, for example df = pd.read_csv("flows.csv")
+# Gradual drift from net-skeptical to net-supportive as clinical evidence grows.
+wave_names = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+opinion_names = ["Strongly Support", "Support", "Neutral", "Oppose", "Strongly Oppose"]
+# One matrix per wave pair: row = opinion in the wave, column = opinion in the next wave
+transitions = [
+    [[65, 10, 3, 1, 1], [22, 115, 8, 3, 2], [7, 55, 215, 18, 5], [4, 12, 25, 230, 29], [2, 8, 19, 18, 123]],
+    [[85, 12, 2, 1, 0], [30, 150, 12, 5, 3], [8, 65, 175, 17, 5], [5, 15, 30, 210, 10], [2, 8, 21, 7, 122]],
+    [[120, 8, 1, 1, 0], [40, 190, 13, 5, 2], [8, 85, 130, 14, 3], [1, 20, 35, 175, 9], [1, 7, 21, 5, 106]],
+]
+rows = []
+for k, matrix in enumerate(transitions):
+    for i, source_name in enumerate(opinion_names):
+        for j, target_name in enumerate(opinion_names):
+            if matrix[i][j] > 0:
+                rows.append((wave_names[k], wave_names[k + 1], source_name, target_name, matrix[i][j]))
+df = pd.DataFrame(rows, columns=[WAVE, NEXT_WAVE, SOURCE, TARGET, RESPONDENTS])
+
+# Plot: reads only df and the constants above
+waves = list(dict.fromkeys(df[WAVE])) + [df[NEXT_WAVE].iloc[-1]]
+categories = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
+n_waves = len(waves)
+
+# Respondents per category and wave: outflow of each wave, inflow for the last one
+out_counts = df.pivot_table(index=SOURCE, columns=WAVE, values=RESPONDENTS, aggfunc="sum", sort=False)
+last_counts = df[df[NEXT_WAVE] == waves[-1]].groupby(TARGET, sort=False)[RESPONDENTS].sum()
+counts = np.column_stack([out_counts.reindex(categories)[waves[:-1]].to_numpy(), last_counts.reindex(categories)])
+counts = np.nan_to_num(counts)
+
+category_colors = {
+    cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)
+}
+# Desaturated variants for changing flows (seaborn-native desaturation)
 changer_colors = {cat: sns.desaturate(col, 0.35) for cat, col in category_colors.items()}
 
-# Label colors — lighter red for Strongly Oppose on dark surface to improve contrast
+# Label colors: lighten the red on the dark page so the text keeps its contrast
 label_colors = dict(category_colors)
 if THEME == "dark":
     label_colors["Strongly Oppose"] = "#E06060"
 
-# Counts per category at each wave (row=category, col=wave; total=1000 per wave)
-# Gradual drift: skeptics convert as AI diagnostics prove effective across trials
-counts = np.array(
-    [
-        [80, 100, 130, 170],  # Strongly Support
-        [150, 200, 250, 310],  # Support
-        [300, 270, 240, 200],  # Neutral
-        [300, 270, 240, 200],  # Oppose
-        [170, 160, 140, 120],  # Strongly Oppose
-    ]
-)
 
-# Flow transitions (row sums = source wave counts, col sums = target wave counts)
-flows = [
-    {  # Q1 → Q2
-        ("Strongly Support", "Strongly Support"): 65,
-        ("Strongly Support", "Support"): 10,
-        ("Strongly Support", "Neutral"): 3,
-        ("Strongly Support", "Oppose"): 1,
-        ("Strongly Support", "Strongly Oppose"): 1,
-        ("Support", "Strongly Support"): 22,
-        ("Support", "Support"): 115,
-        ("Support", "Neutral"): 8,
-        ("Support", "Oppose"): 3,
-        ("Support", "Strongly Oppose"): 2,
-        ("Neutral", "Strongly Support"): 7,
-        ("Neutral", "Support"): 55,
-        ("Neutral", "Neutral"): 215,
-        ("Neutral", "Oppose"): 18,
-        ("Neutral", "Strongly Oppose"): 5,
-        ("Oppose", "Strongly Support"): 4,
-        ("Oppose", "Support"): 12,
-        ("Oppose", "Neutral"): 25,
-        ("Oppose", "Oppose"): 230,
-        ("Oppose", "Strongly Oppose"): 29,
-        ("Strongly Oppose", "Strongly Support"): 2,
-        ("Strongly Oppose", "Support"): 8,
-        ("Strongly Oppose", "Neutral"): 19,
-        ("Strongly Oppose", "Oppose"): 18,
-        ("Strongly Oppose", "Strongly Oppose"): 123,
-    },
-    {  # Q2 → Q3
-        ("Strongly Support", "Strongly Support"): 85,
-        ("Strongly Support", "Support"): 12,
-        ("Strongly Support", "Neutral"): 2,
-        ("Strongly Support", "Oppose"): 1,
-        ("Strongly Support", "Strongly Oppose"): 0,
-        ("Support", "Strongly Support"): 30,
-        ("Support", "Support"): 150,
-        ("Support", "Neutral"): 12,
-        ("Support", "Oppose"): 5,
-        ("Support", "Strongly Oppose"): 3,
-        ("Neutral", "Strongly Support"): 8,
-        ("Neutral", "Support"): 65,
-        ("Neutral", "Neutral"): 175,
-        ("Neutral", "Oppose"): 17,
-        ("Neutral", "Strongly Oppose"): 5,
-        ("Oppose", "Strongly Support"): 5,
-        ("Oppose", "Support"): 15,
-        ("Oppose", "Neutral"): 30,
-        ("Oppose", "Oppose"): 210,
-        ("Oppose", "Strongly Oppose"): 10,
-        ("Strongly Oppose", "Strongly Support"): 2,
-        ("Strongly Oppose", "Support"): 8,
-        ("Strongly Oppose", "Neutral"): 21,
-        ("Strongly Oppose", "Oppose"): 7,
-        ("Strongly Oppose", "Strongly Oppose"): 122,
-    },
-    {  # Q3 → Q4
-        ("Strongly Support", "Strongly Support"): 120,
-        ("Strongly Support", "Support"): 8,
-        ("Strongly Support", "Neutral"): 1,
-        ("Strongly Support", "Oppose"): 1,
-        ("Strongly Support", "Strongly Oppose"): 0,
-        ("Support", "Strongly Support"): 40,
-        ("Support", "Support"): 190,
-        ("Support", "Neutral"): 13,
-        ("Support", "Oppose"): 5,
-        ("Support", "Strongly Oppose"): 2,
-        ("Neutral", "Strongly Support"): 8,
-        ("Neutral", "Support"): 85,
-        ("Neutral", "Neutral"): 130,
-        ("Neutral", "Oppose"): 14,
-        ("Neutral", "Strongly Oppose"): 3,
-        ("Oppose", "Strongly Support"): 1,
-        ("Oppose", "Support"): 20,
-        ("Oppose", "Neutral"): 35,
-        ("Oppose", "Oppose"): 175,
-        ("Oppose", "Strongly Oppose"): 9,
-        ("Strongly Oppose", "Strongly Support"): 1,
-        ("Strongly Oppose", "Support"): 7,
-        ("Strongly Oppose", "Neutral"): 21,
-        ("Strongly Oppose", "Oppose"): 5,
-        ("Strongly Oppose", "Strongly Oppose"): 106,
-    },
-]
+# Black or white text, whichever contrasts more with the block it sits on
+def on_block(color):
+    luminance = np.dot(to_rgb(color), [0.2126, 0.7152, 0.0722])
+    return "#1A1A17" if luminance > 0.3 else "#FFFFFF"
+
 
 # Figure: main alluvial panel + net change sidebar
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
@@ -167,10 +122,7 @@ ax.set_facecolor(PAGE_BG)
 ax_net.set_facecolor(PAGE_BG)
 
 # Main alluvial diagram
-n_waves = len(waves)
 x_positions = np.linspace(0, 10, n_waves)
-bar_width = 0.55
-total_height = 100
 node_positions = {}
 
 for wave_idx, wave in enumerate(waves):
@@ -179,14 +131,14 @@ for wave_idx, wave in enumerate(waves):
     y_bottom = 0
 
     for cat_idx, category in enumerate(categories):
-        height = (counts[cat_idx, wave_idx] / wave_total) * total_height
+        height = (counts[cat_idx, wave_idx] / wave_total) * TOTAL_HEIGHT
         y_top = y_bottom + height
         node_positions[(wave_idx, category)] = (y_bottom, y_top)
 
         ax.add_patch(
             mpatches.Rectangle(
-                (x - bar_width / 2, y_bottom),
-                bar_width,
+                (x - BAR_WIDTH / 2, y_bottom),
+                BAR_WIDTH,
                 height,
                 facecolor=category_colors[category],
                 edgecolor=PAGE_BG,
@@ -194,28 +146,28 @@ for wave_idx, wave in enumerate(waves):
             )
         )
 
-        count_val = counts[cat_idx, wave_idx]
+        count_val = int(counts[cat_idx, wave_idx])
         if wave_idx == 0:
-            # Single-line for short nodes (≤ 8% of total) to prevent crowding
+            # Single-line for short nodes (<= 8% of total) to prevent crowding
             label_text = f"{category} (n={count_val})" if height <= 8 else f"{category}\n(n={count_val})"
             ax.text(
-                x - bar_width / 2 - 0.15,
+                x - BAR_WIDTH / 2 - 0.15,
                 (y_bottom + y_top) / 2,
                 label_text,
                 ha="right",
                 va="center",
-                fontsize=6.5,
+                fontsize=7.5,
                 fontweight="bold",
                 color=label_colors[category],
             )
         elif wave_idx == n_waves - 1:
             ax.text(
-                x + bar_width / 2 + 0.15,
+                x + BAR_WIDTH / 2 + 0.15,
                 (y_bottom + y_top) / 2,
                 f"n={count_val}",
                 ha="left",
                 va="center",
-                fontsize=6.5,
+                fontsize=7.5,
                 fontweight="bold",
                 color=label_colors[category],
             )
@@ -226,39 +178,39 @@ for wave_idx, wave in enumerate(waves):
                 f"n={count_val}",
                 ha="center",
                 va="center",
-                fontsize=6.5,
+                fontsize=7,
                 fontweight="bold",
-                color=PAGE_BG,
+                color=on_block(category_colors[category]),
             )
         y_bottom = y_top
 
-    ax.text(x, total_height + 3, wave, ha="center", va="bottom", fontsize=8, fontweight="bold", color=INK)
+    ax.text(x, TOTAL_HEIGHT + 3, wave, ha="center", va="bottom", fontsize=9, fontweight="bold", color=INK)
 
-# Draw Bezier flow bands — changers first (low z), stable flows on top (high z)
-for flow_idx, flow_dict in enumerate(flows):
+# Draw Bezier flow bands: changers first (low z), stable flows on top (high z)
+for flow_idx in range(n_waves - 1):
     x0 = x_positions[flow_idx]
     x1 = x_positions[flow_idx + 1]
     wave0_total = counts[:, flow_idx].sum()
     wave1_total = counts[:, flow_idx + 1].sum()
 
-    sorted_flows = sorted(flow_dict.items(), key=lambda item: item[0][0] == item[0][1])
+    step = df[df[WAVE] == waves[flow_idx]]
+    sorted_flows = step.assign(stable=step[SOURCE] == step[TARGET]).sort_values("stable", kind="stable")
     source_offsets = {cat: node_positions[(flow_idx, cat)][0] for cat in categories}
     target_offsets = {cat: node_positions[(flow_idx + 1, cat)][0] for cat in categories}
 
-    for (source_cat, target_cat), flow_value in sorted_flows:
-        if flow_value <= 0:
-            continue
-
-        source_height = (flow_value / wave0_total) * total_height
-        target_height = (flow_value / wave1_total) * total_height
+    for source_cat, target_cat, flow_value, is_stable in sorted_flows[
+        [SOURCE, TARGET, RESPONDENTS, "stable"]
+    ].itertuples(index=False):
+        source_height = (flow_value / wave0_total) * TOTAL_HEIGHT
+        target_height = (flow_value / wave1_total) * TOTAL_HEIGHT
 
         y0_bot = source_offsets[source_cat]
         y0_top = y0_bot + source_height
         y1_bot = target_offsets[target_cat]
         y1_top = y1_bot + target_height
 
-        band_x0 = x0 + bar_width / 2
-        band_x1 = x1 - bar_width / 2
+        band_x0 = x0 + BAR_WIDTH / 2
+        band_x1 = x1 - BAR_WIDTH / 2
         cx0 = band_x0 + 0.4 * (band_x1 - band_x0)
         cx1 = band_x0 + 0.6 * (band_x1 - band_x0)
 
@@ -284,8 +236,7 @@ for flow_idx, flow_dict in enumerate(flows):
             Path.CURVE4,
             Path.CLOSEPOLY,
         ]
-        is_stable = source_cat == target_cat
-        alpha = 0.58 if is_stable else 0.25
+        alpha = STABLE_ALPHA if is_stable else CHANGER_ALPHA
         color = category_colors[source_cat] if is_stable else changer_colors[source_cat]
         ax.add_patch(
             mpatches.PathPatch(Path(verts, codes), facecolor=color, edgecolor=color, linewidth=0.3, alpha=alpha)
@@ -294,14 +245,13 @@ for flow_idx, flow_dict in enumerate(flows):
         source_offsets[source_cat] = y0_top
         target_offsets[target_cat] = y1_top
 
-ax.set_xlim(-5.0, 12.5)
-ax.set_ylim(-8, 115)
-ax.set_aspect("auto")
+ax.set_xlim(x_positions[0] - 5.0, x_positions[-1] + 2.5)
+ax.set_ylim(-8, TOTAL_HEIGHT * 1.15)
 ax.set_xticks([])
 ax.set_yticks([])
 sns.despine(ax=ax, left=True, bottom=True, top=True, right=True)
 
-# Net change sidebar — seaborn barplot colored by category
+# Net change sidebar: seaborn barplot colored by category
 net_changes = counts[:, -1] - counts[:, 0]
 df_net = pd.DataFrame({"Category": categories, "Net Change": net_changes.tolist()})
 cat_order = categories[::-1]
@@ -317,23 +267,24 @@ sns.barplot(
     ax=ax_net,
 )
 
+net_span = np.abs(net_changes).max()
 for i, cat in enumerate(cat_order):
-    val = net_changes[categories.index(cat)]
+    val = int(net_changes[categories.index(cat)])
     sign = "+" if val > 0 else ""
-    offset = 3 if val >= 0 else -3
+    offset = 0.02 * net_span if val >= 0 else -0.02 * net_span
     ha = "left" if val >= 0 else "right"
     ax_net.text(
-        val + offset, i, f"{sign}{val}", ha=ha, va="center", fontsize=7, fontweight="bold", color=category_colors[cat]
+        val + offset, i, f"{sign}{val}", ha=ha, va="center", fontsize=8, fontweight="bold", color=label_colors[cat]
     )
 
-ax_net.set_title("Net Shift\nQ1→Q4", fontsize=8, fontweight="bold", pad=8, color=INK)
+ax_net.set_title("Net Shift\nQ1→Q4", fontsize=9, fontweight="bold", pad=8, color=INK)
 ax_net.set_ylabel("")
 ax_net.set_xlabel("")
 ax_net.tick_params(axis="y", length=0)
 ax_net.set_yticklabels([])
-ax_net.tick_params(axis="x", labelsize=7, colors=INK_SOFT)
+ax_net.tick_params(axis="x", labelsize=7.5, colors=INK_SOFT)
 ax_net.axvline(0, color=INK_SOFT, linewidth=0.8, zorder=0)
-ax_net.set_xlim(-155, 210)
+ax_net.set_xlim(min(net_changes.min(), 0) - 0.5 * net_span, max(net_changes.max(), 0) + 0.5 * net_span)
 ax_net.xaxis.grid(True, alpha=0.15, linewidth=0.5, color=INK)
 sns.despine(ax=ax_net, left=True)
 
@@ -346,10 +297,10 @@ fig.suptitle(title, fontsize=title_fontsize, fontweight="bold", color=INK, y=0.9
 fig.text(
     0.42,
     0.01,
-    "AI-Assisted Diagnostics Survey · 1,000 respondents · Stable flows at higher opacity",
+    f"AI-Assisted Diagnostics Survey · {int(counts[:, 0].sum()):,} respondents · Stable flows at higher opacity",
     ha="center",
     va="bottom",
-    fontsize=6.5,
+    fontsize=7,
     color=INK_MUTED,
     style="italic",
 )

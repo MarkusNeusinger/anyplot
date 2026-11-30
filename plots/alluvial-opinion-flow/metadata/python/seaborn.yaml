@@ -2,108 +2,119 @@ library: seaborn
 language: python
 specification_id: alluvial-opinion-flow
 created: '2026-03-03T20:12:31Z'
-updated: '2026-05-30T12:57:11Z'
+updated: '2026-11-30T14:12:46Z'
 generated_by: claude-sonnet
-workflow_run: 26683808510
+workflow_run: 46434876774
 issue: 4430
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 79
 review:
   strengths:
-  - Semantically correct Imprint palette mapping (positive→green, neutral→muted, negative→ochre→red)
-    applied consistently across all 5 opinion categories
-  - 'Dual-panel composition: alluvial main chart + net-shift sidebar provides clear
-    storytelling'
-  - Bezier flow bands with opacity differentiation (0.58 stable, 0.25 changers) elegantly
-    encodes transition stability
-  - 'Full spec compliance: all required features present including node counts, proportional
-    flows, chronological wave arrangement, and net change highlight'
-  - 'Perfect code quality: KISS structure, deterministic data, clean imports, no over-engineering'
+  - Direct category labels in the category's own color at Q1 and counts at Q4 replace
+    a legend and frame the start/end comparison
+  - Stable flows (alpha 0.58, full color) are clearly set apart from changers (alpha
+    0.25, sns.desaturate) and drawn on top
+  - Net-shift panel built with sns.barplot (hue + palette) makes the drift toward
+    support readable at a glance
+  - In-block count labels pick dark or white text per block luminance, readable on
+    every block in both themes
+  - Counts derived from the transition table with pivot_table/groupby; one compact
+    matrix per wave pair
   weaknesses:
-  - Category labels at fontsize=6.5pt are marginal at mobile viewport widths (~400px)
-    — consider 7-8pt
-  - Middle-wave bar labels use color=PAGE_BG (#1A1A17 on dark theme) on dark-colored
-    bars like Strongly Oppose (#AE3030) — contrast is ~2.9:1 which is below WCAG 3:1
-    threshold for bold small text
-  - 'DE-01 not fully publication-ready: wave headers lack visual separation; design
-    is clean but plain compared to FiveThirtyEight-level polish'
-  - 'LM score limited: core alluvial is matplotlib PathPatch/Rectangle; seaborn contributes
-    sns.barplot sidebar, sns.desaturate, sns.despine — meaningful but not the dominant
-    technique'
+  - 'VQ-01, VQ-02 (both): the middle-wave n= labels (7 pt bold, centered) are wider
+    than the 0.55-unit blocks and run onto the flow bands; in the dark render the
+    dark ''n='' part of n=200 (Q2) and n=250 (Q3) sits on dark teal bands at low contrast
+    → keep each label inside its block (a wider block or a shorter label such as the
+    bare count). Likely cause: BAR_WIDTH = 0.55 with centered fontsize=7 ''n=XXX''
+    text.'
+  - 'VQ-07 (both): the five Likert levels are drawn in categorical colors (#009E73,
+    #2ABCCD, a theme-ink grey, #BD8233, #AE3030) and the dark midpoint is #A8A79F
+    → ordered steps of the imprint_div marks ramp with #009E73 and #AE3030 poles and
+    the #6B6A63 / #686762 grey midpoint. Likely cause: the SEMANTIC dict mixing palette
+    positions with INK_MUTED.'
+  - 'LM-01 (code): the alluvial, the plot''s main content, is drawn by the file with
+    matplotlib Rectangle and PathPatch artists (lines 138-147, 241-243); seaborn has
+    no alluvial call and only sns.barplot draws the secondary net-shift panel → seaborn
+    has no call that takes the flow data, so no idiom raises this; the route is recorded
+    as the file''s.'
+  - 'Suggestion: an x-axis label such as ''Respondents'' on the net-shift panel would
+    say what the 0/200 ticks count.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "alluvial-opinion-flow · python · seaborn · anyplot.ai" bold, dark, readable (~75% width, appropriate for title length). Wave headers Q1–Q4 2025 bold dark text above bars. Left-side category labels (6.5pt) readable at full canvas size but borderline small. Footnote in italic muted text at bottom, readable.
-      Data: 5-category alluvial with stacked bars and bezier flow bands. Colors: Strongly Support=brand green #009E73, Support=cyan #2ABCCD, Neutral=muted gray (INK_MUTED), Oppose=ochre #BD8233, Strongly Oppose=matte red #AE3030. Stable flows at alpha=0.58, changer flows at 0.25 — distinction clearly visible. Net shift sidebar on right with correct category colors.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light failures
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title 'alluvial-opinion-flow · python · seaborn · anyplot.ai' (~60% width), bold wave headers Q1-Q4 2025, italic muted footnote, net-shift panel title and 0/200 ticks in dark ink. All readable.
+      Data: 5 stacked category blocks per wave (Strongly Oppose red top, Oppose ochre, Neutral grey, Support cyan, Strongly Support green bottom) with Bezier bands; stable bands full color at higher opacity, changer bands desaturated and fainter. Q1 labels name category + n in category color, Q4 shows n=, middle waves have n= inside blocks (dark text, white on red) that spill onto bands. Net-shift bars -50/-100/-100/+160/+90 at right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title, wave headers, footnote all render in light cream/off-white text — clearly readable against dark background. Sidebar x-tick labels in INK_SOFT (#B8B7B0) — visible. Left-side category labels use category colors (Strongly Oppose uses adjusted #E06060 for better contrast on dark, Neutral uses #A8A79F muted).
-      Data: Colors identical to light render — brand green, cyan, muted gray, ochre, matte red all unchanged. Stable vs. changer opacity distinction preserved. Middle-wave bar labels use PAGE_BG (#1A1A17) on colored bars — readable for most bars but contrast on dark-red Strongly Oppose bars (~2.9:1) is slightly below WCAG 3:1.
-      Legibility verdict: PASS — all text readable; no dark-on-dark failure observed; minor concern on Strongly Oppose bar label contrast in dark mode
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, wave headers, footnote and panel ticks in light ink, all readable; no dark-on-dark chrome.
+      Data: category colors identical to light (Neutral grey follows the theme ink); Strongly Oppose labels lightened to #E06060. In-block labels white on red, dark on others; the dark 'n=' parts spilling past narrow blocks onto dark teal/grey bands have low contrast (n=200 Q2, n=250 Q3).
+      Legibility verdict: PASS (minor low-contrast spill of in-block labels)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; readable in both themes at canvas
-          resolution; 6.5pt category labels are borderline at mobile viewport (~400px)
+        passed: false
+        comment: 'All text set explicitly (7-9 pt) and readable in both themes; in-block
+          labels pick dark or white text per block luminance. Deduction: middle-wave
+          n= labels spill past the narrow blocks, and in dark the dark ''n='' part
+          sits on dark flow bands with low contrast (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping elements; category labels, wave headers, node counts,
-          and flow bands all cleanly separated
+        passed: false
+        comment: Middle-wave n= labels are wider than their 0.55-unit blocks and run
+          onto the flow bands on both sides (defect line); no text-on-text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Flow bands and bar nodes clearly visible; stable flow opacity 0.58
-          and changer opacity 0.25 well-calibrated for readability
+        comment: Blocks and flows clearly visible; hair-thin rare flows are permitted
+          by the spec; net-shift bars visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette with semantic mapping; no red-green as sole
-          distinguishing signal
+        comment: Category colors distinguishable; red and green poles also differ
+          in position and label text, never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); 5:1 gridspec ratio for alluvial vs
-          sidebar well-proportioned; margins adequate
+        comment: Canvas gate passed (3200x1800); alluvial and net-shift panel fill
+          the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Custom diagram type — no traditional axis labels needed; wave headers
-          provide column labels; footnote provides data context
+        comment: 'Custom diagram: wave headers as column titles, direct category labels,
+          footnote names the survey and respondent count'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint palette with valid semantic exception (positive→green, neutral→muted,
-          negative→ochre/red); backgrounds #FAF8F1/#1A1A17 correct; data colors identical
-          across themes'
+        passed: false
+        comment: 'Backgrounds and chrome theme-correct. Deduction: the five Likert
+          levels use categorical colors (green, cyan, ochre, red) and a theme-ink
+          grey instead of ordered steps of the imprint_div marks ramp (defect line)'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,23 +122,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color scheme and dual-panel composition; above
-          configured-default level but not quite FiveThirtyEight-level polish
+        comment: 'Beyond baseline: category-colored direct labels doubling as the
+          legend, lightened red label on dark for contrast, contrast-aware in-block
+          label color'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: All spines removed from main panel; subtle grid on sidebar; generous
-          whitespace; good refinement with room for improvement
+        comment: 'Beyond baseline: legend replaced by direct labels at Q1 (names +
+          n) and Q4 (n), page-colored block outlines separating stacks, desaturated
+          changer bands'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Net shift sidebar directly shows key finding; semantic color mapping
-          (positive=green, negative=red) guides the eye; stable/changer opacity distinction
-          is insightful
+        comment: 'Chose a start/end framing: full labels at Q1, counts at Q4 and a
+          sorted net-shift panel so the drift toward support reads at once; footnote
+          explains the opacity encoding'
     spec_compliance:
       score: 15
       max: 15
@@ -137,30 +150,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial/Sankey-style diagram with bezier flow bands connecting
-          opinion categories across waves
+        comment: Correct alluvial/Sankey opinion-flow diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: consistent colors, proportional flows,
-          node labels, stable vs. changer distinction, net flow highlight, chronological
-          arrangement, transparency'
+        comment: 'All Notes and good-version bullets met: consistent category colors,
+          proportional flows, per-wave counts as node labels, stable vs changer opacity,
+          net shift highlighted, chronological columns with headers, transparency'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Waves left-to-right, categories correctly stacked, flow widths proportional
-          to respondent counts
+        comment: Waves left to right; block heights and band widths proportional to
+          counts; blocks in the same order every wave; net-shift bars from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'alluvial-opinion-flow · python · seaborn · anyplot.ai' correct;
-          direct bar labels replace legend appropriately
+        comment: Title in mandated format; direct category labels replace a legend;
+          net-shift bars keyed by color and position
     data_quality:
       score: 15
       max: 15
@@ -170,22 +182,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all alluvial features: 5 categories, 4 waves, stable vs. changing
-          flows, net change per category, gradual opinion drift'
+        comment: '4 waves, 5 categories, 74 flows: stable, small and large shifts,
+          polarization and drift all shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AI-assisted diagnostics policy survey is neutral, technology-domain,
-          realistic scenario with plausible opinion shift as clinical evidence grows
+        comment: Neutral, plausible AI-assisted diagnostics policy survey
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000 respondents, 4 quarterly waves, internally consistent flow transitions
-          summing to correct wave totals
+        comment: 'Checked: every wave sums to 1,000; Q1 counts 80/150/300/300/170
+          and Q4 170/310/200/200/120 follow from the transition matrices; net shifts
+          +90/+160/-100/-100/-50 match Q4-Q1'
     code_quality:
       score: 10
       max: 10
@@ -195,67 +207,73 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports→Data→Plot→Save structure; no functions or classes
+        comment: Imports -> constants -> Data -> Plot -> Save; one short on_block
+          helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded deterministically; no random number generation
+        comment: Fully deterministic hardcoded matrices
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patches, matplotlib.pyplot, numpy, pandas, seaborn,
-          matplotlib.path — all used
+        comment: All imports used (os, patches, pyplot, numpy, pandas, seaborn, to_rgb,
+          Path)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized; appropriate complexity for alluvial diagram; sns.desaturate
-          usage is elegant; no fake interactivity
+        comment: Compact transition matrices; counts derived with pivot_table/groupby
+          instead of retyped
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no deprecated API; bbox_inches correctly
-          omitted
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 5
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses sns.barplot with hue+palette, sns.despine, sns.set_theme with
-          rc params; core alluvial is matplotlib since seaborn has no native alluvial
-          support
+        passed: false
+        comment: '0: the file draws the alluvial itself with matplotlib Rectangle/PathPatch;
+          seaborn only draws the secondary net-shift panel (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
-        passed: true
-        comment: sns.desaturate() for changer color variants is a genuine seaborn-specific
-          feature; sidebar uses idiomatic sns.barplot with hue; main chart is matplotlib-based
+        passed: false
+        comment: '0: drawing route is the file (sns.desaturate/barplot are secondary)'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T14:07:35Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - subplots
   - bezier-curves
   - patches
   - annotations
+  - subplots
+  - layer-composition
   patterns:
+  - data-generation
   - iteration-over-groups
-  - matrix-construction
   - explicit-figure
   dataprep:
+  - groupby-aggregation
+  - long-to-wide
   - normalization
   styling:
   - alpha-blending
   - minimal-chrome
+  - edge-highlighting
