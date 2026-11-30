@@ -12,122 +12,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - Correct and complete swimmer plot with all spec-required features (4 event types,
-    ongoing markers, sorted bars, arm color-coding, legend)
-  - Both themes correctly implemented with full chrome token propagation — no dark-on-dark
-    or light-on-light failures
-  - 'Imprint palette applied with clinical semantic intent: red for progressive disease,
-    amber for adverse events'
-  - Median reference line adds a clear analytical focal point
-  - Reproducible synthetic data with realistic Phase II oncology context
-  - Clean code structure with dummy trace pattern for multi-trace legends — idiomatic
-    plotly
+  - 'All spec features of a swimmer plot: duration-sorted horizontal bars colored
+    by arm, a distinct native symbol per event type, ongoing arrows, and one legend
+    for arms, events and the ongoing mark'
+  - Theme tokens threaded through every chrome element; both renders fully readable,
+    event colors identical across themes
+  - Event colors assigned by clinical meaning (red progression, amber adverse event)
+    with ink outlines that separate markers from both bar fills
+  - Per-trace hovertemplates make each bar and event inspectable in the HTML export
   weaknesses:
-  - Y-axis tick labels (25 patient labels) will be very small at mobile viewing scale
-    (~400 px wide); consider reducing patient count to 20 or increasing y-axis tick
-    font to 11px
-  - Event markers can cluster visually in the short-duration rows (x < 10 wk) where
-    multiple event types occur at similar positions; slight jitter or reduced marker
-    size (9px) could improve
-  - 'DE-02 could be pushed further: Y-axis spine (showline=True on Y) and tick marks
-    add visual noise; removing the Y-axis line (showline=False on yaxis) and tick
-    marks (ticks=\u0022\u0022) would clean up the left edge'
-  - 'DE-03: arm separation storytelling could be reinforced by adding a subtle annotation
-    showing median difference between arms or grouping patients by arm with a shaded
-    band'
+  - 'VQ-03 (both): the Arm A and Arm B legend swatches are drawn fully opaque (#009E73,
+    #C475FD) while the bars they explain sit at 0.75 opacity, so the swatch reads
+    more saturated than the bars on light and brighter than the bars on dark → swatches
+    that match the bar fill (same opacity, or opaque bars). Likely cause: the dummy
+    go.Bar legend traces with x=[None]; their marker opacity does not reach the legend
+    swatch.'
+  - 'DQ-03 (both): event types are drawn independently at random per event, so PT-012,
+    PT-014 and PT-025 each show two Progressive Disease events and PT-001 two Complete
+    Responses, and patients progress in week 2-6 yet stay on study for 40 more weeks
+    → at most one progression per patient, after any response and near the end of
+    the bar, one first response per patient. Likely cause: et = event_keys[np.random.randint(...)]
+    in the records loop of the Data block.'
+  - 'Suggestion: one go.Bar trace per arm (name=arm, with the y order fixed by categoryarray)
+    would give the arm legend natively instead of the dummy traces.'
+  - 'Suggestion: the boxed legend frame could go, per the style guide''s decoration-removal
+    checklist.'
   image_description: |-
-    Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "swimmer-clinical-timeline · python · plotly · anyplot.ai" centered in dark ink, clearly readable. X-axis label "Weeks on Study" and Y-axis label "Patient ID" in dark ink at 12px. 25 patient tick labels on Y-axis at 10px in INK_SOFT (#4A4A44). Median annotation box in ELEVATED_BG (#FFFDF6) with muted text.
-      Data: Arm A bars in #009E73 (brand green), Arm B bars in #C475FD (lavender), both at 75% opacity. Event markers: cyan triangles (Partial Response, #2ABCCD), blue stars (Complete Response, #4467A3), red diamonds (Progressive Disease, #AE3030), amber circles (Adverse Event, #DDCC77). Ongoing right-pointing triangles in dark ink.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background
+    Light render (production plot-light.png):
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'swimmer-clinical-timeline · python · plotly · anyplot.ai' centered in dark ink; 'Weeks on Study' and 'Patient ID' axis titles, tick labels PT-011..PT-012 and 0-50 in INK_SOFT; dotted median line with a boxed 'Median 23.0 wk' label; legend in an elevated #FFFDF6 box on the right. All text readable
+      Data: 25 horizontal bars sorted with the longest (PT-012, ~51 wk) at the top; Arm A bars #009E73, Arm B #C475FD at 0.75 opacity; cyan triangles (partial response), blue stars (complete response), red diamonds (progressive disease), amber circles (adverse event), all ink-outlined; black right-pointing arrows at the end of 10 ongoing bars
+      Legibility verdict: PASS
 
-    Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8), axis labels in light cream. Y-axis tick labels in light gray (#B8B7B0 = INK_SOFT dark token). Median annotation box in elevated dark surface (#242420) with muted light text. Legend box with dark elevated background and light text. No dark-on-dark failures observed.
-      Data: Bar colors identical to light render — #009E73 green for Arm A, #C475FD lavender for Arm B. All event marker colors (cyan, blue, red, amber) are identical to light render. Only chrome flips between themes.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background, no dark-on-dark issues
+    Dark render (production plot-dark.png):
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis titles in light #F0EFE8, ticks and legend text #B8B7B0, legend box #242420, median label box dark with muted light text. No dark-on-dark text
+      Data: bar and event colors identical to the light render (bars read darker only through their 0.75 opacity over the dark page); marker outlines and ongoing arrows flip to light ink
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; readable at full resolution in both
-          themes. Minor concern: 25 Y-axis labels are dense for mobile-scale viewing.'
+        comment: Title 16, axis titles 12, ticks and legend 10 (the plotly baseline);
+          all text readable in both themes, the 9 pt median label included
       - id: VQ-02
         name: No Overlap
+        score: 6
+        max: 6
+        passed: true
+        comment: No text collides with text or data; the PT-004 triangle under its
+          adverse-event circle is covered by the spec's permission for close events
+      - id: VQ-03
+        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: No text overlap. Event markers at similar time positions can visually
-          cluster in short-duration rows but remain readable due to distinct shapes.
-      - id: VQ-03
-        name: Element Visibility
-        score: 6
-        max: 6
-        passed: true
-        comment: All bars, event markers (size=11), and ongoing triangles (size=12)
-          clearly visible.
+        comment: Bars, size-11 outlined event markers and the ongoing arrows are clearly
+          visible; the arm swatches in the legend are drawn opaque while the bars
+          sit at 0.75 opacity (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette with redundant shape encoding for events.
+        comment: Event types carry a shape as well as a color, so no meaning rests
+          on color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Margins properly accommodate external legend.
-          Good canvas utilization.
+        comment: Plot area, external legend and margins use the canvas well; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Weeks on Study, Y: Patient ID — both descriptive.'
+        comment: '''Weeks on Study'' (unit in the label) and ''Patient ID'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arm A = #009E73 first series. Imprint palette throughout. Semantic
-          anchors correctly used (red for progression, amber for adverse). Backgrounds
-          #FAF8F1/#1A1A17. Both themes correct.'
+        comment: 'Arm A #009E73, Arm B #C475FD; event colors from Imprint plus the
+          amber anchor for adverse events; #FAF8F1 / #1A1A17 backgrounds, chrome tokens
+          flip correctly'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Thoughtful design above defaults: semantic color assignments, multi-encoding,
-          median focal point. Not quite publication-ready.'
+        comment: 'Beyond baseline: event colors assigned by clinical meaning (red
+          #AE3030 for progression, amber for adverse events, blue star for complete
+          response) and ink outlines on every event marker so they separate from either
+          bar fill'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: L-shaped frame, X-only grid, elevated legend box. Y-axis spine and
-          tick marks could still be removed for more polish.
+        passed: false
+        comment: 'Style-guide baseline: L-shaped axes, value-axis-only subtle grid,
+          elevated legend frame; nothing decided beyond it'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Duration sort, median reference line, arm color-coding guide the
-          viewer. Arm comparison storytelling could be stronger.
+        comment: The dotted median-duration line with its boxed label gives a focal
+          split between longer and shorter patients, chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,22 +149,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All features: sorted bars, 4 event types with distinct symbols,
-          ongoing indicator, legend'
+        comment: 'All Notes and good-version bullets met: horizontal sorted bars,
+          distinct symbols per event type, ongoing arrows, legend for symbols, arrows
+          and arms, time axis label, patient IDs on y, arm color-coding'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=weeks, Y=patient IDs, color=treatment arm
+        comment: Bars from 0 to duration, events at their times; x axis 0 to 1.1 x
+          max with readable ticks every 10 weeks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format, legend labels match event types
+        comment: Title in the mandated format; legend entries are reader text; median
+          line labelled directly
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -166,21 +175,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All swimmer plot aspects: duration variability, 4 event types, ongoing
-          vs completed, two arms, reference line'
+        comment: All four event types, ongoing and completed patients, two arms and
+          widely varying durations
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial, realistic clinical scenario, neutral
-          anonymous data
+        comment: 'Simulated Phase II oncology trial with PT-xxx IDs and Arm A/B: a
+          real, neutral clinical scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 25 patients, 4-52 week range, two balanced arms (12 vs 13)
+        comment: 'Checked: durations 4-52 weeks and 12 vs 13 patients per arm are
+          plausible; event sequences are not (repeated progressive-disease events
+          in one patient, defect line). No check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -190,7 +201,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports→Data→Plot→Save, no functions/classes
+        comment: Imports, tokens, Data, Plot, Save top to bottom; no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,22 +214,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used
+        comment: os, numpy and plotly.graph_objects, all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized; dummy Bar traces for legend entries is idiomatic
-          plotly pattern
+        comment: Appropriate complexity; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current write_image/write_html
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,16 +237,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Mixed Bar+Scatter overlay, explicit tickvals/ticktext, vline with
-          annotation, hovertemplate on all traces
+        comment: Overlay of a horizontal go.Bar and per-event go.Scatter traces, native
+          marker symbols (triangle-up, star, diamond, triangle-right), add_vline with
+          its built-in annotation
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Interactive hovertemplates, HTML export, add_vline with annotation,
-          mixed trace overlay — plotly-specific features
+        passed: false
+        comment: Per-trace hovertemplates written for the values the chart shows (patient
+          and weeks, event type and time) in the HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15541
+    code: no_visible_improvement
+    note: '#15541 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
