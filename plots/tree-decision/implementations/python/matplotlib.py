@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-02
@@ -15,6 +15,7 @@ import os
 import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
+import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 
@@ -33,30 +34,51 @@ TERMINAL_COLOR = "#009E73"  # brand green (position 1) — outcome / payoff
 PRUNED_COLOR = INK_MUTED
 PRUNED_MARK = "#AE3030"  # Imprint matte red — rejection / loss semantic
 
-# Data — two-stage investment decision tree
-# (node_id, node_type, parent_id, branch_label, probability, payoff, emv, pruned)
-# EMV rollback: D2=max(1.2M,800K)=1.2M, C1=0.6×1.2M+0.4×100K=760K, D1=max(760K,0)=760K
-nodes = [
-    ("D1", "decision", None, None, None, None, 760000, False),
-    ("C1", "chance", "D1", "Invest", None, None, 760000, False),
-    ("T1", "terminal", "D1", "Don't Invest", None, 0, None, True),
-    ("D2", "decision", "C1", "High Demand (0.6)", 0.6, None, 1200000, False),
-    ("T2", "terminal", "C1", "Low Demand (0.4)", 0.4, 100000, None, False),
-    ("T3", "terminal", "D2", "Expand", None, 1200000, None, False),
-    ("T4", "terminal", "D2", "Maintain", None, 800000, None, True),
-]
+# Constants
+DECISION, CHANCE, TERMINAL = "decision", "chance", "terminal"  # node kinds of a decision tree
 
-# Layout — coordinate space tuned to 18×10 ≈ 16:9, so content fills the canvas
-# without needing set_aspect("equal"). Each axis unit ≈ equal physical inches.
+# Columns: set these to your table's column names
+NODE_ID = "Node"  # role: node_id
+NODE_TYPE = "Node type"  # role: node_type
+PARENT_ID = "Parent"  # role: parent_id
+BRANCH_LABEL = "Branch label"  # role: branch_label
+PROBABILITY = "Probability"  # role: probability
+PAYOFF = "Payoff (USD)"  # role: payoff
+EMV = "EMV (USD)"  # role: extra
+PRUNED = "Pruned"  # role: extra
+LAYOUT_X = "Layout x"  # role: extra
+LAYOUT_Y = "Layout y"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("tree.csv")
+# Two-stage investment decision tree, one row per node.
+# EMV rollback: D2=max(1.2M,800K)=1.2M, C1=0.6×1.2M+0.4×100K=760K, D1=max(760K,0)=760K
+df = pd.DataFrame(
+    {
+        NODE_ID: ["D1", "C1", "T1", "D2", "T2", "T3", "T4"],
+        NODE_TYPE: ["decision", "chance", "terminal", "decision", "terminal", "terminal", "terminal"],
+        PARENT_ID: [None, "D1", "D1", "C1", "C1", "D2", "D2"],
+        BRANCH_LABEL: [None, "Invest", "Don't Invest", "High Demand (0.6)", "Low Demand (0.4)", "Expand", "Maintain"],
+        PROBABILITY: [None, None, None, 0.6, 0.4, None, None],
+        PAYOFF: [None, None, 0, None, 100000, 1200000, 800000],
+        EMV: [760000, 760000, None, 1200000, None, None, None],
+        PRUNED: [False, False, True, False, False, False, True],
+        # Tree layout (not data): coordinate space tuned to 18×10 ≈ 16:9
+        LAYOUT_X: [2.0, 6.0, 6.0, 10.5, 10.5, 15.2, 15.2],
+        LAYOUT_Y: [5.0, 7.0, 2.8, 8.4, 5.0, 9.4, 7.4],
+    }
+)
+
+# Plot: reads only df and the constants above
 positions = {
-    "D1": (2.0, 5.0),
-    "C1": (6.0, 7.0),
-    "T1": (6.0, 2.8),
-    "D2": (10.5, 8.4),
-    "T2": (10.5, 5.0),
-    "T3": (15.2, 9.4),
-    "T4": (15.2, 7.4),
+    row[NODE_ID]: (row[LAYOUT_X], row[LAYOUT_Y])
+    for _, row in df.dropna(subset=[NODE_ID, LAYOUT_X, LAYOUT_Y]).iterrows()
 }
+nodes = [
+    tuple(None if pd.isna(v) else v for v in (r[NODE_ID], r[NODE_TYPE], r[PARENT_ID], r[BRANCH_LABEL]))
+    + tuple(None if pd.isna(v) else v for v in (r[PROBABILITY], r[PAYOFF], r[EMV]))
+    + (bool(r[PRUNED]) if pd.notna(r[PRUNED]) else False,)
+    for _, r in df.iterrows()
+]
 
 # Canvas — 3200×1800 px (landscape 16:9). No bbox_inches="tight".
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -65,7 +87,7 @@ ax.set_facecolor(PAGE_BG)
 # Draw branches first (under nodes)
 for node in nodes:
     nid, ntype, parent_id, label, prob, payoff, emv, pruned = node
-    if parent_id is None:
+    if nid not in positions or parent_id not in positions:
         continue
     px, py = positions[parent_id]
     cx, cy = positions[nid]
@@ -121,9 +143,11 @@ SHADOW = [pe.SimplePatchShadow(offset=(3, -3), shadow_rgbFace="black", alpha=0.1
 
 for node in nodes:
     nid, ntype, parent_id, label, prob, payoff, emv, pruned = node
+    if nid not in positions:
+        continue
     x, y = positions[nid]
 
-    if ntype == "decision":
+    if ntype == DECISION:
         rect = FancyBboxPatch(
             (x - NODE_R, y - NODE_R),
             NODE_R * 2,
@@ -154,7 +178,7 @@ for node in nodes:
                 x, y - 0.08, emv_str, fontsize=8.5, ha="center", va="top", color="white", fontweight="bold", zorder=4
             )
 
-    elif ntype == "chance":
+    elif ntype == CHANCE:
         circle = plt.Circle((x, y), NODE_R, facecolor=CHANCE_COLOR, edgecolor=PAGE_BG, linewidth=1.8, zorder=3)
         circle.set_path_effects(SHADOW)
         ax.add_patch(circle)
@@ -176,7 +200,7 @@ for node in nodes:
                 x, y - 0.08, emv_str, fontsize=8.5, ha="center", va="top", color="white", fontweight="bold", zorder=4
             )
 
-    elif ntype == "terminal":
+    elif ntype == TERMINAL:
         tri_color = TERMINAL_COLOR if not pruned else PRUNED_COLOR
         r = NODE_R * 0.88
         triangle = plt.Polygon(
