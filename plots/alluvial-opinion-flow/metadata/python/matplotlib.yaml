@@ -2,55 +2,59 @@ library: matplotlib
 language: python
 specification_id: alluvial-opinion-flow
 created: '2026-03-03T20:11:22Z'
-updated: '2026-05-30T13:03:19Z'
+updated: '2026-11-30T16:47:56Z'
 generated_by: claude-sonnet
-workflow_run: 26683769402
+workflow_run: 46464661470
 issue: 4430
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Semantically mapped Imprint palette to diverging opinion scale (green→support,
-    cyan→mild support, muted→neutral, ochre→oppose, red→strongly oppose) with clear
-    visual logic
-  - Bezier flows with alpha differentiation (0.55 stable, 0.22 changers) elegantly
-    distinguishes stable respondents from opinion-changers as the spec requires
-  - Mathematically consistent flow matrices — row and column sums correctly balance
-    across all 3 wave transitions
-  - FancyBboxPatch rounded nodes with shadow effects (patheffects.withSimplePatchShadow)
-    give professional polish beyond default rectangles
-  - 'Compelling data story: subtitle, wave headers, and right-side trend annotations
-    collectively quantify the polarization trend'
-  - 'All spec requirements satisfied: proportional flow widths, node count labels,
-    stability encoding, chronological column layout, transparency for overlap'
+  - Opacity tiers (0.55 stable, 0.22 changed) set stable respondents apart from changers
+    in both themes, keyed in the legend
+  - Block heights and node n= labels computed from the flow table with pandas groupby,
+    so the layout follows any data
+  - Same category order in every wave keeps the stable ribbons level and the crossings
+    readable
+  - matplotlib Path CURVE4 bezier ribbons and rounded FancyBboxPatch nodes
+  - Subtitle and the two right-side annotations make the polarization drift readable
+    (Neutral 230 -> 135, strong views 315 -> 440)
   weaknesses:
-  - Node and legend font sizes (7pt) are small at mobile scale (~400px) — consider
-    increasing to at least 8pt for node labels and 8pt for legend text
-  - 'DE-02 refinement: legend edgecolor should use INK_SOFT (not ''none'') to provide
-    a subtle frame on the ELEVATED_BG surface, consistent with the library style guide
-    chrome mapping'
-  - 'LM-01: np.random.seed(42) is imported but data is entirely hardcoded — numpy
-    usage is minimal; if seed is not needed, remove the import to keep code clean'
+  - 'VQ-01 (both): the white node labels on the cyan Support blocks (#2ABCCD) and,
+    in the dark render, on the light-grey Neutral blocks (#A8A79F) have low contrast
+    (about 2.3:1) → dark INK text on light fills, white on dark fills. Likely cause:
+    `color=INK if cat == categories[len(categories) // 2] else "white"` picks the
+    label color by position, not by the fill''s lightness.'
+  - 'VQ-07 (both): the five ordered Likert levels use unrelated categorical hues (cyan
+    #2ABCCD for Support, ochre #BD8233 for Oppose) beside the red/green poles → steps
+    of the imprint_div marks ramp in their natural order with the grey midpoint (#6B6A63
+    light / #686762 dark) and the red and green anchors at the poles. Likely cause:
+    the SEMANTIC dict.'
+  - 'Suggestion: place the ''Strong views'' annotation between the two extreme blocks
+    or split it, since it sums Strongly Support and Strongly Oppose but sits beside
+    Strongly Support only.'
+  - 'Suggestion: a thinner or softer legend frame line would sit more quietly beside
+    the light flows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "alluvial-opinion-flow · python · matplotlib · anyplot.ai" in dark ink at fontsize~12, italic subtitle below it in INK_MUTED, wave column headers (Q1–Q4 2025) in bold dark ink above nodes, trend annotations on right in INK_MUTED and brand green
-      Data: 5 opinion-category nodes per wave — brand green (#009E73) for Strongly Support, cyan (#2ABCCD) for Support, adaptive muted for Neutral, ochre (#BD8233) for Oppose, matte red (#AE3030) for Strongly Oppose; bezier flows at alpha=0.55 (stable) and alpha=0.22 (changed view) connecting waves; flows clearly visible and proportional to respondent counts
-      Legibility verdict: PASS — all text readable against the warm off-white background; node labels (fontsize=7) are small but legible at full resolution
+      Background: warm off-white #FAF8F1
+      Chrome: title 'alluvial-opinion-flow · python · matplotlib · anyplot.ai' in dark ink, italic muted subtitle clearly below it; bold Q1-Q4 2025 column headers; muted 'Neutral: 230 → 135 (−95)' and green 'Strong views: 315 → 440 (+125)' annotations right of Q4; legend with INK_SOFT frame on the elevated surface, 8 pt
+      Data: five node stacks per wave, top to bottom Str.Opp red #AE3030, Oppose ochre #BD8233, Neutral grey #6B6A63, Support cyan #2ABCCD, Str.Sup green #009E73, with bold 8 pt n= labels; bezier flows at alpha 0.55 (stable) and 0.22 (changed)
+      Legibility verdict: PASS (white on cyan Support labels are low-contrast but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black
-      Chrome: Title and subtitle in light INK (#F0EFE8), wave column headers in light text, trend annotations visible with light text; legend on ELEVATED_BG (#242420) with light INK_SOFT text
-      Data: All five category colors are identical to the light render — brand green, cyan, muted-adaptive, ochre, matte red node colors unchanged; bezier flows same opacity levels; no data-color drift between themes
-      Legibility verdict: PASS — no dark-on-dark failures detected; all text clearly light against the near-black background; legend and node labels readable
+      Background: warm near-black #1A1A17
+      Chrome: title, subtitle, headers, annotations and legend text in light ink, all readable; no dark-on-dark text
+      Data: category colors identical to the light render except the theme-adaptive Neutral grey (#A8A79F); flows read darker over the page; brand green clearly visible
+      Legibility verdict: PASS (white labels on the light-grey Neutral and cyan blocks are faint, deducted under VQ-01)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -58,87 +62,77 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title fontsize auto-computed (12pt
-          for 57-char title), wave headers 9pt, node labels 7pt, legend 7pt — all
-          readable at full resolution; small node labels may challenge mobile scale
-          but necessary tradeoff for dense alluvial layout
+        comment: All sizes explicit (title 12, headers 9, node labels/legend/annotations
+          8, subtitle 8 italic); white node labels on the cyan Support fill (both)
+          and the light-grey Neutral fill (dark) are low-contrast (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps; trend annotations on right have clear horizontal
-          space; legend at bottom left does not overlap plot data
+        comment: Title and subtitle cleanly separated (pad=24); annotations clear
+          of nodes; legend below the flows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes clearly visible with distinct Imprint colors; flows appropriately
-          transparent (0.55 stable, 0.22 changed) to show layering without obscuring;
-          shadow effects add depth without confusion
+        comment: Nodes solid, stable flows at alpha 0.55 and changers at 0.22 visible
+          in both themes; legend swatches match flows and nodes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging semantic palette (green→red) with muted anchor for neutral;
-          CVD-safe Imprint selection; alpha differentiation adds redundant encoding
-          for stability
+        comment: Categories separated by hue and lightness, and every block is direct-labelled,
+          so color is never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct (8x4.5 @ dpi=400, no bbox_inches tight);
-          xlim 0.5-14 and ylim -1.2 to ~10.65 give generous whitespace; all text and
-          annotations within bounds
+        comment: 3200x1800; diagram, right-side annotations and bottom legend use
+          the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: ax.axis('off') appropriate for alluvial; wave column headers serve
-          as structural labels; subtitle 'Neutral stance shrinks as voter opinion
-          on climate policy polarizes toward stronger positions' is highly descriptive
+        comment: No axes by design; clear wave column headers and a descriptive subtitle
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Valid semantic exception: diverging opinion scale maps to Imprint
-          palette positions (1=green, 6=cyan, muted anchor, 4=ochre, 5=red) matching
-          polarity convention (positive→green, negative→red); backgrounds #FAF8F1/#1A1A17
-          correct; chrome fully theme-adaptive'
+        comment: Backgrounds and chrome correct in both themes; the ordered Likert
+          scale uses unrelated categorical hues (cyan, ochre) instead of steps of
+          the imprint_div marks ramp (defect line)
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: FancyBboxPatch with rounded nodes, patheffects shadows,
-          semantic palette, bezier flows with dual alpha tiers — clearly above configured
-          defaults; not quite FiveThirtyEight-level but distinctly professional'
+        comment: Rounded FancyBboxPatch nodes with a subtle shadow, bold two-line
+          node labels, italic subtitle in muted ink, a clear type hierarchy title
+          > headers > labels
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: All axes/spines removed (ax.axis off), no grid, shadow effects on
-          nodes, subplots_adjust for margins, ELEVATED_BG legend — good refinement;
-          edgecolor='none' on legend is a minor miss (INK_SOFT would be cleaner)
+        comment: Wide nodes give labels room, consistent gaps, annotations aligned
+          to their Q4 blocks; the legend frame line is a bit heavy
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Excellent storytelling: subtitle frames the insight, right-side
-          annotations quantify Neutral decline (230→135) and strong-view growth (315→440),
-          alpha encoding reveals stability patterns; viewer immediately sees polarization
-          trend'
+        comment: Headline subtitle states the polarization finding the annotations
+          then quantify
     spec_compliance:
       score: 15
       max: 15
@@ -148,32 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial/Sankey diagram with bezier flows between categorical
-          wave nodes
+        comment: Alluvial opinion-flow diagram with bezier flows between wave columns
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: consistent category colors, proportional flow
-          widths, node count labels (n=), stability encoding via alpha, polarization
-          annotations, chronological left-right layout, transparency for overlapping
-          flows'
+        comment: Consistent category colors, proportional flow widths, n= node labels,
+          stable vs changed by opacity, net drift annotated (Neutral -95, strong views
+          +125), chronological columns with headers, transparency (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Waves in chronological columns, opinion categories as nodes, flow
-          widths from transition matrices
+        comment: Block heights and flow widths proportional to counts; same vertical
+          order in every wave so stable flows run level
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'alluvial-opinion-flow · python · matplotlib · anyplot.ai'
-          matches required format; legend includes all 5 categories plus stable/changed
-          stability encoding
+        comment: Title in the mandated format; legend keys categories and stable/changed
+          opacity
     data_quality:
       score: 15
       max: 15
@@ -183,26 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows 4 waves (within 3-5 spec range), 5 categories (within 3-7 spec
-          range), 75 flows; demonstrates both stable majorities and cross-category
-          shifts; polarization trend visible across all wave transitions
+        comment: 4 waves x 5 categories, 63 non-zero flows, stable majorities plus
+          cross-category shifts and a polarization trend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Climate legislation opinion tracking is a real social science use
-          case; 1000-respondent quarterly survey format is realistic; avoids partisan
-          elections/parties framing — policy opinion context is neutral and plausible
+        comment: Policy opinion panel survey of 1000 respondents, no parties or real
+          persons
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000 respondents per wave consistent; all 3 flow matrices are mathematically
-          verified — row sums equal source wave totals, column sums equal target wave
-          totals; polarization trend (neutral declining from 230 to 135, strong views
-          growing 315 to 440) is realistic
+        comment: 'Checked: each wave sums to 1000, e.g. Q1 Neutral row 7+20+156+37+10=230;
+          node totals computed from the flow table, not typed'
     code_quality:
       score: 10
       max: 10
@@ -212,37 +199,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: tokens → data → flows → node rendering → annotations → legend
-          → title → save'
+        comment: Tokens -> data -> aggregation -> flows -> nodes -> annotations ->
+          legend -> save; one short node_mid helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; data is deterministic hardcoded dicts
+        comment: Deterministic hardcoded transition matrices
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os (THEME), matplotlib.patches (PathPatch, FancyBboxPatch),
-          matplotlib.patheffects (shadow, stroke), matplotlib.pyplot (subplots, savefig,
-          setp), numpy (seed), matplotlib.path (Path)'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for alluvial chart; bezier offset tracking
-          with from_offsets/to_offsets dicts is clean; no over-engineering
+        comment: Totals via pandas groupby; flow geometry compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400; no bbox_inches='tight'
+        comment: plot-{THEME}.png at dpi=400, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -250,18 +234,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good matplotlib idiom: ax.add_patch, ax.text, ax.annotate, ax.legend(handles=[...]),
-          FancyBboxPatch, PathPatch; uses ax methods throughout; minor: numpy import
-          essentially unused beyond seed'
+        comment: 'Artist API throughout: PathPatch with Path CURVE4 codes, FancyBboxPatch,
+          ax.annotate, legend(handles=...)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Uses matplotlib-specific Path/CURVE4 bezier paths, FancyBboxPatch
-          with boxstyle='round,pad=0.02', patheffects.withSimplePatchShadow, patheffects.withStroke
-          — these are distinctively matplotlib primitives
+        comment: matplotlib Path codes for bezier ribbons, boxstyle round patches,
+          patheffects shadow/stroke
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T16:44:14Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -270,11 +255,10 @@ impl_tags:
   - annotations
   - custom-legend
   patterns:
-  - data-generation
+  - matrix-construction
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - groupby-aggregation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - custom-colormap
