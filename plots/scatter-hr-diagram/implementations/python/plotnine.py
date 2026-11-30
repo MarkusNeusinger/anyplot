@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -69,11 +69,11 @@ REGION = "Region"  # role: region
 # Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
-# Main sequence: L ~ T^3.5 (approx), with scatter
+# Main sequence: steep mass-luminosity relation (O dwarfs reach ~1e5 L☉), with scatter
 n_main = 250
 main_log_temp = np.random.uniform(np.log10(2800), np.log10(38000), n_main)
 main_temp = 10**main_log_temp
-main_log_lum = 3.5 * (main_log_temp - np.log10(5778)) + np.random.normal(0, 0.15, n_main)
+main_log_lum = 6.0 * (main_log_temp - np.log10(5778)) + np.random.normal(0, 0.15, n_main)
 main_lum = 10**main_log_lum
 
 # Red giants (cool but luminous)
@@ -126,6 +126,11 @@ slope, intercept = np.polyfit(np.log10(fit_rows[TEMPERATURE]), np.log10(fit_rows
 label_x = main_seq[TEMPERATURE].median()
 label_y = 10 ** (slope * np.log10(label_x) + intercept - 1.6)
 region_labels = [(main_region, label_x, label_y)]
+# The straight fit geom_smooth draws (log L against T) is keyed by a label beside its hot end
+lin_slope, lin_intercept = np.polyfit(fit_rows[TEMPERATURE], np.log10(fit_rows[LUMINOSITY]), 1)
+fit_x = fit_rows[TEMPERATURE].quantile(0.85)
+fit_y = 10 ** (lin_slope * fit_x + lin_intercept - 1.5)
+fit_label = "Linear fit, main sequence"
 for region, stars in df[df[REGION] != main_region].groupby(REGION, sort=False):
     above_band = stars[LUMINOSITY].median() > main_seq[LUMINOSITY].median()
     region_labels.append((region, stars[TEMPERATURE].median(), stars[LUMINOSITY].max() * (2.2 if above_band else 3)))
@@ -188,6 +193,7 @@ plot = (
         plot_margin=0.04,
     )
 )
+plot += annotate("text", x=fit_x, y=fit_y, label=fit_label, color=INK_SOFT, size=8, fontstyle="italic")
 for region, x, y in region_labels:
     plot += annotate(
         "text", x=x, y=y, label=region, color=INK_MUTED, size=9, fontstyle="italic", fontweight="bold", alpha=0.9
