@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-02
@@ -22,168 +22,84 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — positions 1-5 for the 5 project phases
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 # Amber semantic anchor: "caution" role suits dependency lines (delays propagate)
 DEP_COLOR = "#DDCC77"
 
-# Data — Software Development Project with Dependencies
-tasks_data = [
-    # Requirements Phase
-    {
-        "task": "Requirements Gathering",
-        "start": "2024-01-01",
-        "end": "2024-01-15",
-        "group": "Requirements",
-        "depends_on": None,
-        "task_id": "REQ1",
-    },
-    {
-        "task": "Requirements Review",
-        "start": "2024-01-16",
-        "end": "2024-01-22",
-        "group": "Requirements",
-        "depends_on": "REQ1",
-        "task_id": "REQ2",
-    },
-    # Design Phase
-    {
-        "task": "System Architecture",
-        "start": "2024-01-23",
-        "end": "2024-02-05",
-        "group": "Design",
-        "depends_on": "REQ2",
-        "task_id": "DES1",
-    },
-    {
-        "task": "Database Design",
-        "start": "2024-02-06",
-        "end": "2024-02-15",
-        "group": "Design",
-        "depends_on": "DES1",
-        "task_id": "DES2",
-    },
-    {
-        "task": "UI/UX Design",
-        "start": "2024-02-06",
-        "end": "2024-02-20",
-        "group": "Design",
-        "depends_on": "DES1",
-        "task_id": "DES3",
-    },
-    # Development Phase
-    {
-        "task": "Backend Development",
-        "start": "2024-02-16",
-        "end": "2024-03-20",
-        "group": "Development",
-        "depends_on": "DES2",
-        "task_id": "DEV1",
-    },
-    {
-        "task": "Frontend Development",
-        "start": "2024-02-21",
-        "end": "2024-03-25",
-        "group": "Development",
-        "depends_on": "DES3",
-        "task_id": "DEV2",
-    },
-    {
-        "task": "API Integration",
-        "start": "2024-03-21",
-        "end": "2024-04-05",
-        "group": "Development",
-        "depends_on": "DEV1",
-        "task_id": "DEV3",
-    },
-    # Testing Phase
-    {
-        "task": "Unit Testing",
-        "start": "2024-03-26",
-        "end": "2024-04-10",
-        "group": "Testing",
-        "depends_on": "DEV2",
-        "task_id": "TST1",
-    },
-    {
-        "task": "Integration Testing",
-        "start": "2024-04-06",
-        "end": "2024-04-20",
-        "group": "Testing",
-        "depends_on": "DEV3",
-        "task_id": "TST2",
-    },
-    {
-        "task": "User Acceptance Testing",
-        "start": "2024-04-21",
-        "end": "2024-05-05",
-        "group": "Testing",
-        "depends_on": "TST2",
-        "task_id": "TST3",
-    },
-    # Deployment Phase
-    {
-        "task": "Deployment Prep",
-        "start": "2024-05-06",
-        "end": "2024-05-12",
-        "group": "Deployment",
-        "depends_on": "TST3",
-        "task_id": "DPL1",
-    },
-    {
-        "task": "Production Deploy",
-        "start": "2024-05-13",
-        "end": "2024-05-15",
-        "group": "Deployment",
-        "depends_on": "DPL1",
-        "task_id": "DPL2",
-    },
-]
+# Constants
+GROUP_MARK = "▸ "  # prefix that sets a group header row apart from its indented task rows
 
-df = pd.DataFrame(tasks_data)
-df["start"] = pd.to_datetime(df["start"])
-df["end"] = pd.to_datetime(df["end"])
-task_lookup = {r["task_id"]: r for _, r in df.iterrows()}
+# Columns: set these to your table's column names
+TASK = "Task"  # role: task
+START = "Start"  # role: start
+END = "End"  # role: end
+GROUP = "Phase"  # role: group
+DEPENDS_ON = "Depends on"  # role: depends_on
 
-group_order = ["Requirements", "Design", "Development", "Testing", "Deployment"]
-# Imprint positions 1→5 in canonical order (green, lavender, blue, ochre, matte-red)
+# Data: replace this block with your own table, for example df = pd.read_csv("project.csv")
+# (depends_on holds the predecessor task names, finish-to-start, separated by "; ")
+df = pd.DataFrame(
+    [
+        ("Requirements Gathering", "2024-01-01", "2024-01-15", "Requirements", ""),
+        ("Requirements Review", "2024-01-16", "2024-01-22", "Requirements", "Requirements Gathering"),
+        ("System Architecture", "2024-01-23", "2024-02-05", "Design", "Requirements Review"),
+        ("Database Design", "2024-02-06", "2024-02-15", "Design", "System Architecture"),
+        ("UI/UX Design", "2024-02-06", "2024-02-20", "Design", "System Architecture"),
+        ("Backend Development", "2024-02-16", "2024-03-20", "Development", "Database Design"),
+        ("Frontend Development", "2024-02-21", "2024-03-25", "Development", "UI/UX Design"),
+        ("API Integration", "2024-03-21", "2024-04-05", "Development", "Backend Development"),
+        ("Unit Testing", "2024-03-26", "2024-04-10", "Testing", "Frontend Development"),
+        ("Integration Testing", "2024-04-06", "2024-04-20", "Testing", "API Integration"),
+        ("User Acceptance Testing", "2024-04-21", "2024-05-05", "Testing", "Integration Testing"),
+        ("Deployment Prep", "2024-05-06", "2024-05-12", "Deployment", "User Acceptance Testing"),
+        ("Production Deploy", "2024-05-13", "2024-05-15", "Deployment", "Deployment Prep"),
+    ],
+    columns=[TASK, START, END, GROUP, DEPENDS_ON],
+)
+df[START] = pd.to_datetime(df[START])
+df[END] = pd.to_datetime(df[END])
+
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+tid = TASK.translate(ESCAPE)
+sid = START.translate(ESCAPE)
+eid = END.translate(ESCAPE)
+gid = GROUP.translate(ESCAPE)
+
+group_order = list(dict.fromkeys(df[GROUP].dropna()))
 group_colors = {g: IMPRINT_PALETTE[i] for i, g in enumerate(group_order)}
 
-# Build display rows with ordinal task ordering (group headers + indented tasks)
+# Display rows: a header per group (aggregate span) followed by its indented tasks
 task_order = []
 chart_rows = []
 for grp in group_order:
-    grp_tasks = df[df["group"] == grp]
-    label = f"▸ {grp}"
-    task_order.append(label)
+    grp_tasks = df[df[GROUP] == grp]
+    header = f"{GROUP_MARK}{grp}"
+    task_order.append(header)
     chart_rows.append(
-        {
-            "task": label,
-            "start": grp_tasks["start"].min(),
-            "end": grp_tasks["end"].max(),
-            "group": grp,
-            "is_group": True,
-        }
+        {TASK: header, START: grp_tasks[START].min(), END: grp_tasks[END].max(), GROUP: grp, "is_group": True}
     )
     for _, r in grp_tasks.iterrows():
-        display = f"  {r['task']}"
-        task_order.append(display)
-        chart_rows.append({"task": display, "start": r["start"], "end": r["end"], "group": grp, "is_group": False})
-
+        row_label = f"  {r[TASK]}"
+        task_order.append(row_label)
+        chart_rows.append({TASK: row_label, START: r[START], END: r[END], GROUP: grp, "is_group": False})
 chart_df = pd.DataFrame(chart_rows)
 
-# Dependency data: 2 points per arrow using shared ordinal Y scale
+# Dependency data: 2 points per arrow (predecessor end → successor start) on the shared row scale
+by_task = df.drop_duplicates(TASK).set_index(TASK)
 dep_line_rows = []
 dep_arrow_rows = []
 dep_id = 0
 for _, r in df.iterrows():
-    if r["depends_on"] and r["depends_on"] in task_lookup:
-        pred = task_lookup[r["depends_on"]]
-        dep_line_rows.append({"x": pred["end"], "task": f"  {pred['task']}", "dep_id": dep_id})
-        dep_line_rows.append({"x": r["start"], "task": f"  {r['task']}", "dep_id": dep_id})
-        dep_arrow_rows.append({"x": r["start"], "task": f"  {r['task']}"})
+    preds = [p.strip() for p in (r[DEPENDS_ON] if pd.notna(r[DEPENDS_ON]) else "").split(";") if p.strip()]
+    for pred_name in preds:
+        if pred_name not in by_task.index:
+            continue
+        dep_line_rows.append({START: by_task.loc[pred_name, END], TASK: f"  {pred_name}", "link": dep_id})
+        dep_line_rows.append({START: r[START], TASK: f"  {r[TASK]}", "link": dep_id})
+        dep_arrow_rows.append({START: r[START], TASK: f"  {r[TASK]}"})
         dep_id += 1
 dep_line_df = pd.DataFrame(dep_line_rows)
 dep_arrow_df = pd.DataFrame(dep_arrow_rows)
@@ -194,8 +110,8 @@ title_fs = round(16 * min(1.0, 67 / len(title_str)))
 
 # Y-axis: conditional bold + larger font for group headers
 y_axis = alt.Axis(
-    labelFontSize=alt.ExprRef("indexof(datum.value, '▸') >= 0 ? 18 : 16"),
-    labelFontWeight=alt.ExprRef("indexof(datum.value, '▸') >= 0 ? 'bold' : 'normal'"),
+    labelFontSize=alt.ExprRef(f"indexof(datum.value, '{GROUP_MARK}') >= 0 ? 18 : 16"),
+    labelFontWeight=alt.ExprRef(f"indexof(datum.value, '{GROUP_MARK}') >= 0 ? 'bold' : 'normal'"),
     labelColor=INK_SOFT,
     labelLimit=270,
     ticks=False,
@@ -209,14 +125,16 @@ task_bars = (
     .mark_bar(cornerRadius=4)
     .encode(
         x=alt.X(
-            "start:T",
-            title="Project Timeline (2024)",
-            axis=alt.Axis(format="%b %d", labelFontSize=16, titleFontSize=18, labelColor=INK_SOFT, titleColor=INK),
+            sid,
+            type="temporal",
+            title=f"Project Timeline ({df[START].min().year})",
+            axis=alt.Axis(format="%b %d", labelFontSize=16, titleFontSize=14, labelColor=INK_SOFT, titleColor=INK),
         ),
-        x2="end:T",
-        y=alt.Y("task:N", sort=task_order, title=None, axis=y_axis),
+        x2=alt.X2(eid),
+        y=alt.Y(tid, type="nominal", sort=task_order, title=None, axis=y_axis),
         color=alt.Color(
-            "group:N",
+            gid,
+            type="nominal",
             scale=alt.Scale(domain=group_order, range=[group_colors[g] for g in group_order]),
             legend=alt.Legend(
                 orient="bottom",
@@ -233,10 +151,10 @@ task_bars = (
             ),
         ),
         tooltip=[
-            "task:N",
-            alt.Tooltip("start:T", format="%Y-%m-%d"),
-            alt.Tooltip("end:T", format="%Y-%m-%d"),
-            "group:N",
+            alt.Tooltip(tid, type="nominal", title=TASK),
+            alt.Tooltip(sid, type="temporal", title=START, format="%Y-%m-%d"),
+            alt.Tooltip(eid, type="temporal", title=END, format="%Y-%m-%d"),
+            alt.Tooltip(gid, type="nominal", title=GROUP),
         ],
     )
 )
@@ -246,11 +164,15 @@ group_bars = (
     alt.Chart(chart_df[chart_df["is_group"]])
     .mark_bar(cornerRadius=3, size=12, opacity=0.9)
     .encode(
-        x="start:T",
-        x2="end:T",
-        y=alt.Y("task:N", sort=task_order),
+        x=alt.X(sid, type="temporal"),
+        x2=alt.X2(eid),
+        y=alt.Y(tid, type="nominal", sort=task_order),
         color=alt.value(INK),
-        tooltip=["task:N", alt.Tooltip("start:T", format="%Y-%m-%d"), alt.Tooltip("end:T", format="%Y-%m-%d")],
+        tooltip=[
+            alt.Tooltip(tid, type="nominal", title=TASK),
+            alt.Tooltip(sid, type="temporal", title=START, format="%Y-%m-%d"),
+            alt.Tooltip(eid, type="temporal", title=END, format="%Y-%m-%d"),
+        ],
     )
 )
 
@@ -258,18 +180,20 @@ group_bars = (
 dep_lines = (
     alt.Chart(dep_line_df)
     .mark_line(strokeWidth=3.5, opacity=0.9, color=DEP_COLOR, strokeDash=[8, 4])
-    .encode(x="x:T", y=alt.Y("task:N", sort=task_order), detail="dep_id:N")
+    .encode(x=alt.X(sid, type="temporal"), y=alt.Y(tid, type="nominal", sort=task_order), detail="link:N")
 )
 
 # Arrowheads at successor start — size=300 for clear visibility
 arrow_heads = (
     alt.Chart(dep_arrow_df)
     .mark_point(shape="triangle-right", size=300, filled=True, color=DEP_COLOR, opacity=0.95)
-    .encode(x="x:T", y=alt.Y("task:N", sort=task_order))
+    .encode(x=alt.X(sid, type="temporal"), y=alt.Y(tid, type="nominal", sort=task_order))
 )
 
 # Dependency label — positioned above the chart area as a subtitle line
-dep_label_df = pd.DataFrame([{"x": "2024-04-01", "label": "── ── ▶  Finish-to-start dependency"}])
+dep_label_df = pd.DataFrame(
+    [{"x": df[START].min() + (df[END].max() - df[START].min()) / 2, "label": "── ── ▶  Finish-to-start dependency"}]
+)
 dep_label = (
     alt.Chart(dep_label_df)
     .mark_text(fontSize=14, color=DEP_COLOR, align="right", fontStyle="italic")
@@ -304,15 +228,12 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        "Shrink chart .properties(width=, height=) and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    # Compound chart: scale an overshoot down as a whole (never crop), then centre on the canvas
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
