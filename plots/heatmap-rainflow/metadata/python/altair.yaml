@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: heatmap-rainflow
 created: '2026-03-02T21:05:26Z'
-updated: '2026-11-30T14:45:38Z'
+updated: '2026-11-30T14:52:46Z'
 generated_by: claude-sonnet
-workflow_run: 46441071203
+workflow_run: 46442780592
 issue: 4465
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,58 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/altair/plot-dark.html
-quality_score: 80
+quality_score: 85
 review:
   strengths:
-  - Imprint sequential ramp with the field stops of each theme and rgb interpolation,
-    placed as a piecewise domain over the log10 counts so frequent and rare bins separate
-    across three decades
-  - Vega labelExpr back-transforms the log10 color field into readable cycle counts
-    on the color bar
+  - Imprint sequential ramp with the field stops of each theme, placed as a piecewise
+    domain over log10 counts so frequent and rare bins separate across three decades
+  - Vega labelExpr back-transforms the log10 color field into round cycle counts (10
+    … 3,000) on the color bar
+  - Zero-count bins are dropped from the data so the page shows through, clearly distinct
+    from low-count cells in both themes
   - Escaped column constants with explicit type= and title= keep the encodings safe
     for names with parentheses
-  - Zero-count bins are dropped from the data so the page shows through, distinct
-    from counted bins in both themes
-  - Fitted square canvas with 40 px margins; nothing touches the canvas edge
   - Native tooltips give amplitude, mean and count per bin in the HTML
   weaknesses:
-  - 'VQ-02 (both): the legend title ''Cycle Count'' starts directly on the legend
-    frame''s left stroke (0 px gap at 1x) and ends about 1 px from the right stroke
-    → at least 4 px of inner padding on both sides (+4 px). Likely cause: configure_legend
-    without padding, the frame sized to the 15 px gradient plus labels rather than
-    the bold title.'
-  - 'SC-03 (both): the color bar ticks fall at half decades of the log10 field and
-    read 32, 316, 1,000, 3,162 — values a reader cannot read a count off → round counts
-    such as 10, 30, 100, 300, 1,000, 3,000. Likely cause: automatic ticks on the log10
-    field; set alt.Legend(values=np.log10([...])).'
-  - 'DQ-03 (both): bins at 440-488 MPa amplitude carry 20-100 cycles each across nearly
-    the whole mean range, about 3 % of the peak bin, where amplitudes that far above
-    structural-steel yield should hold only a few cycles → single-digit counts above
-    about 400 MPa (an order of magnitude lower). Likely cause: the 120 MPa decay scale
-    in base_counts plus the exponential noise floor (scale=5).'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 22) is defined and never used; the chart
-    reads only SEQ_FIELDS → delete the line.'
-  - 'CQ-05 (code): the library prompt''s mandatory fit-to-canvas block is missing
-    after chart.save(f''plot-{THEME}.png'', scale_factor=4.0) (lines 140-141) → add
-    the block at the top level between the PNG and the HTML save. Likely cause: the
-    block was dropped because the fitted chart already saves at 2400x2400.'
   - 'Suggestion: cornerRadius=1 leaves a lattice of page-colored dots at every cell
     junction; square cells would read as one continuous matrix.'
+  - 'Suggestion: a tick at 1 or 3 on the color bar would label the lower quarter of
+    the gradient where the rarest bins sit.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'heatmap-rainflow · python · altair · anyplot.ai' and a muted subtitle top-left, 40 px off the edges; y title 'Stress Amplitude (MPa)' with every other bin center (37 ... 464); x title 'Mean Stress (MPa)' with every other bin center (-190 ... 170) at -45 degrees; framed color bar 'Cycle Count' on the right labelled 32, 100, 316, 1,000, 3,162. All text dark and readable; the legend title touches its frame on the left.
-      Data: 20x20 rect matrix in the imprint_seq field ramp, mint #66E2B2 (rare) through #009E73 and blue #024582 to deep purple #351E45 (frequent, low amplitude near zero mean). Zero-count bins at high amplitude show the page as holes. Small page-colored dots at the cell junctions from cornerRadius.
+      Chrome: bold title 'heatmap-rainflow · python · altair · anyplot.ai' and muted subtitle top-left; y title 'Stress Amplitude (MPa)' with every other bin center (37 ... 464); x title 'Mean Stress (MPa)' with every other bin center (-190 ... 170) at -45 degrees; framed color bar 'Cycle Count' on the right labelled 10, 30, 100, 300, 1,000, 3,000 with padding around the title. All text dark and readable.
+      Data: 20x20 rect matrix in the imprint_seq field ramp, mint #66E2B2 (rare, top rows) through #009E73 and blue to deep purple #351E45 (frequent, low amplitude near zero mean). Zero-count bins above ~350 MPa show the page as holes. Small page-colored dots at cell junctions from cornerRadius.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in near-white, subtitle, tick labels and legend labels in soft grey, axis titles in light ink; legend frame light grey on #242420. No dark-on-dark text.
+      Chrome: title near-white, subtitle, tick and legend labels soft grey, axis titles light ink; legend frame light grey on #242420. No dark-on-dark text.
       Data: same layout with the dark field stops, olive #404C02 (rare) through #009E73 to pale lavender #CDD9FF (frequent); the continuous ramp correctly flips per theme. Empty bins show the near-black page, distinct from the olive low-count cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,22 +51,21 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, axis titles 12, ticks and legend 10 set explicitly; all
-          text readable in both themes.
+        comment: Title 16, subtitle 12, axis titles 12, ticks and legend 10 set explicitly;
+          all text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The legend title 'Cycle Count' sits against the legend frame's left
-          stroke with no gap (defect line).
+        passed: true
+        comment: No text collisions; the legend title now has inner padding inside
+          its frame.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 400 cells fill the view; every occupied bin clearly visible in both
-          themes.
+        comment: All 20x20 occupied bins clearly visible as filled cells in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -99,14 +78,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Square canvas used well: 40 px margins, view fills the area left
-          of the color bar, nothing cut off.'
+        comment: Square 2400x2400 canvas used well; view fills the area left of the
+          color bar, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Stress Amplitude (MPa) and Mean Stress (MPa), with units; mandated
+        comment: Stress Amplitude (MPa) and Mean Stress (MPa) with units; mandated
           title.
       - id: VQ-07
         name: Palette Compliance
@@ -114,7 +93,7 @@ review:
         max: 2
         passed: true
         comment: 'imprint_seq with the field stops per theme (light #66E2B2→#351E45,
-          dark #404C02→#CDD9FF), rgb interpolation; backgrounds #FAF8F1 / #1A1A17.'
+          dark #404C02→#CDD9FF); backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
       score: 9
       max: 20
@@ -138,10 +117,10 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: Data displayed; the log color scale is what the Notes allow, no hierarchy
+        comment: Data displayed with the log color scale the Notes allow; no hierarchy
           chosen beyond it.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,16 +134,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 amplitude on y, mean on x, units; C2 sequential log ramp with
+        comment: C1 amplitude on y, mean on x, MPa units; C2 sequential log ramp with
           color bar named Cycle Count; C3 zero bins show the page; C4 ticks at bin
           centers. All present.
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Axes correct and every bin at its amplitude/mean, but the color bar
-          ticks fall at half decades (32, 316, 3,162) (defect line).
+        passed: true
+        comment: Every bin at its amplitude/mean; color bar ticks at round counts
+          10, 30, 100, 300, 1,000, 3,000.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -172,7 +151,7 @@ review:
         passed: true
         comment: Mandated title; legend titled Cycle Count with back-transformed labels.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -180,24 +159,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full 20x20 matrix: decay with amplitude, spread in mean, a dominant
-          cluster and sparse high-amplitude bins.'
+        comment: 'Full 20x20 matrix: decay with amplitude, spread in mean, a load
+          cluster and sparse high-amplitude bins with holes.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Steel component under variable-amplitude loading, MPa units: plausible
+        comment: 'Steel component under variable-amplitude loading in MPa: plausible
           and neutral.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked the top rows: bins at 440-488 MPa amplitude carry 20-100
-          cycles across nearly the whole mean range (defect line).'
+        passed: true
+        comment: 'Checked the top rows: bins above ~440 MPa amplitude now hold single-digit
+          counts (mint/olive end of the ramp); peak ~3,000 cycles at low amplitude
+          near zero mean.'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -218,20 +198,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas all used.
+        comment: os, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: IMPRINT_PALETTE (line 22) is defined and never used (defect line).
+        passed: true
+        comment: No dead code; appropriate complexity.
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Saves plot-{THEME}.png/.html, but the library prompt's mandatory
-          fit-to-canvas block after the PNG save is missing (defect line).
+        passed: true
+        comment: Saves plot-{THEME}.png with the library prompt's fit-to-canvas block,
+          then plot-{THEME}.html; current API.
     library_mastery:
       score: 6
       max: 10
@@ -242,23 +222,24 @@ review:
         max: 5
         passed: true
         comment: Escaped column constants with type= and title=, ordinal sort='descending',
-          piecewise scale domain from the data, Axis values subset; one above default
-          for the encoding-level control.
+          piecewise scale domain from the data, Axis values subset.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: A Vega expression in labelExpr back-transforms the log10 color field
-          to counts; native tooltips in the HTML.
+        comment: Vega labelExpr back-transforms the log10 color field to counts on
+          the legend; native tooltips in the HTML.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T14:40:23Z'
+  rendered_at: '2026-11-30T14:49:35Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - pillow
   techniques:
   - colorbar
+  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
@@ -268,3 +249,4 @@ impl_tags:
   - binning
   styling:
   - custom-colormap
+  - minimal-chrome

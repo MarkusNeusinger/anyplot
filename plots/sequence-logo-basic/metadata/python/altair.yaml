@@ -2,177 +2,158 @@ library: altair
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:42:57Z'
-updated: '2026-06-02T12:00:56Z'
+updated: '2026-11-30T14:54:19Z'
 generated_by: claude-sonnet
-workflow_run: 26817419607
+workflow_run: 46442762177
 issue: 4421
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Excellent Altair layer composition with semantically meaningful layers (core_bg
-    → bars → letters → ic_ticks → annotation), each serving a distinct visual role
-  - 'Theme-adaptive implementation is exemplary: PAGE_BG, ELEVATED_BG, INK, INK_SOFT,
-    INK_MUTED all correctly applied to every chrome element; both renders are visually
-    clean and readable'
-  - 'Data storytelling is clear: opacity contrast (0.95 vs 0.45), core region shading,
-    and annotation collectively direct the viewer to the biologically significant
-    CCGGAAGT motif'
-  - transform_calculate for letter sizing and coloring is distinctively Altair — avoids
-    Python pandas preprocessing by pushing computation into the Vega-Lite spec
-  - Canvas handling (PAD-only to exact 3200x1800 with raise on overshoot) follows
-    the canonical pattern exactly
+  - 'Letters are true stretched glyphs: hand-built block letterforms become filled
+    polygons scaled from each slice''s bottom to its top, so a letter''s drawn height
+    is its information share (C3)'
+  - 'Semantic DNA colors taken from Imprint members (A #009E73, C #4467A3, G #BD8233,
+    T #AE3030), identical in both themes, with theme-adaptive chrome readable in light
+    and dark'
+  - 'Information content computed in pandas from the frequencies (position 3: 1.577
+    bits) and stacked most-frequent-on-top on a 0-2 bit axis'
+  - 'Idiomatic Vega-Lite polygon drawing: filled mark_line with interpolate=''linear-closed'',
+    detail grouping and order channel, layered with a counter layer in the page color'
   weaknesses:
-  - 'Non-Imprint palette hex codes used for nucleotides: #2ca02c (A), #1f77b4 (C),
-    #F5A623 (G), #d62728 (T). The semantic exception for DNA color convention is correctly
-    identified, but hex values must come from the Imprint palette members: #009E73
-    (A=green), #4467A3 (C=blue), #BD8233 (G=ochre/orange), #AE3030 (T=matte red).'
-  - Letter glyphs are sized proportionally via font-size but do not physically stretch
-    to fill their allocated IC height as canonical sequence logo renderers do. This
-    is a known Altair text limitation; letters are centered at proportional size rather
-    than occupying the full vertical extent of the bar.
+  - 'Suggestion: unpack the itertuples rows with a rename or name=None instead of
+    repeating row[df.columns.get_loc(LETTER)] three times in the glyph loop (lines
+    96-112).'
+  - 'Suggestion: add the frequency and the slice height in bits to the HTML tooltip
+    so hovering a glyph shows its values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Bold title "sequence-logo-basic · python · altair · anyplot.ai" centered at top, two subtitle lines in secondary ink color — all clearly readable in dark text against light background. Y-axis label "Information Content (bits)" and X-axis label "Position" fully visible in dark ink. Tick labels (0.0–2.0 on Y, 1–10 on X) readable. Legend "Nucleotide" with A/C/G/T swatches visible to the right.
-      Data: Stacked colored bars — A=green (#2ca02c), C=blue (#1f77b4), G=orange/yellow (#F5A623), T=red (#d62728). Heights proportional to information content (max ~1.6 bits at positions 3–4). Large bold letter glyphs (C, G, G, A, A, T, T) centered within high-IC bars. Core region (pos 2–9) highlighted with light-blue shading. IC summary ticks at column tops. Core annotation visible at top of chart area.
-      Legibility verdict: PASS — all text elements readable against warm off-white background, no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'sequence-logo-basic · python · altair · anyplot.ai' centred at the top; y axis 'Information content (bits)' with ticks 0.0-2.0 and subtle horizontal grid; x axis 'Position' with ticks 1-10; framed legend 'Nucleotide' at top right with A/C/G/T square swatches. All text dark and readable.
+      Data: stretched block-letter glyphs stacked per position; tallest G stacks at positions 3-4 (~1.58 bits), C at 2 (~0.98), A at 5-6, T at 7 and 9, nearly empty columns at 1, 8 and 10. A green #009E73, C blue #4467A3, G ochre #BD8233, T red #AE3030. Most frequent letter on top in every stack.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and subtitles render in off-white/light text against dark background — fully readable. Y-axis "Information Content (bits)" and X-axis "Position" in light ink. Tick labels in secondary light color. Legend box uses elevated dark fill (#242420) with light label text. Core annotation in muted light text.
-      Data: Nucleotide bar colors are visually identical to light render (same A=green, C=blue, G=orange, T=red). Core region shading flips to dark blue-grey (#2A3040). Letter glyph colors (dark variants: dark green, dark navy, dark brown, dark red) remain readable against the colored bars.
-      Legibility verdict: PASS — no dark-on-dark failures detected; all axis labels, title, tick labels are rendered in light colors against dark background
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, tick and legend labels in light soft ink, legend on elevated #242420 fill with light frame; grid lines subtle. No dark-on-dark text.
+      Data: identical glyph colors and geometry to the light render; the A counters are cut in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome font sizes explicitly set (title 16px, subtitles 11px,
-          axis titles 12px, tick/legend 10px). Both renders readable. Letter glyph
-          sizes dynamic via transform_calculate — proportionally correct but not static
-          explicit values.
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks and legend
+          10); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data element collisions. Core annotation at y=1.98 stays
-          above tallest bars. Letter glyphs well-centered.
+        comment: No text collisions; stacked glyphs abut without hiding each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars bold and clearly visible. Letter glyphs large and prominent
-          for high-IC positions. Low-IC letters filtered out (height > 0.06). IC ticks
-          and core shading subtle without obscuring data.
+        comment: Glyphs fill their slices; tiny letters at positions 1, 8 and 10 are
+          permitted by the spec (C6); legend swatches match the glyph fills in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Standard DNA hue families (green/blue/orange/red) perceptually distinct.
-          Letter text uses darker variants of bar colors for contrast.
+        comment: Four distinct hues plus the letter shape itself as a second signal,
+          so A (green) and T (red) never rely on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed. Plot fills canvas well with balanced
-          margins. Legend adjacent to chart area. No wasted space.
+        comment: 3200x1800 canvas, the chart fills it with a balanced legend at right;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Information Content (bits)'' with units. X-axis: ''Position''
-          (no units needed for integer indices).'
+        comment: '''Position'' and ''Information content (bits)'' exactly as the spec
+          asks, with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Semantic exception for DNA color convention correctly identified,
-          but hex values (#2ca02c, #1f77b4, #F5A623, #d62728) are NOT from the Imprint
-          palette. Closest Imprint members should be used: #009E73 (A), #4467A3 (C),
-          #BD8233 (G), #AE3030 (T). Chrome is correctly theme-adaptive in both renders.'
+        passed: true
+        comment: 'Semantic DNA colors from Imprint members (A #009E73, C #4467A3,
+          G #BD8233, T #AE3030), identical in both renders; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Well above configured defaults: layered composition, IC-proportional
-          letter glyphs, core region highlighted with theme-adaptive shading, opacity
-          variation for core vs. peripheral positions, subtitle with domain context.
-          Strong purposeful design.'
+        comment: 'Raised one point: bespoke block letterforms (ring-based C and G
+          with matching stroke weight, A with a cut counter) give the logo a coherent
+          typographic voice beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed (domainWidth=0), tick marks hidden (tickSize=0), subtle
-          grid (gridOpacity=0.15, gridWidth=0.5), cornerRadius=2 on bars, elevated
-          legend background, theme-adaptive padding. Multiple polish details applied.
+        comment: 'Raised one point: x grid off and y grid only, x domain padded half
+          a column so each stack is centred with a 16 % gutter (GLYPH_WIDTH=0.84)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: core region shading + opacity contrast (0.95
-          vs 0.45) draws eye to CCGGAAGT motif. Annotation explicitly labels the biologically
-          significant region. Subtitle interprets the encoding.'
+        passed: false
+        comment: 'Default: the logo shows the data; no hierarchy chosen beyond what
+          the plot type itself gives'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: 'Correct sequence logo: stacked colored segments per position, heights
-          proportional to IC, letter glyphs scaled to IC x frequency. Minor deduction:
-          spec requires letters stretched to fill allocated height (true glyph morphology);
-          implementation uses font-size scaling within bars — inherent Altair text
-          limitation.'
+        comment: A true sequence logo with no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: vertical stacking ordered by frequency
-          (ascending sort so most frequent on top), IC-scaled total height, standard
-          DNA colors per spec, position x-axis, IC y-axis, axis labels with units.'
+        comment: 'Frequency order with most frequent on top, IC-scaled stacks, stretched
+          glyphs, standard DNA colors, axis labels: all present (C1-C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X encodes position (ordinal 1-10), Y encodes y_start/y_end for stacked
-          segments (quantitative), colors map to nucleotides, total bar height = information
-          content in bits. All correct.
+        comment: Stacks built from 0 to the IC in bits on a 0-2 axis; glyph slices
+          equal IC x frequency
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'sequence-logo-basic · python · altair · anyplot.ai'.
-          Legend labeled 'Nucleotide' with A/C/G/T entries.
+        comment: Title in the mandated format; legend 'Nucleotide' with A/C/G/T
     data_quality:
       score: 15
       max: 15
@@ -182,25 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '10-position motif shows full range: uniform at pos 1,8,10 (near-zero
-          IC); dominant single nucleotide at pos 3,4,5,6 (high IC ~1.6 bits); moderate
-          at pos 2,7,9. Covers complete dynamic range.'
+        comment: Conserved, moderately conserved and unconserved positions (pos 8
+          empty) all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ETS-family transcription factor binding motif (CCGGAAGT core) is
-          a real well-studied biological entity. DNA context with 4 nucleotides. Neutral
-          scientific data.
+        comment: ETS-family binding motif (CCGGAAGT core), a real, neutral biological
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: IC values range 0-1.6 bits (max 2.0 bits for DNA). Frequency distributions
-          sum to 1 per position. CCGGAAGT core represents a realistic TF binding site
-          consensus.
+        comment: 'Checked position 3: frequencies 0.94/0.02/0.02/0.02 give 2 - 0.423
+          = 1.577 bits, matching the ~1.58 stack in the render; computed in code,
+          not placed'
     code_quality:
       score: 10
       max: 10
@@ -210,56 +189,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports -> data -> plot layers -> chart assembly ->
-          save. No functions or classes.'
+        comment: Top to bottom; one short pure-math helper ring() above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image — all used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a multi-layer sequence logo. transform_calculate
-          for font sizing and letter color is idiomatic. alt.condition() for conditional
-          encodings is clean. PAD block follows the prescribed pattern exactly.
+        comment: Glyph polygons are needed because Vega-Lite cannot stretch text non-uniformly;
+          no available call replaces them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Altair 6.0.0 API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the Altair 6 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of Altair''s declarative grammar: proper :O/:Q/:N encoding
-          types, transform_calculate, transform_filter, alt.condition(), alt.layer(),
-          add_params(), configure_* for theme-wide styling.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Distinctively Altair: transform_calculate computing font_size and
-          letter_color in spec (not pandas), alt.condition(alt.datum.is_core) for
-          datum-level conditional opacity/stroke, alt.Size with scale=None for raw
-          pixel sizing, selection_point with on=''pointerover'' for real hover interactivity.'
+        comment: 'Raised one point: shared alt.X/alt.Y encoding objects across a layered
+          chart, detail + order channels to group and sequence polygon vertices'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Raised one point: filled mark_line with interpolate=''linear-closed''
+          turns Vega-Lite''s line mark into arbitrary polygon glyphs; tooltips in
+          the HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T14:50:34Z'
 impl_tags:
   dependencies:
   - pillow
@@ -267,9 +246,13 @@ impl_tags:
   - layer-composition
   - hover-tooltips
   - html-export
-  - annotations
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  - matrix-construction
+  dataprep:
+  - cumulative-sum
+  - groupby-aggregation
   styling:
-  - alpha-blending
+  - publication-ready
+  - minimal-chrome

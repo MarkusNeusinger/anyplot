@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-30
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
+from PIL import Image
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -18,8 +19,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette (full list) and the Imprint sequential ramp for colored cells (fields stops)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint sequential ramp for colored cells (fields stops)
 SEQ_FIELDS = (
     [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
     if THEME == "light"
@@ -41,9 +41,10 @@ mean_centers = (mean_edges[:-1] + mean_edges[1:]) / 2
 amp_grid, mean_grid = np.meshgrid(amplitude_centers, mean_centers, indexing="ij")
 
 # Exponential decay in amplitude, Gaussian in mean, plus a dominant load cluster at moderate amplitude
-base_counts = 5000 * np.exp(-amp_grid / 120) * np.exp(-0.5 * (mean_grid / 100) ** 2)
+taper = np.exp(-((amp_grid / 330) ** 4))  # few cycles at the highest amplitudes
+base_counts = 5000 * np.exp(-amp_grid / 120) * np.exp(-0.5 * (mean_grid / 100) ** 2) * taper
 cluster = 800 * np.exp(-0.5 * ((amp_grid - 175) / 50) ** 2 - 0.5 * ((mean_grid - 50) / 40) ** 2)
-raw_counts = base_counts + cluster + np.random.exponential(scale=5, size=base_counts.shape)
+raw_counts = base_counts + cluster + np.random.exponential(scale=5, size=base_counts.shape) * taper
 cycle_counts = np.clip(np.round(raw_counts).astype(int), 0, None)
 
 # Fewer cycles at high stress range
@@ -102,7 +103,9 @@ chart = (
                 gradientThickness=15,
                 orient="right",
                 titlePadding=8,
+                padding=6,
                 offset=12,
+                values=np.log10([10, 30, 100, 300, 1000, 3000]).tolist(),
                 labelExpr="format(pow(10, datum.value), pow(10, datum.value) < 10 ? '.0f' : ',.0f')",
             ),
         ),
@@ -138,4 +141,14 @@ chart = (
 
 # Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+
+# Fit to the canvas (never crop)
+TW, TH = 2400, 2400
+_img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
+    _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
