@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:02Z'
-updated: '2026-11-30T22:53:02Z'
+updated: '2026-11-30T22:59:47Z'
 generated_by: claude-sonnet
-workflow_run: 46530200729
+workflow_run: 46531607655
 issue: 4665
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,50 +12,51 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Every callee sits directly on its caller and within its width; layout derived
-    with vectorised pandas string ops on the semicolon stacks
+  - Every callee sits directly on its caller and within its width; depth and parent
+    derived with vectorised pandas string ops on the semicolon stacks
   - Labels are drawn only where the name fits its bar, so no text spills into a neighbour
-  - Fill scaled to samples with Imprint amber, ochre and matte red gives the warm
-    flame palette the spec asks for, with page-colored separators keeping siblings
-    distinct in both themes
+  - Warm fill scaled to samples from Imprint amber, ochre and matte red, with page-colored
+    separators keeping siblings distinct in both themes
   - 'Pure plotnine grammar: geom_rect + geom_text with label colors carried as data
     through scale_color_identity, theme_void for an axis-free flame graph'
   weaknesses:
-  - 'VQ-01 (dark): the cream #F0EFE8 labels on the light-tan query_database bar (about
-    2:1) and the ochre route_dispatch bar read weakly, while the same bars carry dark
-    text in the light render → dark #1A1A17 text on every fill lighter than the matte
-    red end (at least 4.5:1). Likely cause: label color keyed on THEME and samples
-    < 200 instead of on the fill''s lightness, which is the same in both themes.'
+  - 'VQ-01 (light): the dark #1A1A17 labels on the two reddest fills, main on #AE3030
+    (about 2.7:1) and request_handler on about #B55032 (about 3.5:1), read weakly
+    while the dark render prints them cream → cream #F0EFE8 on every fill at or above
+    0.7 of the total in both themes (5.6:1 and 4.4:1). Likely cause: LABEL_COLOR defaults
+    to the theme''s INK, which is dark in the light theme, instead of a fixed cream
+    for the red end.'
   - 'Suggestion: the fit threshold (0.0078 × name length) also drops render_template,
     whose name would just fit its 110-sample bar.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
       Chrome: bold dark title "flamegraph-basic · python · plotnine · anyplot.ai" centered at top; horizontal "Samples" colorbar at bottom center with dark bold title and grey ticks 100 / 500 / 1000. No axes (theme_void). All readable.
-      Data: 8-row flame graph, root "main" (matte red) full width at the bottom, "request_handler" red-orange, "route_dispatch" ochre, then amber leaves up to depth 7. Siblings separated by thin page-colored lines; flat stretches where a frame has nothing above it. Bold dark labels inside the bars wide enough: main, request_handler, gc_collect, logging, parse_headers, parse_body, route_dispatch, decode_json, query_database, execute_sql, fetch_rows; every label inside its own bar. Single-series green rule N/A (continuous warm fill the spec requires).
-      Legibility verdict: PASS
+      Data: 8-row flame graph, root "main" (matte red) full width at the bottom, "request_handler" red-orange, "route_dispatch" ochre, light-tan query_database, then amber frames up to the top row. Siblings separated by thin page-colored lines; flat stretches where a frame has nothing above it. Bold dark labels inside the bars wide enough (main, request_handler, gc_collect, logging, parse_headers, parse_body, route_dispatch, decode_json, query_database, execute_sql, fetch_rows), each inside its own bar. The dark labels on the matte-red main and red-orange request_handler bars read weakly (about 2.7:1 and 3.5:1).
+      Legibility verdict: PASS with weak-contrast labels on main and request_handler (VQ-01 deduction)
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title and colorbar title cream, ticks light grey; readable, no dark-on-dark.
-      Data: fills identical to the light render; separators now dark (page color). Labels on main, request_handler, route_dispatch and query_database switch to cream; cream on the red bars reads well but on the light-tan query_database bar (about 2:1) and the ochre route_dispatch bar it reads weakly. Labels on amber bars stay dark and readable.
-      Legibility verdict: PASS with a weak-contrast label on query_database (VQ-01 deduction)
+      Data: fills identical to the light render; separators are now the dark page color. main and request_handler labels are cream on the red fills (5.6:1, 4.4:1); route_dispatch, query_database and every amber label are dark on their light fills. All labels read well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: false
-        comment: Title, colorbar and all labels on amber/red bars readable in both
-          themes; in the dark render the cream labels on the light-tan query_database
-          bar (about 2:1) and the ochre route_dispatch bar read weakly (defect line)
+        comment: Title, colorbar and every amber/ochre label readable in both themes;
+          dark labels now follow the fill in the dark render too. In the light render
+          the dark main (2.7:1) and request_handler (3.5:1) labels on the red fills
+          read weakly (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -67,7 +68,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 59 frames visible, page-colored separators split siblings in
+        comment: All 59 frames visible; page-colored separators split siblings in
           both themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
@@ -81,23 +82,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Flame stack spans the full width, legend centered below; nothing
-          cut off; 3200x1800
+        comment: Flame stack spans the full width, colorbar centered below; nothing
+          cut off; 3200x1800 both renders
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (theme_void, the spec draws axes only if wanted); colorbar
+        comment: N/A axes (theme_void; the spec draws axes only if wanted); colorbar
           titled Samples
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'The warm yellow-orange-red palette the spec''s Notes require, built
-          from Imprint members (amber #DDCC77, ochre #BD8233, matte red #AE3030);
-          correct #FAF8F1 / #1A1A17 surfaces; fills identical across themes'
+        comment: 'The warm yellow-orange-red palette the Notes require, built from
+          Imprint members (amber #DDCC77, ochre #BD8233, matte red #AE3030); #FAF8F1
+          / #1A1A17 surfaces; fills identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -120,8 +121,9 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Fill redundantly scaled to samples so the heavy base frames glow
-          red and the leaves fade to amber, a heat hierarchy the Notes do not prescribe
+        comment: Fill redundantly scaled to samples so the heavy base frames read
+          hot red and the leaves fade to amber, a heat hierarchy the Notes do not
+          prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -177,9 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 59 unique stacks (spec 50-500); checked that every parent's children
-          sum to at most its samples (e.g. route_dispatch 460 of 480, execute_sql
-          145 of 160)
+        comment: 59 unique stacks (spec 50-500); checked that each parent's children
+          sum to at most its samples (route_dispatch 460 of 480, execute_sql 145 of
+          160, query_database 235 of 250); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -224,23 +226,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Pure grammar of graphics: geom_rect with aes-mapped extents plus
-          geom_text, label colors carried as data through scale_color_identity'
+        comment: 'Grammar of graphics: geom_rect with aes-mapped extents plus geom_text,
+          label colors carried as data through scale_color_identity'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: scale_fill_gradientn with Imprint stops and a guide_colorbar legend
-          from the mapped fill, scale_color_identity
+        comment: scale_fill_gradientn with Imprint stops producing a native colorbar
+          guide from the mapped fill
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T22:48:43Z'
+  rendered_at: '2026-11-30T22:56:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
+  - annotations
   - layer-composition
   patterns:
   - data-generation
@@ -248,5 +251,4 @@ impl_tags:
   - cumulative-sum
   styling:
   - custom-colormap
-  - minimal-chrome
   - edge-highlighting
