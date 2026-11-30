@@ -2,147 +2,153 @@ library: plotnine
 language: python
 specification_id: alluvial-opinion-flow
 created: '2026-03-03T20:15:04Z'
-updated: '2026-05-30T13:03:39Z'
+updated: '2026-11-30T16:51:23Z'
 generated_by: claude-sonnet
-workflow_run: 26683970872
+workflow_run: 46465079375
 issue: 4430
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 83
 review:
   strengths:
-  - Correct alluvial/Sankey structure with smooth cubic-interpolated ribbon flows
-    using geom_ribbon, fully matching the spec's plot type
-  - Semantic Imprint palette mapping (green=strongly agree, blue=agree, muted-gray=neutral,
-    ochre=disagree, red=strongly disagree) is semantically meaningful and CVD-safe
-  - Alpha differentiation between stable flows (0.55) and transitioning flows (0.22-0.40)
-    with dominant-direction highlighting is a sophisticated storytelling device
-  - Delta change labels (+19, +35, +55, +31, etc.) with ELEVATED_BG fill clearly highlight
-    significant wave-over-wave category shifts
-  - Fully theme-adaptive chrome — title, subtitle, wave headers, category labels,
-    legend all flip correctly between light (#FAF8F1) and dark (#1A1A17) surfaces
-  - 'All spec requirements implemented: proportional flow widths, node count labels,
-    stable-vs-changer opacity, net-flow highlighting, left-to-right wave order'
-  - Clean plotnine grammar using scale_alpha_identity, guide_legend(override_aes),
-    coord_cartesian, and multiple composed geom layers idiomatically
+  - 'Correct alluvial structure built from plotnine layers: geom_ribbon ribbons grouped
+    by flow_id with fill mapped to the source category, geom_rect nodes stacked by
+    respondent count, four chronologically ordered wave columns under bold headers'
+  - 'Every theme-dependent element threads a token: node outlines in PAGE_BG, delta
+    labels in INK on an ELEVATED_BG box, Neutral on the theme-adaptive muted anchor,
+    so both renders read cleanly with no dark-on-dark text'
+  - Node count labels pick white or near-black ink from the fill's luminance (label_ink
+    + scale_color_identity), so the 136/178/194 labels on the light-grey Neutral blocks
+    stay readable in the dark render
+  - Stable flows (alpha 0.55), dominant net flows (0.42) and counter flows (0.30)
+    form an opacity hierarchy, and the boxed delta labels (+55, -42, -35 …) plus the
+    subtitle make the drift from Neutral toward the extremes readable
+  - 'scale_alpha_identity drives the per-ribbon opacity from the data, and guide_legend(override_aes={''alpha'':
+    1}) keeps the legend swatches at full strength'
   weaknesses:
-  - 'Neutral category uses fixed hex #6B6A63 (light-theme muted token) regardless
-    of theme — in dark mode this warm-gray on near-black (#1A1A17) yields marginal
-    contrast (~3:1) for the node fills; the white node border (color=''white'') partially
-    compensates but the Neutral flow ribbons at alpha=0.22-0.55 are nearly invisible
-    against the dark background'
-  - Count labels inside nodes (geom_text size=3.0 mm ≈ 8.5pt) and category labels
-    on flanks (annotate size=3.2 mm ≈ 9pt) are at the lower edge of legibility when
-    the 3200px canvas is displayed at mobile width (~400px)
-  - Transitioning flows at alpha=0.22 are very faint in the dark render, making individual
-    cross-category movements hard to follow visually; consider raising the minimum
-    transitioning alpha to 0.30
+  - 'VQ-01 (both): the in-chart text (node counts, category labels, delta labels at
+    size=3.6, wave headers at 4.2) renders at roughly half the height of the 8 pt
+    legend text and reads small beside it → bring it level with the legend text, about
+    8–9 pt (+4 to +5). Likely cause: plotnine''s geom_text/geom_label/annotate size
+    is in points here, so size=3.6 gives a ~3.6 pt font.'
+  - 'VQ-05 (both): the diagram fills only the middle of the canvas — about 15 % of
+    the height empty between subtitle and wave headers, about 10 % empty below the
+    columns, and a wide gap between the Wave 4 labels and the legend — while the legend
+    text is the largest text in the chart → let the columns span more of the width
+    and height. Likely cause: coord_cartesian(xlim=(-0.17, 1.1)) plus legend_position=''right''
+    with plot_margin=0.05 and the 0–0.98 y range around a 0.10–0.88 drawing.'
+  - 'VQ-07 (both): the five Likert levels Strongly Agree … Strongly Disagree are drawn
+    as unrelated categorical hues (green, blue, grey, ochre, red), which hides their
+    order → discrete steps of the imprint_div marks ramp in their natural order, grey
+    midpoint for Neutral (#6B6A63 light, #686762 dark), green #009E73 on the agree
+    pole and red #AE3030 on the disagree pole. Likely cause: the SEMANTIC dict picks
+    IMPRINT_PALETTE[2] (blue) and [3] (ochre) for Agree and Disagree.'
+  - 'SC-03 (code): transitions under 0.8 % of a wave''s respondents (fewer than 8,
+    e.g. Agree→Disagree 5, Neutral→Strongly Agree 3) are skipped, so their respondents
+    vanish from the flows and leave unfilled slivers at the node edges → draw every
+    transition; the spec permits hair-thin flows. Likely cause: the MIN_FLOW_SHARE
+    `continue` in the ribbon loop.'
+  - 'Suggestion: a slightly stronger opacity gap between the dominant net flows (0.42)
+    and the counter flows (0.30) would make the net direction readable from the ribbons
+    alone, not only from the delta labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Bold title "alluvial-opinion-flow · python · plotnine · anyplot.ai" in dark ink (#1A1A17), centered and fully readable. Subtitle in INK_SOFT gray, readable. Wave headers (Wave 1–4) in dark bold above each column. Category labels ("Strongly Agree" through "Strongly Disagree") flanking left of Wave 1 and right of Wave 4 in dark ink — small (size 3.2 mm) but legible at full resolution.
-      Data: Five colored node rectangles per wave column — green (Strongly Agree), blue (Agree), warm gray (Neutral), ochre (Disagree), matte red (Strongly Disagree). Flow ribbons connect nodes with cubic smoothstep curves; stable flows at alpha=0.55 are clearly visible, transitioning flows at alpha=0.22–0.40 are subtle but distinguishable. White count labels centered in each node. Delta labels (+19, +35, +55, etc.) with elevated-bg fill mark significant shifts. Legend on right with correct Imprint colors at full opacity.
-      Legibility verdict: PASS — all text readable; no light-on-light issues; first series is #009E73.
+      Background: warm off-white #FAF8F1 across the whole canvas; four subtle INK-tinted column bands frame the waves.
+      Chrome: bold centred title "alluvial-opinion-flow · python · plotnine · anyplot.ai" in near-black, grey subtitle "Tracking 1,000 respondents across 4 waves — Neutral erodes as views shift toward extremes"; bold "Wave 1" … "Wave 4" headers; bold category labels left of Wave 1 and right of Wave 4; frameless "Opinion" legend on an elevated off-white box at the right. All readable; the in-chart labels are small next to the legend text.
+      Data: five nodes per wave — Strongly Agree #009E73, Agree #4467A3, Neutral #6B6A63, Disagree #BD8233, Strongly Disagree #AE3030 — with white count labels (180/250/190/200/180 → … → 206/180/136/206/272) and node outlines in the page colour. Smooth ribbons in the source colour: broad stable flows at higher opacity, thinner changer flows lighter. Boxed delta labels (+16, -26, -35, -16, -42, +31, +55) in near-black on off-white boxes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title, subtitle, wave headers, and category labels all render in light ink (#F0EFE8 / #B8B7B0) — clearly readable against the dark surface. Legend background correctly uses #242420 (ELEVATED_BG dark), legend text in INK_SOFT light. No dark-on-dark text failures observed.
-      Data: Data colors are identical to the light render (all five Imprint positions unchanged). However, the Neutral node (#6B6A63 warm-gray on #1A1A17) has marginal contrast (~3:1) — the node fills are distinguishable primarily due to white borders; the flow ribbons for Neutral at low alpha are nearly invisible in the dark render. All other categories (green, blue, ochre, red) remain clearly visible with good contrast.
-      Legibility verdict: PASS overall — all chrome text readable with no dark-on-dark failures. Minor concern: Neutral node fills and their flow ribbons have reduced visibility in dark mode due to using a fixed light-theme muted hex rather than a theme-adaptive value.
+      Background: warm near-black #1A1A17, with faint lighter column bands.
+      Chrome: title, headers and category labels in light ink, subtitle and legend text in soft light grey, legend on #242420 without frame. No dark-on-dark text anywhere.
+      Data: green, blue, ochre and red are identical to the light render; Neutral switches to the light muted anchor (#A8A79F) and its count labels flip to dark ink, readable. Ribbons read as darker, saturated bands against the near-black page and remain distinguishable, including the thin changer flows. Delta labels in light ink on #242420 boxes, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Title/subtitle/wave headers/category labels all readable in both
-          themes. Count labels inside nodes (3.0mm) and category flanking labels (3.2mm)
-          are small but legible at full resolution; marginally small at mobile 400px
-          scale.
+        passed: false
+        comment: All text readable in both themes, but node counts, category labels
+          and delta labels (size=3.6) and wave headers (4.2) read at about half the
+          legend text's size (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No significant text overlaps. Delta labels use ELEVATED_BG fill to
-          lift above ribbons. Minor visual density in the central flow region is expected
-          for an alluvial chart.
+        comment: No text collisions; delta labels sit on ribbons inside their own
+          ELEVATED_BG boxes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Nodes clearly visible; stable flows (alpha=0.55) prominent; transitioning
-          flows (alpha=0.22) are quite faint, especially Neutral flows in dark render.
+        comment: Nodes, stable and changer ribbons all visible in both themes; Neutral
+          uses the theme-adaptive muted anchor so it holds up on the dark page
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with semantic mapping; CVD-safe across all 5 categories;
-          no red-green as sole signal.
+        comment: Five well-separated hues, no red-green as the only signal (labels
+          name every block)
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 landscape canvas. Layout proportions excellent. All elements
-          fit within canvas. No clipping detected. Wave columns evenly spaced.
+        passed: false
+        comment: Drawing occupies only the centre of the canvas, with wide empty bands
+          above, below and before the legend (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correctly formatted. Subtitle provides context. No traditional
-          axis labels needed for alluvial chart — correctly hidden.
+        comment: No axes needed; title, subtitle and wave headers describe the chart
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73. Semantic Imprint palette mapping. Backgrounds
-          #FAF8F1/#1A1A17. Data colors identical in both renders. Neutral uses fixed
-          #6B6A63 (semantically appropriate muted-gray for ''neutral'' opinion).'
+        passed: false
+        comment: Backgrounds and chrome correct in both themes, but the ordered Likert
+          levels use unrelated categorical hues instead of imprint_div steps (defect
+          line)
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Well above default (4). Custom semantic palette, column band backgrounds
-          for framing, alpha differentiation between stable/transitioning flows, delta
-          change labels, category labels on both flanks — genuinely sophisticated
-          design choices.
+        comment: 'Above default: luminance-chosen label ink, page-coloured node outlines,
+          column bands, boxed delta labels and a typographic hierarchy of title/subtitle/headers'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: 'Above default: column bands framing each wave and node edges in
+          the page colour separating blocks; whitespace is not used well'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Above default (2). All spines/grid/axes removed. Legend styled with
-          ELEVATED_BG. Subtle column band overlays add structure. White node borders
-          add definition.
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: Strong storytelling. Subtitle explicitly states 'Neutral erodes as
-          views shift toward extremes.' Delta labels quantify change. Alpha hierarchy
-          visually separates stable respondents from movers. Color semantics (green=positive,
-          red=negative) reinforce narrative.
+        comment: Subtitle states the finding (Neutral erodes toward the extremes)
+          and delta labels quantify the largest shifts beyond what the Notes prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,30 +156,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct alluvial/Sankey-style diagram with proportional flow ribbons.
+        comment: Correct alluvial / opinion-flow diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: consistent colors per category, proportional
-          flow widths, node count labels, stable-vs-changer opacity differentiation,
-          net-flow highlighting via dominant-direction alpha, left-to-right wave order,
-          transparency for overlapping flows.'
+        comment: Consistent category colours, proportional flow widths, node count
+          labels, stable vs changer opacity, net-flow alpha highlighting, ordered
+          wave headers — all present
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 4 waves x 5 categories; flow widths proportional to transition counts;
-          wave positions correctly ordered.
+        passed: false
+        comment: Flows and nodes sit at their counts, but transitions under 8 respondents
+          are dropped (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''alluvial-opinion-flow · python · plotnine · anyplot.ai''
-          — exact format. Legend: ''Opinion'' with 5 correct category entries.'
+        comment: Title in the mandated format; legend 'Opinion' with the five levels
+          in order
     data_quality:
       score: 15
       max: 15
@@ -183,23 +188,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All alluvial chart aspects shown: nodes, flows, wave headers, category
-          labels, stable/changing flow distinction, delta annotations.'
+        comment: Stability, churn between neighbours, polarisation and growing/shrinking
+          blocks all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Political opinion survey tracking 1000 respondents across 4 quarterly
-          waves. Realistic transition matrices showing gradual polarization. Neutral
-          content.
+        comment: Opinion survey of 1,000 respondents over four waves, neutral content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000 respondents per wave, realistic transition proportions, 4 waves
-          × 5 categories — within spec range.
+        comment: 'Checked node totals: every wave sums to 1,000 (e.g. wave 4: 206+180+136+206+272);
+          transition counts plausible'
     code_quality:
       score: 10
       max: 10
@@ -209,34 +212,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural code, no functions or classes, clearly sectioned.
+        comment: Flat Imports → Data → Plot → Save; one short label_ink helper above
+          its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic transition matrices — fully reproducible.
+        comment: Deterministic hard-coded transition matrices
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; only necessary libraries imported.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for an alluvial chart. No fake UI. Clean section
-          comments.
+        comment: Ribbon geometry is needed since plotnine has no alluvial geom; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at correct dimensions. Current API.
+        comment: Saves plot-{THEME}.png at 3200×1800 with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -244,29 +248,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Strong idiomatic plotnine: grammar of graphics layers, scale_alpha_identity,
-          guide_legend(override_aes), coord_cartesian, theme() with element tokens
-          — idiomatic ggplot-style composition.'
+        comment: 'Grammar-of-graphics composition: grouped geom_ribbon, geom_rect,
+          geom_label, identity scales for alpha and ink'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses geom_ribbon for smooth flow curves, scale_alpha_identity for
-          per-row alpha control, coord_cartesian for precise layout, multiple composed
-          geom layers — distinctive plotnine capabilities leveraged well.
+        comment: scale_alpha_identity / scale_color_identity carry per-row styling
+          from the data, geom_label with label_padding; nothing beyond common ggplot
+          idioms
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T16:47:28Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   patterns:
-  - data-generation
   - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
   - edge-highlighting
