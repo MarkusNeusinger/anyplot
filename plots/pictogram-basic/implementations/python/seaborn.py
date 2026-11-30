@@ -1,7 +1,7 @@
 """ anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-03
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -13,8 +13,11 @@ _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if p != _this_dir]
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
+from matplotlib.path import Path
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -23,135 +26,104 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — canonical order, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Developer survey: most-used programming languages (% of respondents)
-categories = ["Python", "JavaScript", "Java", "C++", "Go"]
-values = [67, 55, 43, 32, 25]
-unit_value = 10  # each icon = 10% of respondents
+# Constants
+UNIT = 10  # one icon stands for this many units
+ICON_SIZE = 26  # icon diameter in points
 
-# Category colors from Imprint palette in canonical order
-cat_colors = {cat: IMPRINT_PALETTE[i] for i, cat in enumerate(categories)}
 
-# Build icon DataFrame — each row is one icon dot
-rows = []
-for cat, val in zip(categories, values, strict=True):
-    full_icons = val // unit_value
-    partial = (val % unit_value) / unit_value
-    for j in range(full_icons):
-        rows.append({"category": cat, "x": j, "icon_type": "full"})
-    if partial > 0:
-        rows.append({"category": cat, "x": full_icons, "icon_type": "partial"})
+def cut_circle(fraction):
+    """Marker path: the left `fraction` of a unit circle, cut by a vertical chord."""
+    cut = -1 + 2 * fraction
+    theta = np.linspace(np.arccos(np.clip(cut, -1, 1)), 2 * np.pi - np.arccos(np.clip(cut, -1, 1)), 60)
+    verts = np.column_stack([np.cos(theta), np.sin(theta)])
+    return Path(np.vstack([verts, verts[:1]]), closed=True)
 
-df = pd.DataFrame(rows)
 
-# Theme-aware seaborn setup
+# Columns: set these to your table's column names
+CATEGORY = "Language"  # role: category
+VALUE = "Respondents using it (%)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("survey.csv")
+df = pd.DataFrame({CATEGORY: ["Python", "JavaScript", "Java", "C++", "Go"], VALUE: [67, 55, 43, 32, 25]})
+
+# Plot: reads only df and the constants above
+categories = df[CATEGORY].tolist()
+full_counts = (df[VALUE] // UNIT).astype(int)
+fractions = (df[VALUE] % UNIT) / UNIT
+icons = pd.DataFrame(
+    {CATEGORY: np.repeat(categories, full_counts), "position": np.concatenate([np.arange(n) for n in full_counts])}
+)
+
 sns.set_theme(
     style="white",
     rc={
         "figure.facecolor": PAGE_BG,
         "axes.facecolor": PAGE_BG,
-        "axes.labelcolor": INK_SOFT,
+        "axes.labelcolor": INK,
         "text.color": INK,
         "xtick.color": INK_SOFT,
-        "ytick.color": INK,
+        "ytick.color": INK_SOFT,
         "legend.facecolor": ELEVATED_BG,
         "legend.edgecolor": INK_SOFT,
     },
 )
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
-fig.set_facecolor(PAGE_BG)
-ax.set_facecolor(PAGE_BG)
 
-# Full icons via seaborn stripplot — discrete dot placement along y-axis categories
-df_full = df[df["icon_type"] == "full"]
-if not df_full.empty:
-    sns.stripplot(
-        data=df_full,
-        x="x",
-        y="category",
-        hue="category",
-        order=categories,
-        hue_order=categories,
-        palette=cat_colors,
-        size=14,
-        marker="o",
-        edgecolor=PAGE_BG,
-        linewidth=0.8,
-        jitter=False,
-        dodge=False,
-        legend=False,
-        zorder=3,
-        ax=ax,
-    )
-
-# Partial icons — faded to signal fractional remainder
-df_partial = df[df["icon_type"] == "partial"]
-for cat in categories:
-    cat_partial = df_partial[df_partial["category"] == cat]
-    if not cat_partial.empty:
-        sns.stripplot(
-            data=cat_partial,
-            x="x",
-            y="category",
-            order=categories,
-            color=cat_colors[cat],
-            alpha=0.35,
-            size=14,
-            marker="o",
-            edgecolor=cat_colors[cat],
-            linewidth=0.8,
-            jitter=False,
-            dodge=False,
-            legend=False,
-            zorder=3,
-            ax=ax,
-        )
-
-# Subtle highlight band for the top category row
-ax.axhspan(-0.4, 0.4, color=IMPRINT_PALETTE[0], alpha=0.07, zorder=0)
-
-# Value annotations to the right of each row
-for idx, (_cat, val) in enumerate(zip(categories, values, strict=True)):
-    total_icons = val // unit_value + (1 if val % unit_value > 0 else 0)
-    ax.text(
-        total_icons + 0.3,
-        idx,
-        f"{val}%",
-        fontsize=8,
-        va="center",
-        ha="left",
-        color=INK,
-        fontweight="bold" if idx == 0 else "normal",
-    )
-
-# Axis styling
-ax.set_xlabel(f"Icons (each = {unit_value}% of respondents)", fontsize=10, color=INK_SOFT, labelpad=8)
-ax.set_ylabel("")
-ax.tick_params(axis="y", length=0, pad=8, labelsize=8, colors=INK)
-ax.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
-
-max_x_pos = max(v // unit_value + (1 if v % unit_value > 0 else 0) for v in values)
-ax.set_xlim(-0.7, max_x_pos + 1.5)
-
-ax.set_title("pictogram-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=14, color=INK)
-
-sns.despine(left=True, bottom=True, ax=ax)
-
-# Unit legend annotation — tertiary text
-ax.annotate(
-    f"● = {unit_value}% of respondents   (lighter = partial unit)",
-    xy=(0.5, -0.10),
-    xycoords="axes fraction",
-    fontsize=8,
-    ha="center",
-    va="top",
-    color=INK_MUTED,
+# Full icons: one stripplot dot per unit, without jitter, so each row is a regular line of icons
+sns.stripplot(
+    data=icons,
+    x="position",
+    y=CATEGORY,
+    order=categories,
+    color=IMPRINT_PALETTE[0],
+    size=ICON_SIZE,
+    edgecolor=PAGE_BG,
+    linewidth=0.8,
+    jitter=False,
+    legend=False,
+    zorder=3,
+    ax=ax,
 )
 
+# Partial icons: one cut circle at the end of the row, filled in proportion to the remainder
+for row, (count, fraction) in enumerate(zip(full_counts, fractions, strict=True)):
+    if fraction > 0:
+        ax.scatter(
+            [count],
+            [row],
+            marker=cut_circle(fraction),
+            s=ICON_SIZE**2 * 1.05,
+            color=IMPRINT_PALETTE[0],
+            edgecolor=PAGE_BG,
+            linewidth=0.8,
+            zorder=3,
+        )
+
+# Value labels to the right of each row
+for row, (value, count, fraction) in enumerate(zip(df[VALUE], full_counts, fractions, strict=True)):
+    ax.text(count - (fraction == 0) + 0.7, row, f"{value}%", fontsize=9, va="center", ha="left", color=INK)
+
+# Legend: one icon of the rows and its unit value
+unit_icon = Line2D(
+    [], [], marker="o", linestyle="", color=IMPRINT_PALETTE[0], markersize=ICON_SIZE * 0.6, markeredgecolor=PAGE_BG
+)
+ax.legend([unit_icon], [f"= {UNIT}% of respondents"], loc="lower right", fontsize=9, frameon=True, borderpad=0.8)
+
+# Style
+ax.set_xlim(-0.7, full_counts.max() + 2.0)
+ax.set_ylim(len(categories) - 0.4, -0.6)
+ax.set_xlabel("")
+ax.set_ylabel("")
+ax.tick_params(axis="y", length=0, pad=8, labelsize=10)
+ax.tick_params(axis="x", which="both", bottom=False, labelbottom=False)
+ax.set_title("pictogram-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=14, color=INK)
+sns.despine(left=True, bottom=True, ax=ax)
+
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
