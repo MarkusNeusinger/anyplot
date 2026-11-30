@@ -2,52 +2,51 @@ library: plotly
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:01:13Z'
-updated: '2026-06-02T08:18:38Z'
+updated: '2026-11-30T17:20:32Z'
 generated_by: claude-sonnet
-workflow_run: 26806054796
+workflow_run: 46471043233
 issue: 4422
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/plotly/plot-dark.html
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Semantic Imprint palette assignments (exons=brand green, coverage=blue, SNP=ochre,
-    Indel=red, Promoter=lavender, Enhancer=cyan, CTCF=lime) are biologically intuitive
-    and palette-compliant
-  - 'Real biological data: EGFR locus with factually accurate chromosomal coordinates,
-    real dbSNP IDs, and 28-exon gene structure'
-  - Left-edge accent strips in track-specific colors are an elegant design touch that
-    reinforces track identity
-  - Coverage fill opacity adapted per theme (0.35 light / 0.5 dark) demonstrates thoughtful
-    theme-aware design
-  - Interactive HTML with rangeslider enables genomic region navigation — a distinctive
-    Plotly feature
-  - Dynamic title fontsize calculation correctly handles the long mandated title without
-    overflow
+  - Four tracks on make_subplots with shared_xaxes and row_heights form a clean genome-browser
+    stack aligned on one genomic axis
+  - Semantic Imprint assignment per track role (exons brand green, coverage blue,
+    SNP ochre circles, Indel red diamonds, regulatory types lavender/cyan/lime) with
+    shape redundancy for variants
+  - 'Theme-correct chrome in both renders: zero lines off, GRID token on the quantitative
+    tracks, legend on ELEVATED_BG'
+  - Lollipop stems built as one None-separated trace per variant type, with hovertemplates
+    naming variant IDs and quality
+  - HTML export adds a rangeslider for interactive navigation along the locus
+  - Real EGFR locus context with 28 exons, dbSNP-style variant IDs and promoter/enhancer/CTCF
+    elements
+  - Coverage depth is generated with unclipped, uneven exon peaks (2-29x) that read
+    as real RNA-seq signal
   weaknesses:
-  - All four subplot borders remain visible — top and right spines not removed; removing
-    them would match the style guide L-shape default
-  - Regulatory element text labels absent; spec lists label as optional but adding
-    small labels would enhance storytelling
-  - Lollipop variants use 2 Scatter traces per variant (line + head) producing 26
-    traces for 13 variants — could be consolidated with None-separated single Scatter
-    for stems
+  - 'Suggestion: the lavender accent strip at the left edge of the Regulatory track
+    sits right before the first Promoter block and can read as a regulatory element;
+    a neutral INK_SOFT strip for that track would avoid the confusion.'
+  - 'Suggestion: a 100 tick on the variant quality axis would make the high-quality
+    calls easier to read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "EGFR Locus (chr7) · genome-track-multi · python · plotly · anyplot.ai" in dark INK (#1A1A17), subtitle in muted INK_MUTED; track y-axis labels (Genes/Coverage/Variants Quality/Regulatory) in dark INK; x-axis title "Genomic Position (bp)" and tick labels (55,100,000 etc.) in INK_SOFT — all clearly readable
-      Data: Exon rectangles in #009E73 (brand green); intron line + arrows in INK_SOFT; coverage filled area in #4467A3 (blue) at 0.35 opacity; SNP lollipops in #BD8233 (ochre circles); Indel lollipops in #AE3030 (red diamonds); Promoter rectangles in #C475FD (lavender); Enhancer in #2ABCCD (cyan); CTCF in #99B314 (lime)
-      Legibility verdict: PASS — all text readable; no light-on-light issues; first series uses #009E73
+      Background: warm off-white #FAF8F1; Genes and Variants tracks carry a faint darker shading band.
+      Chrome: title "EGFR Locus (chr7) · genome-track-multi · python · plotly · anyplot.ai" in dark ink with a muted subtitle "Multi-track genome browser — chr7:55,084,500–55,280,000"; bold rotated track labels Genes / Coverage / Variants Quality / Regulatory on the left; x-axis "Genomic Position (bp)" with comma ticks 55,100,000…55,250,000; subtle grey grid on the coverage and variant tracks; boxed horizontal legend (SNP, Indel, Promoter, Enhancer, CTCF) below the axis title. All text readable.
+      Data: 28 #009E73 exon bars on a dark-grey intron line with right-pointing chevrons and the green label "EGFR (+)"; coverage as a #4467A3 line with translucent blue fill from 0, baseline 2-8x and uneven exon peaks of 10-15x with one 3' spike near 29x on a 0-30 axis, no flat tops; 13 lollipops (ochre circles SNP, red diamonds Indel) at quality 20-90; regulatory rectangles lavender (Promoter), cyan (Enhancer), lime (CTCF); colored accent strip at each track's left edge. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in near-white #F0EFE8 (INK dark token); subtitle in muted gray; track labels and tick labels in #B8B7B0 (INK_SOFT dark) — all light-colored and clearly readable against dark background; NO dark-on-dark failures observed
-      Data: All colors identical to light render — #009E73 exons, #4467A3 coverage, #BD8233 SNPs, #AE3030 Indels, #C475FD Promoter, #2ABCCD Enhancer, #99B314 CTCF — confirming only chrome flipped; coverage fill at 0.5 opacity (intentionally adjusted for dark theme)
-      Legibility verdict: PASS — all text is light-colored on dark background; brand green #009E73 clearly visible; no dark-on-dark issues
+      Background: warm near-black #1A1A17 with slightly lighter shading on the Genes and Variants tracks.
+      Chrome: title, track labels and axis title in light ink, ticks light grey, subtle light grid; legend on a dark elevated box with light border and text. No dark-on-dark text.
+      Data: exon green, coverage blue (denser fill), SNP ochre, Indel red, Promoter lavender, Enhancer cyan, CTCF lime — identical categorical colors to the light render; intron line and chevrons flip to light grey; lollipop heads outlined in the page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -58,77 +57,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title dynamically scaled, axis labels
-          12px, ticks 10px; well-proportioned in both renders'
+        comment: Title ~15px, axis titles 12px, ticks 10px; every label readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No element collisions; tracks well-spaced with clear separation
+        comment: Legend clear of the x-axis title, EGFR label above the exons, no
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exon rectangles, coverage fill, lollipop markers, and regulatory
-          rectangles all clearly visible
+        comment: Exons, intron line, chevrons, coverage fill, 13 lollipops with page-colored
+          outlines and regulatory blocks all clearly visible; legend glyphs match
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; redundant shape encoding (circle=SNP, diamond=Indel)
-          adds non-color distinction
+        comment: Imprint colors; SNP vs Indel also distinguished by circle vs diamond
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas fully utilized; 4 tracks share vertical space sensibly;
-          margins prevent clipping
+        comment: 3200x1800, tracks span the width, legend centred below; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Genomic Position (bp)' includes unit; y-axis track labels
-          all descriptive
+        comment: '''Genomic Position (bp)'' with unit; tracks named Genes / Coverage
+          / Variants Quality / Regulatory'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First data type (exons) uses #009E73; all Imprint positions used
-          with semantic assignments; backgrounds #FAF8F1/#1A1A17; both renders theme-correct'
+        comment: 'Exons #009E73 first; Imprint positions for every category; backgrounds
+          #FAF8F1 / #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic palette assignments, colored left-edge accent
-          strips, alternating background shading, EGFR strand label, dynamic title
-          scaling — well above library defaults'
+        comment: 'Raised: semantic color per track role carried into colored left-edge
+          accent strips, a muted locus subtitle with coordinates, gene name in brand
+          green'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good: grid only on coverage track, no tick labels on gene/regulatory
-          axes, clean bottom legend; minor deduction as full box frames on all subplots
-          (spines not removed to L-shape)'
+        comment: 'Raised: grid only on the quantitative tracks, tick labels hidden
+          on the gene and regulatory tracks, thin track dividers'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good: top-to-bottom track order tells integrative genomics story
-          (structure → expression → variation → regulation); EGFR label and coverage
-          peaks at exons create correlation narrative'
+        comment: 'Raised: the ''EGFR (+)'' gene label anchors the view and exon peaks
+          in coverage 0-30x line up with the exon cluster'
     spec_compliance:
       score: 15
       max: 15
@@ -138,31 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-track genome browser with 4 stacked tracks sharing
-          common x-axis
+        comment: Four stacked tracks on one shared genomic axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features: exon rectangles, intron lines, strand arrows,
-          filled area coverage, lollipop variants with quality-height, regulatory
-          colored rectangles, track labels, shared x-axis, background shading'
+        comment: C1 left track labels + shared position axis; C2 exon rectangles,
+          intron line, strand chevrons; C3 filled coverage from zero; C4 lollipops
+          measured from the baseline; C5 colored regulatory rectangles named in the
+          legend; subtle track shading
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Genomic position on shared x-axis; each track maps data correctly;
-          all data visible across full chr7 region
+        comment: Every feature from start to end coordinate; marks at their values;
+          coverage and quality axes start at 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'EGFR Locus (chr7) · genome-track-multi · python · plotly ·
-          anyplot.ai' matches {Descriptive} · {spec-id} · {lang} · {lib} · anyplot.ai
-          format; legend correctly labels all element types
+        comment: '''EGFR Locus (chr7) · genome-track-multi · python · plotly · anyplot.ai'';
+          legend names SNP, Indel, Promoter, Enhancer, CTCF'
     data_quality:
       score: 15
       max: 15
@@ -172,24 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects covered: gene structure detail (28 exons, introns, strand),
-          expression coverage depth, variant types with quality scores, regulatory
-          element subtypes'
+        comment: Multi-exon gene with strand, coverage, two variant types with quality,
+          three regulatory element types
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real biological locus (EGFR chr7), real chromosomal coordinates,
-          real dbSNP variant IDs, biologically meaningful regulatory element placement
+        comment: EGFR locus on chr7 ~55.1 Mb with 28 exons and dbSNP-style IDs; neutral
+          scientific content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: EGFR at chr7:55Mb factually correct; coverage 0-20x realistic for
-          RNA-seq; quality scores 20-99 in Phred-scale range; 28-exon structure accurate
-          for EGFR
+        comment: Phred qualities 20-99 and RNA-seq depth of 2-29x with uneven exon
+          peaks are plausible; no clipped plateaus. No Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -199,64 +194,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Theme tokens → Data → Plot → Layout → Save; no functions
-          or classes
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Save; no
+          functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random data generation
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects, plotly.subplots — all used; no unused
-          imports
+        comment: os, numpy, pandas, graph_objects, make_subplots all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, idiomatic; loops for repetitive elements appropriate; semantic
-          variable names throughout
+        comment: Lollipop stems as one None-separated trace per variant type; no hand-rolled
+          algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (3200x1800) and plot-{THEME}.html; current
-          plotly API
+        comment: write_image plot-{THEME}.png 800x450 scale 4 and write_html plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: make_subplots(shared_xaxes=True) canonical for coordinated panels;
-          fill='tozeroy' for coverage area; add_shape with row/col for per-subplot
-          geometries; hovertemplate for formatted tooltips
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Rangeslider on HTML output for interactive genomic navigation (distinctively
-          Plotly); per-track hovertemplate with genomic coordinate formatting; minor
-          deduction for 2-trace-per-lollipop approach vs. consolidated Scatter with
-          None separators
+        comment: 'Raised: make_subplots(shared_xaxes, row_heights), fill=''tozeroy'',
+          None-separated stems per groupby type, domain-referenced shapes for track
+          shading'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'Raised: rangeslider added to the HTML export for locus navigation
+          and hovertemplates naming variant IDs and quality'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T17:17:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - annotations
+  - layer-composition
+  - custom-legend
   - hover-tooltips
   - html-export
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
@@ -264,3 +260,4 @@ impl_tags:
   - rolling-window
   styling:
   - alpha-blending
+  - grid-styling
