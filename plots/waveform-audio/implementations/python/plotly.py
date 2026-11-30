@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-03
@@ -14,6 +14,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -30,14 +31,23 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BRAND = "#009E73"
 ANYPLOT_AMBER = "#DDCC77"  # warning / decay semantic role
 
-# Data
+# Constants
+BLOCK_SIZE = 40  # samples per min/max envelope block
+ATTACK_SHARE = 0.05  # attack phase ends at this share of the clip
+DECAY_SHARE = 0.7  # decay phase starts at this share of the clip
+
+# Columns: set these to your table's column names
+TIME = "Time (seconds)"  # role: time
+AMPLITUDE = "Amplitude"  # role: amplitude
+
+# Data: replace this block with your own table, for example df = pd.read_csv("audio.csv")
 np.random.seed(42)
 sample_rate = 22050
 duration = 1.5
 num_samples = int(sample_rate * duration)
 time = np.linspace(0, duration, num_samples)
 
-# Synthesize audio: fundamental tone + harmonics with amplitude envelope
+# Synthesize audio: fundamental tone + harmonics with attack-sustain-decay envelope
 fundamental_freq = 220
 signal = (
     0.6 * np.sin(2 * np.pi * fundamental_freq * time)
@@ -45,8 +55,6 @@ signal = (
     + 0.1 * np.sin(2 * np.pi * fundamental_freq * 3 * time)
     + 0.05 * np.sin(2 * np.pi * fundamental_freq * 5 * time)
 )
-
-# Amplitude envelope: attack-sustain-decay shape
 envelope = np.ones_like(time)
 attack_end = int(0.05 * num_samples)
 decay_start = int(0.7 * num_samples)
@@ -55,28 +63,24 @@ envelope[decay_start:] = np.linspace(1, 0.15, num_samples - decay_start)
 
 # Slight tremolo and noise for realism
 tremolo = 1.0 + 0.08 * np.sin(2 * np.pi * 5.5 * time)
-amplitude = signal * envelope * tremolo
-amplitude += np.random.normal(0, 0.02, num_samples)
-amplitude = np.clip(amplitude, -1.0, 1.0)
+amplitude = signal * envelope * tremolo + np.random.normal(0, 0.02, num_samples)
+df = pd.DataFrame({TIME: time, AMPLITUDE: np.clip(amplitude, -1.0, 1.0)})
 
-# Downsample with larger blocks for cleaner sustain region visibility
-block_size = 40
-num_blocks = num_samples // block_size
-time_blocks = np.array([(time[i * block_size] + time[(i + 1) * block_size - 1]) / 2 for i in range(num_blocks)])
-amp_max = np.array([amplitude[i * block_size : (i + 1) * block_size].max() for i in range(num_blocks)])
-amp_min = np.array([amplitude[i * block_size : (i + 1) * block_size].min() for i in range(num_blocks)])
-
-# Data-derived inner envelope: 70th percentile of absolute amplitude per block
-# Captures the RMS-like energy content rather than an arbitrary fixed scaling factor
-amp_p70 = np.array(
-    [np.percentile(np.abs(amplitude[i * block_size : (i + 1) * block_size]), 70) for i in range(num_blocks)]
-)
+# Plot: reads only df and the constants above
+# Min/max envelope per block, plus a 70th-percentile energy envelope
+num_blocks = len(df) // BLOCK_SIZE
+blocks = df[AMPLITUDE].to_numpy()[: num_blocks * BLOCK_SIZE].reshape(num_blocks, BLOCK_SIZE)
+time_blocks = df[TIME].to_numpy()[: num_blocks * BLOCK_SIZE].reshape(num_blocks, BLOCK_SIZE).mean(axis=1)
+amp_max = blocks.max(axis=1)
+amp_min = blocks.min(axis=1)
+amp_p70 = np.percentile(np.abs(blocks), 70, axis=1)
 
 # Phase boundaries
-attack_time = duration * 0.05
-decay_time = duration * 0.7
+t_start, t_end = df[TIME].min(), df[TIME].max()
+attack_time = t_start + (t_end - t_start) * ATTACK_SHARE
+decay_time = t_start + (t_end - t_start) * DECAY_SHARE
+y_limit = max(1.0, df[AMPLITUDE].abs().max()) * 1.12
 
-# Plot
 fig = go.Figure()
 
 # Outer waveform envelope (Imprint brand green fill)
@@ -131,8 +135,8 @@ fig.add_trace(
 fig.add_hline(y=0, line_dash="solid", line_color=GRID, line_width=1)
 
 # Phase region shading (subtle — semantic color cues, not data)
-fig.add_vrect(x0=0, x1=attack_time, fillcolor="rgba(0,158,115,0.06)", line_width=0)
-fig.add_vrect(x0=decay_time, x1=duration, fillcolor="rgba(221,204,119,0.08)", line_width=0)
+fig.add_vrect(x0=t_start, x1=attack_time, fillcolor="rgba(0,158,115,0.06)", line_width=0)
+fig.add_vrect(x0=decay_time, x1=t_end, fillcolor="rgba(221,204,119,0.08)", line_width=0)
 
 # Phase boundary markers
 for t_boundary in [attack_time, decay_time]:
@@ -140,24 +144,24 @@ for t_boundary in [attack_time, decay_time]:
 
 # Phase annotations — semantic color coding: green=start, muted=stable, amber=fade
 fig.add_annotation(
-    x=attack_time / 2,
-    y=1.04,
+    x=(t_start + attack_time) / 2,
+    y=y_limit * 0.93,
     text="ATTACK",
     showarrow=False,
-    font={"size": 11, "color": BRAND, "family": "Arial Black, sans-serif"},
+    font={"size": 9, "color": BRAND, "family": "Arial Black, sans-serif"},
     yref="y",
 )
 fig.add_annotation(
     x=(attack_time + decay_time) / 2,
-    y=1.04,
+    y=y_limit * 0.93,
     text="SUSTAIN",
     showarrow=False,
     font={"size": 11, "color": INK_MUTED, "family": "Arial Black, sans-serif"},
     yref="y",
 )
 fig.add_annotation(
-    x=(decay_time + duration) / 2,
-    y=1.04,
+    x=(decay_time + t_end) / 2,
+    y=y_limit * 0.93,
     text="DECAY",
     showarrow=False,
     font={"size": 11, "color": ANYPLOT_AMBER, "family": "Arial Black, sans-serif"},
@@ -179,7 +183,7 @@ fig.update_layout(
         "yanchor": "top",
     },
     xaxis={
-        "title": {"text": "Time (seconds)", "font": {"size": 12, "color": INK}},
+        "title": {"text": TIME, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
@@ -190,9 +194,9 @@ fig.update_layout(
         "ticklen": 5,
     },
     yaxis={
-        "title": {"text": "Amplitude", "font": {"size": 12, "color": INK}},
+        "title": {"text": AMPLITUDE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [-1.12, 1.12],
+        "range": [-y_limit, y_limit],
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
