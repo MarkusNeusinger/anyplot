@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -51,8 +51,9 @@ P_sg = P_triple * np.exp((L_sub / R) * (1 / T_triple - 1 / T_sg))
 T_lg = np.linspace(T_triple, T_critical, 100)
 P_lg = P_triple * np.exp((L_vap / R) * (1 / T_triple - 1 / T_lg))
 # Solid-liquid boundary (melting), negative slope is water's anomaly
-P_sl = np.linspace(P_triple, 1e9, 80)
-T_sl = T_triple - (P_sl - P_triple) * 7.5e-9
+# Real slope of ice Ih melting, about -7.4e-8 K/Pa, up to its ice-Ih limit near 210 MPa
+P_sl = np.linspace(P_triple, 2.1e8, 80)
+T_sl = T_triple - (P_sl - P_triple) * 7.4e-8
 
 curves = pd.DataFrame(
     {
@@ -101,32 +102,53 @@ y_scale = alt.Scale(type="log", domain=[float(p_lo), float(p_hi)])
 x_enc = alt.X(T_F, type="quantitative", title=TEMPERATURE, scale=x_scale)
 y_enc = alt.Y(P_F, type="quantitative", title=PRESSURE, scale=y_scale)
 
-# Phase regions: solid left of the triple point, gas below the critical pressure, liquid between
-regions = pd.DataFrame(
-    {
-        "t1": [t_lo, triple[TEMPERATURE], triple[TEMPERATURE]],
-        "t2": [triple[TEMPERATURE], t_hi, t_hi],
-        "p1": [p_lo, p_lo, triple[PRESSURE]],
-        "p2": [p_hi, critical[PRESSURE], p_hi],
-        "phase": PHASES,
-    }
+boundary_names = list(boundaries[PHASE_BOUNDARY].unique())
+
+# Phase regions: each tinted between the boundary curves that bound it (curve T as a function of pressure)
+p_grid = np.unique(np.concatenate([np.geomspace(p_lo, p_hi, 300), [triple[PRESSURE], critical[PRESSURE]]]))
+edges = {name: boundaries[boundaries[PHASE_BOUNDARY] == name].sort_values(PRESSURE) for name in boundary_names}
+# Solid-gas, liquid-gas and solid-liquid curves in table order (cycled when a table has fewer boundaries)
+sg_lg_sl = (boundary_names * 3)[:3]
+t_sg, t_lg, t_sl = (np.interp(p_grid, edges[name][PRESSURE], edges[name][TEMPERATURE]) for name in sg_lg_sl)
+# The solid-liquid line continues straight past the end of its curve so the tint reaches the top edge
+slope = np.polyfit(edges[sg_lg_sl[2]][PRESSURE], edges[sg_lg_sl[2]][TEMPERATURE], 1)[0]
+beyond = p_grid > edges[sg_lg_sl[2]][PRESSURE].max()
+t_sl = np.where(beyond, edges[sg_lg_sl[2]][TEMPERATURE].iloc[-1] + slope * (p_grid - p_grid[~beyond][-1]), t_sl)
+below_triple = p_grid <= triple[PRESSURE]
+below_critical = p_grid <= critical[PRESSURE]
+t_solid_hi = np.where(below_triple, t_sg, t_sl)
+t_gas_lo = np.where(below_triple, t_sg, t_lg)
+t_liquid_hi = np.where(below_critical, t_lg, critical[TEMPERATURE])
+regions = pd.concat(
+    [
+        pd.DataFrame({"p": p_grid, "t1": t_lo, "t2": t_solid_hi, "phase": PHASES[0]}),
+        pd.DataFrame({"p": p_grid[below_critical], "t1": t_gas_lo[below_critical], "t2": t_hi, "phase": PHASES[1]}),
+        pd.DataFrame(
+            {
+                "p": p_grid[~below_triple],
+                "t1": t_sl[~below_triple],
+                "t2": t_liquid_hi[~below_triple],
+                "phase": PHASES[2],
+            }
+        ),
+    ],
+    ignore_index=True,
 )
-# Region labels at the geometric center of each region's open area
+# Region labels inside each region's own area
 labels = pd.DataFrame(
     {
         "t": [
             (t_lo + triple[TEMPERATURE]) / 2,
-            (triple[TEMPERATURE] + critical[TEMPERATURE]) / 2,
-            (triple[TEMPERATURE] + critical[TEMPERATURE]) / 2,
+            (triple[TEMPERATURE] + critical[TEMPERATURE]) / 2 + 40,
+            (triple[TEMPERATURE] + critical[TEMPERATURE]) / 2 - 40,
         ],
-        "p": [np.sqrt(p_lo * p_hi), np.sqrt(p_lo * triple[PRESSURE]), np.sqrt(critical[PRESSURE] * p_hi)],
+        "p": [np.sqrt(p_lo * p_hi) * 4, np.sqrt(p_lo * triple[PRESSURE]), np.sqrt(critical[PRESSURE] * p_hi)],
         "phase": [p.upper() for p in PHASES],  # solid, gas, liquid
     }
 )
 phase_scale = alt.Scale(domain=[p.upper() for p in PHASES], range=IMPRINT_PALETTE)
 region_scale = alt.Scale(domain=PHASES, range=IMPRINT_PALETTE)
 
-boundary_names = list(boundaries[PHASE_BOUNDARY].unique())
 boundary_scale = alt.Scale(domain=boundary_names, range=IMPRINT_PALETTE)
 point_names = list(specials["name"])
 point_colors = [IMPRINT_PALETTE[(len(boundary_names) + i) % len(IMPRINT_PALETTE)] for i in range(len(point_names))]
@@ -135,22 +157,22 @@ hover = alt.selection_point(fields=[PHASE_BOUNDARY], on="pointerover", empty="al
 
 region_layer = (
     alt.Chart(regions)
-    .mark_rect(opacity=0.10)
+    .mark_area(opacity=0.12, orient="horizontal")
     .encode(
-        x=alt.X("t1:Q", scale=x_scale),
+        x=alt.X("t1:Q", scale=x_scale, axis=alt.Axis(grid=False)),
         x2="t2:Q",
-        y=alt.Y("p1:Q", scale=y_scale),
-        y2="p2:Q",
+        y=alt.Y("p:Q", scale=y_scale, axis=alt.Axis(grid=False)),
+        detail="phase:N",
         color=alt.Color("phase:N", scale=region_scale, legend=None),
     )
 )
 
 phase_text = (
     alt.Chart(labels)
-    .mark_text(fontSize=16, fontWeight="bold", opacity=0.35)
+    .mark_text(fontSize=16, fontWeight="bold", opacity=0.95 if THEME == "dark" else 0.7)
     .encode(
         x=alt.X("t:Q", scale=x_scale),
-        y=alt.Y("p:Q", scale=y_scale),
+        y=alt.Y("p:Q", scale=y_scale, axis=alt.Axis(grid=False)),
         text="phase:N",
         color=alt.Color("phase:N", scale=phase_scale, legend=None),
     )
