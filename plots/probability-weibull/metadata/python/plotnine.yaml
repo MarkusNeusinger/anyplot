@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:52:08Z'
-updated: '2026-11-30T21:36:16Z'
+updated: '2026-11-30T21:44:32Z'
 generated_by: claude-sonnet
-workflow_run: 46517188022
+workflow_run: 46518676790
 issue: 4668
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 87
 review:
   strengths:
   - 'Both axes transform idiomatically: scale_x_log10 with 1-2-3-5-7 breaks and scale_y_continuous
@@ -22,62 +22,53 @@ review:
     beta 2.74 and eta 4,663 h agree with where the fit crosses the 63.2% reference
   - Censored observations clearly distinct (lavender triangles vs green circles) in
     both themes, with a matching legend via guide_legend(override_aes)
+  - 'Colour-coded annotations at 8 pt: blue parameter summary tied to the fit, red
+    eta label tied to the translucent diamond'
   - Theme tokens threaded through every chrome element; both renders readable
   weaknesses:
-  - 'VQ-01 (both): the beta/eta/R² summary and the eta label near the diamond are
-    drawn at annotate size=4.0 (points), about half the 8 pt tick labels, and read
-    tiny in the full-size render → at least 8 pt, matching the tick labels (+4 pt).
-    Likely cause: annotate("text", size=4.0).'
-  - 'VQ-02 (both): the red characteristic-life diamond (size 4.5, alpha 0.95) covers
-    the failure point(s) at about 4,600-4,900 h on the line → a smaller or more translucent
-    diamond (size about 3, alpha about 0.6) so the failures beneath stay visible.
-    Likely cause: geom_point(highlight_df, size=4.5, alpha=0.95).'
-  - 'CQ-04 (code): scale_fill_manual(lines 232-236) is added though no layer maps
-    fill, so it has no effect on either render → delete it. Likely cause: a fill mapping
-    that was removed while its scale stayed.'
   - 'Suggestion: the 63.2% reference could run across the full plot width instead
     of stopping at eta, so it reads as a reference line in its own right.'
+  - 'Suggestion: censored observations could be marked at their times among the failures
+    (for example a rug on the time axis) instead of a row just above the 1% tick,
+    so they do not suggest a probability.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'probability-weibull · python · plotnine · anyplot.ai', axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability', tick labels 1,000-10,000 and 1%-99% incl. 63.2%, italic caption, legend 'Observation' in an elevated box; all dark ink and readable. The two annotation texts (blue beta/eta/R² summary upper-left, red eta label right of the diamond) are readable but very small.
-      Data: 25 green #009E73 filled circles along a straight blue #4467A3 fit with a pale prediction band; 7 lavender triangles in a row just above 1%; dashed 63.2% line and vertical drop guide meeting the fit at a red diamond at eta about 4,663 h.
-      Legibility verdict: PASS (annotations small)
+      Chrome: bold title 'probability-weibull · python · plotnine · anyplot.ai', axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability', ticks 1,000-10,000 and 1%-99% incl. 63.2%, italic caption 'Turbine blade fatigue-life — 25 failures, 7 censored observations', legend 'Observation' in an elevated box; all dark ink and readable. Blue summary 'β = 2.74 · η = 4,663 hrs · R² = 0.978' upper left and red italic 'η = 4,663 hrs (63.2%)' below the line right of eta, both at tick-label size.
+      Data: 25 green #009E73 circles along a straight blue #4467A3 fit with a pale prediction band; 7 lavender #C475FD triangles in a row just above 1%; dashed 63.2% line and vertical drop guide meet the fit at a translucent red diamond at about 4,663 h, failures around it visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and caption in light ink, ticks in soft light grey, legend box dark elevated; no dark-on-dark text. Annotations equally small.
-      Data: categorical colors identical to the light render (green circles, lavender triangles, blue fit, red diamond); band darker on the dark surface.
-      Legibility verdict: PASS (annotations small)
+      Chrome: title, axis titles and caption in light ink, ticks soft light grey, legend box dark elevated; no dark-on-dark text. Annotations readable.
+      Data: categorical colours identical to the light render (green circles, lavender triangles, blue fit, red diamond); band darker on the dark surface but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
-        passed: false
-        comment: Title, axis titles, ticks, legend and caption are readable in both
-          themes, but both annotation texts (beta/eta/R² summary and the eta label)
-          are drawn far below the 8 pt tick reference and read tiny in the full-size
-          render (defect line)
+        passed: true
+        comment: All text readable in both themes; annotations at 8 pt match the tick
+          labels
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: No text collisions; the red characteristic-life diamond (size 4.5,
-          alpha 0.95) sits on top of the failure points around 4,600-4,900 h and hides
-          one of them (defect line)
+        passed: true
+        comment: No text collisions; the translucent eta diamond (size 3, alpha 0.6)
+          leaves the neighbouring failures visible
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 25 failures at size 2.8 are prominent for sparse data; legend glyphs
-          (circle, triangle) visible and matching in both themes
+          (circle, triangle) visible and matching the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -90,47 +81,47 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Landscape canvas used well; legend at right, caption below, nothing
-          clipped or overflowing
+        comment: Landscape 3200x1800 canvas used well; legend right, caption below,
+          nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time to Failure (hours) and Cumulative Failure Probability, descriptive
-          with units
+        comment: 'Time to Failure (hours) and Cumulative Failure Probability: descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Failure = #009E73, Censored = #C475FD, fit #4467A3, eta #AE3030;
+        comment: 'Failure #009E73, Censored #C475FD, fit #4467A3, eta #AE3030 (Imprint);
           backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit font
-          sizes; the colour-coded annotation hierarchy is undercut by its tiny size'
+        comment: 'Colour-coded annotation hierarchy: blue parameter summary matches
+          the fit, red eta label matches its diamond, muted italic caption'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond the baseline: dashed drop guide from the 63.2% line down
-          to the time axis, elevated legend box, italic centred caption'
+        comment: 'Beyond the baseline: dashed drop guide from the 63.2% line to the
+          time axis, elevated legend box, italic centred caption'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: 'Chosen focal point: red diamond at eta with a connector label, drawing
-          the eye to the characteristic life'
+        comment: 'Chosen focal point: eta diamond with connector label at the 63.2%
+          crossing, prediction band showing fit uncertainty'
     spec_compliance:
       score: 15
       max: 15
@@ -148,16 +139,16 @@ review:
         max: 4
         passed: true
         comment: 'All Notes and good-version bullets met: log x, ln(-ln(1-F)) y, fit
-          annotated with beta and eta, median ranks (i-0.3)/(n+0.4), censored as triangles
-          vs filled circles, 63.2% reference crossing the line at eta'
+          annotated with beta and eta, median ranks (i-0.3)/(n+0.4), censored triangles
+          vs filled circles, 63.2% reference meeting the fit at eta'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Failures at their time and median-rank position, no displacement;
-          censored points (which have no plotting position) in a row at the bottom;
-          axes cover all data
+          censored points (no plotting position) in a row near the bottom; axes cover
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -181,17 +172,17 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life with suspensions, plausible and neutral
+        comment: 'Turbine blade fatigue life with suspensions: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Times 1,200-8,000 h; fitted beta 2.74 and eta 4,663 h are close to
-          the generating Weibull(2.8, 5000); the 63.2% line meets the fit at about
-          4,660 h on the axis, matching the annotation
+        comment: No Check values in the spec. Times about 1,200-8,000 h; fitted beta
+          2.74 and eta 4,663 h near the generating Weibull(2.8, 5000); the 63.2% line
+          meets the fit at about 4,660 h on the axis, matching the annotation
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -214,17 +205,16 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: A scale_fill_manual is added though no layer maps fill, dead code
-          (defect line)
+        passed: true
+        comment: Appropriate complexity; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png via plot.save, current API
     library_mastery:
       score: 5
       max: 10
@@ -234,8 +224,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Idiomatic grammar layering: scale_x_log10 with custom breaks/labels,
-          scale_y_continuous on the transformed scale, guides(guide_legend(override_aes=...))'
+        comment: 'Idiomatic grammar layering beyond the prompt: per-layer data frames,
+          scale_x_log10 with custom breaks/labels, scale_y_continuous on the transformed
+          scale, guides(color=guide_legend(override_aes=...))'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -245,16 +236,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T21:32:53Z'
+  rendered_at: '2026-11-30T21:40:34Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
+  - cumulative-sum
   styling:
   - alpha-blending
-  - publication-ready
+  - grid-styling
