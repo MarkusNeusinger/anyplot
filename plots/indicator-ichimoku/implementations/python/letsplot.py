@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: pending | Updated: 2026-06-08
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
