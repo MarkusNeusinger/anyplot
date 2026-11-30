@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
 """
 
+import math
 import os
 import re
+from itertools import pairwise
 
 import cairosvg
 import pandas as pd
@@ -23,10 +25,26 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Ordered Likert levels: steps of the imprint_div marks ramp, green pole (favor) to red pole (oppose), grey midpoint
+LIKERT_RAMP = [(0.0, "#009E73"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#AE3030")]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 # Constants
 FONT = "'DejaVu Sans', 'Segoe UI', sans-serif"
 NODE_WIDTH = 130  # width of a wave column's blocks in pixels
-LABEL_MIN_FLOW = 40  # cross-category flows from this size on get a count label
+LABEL_MIN_NET = 25  # net transfers between two categories from this size on get a count label
 CANVAS_W, CANVAS_H = 3200, 1800
 # One bar block in pygal's SVG: its rectangle, then the value and the x center of its column
 BAR_PATTERN = re.compile(
@@ -70,16 +88,18 @@ df = pd.DataFrame(
 # Plot
 waves = list(dict.fromkeys([*df[WAVE], df[NEXT_WAVE].iloc[-1]]))
 categories = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
-cat_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+cat_colors = {cat: ramp_color(LIKERT_RAMP, i / max(len(categories) - 1, 1)) for i, cat in enumerate(categories)}
+# Count text on each block: the ink that reads on that fill
+def_light, def_dark = "#1A1A17", "#F0EFE8"
+value_inks = [
+    def_dark if sum(int(c[i : i + 2], 16) * w for i, w in ((1, 0.299), (3, 0.587), (5, 0.114))) < 150 else def_light
+    for c in cat_colors.values()
+]
 
 # Respondents per category and wave: outgoing flows for every wave but the last, incoming for the last
 outgoing = df.pivot_table(index=SOURCE, columns=WAVE, values=FLOW, aggfunc="sum").reindex(index=categories)
 incoming = df.pivot_table(index=TARGET, columns=NEXT_WAVE, values=FLOW, aggfunc="sum").reindex(index=categories)
 totals = pd.concat([outgoing[waves[:-1]], incoming[[waves[-1]]]], axis=1).fillna(0)
-
-# Cross-category flows sorted by size: the top ones are drawn bolder, the large ones get a count label
-changers = df[df[SOURCE] != df[TARGET]].sort_values(FLOW, ascending=False)
-highlight_threshold = changers[FLOW].iloc[min(7, len(changers) - 1)]
 
 # Biggest swing between the first and the last wave, for the subtitle
 swing = totals[waves[-1]] - totals[waves[0]]
@@ -98,6 +118,7 @@ custom_style = Style(
     label_font_size=52,
     major_label_font_size=52,
     legend_font_size=44,
+    value_colors=tuple(value_inks),
     value_font_size=34,
     value_label_font_size=34,
     stroke_width=2.5,
@@ -156,6 +177,10 @@ svg_str = BAR_PATTERN.sub(
     svg_str,
 )
 
+# Drop pygal's lone vertical axis line at the plot's left edge, and center the legend row under the chart
+svg_str = re.sub(r'(<g class="axis x">)<path d="M0\.0+ 0\.0+ v[\d.]+" class="line" />', r"\1", svg_str, count=1)
+svg_str = re.sub(r"translate\(30, (\d+)\)", lambda m: f"translate({CANVAS_W * 0.044:.0f}, {m[1]})", svg_str, count=1)
+
 # Wave column panels behind the blocks, alternating tint of the ink color
 layers = []
 panel_padding = 25
@@ -183,25 +208,21 @@ for wave_idx in range(len(waves) - 1):
         x0, x1 = src_x + NODE_WIDTH / 2, tgt_x - NODE_WIDTH / 2
         cx0, cx1 = x0 + 0.4 * (x1 - x0), x0 + 0.6 * (x1 - x0)
 
-        if src == tgt:
-            opacity = 0.55  # stable respondents: solid
-        elif count >= highlight_threshold:
-            opacity = 0.45  # large net flows between categories
-        else:
-            opacity = max(0.35, 0.25 + count / 60.0)
+        opacity = 0.75 if src == tgt else 0.25  # stable respondents solid, changers faded
+        net = count - int(pair[(pair[SOURCE] == tgt) & (pair[TARGET] == src)][FLOW].sum())  # net transfer src -> tgt
 
         layers.append(
             f'<path d="M {x0:.1f},{y0_top:.1f} C {cx0:.1f},{y0_top:.1f} {cx1:.1f},{y1_top:.1f} {x1:.1f},{y1_top:.1f} '
             f'L {x1:.1f},{y1_bottom:.1f} C {cx1:.1f},{y1_bottom:.1f} {cx0:.1f},{y0_bottom:.1f} {x0:.1f},{y0_bottom:.1f} Z" '
             f'fill="{cat_colors[src]}" fill-opacity="{opacity:.2f}" stroke="none" />'
         )
-        if src != tgt and count >= LABEL_MIN_FLOW:
+        if src != tgt and net >= LABEL_MIN_NET:
             mid_x, mid_y = (x0 + x1) / 2, (y0_top + y0_bottom + y1_top + y1_bottom) / 4
             pills.append(
                 f'<rect x="{mid_x - 40:.1f}" y="{mid_y - 21:.1f}" width="80" height="42" rx="8" ry="8" '
                 f'fill="{ELEVATED_BG}" fill-opacity="0.92" stroke="{cat_colors[src]}" stroke-width="1.5" />'
                 f'<text x="{mid_x:.1f}" y="{mid_y + 11:.1f}" text-anchor="middle" font-size="34" font-weight="bold" '
-                f'font-family="{FONT}" fill="{INK}">{count}</text>'
+                f'font-family="{FONT}" fill="{INK}">{net}</text>'
             )
         source_cursor[src_idx], target_cursor[tgt_idx] = y0_bottom, y1_bottom
 
@@ -212,7 +233,7 @@ svg_str = svg_str.replace(first_series, f"<g>{''.join(layers)}{''.join(pills)}</
 # Subtitle below the title: how to read the opacity and the biggest swing, computed from the table
 subtitle = (
     f'<text x="{CANVAS_W // 2}" y="140" text-anchor="middle" font-size="36" font-style="italic" '
-    f'font-family="{FONT}" fill="{INK_MUTED}">Solid = stable opinion · Faded = changed · '
+    f'font-family="{FONT}" fill="{INK_MUTED}">Solid = stable opinion · Faded = changed · Labels = net transfer · '
     f"Biggest shift: {swing_cat} {int(totals.loc[swing_cat, waves[0]])}→{int(totals.loc[swing_cat, waves[-1]])}</text>"
 )
 svg_str = svg_str.replace("</svg>", f"{subtitle}</svg>")
