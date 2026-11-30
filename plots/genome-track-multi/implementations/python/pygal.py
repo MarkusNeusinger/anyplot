@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-30
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import importlib
@@ -99,9 +99,8 @@ variants = [
 ]
 
 regulatory = [
-    {"start": 41_150_000, "end": 41_153_000, "type": "Promoter"},
+    {"start": 41_277_800, "end": 41_281_000, "type": "Promoter"},
     {"start": 41_170_000, "end": 41_175_000, "type": "Enhancer"},
-    {"start": 41_190_000, "end": 41_196_000, "type": "Promoter"},
     {"start": 41_225_000, "end": 41_229_000, "type": "Enhancer"},
     {"start": 41_260_000, "end": 41_264_000, "type": "Enhancer"},
     {"start": 41_300_000, "end": 41_304_000, "type": "CTCF"},
@@ -110,11 +109,11 @@ regulatory = [
 # === Layout: 3200 × 1800 composite SVG ===
 WIDTH = 3200
 HEIGHT = 1800
-MARGIN_LEFT = 320
+MARGIN_LEFT = 380
 MARGIN_RIGHT = 100
 MARGIN_TOP = 170
 MARGIN_BOTTOM = 190
-PLOT_W = WIDTH - MARGIN_LEFT - MARGIN_RIGHT  # 2880
+PLOT_W = WIDTH - MARGIN_LEFT - MARGIN_RIGHT  # 2820
 PLOT_H = HEIGHT - MARGIN_TOP - MARGIN_BOTTOM  # 1540
 N_TRACKS = 4
 TRACK_GAP = 20
@@ -182,7 +181,7 @@ var_chart = pygal.XY(
     margin=0,
     dots_size=10,
     stroke=False,
-    range=(40, 105),
+    range=(0, 105),
     xrange=(0, 1),
 )
 snp_series = [
@@ -316,7 +315,7 @@ for i in range(N_TRACKS):
     parts.append(f'<rect x="{MARGIN_LEFT}" y="{ty:.0f}" width="5" height="{TRACK_H:.0f}" fill="{TRACK_ACCENTS[i]}"/>')
     parts.append(
         f'<text x="{MARGIN_LEFT - 14}" y="{ty + TRACK_H / 2 + 15:.0f}" '
-        f'font-family="sans-serif" font-size="46" fill="{INK_SOFT}" '
+        f'font-family="sans-serif" font-size="56" fill="{INK_SOFT}" '
         f'text-anchor="end" font-weight="bold">{track_names[i]}</text>'
     )
 
@@ -398,23 +397,47 @@ for tick_val in [0, int(max_cov)]:
     tick_y = cov_ty + TRACK_H * (1 - frac)
     parts.append(
         f'<text x="{MARGIN_LEFT - 8}" y="{tick_y + 6:.1f}" '
-        f'font-family="sans-serif" font-size="36" fill="{INK_SOFT}" '
+        f'font-family="sans-serif" font-size="44" fill="{INK_SOFT}" '
         f'text-anchor="end" font-weight="500">{tick_val}x</text>'
     )
 
 # --- Track 3: Variants (embedded pygal.XY scatter) ---
 var_ty = MARGIN_TOP + 2 * (TRACK_H + TRACK_GAP)
+VAR_MAX = 105.0
+base_y = var_ty + TRACK_H
+parts.append(
+    f'<line x1="{MARGIN_LEFT}" y1="{base_y:.1f}" x2="{MARGIN_LEFT + PLOT_W}" y2="{base_y:.1f}" '
+    f'stroke="{INK_MUTED}" stroke-width="2" stroke-opacity="0.6"/>'
+)
+for v, nv in zip(variants, norm_variants, strict=True):
+    vx = MARGIN_LEFT + nv * PLOT_W
+    vy = var_ty + TRACK_H * (1 - v["quality"] / VAR_MAX)
+    stem_clr = SNP_CLR if v["type"] == "SNP" else INDEL_CLR
+    parts.append(
+        f'<line x1="{vx:.1f}" y1="{base_y:.1f}" x2="{vx:.1f}" y2="{vy:.1f}" stroke="{stem_clr}" stroke-width="3"/>'
+    )
 parts.append(embed_pygal_svg(var_svg_raw, var_ty))
+for q in (0, 100):
+    qy = var_ty + TRACK_H * (1 - q / VAR_MAX)
+    parts.append(
+        f'<text x="{MARGIN_LEFT - 8}" y="{min(qy, base_y - 4) + 6:.1f}" '
+        f'font-family="sans-serif" font-size="44" fill="{INK_SOFT}" '
+        f'text-anchor="end" font-weight="500">{q}</text>'
+    )
+parts.append(
+    f'<text x="{MARGIN_LEFT - 150}" y="{var_ty + 50:.1f}" font-family="sans-serif" '
+    f'font-size="44" fill="{INK_SOFT}" text-anchor="end" font-style="italic">Quality</text>'
+)
 
-vleg_x = MARGIN_LEFT + PLOT_W - 360
+vleg_x = MARGIN_LEFT + PLOT_W - 480
 vleg_y = var_ty + 40
 parts.append(f'<circle cx="{vleg_x}" cy="{vleg_y}" r="10" fill="{SNP_CLR}"/>')
 parts.append(
-    f'<text x="{vleg_x + 20}" y="{vleg_y + 12}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">SNP</text>'
+    f'<text x="{vleg_x + 24}" y="{vleg_y + 14}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">SNP</text>'
 )
-parts.append(f'<rect x="{vleg_x + 130}" y="{vleg_y - 10}" width="20" height="20" fill="{INDEL_CLR}" rx="2"/>')
+parts.append(f'<circle cx="{vleg_x + 190}" cy="{vleg_y}" r="10" fill="{INDEL_CLR}"/>')
 parts.append(
-    f'<text x="{vleg_x + 158}" y="{vleg_y + 12}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">Indel</text>'
+    f'<text x="{vleg_x + 214}" y="{vleg_y + 14}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">Indel</text>'
 )
 
 # --- Track 4: Regulatory (embedded pygal.Histogram) ---
@@ -439,13 +462,13 @@ for reg in regulatory:
     )
 parts.append("</g>")
 
-rlx = MARGIN_LEFT + PLOT_W - 800
+rlx = MARGIN_LEFT + PLOT_W - 960
 rly = reg_ty + 50
 for j, (rtype, rclr) in enumerate({"Promoter": PROM_CLR, "Enhancer": ENH_CLR, "CTCF": CTCF_CLR}.items()):
-    lx = rlx + j * 265
+    lx = rlx + j * 320
     parts.append(f'<rect x="{lx}" y="{rly - 10}" width="22" height="22" fill="{rclr}" rx="2"/>')
     parts.append(
-        f'<text x="{lx + 32}" y="{rly + 12}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">{rtype}</text>'
+        f'<text x="{lx + 32}" y="{rly + 12}" font-family="sans-serif" font-size="44" fill="{INK_SOFT}">{rtype}</text>'
     )
 
 # X-axis ticks and labels
@@ -457,13 +480,13 @@ for tick_pos in range(tick_start, region_end, tick_interval):
     )
     parts.append(
         f'<text x="{tx:.1f}" y="{xay + 52}" font-family="sans-serif" '
-        f'font-size="36" fill="{INK_SOFT}" text-anchor="middle">'
+        f'font-size="44" fill="{INK_SOFT}" text-anchor="middle">'
         f"{tick_pos / 1_000_000:.2f} Mb</text>"
     )
 
 parts.append(
     f'<text x="{MARGIN_LEFT + PLOT_W / 2}" y="{xay + 112}" '
-    f'font-family="sans-serif" font-size="46" fill="{INK}" '
+    f'font-family="sans-serif" font-size="56" fill="{INK}" '
     f'text-anchor="middle" font-weight="500">Genomic Position ({chrom})</text>'
 )
 
