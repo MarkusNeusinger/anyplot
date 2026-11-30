@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -63,7 +63,7 @@ LABEL_Y = "label_y"  # role: extra
 # Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
 # Simulated CPU profile: one row per stack frame, with the samples spent in it (children included)
 samples = {
-    "main": 950,
+    "main": 1000,
     "main;process_request": 800,
     "main;process_request;parse_input": 180,
     "main;process_request;parse_input;tokenize": 120,
@@ -78,10 +78,10 @@ samples = {
     "main;process_request;serialize": 190,
     "main;process_request;serialize;to_json": 110,
     "main;process_request;serialize;compress": 72,
-    "main;init_config": 90,
+    "main;init_config": 100,
     "main;init_config;load_file": 55,
     "main;init_config;parse_yaml": 40,
-    "main;cleanup": 50,
+    "main;cleanup": 60,
     "main;cleanup;flush_cache": 35,
     "main;cleanup;close_conn": 22,
 }
