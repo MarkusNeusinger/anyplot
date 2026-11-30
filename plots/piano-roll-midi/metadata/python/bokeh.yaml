@@ -2,47 +2,47 @@ library: bokeh
 language: python
 specification_id: piano-roll-midi
 created: '2026-03-07T19:47:49Z'
-updated: '2026-06-03T03:51:14Z'
+updated: '2026-11-30T19:27:39Z'
 generated_by: claude-sonnet
-workflow_run: 26861695811
+workflow_run: 46492695536
 issue: 4565
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - Correct imprint_seq colormap (green→blue) for velocity mapping
-  - 'All spec requirements met: note names on y-axis, alternating piano key shading,
-    differentiated beat/measure grid lines, color bar'
-  - 'Excellent bokeh feature utilization: ColorBar, HoverTool, FixedTicker, major_label_overrides,
-    ColumnDataSource with level=underlay'
-  - Both themes correctly adapted with appropriate tokens throughout
-  - Musical phrase is rich and domain-authentic (C major scales + I-IV-V-I chords
-    + resolution)
+  - Current imprint_seq marks ramp with per-theme stops via LinearColorMapper field
+    transform
+  - 'All five characteristic properties met: note names fitted to the data, key-pattern
+    rows, beat/measure grid behind the notes, velocity color bar titled soft to loud'
+  - Piano-key row shades chosen per theme keep black-key rows distinct in both renders
+  - HoverTool exposes note name, onset, duration and velocity in the HTML
+  - 'Musically correct data: scale runs, I-IV-V-I block chords and a soft resolution'
   weaknesses:
-  - 'DE-01 moderate: piano roll design is professional but relies on standard DAW
-    conventions without standout visual innovation beyond the spec requirements'
-  - 'DE-02 partially met: custom grid lines are a nice touch, but removing more default
-    chrome (e.g. axis tick marks) would improve refinement'
-  - 'DE-03 limited: musical narrative arc is present in the data but the visualization
-    provides no annotations or focal emphasis to guide the viewer to notice the crescendo→climax→resolution
-    story'
+  - 'DQ-03 (code): the section comments say ''Measures 1-2'', ''Measures 3-4'', ''Measures
+    5-6'', ''Measures 7-8'', but at BEATS_PER_MEASURE = 4 the phrase spans beats 0–16,
+    i.e. measures 1–4 (each comment covers one measure) → ''Measure 1'' … ''Measure
+    4''. Likely cause: comments written for 2/4 time.'
+  - 'Suggestion: the 17 per-beat p.line calls could be one p.segment (or p.multi_line)
+    glyph with alpha/width columns for measure vs beat.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped, since the plot
+    uses only the sequential ramp.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface, not pure white.
-      Chrome: Title "piano-roll-midi · python · bokeh · anyplot.ai" in dark ink, clearly readable. X-axis label "Time (beats)" and Y-axis label "Pitch" in dark ink, proportional 42pt sizing. Tick labels for note names (B3–D#5) and beat numbers (0–16) in INK_SOFT, fully readable at 34pt. Color bar labeled "Velocity" with tick values 40–120 readable. Alternating background row shading distinguishes black/white piano keys (very light cream vs. slightly darker grey-cream).
-      Data: Note rectangles colored via imprint_seq (#009E73 → #4467A3). Soft notes are teal-green, loud notes are blue. Custom grid lines at every beat (subtle 12% opacity) with stronger lines at measures 0,4,8,12,16 (40% opacity). All note rectangles clearly visible.
-      Legibility verdict: PASS — all text elements fully readable against the warm off-white surface.
+      Background: warm off-white #FAF8F1 page; roll rows alternate #FFFDF6 (white keys) and #E5E1D8 (black keys)
+      Chrome: title 'piano-roll-midi · python · bokeh · anyplot.ai' top left in dark ink; 'Time (beats)' and 'Pitch' axis titles; note-name ticks B3–D#5 and beat ticks 0–16; all readable
+      Data: 36 note rectangles colored by imprint_seq marks ramp from #009E73 (soft, 55) through #024582 to #351E45 (loud, 120); beat lines faint, measure lines at 0/4/8/12/16 stronger; color bar 60–120 titled 'Velocity (soft to loud)'
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title, axis labels, and tick labels all rendered in light text (#F0EFE8 / #B8B7B0 tokens) — clearly readable against the dark background. No dark-on-dark failures detected. Alternating row shading is subtly visible (near-black vs. slightly lighter dark rows). Color bar with light-text labels readable.
-      Data: Note rectangle colors are identical to the light render (same teal-green to blue gradient from imprint_seq). Data color invariance confirmed. Custom grid lines visible.
-      Legibility verdict: PASS — all text elements fully readable against the warm near-black surface; no dark-on-dark issues.
+      Background: warm near-black #1A1A17; rows alternate #262521 and #131310, clearly distinguishable
+      Chrome: title, axis titles, ticks and color bar labels in light ink; no dark-on-dark text
+      Data: same notes on the dark marks stops #6F7E20 → #009E73 → #CDD9FF (soft olive to loud pale blue); all notes distinct from both row shades; grid visible behind the notes
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -53,54 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (50pt title, 42pt axis labels, 34pt
-          tick labels). All text readable at full size in both light and dark themes.
-          No legibility failures.
+        comment: All sizes set explicitly (50/42/34pt, color bar 34/28pt); readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlaps. Note rectangles have 0.18 gap (height=0.82),
-          chords are on separate pitch rows. Clean layout throughout.
+        comment: No text collisions; chord notes stack in separate rows
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Note rectangles are clearly visible with appropriate size. Velocity
-          gradient clearly distinguishes dynamic range. Color bar legible.
+        comment: 36 notes at row height 0.82 with page-colored outlines; touching
+          repeated notes stay separable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe. No red-green sole-signal encoding.
+        comment: Ramp runs by lightness, so velocity reads without hue; notes clear
+          of both row shades
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200×1800. min_border values (bottom=160, left=180, top=110,
-          right=80) correctly reserve space for large text. Canvas gate passed. Color
-          bar well-positioned.
+        comment: Roll fills the canvas, color bar close to the plot, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (beats)'', Y: ''Pitch'', Title correct format. Units present
-          where needed.'
+        comment: '''Time (beats)'', ''Pitch'' with note-name ticks, ''Velocity (soft
+          to loud)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'VELOCITY_PALETTE correctly interpolates #009E73→#4467A3 (imprint_seq).
-          Backgrounds #FAF8F1 (light) / #1A1A17 (dark). Data colors identical across
-          both renders.'
+        comment: 'imprint_seq marks stops per theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,25 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Professional piano roll design with domain-appropriate alternating
-          row shading. Intentional velocity-color hierarchy. Custom grid differentiating
-          beats from measures. Solid but not visually inventive beyond the spec conventions.
+        comment: Per-theme white/black-key shades chosen for the roll, note outlines
+          in the page color, tick marks dropped for a clean DAW look
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Custom manual grid lines replace bokeh default grid. outline_line_color=None
-          removes frame. Alternating background rows are subtle and don't compete
-          with data. Could further refine by removing tick marks.
+        comment: Tick per pitch row and per beat, tick marks removed, outline off,
+          frame-free roll
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Musical narrative arc (crescendo→climax→resolution) is encoded in
-          velocity colors, but no annotations or focal emphasis guide the viewer to
-          the story. Data storytelling is implicit rather than intentional.
+        comment: Data built as crescendo → fortissimo V chord (darkest notes) → soft
+          resolution, so the climax stands out by color
     spec_compliance:
       score: 15
       max: 15
@@ -136,32 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct piano roll: horizontal rectangles by pitch (y) and time
-          (x), width=duration, color=velocity.'
+        comment: Piano roll with horizontal note rectangles
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Note names on y-axis (major_label_overrides), alternating row shading
-          for black/white keys, beat/measure grid lines with differentiated strength,
-          sequential velocity colormap.
+        comment: Note names, key-pattern rows, beat lines with stronger measure lines
+          behind notes, sequential velocity scale with soft/loud color bar (C1–C5
+          all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time in beats, Y=pitch as note names, color=velocity, width=duration.
-          Auto-fit range with 1-note margin.
+        comment: Notes at onset/duration/pitch; pitch range fitted with a one-semitone
+          margin
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''piano-roll-midi · python · bokeh · anyplot.ai'' correct.
-          ColorBar labeled ''Velocity'' with correct tick marks.'
+        comment: Correct title; color bar titled 'Velocity (soft to loud)' with round
+          ticks 60–120
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -169,24 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Covers scalar melody (ascending/descending runs), polyphony (block
-          chords), varying durations (eighth notes to whole notes), full velocity
-          range (55-127), 8 measures.
+        comment: Scale runs, block chords, 0.25–2 beat durations, velocity 55–120,
+          rests
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: C major phrase with I-IV-V-I progression. Velocities in realistic
-          MIDI range. Note lengths (0.25-2.0 beats) are musically standard. Neutral,
-          non-controversial content.
+        comment: C major phrase with I-IV-V-I progression
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Pitch range B3-D5 auto-fits data with 1-note margin. Time range 0-16
-          beats. Velocity colormap low=40 high=127 spans realistic MIDI range.
+        passed: false
+        comment: 'Checked: MIDI 60 = C4 naming, chord pitches (C-E-G, F-A-C, G-B-D).
+          Comments label 4 measures as ''Measures 1-8'' (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -196,65 +185,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Flat, readable script structure.
+        comment: Top to bottom; one short ramp_color helper from the library prompt
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — all notes hardcoded, no random state.
+        comment: Deterministic hard-coded notes
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. No unused imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI. Appropriate complexity. Inline VELOCITY_PALETTE computation
-          is clean.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Correct API.
+        comment: plot-{THEME}.png + .html, Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, LinearColorMapper, ColorBar, HoverTool, FixedTicker,
-          major_label_overrides, level='underlay' for background rects, toolbar_location=None.
-          Fully idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Strong use of bokeh-specific features: level=''underlay'' for background
-          rects, major_label_overrides for note name y-axis, LinearColorMapper+ColorBar
-          for velocity, HoverTool with format strings, interactive HTML output. Missing
-          advanced transforms or server-side callbacks.'
+        comment: ColumnDataSource from the tidy df, field transform with LinearColorMapper,
+          level='underlay' layering, major_label_overrides
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: HoverTool showing note name, onset, duration and velocity per note
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T19:24:01Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - colorbar
   - hover-tooltips
   - html-export
   - manual-ticks
+  - layer-composition
   patterns:
-  - data-generation
   - columndatasource
   dataprep: []
   styling:
