@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Legend, LegendItem, Range1d
+from bokeh.models import ColumnDataSource, HoverTool, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -152,7 +152,14 @@ glyph_source = ColumnDataSource(
     }
 )
 glyphs = p.multi_polygons(
-    xs="xs", ys="ys", source=glyph_source, fill_color="color", line_color="color", line_width=0.5, fill_alpha=1.0
+    xs="xs",
+    ys="ys",
+    source=glyph_source,
+    fill_color="color",
+    line_color="color",
+    line_width=0.5,
+    fill_alpha=1.0,
+    legend_group="base",
 )
 p.add_tools(
     HoverTool(
@@ -161,29 +168,19 @@ p.add_tools(
     )
 )
 
-# Legend — off-screen dummy glyphs map each letter to its color
-legend_items = []
-for ch in letters:
-    src = ColumnDataSource(data={"x": [-9999], "y": [-9999]})
-    r = p.rect(
-        x="x", y="y", width=0.01, height=0.01, source=src, fill_color=letter_color[ch], line_color=letter_color[ch]
-    )
-    legend_items.append(LegendItem(label=str(ch), renderers=[r]))
-
-legend = Legend(
-    items=legend_items,
-    location="top_right",
-    label_text_font_size="34pt",
-    label_text_color=INK_SOFT,
-    glyph_width=50,
-    glyph_height=50,
-    spacing=14,
-    padding=20,
-    margin=20,
-    background_fill_color=ELEVATED_BG,
-    background_fill_alpha=0.9,
-    border_line_color=None,
-)
+# Legend — grouped by letter from the glyph source, moved to the right of the plot
+legend = p.legend[0]
+legend.location = "top_right"
+legend.label_text_font_size = "34pt"
+legend.label_text_color = INK_SOFT
+legend.glyph_width = 50
+legend.glyph_height = 50
+legend.spacing = 14
+legend.padding = 20
+legend.margin = 20
+legend.background_fill_color = ELEVATED_BG
+legend.background_fill_alpha = 0.9
+legend.border_line_color = None
 p.add_layout(legend, "right")
 
 # Theme-adaptive chrome
