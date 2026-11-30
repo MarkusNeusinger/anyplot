@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-02
@@ -32,155 +32,84 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint categorical palette — positions 1-4 for 4 project phases
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — software development project with task dependencies
-tasks_data = [
-    # Requirements Phase
-    {
-        "task": "Requirements Gathering",
-        "start": "2026-01-06",
-        "end": "2026-01-10",
-        "group": "Requirements",
-        "depends_on": [],
-    },
-    {
-        "task": "Stakeholder Review",
-        "start": "2026-01-13",
-        "end": "2026-01-15",
-        "group": "Requirements",
-        "depends_on": ["Requirements Gathering"],
-    },
-    {
-        "task": "Requirements Sign-off",
-        "start": "2026-01-16",
-        "end": "2026-01-17",
-        "group": "Requirements",
-        "depends_on": ["Stakeholder Review"],
-    },
-    # Design Phase
-    {
-        "task": "System Architecture",
-        "start": "2026-01-20",
-        "end": "2026-01-24",
-        "group": "Design",
-        "depends_on": ["Requirements Sign-off"],
-    },
-    {
-        "task": "Database Design",
-        "start": "2026-01-27",
-        "end": "2026-01-30",
-        "group": "Design",
-        "depends_on": ["System Architecture"],
-    },
-    {
-        "task": "UI/UX Design",
-        "start": "2026-01-27",
-        "end": "2026-01-31",
-        "group": "Design",
-        "depends_on": ["System Architecture"],
-    },
-    # Development Phase
-    {
-        "task": "Backend Core",
-        "start": "2026-02-03",
-        "end": "2026-02-14",
-        "group": "Development",
-        "depends_on": ["Database Design"],
-    },
-    {
-        "task": "Frontend Core",
-        "start": "2026-02-03",
-        "end": "2026-02-12",
-        "group": "Development",
-        "depends_on": ["UI/UX Design"],
-    },
-    {
-        "task": "API Integration",
-        "start": "2026-02-17",
-        "end": "2026-02-21",
-        "group": "Development",
-        "depends_on": ["Backend Core", "Frontend Core"],
-    },
-    # Testing Phase
-    {
-        "task": "Unit Testing",
-        "start": "2026-02-17",
-        "end": "2026-02-21",
-        "group": "Testing",
-        "depends_on": ["Backend Core"],
-    },
-    {
-        "task": "Integration Testing",
-        "start": "2026-02-24",
-        "end": "2026-02-28",
-        "group": "Testing",
-        "depends_on": ["API Integration", "Unit Testing"],
-    },
-    {
-        "task": "User Acceptance",
-        "start": "2026-03-03",
-        "end": "2026-03-07",
-        "group": "Testing",
-        "depends_on": ["Integration Testing"],
-    },
-]
+# Columns: set these to your table's column names
+TASK = "task"  # role: task
+START = "start"  # role: start
+END = "end"  # role: end
+GROUP = "group"  # role: group
+DEPENDS_ON = "depends_on"  # role: depends_on
 
-df = pd.DataFrame(tasks_data)
-df["start"] = pd.to_datetime(df["start"])
-df["end"] = pd.to_datetime(df["end"])
-df["duration"] = (df["end"] - df["start"]).dt.days
+# Data: replace this block with your own table, for example df = pd.read_csv("project.csv")
+df = pd.DataFrame(
+    [
+        # Requirements phase
+        ("Requirements Gathering", "2026-01-06", "2026-01-10", "Requirements", []),
+        ("Stakeholder Review", "2026-01-13", "2026-01-15", "Requirements", ["Requirements Gathering"]),
+        ("Requirements Sign-off", "2026-01-16", "2026-01-17", "Requirements", ["Stakeholder Review"]),
+        # Design phase
+        ("System Architecture", "2026-01-20", "2026-01-24", "Design", ["Requirements Sign-off"]),
+        ("Database Design", "2026-01-27", "2026-01-30", "Design", ["System Architecture"]),
+        ("UI/UX Design", "2026-01-27", "2026-01-31", "Design", ["System Architecture"]),
+        # Development phase
+        ("Backend Core", "2026-02-03", "2026-02-14", "Development", ["Database Design"]),
+        ("Frontend Core", "2026-02-03", "2026-02-12", "Development", ["UI/UX Design"]),
+        ("API Integration", "2026-02-17", "2026-02-21", "Development", ["Backend Core", "Frontend Core"]),
+        # Testing phase
+        ("Unit Testing", "2026-02-17", "2026-02-21", "Testing", ["Backend Core"]),
+        ("Integration Testing", "2026-02-24", "2026-02-28", "Testing", ["API Integration", "Unit Testing"]),
+        ("User Acceptance", "2026-03-03", "2026-03-07", "Testing", ["Integration Testing"]),
+    ],
+    columns=[TASK, START, END, GROUP, DEPENDS_ON],
+)
+df[START] = pd.to_datetime(df[START])
+df[END] = pd.to_datetime(df[END])
 
-task_lookup = {row["task"]: idx for idx, row in df.iterrows()}
+# Plot: reads only df and the constants above
+df["duration"] = (df[END] - df[START]).dt.days
+row_of = {name: idx for idx, name in enumerate(df[TASK])}
 
-# Critical path — forward/backward pass through dependency graph
-successors = {row["task"]: [] for _, row in df.iterrows()}
+# Critical path — forward/backward pass through the dependency graph
+successors = {name: [] for name in df[TASK]}
 for _, row in df.iterrows():
-    for dep in row["depends_on"]:
+    for dep in row[DEPENDS_ON]:
         if dep in successors:
-            successors[dep].append(row["task"])
+            successors[dep].append(row[TASK])
 
 lp_to = {}
 for _, row in df.iterrows():
-    task = row["task"]
-    dur = row["duration"]
-    if not row["depends_on"]:
-        lp_to[task] = dur
-    else:
-        lp_to[task] = max(lp_to[dep] for dep in row["depends_on"] if dep in lp_to) + dur
+    known = [lp_to[dep] for dep in row[DEPENDS_ON] if dep in lp_to]
+    lp_to[row[TASK]] = (max(known) if known else 0) + row["duration"]
 
 lp_from = {}
-for _, row in df.sort_values("end", ascending=False).iterrows():
-    task = row["task"]
-    dur = row["duration"]
-    if not successors[task]:
-        lp_from[task] = dur
-    else:
-        lp_from[task] = dur + max(lp_from[s] for s in successors[task])
+for _, row in df.sort_values(END, ascending=False).iterrows():
+    nxt = [lp_from[s] for s in successors[row[TASK]] if s in lp_from]
+    lp_from[row[TASK]] = row["duration"] + (max(nxt) if nxt else 0)
 
 max_lp = max(lp_to.values())
-critical_tasks = {t for t in lp_to if lp_to[t] + lp_from[t] - df.iloc[task_lookup[t]]["duration"] == max_lp}
+critical_tasks = {t for t in lp_to if lp_to[t] + lp_from[t] - df.loc[row_of[t], "duration"] == max_lp}
 
-# Imprint palette positions 1–4 for project phases
-groups = ["Requirements", "Design", "Development", "Testing"]
-group_colors = dict(zip(groups, IMPRINT_PALETTE[:4], strict=False))
+# Imprint palette positions in order, one per project phase
+groups = list(df[GROUP].unique())
+group_colors = dict(zip(groups, IMPRINT_PALETTE, strict=False))
 
 # Group aggregate span bars
-group_spans = {}
-for group in groups:
-    gdf = df[df["group"] == group]
-    group_spans[group] = {"start": gdf["start"].min(), "end": gdf["end"].max()}
+group_spans = {
+    g: {"first": df.loc[df[GROUP] == g, START].min(), "last": df.loc[df[GROUP] == g, END].max()} for g in groups
+}
 
 # Y-positions: group header row then indented task rows
 y_positions = {}
+group_y = {}
 y_labels = []
 y_is_group = []
 current_y = 0
 
 for group in groups:
-    y_positions[f"__group__{group}"] = current_y
+    group_y[group] = current_y
     y_labels.append((current_y, group))
     y_is_group.append(True)
     current_y += 1
-    for task in df[df["group"] == group]["task"].tolist():
+    for task in df.loc[df[GROUP] == group, TASK]:
         y_positions[task] = current_y
         y_labels.append((current_y, f"   {task}"))
         y_is_group.append(False)
@@ -200,10 +129,10 @@ p = figure(
     x_axis_type="datetime",
     y_range=(max_y + 0.5, -0.5),
     title=title_text,
-    x_axis_label="Timeline (Weeks)",
+    x_axis_label="Timeline (weeks)",
     toolbar_location=None,
     min_border_bottom=160,
-    min_border_left=50,
+    min_border_left=60,
     min_border_top=110,
     min_border_right=60,
 )
@@ -243,29 +172,29 @@ for i in range(max_y):
 group_renderers = {}
 for group in groups:
     span = group_spans[group]
-    y = y_positions[f"__group__{group}"]
-    src = ColumnDataSource(data={"y": [y], "left": [span["start"]], "right": [span["end"]]})
+    y = group_y[group]
+    src = ColumnDataSource(data={"y": [y], "left": [span["first"]], "right": [span["last"]]})
     r = p.hbar(y="y", left="left", right="right", height=0.7, color=group_colors[group], alpha=0.2, source=src)
     group_renderers[group] = r
 
 # Task bars — per-group renderers so legend swatches show full-saturation phase colors
 group_task_renderers = {}
 for group in groups:
-    gdf = df[df["group"] == group]
+    gdf = df[df[GROUP] == group]
     gys, glefts, grights = [], [], []
     gnames, ggroups, gstarts, gends, gdurations, gdeps, gcrit = [], [], [], [], [], [], []
     for _, row in gdf.iterrows():
-        gys.append(y_positions[row["task"]])
-        glefts.append(row["start"])
-        grights.append(row["end"])
-        gnames.append(row["task"])
-        ggroups.append(row["group"])
-        gstarts.append(row["start"].strftime("%b %d, %Y"))
-        gends.append(row["end"].strftime("%b %d, %Y"))
+        gys.append(y_positions[row[TASK]])
+        glefts.append(row[START])
+        grights.append(row[END])
+        gnames.append(row[TASK])
+        ggroups.append(row[GROUP])
+        gstarts.append(row[START].strftime("%b %d, %Y"))
+        gends.append(row[END].strftime("%b %d, %Y"))
         gdurations.append(f"{row['duration']} days")
-        deps = row["depends_on"]
+        deps = row[DEPENDS_ON]
         gdeps.append(", ".join(deps) if deps else "None")
-        gcrit.append("★ Critical Path" if row["task"] in critical_tasks else "")
+        gcrit.append("★ Critical Path" if row[TASK] in critical_tasks else "")
     gsrc = ColumnDataSource(
         data={
             "y": gys,
@@ -295,9 +224,9 @@ for group in groups:
 
 # Critical path border overlay (dark outline on critical tasks)
 for _, row in df.iterrows():
-    if row["task"] in critical_tasks:
-        y = y_positions[row["task"]]
-        src = ColumnDataSource(data={"y": [y], "left": [row["start"]], "right": [row["end"]]})
+    if row[TASK] in critical_tasks:
+        y = y_positions[row[TASK]]
+        src = ColumnDataSource(data={"y": [y], "left": [row[START]], "right": [row[END]]})
         p.hbar(y="y", left="left", right="right", height=0.54, fill_alpha=0, line_color=INK, line_width=5, source=src)
 
 # Dependency arrows — improved visibility for non-critical (theme-adaptive INK_SOFT)
@@ -307,15 +236,15 @@ crit_head_xs, crit_head_ys = [], []
 norm_head_xs, norm_head_ys = [], []
 
 for _, row in df.iterrows():
-    task_name = row["task"]
+    task_name = row[TASK]
     task_y = y_positions[task_name]
-    task_start_ms = row["start"].value / 1e6
+    task_start_ms = row[START].value / 1e6
     is_task_critical = task_name in critical_tasks
 
-    for dep_name in row["depends_on"]:
-        if dep_name in task_lookup:
-            dep_row = df.iloc[task_lookup[dep_name]]
-            dep_end_ms = dep_row["end"].value / 1e6
+    for dep_name in row[DEPENDS_ON]:
+        if dep_name in row_of:
+            dep_row = df.iloc[row_of[dep_name]]
+            dep_end_ms = dep_row[END].value / 1e6
             dep_y = y_positions[dep_name]
             is_crit_dep = is_task_critical and dep_name in critical_tasks
 
@@ -345,10 +274,8 @@ for _, row in df.iterrows():
 
 dep_renderer = None
 if norm_arrow_xs:
-    dep_renderer = p.multi_line(
-        xs=norm_arrow_xs, ys=norm_arrow_ys, line_color=INK_SOFT, line_width=2.5, line_alpha=0.65
-    )
-    p.patches(xs=norm_head_xs, ys=norm_head_ys, fill_color=INK_SOFT, fill_alpha=0.65, line_color=INK_SOFT, line_width=1)
+    dep_renderer = p.multi_line(xs=norm_arrow_xs, ys=norm_arrow_ys, line_color=INK_SOFT, line_width=3, line_alpha=0.8)
+    p.patches(xs=norm_head_xs, ys=norm_head_ys, fill_color=INK_SOFT, fill_alpha=0.8, line_color=INK_SOFT, line_width=1)
 
 crit_dep_renderer = None
 if crit_arrow_xs:
@@ -367,7 +294,7 @@ for (y, label), is_group in zip(y_labels, y_is_group, strict=True):
         task_label_ys.append(y)
         task_label_texts.append(label)
 
-label_x = df["start"].min() - pd.Timedelta(days=1)
+label_x = df[START].min() - pd.Timedelta(days=1)
 
 p.add_layout(
     LabelSet(
@@ -394,7 +321,7 @@ p.add_layout(
         source=ColumnDataSource(
             data={"y": task_label_ys, "text": task_label_texts, "x": [label_x] * len(task_label_ys)}
         ),
-        text_font_size="22pt",
+        text_font_size="26pt",
         text_align="right",
         x_offset=-10,
         text_baseline="middle",
@@ -403,8 +330,8 @@ p.add_layout(
 )
 
 # X range — 12-day left padding (reduced from 14) to minimise unused canvas space
-x_min = df["start"].min() - pd.Timedelta(days=12)
-x_max = df["end"].max() + pd.Timedelta(days=2)
+x_min = df[START].min() - pd.Timedelta(days=12)
+x_max = df[END].max() + pd.Timedelta(days=2)
 p.x_range.start = x_min
 p.x_range.end = x_max
 
@@ -435,8 +362,8 @@ p.add_layout(legend)
 hover = HoverTool(
     renderers=list(group_task_renderers.values()),
     tooltips=[
-        ("Task", "@task_name"),
-        ("Phase", "@group_name"),
+        (TASK, "@task_name"),
+        (GROUP, "@group_name"),
         ("Start", "@start_str"),
         ("End", "@end_str"),
         ("Duration", "@duration"),
@@ -460,6 +387,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
