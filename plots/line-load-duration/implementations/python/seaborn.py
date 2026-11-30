@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -43,7 +43,11 @@ sns.set_theme(
 # Constants
 BASE, INTERMEDIATE, PEAK = "Base load", "Intermediate load", "Peak load"
 REGION_COLORS = {BASE: IMPRINT_PALETTE[0], INTERMEDIATE: IMPRINT_PALETTE[1], PEAK: IMPRINT_PALETTE[2]}
-TIER_SHARES = {"base": 0.4, "intermediate": 0.675, "peak": 0.875}  # generation tiers as a share of the peak load
+TIER_SHARES = {
+    "base": 0.4,
+    "intermediate": 0.675,
+    "peak": 1.05,
+}  # generation tiers as a share of the peak load; the peak tier keeps headroom above it
 TIER_STEP = 50  # MW, tiers are rounded to this step
 
 # Columns: set these to your table's column names
@@ -112,8 +116,8 @@ sns.lineplot(data=df, x=HOUR, y=LOAD, color=INK, linewidth=0.8, alpha=0.3, legen
 sns.move_legend(ax, "upper right", fontsize=8, framealpha=0.92, title="")
 ax.get_legend().get_title().set_visible(False)
 
-# Capacity tier horizontal markers — labels at x=70% to separate from zone text labels
-cap_x = n_hours * 0.70
+# Capacity tier horizontal markers — labels at x=58% to separate from zone text labels
+cap_x = n_hours * 0.58
 for capacity, label, color in [
     (peak_cap, f"Peak cap. ({peak_cap:,} MW)", REGION_COLORS[PEAK]),
     (intermediate_cap, f"Interm. cap. ({intermediate_cap:,} MW)", REGION_COLORS[INTERMEDIATE]),
@@ -132,10 +136,9 @@ ax.text(
     "PEAK",
     fontsize=9,
     fontweight="bold",
-    color=REGION_COLORS["Peak load"],
+    color=INK,
     ha="center",
     va="center",
-    alpha=0.85,
 )
 ax.text(
     (peak_hours + base_hours) / 2,
@@ -143,21 +146,12 @@ ax.text(
     "INTERMEDIATE",
     fontsize=9,
     fontweight="bold",
-    color=REGION_COLORS["Intermediate load"],
+    color=INK,
     ha="center",
     va="center",
-    alpha=0.85,
 )
 ax.text(
-    (base_hours + n_hours) / 2,
-    base_cap / 2,
-    "BASE",
-    fontsize=9,
-    fontweight="bold",
-    color=REGION_COLORS["Base load"],
-    ha="center",
-    va="center",
-    alpha=0.85,
+    (base_hours + n_hours) / 2, base_cap / 2, "BASE", fontsize=9, fontweight="bold", color=INK, ha="center", va="center"
 )
 
 # Total energy annotation — top-center of plot with Imprint-compliant callout box
