@@ -1853,8 +1853,9 @@ jobs:
           # by its source ("Drawing route") or by the review's word
           # (review_route.json), whatever the review gave it. The points go
           # off the score and off review_checklist.json, so every later step
-          # reads a score that is the sum of its points. Why they are gone
-          # goes to drawn-by-file.json, for the stored review.
+          # reads a score that is the sum of its points, or lower where a
+          # score cap of the rubric holds it. Why they are gone goes to
+          # drawn-by-file.json, for the stored review.
           #
           # A review that gives those points and doesn't say who drew the
           # data, where the source doesn't either, is incomplete: it reads as

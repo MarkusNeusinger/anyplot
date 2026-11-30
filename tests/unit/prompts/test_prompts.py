@@ -1684,8 +1684,11 @@ class TestTheDrawingRoute:
         ):
             assert outcome in route, outcome
         assert "**a file that draws its data itself gets no Library Mastery points**: LM-01 and LM-02 are 0" in route
-        # The other 90 points are the picture's, and the score stays the sum of what a visitor reads.
-        assert "Nothing else is lowered and no cap applies" in route
+        # The other 90 points are the picture's; the rubric's other caps hold for it as for any file.
+        assert "Nothing else is lowered for it, and the route brings no cap of its own" in route
+        assert 'the caps under "Score Caps" hold as on any file' in route
+        assert "the caps of step 8 hold as on any file" in self.REVIEW.read_text(encoding="utf-8")
+        assert "the caps of Step 7 hold as on any file" in self.EVALUATOR.read_text(encoding="utf-8")
         # A figure whose main content another library draws is the file's, and a library that adds to it is not.
         assert "or it lets another library draw them" in route
         assert "A seaborn plotting call shows the data; matplotlib may add to it" in route

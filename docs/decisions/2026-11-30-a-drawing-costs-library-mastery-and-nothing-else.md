@@ -10,7 +10,7 @@
   deduction of 15 solved that but left most in the sixties or low seventies. They proposed a third
   way: 0 of 10 for library mastery, and no cap.
 - Decided: 0 of 10 for library mastery, for painted charts and for charts that another library draws
-  almost alone, and no cap anywhere, the regeneration gate included. His reason: the picture can
+  almost alone, and no cap for it anywhere, the regeneration gate included. His reason: the picture can
   still look good, and this way it's clear that there was a proper deduction because the chart was
   really faked past the library, which a visitor grasps best. Given up with it: an 8 in front no
   longer says that the library drew the chart. The question, its two sources, the rule that a
