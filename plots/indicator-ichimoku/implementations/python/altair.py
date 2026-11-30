@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -116,7 +116,7 @@ visible = pd.concat([candles[[HIGH, LOW]].stack(), senkou_df[[SPAN_A, SPAN_B]].s
 y_min, y_max = visible.min() * 0.98, visible.max() * 1.02
 y_range = y_max - y_min
 y_scale = alt.Scale(domain=[y_min, y_max])
-x_scale = alt.Scale(domain=[candles[DATE].min(), senkou_df[DATE].max()])
+x_scale = alt.Scale(domain=[candles[DATE].min(), all_dates[SHIFT + n - 1]])
 
 x_enc = alt.X(
     DATE.translate(ESCAPE),
@@ -132,12 +132,19 @@ def y_enc(field, title=PRICE_AXIS):
 
 
 # Kumo cloud: green where Span A is above Span B, red where Span B is above
-cloud_layers = [
-    alt.Chart(senkou_df[senkou_df[CLOUD] == kind])
-    .mark_area(opacity=0.28, interpolate="monotone")
-    .encode(x=x_enc, y=y_enc(SPAN_A, PRICE_AXIS), y2=alt.Y2(SPAN_B.translate(ESCAPE)), color=alt.value(color))
-    for kind, color in (("Bullish", BULLISH_COLOR), ("Bearish", BEARISH_COLOR))
-]
+def cloud_layer(kind, color):
+    # Rows of the other kind are None, so Vega-Lite breaks the area there instead of bridging the gap
+    own = senkou_df[CLOUD] == kind
+    frame = senkou_df.copy()
+    frame[[SPAN_A, SPAN_B]] = senkou_df[[SPAN_A, SPAN_B]].where(own, None)
+    return (
+        alt.Chart(frame)
+        .mark_area(opacity=0.28)
+        .encode(x=x_enc, y=y_enc(SPAN_A, PRICE_AXIS), y2=alt.Y2(SPAN_B.translate(ESCAPE)), color=alt.value(color))
+    )
+
+
+cloud_layers = [cloud_layer("Bullish", BULLISH_COLOR), cloud_layer("Bearish", BEARISH_COLOR)]
 
 # Candlesticks
 candle_color = alt.Color(
@@ -199,8 +206,8 @@ indicator_lines = (
                 titleFontWeight="bold",
                 labelFontSize=11,
                 orient="none",
-                legendX=588,
-                legendY=235,
+                legendX=230,
+                legendY=10,
                 fillColor=ELEVATED_BG,
                 strokeColor=INK_SOFT,
                 labelColor=INK_SOFT,
