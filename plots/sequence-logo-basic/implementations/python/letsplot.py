@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 83/100 | Updated: 2026-06-02
@@ -20,11 +20,18 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
+# Constants
 # Imprint palette members for DNA nucleotides (A=green, C=blue, G=ochre, T=red)
-color_map = {"A": "#009E73", "C": "#4467A3", "G": "#BD8233", "T": "#AE3030"}
+COLOR_MAP = {"A": "#009E73", "C": "#4467A3", "G": "#BD8233", "T": "#AE3030"}
+MAX_BITS = 2.0  # maximum information content of a DNA position
 
+# Columns: set these to your table's column names
+POSITION = "Position"  # role: position
+LETTER = "Nucleotide"  # role: letter
+FREQUENCY = "Frequency"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("motif.csv")
 # 10-position TATA-box transcription factor binding site motif
-positions = list(range(1, 11))
 frequencies = {
     1: {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
     2: {"A": 0.10, "C": 0.05, "G": 0.05, "T": 0.80},
@@ -37,19 +44,24 @@ frequencies = {
     9: {"A": 0.30, "C": 0.30, "G": 0.20, "T": 0.20},
     10: {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
 }
+df = pd.DataFrame(
+    [
+        {POSITION: pos, LETTER: letter, FREQUENCY: freq}
+        for pos, freqs in frequencies.items()
+        for letter, freq in freqs.items()
+    ]
+)
 
-# Calculate information content and build stacked letter segments
+# Plot
+# Information content per position, then stacked segments (lowest frequency at the base)
 rows = []
 max_info = 0.0
-for pos in positions:
-    freqs = frequencies[pos]
-    entropy = -sum(f * np.log2(f) for f in freqs.values() if f > 0)
-    info_content = 2.0 - entropy
-
-    # Stack lowest-frequency letters at base, highest on top
-    sorted_letters = sorted(freqs.items(), key=lambda x: x[1])
+for pos, group in df.groupby(POSITION, sort=False):
+    entropy = -sum(f * np.log2(f) for f in group[FREQUENCY] if f > 0)
+    info_content = MAX_BITS - entropy
+    max_info = max(max_info, info_content)
     y_bottom = 0.0
-    for letter, freq in sorted_letters:
+    for letter, freq in sorted(zip(group[LETTER], group[FREQUENCY], strict=True), key=lambda x: x[1]):
         height = freq * info_content
         if height < 0.02:
             y_bottom += height
@@ -69,19 +81,21 @@ for pos in positions:
             }
         )
         y_bottom += height
-    if info_content > max_info:
-        max_info = info_content
 
-df = pd.DataFrame(rows)
+blocks = pd.DataFrame(
+    rows, columns=["position", "xmin", "xmax", "ymin", "ymax", "ymid", "height", "letter", "frequency", "info_bits"]
+)
 # Only label blocks tall enough to show text legibly
-df_labeled = df[df["height"] > 0.08].copy()
+df_labeled = blocks[blocks["height"] > 0.08].copy()
 # Scale text size proportional to block height so letters visually fill allocated space
 df_labeled["text_size"] = (df_labeled["height"] / max_info * 9).clip(2, 9)
 
 # Invisible points for building a proper fill legend with square symbols
-legend_df = pd.DataFrame({"x": [0] * 4, "y": [0] * 4, "letter": ["A", "C", "G", "T"]})
+letters = sorted(df[LETTER].dropna().unique())
+legend_df = pd.DataFrame({"x": [df[POSITION].min()] * len(letters), "y": [0] * len(letters), "letter": letters})
 
 y_max = np.ceil(max_info * 5) / 5 + 0.05
+x_pad = 0.7
 
 title = "sequence-logo-basic · python · letsplot · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
@@ -91,7 +105,7 @@ plot = (
     # Solid colored blocks fill their allocated height — primary sequence logo encoding
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="letter"),
-        data=df,
+        data=blocks,
         alpha=0.90,
         color=PAGE_BG,
         size=0.5,
@@ -122,11 +136,13 @@ plot = (
         alpha=0,
         tooltips="none",
     )
-    + scale_fill_manual(values=color_map, name="Nucleotide", breaks=["A", "C", "G", "T"])
-    + scale_x_continuous(breaks=positions, limits=[0.3, 10.7])
-    + scale_y_continuous(limits=[0, y_max], breaks=[0.0, 0.5, 1.0, 1.5, 2.0])
+    + scale_fill_manual(values=COLOR_MAP, name=LETTER, breaks=letters)
+    + scale_x_continuous(
+        breaks=sorted(df[POSITION].dropna().unique()), limits=[df[POSITION].min() - x_pad, df[POSITION].max() + x_pad]
+    )
+    + scale_y_continuous(limits=[0, y_max])
     + guides(fill=guide_legend(override_aes={"size": 12, "alpha": 1.0}))
-    + labs(x="Position", y="Information content (bits)", title=title)
+    + labs(x=POSITION, y="Information content (bits)", title=title)
     + theme_minimal()
     + theme(
         plot_title=element_text(size=title_size, face="bold", color=INK),
