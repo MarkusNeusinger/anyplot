@@ -2,135 +2,123 @@ library: matplotlib
 language: python
 specification_id: piano-roll-midi
 created: '2026-03-07T19:46:50Z'
-updated: '2026-06-03T03:28:57Z'
+updated: '2026-11-30T19:10:45Z'
 generated_by: claude-sonnet
-workflow_run: 26861506154
+workflow_run: 46490637144
 issue: 4565
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 88
 review:
   strengths:
-  - 'Exceptional spec compliance: all required features (alternating key rows, beat/measure
-    grid, velocity colormap, pitch note labels, rounded note rectangles) implemented
-    correctly'
-  - Polished visual design using FancyBboxPatch with rounded corners and path-effects
-    shadow — clearly above matplotlib defaults and evokes a real DAW piano roll aesthetic
-  - Correct use of imprint_seq colormap for continuous velocity data with fully theme-adaptive
-    chrome (INK/INK_SOFT tokens used throughout, including colorbar)
-  - Rich realistic musical data spanning 8 measures with melody, bass, and chords
-    showing dynamic variation from piano to forte
-  - All spines removed, subtle beat/measure grid with differentiated line weights
-    (0.7 vs 0.35 px), tick marks hidden — refined visual chrome
+  - 'All spec features present: note-name pitch axis fitted B3-A#5, black-key row
+    shading, beat lines with stronger measure lines, velocity color bar'
+  - Velocity uses the Imprint imprint_seq marks stops of each theme, so loud notes
+    stand out (dark violet on light, pale blue on dark) and every note keeps contrast
+    against both row shades
+  - 'Idiomatic matplotlib: vectorized ax.vlines grid, ax.barh row shading, fig.colorbar
+    with ScalarMappable, FancyBboxPatch notes with patheffects'
+  - Realistic 8-measure phrase with melody, bass and chords building to a velocity-127
+    climax and a soft resolution
   weaknesses:
-  - plt.tight_layout() is used — library guide recommends fig.subplots_adjust() instead
-    of tight_layout() to avoid potential canvas drift (canvas gate passed here, so
-    no actual drift, but worth correcting for future robustness)
-  - A few pyplot-level calls (plt.colorbar, plt.setp, plt.tight_layout) instead of
-    figure/axes methods — minor style inconsistency with the library guide which prefers
-    ax-level API
+  - 'Suggestion: FancyBboxPatch pad=0.05 draws each note 0.05 beat wider at both ends;
+    pad=0 with a small rounding_size would keep the rounded look at exact onsets and
+    lengths.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "piano-roll-midi · python · matplotlib · anyplot.ai" visible in dark ink at top; Y-axis label "Pitch" and X-axis label "Measure" in dark ink; tick labels in slightly lighter INK_SOFT gray; all clearly readable
-      Data: Note bars rendered as rounded horizontal rectangles using imprint_seq colormap (green #009E73 at low velocity ~65, transitions through teal/cyan, to blue #4467A3 at high velocity ~127); alternating row shading with subtle gray stripes (#EBE9E2) for black-key rows; vertical beat lines thin and subtle; measure boundary lines slightly thicker; colorbar on right side labeled "Velocity (MIDI)" with range 40–120
-      Legibility verdict: PASS — all text readable, no dark-on-dark, no overflow, no clipping
+      Background: warm off-white #FAF8F1; black-key rows shaded #EBE9E2, clearly distinct from white-key rows
+      Chrome: title 'piano-roll-midi · python · matplotlib · anyplot.ai' in dark ink at top; 'Measure' and 'Pitch' axis titles dark; monospace note names B3-A#5 and measure numbers 1-9 in INK_SOFT; color bar 'Velocity (MIDI)' 40-127; all readable
+      Data: rounded note bars colored by velocity on imprint_seq marks stops (teal ~65-80, deep blue ~100, dark violet for 120-127 at A5); thin beat lines, stronger measure lines behind the notes; page-colored outlines separate touching notes
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface; black-key rows shade to #242420 (ELEVATED_BG), barely distinguishable but present
-      Chrome: Title in light #F0EFE8 (INK); axis labels and tick labels in #B8B7B0 (INK_SOFT) — all readable against dark background; colorbar label and ticks also in light colors; no dark-on-dark failures observed
-      Data: Same imprint_seq colormap — green-to-blue gradient colors are identical to light render; notes appear slightly more vivid against dark background (expected perceptual effect, not a data color change); colorbar gradient identical
-      Legibility verdict: PASS — all text clearly readable, correct theme adaptation, no dark-on-dark failures
+      Background: warm near-black #1A1A17; black-key rows #242420, subtle but distinguishable
+      Chrome: title and axis titles in light ink, tick labels and color-bar ticks in light grey INK_SOFT; no dark-on-dark text
+      Data: the dark marks stops of imprint_seq (olive -> green -> pale blue): soft notes teal-green, loud notes pale blue/lavender, all bright against both row shades; continuous ramp correctly uses the dark stops
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, labels=10, ticks=8, colorbar=10/8).
-          Monospace for pitch names aids alignment. Slightly small at 8pt for 26 pitch
-          rows but appropriate for density. Both themes readable.
+        comment: Title 12 pt, axis titles 10 pt, ticks and color-bar ticks 8 pt (style-guide
+          sizes); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data overlap. Pitch labels spaced correctly with monospace
-          font. Colorbar sits outside plot area without intruding.
+        comment: No text collisions; pitch labels one per row, color bar clear of
+          the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Note bars at 0.8 row-height with rounded corners are clearly visible.
-          Width proportional to duration. Path-effects shadow adds depth without obscuring.
+        comment: Notes at 0.8 row height clearly visible against both row shades in
+          both themes; touching notes separated by a page-colored outline
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green-to-blue) is CVD-safe. Colorbar provides continuous
-          legend. Row shading uses low-contrast neutral tones that don't compete.
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Plot fills canvas well with balanced
-          margins. Colorbar neatly positioned right. Good use of whitespace.
+        comment: Canvas gate passed (3200x1800); grid fills the canvas with the color
+          bar at right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title correct format. X: ''Measure'' (appropriate, no unit needed).
-          Y: ''Pitch'' (appropriate). Colorbar: ''Velocity (MIDI)'' with units.'
+        comment: '''Measure'', ''Pitch'' (note names), ''Velocity (MIDI)''; reader
+          text, not identifiers'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq used correctly for continuous velocity data (single-polarity).
-          Light bg #FAF8F1, dark bg #1A1A17. Theme-adaptive chrome tokens applied
-          throughout (INK, INK_SOFT, INK_MUTED). Data colors identical between renders.'
+        comment: 'imprint_seq marks stops for the theme (green -> deep blue -> dark
+          violet light; olive -> green -> pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: FancyBboxPatch rounded note bars, path-effects shadow,
-          alternating row shading mirroring real DAW aesthetics, monospace font for
-          note names, custom imprint_seq colormap. Clearly above defaults.'
+        comment: 'Beyond baseline: monospace note names that align as a keyboard column,
+          rounded note boxes with page-colored outlines'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed, tick marks hidden (length=0), subtle differentiated
-          grid (0.7px measures vs 0.35px beats), colorbar outline removed, path effects
-          on notes. Very refined — vertical grid lines functional for piano roll but
-          add some visual density.
+        comment: 'Beyond baseline: tick marks hidden, color bar outline removed and
+          shrunk to the grid height, page-colored note outlines keep end-to-start
+          repeats separate'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Velocity colormap creates visual hierarchy: climax in measures 5-7
-          visibly more intense (darker blue). Data shows complete musical arc (opening,
-          development, climax, resolution). Note durations encode rhythm. Color guides
-          viewer to dynamic structure.'
+        comment: Data written with an arc (opening, crescendo to velocity 127 in measure
+          7, soft resolution) that the velocity color makes visible
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct piano roll / MIDI grid visualization with horizontal note
-          rectangles.
+        comment: 'Piano roll: horizontal note rectangles by pitch and time'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: alternating black/white key row shading, beat/measure
-          grid lines, velocity colormap, pitch note names on Y-axis, data auto-fits
-          pitch range (B3-A#5).'
+        comment: Note-name y-axis, black-key row shading, beat lines with stronger
+          measure lines, velocity color bar, pitch range auto-fit B3-A#5 (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time in measures, Y=pitch, bar width=duration, color=velocity.
-          All data visible within range.
+        comment: x = start/duration in beats (measure ticks), y = MIDI pitch; notes
+          at their data values; full range shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'piano-roll-midi · python · matplotlib · anyplot.ai' exact
-          match. Colorbar labeled 'Velocity (MIDI)'.
+        comment: Title 'piano-roll-midi · python · matplotlib · anyplot.ai' correct;
+          color bar 'Velocity (MIDI)' says low = soft, high = loud by scale
     data_quality:
       score: 15
       max: 15
@@ -173,23 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: varying durations (0.5 to 4 beats), chords (simultaneous
-          notes), melody+bass+chord layers, full velocity range (65-127), 8 complete
-          measures.'
+        comment: Melody, bass and chords, durations 0.5-4 beats, chords, end-to-start
+          repeats, velocities 65-127 across 8 measures
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world music production scenario. MIDI pitches correct (C4=60),
-          standard beat structure, realistic musical phrase with structural arc.
+        comment: Plausible keyboard phrase in C major with melody, bass and chord
+          voicing
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MIDI note numbers correctly mapped, 4 beats/measure, velocity in
-          0-127 range, pitch range B3-A#5 sensible for a keyboard phrase.
+        comment: 'Checked: MIDI 60 labeled C4, 72 C5; 4 beats per measure, 8 measures
+          end at measure-9 line; velocities inside 0-127'
     code_quality:
       score: 10
       max: 10
@@ -199,34 +184,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → constants → data → plot setup → patches → axes
-          → colorbar → save. No functions or classes.'
+        comment: Linear Imports -> Constants -> Data -> Plot -> Save; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. Data is deterministic hardcoded notes.
+        comment: Deterministic hard-coded note list
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, mcolors, mpatches, patheffects, pyplot, numpy,
-          LinearSegmentedColormap.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. FancyBboxPatch with path effects is appropriate
-          complexity. No over-engineering.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plt.savefig(f'plot-{THEME}.png', dpi=400) — correct naming, no bbox_inches='tight'.
+        comment: Saves plot-{THEME}.png at dpi 400, no bbox_inches='tight'
     library_mastery:
       score: 7
       max: 10
@@ -236,18 +219,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Good use of FancyBboxPatch, axhspan, axvline, ScalarMappable colorbar
-          pattern. Some pyplot-level calls (plt.colorbar, plt.setp, plt.tight_layout)
-          instead of figure-level methods.
+        comment: 'Above default: vectorized ax.vlines for the beat/measure grid, ax.barh
+          for black-key rows, fig.colorbar with a ScalarMappable, Figure/Axes methods
+          throughout'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: FancyBboxPatch with boxstyle='round' and pe.withStroke() path effects
-          are distinctly matplotlib — not easily replicated in other libraries. axhspan
-          for row shading is also matplotlib-specific.
+        comment: FancyBboxPatch round boxstyle and patheffects.withStroke on the notes
+          are distinctly matplotlib
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T19:07:02Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,12 +240,11 @@ impl_tags:
   - patches
   - manual-ticks
   patterns:
-  - data-generation
   - iteration-over-groups
   - explicit-figure
   dataprep:
   - normalization
   styling:
   - custom-colormap
-  - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - grid-styling
