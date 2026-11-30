@@ -84,28 +84,13 @@ for (let row = 0; row < ROWS; row++) {
 const startPoint = [{ x: 0.5, y: ROWS - 0.5 }];
 const goalPoint = [{ x: COLS - 0.5, y: 0.5 }];
 
-// --- Wall plugin: draws the maze directly on the canvas 2D context, mapping
-// data-space coordinates through the chart's own linear scales. This is a
-// Chart.js-native technique (a plugin hooking chart lifecycle + scale API)
-// rather than a portable point/line-dataset trick.
-const mazeWallsPlugin = {
-  id: "mazeWalls",
-  beforeDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    ctx.save();
-    ctx.strokeStyle = t.ink;
-    ctx.lineWidth = 9;
-    ctx.lineCap = "square";
-    ctx.lineJoin = "miter";
-    ctx.beginPath();
-    for (const [x1, y1, x2, y2] of wallLines) {
-      ctx.moveTo(scales.x.getPixelForValue(x1), scales.y.getPixelForValue(y1));
-      ctx.lineTo(scales.x.getPixelForValue(x2), scales.y.getPixelForValue(y2));
-    }
-    ctx.stroke();
-    ctx.restore();
-  },
-};
+// Walls as one line dataset: each segment is two points, and a null point
+// between segments breaks the line, so Chart.js itself draws every wall.
+const wallPoints = wallLines.flatMap(([x1, y1, x2, y2]) => [
+  { x: x1, y: y1 },
+  { x: x2, y: y2 },
+  { x: null, y: null },
+]);
 
 // --- Mount -------------------------------------------------------------
 const canvas = document.createElement("canvas");
@@ -123,7 +108,7 @@ new Chart(canvas, {
         data: startPoint,
         showLine: false,
         pointStyle: "triangle",
-        pointRadius: 26,
+        pointRadius: 17,
         backgroundColor: t.palette[0],
         borderColor: t.palette[0],
       },
@@ -131,14 +116,24 @@ new Chart(canvas, {
         label: "Goal",
         data: goalPoint,
         showLine: false,
-        pointStyle: "star",
-        pointRadius: 30,
+        pointStyle: "rectRot",
+        pointRadius: 17,
         backgroundColor: t.palette[1],
         borderColor: t.palette[1],
       },
+      {
+        label: "Walls",
+        data: wallPoints,
+        spanGaps: false,
+        tension: 0,
+        pointRadius: 0,
+        borderWidth: 9,
+        borderCapStyle: "square",
+        borderColor: t.ink,
+        order: 3,
+      },
     ],
   },
-  plugins: [mazeWallsPlugin],
   options: {
     responsive: true,
     maintainAspectRatio: false,
@@ -149,7 +144,12 @@ new Chart(canvas, {
       legend: {
         display: true,
         position: "bottom",
-        labels: { color: t.ink, font: { size: 16 }, usePointStyle: true },
+        labels: {
+          color: t.ink,
+          font: { size: 16 },
+          usePointStyle: true,
+          filter: (item) => item.text !== "Walls",
+        },
       },
     },
     scales: {
