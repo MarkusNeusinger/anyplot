@@ -1,7 +1,7 @@
 """anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
