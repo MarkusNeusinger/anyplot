@@ -12,45 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 73
 review:
   strengths:
-  - Correct Imprint palette in canonical order with Brazil (#009E73) first — consistent
-    across both renders
-  - Partial icons encoded via scale_alpha_identity() with MIN_ALPHA floor (0.33) preventing
-    invisible icons — elegant approach
-  - Alternating lane backgrounds (geom_rect) provide structure without grid lines,
-    keeping chrome minimal
-  - 'Strong data storytelling: ''★ Top producer'' annotation, right-side value labels,
-    and quantity-sorted order all guide the viewer'
-  - 'Full theme-adaptive chrome: PAGE_BG, INK, INK_SOFT correctly applied to all text
-    elements in both light and dark renders'
-  - layer_tooltips() provides native letsplot interactivity with context-rich content
-  - Both PNG and HTML outputs generated — leverages letsplot's dual static/interactive
-    capability
+  - Theme tokens threaded through every text element; correct chrome in both renders
+  - Rows sorted by value with left category labels and right value labels, so length
+    compares like bars
+  - layer_tooltips() adds country and total on hover in the HTML
   weaknesses:
-  - Partial icons in dark mode lose the 'fading' metaphor — on a dark background,
-    alpha blending produces darker/murkier versions of each color rather than lighter
-    tints, making the partial icons look like a different data series rather than
-    a fractional unit. Consider rendering partial icons with a pattern fill or outline-only
-    style for dark mode.
-  - Scale note '● = 5k MT' at geom_text size=3.5mm is on the small side (~10pt at
-    final resolution). Increase to size=4 or 4.5 to ensure mobile readability.
-  - 'Design could push further: the alternating lane backgrounds and annotation are
-    good foundations, but marker size=12 on large circles leaves room for more distinctive
-    icon styling (e.g., filled circles with heavier stroke or custom point shape).'
+  - 'SC-01 (both): each country''s icons use a different Imprint colour (green, lavender,
+    blue, ochre, red), a colour channel the basic variant excludes → one colour (#009E73)
+    for every row. Likely cause: fill=''category'' with scale_fill_manual.'
+  - 'SC-01 (both): alternating grey lane bands behind every other row are highlighted
+    bands the basic variant excludes → remove them. Likely cause: the even_lanes geom_rect
+    layer.'
+  - 'SC-01 (both): the ''★ Top producer'' callout above Brazil is a callout the basic
+    variant excludes → remove it. Likely cause: the anno_data geom_text layer.'
+  - 'SC-02 (both): fractional remainders are whole circles faded by alpha (0.33–0.8),
+    so they read as a lighter whole icon, not part of one → cut or fill the last icon
+    in proportion to the fraction. Likely cause: alpha=max(MIN_ALPHA, remainder/icon_value)
+    with scale_alpha_identity.'
+  - 'SC-02 (both): the unit legend ''● = 5k MT'' uses a small grey text bullet, not
+    the rows'' coloured circle → draw the legend with the same icon the rows use.
+    Likely cause: the scale_note geom_text.'
+  - 'VQ-01 (both): the unit note at geom_text size 3.5 mm italic (about 10 pt) reads
+    small beside the 10–11 pt labels in the bottom-left corner → about 5–6 mm (+2
+    mm). Likely cause: scale_note size=3.5.'
+  - 'VQ-03 (dark): alpha-faded partial icons blend toward the #1A1A17 page; Indonesia''s
+    partial at alpha 0.33 nearly disappears → keep partial icons at full colour and
+    show the fraction by their extent. Likely cause: alpha blending on the dark surface.'
+  - 'DQ-02 (both): real countries (Brazil, Vietnam, Colombia, Indonesia, Ethiopia)
+    carry invented production figures → real figures, or clearly fictional producers.
+    Likely cause: the values list.'
+  - 'DQ-03 (both): Brazil is labelled 45k MT where real production is about 3,700
+    thousand MT (−3,655k, about 80× too small), and the other rows are similarly off
+    → values in the real range (for example millions of 60 kg bags or thousand MT
+    at real magnitude). Likely cause: values = [45, 32, 14, 11, 8] with the ''thousand
+    MT'' unit.'
+  - 'Suggestion: set the value labels closer to the end of each row so short rows
+    are not separated from their numbers by a wide gap.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface.
-      Chrome: Title "pictogram-basic · python · letsplot · anyplot.ai" in bold dark ink, clearly readable. Subtitle in softer INK_SOFT tone, readable. Y-axis category labels (Brazil, Vietnam, Colombia, Indonesia, Ethiopia) in bold dark ink — all clear. Value labels "45k MT", "32k MT" etc. in INK_SOFT, readable. "★ Top producer" annotation in brand green. Small "● = 5k MT" scale note in bottom-left, small but readable.
-      Data: 5 rows of filled circles. Brazil: 9 full green (#009E73) circles. Vietnam: 6 full lavender (#C475FD) + 1 partial (lighter tint at alpha≈0.4). Colombia: 2 full blue (#4467A3) + 1 partial (slightly faded). Indonesia: 2 full ochre (#BD8233) + 1 very light partial (alpha≈0.33). Ethiopia: 1 full red (#AE3030) + 1 partial. Alternating grey lane backgrounds visible on even rows.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1, with alternating grey lane bands behind Brazil, Colombia and Ethiopia.
+      Chrome: bold dark title in mandated format, grey subtitle 'Coffee Production by Country — Each icon represents 5 thousand metric tonnes', bold dark country labels on the left, bold grey value labels at the right, green italic '★ Top producer' above Brazil, a tiny italic '● = 5k MT' note in the bottom-left corner. All readable; the unit note is small.
+      Data: rows of circles, one Imprint colour per country (Brazil #009E73, Vietnam lavender, Colombia blue, Indonesia ochre, Ethiopia red); remainders are whole circles faded by alpha.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface.
-      Chrome: Title and subtitle in light-colored ink (#F0EFE8 / #B8B7B0) — both readable against dark background. Y-axis labels in light bold ink — readable. Value labels in lighter INK_SOFT tone (#B8B7B0) — readable. "★ Top producer" annotation still in brand green (#009E73). Scale note in lighter tone. No dark-on-dark failures observed.
-      Data: Imprint palette colors identical to light render — Brazil green, Vietnam lavender, Colombia blue, Indonesia ochre, Ethiopia red. Partial icons appear as darker/murkier versions of their category color on the dark surface (alpha blending behavior differs from light mode where partials appear as lighter tints). All full icons fully visible and distinct.
-      Legibility verdict: PASS — all text elements are readable on the dark background with properly adaptive chrome tokens applied.
+      Background: warm near-black #1A1A17 with slightly lighter lanes.
+      Chrome: title, subtitle, labels and value labels in light ink, no dark-on-dark text.
+      Data: same category colours as light; the alpha-faded partials turn murky, Indonesia's partial nearly sinks into the background.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -61,114 +73,102 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set and readable in both themes. Minor
-          deduction: scale note at size=3.5mm and Top Producer annotation at size=4mm
-          are on the smaller side for mobile readability.'
+        comment: Most text clear; the unit note '● = 5k MT' at geom_text 3.5 mm italic
+          reads small beside the 10–11 pt labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render.
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Full icons clearly visible at size=12. Partial icons visible but
-          alpha blending on dark bg produces darker/murkier versions rather than lighter
-          fades, slightly reducing the 'partial' metaphor clarity in dark mode.
+        comment: 'Dark render: alpha partials turn murky; Indonesia''s partial at
+          alpha 0.33 nearly sinks into the background (defect line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Category position (row) provides redundant
-          encoding beyond color.
+        comment: Imprint hues; row position carries the category
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800, ggsize 800x450 + scale=4). Well-balanced
-          layout with good canvas utilization.
+        comment: Canvas filled; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct. Y-axis shows category labels. Subtitle provides full
-          context including icon scale.
+        comment: Subtitle names quantity, unit and icon value
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Brazil) = #009E73. Multi-series in Imprint canonical
-          order. Backgrounds #FAF8F1 light / #1A1A17 dark. All chrome theme-adaptive
-          in both renders.'
+        comment: 'Imprint canonical order starting #009E73; correct backgrounds and
+          chrome'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above defaults: Imprint palette correctly applied, alternating lane
-          backgrounds add polish, circle stroke (PAGE_BG color) gives clean definition.
-          Not at 6 as marker style stays standard circles without further design differentiation.'
+        comment: Baseline; the lanes and colours per row are excluded additions and
+          earn no credit
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Excellent cleanup: no grid, no ticks, no legend box, no axis lines.
-          Alternating lanes provide subtle visual structure. theme_minimal() plus
-          explicit blank elements = well-refined.'
+        passed: false
+        comment: Baseline; lane bands are an excluded addition
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Strong storytelling: ''★ Top producer'' annotation for Brazil, right-side
-          value labels for quick reading, countries sorted by quantity (highest first),
-          subtitle explains icon scale. Viewer immediately sees the ranking hierarchy.'
+        passed: false
+        comment: The Top producer callout is an excluded addition and earns no credit
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Correct pictogram/isotype chart with icon grid layout.
+        passed: false
+        comment: 'Pictogram, but three additions the basic variant excludes: a colour
+          per row, alternating highlight bands, a Top producer callout (defect lines)'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 'All spec features: consistent icon value, partial icons for remainders,
-          grid-like row arrangement, left-axis category labels, legend note (scale
-          note in corner).'
+        comment: 'C3 missed: remainders are whole circles faded by alpha, not cut
+          or filled; C2 partly missed: the legend glyph is a small grey text bullet,
+          not the rows'' coloured icon (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct icon counts per category. Brazil=9, Vietnam=6+partial, Colombia=2+partial,
-          Indonesia=2+partial, Ethiopia=1+partial — all match values/icon_value.
+        comment: Icon counts match value/unit
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title = 'pictogram-basic · python · letsplot · anyplot.ai'. Y-axis
-          labels serve as category legend.
+        comment: Title in mandated format; unit note present
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
@@ -176,23 +176,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all pictogram features: varying quantities (1–9 icons),
-          partial icons for remainders, icon scale, category comparison.'
+        comment: Full rows, partials, varied lengths
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Coffee production by country — real-world, neutral, comprehensible
-          scenario.
+        comment: Real country names carry invented production figures (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 5 categories within the 3–8 spec range. Values (45, 32, 14, 11, 8
-          thousand MT) are realistic proportions for top coffee producers. icon_value=5
-          creates 1–9 icons per row, good visual density.
+        comment: Brazil labelled 45k MT against a real ~3,700 thousand MT (defect
+          line)
     code_quality:
       score: 10
       max: 10
@@ -202,54 +199,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Tokens → Data → Plot → Save structure. No functions
-          or classes.
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data — no randomness.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and lets_plot — both used.
+        comment: os and lets_plot used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. Pictogram grid construction via loop is appropriate
-          for the task. No fake functionality.
+        comment: Appropriate loop; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4, path='.') and plot-{THEME}.html.
+        comment: PNG and HTML per theme
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Excellent grammar-of-graphics composition: geom_rect + geom_point
-          + multiple geom_text layers. scale_alpha_identity() for identity-scale alpha
-          mapping. scale_fill_manual with limits. Properly idiomatic.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses layer_tooltips() — letsplot's distinctive interactive tooltip
-          API. Generates both HTML and PNG outputs. scale_alpha_identity() is a letsplot-specific
-          identity-scale idiom.
+        comment: Correct layered grammar with scale_alpha_identity and scale_fill_manual;
+          default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with formatted lines, a lets-plot-specific tooltip
+          API
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15478
+    code: criterion_below
+    note: '#15478 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 1 < 2: Generic usage; hover tooltips switched off on the
+      icons. Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
