@@ -12,120 +12,122 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Scientifically accurate water phase diagram with real physical constants and Clausius-Clapeyron
-    equation curves
-  - Excellent semantic color mapping across all four phase regions — water=green,
-    ice=blue, atmosphere=cyan, supercritical heat=ochre — all using Imprint palette
-  - matplotlib.patheffects.withStroke used to improve phase label readability over
-    colored fill regions — a distinctive matplotlib-specific capability
-  - 'Perfect theme adaptation: all chrome elements (text, grid, annotation boxes,
-    spine colors) correctly flip between light and dark themes; data colors stay constant'
-  - 'Complete spec compliance: water anomaly (negative slope solid-liquid boundary),
-    both special points annotated with exact coordinates, log pressure scale, supercritical
-    region clearly labeled'
+  - 'Water phase diagram from real constants: Clausius-Clapeyron sublimation and vaporization
+    curves and water''s negative melting slope'
+  - Semantic Imprint region fills (ice blue, water green, gas cyan, supercritical
+    ochre) with halo-outlined region labels via matplotlib.patheffects.withStroke
+  - Triple and critical points marked with red, page-edged markers and annotated with
+    exact coordinates in rounded elevated boxes
+  - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - Annotation text at 7.5pt is borderline readable at mobile widths (~400px) — increase
-    to 8pt minimum
-  - Path-effect strokes use PAGE_BG as foreground color, making them invisible in
-    dark theme (dark stroke on dark background); use INK_MUTED instead for visible
-    outlines in both themes
-  - plt.tight_layout() slightly compresses whitespace; fig.subplots_adjust() would
-    give more deliberate margin control
+  - 'SC-03 (both): the solid-region fill polygon self-intersects — a faint stray diagonal
+    edge runs from the triple point up to (240 K, ~4.6e8 Pa), and the sliver between
+    the left-leaning melting curve and 273 K above ~1e7 Pa (liquid for water) is shaded
+    as solid → close the solid polygon along the melting curve from the triple point
+    up to y_max, and start the liquid fill at the melting curve instead of at the
+    triple-point temperature. Likely cause: solid_T/solid_P concatenate T_solid_liquid[::-1]
+    after the solid-gas curve, jumping from 273.16 K to 240 K; liquid fill_between
+    spans only T_liquid_gas.'
+  - 'Suggestion: annotation text at 7.5 pt could match the 8 pt tick labels.'
+  - 'Suggestion: label positions are fixed data-coordinate literals (215 K, 5e6 Pa,
+    …); axes-fraction positions would survive other substances.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "phase-diagram-pt · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Axis labels "Temperature (K)" and "Pressure (Pa)" at 10pt dark ink. Tick labels at 8pt in INK_SOFT — all readable.
-      Data: Brand green #009E73 boundary curves (solid-gas, liquid-gas, solid-liquid). Phase fills: SOLID=blue #4467A3 alpha=0.20, LIQUID=green #009E73 alpha=0.20, GAS=cyan #2ABCCD alpha=0.20, SUPERCRITICAL FLUID=ochre #BD8233 alpha=0.20. Matte red #AE3030 markers at triple and critical points. Annotation boxes with elevated warm-white #FFFDF6 backgrounds. Phase labels in respective fill colors with path-effect outlines.
-      Legibility verdict: PASS — all text readable. Annotation text at 7.5pt is borderline at mobile scale but acceptable.
+      Background: warm off-white #FAF8F1 — correct
+      Chrome: title 'phase-diagram-pt · python · matplotlib · anyplot.ai' in dark ink, axis labels 'Temperature (K)' / 'Pressure (Pa)', tick labels 200–800 K and 10^1–10^8 Pa (log) in INK_SOFT; all readable
+      Data: #009E73 boundary curves (sublimation, vaporization ending at the red critical-point marker, near-vertical melting curve leaning left at high pressure); regions filled blue (SOLID), green (LIQUID), cyan (GAS), ochre (SUPERCRITICAL FLUID above/right of the dashed Tc/Pc guides); red markers at triple and critical points with annotation boxes giving (273.16 K, 611.73 Pa) and (647.1 K, 22.06 MPa). A faint stray diagonal edge crosses the solid region from the triple point to the top at ~240 K
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, and tick labels in light cream #F0EFE8/#B8B7B0 — all clearly readable against dark background. Annotation boxes use dark elevated background #242420 with light-gray borders and light text. No dark-on-dark failures detected.
-      Data: All Imprint data colors identical to light render — brand green #009E73 curves, same fill colors, same matte red markers. Path-effect outlines become invisible (stroke=PAGE_BG=#1A1A17 on near-black background) but fill colors have adequate luminance for label readability. Brand green #009E73 clearly visible.
-      Legibility verdict: PASS — all text readable in dark theme.
+      Background: warm near-black #1A1A17 — correct
+      Chrome: title, axis labels and ticks in light ink; annotation boxes dark elevated #242420 with light text; no dark-on-dark text
+      Data: identical Imprint colors to the light render; region labels carry dark halos and stay readable; brand green clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12pt, labels=10pt, ticks=8pt).
-          Annotation text at 7.5pt is borderline at mobile scale.
+        comment: 'Explicit sizes: title 12, axis labels 10, ticks 8, annotations 7.5,
+          region labels 8–9 pt; annotation text reads at the size of the tick labels,
+          all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Phase labels, annotation boxes, and curves
-          are well-separated.
+        comment: No text collides with text or data; annotation boxes sit clear of
+          the curves and region labels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boundary curves at linewidth=2.5 clearly visible. Fill regions at
-          alpha=0.20 appropriate. Scatter markers at s=120 prominent.
+        comment: Boundary curves at 2.5 lw, 120 pt² markers with page-colored edges,
+          region fills at alpha 0.20 visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. No red-green-only distinctions.
+        comment: Regions differ in hue and lightness; region labels name each phase,
+          so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800px). Good margins. Annotation boxes
-          fit within canvas.
+        comment: Canvas gate passed (3200x1800); plot uses the canvas well, nothing
+          cut off, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (K) and Pressure (Pa) — descriptive with units.
+        comment: Temperature (K) and Pressure (Pa) — descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 as primary element. Semantic Imprint palette
-          mapping for all regions. Correct backgrounds. Dark theme chrome flips correctly.'
+        comment: 'Boundary curves in #009E73; regions in Imprint blue/green/cyan/ochre;
+          backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic color mapping, path-effect text outlines,
-          elevated annotation boxes with rounded corners, marker edge colors matching
-          background.'
+        comment: 'Beyond baseline: semantic region fills (ice blue, water green, gas
+          cyan, supercritical ochre), bold small-caps-like region labels with halo
+          outlines, rounded elevated annotation boxes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed. Y-axis grid at alpha=0.15. Alpha fills.
-          Log scale. Minor compression from tight_layout().
+        comment: Marker edges in the page color separate the points from the curves;
+          halo outlines lift labels off the fills; y-only log grid at low alpha
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal points at triple/critical points. Dashed reference lines.
-          Phase fills and bold labels guide viewer. Visual hierarchy evident.
+        comment: Red markers make the triple and critical points the focal points;
+          dashed guides at Tc/Pc delimit the supercritical quadrant
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,28 +135,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct thermodynamic P-T phase diagram with log pressure axis.
+        comment: Correct P-T phase diagram with log pressure axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All four regions labeled, both special points annotated with coordinates,
-          water anomaly shown, log pressure axis present.
+        comment: 'All Notes and C1–C5 met: three boundaries meeting at the triple
+          point, both special points marked and annotated, liquid-gas line ends at
+          the critical point, regions labeled in place, water''s negative melting
+          slope'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Temperature on X (K), Pressure on Y (Pa). Real water constants. Clausius-Clapeyron
-          curves. Axes cover all data.
+        passed: false
+        comment: 'Temperature on x, pressure on y, axes cover all data; but the solid
+          fill polygon self-intersects: a stray diagonal edge runs from the triple
+          point to (240 K, ~4.6e8 Pa), and the liquid sliver between the leaning melting
+          curve and 273 K is shaded as solid (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'phase-diagram-pt · python · matplotlib · anyplot.ai'.
-          No legend needed; regions directly labeled.
+        comment: Title matches the mandated format; no legend needed, all regions
+          directly labeled
     data_quality:
       score: 15
       max: 15
@@ -164,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: three phases, supercritical region, two special
-          points, water anomaly, log scale.'
+        comment: Shows all three phases, supercritical region, triple and critical
+          points, water anomaly and log scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real water physical constants. Clausius-Clapeyron equation. Water
-          anomaly. Neutral educational science context.
+        comment: Water with real constants and Clausius-Clapeyron curves — neutral,
+          educational
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature 180-800K, pressure 10-5e8Pa factually appropriate. All
-          physical constants match established values.
+        comment: 'Checked: triple point 273.16 K / 611.73 Pa and critical point 647.1
+          K / 22.06 MPa on the markers and annotations match the spec''s water values;
+          curve endpoints plausible'
     code_quality:
       score: 10
       max: 10
@@ -189,53 +196,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: theme tokens → data → fills → curves → markers →
-          annotations → style → save. No functions or classes.'
+        comment: 'Linear script: tokens → data → fills → curves → markers → annotations
+          → style → save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: mathematical equations only, no random data.'
+        comment: Fully deterministic (physics equations, no randomness)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patheffects, matplotlib.pyplot, numpy — all used.
+        comment: os, patheffects, pyplot, numpy — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, appropriate complexity. No fake interactivity.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400 without bbox_inches='tight'.
-          Current matplotlib API.
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Exclusively uses Axes methods. Correct figsize×dpi canvas sizing.
-          fill_between, fill, annotate with arrowprops all idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: matplotlib.patheffects.withStroke for text outlines is distinctively
-          matplotlib-specific. Combined fill_between + fill for irregular polygon
-          regions demonstrates deep API knowledge.
+        comment: 'Axes-level API throughout: fill_between, fill, annotate with arrowprops,
+          axhline/axvline, log yscale'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: matplotlib.patheffects.withStroke halo outlines on region labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15546
+    code: regression
+    note: '#15546 was kept because the review found it worse than the live version
+      here: y axis no longer starts on a labeled decade: the lowest tick label 10^1
+      Pa is gone and the axis begins at an unlabeled ~10.2 Pa (bottom of the y axis,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
