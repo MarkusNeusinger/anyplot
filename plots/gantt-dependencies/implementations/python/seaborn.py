@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-02
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-11-30
 """
 
 import os
@@ -41,123 +41,113 @@ sns.set_theme(
     },
 )
 
-# Data: Software Development Project with Dependencies
+# Constants
+TICK_EVERY_DAYS = 14  # spacing of the date ticks
+AXIS_PAD_DAYS = 2  # empty days left of the first bar
+AXIS_TAIL_DAYS = 7  # empty days right of the last bar
+
+# Columns: set these to your table's column names
+TASK = "task"  # role: task
+START = "start"  # role: start
+END = "end"  # role: end
+GROUP = "group"  # role: group
+DEPENDS_ON = "depends_on"  # role: depends_on
+
+# Data: replace this block with your own table, for example df = pd.read_csv("tasks.csv")
 tasks_data = [
     # Requirements Phase
+    {TASK: "Requirements Gathering", START: "2024-01-01", END: "2024-01-14", GROUP: "Requirements", DEPENDS_ON: []},
     {
-        "task": "Requirements Gathering",
-        "start": "2024-01-01",
-        "end": "2024-01-14",
-        "group": "Requirements",
-        "depends_on": [],
+        TASK: "Requirements Review",
+        START: "2024-01-15",
+        END: "2024-01-21",
+        GROUP: "Requirements",
+        DEPENDS_ON: ["Requirements Gathering"],
     },
     {
-        "task": "Requirements Review",
-        "start": "2024-01-15",
-        "end": "2024-01-21",
-        "group": "Requirements",
-        "depends_on": ["Requirements Gathering"],
-    },
-    {
-        "task": "Requirements Sign-off",
-        "start": "2024-01-22",
-        "end": "2024-01-25",
-        "group": "Requirements",
-        "depends_on": ["Requirements Review"],
+        TASK: "Requirements Sign-off",
+        START: "2024-01-22",
+        END: "2024-01-25",
+        GROUP: "Requirements",
+        DEPENDS_ON: ["Requirements Review"],
     },
     # Design Phase
     {
-        "task": "System Architecture",
-        "start": "2024-01-26",
-        "end": "2024-02-08",
-        "group": "Design",
-        "depends_on": ["Requirements Sign-off"],
+        TASK: "System Architecture",
+        START: "2024-01-26",
+        END: "2024-02-08",
+        GROUP: "Design",
+        DEPENDS_ON: ["Requirements Sign-off"],
     },
     {
-        "task": "Database Design",
-        "start": "2024-02-09",
-        "end": "2024-02-20",
-        "group": "Design",
-        "depends_on": ["System Architecture"],
+        TASK: "Database Design",
+        START: "2024-02-09",
+        END: "2024-02-20",
+        GROUP: "Design",
+        DEPENDS_ON: ["System Architecture"],
     },
     {
-        "task": "UI/UX Design",
-        "start": "2024-02-09",
-        "end": "2024-02-22",
-        "group": "Design",
-        "depends_on": ["System Architecture"],
+        TASK: "UI/UX Design",
+        START: "2024-02-09",
+        END: "2024-02-22",
+        GROUP: "Design",
+        DEPENDS_ON: ["System Architecture"],
     },
     {
-        "task": "Design Review",
-        "start": "2024-02-23",
-        "end": "2024-02-28",
-        "group": "Design",
-        "depends_on": ["Database Design", "UI/UX Design"],
+        TASK: "Design Review",
+        START: "2024-02-23",
+        END: "2024-02-28",
+        GROUP: "Design",
+        DEPENDS_ON: ["Database Design", "UI/UX Design"],
     },
     # Development Phase
+    {TASK: "Backend Core", START: "2024-02-29", END: "2024-03-18", GROUP: "Development", DEPENDS_ON: ["Design Review"]},
     {
-        "task": "Backend Core",
-        "start": "2024-02-29",
-        "end": "2024-03-18",
-        "group": "Development",
-        "depends_on": ["Design Review"],
+        TASK: "API Development",
+        START: "2024-03-19",
+        END: "2024-04-05",
+        GROUP: "Development",
+        DEPENDS_ON: ["Backend Core"],
     },
     {
-        "task": "API Development",
-        "start": "2024-03-19",
-        "end": "2024-04-05",
-        "group": "Development",
-        "depends_on": ["Backend Core"],
+        TASK: "Frontend Components",
+        START: "2024-04-06",
+        END: "2024-04-22",
+        GROUP: "Development",
+        DEPENDS_ON: ["UI/UX Design", "API Development"],
     },
     {
-        "task": "Frontend Components",
-        "start": "2024-04-06",
-        "end": "2024-04-22",
-        "group": "Development",
-        "depends_on": ["UI/UX Design", "API Development"],
-    },
-    {
-        "task": "Integration",
-        "start": "2024-04-23",
-        "end": "2024-05-06",
-        "group": "Development",
-        "depends_on": ["API Development", "Frontend Components"],
+        TASK: "Integration",
+        START: "2024-04-23",
+        END: "2024-05-06",
+        GROUP: "Development",
+        DEPENDS_ON: ["API Development", "Frontend Components"],
     },
     # Testing Phase
+    {TASK: "Unit Testing", START: "2024-03-19", END: "2024-04-05", GROUP: "Testing", DEPENDS_ON: ["Backend Core"]},
     {
-        "task": "Unit Testing",
-        "start": "2024-03-19",
-        "end": "2024-04-05",
-        "group": "Testing",
-        "depends_on": ["Backend Core"],
+        TASK: "Integration Testing",
+        START: "2024-05-07",
+        END: "2024-05-17",
+        GROUP: "Testing",
+        DEPENDS_ON: ["Integration", "Unit Testing"],
     },
-    {
-        "task": "Integration Testing",
-        "start": "2024-05-07",
-        "end": "2024-05-17",
-        "group": "Testing",
-        "depends_on": ["Integration", "Unit Testing"],
-    },
-    {
-        "task": "UAT",
-        "start": "2024-05-20",
-        "end": "2024-05-31",
-        "group": "Testing",
-        "depends_on": ["Integration Testing"],
-    },
-    {"task": "Bug Fixes", "start": "2024-06-03", "end": "2024-06-14", "group": "Testing", "depends_on": ["UAT"]},
+    {TASK: "UAT", START: "2024-05-20", END: "2024-05-31", GROUP: "Testing", DEPENDS_ON: ["Integration Testing"]},
+    {TASK: "Bug Fixes", START: "2024-06-03", END: "2024-06-14", GROUP: "Testing", DEPENDS_ON: ["UAT"]},
 ]
 
 df = pd.DataFrame(tasks_data)
-df["start"] = pd.to_datetime(df["start"])
-df["end"] = pd.to_datetime(df["end"])
+df[START] = pd.to_datetime(df[START])
+df[END] = pd.to_datetime(df[END])
+df[DEPENDS_ON] = df[DEPENDS_ON].apply(tuple)
 
-ref_date = df["start"].min()
-df["start_num"] = (df["start"] - ref_date).dt.days
-df["end_num"] = (df["end"] - ref_date).dt.days
+# Plot: reads only df and the constants above
+ref_date = df[START].min()
+start_num = (df[START] - ref_date).dt.days
+end_num = (df[END] - ref_date).dt.days
 
 # Y positions: group header row, then individual task rows
-groups = list(df["group"].unique())
+groups = list(df[GROUP].unique())
 phase_colors = {group: IMPRINT_PALETTE[i] for i, group in enumerate(groups)}
 
 y_positions = {}
@@ -167,35 +157,29 @@ y_counter = 0
 for group in groups:
     y_positions[group] = y_counter
     y_counter += 1
-    for task in df[df["group"] == group]["task"].tolist():
+    for task in df[df[GROUP] == group][TASK].tolist():
         task_to_y[task] = y_counter
         y_counter += 1
-
-df["y_pos"] = df["task"].map(task_to_y)
 
 # Canvas: 3200 × 1800 px (landscape 16:9) — bbox_inches must stay default (None)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Build lineplot data: two endpoints per task (sns.lineplot + units draws one bar per task)
-line_data = []
-for _, row in df.iterrows():
-    line_data.extend(
-        [
-            {"x": row["start_num"], "y": row["y_pos"], "task": row["task"], "group": row["group"]},
-            {"x": row["end_num"], "y": row["y_pos"], "task": row["task"], "group": row["group"]},
-        ]
-    )
-
-line_df = pd.DataFrame(line_data)
+bars = pd.concat(
+    [
+        pd.DataFrame({"x": start_num, "y": df[TASK].map(task_to_y), TASK: df[TASK], GROUP: df[GROUP]}),
+        pd.DataFrame({"x": end_num, "y": df[TASK].map(task_to_y), TASK: df[TASK], GROUP: df[GROUP]}),
+    ]
+).reset_index(drop=True)
 
 # Task bars via sns.lineplot with units — idiomatic seaborn approach for Gantt charts
 sns.lineplot(
-    data=line_df,
+    data=bars,
     x="x",
     y="y",
-    hue="group",
-    units="task",
+    hue=GROUP,
+    units=TASK,
     estimator=None,
     palette=phase_colors,
     linewidth=10,
@@ -206,9 +190,9 @@ sns.lineplot(
 
 # Phase aggregate bars: semi-transparent span across all tasks in each group
 for group in groups:
-    g_df = df[df["group"] == group]
+    in_group = df[GROUP] == group
     ax.plot(
-        [g_df["start_num"].min(), g_df["end_num"].max()],
+        [start_num[in_group].min(), end_num[in_group].max()],
         [y_positions[group], y_positions[group]],
         color=phase_colors[group],
         linewidth=8,
@@ -217,15 +201,13 @@ for group in groups:
     )
 
 # Phase completion milestones via sns.scatterplot — diamond markers sized for 3200×1800
-milestone_df = pd.DataFrame(
-    [{"x": df[df["group"] == g]["end_num"].max(), "y": y_positions[g], "group": g} for g in groups]
-)
+milestone_df = pd.DataFrame([{"x": end_num[df[GROUP] == g].max(), "y": y_positions[g], GROUP: g} for g in groups])
 
 sns.scatterplot(
     data=milestone_df,
     x="x",
     y="y",
-    hue="group",
+    hue=GROUP,
     palette=phase_colors,
     marker="D",
     s=280,
@@ -238,23 +220,25 @@ sns.scatterplot(
 
 # Dependency arrows: predecessor end → successor start, theme-adaptive ink color
 # Cross-phase arrows use larger arc radius to reduce clutter in busy transition zones
-for _, row in df.iterrows():
-    if row["depends_on"]:
-        for dep in row["depends_on"]:
-            dep_row = df[df["task"] == dep].iloc[0]
-            same_phase = dep_row["group"] == row["group"]
-            rad = 0.15 if same_phase else 0.3
-            arrow = FancyArrowPatch(
-                (dep_row["end_num"], task_to_y[dep]),
-                (row["start_num"], task_to_y[row["task"]]),
-                connectionstyle=f"arc3,rad={rad}",
-                arrowstyle="->,head_width=0.4,head_length=0.3",
-                color=INK_SOFT,
-                linewidth=1.2,
-                alpha=0.8,
-                zorder=5,
-            )
-            ax.add_patch(arrow)
+task_end = dict(zip(df[TASK], end_num, strict=True))
+task_group = dict(zip(df[TASK], df[GROUP], strict=True))
+for i in range(len(df)):
+    for dep in df[DEPENDS_ON].iloc[i]:
+        if dep not in task_end:  # a dependency that names no row of the table draws no arrow
+            continue
+        same_phase = task_group[dep] == df[GROUP].iloc[i]
+        rad = 0.15 if same_phase else 0.3
+        arrow = FancyArrowPatch(
+            (task_end[dep], task_to_y[dep]),
+            (start_num.iloc[i], task_to_y[df[TASK].iloc[i]]),
+            connectionstyle=f"arc3,rad={rad}",
+            arrowstyle="->,head_width=0.4,head_length=0.3",
+            color=INK_SOFT,
+            linewidth=1.2,
+            alpha=0.8,
+            zorder=5,
+        )
+        ax.add_patch(arrow)
 
 # Y-axis: hierarchical labels with bold group headers
 all_labels = []
@@ -262,7 +246,7 @@ all_y = []
 for group in groups:
     all_labels.append(f"▪ {group}")
     all_y.append(y_positions[group])
-    for task in df[df["group"] == group]["task"].tolist():
+    for task in df[df[GROUP] == group][TASK].tolist():
         all_labels.append(f"   {task}")
         all_y.append(task_to_y[task])
 
@@ -276,17 +260,20 @@ for label in ax.get_yticklabels():
         label.set_fontsize(9)
 
 # X-axis: biweekly date ticks
-max_day = int(df["end_num"].max()) + 7
-date_ticks = np.arange(0, max_day, 14)
+max_day = int(end_num.max()) + AXIS_TAIL_DAYS
+date_ticks = np.arange(0, max_day, TICK_EVERY_DAYS)
 date_labels = [(ref_date + pd.Timedelta(days=int(d))).strftime("%b %d") for d in date_ticks]
 ax.set_xticks(date_ticks)
 ax.set_xticklabels(date_labels, fontsize=8, rotation=45, ha="right")
-ax.set_xlim(-2, max_day)
+ax.set_xlim(-AXIS_PAD_DAYS, max_day)
 
 # Title, subtitle, and axis labels
+first_quarter = (df[START].min().month - 1) // 3 + 1
+last_quarter = (df[END].max().month - 1) // 3 + 1
+span_label = f"Q{first_quarter}–Q{last_quarter} {ref_date.year}"
 ax.set_title("gantt-dependencies · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=22)
 ax.annotate(
-    "Software Development Project  ·  Q1–Q2 2024",
+    f"Software Development Project  ·  {span_label}",
     xy=(0.5, 1.02),
     xycoords="axes fraction",
     ha="center",
@@ -295,7 +282,7 @@ ax.annotate(
     color=INK_SOFT,
     style="italic",
 )
-ax.set_xlabel("Project Timeline (2024)", fontsize=10, color=INK)
+ax.set_xlabel(f"Project Timeline ({ref_date.year})", fontsize=10, color=INK)
 ax.set_ylabel("Tasks by Phase", fontsize=10, color=INK)
 
 # Subtle vertical-only grid
