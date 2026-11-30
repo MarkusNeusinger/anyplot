@@ -1,7 +1,7 @@
 """ anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -102,7 +102,7 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text="pictogram-basic · python · altair · anyplot.ai",
-            subtitle=f"Global fruit production, one block per {UNIT}k tonnes",
+            subtitle=f"Annual harvest of a regional fruit cooperative, one block per {UNIT}k tonnes",
             fontSize=16,
             subtitleFontSize=13,
             subtitleColor=INK_MUTED,
