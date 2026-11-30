@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-10
@@ -22,49 +22,64 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID_COLOR = "#D9D7D0" if THEME == "light" else "#3A3A36"
 
 # Imprint palette — first series always #009E73
-BRAND = "#009E73"  # Inside funnel (expected, within confidence limits)
-OUTLIER = "#AE3030"  # Outside funnel — semantic anchor: potential bias / outlier
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # Inside funnel (expected, within confidence limits)
+OUTLIER = IMPRINT_PALETTE[4]  # Outside funnel — semantic anchor: potential bias / outlier
 
-# Data: Meta-analysis of 15 RCTs comparing drug vs placebo
-# Effect sizes are log odds ratios; null effect at 0
-studies = [
-    {"study": "Adams 2015", "effect_size": 0.42, "std_error": 0.18, "n": 120},
-    {"study": "Baker 2016", "effect_size": 0.28, "std_error": 0.22, "n": 85},
-    {"study": "Chen 2016", "effect_size": 0.65, "std_error": 0.30, "n": 48},
-    {"study": "Davis 2017", "effect_size": -0.08, "std_error": 0.25, "n": 64},
-    {"study": "Evans 2017", "effect_size": 0.52, "std_error": 0.12, "n": 280},
-    {"study": "Foster 2018", "effect_size": 0.10, "std_error": 0.35, "n": 34},
-    {"study": "Garcia 2018", "effect_size": 0.38, "std_error": 0.15, "n": 180},
-    {"study": "Hughes 2019", "effect_size": 0.55, "std_error": 0.28, "n": 52},
-    {"study": "Ito 2019", "effect_size": 0.30, "std_error": 0.10, "n": 410},
-    {"study": "Jensen 2020", "effect_size": 1.05, "std_error": 0.32, "n": 40},
-    {"study": "Klein 2020", "effect_size": -0.15, "std_error": 0.14, "n": 205},
-    {"study": "Lee 2021", "effect_size": 0.48, "std_error": 0.20, "n": 100},
-    {"study": "Morgan 2021", "effect_size": 0.33, "std_error": 0.16, "n": 160},
-    {"study": "Nguyen 2022", "effect_size": 0.88, "std_error": 0.30, "n": 46},
-    {"study": "Olsen 2023", "effect_size": -0.05, "std_error": 0.38, "n": 28},
-]
+# Constants
+INSIDE = "Inside funnel"  # within the pseudo 95% limits
+OUTSIDE = "Outside funnel"  # beyond the pseudo 95% limits
+Z_95 = 1.96  # two-sided 95% limit
+NULL_EFFECT = 0  # no effect on the log odds ratio scale
 
-df = pd.DataFrame(studies)
+# Columns: set these to your table's column names
+STUDY = "Study"  # role: study
+EFFECT = "Log Odds Ratio"  # role: effect_size
+STD_ERROR = "Standard Error"  # role: std_error
+SAMPLE_SIZE = "Sample size"  # role: extra
+WEIGHT = "Inverse-variance weight"  # role: extra
+POSITION = "Classification"  # role: extra
 
-# Inverse-variance weights and pooled effect estimate
-weights = 1 / df["std_error"] ** 2
-pooled_effect = (df["effect_size"] * weights).sum() / weights.sum()
-df["iw"] = weights
-
-# Classify studies: inside or outside the 95% funnel boundary
-df["position"] = np.where(
-    (df["effect_size"] >= pooled_effect - 1.96 * df["std_error"])
-    & (df["effect_size"] <= pooled_effect + 1.96 * df["std_error"]),
-    "Inside funnel",
-    "Outside funnel",
+# Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
+# Meta-analysis of 15 RCTs comparing drug vs placebo; effect sizes are log odds ratios, null effect at 0
+df = pd.DataFrame(
+    {
+        STUDY: [
+            "Adams 2015",
+            "Baker 2016",
+            "Chen 2016",
+            "Davis 2017",
+            "Evans 2017",
+            "Foster 2018",
+            "Garcia 2018",
+            "Hughes 2019",
+            "Ito 2019",
+            "Jensen 2020",
+            "Klein 2020",
+            "Lee 2021",
+            "Morgan 2021",
+            "Nguyen 2022",
+            "Olsen 2023",
+        ],
+        EFFECT: [0.42, 0.28, 0.65, -0.08, 0.52, 0.10, 0.38, 0.55, 0.30, 1.05, -0.15, 0.48, 0.33, 0.88, -0.05],
+        STD_ERROR: [0.18, 0.22, 0.30, 0.25, 0.12, 0.35, 0.15, 0.28, 0.10, 0.32, 0.14, 0.20, 0.16, 0.30, 0.38],
+        SAMPLE_SIZE: [120, 85, 48, 64, 280, 34, 180, 52, 410, 40, 205, 100, 160, 46, 28],
+    }
 )
 
+# Plot: reads only df and the constants above
+# Inverse-variance weights and pooled effect estimate
+df[WEIGHT] = 1 / df[STD_ERROR] ** 2
+pooled_effect = (df[EFFECT] * df[WEIGHT]).sum() / df[WEIGHT].sum()
+
+# Classify studies: inside or outside the 95% funnel boundary
+df[POSITION] = np.where((df[EFFECT] - pooled_effect).abs() <= Z_95 * df[STD_ERROR], INSIDE, OUTSIDE)
+
 # Pseudo 95% confidence funnel boundary
-se_max = df["std_error"].max() + 0.05
+se_max = df[STD_ERROR].max() * 1.13
 se_range = np.linspace(0, se_max, 200)
-funnel_upper = pooled_effect + 1.96 * se_range
-funnel_lower = pooled_effect - 1.96 * se_range
+funnel_upper = pooled_effect + Z_95 * se_range
+funnel_lower = pooled_effect - Z_95 * se_range
 
 funnel_df = pd.DataFrame(
     {"x": np.concatenate([funnel_lower, funnel_upper[::-1]]), "y": np.concatenate([se_range, se_range[::-1]])}
@@ -80,11 +95,18 @@ funnel_lines_df = pd.DataFrame(
 
 # Pooled OR annotation (single-row data frame for geom_label)
 annotation_df = pd.DataFrame(
-    {"x": [pooled_effect + 0.04], "y": [0.012], "label": [f"Pooled OR = {np.exp(pooled_effect):.2f}"]}
+    {
+        "x": [pooled_effect + 0.1 * df[STD_ERROR].min()],
+        "y": [0.12 * df[STD_ERROR].min()],
+        "label": [f"Pooled OR = {np.exp(pooled_effect):.2f}"],
+    }
 )
 
 # Top 3 highest-weight inside-funnel studies for labeling
-inside_top = df[df["position"] == "Inside funnel"].nlargest(3, "iw")
+inside_top = df[df[POSITION] == INSIDE].nlargest(3, WEIGHT)
+
+# Label offset in data units: a share of the largest standard error
+label_drop = -0.058 * df[STD_ERROR].max()
 
 title = "funnel-meta-analysis · python · letsplot · anyplot.ai"
 title_size = round(16 * min(1.0, 67 / len(title)))
@@ -92,60 +114,37 @@ title_size = round(16 * min(1.0, 67 / len(title)))
 plot = (
     ggplot()
     # Funnel confidence region (shaded polygon)
-    + geom_polygon(aes(x="x", y="y"), data=funnel_df, fill=BRAND, alpha=0.07)
+    + geom_polygon(aes(x="x", y="y"), data=funnel_df, fill=BRAND, color=PAGE_BG, alpha=0.07)
     # Funnel boundary lines (95% CI dashed)
     + geom_line(
         aes(x="x", y="y", group="side"), data=funnel_lines_df, color=BRAND, size=0.8, linetype="dashed", alpha=0.5
     )
     # Null effect reference line
-    + geom_vline(xintercept=0, color=INK_MUTED, size=0.6, linetype="dashed", alpha=0.7)
+    + geom_vline(xintercept=NULL_EFFECT, color=INK_MUTED, size=0.6, linetype="dashed", alpha=0.7)
     # Pooled effect line
     + geom_vline(xintercept=pooled_effect, color=INK, size=1.1, alpha=0.85)
     # Study points — sized by inverse-variance weight, colored by classification
     + geom_point(
-        aes(x="effect_size", y="std_error", color="position", size="iw"),
+        aes(x=EFFECT, y=STD_ERROR, color=POSITION, size=WEIGHT),
         data=df,
         shape=16,
         alpha=0.88,
         tooltips=layer_tooltips()
-        .title("@study")
-        .line("Effect (log OR)|@effect_size{.3f}")
-        .line("Std. error|@std_error{.3f}")
-        .line("Sample size|@n")
-        .line("Status|@position"),
+        .title(f"@{{{STUDY}}}")
+        .line(f"{EFFECT}|@{{{EFFECT}}}{{.3f}}")
+        .line(f"{STD_ERROR}|@{{{STD_ERROR}}}{{.3f}}")
+        .line(f"{SAMPLE_SIZE}|@{{{SAMPLE_SIZE}}}")
+        .line(f"Status|@{{{POSITION}}}"),
     )
-    + scale_color_manual(values={"Inside funnel": BRAND, "Outside funnel": OUTLIER}, name="Classification")
+    + scale_color_manual(values={INSIDE: BRAND, OUTSIDE: OUTLIER}, name=POSITION)
     + scale_size(range=[2.0, 7.0], guide="none")
-    # Outlier labels with filled background — right-align Jensen 2020 to prevent canvas overflow
-    + geom_label(
-        aes(x="effect_size", y="std_error", label="study"),
-        data=df[df["study"] == "Jensen 2020"],
-        color=OUTLIER,
-        fill=ELEVATED_BG,
-        size=3.2,
-        nudge_y=-0.022,
-        hjust=1.1,
-        fontface="bold",
-        show_legend=False,
-    )
-    + geom_label(
-        aes(x="effect_size", y="std_error", label="study"),
-        data=df[df["study"] == "Klein 2020"],
-        color=OUTLIER,
-        fill=ELEVATED_BG,
-        size=3.2,
-        nudge_y=-0.022,
-        hjust=-0.15,
-        fontface="bold",
-        show_legend=False,
-    )
     # Top-weight inside-funnel study labels
     + geom_text(
-        aes(x="effect_size", y="std_error", label="study"),
+        aes(x=EFFECT, y=STD_ERROR, label=STUDY),
         data=inside_top,
         color=INK_SOFT,
-        size=2.8,
-        nudge_y=-0.018,
+        size=3.2,
+        nudge_y=label_drop,
         show_legend=False,
     )
     # Pooled OR annotation box
@@ -161,7 +160,7 @@ plot = (
     )
     # Inverted y-axis: lower SE (higher precision) at the top
     + scale_y_reverse()
-    + labs(x="Log Odds Ratio", y="Standard Error (precision ↑)", title=title)
+    + labs(x=EFFECT, y=f"{STD_ERROR} (precision ↑)", title=title)
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
@@ -180,6 +179,23 @@ plot = (
         panel_background=element_rect(fill=PAGE_BG),
     )
 )
+
+# Outlier labels with filled background: right-align the labels of studies right of the pooled effect
+# so they stay inside the canvas
+for side, hjust in ((df[EFFECT] > pooled_effect, 1.1), (df[EFFECT] <= pooled_effect, -0.15)):
+    outliers = df[(df[POSITION] == OUTSIDE) & side]
+    if len(outliers):
+        plot = plot + geom_label(
+            aes(x=EFFECT, y=STD_ERROR, label=STUDY),
+            data=outliers,
+            color=OUTLIER,
+            fill=ELEVATED_BG,
+            size=3.2,
+            nudge_y=label_drop,
+            hjust=hjust,
+            fontface="bold",
+            show_legend=False,
+        )
 
 ggsave(plot, f"plot-{THEME}.png", scale=4, path=".")
 ggsave(plot, f"plot-{THEME}.html", path=".")
