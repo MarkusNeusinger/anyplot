@@ -13,41 +13,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chessboar
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 79
 review:
   strengths:
-  - 'Correct standard orientation verified in both renders and in code: (fileIndex
-    + rank) % 2 === 0 makes h1 (7+1) and a8 (0+8) light, a1 dark; light squares sit
-    at the bottom-right and top-left corners'
-  - Grid built from two native MUI X band axes with categoryGapRatio 0 so the 8×8
-    squares come straight from the scales, and a square ChartsContainer with equal
-    axis bands (48 px) gives a true 1:1 drawing area (1016×1016 CSS px)
-  - File labels a–h and rank labels 1–8 are drawn by native ChartsXAxis/ChartsYAxis,
-    centered on each column/row, at 16 px semibold in the inkSoft token — readable
-    in both themes
-  - Custom BoardLayer uses the useXScale/useYScale/useDrawingArea hooks to place squares,
-    the idiomatic MUI X composition path for marks the stock charts lack
-  - Theme-adaptive square separators (pageBg stroke) and an ink frame make the board
-    stand out from the page in both themes while the wood tones stay identical across
-    renders
+  - 'Correct standard orientation: (fIdx + rank) % 2 makes h1 and a8 light, a1 dark,
+    visible in both renders'
+  - Equal 48 px axis bands on a square container give a true 1:1 board of equal squares
+  - File and rank labels are native ChartsXAxis/ChartsYAxis tick labels, 16 px semibold
+    in inkSoft, centered on each column/row
+  - Page-colored separators and a theme-flipping 3 px ink frame on all four sides
+    give the board a crisp edge in both themes
   weaknesses:
-  - 'Suggestion: the 48 px y-axis band sits only on the left, so the board is offset
-    about 40 CSS px right of the canvas center; adding an equal right margin would
-    center the board under the title.'
-  - 'Suggestion: the light squares in amber #DDCC77 read more yellow than the classic
-    cream maple; a paler cream tone would sit closer to the traditional cream/brown
-    board.'
+  - 'LM-01 (code): the file draws the data, a BoardLayer of 64 hand-placed <rect>
+    elements (lines 50-61) inside a ChartsContainer with series={[]} -> hand the squares
+    to MUI X as data, e.g. a BarChart of stacked unit-high series over a band axis
+    with categoryGapRatio 0. Likely cause: the custom useXScale/useYScale layer.'
+  - 'Suggestion: the board sits about 47 px right of the canvas center because only
+    the left side reserves an axis band; balancing the margins would center it under
+    the title.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page.
-      Chrome: bold dark title "chessboard-basic · javascript · muix · anyplot.ai" centered at top (~50% width), muted subtitle "64 squares (8×8) · Algebraic notation (a–h, 1–8)" below it; rank labels 1–8 on the left (1 at bottom) and file labels a–h along the bottom (a at left), each centered on its row/column, dark gray semibold — all readable. A 3 px near-black frame outlines the board.
-      Data: 8×8 board of equal squares alternating light (amber #DDCC77) and dark (ochre #BD8233) wood tones, separated by thin cream lines; a1 dark, h1 and a8 light. No pieces, highlights or callouts. Board is square and fills most of the canvas.
+      Chrome: bold near-black title "chessboard-basic · javascript · muix · anyplot.ai" centered at top, muted subtitle "64 squares (8×8) · Algebraic notation (a–h, 1–8)"; rank labels 1-8 on the left, file labels a-h along the bottom, dark gray semibold, centered on rows/columns. A 3 px near-black frame outlines all four sides of the board. All text readable.
+      Data: 8x8 board of true squares (about 255x255 px) alternating amber #DDCC77 and ochre #BD8233, separated by thin cream lines; a1 dark, h1 and a8 light; no pieces or highlights. The board sits about 47 px right of the canvas center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page.
-      Chrome: title in near-white, subtitle and rank/file labels in light gray — all clearly readable, no dark-on-dark text. Board frame flips to a light ink outline; square separators flip to the dark page color.
-      Data: identical square colors to the light render (#DDCC77 / #BD8233), same orientation (h1 and a8 light). Board stands out clearly from the dark page.
+      Chrome: near-white title, light-gray subtitle and labels, all readable; the frame flips to light ink and the separators to the dark page color. No dark-on-dark text.
+      Data: square colors identical to the light render, same orientation; board stands out clearly from the page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,72 +53,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, subtitle 15 px, axis labels 16 px semibold (CSS); all
-          readable in both themes and at thumbnail size
+        comment: Title 22 px, subtitle 15 px, file/rank labels 16 px semibold in inkSoft;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels clear of the board
+        comment: No text collisions; labels sit clear of the board
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 64 squares and their separators clearly visible in both themes
+        comment: All 64 squares and their page-colored separators clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Light/dark squares differ strongly in lightness, CVD-safe
+        comment: Light and dark squares differ strongly in lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 square canvas, 1:1 board fills the space, nothing clipped
+        comment: 2400x2400 square canvas, board fills most of it, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Algebraic file/rank labels are the axis labels a chess board needs;
-          N/A for units
+        comment: Algebraic file/rank labels are the labels a board needs; units N/A
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Wood tones via domain convention (wood→ochre #BD8233 with the amber
-          anchor as light wood), identical across themes; backgrounds #FAF8F1/#1A1A17;
-          chrome theme-adaptive'
+        comment: 'Wood tones amber #DDCC77 and Imprint ochre #BD8233, identical in
+          both renders; #FAF8F1/#1A1A17 backgrounds; theme-adaptive chrome'
     design_excellence:
-      score: 10
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Clear type hierarchy: semibold title, muted informative subtitle,
-          semibold coordinate labels'
+        comment: 'Semibold title with a muted subtitle and semibold coordinate labels:
+          the style-guide baseline'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Empty board as the spec asks; no hierarchy chosen beyond it (appropriate
+          for basic)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Separators drawn in the page color and a theme-flipping ink frame
-          give the board a crisp edge in both themes
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Empty board displayed as the spec asks; no hierarchy beyond it (appropriate
-          for basic)
+        comment: Separators in the page color plus a full 3 px theme-flipping ink
+          frame give the board a crisp, even edge in both themes
     spec_compliance:
       score: 15
       max: 15
@@ -134,27 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Empty 8×8 chess board, no unrequested layers
-      - id: SC-02
-        name: Required Features
-        score: 4
-        max: 4
-        passed: true
-        comment: 'All Notes and ''A good version shows'' bullets met: alternating
-          squares at 1:1, h1/a8 light, a–h bottom and 1–8 left centered, clear two-tone,
-          empty board'
+        comment: Empty 8x8 chess board, no unrequested layers
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Files a→h left to right, ranks 1→8 bottom to top
+        comment: Files a->h left to right, ranks 1->8 bottom to top, each label centered
+          on its column/row
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title format correct; no legend needed (N/A)
+      - id: SC-02
+        name: Required Features
+        score: 4
+        max: 4
+        passed: true
+        comment: 'All Notes and A-good-version bullets met: 1:1 board of true squares
+          (about 255x255 px), h1/a8 light, a-h bottom, 1-8 left, clear two-tone, empty
+          board'
     data_quality:
       score: 15
       max: 15
@@ -176,25 +170,32 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 8×8 grid, a1 dark, h1 and a8 light in the render and via
-          (fIdx+rank)%2 in code'
+        comment: 'Checked: 8x8 grid, a1 dark, h1 and a8 light, in the render and via
+          (fIdx + rank) % 2 in code'
     code_quality:
       score: 10
       max: 10
       items:
-      - id: CQ-01
-        name: KISS Structure
-        score: 3
-        max: 3
-        passed: true
-        comment: Flat constants/data/plot layout; BoardLayer component is required
-          to call the MUI X scale hooks
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
         comment: Fully deterministic
+      - id: CQ-05
+        name: Output & API
+        score: 1
+        max: 1
+        passed: true
+        comment: Default-exported component sized to ANYPLOT_SIZE, skipAnimation,
+          square orientation directive
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Flat constants/data/plot; BoardLayer component is required to call
+          the MUI X scale hooks
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -207,35 +208,37 @@ review:
         max: 2
         passed: true
         comment: Squares derived from band scales, no hand-computed geometry
-      - id: CQ-05
-        name: Output & API
-        score: 1
-        max: 1
-        passed: true
-        comment: Default-exported component, sized to ANYPLOT_SIZE, skipAnimation
-          set, square orientation directive
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Band axes with categoryGapRatio 0 drive the grid and native ChartsXAxis/ChartsYAxis
-          render the notation instead of hand-placed text
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Custom SVG layer via useXScale/useYScale/useDrawingArea hooks inside
-          ChartsContainer
+        comment: 'The file draws the data: BoardLayer <rect> elements (lines 50-61)
+          beside series={[]}'
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data; no LM credit
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-0b6f7f31f9
   rendered_at: '2026-10-24T04:32:45Z'
+  last_kept:
+    pr: 15222
+    code: regression
+    note: '#15222 was kept because the review found it worse than the live version
+      here: C1 lost: the squares are no longer true squares (about 242x254 px instead
+      of 255x255) because the hidden right axis reserves 48 px of width with no matching
+      height (every square of the board, both ren; The board frame lost its left side
+      (thin lines on top, right and bottom only, instead of a 3 px frame on all four
+      sides) (board edge, both renders). Keep these as the live version has them.'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
