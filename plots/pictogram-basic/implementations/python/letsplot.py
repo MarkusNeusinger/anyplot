@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-03
 """
 
+import math
 import os
 
+import pandas as pd
 from lets_plot import *
 
 
@@ -17,104 +19,84 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Subtle alternating lane color derived from theme surface
-LANE_BG = "#E4E2DB" if THEME == "light" else "#2A2A26"
+# Imprint palette: position 1 carries every icon of the basic pictogram
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint palette — canonical order, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Columns: set these to your table's column names
+COUNTRY = "Country"  # role: category
+PRODUCTION = "Production (thousand MT)"  # role: value
 
-# Data — Top coffee-producing countries (thousands of metric tonnes, ~2023)
-categories = ["Brazil", "Vietnam", "Colombia", "Indonesia", "Ethiopia"]
-values = [45, 32, 14, 11, 8]
-icon_value = 5  # Each icon represents 5 thousand metric tonnes
+# Data: replace this block with your own table, for example df = pd.read_csv("coffee.csv")
+df = pd.DataFrame(
+    {COUNTRY: ["Brazil", "Vietnam", "Colombia", "Indonesia", "Ethiopia"], PRODUCTION: [45, 32, 14, 11, 8]}
+)
 
-max_icons = max(v // icon_value + (1 if v % icon_value else 0) for v in values)
+# Plot: reads only df and the constants above
+df = df.dropna(subset=[PRODUCTION]).reset_index(drop=True)
+n_rows = len(df)
+top = df[PRODUCTION].max()
+unit = 10 ** math.floor(math.log10(top)) / 2  # one icon stands for this many units
+ICON = 0.8  # icon edge in data units, same width and height for every icon
 
-MIN_ALPHA = 0.33  # floor so faintest partial icon remains clearly visible
+# One square per full unit; the remainder is one square cut to its fraction of the width
+icons = []
+for i, value in enumerate(df[PRODUCTION]):
+    y = n_rows - i  # first row on top, row 0 left for the legend
+    full, remainder = divmod(value / unit, 1)
+    for k in range(int(full)):
+        icons.append((k, y, ICON))
+    if remainder > 1e-9:
+        icons.append((int(full), y, ICON * remainder))
+icon_df = pd.DataFrame(icons, columns=["col", "row", "width"])
+icon_df["xmin"] = icon_df["col"] + (1 - ICON) / 2
+icon_df["xmax"] = icon_df["xmin"] + icon_df["width"]
+icon_df["ymin"] = icon_df["row"] - ICON / 2
+icon_df["ymax"] = icon_df["row"] + ICON / 2
 
-# Build pictogram grid — full icons at alpha=1.0, partial via fractional alpha
-tile_data = {"category": [], "col": [], "row": [], "alpha": [], "value": []}
+n_cols = math.ceil(top / unit)
+label_df = pd.DataFrame(
+    {"x": n_cols + 0.2, "y": [n_rows - i for i in range(n_rows)], "label": [f"{v:g}k MT" for v in df[PRODUCTION]]}
+)
 
-for i, (cat, val) in enumerate(zip(categories, values)):
-    y_pos = len(categories) - 1 - i  # Highest value at top
-    full_icons = val // icon_value
-    remainder = val % icon_value
-    for c in range(full_icons):
-        tile_data["category"].append(cat)
-        tile_data["col"].append(float(c))
-        tile_data["row"].append(float(y_pos))
-        tile_data["alpha"].append(1.0)
-        tile_data["value"].append(val)
-    if remainder > 0:
-        tile_data["category"].append(cat)
-        tile_data["col"].append(float(full_icons))
-        tile_data["row"].append(float(y_pos))
-        tile_data["alpha"].append(max(MIN_ALPHA, remainder / icon_value))
-        tile_data["value"].append(val)
-
-# Alternating background lanes for readability (even category indices)
-even_lanes = {
-    "ymin": [float(len(categories) - 1 - i) - 0.48 for i in range(len(categories)) if i % 2 == 0],
-    "ymax": [float(len(categories) - 1 - i) + 0.48 for i in range(len(categories)) if i % 2 == 0],
-}
-
-# Value labels placed to the right of each row
-label_data = {
-    "col": [float(max_icons) + 0.3] * len(categories),
-    "row": [float(len(categories) - 1 - i) for i in range(len(categories))],
-    "label": [f"{v}k MT" for v in values],
-}
-
-# Top producer annotation for data storytelling
-anno_data = {"col": [float(max_icons) + 0.3], "row": [float(len(categories) - 1) + 0.42], "label": ["★ Top producer"]}
-
-# Icon scale legend note in bottom-left corner for self-contained chart
-scale_note = {"col": [-0.45], "row": [-0.44], "label": ["● = 5k MT"]}
-
-y_breaks = [float(len(categories) - 1 - i) for i in range(len(categories))]
+# Legend: the same square as the rows, then the unit value it stands for
+legend_icon = pd.DataFrame(
+    {"xmin": [(1 - ICON) / 2], "xmax": [(1 + ICON) / 2], "ymin": [-ICON / 2], "ymax": [ICON / 2]}
+)
+legend_text = pd.DataFrame({"x": [1.1], "y": [0.0], "label": [f"= {unit:g}k MT of coffee production"]})
 
 title = "pictogram-basic · python · letsplot · anyplot.ai"
-subtitle = "Coffee Production by Country — Each icon represents 5 thousand metric tonnes"
 
-# Plot
 plot = (
     ggplot()
     + geom_rect(
-        aes(ymin="ymin", ymax="ymax"), data=even_lanes, xmin=-0.6, xmax=float(max_icons) + 2.2, fill=LANE_BG, size=0
-    )
-    + geom_point(
-        aes(x="col", y="row", alpha="alpha", fill="category"),
-        data=tile_data,
-        shape=21,
-        size=12,
+        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
+        data=icon_df,
+        fill=IMPRINT_PALETTE[0],
         color=PAGE_BG,
-        stroke=1.5,
-        tooltips=layer_tooltips().line("@category").line("Total: @value thousand metric tonnes").format("@value", "d"),
+        size=0.5,
+        tooltips="none",
     )
-    + scale_alpha_identity()
-    + scale_fill_manual(values=IMPRINT_PALETTE, limits=categories)
-    + geom_text(aes(x="col", y="row", label="label"), data=label_data, size=5, color=INK_SOFT, hjust=0, fontface="bold")
-    + geom_text(
-        aes(x="col", y="row", label="label"),
-        data=anno_data,
-        size=4,
-        color=IMPRINT_PALETTE[0],
-        hjust=0,
-        fontface="italic",
+    + geom_rect(
+        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
+        data=legend_icon,
+        fill=IMPRINT_PALETTE[0],
+        color=PAGE_BG,
+        size=0.5,
     )
-    + geom_text(
-        aes(x="col", y="row", label="label"), data=scale_note, size=3.5, color=INK_SOFT, hjust=0, fontface="italic"
+    + geom_text(aes(x="x", y="y", label="label"), data=label_df, size=6, color=INK_SOFT, hjust=0, fontface="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=legend_text, size=6, color=INK_SOFT, hjust=0)
+    + scale_y_continuous(
+        breaks=[n_rows - i for i in range(n_rows)], labels=list(df[COUNTRY]), limits=[-0.7, n_rows + 0.6], expand=[0, 0]
     )
-    + scale_y_continuous(breaks=y_breaks, labels=categories, limits=[-0.6, len(categories) - 0.3], expand=[0, 0])
-    + scale_x_continuous(limits=[-0.6, float(max_icons) + 2.3], expand=[0, 0])
-    + labs(x="", y="", title=title, subtitle=subtitle)
+    + scale_x_continuous(limits=[0, n_cols + 2.2], expand=[0, 0])
+    + labs(x="", y="", title=title, subtitle=f"{PRODUCTION}: each icon stands for {unit:g} thousand MT")
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
         plot_title=element_text(size=16, face="bold", color=INK),
-        plot_subtitle=element_text(size=11, color=INK_SOFT),
+        plot_subtitle=element_text(size=12, color=INK_SOFT),
         axis_title=element_blank(),
-        axis_text_y=element_text(size=10, face="bold", color=INK),
+        axis_text_y=element_text(size=12, face="bold", color=INK),
         axis_text_x=element_blank(),
         axis_ticks=element_blank(),
         panel_grid=element_blank(),
