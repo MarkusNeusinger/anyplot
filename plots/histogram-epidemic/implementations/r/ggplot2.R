@@ -57,10 +57,10 @@ events <- data.frame(
     label = c("School\nclosures", "Vaccination\ncampaign")
 )
 
-y_max <- max(tapply(df$cases, df$date, sum), na.rm = TRUE)
+total_by_date <- tapply(df$cases, df$date, sum)
+y_max         <- max(total_by_date)
 
 # Cumulative case burden for secondary y-axis
-total_by_date <- tapply(df$cases, df$date, sum)
 cum_df <- data.frame(
     date  = as.Date(names(total_by_date)),
     daily = as.numeric(total_by_date)
@@ -78,7 +78,6 @@ p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
         aes(x = date, y = cumulative * scale_factor),
         color       = INK_MUTED,
         linewidth   = 0.9,
-        linetype    = "solid",
         inherit.aes = FALSE
     ) +
     geom_vline(
