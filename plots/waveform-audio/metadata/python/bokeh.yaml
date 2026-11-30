@@ -2,140 +2,125 @@ library: bokeh
 language: python
 specification_id: waveform-audio
 created: '2026-03-07T14:58:42Z'
-updated: '2026-06-03T01:21:58Z'
+updated: '2026-11-30T18:59:49Z'
 generated_by: claude-sonnet
-workflow_run: 26857356300
+workflow_run: 46488674505
 issue: 4563
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Correct idiomatic Bokeh: varea() for filled waveform area, ColumnDataSource,
-    BoxAnnotation for phase shading, and Span for reference lines - all distinctively
-    Bokeh idioms'
-  - 'Full spec compliance: filled waveform symmetric around zero, min/max envelope
-    rendering for dense 33K-sample data, zero baseline, semi-transparent fill, and
-    synthetic multi-harmonic signal with amplitude envelope'
-  - 'Strong data storytelling: Attack/Sustain/Release phase labels, dashed boundary
-    lines, and color-coded shading guide the viewer through audio dynamics'
-  - 'Correct theme-adaptive chrome in both renders: warm off-white (#FAF8F1) and near-black
-    (#1A1A17) backgrounds with appropriate INK/INK_SOFT tokens for all text and grid
-    elements'
-  - 'Proper canvas handling: 3200x1800 with correct min_border reservations, oversized
-    window + PIL crop technique avoids viewport clipping'
+  - 'Idiomatic Bokeh data flow: one ColumnDataSource per phase built from the min/max
+    envelope table, drawn with varea(y1=''low'', y2=''high'') plus two line glyphs
+    for the outline, so the 33,075-sample clip renders as a dense waveform whose outline
+    follows the true peaks'
+  - 'Phase colors taken by position from the full Imprint list in canonical order
+    (#009E73, #C475FD, #4467A3), identical in both renders while only the chrome flips'
+  - Phase labels sit in the headroom above the +1.0 peaks (y-range ±1.25), so Attack,
+    Sustain and Release read clearly without touching any data mark
+  - Native Bokeh annotation renderers (BoxAnnotation for tinted phase bands, Span
+    for the zero line and phase boundaries, Label for phase names) give the attack-sustain-release
+    story a clear structure
+  - 'Theme tokens threaded through title, axis labels, ticks, grid and annotations:
+    all text readable on #FAF8F1 and #1A1A17'
   weaknesses:
-  - 'Palette canonical order violated: positions 1 (#009E73), 3 (#4467A3), 6 (#2ABCCD)
-    used instead of canonical 1,2,3 order (skips #C475FD lavender at position 2).
-    The cool-progression aesthetic justification does not qualify as a semantic exception
-    per the style guide rule - fix by using positions 1,2,3 or justify with a semantic
-    label-color match'
-  - Phase labels at 28pt may be unreadable on mobile (~4.7 source-px at 400px viewport
-    width); consider increasing to 32-34pt to match tick label size and improve mobile
-    readability
-  - Attack phase occupies only ~3.3% of total x-range (0.05s of 1.5s), making the
-    Attack label and green region barely visible without zooming; consider slightly
-    widening the attack phase or enlarging the Attack label font for better balance
+  - 'Suggestion: the narrow 0.05 s Attack band could get a slightly bolder tint so
+    the green onset reads as a distinct phase at a glance.'
+  - 'Suggestion: the y-axis title could say ''Amplitude (normalized)'' to name the
+    full-scale reference explicitly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) - correct, not pure white
-      Chrome: Title "waveform-audio · python · bokeh · anyplot.ai" in dark ink (#1A1A17), fully readable. Y-axis label "Amplitude" and X-axis label "Time (seconds)" in dark ink. Tick labels (-1, -0.5, 0, 0.5, 1 on Y; 0 to 1.4 on X) in INK_SOFT (#4A4A44), all readable. Phase labels "Attack", "Sustain", "Release" in italic INK_MUTED (#6B6A63) at 28pt, readable at full resolution.
-      Data: Three waveform phases - a narrow green (#009E73) attack region at far left (0-0.05s), a wide blue (#4467A3) sustain region in the middle (0.05-1.2s), and a cyan (#2ABCCD) release region tapering to zero at right (1.2-1.5s). Semi-transparent fills (alpha 0.40-0.45) with edge outline lines. Phase background shading at alpha=0.09 subtly highlights each region. Zero baseline dashed line visible. Dashed vertical boundary lines at phase transitions.
-      Legibility verdict: PASS - all text readable, no overflow, no clipping observed.
+      Background: warm off-white #FAF8F1, not pure white; plot area the same surface with faint tinted phase bands (green, lavender, grey-blue at alpha 0.09).
+      Chrome: title "waveform-audio · python · bokeh · anyplot.ai" in dark ink at top left (~47 % of width); italic axis titles "Time (seconds)" and "Amplitude" in dark ink; tick labels 0–1.4 s and −1 to 1 in INK_SOFT; subtle horizontal grid; italic muted phase labels "Attack", "Sustain", "Release" above the peaks at y≈1.07. All readable.
+      Data: 1.5 s, 220 Hz tone as a dense min/max envelope (varea at alpha 0.42 plus outlines): Attack 0–0.05 s in #009E73 rising from zero, Sustain 0.05–1.2 s in lavender #C475FD with tremolo swells between ~0.75 and 1.0, Release 1.2–1.5 s in blue #4467A3 decaying to zero. Grey zero line visible across the whole width; dashed phase boundaries at 0.05 s and 1.2 s. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) - correct, not pure black
-      Chrome: Title in light ink (#F0EFE8), fully readable against dark background. Y-axis label "Amplitude" and X-axis label "Time (seconds)" in light text, readable. Tick labels in INK_SOFT (#B8B7B0 for dark), all readable - no dark-on-dark failures observed. Phase labels "Attack", "Sustain", "Release" in INK_MUTED (#A8A79F for dark), readable.
-      Data: Data colors are identical to the light render - same green/blue/cyan waveform phases with the same alpha fill levels. Only chrome (background, text, grid) flips between themes. Brand green #009E73 in the Attack phase remains clearly visible against the dark background.
-      Legibility verdict: PASS - all text readable against dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, not pure black; phase bands tinted the same way.
+      Chrome: title and axis titles in light ink #F0EFE8, ticks and phase labels in light grey; no dark-on-dark text; grid subtle but visible.
+      Data: same green / lavender / blue as the light render (only chrome flips); waveform, zero line and dashed boundaries clearly visible; brand green attack visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All sizes explicitly set: 50pt title, 42pt axis labels, 34pt ticks,
-          28pt phase annotations. Both themes readable. Minor concern: 28pt phase
-          labels in narrow Attack region may be small on mobile (~4.7px at 400px viewport).'
+        comment: Sizes set explicitly (50/42/34/34 pt); all text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps detected in either render. Phase labels at y=0.92
-          are horizontally separated from each other.
+        comment: Phase labels sit above the peaks at y≈1.07, clear of the waveform;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Waveform clearly visible in both themes. Min/max envelope (chunk_size=8)
-          handles 33K dense samples cleanly. Three color-coded phases visually distinct.
+        comment: Dense waveform clearly visible in both themes; zero line visible
+          through the densest stretch
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette colors used. Fills have meaningful alpha
-          but remain distinguishable.
+        comment: Imprint hues, phases also separated by position, dashed boundaries
+          and labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp/anyplot-canvas-gate.txt). 3200x1800 with
-          correct min_border values. Waveform fills canvas well. Nothing cut off.
+        comment: Canvas gate passed; waveform fills the plot area, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (seconds)'' with units. Y: ''Amplitude'' (inherently unitless
-          for normalized audio). Title correctly formatted.'
+        comment: Time (seconds) with unit; Amplitude is normalized and unitless
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series #009E73 correct. Backgrounds #FAF8F1/#1A1A17 correct.
-          Chrome theme-adaptive correct. However, palette positions 1,3,6 used instead
-          of canonical 1,2,3 (skips #C475FD lavender). No semantic justification for
-          skipping position 2 - this is aesthetic cherry-picking which the style guide
-          prohibits.'
+        passed: true
+        comment: 'Imprint positions 1-3 in canonical order, first #009E73; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above default (4). Intentional phase color hierarchy, professional
-          layout, removed frame outline. Not yet at FiveThirtyEight publication level.
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). X-grid removed, Y-grid at 0.15 alpha, frame outline
-          removed, minor ticks removed. Good but not every detail polished.
+        comment: Y-range headroom chosen to give the phase labels a lane above the
+          +1.0 peaks; boundary dashes at low alpha
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Above default (2). Phase labels + boundary lines + color-coded shading
-          clearly guide viewer through audio dynamics. Good visual hierarchy but not
-          exceptional storytelling.
+        comment: Self-chosen attack/sustain/release segmentation with tinted bands,
+          boundaries and labels guides the reader through the clip's dynamics
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +130,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: filled waveform area symmetric around zero baseline, exactly
-          as specified.'
+        comment: Filled min/max waveform symmetric around zero
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: filled area (varea), semi-transparent fill, zero
-          baseline (Span), min/max envelope rendering, synthetic harmonics + envelope.'
+        comment: Semi-transparent fill, zero line, seconds on x, -1..+1 ticks, min/max
+          envelope (C1-C5 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time in seconds (0-1.5s). Y: normalized amplitude -1 to +1 (Range1d
-          -1.12 to 1.12 with minor buffer). 33075 samples within 5000-50000 spec range.'
+        comment: Time on x, amplitude on y; all data shown; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''waveform-audio · python · bokeh · anyplot.ai'' - exact
-          required format. No legend needed (phases labeled directly via annotations).'
+        comment: Exact title format; phases labeled directly
     data_quality:
       score: 15
       max: 15
@@ -177,22 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: attack/sustain/release dynamics, varying amplitude,
-          tremolo modulation, multiple harmonics (fundamental + 2nd + 3rd + 5th).'
+        comment: Onset, tremolo dynamics and decay to silence
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Musical note A3 at 220Hz, 1.5s clip, standard 22050Hz sample rate,
-          attack-sustain-release envelope. Entirely neutral technical content.
+        comment: 220 Hz harmonic tone at 22,050 Hz, neutral audio context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normalized amplitude -1 to +1 per spec. Standard sample rate. Realistic
-          envelope timing (5% attack, 30% release).
+        comment: Peak normalized to 1.0 (read off the axis), 33,075 samples within
+          5,000-50,000; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -202,68 +182,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear procedural structure: imports → data → plot → save. No functions
-          or classes.'
+        comment: Linear Imports, Data, Plot, Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Fully deterministic synthesis
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, time, Path, numpy, bokeh.io, bokeh.models,
-          bokeh.plotting, PIL.Image, selenium.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Loop for outline edges is concise. PIL crop for
-          exact sizing is clever. No fake functionality.
+        comment: pandas groupby min/max for the envelope; one loop over phases
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current API used.
+        comment: plot-{THEME}.html and .png
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Bokeh usage: varea() for dual-boundary fill, ColumnDataSource
-          as data backbone, BoxAnnotation for region highlighting, Span for reference
-          lines, Label for annotations, Range1d for y-range control.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: BoxAnnotation and Span are genuinely Bokeh-specific; implementing
-          them in matplotlib would require axvspan/axhspan workarounds. varea() for
-          two-boundary fill is a distinctive Bokeh API. Strong Bokeh-specific usage
-          throughout.
+        comment: ColumnDataSource per phase with named columns fed to varea/line by
+          field name
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: BoxAnnotation and full-height Span renderers for phase bands and
+          boundaries
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T18:56:09Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - annotations
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   - columndatasource
   dataprep:
-  - binning
+  - downsampling
+  - groupby-aggregation
   styling:
   - alpha-blending
+  - minimal-chrome
