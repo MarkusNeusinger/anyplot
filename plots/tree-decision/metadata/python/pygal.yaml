@@ -12,139 +12,153 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-deci
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 77
 review:
   strengths:
-  - Full spec compliance — all three node types (decision squares, chance circles,
-    right-pointing terminal triangles) correctly rendered with appropriate shapes
-    and distinct colors
-  - 'Excellent semantic color usage: green (#009E73) for gain terminals, red (#AE3030)
-    for loss, blue (#4467A3) for decision nodes, ochre (#BD8233) for chance nodes
-    — all from the Imprint palette'
-  - 'Strong data storytelling: optimal path shown with solid teal/green lines, pruned
-    branches with dashed gray lines and red X marks, amber golden border with ''Optimal''
-    label encircling the winning subtree'
-  - 'Sophisticated SVG overlay: linear gradient fills on decision/chance nodes, drop-shadow
-    SVG filter, clean elbow connectors — clearly above library defaults'
-  - Both light and dark renders pass theme-readability checks — background, text,
-    and chrome all correctly adapt
+  - 'All three node shapes as the spec asks: blue gradient squares for decisions,
+    ochre circles for chance nodes, right-pointing triangles for terminals colored
+    by gain, loss or neutral payoff'
+  - EMV rollback values and printed inside every decision and chance node; probabilities
+    sum to 1.0 at each chance node
+  - Pruned branches are dashed, faint and carry red cross marks, so the optimal Launch
+    Product route reads as the solid green path
+  - 'Clear typographic hierarchy: bold ink labels on the optimal route, muted regular
+    labels on pruned branches, node captions in the node''s own color'
+  - 'Theme tokens threaded through all overlay text: every label is readable in both
+    the light and the dark render'
   weaknesses:
-  - 'First series in pygal''s style.colors tuple is #4467A3 (Decision Node), not brand
-    green #009E73 — semantic exception applies (blue for decision nodes is conventional
-    in decision tree literature) but the canonical first-series rule is not met; VQ-07
-    deducted 1 point'
-  - Legend uses default pygal colored squares rather than the actual node shapes (mini
-    square/circle/triangle) — misses an opportunity to reinforce node-type semantics
-    directly in the legend; a custom SVG legend matching each shape would improve
-    LM-02 and DE-02
-  - 'Overlapping branch paths in the trunk: ''Launch Product'' (solid green), ''Sell
-    License'' (dashed), and ''Do Nothing'' (dashed) all share the same horizontal
-    segment from D1 to mx≈1005 — visually the solid green line and two dashed lines
-    are layered, creating slight ambiguity about which branches are pruned from that
-    trunk'
+  - 'VQ-01 (both): the overlay text that carries the tree is set at 20-28 px (branch
+    labels 24, probabilities 23, node captions 23, EMV 18-23, payoffs 28), about half
+    of pygal''s 44 px tick/annotation reference, and reads small beside the 44 px
+    legend → about 40-44 px for branch labels, probabilities and payoffs (+16 to +20
+    px), with nodes enlarged so the EMV text inside fits. Likely cause: the FS dict
+    and the DEC_HALF/CHC_R/TRI node sizes.'
+  - 'VQ-03 (both): the legend swatches are pygal''s translucent squares, so ''Terminal
+    (Gain/Loss/Neutral)'' shows faded squares for solid triangles and the node entries
+    miss the gradient fills → legend glyphs that match the marks'' shape and full-opacity
+    fill. Likely cause: pygal''s default legend boxes beside hidden series (dots_size=0).'
+  - 'VQ-07 (both): the first categorical series (Decision Node) is #4467A3, not brand
+    green #009E73, and the node gradients start from off-palette tints #6688C8 and
+    #D8A060 → first series #009E73 (or a semantic assignment kept within Imprint)
+    and flat Imprint fills. Likely cause: style colors=(DECISION_CLR, ...) and the
+    g_d/g_c linearGradient stops.'
+  - 'SC-04 (both): the solid green optimal route, the dashed grey pruned branches
+    and the red cross marks are encodings a reader must tell apart, but neither the
+    legend nor a direct label explains them → a legend entry or a direct label for
+    ''optimal'' vs ''pruned''. Likely cause: the legend lists only node-type series.'
+  - 'LM-01 (code): the file draws the data: the pygal XY series are hidden (dots_size=0,
+    stroke=False) while every node, branch, label and cross mark is SVG markup appended
+    to chart.render() (lines 207-273) → hand the nodes to pygal as visible series
+    (e.g. XY series with dots and per-point labels/stroke for the branches) so pygal
+    makes the marks. Likely cause: the SVG overlay approach.'
+  - 'Suggestion: the solid optimal trunk from Strategy Choice is drawn over the two
+    dashed pruned branches on the same horizontal segment; starting the pruned branches
+    from their own short stems would keep the optimal route visually clean.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant can be removed.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface, not pure white
-      Chrome: Title "tree-decision · python · pygal · anyplot.ai" in dark bold text (~73% width), clearly readable. No axis labels (appropriate for diagram). Legend at bottom with five labeled series.
-      Data: Decision node D1 (left) is a blue gradient rectangle with white "EMV $260K" text inside and "Strategy Choice" label below. Chance nodes C1 and C2 are ochre gradient circles with white EMV values inside. Terminal triangles are right-pointing: green ($500K, $250K, $50K), red (−$100K), gray ($0K). Optimal path uses solid teal/green connector lines; pruned branches use dashed gray lines with red X marks. Amber golden border encloses the winning C1 subtree with "Optimal" label. Probability labels in italic ochre (p=0.6, p=0.4, p=0.7, p=0.3) on all chance branches. First data series shown in teal/green (brand color #009E73) as gain terminal.
-      Legibility verdict: PASS — all text readable against warm off-white background
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'tree-decision · python · pygal · anyplot.ai' in dark ink at the top centre; no axes or grid; five-entry legend along the bottom edge in 44 px dark text, all readable.
+      Data: blue gradient square 'EMV $260K' (Strategy Choice) at mid-left; ochre circles Market Outcome ($260K, upper) and License Result ($190K, lower); triangles $500K, $250K, $50K green, -$100K red, $0K grey at the bottom. Optimal route solid green with bold 'Launch Product', 'High Demand p = 0.6', 'Low Demand p = 0.4' inside an amber 'Optimal' frame; pruned branches dashed grey with muted labels and red cross marks. Leaves spread evenly over the full height. Overlay text is small (20-28 px).
+      Legibility verdict: PASS (all text readable; overlay text small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface, not pure black
-      Chrome: Title appears in light/cream text clearly visible against near-black. Branch labels ("Launch Product" in light bold, "Sell License" and "Do Nothing" in muted light gray) are readable. Probability labels in ochre italic remain distinct. Legend text at bottom appears in light colors. No dark-on-dark issues detected.
-      Data: All node shapes, colors, connector lines, X marks, amber border, and payoff labels are identical to the light render — only the background and text colors have flipped to dark-theme values. Gradient fills on nodes retain their blue and ochre colors. Terminal triangle colors (green/red/gray) unchanged.
-      Legibility verdict: PASS — all text readable against near-black background; no dark-on-dark failures observed
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, legend text and bold branch labels in light ink; muted labels in light grey; no dark-on-dark text.
+      Data: node, terminal, path, cross-mark and amber-frame colors identical to the light render; only chrome flips. White EMV text stays readable on the blue and ochre nodes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set; title, branch labels, probability
-          labels, payoff values all readable in both themes. Minor: EMV header text
-          inside nodes at size 20-23 is the smallest element but remains legible.'
+        passed: false
+        comment: All sizes explicitly set and chrome readable in both themes, but
+          the overlay text that carries the tree (branch labels 24 px, probabilities
+          23 px, captions 23 px, EMV 18-23 px, payoffs 28 px) sits at about half of
+          pygal's 44 px tick/annotation reference and reads small at full size (defect
+          line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps detected. Branch labels at well-separated y-positions.
-          Probability labels and branch labels are clearly distinct.
+        comment: No text collides with other text or with marks; branch labels sit
+          beside their vertical elbow segments, probabilities to the right of them,
+          payoffs to the right of the triangles.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: All nodes, connectors, triangles, and labels are clearly visible.
-          Terminal triangles (100px sides) are appropriately sized for 3200×1800.
-          Amber box is subtle but visible.
+        passed: false
+        comment: Nodes, connectors and cross marks clearly visible; the legend swatches
+          are pygal's translucent squares and do not match the triangle terminals
+          or the gradient nodes they explain (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette — CVD-safe. Red-green are not sole distinguishing
-          signals; shape (square/circle/triangle) and position also differentiate
-          node types.
+        comment: Node types differ by shape as well as hue; gain/loss terminals carry
+          signed payoff labels, so red-green is never the sole signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Tree spans ~75% canvas width and ~89% height. Reasonable margins.
-          Slightly unbalanced right margin (~450px) and minor empty space in lower-right
-          quadrant but within acceptable range.
+        comment: 'The tree spans the width and the height evenly: both chance subtrees
+          get generous leaf spacing and the Do Nothing leaf closes the bottom; only
+          the lower-left and right edge stay open, which the spec permits.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct '{spec-id} · python · pygal · anyplot.ai' format.
-          No axis labels needed for a diagram-style chart.
+        comment: 'N/A: a layout-positioned diagram with no axes; title in the mandated
+          format.'
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Backgrounds correct (#FAF8F1 light / #1A1A17 dark). Chrome adapts
-          properly. However, first series in pygal style.colors is #4467A3 (Decision
-          Node), not brand green #009E73. Semantic exception is valid (blue=decision
-          is conventional) but the first-series rule is technically not met. Brand
-          green IS used for gain terminals (its correct semantic role).'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17 and chrome theme-correct; all node
+          colors from Imprint and identical across themes, but the first legend series
+          (Decision Node) is #4467A3 rather than #009E73, and the node gradients start
+          from off-palette tints #6688C8 / #D8A060 (defect line).'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: linear gradient fills on decision/chance nodes, SVG
-          drop-shadow filter, semantic Imprint colors, amber optimal region highlight.
-          Clearly above configured defaults.'
+        passed: false
+        comment: 'Decided beyond baseline: a typographic hierarchy of bold ink labels
+          on the optimal route versus regular muted labels on pruned ones, node captions
+          colored by node type, white EMV text set inside the nodes, gradient fills
+          with a soft shadow.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: 'Good refinement: grid disabled, axes hidden, clean background integration.
-          Legend could be more refined with actual node shapes instead of default
-          colored squares.'
+        passed: false
+        comment: Elbow connectors with branch labels and probabilities placed on either
+          side of each vertical segment, line weights chosen per state (4 px optimal,
+          2 px dashed pruned), no axes or grid.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Good storytelling: solid green for optimal path, dashed gray for
-          pruned, red X marks, amber box with ''Optimal'' label. Viewer immediately
-          identifies the winning path.'
+        passed: false
+        comment: 'Self-chosen focal point: the amber ''Optimal'' frame around the
+          winning Launch Product subtree, on top of the spec''s solid/dashed distinction.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -152,30 +166,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct decision tree with all three node types: squares (decision),
-          circles (chance), right-pointing triangles (terminal).'
+        comment: 'Correct decision tree: squares, circles and right-pointing triangles
+          connected left to right.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: EMV values at non-terminal nodes,
-          probability labels on chance branches, pruned branches with X marks and
-          dashed lines, left-to-right layout.'
+        comment: 'All Notes and ''A good version shows'' bullets met: node shapes,
+          distinct decision/chance colors, left-to-right layout without axes or grid,
+          option names on decision branches, probabilities on chance branches, EMV
+          inside every non-terminal node, payoffs at terminals, pruned branches dashed
+          and faint with a cross mark.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 8 nodes present with correct connections. Probabilities (0.6+0.4=1.0,
-          0.7+0.3=1.0) sum correctly. EMV rollback is accurate ($260K, $190K).
+        comment: Layout-positioned type; every node and branch shown, EMVs consistent
+          with the payoffs.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title exactly 'tree-decision · python · pygal · anyplot.ai'. Legend
-          correctly labels all five node/outcome categories.
+        passed: false
+        comment: Title exact and legend entries readable, but the line styles a reader
+          must tell apart (solid green optimal vs dashed grey pruned) and the red
+          cross marks have no key or direct label (defect line).
     data_quality:
       score: 15
       max: 15
@@ -185,24 +202,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all decision tree features: decision nodes, chance nodes,
-          terminal nodes, probabilities, EMV rollback, pruned branches, and the neutral
-          ''Do Nothing'' option.'
+        comment: Shows decision, chance and terminal nodes, gain, loss and neutral
+          payoffs, an optimal path and two pruned alternatives, one of them a terminal
+          straight off the root.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: New Product Launch business scenario is real-world plausible and
-          neutral. Business strategy / operations research domain.
+        comment: 'New product launch vs licensing vs doing nothing: a real, neutral
+          business scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Monetary values ($500K, $250K, $50K, -$100K) are realistic for a
-          product launch decision. Probabilities sum correctly to 1.0 at each chance
-          node.
+        comment: 'Checked: C1 = 0.6x500 + 0.4x(-100) = 260, C2 = 0.7x250 + 0.3x50
+          = 190, D1 = max(260, 190, 0) = 260; the render shows $260K/$260K/$190K matching
+          the payoffs; probabilities sum to 1.0 at each chance node.'
     code_quality:
       score: 10
       max: 10
@@ -212,56 +229,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Three small necessary helper functions (fmt_k, elbow, tx) plus flat
-          procedural code. No unnecessary abstractions.
+        comment: Flat top-to-bottom script with three short helpers (fmt_k, elbow,
+          tx) above their first use; no class or main().
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded data with no randomness.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys (for path fix, then deleted), cairosvg, pygal, pygal.style.Style
-          — all used.
+        comment: os, sys (self-shadowing guard), cairosvg, pygal, Style all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. SVG overlay approach is a clever and effective
-          technique. sys.path patching is properly cleaned up with del _sys.
+        comment: Appropriate complexity; one unused constant (IMPRINT_PALETTE) is
+          a one-line suggestion, not a deduction.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.svg, plot-{THEME}.png, and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html (plus the SVG) with
+          current pygal API.
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses pygal.XY with named series, pygal.Style for full theming, and
-          xlink metadata. Core tree rendering is done as SVG overlay — correct usage
-          but the library's native chart API handles background/legend/interactivity
-          only.
+        passed: false
+        comment: 'The file draws the data: the pygal XY series are hidden (dots_size=0,
+          stroke=False) and every node, branch and label is SVG markup appended to
+          the rendered output (defect line).'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses xlink for tooltip metadata, tooltip_fancy_mode, value_formatter,
-          legend_at_bottom_columns, and native HTML/SVG interactive export — all pygal-specific
-          features.
+        passed: false
+        comment: '0 by the drawing route: no data mark is pygal''s.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15343
+    code: regression
+    note: '#15343 was kept because the review found it worse than the live version
+      here: Vertical layout compressed: the Launch Product subtree is packed into
+      the top fifth (leaf spacing about 217 px instead of about 360 px) and the License
+      Result cross marks nearly touch at the elbow, wh. Keep these as the live version
+      has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies:
   - cairosvg

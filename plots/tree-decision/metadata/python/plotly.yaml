@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: tree-decision
 created: '2026-03-06T21:34:38Z'
-updated: '2026-11-30T18:04:38Z'
+updated: '2026-11-30T18:14:52Z'
 generated_by: claude-sonnet
-workflow_run: 46478598458
+workflow_run: 46480513120
 issue: 4569
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,104 +12,99 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-deci
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-dark.html
-quality_score: 79
+quality_score: 87
 review:
   strengths:
   - EMV rollback values are correct and sit inside every decision and chance node,
-    payoffs beside every terminal
+    payoffs with one consistent unit beside every terminal
+  - Branch labels placed on the outer side of their own branch, so no line strikes
+    through any label
   - Pruned branches combine dashed lines, reduced opacity and red // double-strike
-    marks, so the optimal path stands out as the solid green route
-  - Theme-correct chrome and EMV text contrast on the blue chance node in both renders
+    marks; the optimal path stands out as the solid green route
+  - True square and circular nodes from a fixed pixel radius, with EMV text in high
+    contrast on every fill in both themes
   - 'Rich HTML hover: invisible scatter traces give the shape-drawn nodes hover text
     with per-node hoverlabel colors'
   weaknesses:
-  - 'VQ-02, SC-02 (both): the ''Low Demand (p=0.4)'' label sits on the High Demand
-    branch, which strikes through it → place each chance-branch label on the outer
-    side of its own branch (above the upper, below the lower). Likely cause: the uniform
-    yshift=22 for every non-root label.'
-  - 'VQ-02, SC-02 (both): the dashed Do Nothing branch runs through ''License Tech''
-    and the end of ''Do Nothing'' → keep each label clear of all branch lines. Likely
-    cause: the t=0.42/0.6 midpoint with yshift=-18 lands both labels on the steeper
-    Do Nothing edge.'
-  - 'VQ-01 (both): the pruned chance node''s ''$170'' is wider than its circle and
-    reads at low contrast on the grey 0.65-opacity fill (white on grey in light, near-black
-    on grey in dark) → size the node to its label and use a text color with at least
-    4.5:1 on the fill. Likely cause: emv_scale shrinking C2 to 0.85x and emv_text_color
-    = PAGE_BG for pruned nodes.'
-  - 'VQ-06 (both): node values read ''$280'', ''$+500'', ''$-50'' while the subtitle
-    says ''$280K'' → one unit on every value, e.g. ''$280K'', ''−$50K''. Likely cause:
-    the f''${...:+,.0f}'' formats without a K suffix.'
+  - 'VQ-03 (both): the legend''s ''Pruned Branch'' glyph is a thick solid bar, while
+    the pruned branches it explains are thin, faded, dashed lines → a glyph that shows
+    the dash (e.g. a longer legend line sample or a thinner width that lets the dash
+    pattern show). Likely cause: the legend placeholder trace''s line width 3 with
+    dash=''dash'' rendered in plotly''s short constant-size legend sample.'
+  - 'Suggestion: draw the pruned terminal triangles opaque (or end the edges at the
+    triangle''s tip) so the dashed edge stops showing through the 0.65-opacity triangles.'
   - 'Suggestion: read the node shape from the node_type column instead of inferring
     it from tree position, so a nested decision node would still be drawn as a square.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'Product Launch Decision · tree-decision · python · plotly · anyplot.ai' and a soft-ink subtitle readable; branch labels (Launch Product, High/Low Demand (p=0.6/0.4), License Tech, Accepted/Rejected (p=0.7/0.3), Do Nothing) bold dark or muted; boxed legend bottom-left on the elevated surface.
-      Data: green #009E73 square root ($280, dark text), blue #4467A3 circle C1 ($280, light text), ochre right triangles with payoffs $+500 and $-50; pruned subtree in muted grey dashed lines with red // marks; $170 in the small grey circle in white, low contrast and wider than the circle. Low Demand label struck by the High Demand branch; License Tech and Do Nothing labels crossed by the dashed Do Nothing branch.
-      Legibility verdict: PASS (with the $170 contrast and the struck labels noted)
+      Chrome: title 'Product Launch Decision · tree-decision · python · plotly · anyplot.ai' (~56% width) with a soft-ink subtitle; one-row boxed legend (Decision, Chance, Terminal, Pruned Branch) centred under it on the elevated surface; no axes or grid; all text dark and readable.
+      Data: green #009E73 square root ($280K, dark text), blue #4467A3 circle ($280K, light text), ochre right triangles +$500K and −$50K on the solid green optimal path; pruned subtree (License Tech → $170K circle → +$200K / +$100K, Do Nothing → $0K) in faded grey dashed lines with red // marks. Branch labels sit above the upper and below the lower branch, none struck. Pruned Branch legend glyph is a solid bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, subtitle, branch labels and legend text all light and readable; no dark-on-dark chrome.
-      Data: categorical colors identical to the light render (green, blue, ochre); $280 on the blue node now light text; pruned elements in a lighter grey; $170 near-black on the grey circle, low contrast. Same label strike-throughs as light.
-      Legibility verdict: PASS (with the $170 contrast noted)
+      Chrome: title, subtitle, branch labels and legend text light and readable; no dark-on-dark text.
+      Data: green, blue and ochre identical to the light render; pruned grey flips lighter, the $170K circle now light grey with near-black text in strong contrast; red // marks visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Font sizes set and nearly all text readable in both themes; the pruned
-          chance node's $170 spills past its small circle and has low contrast on
-          the grey fill (defect line)
+        passed: true
+        comment: Explicit sizes (title 15, labels and values 14 bold, legend 10);
+          every label readable in both themes, the $170K now in page color on an opaque
+          grey fill with strong contrast
       - id: VQ-02
         name: No Overlap
-        score: 3
-        max: 6
-        passed: false
-        comment: Low Demand label struck by the High Demand branch; License Tech and
-          Do Nothing labels crossed by the dashed Do Nothing branch (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Nodes, branches and legend glyphs clearly visible in both themes;
-          pruned elements subdued but legible
+        comment: 'No text collisions: each branch label sits on the outer side of
+          its own branch, EMV fits inside its node, legend clear of the tree'
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
+        comment: Nodes and branches clearly visible; the legend's Pruned Branch glyph
+          is a thick solid bar while pruned branches are thin dashed lines (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus shape redundancy (square/circle/triangle) and
-          dashed vs solid; no red-green-only signal
+        comment: Shape redundancy (square/circle/triangle) plus solid vs dashed; no
+          red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, tree spans the width; empty upper band is a permitted
-          empty corner (C6)
+        comment: 3200x1800 canvas; tree spans the width under a top legend band; empty
+          bottom strip is a permitted empty corner (C6)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Node values written as $280 / $-50 while the subtitle says $280K:
-          the unit is inconsistent (defect line)'
+        passed: true
+        comment: 'Every value carries the same unit: $280K, +$500K, −$50K, $0K, matching
+          the subtitle'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Decision #009E73 first, chance #4467A3, terminal #BD8233 from Imprint;
-          backgrounds #FAF8F1 / #1A1A17 correct; data colors identical across themes'
+        comment: 'Decision #009E73, chance #4467A3, terminal #BD8233 from Imprint;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -117,24 +112,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: bold value typography on and beside nodes, a soft-ink
-          subtitle tier under the title, semantic node colors'
+        comment: 'Above baseline: bold value typography inside and beside nodes, a
+          soft-ink subtitle tier, signed payoff formatting with a true minus sign'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Legend boxed on the elevated surface tucked into the empty lower-left
-          corner, axes fully removed
+        comment: Label placement chosen per branch (outer side, anchored away from
+          the line), nodes sized to a fixed pixel radius so squares and circles stay
+          true, legend as a single boxed row on the elevated surface
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Own choice beyond the Notes: subtitle names the optimal path and
-          its EMV, optimal path drawn thicker in brand green'
+        comment: 'Own focal choice: the optimal path drawn thicker in brand green
+          while the rest greys out, subtitle naming the optimal path and its EMV'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,30 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct decision tree: squares, circles, right-pointing triangles,
-          left-to-right'
+        comment: Correct decision tree, left to right, squares/circles/right triangles
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Shapes, distinct colors, EMV in nodes, payoffs, probabilities summing
-          to 1.0, pruned dashed + // marks present; C3 missed: several branch labels
-          are struck through by branches (defect line)'
+        passed: true
+        comment: 'All Notes and good-version bullets met: true square and circles
+          (C1), left-to-right without axes (C2), every branch labeled clear of lines
+          (C3), EMVs and payoffs with probabilities summing to 1.0 (C4), pruned branches
+          dashed, faded and marked // (C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layout-positioned type; EMV, probability and payoff values all mapped
-          to the right nodes and branches
+        comment: Layout-positioned type; EMV, probabilities and payoffs mapped to
+          the right nodes and branches
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format with descriptive prefix; legend keys
-          node types and pruned branches
+        comment: Title '{prefix} · tree-decision · python · plotly · anyplot.ai';
+          legend keys node types and pruned branches
     data_quality:
       score: 15
       max: 15
@@ -175,21 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Decision, chance and terminal nodes, pruned and optimal paths, positive,
-          zero and negative payoffs, two stages
+        comment: Decision, chance and terminal nodes, optimal and pruned subtrees,
+          positive, zero and negative payoffs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Product launch vs licensing vs do nothing: realistic and neutral
-          business scenario'
+        comment: 'Product launch vs licensing vs do nothing: realistic, neutral business
+          scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked rollback: C1 = 0.6*500 + 0.4*(-50) = 280, C2 = 0.7*200 +
+        comment: 'Rollback checked: C1 = 0.6*500 + 0.4*(-50) = 280, C2 = 0.7*200 +
           0.3*100 = 170, D1 = max(280, 170, 0) = 280; probabilities sum to 1.0 at
           both chance nodes'
     code_quality:
@@ -201,7 +197,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions or classes
+        comment: Flat top-to-bottom script; one short usd() formatting helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,7 +216,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no hand-written algorithm a call replaces
+        comment: Appropriate complexity; node radius derived once from the canvas
+          geometry
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,25 +239,24 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: 'Plotly-specific: invisible hover traces over shapes and per-node
-          hoverlabel colors in the HTML output'
+        passed: true
+        comment: 'Plotly-specific HTML interactivity: invisible hover traces give
+          the shape-drawn nodes hover text, per-node hoverlabel colors, hover on every
+          edge'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-30T18:00:30Z'
+  rendered_at: '2026-11-30T18:11:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
-  - custom-legend
-  - manual-layout
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome

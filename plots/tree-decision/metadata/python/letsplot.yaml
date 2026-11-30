@@ -2,99 +2,113 @@ library: letsplot
 language: python
 specification_id: tree-decision
 created: '2026-03-06T21:37:40Z'
-updated: '2026-06-02T16:18:03Z'
+updated: '2026-11-30T18:16:39Z'
 generated_by: claude-sonnet
-workflow_run: 26831122513
+workflow_run: 46480605042
 issue: 4569
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Perfect spec compliance — all required node types, pruning marks, EMV rollback,
-    and probability labels implemented correctly
-  - Excellent data quality — realistic two-stage business scenario with arithmetically
-    verified EMV calculations
-  - Strong theme-adaptive chrome — all text, backgrounds, and borders correctly flip
-    between light and dark
-  - Depth shading bands add structural clarity at no cost to readability
-  - Semantic use of Imprint red (#AE3030) for pruned branches is well-motivated
+  - Tree layout is computed from the parent table (depth gives x, leaves are spaced
+    evenly, parents centred on their children), so the chart adapts to another tree
+  - Every branch label sits above its own horizontal branch, option names bold in
+    an outlined box and probabilities italic on two lines, so no label is struck through
+  - 'Pruned branches read clearly: thin dashed muted line plus an Imprint-red cross
+    centred on the branch, while the optimal path stays solid'
+  - geom_label with label_r / label_padding / label_size gives rounded, theme-adaptive
+    label boxes
+  - 'Theme tokens carried through every layer: all text, outlines and label boxes
+    flip correctly between the two renders'
   weaknesses:
-  - Slight label crowding around the D2 node cluster where Moderate (0.5), Scale Up,
-    and EMV $440K labels converge — consider nudging the D2 label further down or
-    increasing node spacing at x=10-15
-  - Underutilised canvas real-estate on the far right (~15-20% of width after the
-    $600K/$200K terminals) — could tighten x-limits or shift the tree slightly left
-  - Probability label size (size=4) is slightly small at 3200px — consider size=4.5
-    to improve legibility at scaled-down sizes
+  - 'VQ-03 (both): the branch line shows through both green decision rectangles as
+    a darker horizontal stroke from the centre to the right edge → an opaque node
+    with no line visible inside it. Likely cause: geom_rect alpha=0.92 (line 211)
+    over the stub segment that starts at the node centre p["x"] (line 118).'
+  - 'SC-02 (both): decision nodes are drawn as wide rectangles of about 1.4:1 (about
+    64 x 44 px in the 2000 px view), not the squares the Notes ask for (C1) → equal
+    width and height on screen. Likely cause: ymin/ymax use RECT_HALF * 0.72 (lines
+    145-146), also in the legend swatch (line 169).'
+  - 'SC-04 (both): the pruned-branch encoding (dashed muted line with a red cross)
+    has no key; the legend explains only the three node shapes → a legend entry such
+    as "Pruned branch" with a dashed sample and cross. Likely cause: df_leg_labels
+    lists node types only (lines 166-168).'
+  - 'Suggestion: the chance nodes use Imprint position 4 (ochre) ahead of position
+    2; the canonical order would give them #C475FD.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface
-      Chrome: Title "tree-decision · python · letsplot · anyplot.ai" in bold dark ink at size=16, centered. Subtitle "Product Launch Strategy — Two-stage EMV rollback analysis" in italic INK_SOFT. Branch labels (bold for decision, italic for probability) use styled geom_label backgrounds with rounded corners. EMV values in bold dark ink below nodes. Payoff labels in bold dark ink right of terminals. All text clearly readable.
-      Data: Decision nodes in #009E73 (brand green), chance nodes in #BD8233 (Imprint ochre), terminal triangles in #4467A3 (Imprint blue). Pruned branch lines in dashed muted grey. Red X marks (#AE3030) on pruned branches. Depth shading bands at stage columns in subtle alpha=0.055 ink fill.
+      Background: warm off-white #FAF8F1, with three faint ink-tinted bands behind stages 0, 2 and 4.
+      Chrome: bold dark title 'tree-decision · python · letsplot · anyplot.ai' centred at the top, italic grey subtitle 'Product Launch Strategy — Two-stage EMV rollback analysis'; no axes or grid. All text dark and readable.
+      Data: left-to-right tree. Root decision node (green #009E73 rectangle, EMV $450K) branches to 'Launch Product' (solid, to an ochre chance node, EMV $450K) and 'License Tech' (dashed, red cross, blue triangle $250K). The chance node splits into Strong (0.3) $900K, Moderate (0.5) to a second decision node (EMV $440K) and Weak (0.2) -$200K. The second decision node chooses Scale Up (solid, chance node EMV $440K: Success (0.6) $600K, Setback (0.4) $200K) over Maintain (dashed, red cross, $350K). Every branch label sits above its own branch in a rounded box. Legend bottom right: decision, chance, terminal glyphs. A thin dark stroke shows through each decision rectangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title and subtitle text flip to near-white (#F0EFE8 INK). Branch decision labels use INK (#F0EFE8) on elevated background (#242420). Probability italic labels use INK_SOFT (#B8B7B0). EMV labels and payoff labels in near-white. Legend text in #B8B7B0. No dark-on-dark failures detected — all text is clearly light-on-dark.
-      Data: Colors identical to light render — green decision nodes, ochre chance nodes, blue terminal triangles, red X prune marks all unchanged. Only chrome (background, text, label backgrounds) flipped.
+      Background: warm near-black #1A1A17 with slightly lighter stage bands.
+      Chrome: title near-white, subtitle and probability labels light grey, option-name boxes on #242420 with light text, EMV and payoff labels near-white, legend text light grey. No dark-on-dark text.
+      Data: node colors identical to the light render (green, ochre, blue, red crosses); connectors and node outlines flip to light ink. Same layout as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set, readable in both themes. Probability
-          labels at size=4 slightly small.
+        comment: All sizes set explicitly (title 16, subtitle 11, node and branch
+          text 4.5 mm, legend 4 mm); every label readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: Minor crowding around D2 node cluster but all labels readable.
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node shapes well-proportioned and prominent.
+        comment: 'No text collides with text or lines: every branch label sits above
+          its own horizontal branch, EMV labels below nodes, payoffs right of the
+          triangles'
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Nodes and lines well sized for 10 nodes; the connector line shows
+          through both decision rectangles (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/ochre/blue are CVD-safe and distinct.
+        comment: Green/ochre/blue nodes differ in shape as well as hue; pruning is
+          carried by dash and cross, not by red alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good flow with depth bands; ~15-20% underutilised whitespace on far
-          right.
+        comment: Tree spans the canvas width; balanced margins; legend sits close
+          to the tree in the bottom-right gap
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Diagram plot; descriptive subtitle serves labelling role.
+        comment: N/A (diagram without axes); title plus descriptive subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Decision=#009E73 (first series), chance=#BD8233, terminal=#4467A3.
-          All Imprint palette. Backgrounds #FAF8F1/#1A1A17. Chrome theme-adaptive.'
+        comment: 'Decision #009E73, chance #BD8233, terminal #4467A3, prune cross
+          #AE3030, all Imprint and identical across themes; backgrounds #FAF8F1 /
+          #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -102,24 +116,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Depth shading bands, styled label backgrounds with rounded corners,
-          typography hierarchy. Above defaults but not publication-level.
+        comment: 'Typographic hierarchy decided for this chart: bold boxed option
+          names vs italic two-line probabilities, bold EMV/payoff values, alternating
+          stage bands'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: theme_void(), generous whitespace, styled label backgrounds, explicit
-          typographic differentiation.
+        comment: Label placement decided per branch (above its own segment, centred
+          between elbow and child), payoffs left-aligned after the triangles, stage
+          bands in place of a grid
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear hierarchy: active=solid/prominent, pruned=dashed/muted/red-X.
-          Optimal path traceable via EMV values.'
+        passed: false
+        comment: Optimal path vs pruned branches is the hierarchy the Notes prescribe;
+          no further emphasis chosen
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -127,27 +143,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'All three node types: squares, circles, right-pointing triangles.'
+        comment: Decision tree with decision, chance and terminal nodes, left-to-right
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Probabilities sum to 1.0, EMV rollback, pruning with dashed+X, branch
-          labels for both decision and chance branches.
+        comment: Triangles, circles, probabilities summing to 1, EMVs, payoffs, dashed
+          + crossed pruned branches all present; decision nodes are wide rectangles,
+          not squares (C1, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Left-to-right layout, all nodes correctly placed.
+        comment: Node positions come from a layout computed from the parent table;
+          no axes needed
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title is 'tree-decision · python · letsplot · anyplot.ai'. Manual
-          legend identifies all node types.
+        comment: Title format correct; node-type legend present, but the pruned-branch
+          encoding (dashed line + red cross) has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -157,22 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-stage tree, all node types, pruned and active branches, multi-outcome
-          chance (3-way split).
+        comment: Two stages, a 3-way and a 2-way chance node, pruning at both decision
+          levels, a negative payoff
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Product launch strategy with demand scenarios — neutral, credible
-          business context.
+        comment: Product launch vs licensing, a credible neutral business scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $200K-$900K realistic. EMV calculations arithmetically correct (C2=$440K,
-          C1=$450K).
+        comment: 'Checked: C2 = 0.6x600 + 0.4x200 = 440, D2 = max(440, 350) = 440,
+          C1 = 0.3x900 + 0.5x440 + 0.2x(-200) = 450, D1 = max(450, 250) = 450; probabilities
+          sum to 1.0'
     code_quality:
       score: 10
       max: 10
@@ -182,60 +200,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: data -> geometry -> plot -> save. No functions or classes.'
+        comment: Top to bottom; one short `money` formatter helper; layout loops at
+          top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic, no random data.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used, no dead imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for hand-laid tree; iteration over records
-          is clean.
+        comment: Tree layout written out because no layout package is available; no
+          dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (3200x1800 via scale=4) and plot-{THEME}.html.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic ggplot2/letsplot grammar, theme_void() for diagrams, element_text/rect
-          customisation. Minor point off for heavy manual coordinate pre-computation.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: geom_label with label_r/label_padding/label_size for styled annotation
-          boxes, HTML export, geom_polygon for custom triangles.
+        comment: Correct layered grammar with per-layer data and theme_void, nothing
+          beyond the baseline patterns
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: geom_label with label_r / label_padding / label_size for rounded
+          styled branch boxes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-30T18:12:19Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - custom-legend
+  - layer-composition
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
+  - edge-highlighting
