@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -114,10 +114,19 @@ for x0, y0, x1, y1, lid in [(0.3, 5.5, *v1, "g1"), (0.3, 1.5, *v2, "g2")]:
 
 path_df = pd.concat(wavy_paths + curly_paths, ignore_index=True)
 
-# Particle labels colored by type
+# Particle labels colored by type; each top-quark label sits just outside its own edge
+cx, cy = np.mean([v1[0], v2[0], v3[0]]), np.mean([v1[1], v2[1], v3[1]])
 label_df = pd.DataFrame(
     [
-        {X_POS: 3.1, Y_POS: 3.5, LABEL: "t", PARTICLE: "fermion"},
+        {
+            X_POS: x + 0.55 * (x - cx) / np.hypot(x - cx, y - cy),
+            Y_POS: y + 0.55 * (y - cy) / np.hypot(x - cx, y - cy),
+            LABEL: "t",
+            PARTICLE: "fermion",
+        }
+        for x, y in zip(arrows_df[X_POS], arrows_df[Y_POS], strict=True)
+    ]
+    + [
         {X_POS: (v3[0] + v4[0]) / 2, Y_POS: v3[1] + 0.5, LABEL: "H", PARTICLE: "boson"},
         {X_POS: 1.0, Y_POS: 6.2, LABEL: "g", PARTICLE: "gluon"},
         {X_POS: 1.0, Y_POS: 0.8, LABEL: "g", PARTICLE: "gluon"},
@@ -148,6 +157,18 @@ color_scale = alt.Scale(domain=PARTICLE_TYPES, range=IMPRINT_PALETTE[: len(PARTI
 x_scale = alt.Scale(domain=[-0.3, 9.8])
 y_scale = alt.Scale(domain=[-0.3, 7.2])
 
+# Color and dash share one legend, so the boson key is dashed like the Higgs line
+dash_scale = alt.Scale(domain=PARTICLE_TYPES, range=[[1, 0], [1, 0], [1, 0], [10, 6]])
+particle_legend = alt.Legend(
+    title="Particle Type",
+    symbolSize=400,
+    symbolStrokeWidth=3,
+    orient="top",
+    direction="horizontal",
+    offset=6,
+    padding=8,
+)
+
 highlight = alt.selection_point(fields=[PARTICLE], bind="legend")
 opacity_cond = alt.condition(highlight, alt.value(1.0), alt.value(0.25))
 
@@ -170,17 +191,8 @@ straight_layer = (
         y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
         x2=alt.X2(X_END),
         y2=alt.Y2(Y_END),
-        color=alt.Color(
-            PARTICLE,
-            type="nominal",
-            scale=color_scale,
-            legend=alt.Legend(
-                title="Particle Type", symbolSize=150, orient="top-right", direction="horizontal", offset=6
-            ),
-        ),
-        strokeDash=alt.StrokeDash(
-            PARTICLE, type="nominal", scale=alt.Scale(domain=["fermion", "boson"], range=[[1, 0], [10, 6]]), legend=None
-        ),
+        color=alt.Color(PARTICLE, type="nominal", scale=color_scale, legend=particle_legend),
+        strokeDash=alt.StrokeDash(PARTICLE, type="nominal", scale=dash_scale, legend=particle_legend),
         opacity=opacity_cond,
         tooltip=[
             alt.Tooltip(LABEL, type="nominal", title="Particle"),
