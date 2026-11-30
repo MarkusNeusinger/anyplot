@@ -1,16 +1,18 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
+from functools import cache
 
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, Patch
+from matplotlib.path import Path
 
 
 # Theme tokens
@@ -135,6 +137,7 @@ tasks = df[TASK].tolist()
 n_tasks = len(tasks)
 task_y = {t: n_tasks - 1 - i for i, t in enumerate(tasks)}  # first row at the top
 task_end = dict(zip(df[TASK], df[END], strict=True))
+df_start = dict(zip(df[TASK], df[START], strict=True))
 task_group = dict(zip(df[TASK], df[GROUP], strict=True))
 task_deps = {
     t: [p.strip() for p in d.split(";") if p.strip()] if isinstance(d, str) else []
@@ -145,53 +148,37 @@ task_deps = {
 phases = [g for g in dict.fromkeys(df[GROUP].dropna()) if g in task_y]
 phase_colors = {p: IMPRINT_PALETTE[i] for i, p in enumerate(phases)}
 
-# Critical path: longest chain through the dependency DAG (Kahn's topological sort + DP)
-task_successors = {t: [] for t in tasks}
-for t in tasks:
-    for dep in task_deps[t]:
-        if dep in task_successors:
-            task_successors[dep].append(t)
-
-# Implicit edges: phase header -> its first children; last child -> dependent phase header
+# Predecessors per task, plus implicit edges: phase header -> its first children; last child -> dependent phase header
+task_preds = {t: {d for d in task_deps[t] if d in task_y} for t in tasks}
 for phase in phases:
     children = df.loc[df[GROUP].eq(phase).fillna(False).astype(bool), TASK].tolist()
     for child in children:
         if not task_deps[child]:
-            task_successors[phase].append(child)
+            task_preds[child].add(phase)
     if children:
         last_child = max(children, key=lambda c: task_end[c])
         for t in phases:
             if phase in task_deps[t]:
-                task_successors[last_child].append(t)
+                task_preds[t].add(last_child)
 
-in_degree = dict.fromkeys(tasks, 0)
-for t in tasks:
-    for s in task_successors[t]:
-        in_degree[s] += 1
+# Critical path method on task durations: a task is critical when its float (latest minus earliest finish) is zero
+duration = {t: 0 if t in phases else (e - s).days + 1 for t, s, e in zip(df[TASK], df[START], df[END], strict=True)}
+task_succs = {t: [s for s in tasks if t in task_preds[s]] for t in tasks}
 
-queue = [t for t in tasks if in_degree[t] == 0]
-topo_order = []
-while queue:
-    node = queue.pop(0)
-    topo_order.append(node)
-    for s in task_successors[node]:
-        in_degree[s] -= 1
-        if in_degree[s] == 0:
-            queue.append(s)
 
-dist = dict.fromkeys(tasks, 1)
-prev_node = dict.fromkeys(tasks)
-for t in topo_order:
-    for s in task_successors[t]:
-        if dist[t] + 1 > dist[s]:
-            dist[s] = dist[t] + 1
-            prev_node[s] = t
+@cache
+def finish_early(t):
+    return duration[t] + max((finish_early(p) for p in task_preds[t]), default=0)
 
-critical_set = set()
-node = max(dist, key=dist.get)
-while node is not None:
-    critical_set.add(node)
-    node = prev_node[node]
+
+@cache
+def finish_late(t):
+    return min((finish_late(s) - duration[s] for s in task_succs[t]), default=max(map(finish_early, tasks)))
+
+
+earliest_finish = {t: finish_early(t) for t in tasks}
+latest_finish = {t: finish_late(t) for t in tasks}
+critical_set = {t for t in tasks if latest_finish[t] == earliest_finish[t]}
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -236,23 +223,41 @@ for task, start in zip(df[TASK], df[START], strict=True):
         dep_y = task_y[dep]
         dy = abs(y_pos - dep_y)
         rad = 0.15 if dy <= 2 else (0.10 if dy <= 5 else 0.07)
-        is_crit = dep in critical_set and task in critical_set
+        # Critical link: both ends have zero float and the predecessor is the one that drives the successor's start
+        driving = earliest_finish[dep] >= max(earliest_finish[q] for q in task_deps[task] if q in task_y)
+        is_crit = dep in critical_set and task in critical_set and driving
         y_dir = 1 if dep_y > y_pos else -1
         v_off = 0.20
         rad_sign = 1 if dep_i % 2 == 0 else -1
-        ax.add_patch(
-            FancyArrowPatch(
-                (task_end[dep], dep_y - y_dir * v_off),
-                (start, y_pos + y_dir * v_off),
-                arrowstyle="-|>",
-                color=CRITICAL_COLOR if is_crit else INK_SOFT,
-                linewidth=1.8 if is_crit else 1.0,
-                connectionstyle=f"arc3,rad={rad_sign * rad}",
-                alpha=0.85 if is_crit else 0.45,
-                mutation_scale=7,
-                zorder=5 if is_crit else 4,
-            )
+        x0, x1 = task_end[dep], start
+        # A bar of a skipped row sits in the time span of the link: run the arrow through the row gap instead
+        blocked = any(
+            min(y_pos, dep_y) < task_y[t] < max(y_pos, dep_y) and df_start[t] < x1 and task_end[t] > x0 for t in tasks
         )
+        arrow_kw = {
+            "arrowstyle": "-|>",
+            "color": CRITICAL_COLOR if is_crit else INK_SOFT,
+            "linewidth": 1.8 if is_crit else 1.2,
+            "alpha": 0.85 if is_crit else 0.7,
+            "mutation_scale": 7,
+            "zorder": 5 if is_crit else 4,
+        }
+        if blocked:
+            gap_y = dep_y - y_dir * 0.5
+            day = pd.Timedelta(days=1.5)
+            route = [(x0, dep_y - y_dir * v_off), (x0 + day, gap_y), (x1 - day, gap_y), (x1, y_pos + y_dir * v_off)]
+            verts = [(mdates.date2num(x), y) for x, y in route]
+            codes = [Path.MOVETO] + [Path.LINETO] * (len(verts) - 1)
+            ax.add_patch(FancyArrowPatch(path=Path(verts, codes), **arrow_kw))
+        else:
+            ax.add_patch(
+                FancyArrowPatch(
+                    (x0, dep_y - y_dir * v_off),
+                    (x1, y_pos + y_dir * v_off),
+                    connectionstyle=f"arc3,rad={rad_sign * rad}",
+                    **arrow_kw,
+                )
+            )
 
 # Y-axis labels: phase headers bold in INK, child tasks indented in INK_SOFT
 ax.set_yticks([task_y[t] for t in tasks])
@@ -317,8 +322,8 @@ legend_handles += [
         [0],
         [0],
         color=INK_SOFT,
-        linewidth=1.0,
-        alpha=0.45,
+        linewidth=1.2,
+        alpha=0.7,
         marker=">",
         markersize=5,
         markeredgecolor=INK_SOFT,
@@ -336,7 +341,7 @@ legend_handles += [
     ),
 ]
 leg = ax.legend(
-    handles=legend_handles, loc="lower left", fontsize=7, framealpha=0.95, edgecolor=INK_SOFT, fancybox=False
+    handles=legend_handles, loc="lower left", fontsize=8, framealpha=0.95, edgecolor=INK_SOFT, fancybox=False
 )
 leg.get_frame().set_facecolor(ELEVATED_BG)
 plt.setp(leg.get_texts(), color=INK_SOFT)
