@@ -145,10 +145,10 @@ sns.lineplot(
 )
 
 # Candlesticks: wicks, then bodies — bullish filled, bearish hollow (shape redundancy for colorblind safety)
-o, h, l, c = (df[col].to_numpy()[visible] for col in (OPEN, HIGH, LOW, CLOSE))
+o, h, lo, c = (df[col].to_numpy()[visible] for col in (OPEN, HIGH, LOW, CLOSE))
 xv = x[visible]
 bull = c >= o
-ax.vlines(xv, l, h, colors=np.where(bull, UP_COLOR, DOWN_COLOR), linewidth=0.7)
+ax.vlines(xv, lo, h, colors=np.where(bull, UP_COLOR, DOWN_COLOR), linewidth=0.7)
 body_h = np.maximum(np.abs(c - o), MIN_BODY)
 body_bottom = (o + c) / 2 - body_h / 2
 ax.bar(xv[bull], body_h[bull], bottom=body_bottom[bull], width=0.5, color=UP_COLOR, edgecolor=UP_COLOR, linewidth=0.4)
@@ -225,7 +225,7 @@ ax.set_axisbelow(True)
 
 # Axis limits
 ax.set_xlim(-1, n_visible + 0.5)
-y_lo = np.nanmin(np.concatenate([l, sa, sb]))
+y_lo = np.nanmin(np.concatenate([lo, sa, sb]))
 y_hi = np.nanmax(np.concatenate([h, sa, sb]))
 y_pad = (y_hi - y_lo) * 0.08
 ax.set_ylim(y_lo - y_pad, y_hi + y_pad * 2)
