@@ -1,111 +1,111 @@
 """ anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-02
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, LogColorMapper, LogTicker
 from bokeh.plotting import figure
-from PIL import Image as _PILImage
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
 
-# Theme tokens — Imprint palette, theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap: brand green → blue (256 stops, single-polarity counts)
-_c0 = np.array([0x00, 0x9E, 0x73], dtype=float)  # #009E73
-_c1 = np.array([0x44, 0x67, 0xA3], dtype=float)  # #4467A3
-ANYPLOT_SEQ256 = ["#{:02X}{:02X}{:02X}".format(*np.round(_c0 + (_c1 - _c0) * t / 255).astype(int)) for t in range(256)]
+# Imprint palette (categorical order; this plot only needs the sequential ramp below)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Simulated rainflow counting matrix for a vehicle suspension component
-np.random.seed(42)
+# Imprint sequential ramp for colored cells (fields stops), per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+ANYPLOT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
+
+# Columns: set these to your table's column names
+AMPLITUDE = "Cycle amplitude (MPa)"  # role: amplitude
+MEAN = "Cycle mean stress (MPa)"  # role: mean
+COUNT = "Cycle count"  # role: count
+
+# Data: replace this block with your own rainflow matrix, for example df = pd.read_csv("rainflow.csv")
+rng = np.random.default_rng(42)
 n_bins = 20
 amplitude_edges = np.linspace(10, 210, n_bins + 1)
 mean_edges = np.linspace(-100, 300, n_bins + 1)
 amplitude_centers = (amplitude_edges[:-1] + amplitude_edges[1:]) / 2
 mean_centers = (mean_edges[:-1] + mean_edges[1:]) / 2
-
 amplitude_grid, mean_grid = np.meshgrid(amplitude_centers, mean_centers, indexing="ij")
 
-# Most cycles are low-amplitude near the mean load
-cycle_density = np.exp(-0.5 * ((amplitude_grid - 40) / 30) ** 2 - 0.5 * ((mean_grid - 80) / 60) ** 2) * 5000
-# Secondary cluster at moderate amplitude
-cycle_density += np.exp(-0.5 * ((amplitude_grid - 90) / 25) ** 2 - 0.5 * ((mean_grid - 120) / 45) ** 2) * 800
-# Sparse high-amplitude cycles (rare severe events)
-cycle_density += np.exp(-0.5 * ((amplitude_grid - 150) / 20) ** 2 - 0.5 * ((mean_grid - 100) / 50) ** 2) * 50
+# Dominant low-amplitude cluster, a secondary moderate cluster and rare severe events
+density = np.exp(-0.5 * ((amplitude_grid - 40) / 30) ** 2 - 0.5 * ((mean_grid - 80) / 60) ** 2) * 5000
+density += np.exp(-0.5 * ((amplitude_grid - 90) / 25) ** 2 - 0.5 * ((mean_grid - 120) / 45) ** 2) * 800
+density += np.exp(-0.5 * ((amplitude_grid - 150) / 20) ** 2 - 0.5 * ((mean_grid - 100) / 50) ** 2) * 50
+counts = np.round(density).astype(int)
+counts[counts < 3] = 0
 
-cycle_counts = np.round(cycle_density).astype(int)
-cycle_counts[cycle_counts < 3] = 0
+df = pd.DataFrame({AMPLITUDE: amplitude_grid.ravel(), MEAN: mean_grid.ravel(), COUNT: counts.ravel()})
 
-# Numpy boolean indexing for non-zero bins
-amp_idx, mean_idx = np.where(cycle_counts > 0)
-amp_flat = amplitude_centers[amp_idx]
-mean_flat = mean_centers[mean_idx]
-count_flat = cycle_counts[amp_idx, mean_idx]
+# Plot: reads only df and the constants above
+amp_bin = float(np.diff(np.sort(df[AMPLITUDE].unique())).min())
+mean_bin = float(np.diff(np.sort(df[MEAN].unique())).min())
+counted = df[df[COUNT] > 0]  # zero-count bins stay empty, so the page shows through
+source = ColumnDataSource(counted)
 
-source = ColumnDataSource(
-    data={
-        "amplitude": amp_flat,
-        "mean": mean_flat,
-        "count": count_flat,
-        "amp_label": [f"{v:.0f}" for v in amp_flat],
-        "mean_label": [f"{v:.0f}" for v in mean_flat],
-    }
-)
+color_mapper = LogColorMapper(palette=ANYPLOT_SEQ256, low=counted[COUNT].min(), high=counted[COUNT].max())
 
-amp_bin_width = float(amplitude_centers[1] - amplitude_centers[0])
-mean_bin_width = float(mean_centers[1] - mean_centers[0])
-
-# Log color mapper with Imprint sequential palette (wide count range needs log scale)
-min_count = int(max(1, count_flat.min()))
-max_count = int(count_flat.max())
-color_mapper = LogColorMapper(palette=ANYPLOT_SEQ256, low=min_count, high=max_count, nan_color=PAGE_BG)
-
-title = "heatmap-rainflow · python · bokeh · anyplot.ai"
-
-# Plot — square 2400×2400 for symmetric heatmap
 p = figure(
     width=2400,
     height=2400,
-    title=title,
-    x_axis_label="Cycle Mean Stress (MPa)",
-    y_axis_label="Cycle Amplitude (MPa)",
+    title="heatmap-rainflow · python · bokeh · anyplot.ai",
+    x_axis_label=MEAN,
+    y_axis_label=AMPLITUDE,
     toolbar_location=None,
     tools="",
-    x_range=(mean_edges[0] - mean_bin_width / 2, mean_edges[-1] + mean_bin_width / 2),
-    y_range=(amplitude_edges[0] - amp_bin_width / 2, amplitude_edges[-1] + amp_bin_width / 2),
+    x_range=(df[MEAN].min() - mean_bin, df[MEAN].max() + mean_bin),
+    y_range=(df[AMPLITUDE].min() - amp_bin, df[AMPLITUDE].max() + amp_bin),
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
     min_border_right=200,
 )
 
-# Heatmap rectangles — thin cell border aids visual hierarchy at transition zones
 r = p.rect(
-    x="mean",
-    y="amplitude",
-    width=mean_bin_width,
-    height=amp_bin_width,
+    x=MEAN,
+    y=AMPLITUDE,
+    width=mean_bin,
+    height=amp_bin,
     source=source,
-    fill_color={"field": "count", "transform": color_mapper},
+    fill_color={"field": COUNT, "transform": color_mapper},
     line_color=INK_SOFT,
     line_alpha=0.2,
 )
 
-# Color bar — wider for 2400px canvas, theme-adaptive text
 color_bar = r.construct_color_bar(
     width=120,
     ticker=LogTicker(),
@@ -115,20 +115,21 @@ color_bar = r.construct_color_bar(
     border_line_color=None,
     background_fill_color=PAGE_BG,
     padding=30,
-    title="Cycle Count",
+    title=COUNT,
     title_text_font_size="38pt",
     title_text_color=INK,
     title_standoff=40,
 )
 p.add_layout(color_bar, "right")
 
-# Hover tool for interactive HTML
-hover = HoverTool(
-    tooltips=[("Amplitude", "@amp_label MPa"), ("Mean", "@mean_label MPa"), ("Count", "@count")], renderers=[r]
+p.add_tools(
+    HoverTool(
+        tooltips=[(AMPLITUDE, f"@{{{AMPLITUDE}}}{{0}}"), (MEAN, f"@{{{MEAN}}}{{0}}"), (COUNT, f"@{{{COUNT}}}")],
+        renderers=[r],
+    )
 )
-p.add_tools(hover)
 
-# Theme-adaptive chrome
+# Chrome
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
@@ -152,45 +153,43 @@ p.xaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
 p.axis.minor_tick_line_color = None
 
-# No grid for clean heatmap aesthetic
 p.xgrid.grid_line_color = None
 p.ygrid.grid_line_color = None
 
-# Annotations — storytelling guides viewer to dominant cluster and rare events (theme-adaptive)
-dominant_label = Label(
-    x=100,
-    y=25,
-    text="↑ Dominant loading cluster (~5000 cycles)",
-    text_font_size="34pt",
-    text_color=INK,
-    text_font_style="bold",
-    text_align="center",
-    background_fill_color=ELEVATED_BG,
-    background_fill_alpha=0.9,
+# Annotations: targets come from rules over df (densest bin, highest-amplitude counted bin)
+peak = counted.loc[counted[COUNT].idxmax()]
+p.add_layout(
+    Label(
+        x=peak[MEAN],
+        y=df[AMPLITUDE].min() - amp_bin * 0.9,
+        text=f"↑ Dominant loading cluster (peak {int(peak[COUNT])} cycles)",
+        text_font_size="34pt",
+        text_color=INK,
+        text_font_style="bold",
+        text_align="center",
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.9,
+    )
 )
-p.add_layout(dominant_label)
-
-# Rare events cluster is centered at amplitude ~150 MPa; label placed above it pointing down
-rare_label = Label(
-    x=150,
-    y=193,
-    text="↓ Rare severe events",
-    text_font_size="34pt",
-    text_color=INK,
-    text_font_style="bold",
-    text_align="center",
-    background_fill_color=ELEVATED_BG,
-    background_fill_alpha=0.9,
+severe = counted.loc[counted[AMPLITUDE].idxmax()]
+p.add_layout(
+    Label(
+        x=severe[MEAN],
+        y=severe[AMPLITUDE] + amp_bin * 0.8,
+        text="↓ Rare severe events",
+        text_font_size="34pt",
+        text_color=INK,
+        text_font_style="bold",
+        text_align="center",
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.9,
+    )
 )
-p.add_layout(rare_label)
 
-# Save interactive HTML (catalog artifact)
+# Save interactive HTML, then screenshot it with headless Chrome
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome — use CDP setDeviceMetricsOverride so the
-# inner viewport is authoritative (--window-size alone is eaten by Chrome chrome
-# in headless mode and gives ~139px less height than requested).
 W, H = 2400, 2400
 opts = Options()
 for arg in (
@@ -203,17 +202,14 @@ for arg in (
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
+driver.set_window_size(W, H)
+driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
 driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-
-# Belt-and-braces: pin the saved PNG to exact dims so the post-render gate passes
-_img = _PILImage.open(f"plot-{THEME}.png").convert("RGB")
-if _img.size != (W, H):
-    _norm = _PILImage.new("RGB", (W, H), PAGE_BG)
-    _norm.paste(_img, ((W - _img.size[0]) // 2, (H - _img.size[1]) // 2))
-    _norm.save(f"plot-{THEME}.png")
