@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: heatmap-loss-triangle
 created: '2026-03-09T11:54:51Z'
-updated: '2026-11-30T20:05:48Z'
+updated: '2026-11-30T20:12:50Z'
 generated_by: claude-sonnet
-workflow_run: 46501130945
+workflow_run: 46502576443
 issue: 4581
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,74 +12,68 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-l
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 86
 review:
   strengths:
-  - Correct imprint_seq fields ramp with the theme's own stops in each render
-  - Cell ink picked per tile by contrast against the tile as drawn, keeping every
-    amount legible over actual and projected styling in both themes
-  - Development factors in a separate row, centred between the periods they link
-  - 'Idiomatic grammar layering: fill + alpha aesthetics on geom_tile, scale_color_identity
-    for computed ink, inherit_aes=False data layer'
-  - Clean adaptable structure with named column constants and a seed
+  - 'imprint_seq fields ramp with the theme''s own stops in each render (light #66E2B2→#009E73→#024582→#351E45,
+    dark #404C02→#009E73→#CDD9FF)'
+  - Cell ink picked per tile by WCAG contrast against the tile as drawn (blended with
+    the page at the projected alpha), so every amount stays legible over actual and
+    projected styling in both themes
+  - 'Projected lower-right cells follow a real chain-ladder: volume-weighted age-to-age
+    factors from the observed triangle, and the factor row prints exactly those factors,
+    centred between the periods they link'
+  - Region legend keys filled with brand green via guides(alpha=guide_legend(override_aes=...)),
+    so Actual vs Projected keys match the tiles in both themes
+  - 'Idiomatic grammar layering: geom_tile with fill + alpha aesthetics, scale_alpha_manual,
+    scale_color_identity for a computed ink column, a second data layer with inherit_aes=False'
+  - 2019 catastrophe year in the data becomes the focal row in both themes
+  - 'Clean adaptable structure: named column constants, a seed, a short luminance
+    helper'
   weaknesses:
-  - 'VQ-01 (both): legend titles/text at 7–8 pt, legend entry text 7 pt is below the
-    library prompt''s 8 pt legend text → 8 pt (+1 pt). Likely cause: legend_text=element_text(size=7).'
-  - 'VQ-03, SC-04 (both): the Region legend keys are flat greys (near-black Actual,
-    pale grey Projected in light; two near-black squares that almost vanish on the
-    #242420 legend panel in dark) and do not show the green/teal tile fill at full
-    vs 0.35 opacity that they explain → keys filled like the tiles (e.g. guide_legend(override_aes={''fill'':
-    BRAND}) on the alpha guide). Likely cause: scale_alpha_manual legend drawn with
-    geom_tile''s default grey fill.'
-  - 'DQ-03 (both): projected cumulative amounts fall along their rows although every
-    factor is ≥ 1.01 (2016 21,454 → 21,056; 2018 24,258 → 24,006 → 23,836; 2019 36,429
-    → 35,496; 2022 30,077 → 29,170), and the factor row prints the generating constants
-    instead of factors of the shown triangle → project the lower-right cells by chain-ladder
-    (observed volume-weighted age-to-age factors, cumulative[i, j] = cumulative[i,
-    j-1] × f_j) and print those factors. Likely cause: random noise applied to projected
-    cells; DEV_FACTOR taken from age_factors.'
-  - 'Suggestion: tighten the empty band between the subtitle and the 2015 row.'
+  - 'Suggestion: tighten the empty band between the subtitle and the 2015 row so the
+    triangle can grow.'
   - 'Suggestion: colorbar ticks with a thousands separator (10,000) would match the
     cell labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas
       Chrome: bold dark title 'heatmap-loss-triangle · python · plotnine · anyplot.ai', soft subtitle, axis titles 'Development Period (Years)' / 'Accident Year', ticks 2015–2024 and 1–10, 'Dev Factor' row label — all readable
-      Data: 10×10 tiles on imprint_seq light stops (mint → brand green #009E73 → deep blue → violet); actual upper-left at full opacity, projected lower-right washed at 0.35; 2019 row deepest blue; every cell annotated with thousands separators in contrast-picked dark/light ink; green bold factors 2.50…1.01 centred between columns below the grid; colorbar and Region legend (grey keys) on the right
+      Data: 10x10 tiles on imprint_seq light stops (mint → #009E73 → deep blue → violet); observed upper-left at full opacity, projected lower-right washed at 0.35 so the latest-evaluation diagonal reads as a clear stair-step boundary; 2019 row deepest blue; every cell annotated with thousands separators in contrast-picked dark/light ink; projected amounts grow along each row; bold green factors 2.52, 1.60, 1.29, 1.14, 1.07, 1.05, 1.04, 1.01, 1.02 centred between columns below the grid; colorbar plus Region legend with a brand-green Actual key and pale-green Projected key
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: light title, subtitle, axis titles and ticks, readable; no dark-on-dark text
-      Data: imprint_seq dark stops (olive → green → pale blue), projected cells darkened by the page at 0.35 opacity; cell ink flips per tile and stays readable; factor row in brand green visible; Region legend keys are near-black and almost vanish on the legend panel
-      Legibility verdict: PASS (text); legend keys weak
+      Chrome: light title, subtitle, axis titles, ticks and 'Dev Factor' label, all readable; no dark-on-dark text
+      Data: imprint_seq dark stops (olive → #009E73 → pale blue), projected cells blended toward the page at 0.35 and clearly distinct from observed cells; cell ink flips per tile and stays readable; factor row in brand green visible; Region legend keys: green Actual, dark-green Projected, both visible on the #242420 legend panel
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, cell labels geom_text
-          4.2 mm with contrast-picked ink, readable in both themes; legend text at
-          7 pt sits below the 8 pt reference (defect line)
+        passed: true
+        comment: Title 12 pt, subtitle 9 pt, axis titles 10 pt, ticks and legend text
+          8 pt, cell labels geom_text 4.2 with contrast-picked ink; all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collisions; cell labels fit their tiles, factor row clear
-          of the grid
+          of the grid and the period ticks
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Tiles and labels clearly visible; Region legend keys are grey and
-          do not match the tiles, near-invisible in dark (defect line)
+        passed: true
+        comment: Tiles, labels and factor row clearly visible; Region legend keys
+          filled green and match the tiles in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,22 +86,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; triangle, factor row and legends fit with
-          margins
+        comment: Square canvas used well; triangle, factor row and legends fit with
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Development Period (Years)'', ''Accident Year'', ''Dev Factor''
-          row label all readable text'
+          are readable text with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields stops per theme (light #66E2B2→#009E73→#024582→#351E45,
-          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1/#1A1A17'
+        comment: 'imprint_seq fields stops per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -131,10 +124,10 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: Data built with a 2019 catastrophe year that becomes the visual focal
-          row in both themes
+        comment: Data built with a 2019 catastrophe year that becomes the focal row
+          in both themes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -160,13 +153,13 @@ review:
           its year and period; factors centred between the periods they link
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; Region legend keys do not show the tiles' styling
-          (defect line)
+        passed: true
+        comment: Title format correct; Region legend keys show the tiles' green at
+          full vs reduced opacity
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -185,13 +178,13 @@ review:
           neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Amounts 3k–36k and factors 2.50→1.01 plausible; checked projected
-          rows: several projected cumulative amounts decrease, and the factor row
-          shows the generating constants rather than factors of the triangle (defect
-          line)'
+        passed: true
+        comment: 'Checked: amounts 3k–36k plausible; projected cells increase along
+          every row (e.g. 2016 21,454 → 21,903; 2019 32,417 → 34,001 → 36,338); factors
+          2.52→1.02 are the volume-weighted chain-ladder factors of the observed triangle,
+          computed in code'
     code_quality:
       score: 10
       max: 10
@@ -220,7 +213,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity
+        comment: Appropriate complexity; chain-ladder in a few vectorised lines
       - id: CQ-05
         name: Output & API
         score: 1
@@ -228,7 +221,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png with current plotnine API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,24 +230,24 @@ review:
         max: 5
         passed: false
         comment: 'Grammar layering: geom_tile with fill+alpha aesthetics, scale_alpha_manual,
-          scale_color_identity for a computed ink column, a second data layer with
-          inherit_aes=False, scale_fill_gradientn with stop values'
+          scale_color_identity for a computed ink column, inherit_aes=False data layer,
+          scale_fill_gradientn with stop values'
       - id: LM-02
         name: Distinctive Features
-        score: 1
+        score: 2
         max: 5
         passed: false
-        comment: Nothing beyond the library prompt's baseline
+        comment: guides(alpha=guide_legend(override_aes=...)) restyles the alpha legend
+          keys — a grammar-of-graphics guide idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T20:02:00Z'
+  rendered_at: '2026-11-30T20:09:26Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - colorbar
-  - custom-legend
   patterns:
   - data-generation
   - matrix-construction
@@ -262,4 +255,3 @@ impl_tags:
   styling:
   - alpha-blending
   - custom-colormap
-  - minimal-chrome
