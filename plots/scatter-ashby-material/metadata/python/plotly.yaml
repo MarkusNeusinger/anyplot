@@ -2,128 +2,133 @@ library: plotly
 language: python
 specification_id: scatter-ashby-material
 created: '2026-03-11T15:00:18Z'
-updated: '2026-06-03T16:11:36Z'
+updated: '2026-11-30T21:12:42Z'
 generated_by: claude-sonnet
-workflow_run: 26895966726
+workflow_run: 46513027010
 issue: 4677
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - All specification requirements met including optional E/ρ guide lines with correct
-    diagonal placement
-  - 'Correct Imprint palette: brand green first for Metals, all 7 positions in canonical
-    order, required redundant shape encoding for 7-series chart'
-  - 'Proper theme adaptation: all chrome tokens flip correctly across light and dark
-    renders; data colors identical in both themes'
-  - Rich interactive hover tooltips showing computed E/ρ performance index alongside
-    density and modulus values
-  - Realistic material property data with appropriate intra-family correlations modelled
-    via multivariate normal in log-space
-  - Minor grid lines on log axes add genuine readability refinement; subtle opacity
-    keeps them non-dominant
+  - Family labels on elevated cards with a soft border, readable in both themes
+  - Legend placed outside the data area, so no family region or point is hidden by
+    it
+  - Seven Imprint colors in canonical order with a redundant marker shape per family;
+    chrome flips correctly between themes
+  - Five parallel E/ρ guide lines, dotted and lighter than the family regions, with
+    an italic index label
+  - Hull envelopes padded outward by 0.06 decade in log space, so every family, including
+    the tight Metals, Ceramics, Composites and Polymers clusters, shows a visible
+    colored region
+  - fill='toself' translucent envelopes and a hovertemplate with the computed E/ρ
+    per material
   weaknesses:
-  - Family annotation label boxes (especially 'Natural Materials' and 'Composites')
-    overlap noticeably with nearby data points in the dense central region; labels
-    should be shifted toward hull periphery rather than placed at log-space centroid
-    to reduce data-label collision
-  - Legend (top-left) and 'Foams' label (lower-left) crowd the left portion of the
-    chart; a small positional offset on either would improve spacing
+  - 'VQ-02 (both): the ''Composites'' label card sits on the lower-left of the Metals
+    cluster and hides several Metals points and their envelope edge (around 5000–6000
+    kg/m³, 60–100 GPa) → a label position clear of every point and envelope, for example
+    left of the Composites envelope. Likely cause: LABEL_BESIDE puts Composites at
+    x = its max density, yshift 0, which lands inside the Metals cloud.'
+  - 'VQ-05 (both): the top margin t=100 leaves an empty band of about 12 % of the
+    canvas height between the one-line title and the plot area; the library rule lets
+    t grow only for a two-line title → about t=60 (−40 px). Likely cause: margin={''t'':
+    100}.'
+  - 'Suggestion: rotate the ''E/ρ = const'' label to the on-screen slope of the guide
+    lines (about −14°, not −38°) so it reads along them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "scatter-ashby-material · python · plotly · anyplot.ai" dark ink, centered, fully readable. X-axis label "Density (kg/m³)" and Y-axis label "Young's Modulus (GPa)" both dark and readable. Tick labels dark, readable at 10px. Legend "Material Family" in top-left, clearly readable.
-      Data: 7 Imprint palette colors in canonical order — Metals=#009E73 (circles), Ceramics=#C475FD (squares), Polymers=#4467A3 (diamonds), Composites=#BD8233 (triangles), Elastomers=#AE3030 (crosses), Foams=#2ABCCD (stars), Natural Materials=#954477 (x-markers). Semi-transparent convex hull fills at 0.15 opacity. Diagonal guide lines for E/ρ = const with italic annotation.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered title 'scatter-ashby-material · python · plotly · anyplot.ai' in dark ink; axis titles 'Density (kg/m³)' and "Young's Modulus (GPa)"; log ticks 100/1000/10k and 0.001–1000; major and minor log grid, subtle; legend 'Material Family' on an elevated card right of the plot. A wide empty band sits between the title and the plot area. All text readable.
+      Data: seven families in Imprint order (Metals #009E73 circles, Ceramics #C475FD squares, Polymers #4467A3 diamonds, Composites #BD8233 triangles, Elastomers #AE3030 crosses, Foams #2ABCCD stars, Natural Materials #954477 x). Every family has a padded translucent hull with a colored outline; the tight Metals, Ceramics, Composites and Polymers clusters show a visible rim beyond their markers. Bold label cards beside or above each region; the Composites card covers the lower-left Metals points. Five dotted E/ρ guide lines with an italic 'E/ρ = const' label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title, axis labels, tick labels all flip to light ink (#F0EFE8/#B8B7B0) and remain fully readable. No dark-on-dark failures detected. Legend text readable. Family annotation boxes use elevated dark background #242420 with light borders.
-      Data: Colors identical to light render — #009E73, #C475FD, #4467A3, #BD8233, #AE3030, #2ABCCD, #954477 all unchanged. Brand green #009E73 clearly visible on dark surface. Grid at ~15% opacity, subtle and non-dominant.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background, no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink; label cards and legend on #242420 with light borders; grid subtle. No dark-on-dark text.
+      Data: the same seven colors and shapes as the light render; marker outlines flip to the page color; envelopes and brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; family annotation labels at centroids
-          slightly hard to distinguish from data density
+        comment: Title 16 px, axis titles 12 px, ticks 10 px, bold family labels 12
+          px at scale 4; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Annotation boxes overlap mildly with data points in dense middle
-          region; boxes have backgrounds so remain legible
+        passed: false
+        comment: The Composites label card covers the lower-left Metals points and
+          envelope edge (defect line); all other labels sit clear of data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Marker size=12 at opacity=0.85 appropriate for ~160 points across
-          7 families
+        comment: Size-12 markers with page-colored outline and 0.85 opacity suit ~160
+          points; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant shape encoding correctly applied for 7 series; Imprint
-          palette used
+        comment: Seven families each carry a redundant marker shape; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (3200x1800); no clipping; good proportions
+        passed: false
+        comment: Canvas 3200x1800, nothing clipped; the top margin t=100 leaves a
+          wide empty band under a one-line title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m³) and Young's Modulus (GPa) descriptive with units;
-          title format correct
+        comment: 'Density (kg/m³) and Young''s Modulus (GPa): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Metals=#009E73; all 7 Imprint positions in canonical
-          order; backgrounds #FAF8F1/#1A1A17 correct'
+        comment: 'Metals = #009E73 first, seven Imprint positions in canonical order;
+          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: semi-transparent hull fills, marker shape encoding,
-          guide lines with rotated annotation. Annotation box style is uniform.'
+        passed: false
+        comment: 'Above default: bold label cards on the elevated surface with a soft
+          border, italic guide-line label, hull fills tinted from the series color'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Above default: minor grid lines on log axes, grid at 15% opacity,
-          elevated callout boxes, clean axis styling'
+        passed: false
+        comment: 'Above default: legend moved outside the data area, a minor log grid
+          chosen for the log-log axes'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default: E/rho guide lines communicate material-selection
-          purpose; color+shape hierarchy; labeled family regions'
+        passed: false
+        comment: 'Default: families and guide lines displayed, no focal point chosen
+          beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -133,27 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Ashby log-log scatter with convex hull envelopes
+        comment: Correct log-log Ashby scatter with convex-hull envelopes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log axes, hull envelopes, family labels, axis units, distinct colors,
-          E/rho guide lines all present
+        comment: Log axes with units, a padded hull envelope visible around every
+          family, a label per family, distinct colors, labelled E/ρ guide lines
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Density (kg/m³), Y=Young's Modulus (GPa); 160 points across 7 families
+        comment: X = density, Y = modulus, points at their values; log axes fitted
+          a little outside the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labelled Material Family with
-          all 7 families
+        comment: Title in the mandated format; legend 'Material Family' lists all
+          seven families
     data_quality:
       score: 15
       max: 15
@@ -163,21 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Log-log axes, hull envelopes, guide lines, redundant encoding, interactive
-          hover, HTML export
+        comment: Six decades on y, seven families of very different extent and orientation,
+          envelopes and guide lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world material density and modulus ranges; intra-family correlations
-          modelled; neutral data
+        comment: Plausible, neutral materials-science scenario with real family names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Domain-accurate ranges for all 7 material families
+        comment: 'No Check values in the spec. Checked: metals 50–220 GPa at 5000–11000
+          kg/m³, ceramics 180–500 GPa, elastomers 0.001–0.1 GPa, foams 20–300 kg/m³;
+          domain-plausible'
     code_quality:
       score: 10
       max: 10
@@ -187,14 +194,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure; no unnecessary functions/classes; dict-based family
-          config
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,44 +212,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI elements
+        comment: Appropriate complexity; scipy ConvexHull for the envelopes; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Plotly API;
-          autosize=False
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current plotly
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct go.Figure()+add_trace; fill=toself for hulls; log axis config
-          with minor grid; fig.add_annotation; update_layout for theming
+        passed: false
+        comment: go.Figure + add_trace per group, fill='toself' envelopes, legendgroup,
+          log axes with minor grid
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: HTML export with CDN; rich hovertemplate with computed E/rho via
-          customdata; fill=toself for hull envelopes; textangle annotation
+        passed: false
+        comment: hovertemplate with a computed E/ρ per material through customdata
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T21:08:59Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
