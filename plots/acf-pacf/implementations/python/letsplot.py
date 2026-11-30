@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-10
@@ -42,54 +42,72 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
-BRAND = "#009E73"  # Imprint position 1 — always first series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — monthly airline-style passenger series with trend and seasonality
+# Constants
+N_LAGS = 36  # the spec asks for 30-40 lags
+Z_95 = 1.96  # two-sided 95% confidence bound is Z_95 / sqrt(N)
+
+# Columns: set VALUE to your series' column name; the others name the derived correlation table
+VALUE = "Passengers (thousand)"  # role: value
+LAG = "Lag"  # role: extra
+CORRELATION = "Correlation"  # role: extra
+PANEL = "Panel"  # role: extra
+STATUS = "Status"  # role: extra
+BASELINE = "Baseline"  # role: extra
+CI_LOW = "CI lower"  # role: extra
+CI_HIGH = "CI upper"  # role: extra
+
+# Data: replace this block with your own series, for example df = pd.read_csv("series.csv")
+# Monthly airline-style passenger series with trend and seasonality
 np.random.seed(42)
 n = 200
 t = np.arange(n)
-series = 100 + 0.05 * t + 10 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 2, n)
+df = pd.DataFrame({VALUE: 100 + 0.05 * t + 10 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 2, n)})
 
-n_lags = 36
-acf_vals = acf(series, nlags=n_lags)
-pacf_vals = pacf(series, nlags=n_lags)
-ci = 1.96 / np.sqrt(n)
+# Plot: ACF and PACF are derived from df
+values = df[VALUE].dropna().to_numpy()
+ci = Z_95 / np.sqrt(len(values))
+n_lags = min(N_LAGS, len(values) // 2 - 1)  # pacf needs lags below half the sample
+acf_vals = acf(values, nlags=n_lags)
+pacf_vals = pacf(values, nlags=n_lags)
 
-acf_df = pd.DataFrame({"lag": np.arange(n_lags + 1), "value": acf_vals, "zero": 0.0, "panel": "ACF"})
-acf_df["sig"] = (acf_df["lag"] > 0) & (acf_df["value"].abs() > ci)
+# ACF includes lag 0; PACF starts at lag 1
+corr = pd.concat(
+    [
+        pd.DataFrame({LAG: np.arange(n_lags + 1), CORRELATION: acf_vals, PANEL: "ACF"}),
+        pd.DataFrame({LAG: np.arange(1, n_lags + 1), CORRELATION: pacf_vals[1:], PANEL: "PACF"}),
+    ],
+    ignore_index=True,
+)
+corr[BASELINE] = 0.0
+corr[CI_LOW] = -ci
+corr[CI_HIGH] = ci
+significant = (corr[CORRELATION].abs() > ci) & (corr[LAG] > 0)  # lag 0 is 1.0 by definition, never a finding
+corr[STATUS] = np.where(significant, "Significant", "Non-significant")
 
-pacf_df = pd.DataFrame({"lag": np.arange(1, n_lags + 1), "value": pacf_vals[1:], "zero": 0.0, "panel": "PACF"})
-pacf_df["sig"] = pacf_df["value"].abs() > ci
-
-df = pd.concat([acf_df, pacf_df], ignore_index=True)
-df["label"] = df["sig"].map({True: "Significant", False: "Non-significant"})
-
-# CI band columns — semi-transparent shaded confidence zone behind the stems
-df["ci_ymin"] = -ci
-df["ci_ymax"] = ci
-
-# Separate datasets for visual hierarchy — significant stems are drawn thicker
-sig_df = df[df["sig"]].copy()
-nonsig_df = df[~df["sig"]].copy()
-
+# Separate datasets for visual hierarchy: significant stems are drawn thicker
+sig_df = corr[significant]
+nonsig_df = corr[~significant]
 color_order = ["Significant", "Non-significant"]
-color_values = [BRAND, INK_MUTED]
+color_values = [IMPRINT_PALETTE[0], INK_MUTED]
+ribbon_alpha = 0.1 if THEME == "light" else 0.2
 
-# Plot — faceted ACF / PACF panels; theme_minimal() as lets-plot built-in base preset
+# Faceted ACF / PACF panels; theme_minimal() as lets-plot built-in base preset
 plot = (
-    ggplot(df, aes(x="lag", y="value"))
-    + geom_ribbon(aes(x="lag", ymin="ci_ymin", ymax="ci_ymax"), fill=INK_SOFT, alpha=0.1)
+    ggplot(corr, aes(x=LAG, y=CORRELATION))
+    + geom_ribbon(aes(x=LAG, ymin=CI_LOW, ymax=CI_HIGH), fill=INK_SOFT, alpha=ribbon_alpha)
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
     + geom_hline(yintercept=ci, color=INK_MUTED, size=0.7, linetype="dashed")
     + geom_hline(yintercept=-ci, color=INK_MUTED, size=0.7, linetype="dashed")
-    + geom_segment(aes(x="lag", y="zero", xend="lag", yend="value", color="label"), data=nonsig_df, size=0.8)
-    + geom_segment(aes(x="lag", y="zero", xend="lag", yend="value", color="label"), data=sig_df, size=2.0)
-    + geom_point(aes(x="lag", y="value", color="label"), data=nonsig_df, size=1.5)
-    + geom_point(aes(x="lag", y="value", color="label"), data=sig_df, size=3.5)
+    + geom_segment(aes(x=LAG, y=BASELINE, xend=LAG, yend=CORRELATION, color=STATUS), data=nonsig_df, size=0.8)
+    + geom_segment(aes(x=LAG, y=BASELINE, xend=LAG, yend=CORRELATION, color=STATUS), data=sig_df, size=2.0)
+    + geom_point(aes(x=LAG, y=CORRELATION, color=STATUS), data=nonsig_df, size=1.5)
+    + geom_point(aes(x=LAG, y=CORRELATION, color=STATUS), data=sig_df, size=3.5)
     + scale_color_manual(values=color_values, limits=color_order, name="")
     + scale_x_continuous(breaks=list(range(0, n_lags + 1, 6)))
-    + facet_wrap("panel", ncol=1, scales="free_y")
-    + labs(x="Lag", y="Correlation", title="acf-pacf · python · letsplot · anyplot.ai")
+    + facet_wrap(PANEL, ncol=1, scales="free_y")
+    + labs(x=LAG, y=CORRELATION, title="acf-pacf · python · letsplot · anyplot.ai")
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
