@@ -2,136 +2,134 @@ library: matplotlib
 language: python
 specification_id: indicator-ichimoku
 created: '2026-03-12T14:16:28Z'
-updated: '2026-06-08T01:41:17Z'
+updated: '2026-11-30T21:47:34Z'
 generated_by: claude-sonnet
-workflow_run: 27110837279
+workflow_run: 46519105160
 issue: 4669
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Complete, textbook-correct Ichimoku Cloud implementation with all five components,
-    correct shifts, and proper cloud twist rendering
-  - 'Semantic palette exception applied correctly for finance: bullish=brand green
-    (#009E73), bearish=matte red (#AE3030), supporting lines use Imprint positions
-    2–4 (Tenkan-sen #C475FD, Kijun-sen #4467A3, Chikou Span #BD8233)'
-  - CVD redundant encoding on bearish candlestick bodies (dark edge outline adds shape
-    cue beyond color)
-  - Theme-adaptive chrome works correctly in both renders — no dark-on-dark or light-on-light
-    failures
-  - Generated price data tells a coherent narrative (uptrend → consolidation → breakdown
-    → recovery) that exercises all Ichimoku cloud states including cloud twist
-  - Perfect spec compliance across all four SC criteria (15/15)
-  - Clean, flat KISS code structure with seed set and all imports used
+  - 'Complete Ichimoku: five lines from standard 9/26/52 parameters, Chikou shifted
+    back 26 periods, cloud shifted forward and running on past the last candle'
+  - fill_between(where=, interpolate=True) splits the Kumo exactly at span crossings
+    into green and red tints
+  - 'Finance semantic exception applied correctly: up #009E73, down #AE3030, supporting
+    lines on Imprint positions 2-4'
+  - Data narrative (uptrend, consolidation, breakdown, recovery) exercises both cloud
+    states, twists and TK crosses in both directions
+  - Theme-adaptive chrome correct in both renders; flat top-to-bottom code with named
+    column constants
   weaknesses:
-  - TK crossover annotation text at fontsize=6 is very small on the 3200x1800 canvas
-    — increase to fontsize=7–8 for better readability at mobile-scaled widths
-  - LM-02 could be elevated by using BrokenBarHCollection or a custom Artist for candlestick
-    rendering instead of splitting into two ax.bar() calls — would reduce code duplication
-    and demonstrate advanced matplotlib mastery
+  - 'VQ-03 (dark): small bearish candle bodies render as near-white boxes because
+    their edge is the INK token (#F0EFE8 on dark), so down days read white rather
+    than red → an edge in the red itself or a darker red so the bodies read red in
+    both themes. Likely cause: edgecolor=INK on the bearish ax.bar.'
+  - 'SC-04 (both): the green and red Senkou Span A and B edge lines are drawn but
+    have no legend entry, so a reader cannot tell which span is which → add Span A
+    and Span B line entries to the legend handles. Likely cause: legend_handles lists
+    only the cloud tint, not the span lines.'
+  - 'Suggestion: the TK↓ label in early May sits on top of candle wicks; nudging the
+    label offset higher would clear it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "indicator-ichimoku · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Y-axis label "Price (USD)" and X-axis label "Date" in dark ink at fontsize=10. Tick labels at fontsize=8 readable. X-axis tick labels rotated 25 degrees, well-spaced. Legend below chart with theme-adaptive elevated background (#FFFDF6) and ink-soft edge, text readable.
-      Data: Bullish candlesticks in brand green (#009E73), bearish in matte red (#AE3030) with dark edge. Ichimoku cloud: green (bullish) at start, large red (bearish) cloud through middle, thin green at end. Tenkan-sen in lavender (#C475FD), Kijun-sen in blue (#4467A3), Chikou Span in ochre dashed (#BD8233). "TK↓" annotation visible near early May 2024 in red at fontsize=6.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'indicator-ichimoku · python · matplotlib · anyplot.ai' dark ink at ~55% width; 'Price (USD)' and 'Date' axis titles, $ y-ticks and rotated month ticks May-Nov 2024 in dark soft ink; subtle y-only grid; one-row legend boxed under the axis, clear of 'Date'. All readable.
+      Data: 120 candles (green #009E73 up, red #AE3030 with dark edge down); lavender Tenkan, blue Kijun, ochre dashed Chikou ending in late Aug; cloud green early, large red cloud mid-year, twist to green in late Sep and a green cloud running ~26 trading days past the last candle (Oct) into Nov. Red TK↓ in early May, green TK↑ in early Aug.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, axis labels, and tick labels all in light-colored ink (#B8B7B0 / #F0EFE8 range). No dark-on-dark failures detected. Legend frame uses elevated dark background (#242420) with light edge and light text. Grid lines subtle at alpha=0.15 against the dark surface.
-      Data: Data colors are identical to the light render — bullish candles green (#009E73), bearish red (#AE3030), Tenkan-sen lavender, Kijun-sen blue, Chikou Span ochre dashed. Cloud fills maintain same green/red coloring. Brand green #009E73 is clearly visible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles and tick labels in light ink, legend on elevated #242420 with light text; no dark-on-dark text.
+      Data: identical categorical colors to light; cloud tints darker due to alpha over dark surface. Bearish bodies carry a near-white edge, so small down candles read as white boxes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12, labels=10, ticks=8, legend=8).
-          Readable in both themes. Minor deduction: TK crossover annotations at fontsize=6
-          are quite small on 3200x1800 canvas.'
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, TK annotations
+          8 pt; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Rotated X-axis tick labels well-spaced. Legend
-          clearly below plot.
+        comment: No text collisions; 'Date' clear of the legend
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: All Ichimoku lines and candlesticks visible. Candlestick bodies at
-          width=0.65 with 120 data points slightly thin but readable. Cloud fills
-          at alpha=0.18 well-balanced.
+        comment: 'Bearish candle bodies carry an INK edge, which in the dark render
+          is near-white #F0EFE8 and makes small red bodies read as white boxes (defect
+          line)'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'CVD redundant encoding: bearish candles have dark edge outline in
-          addition to red fill. Chikou Span is dashed. All series have distinct hue
-          and luminance.'
+        comment: Up/down coded by fill plus a contrasting edge on bearish bodies;
+          lines differ in hue, luminance and dash (Chikou dashed)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas correctly 3200x1800 (figsize=(8,4.5), dpi=400). No bbox_inches='tight'.
-          subplots_adjust used correctly. No canvas gate failure.
+        comment: 3200x1800, chart fills the canvas, legend directly under the axis
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Date'', Y: ''Price (USD)'' with unit. Title format correct.'
+        comment: '''Date'' and ''Price (USD)'' with unit; $ tick formatter'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Correct semantic exception for finance: bullish=#009E73, bearish=#AE3030.
-          Supporting lines use Imprint positions 2-4. Background #FAF8F1 light / #1A1A17
-          dark. Chrome fully theme-adaptive.'
+        comment: 'Semantic exception green #009E73 up / red #AE3030 down; Tenkan,
+          Kijun, Chikou on Imprint positions 2-4; backgrounds #FAF8F1 / #1A1A17; chrome
+          theme-correct in both'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above well-configured default. Semantic color mapping deliberate,
-          alpha-layered cloud fills tasteful, CVD redundant encoding shows design
-          intent. Not quite publication-ready.
+        comment: The style-guide baseline (Imprint, tokens, explicit sizes) and nothing
+          decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed; subtle y-only grid at alpha=0.15; theme-adaptive
-          legend frame with elevated background. Wick linewidth=0.8 shows scale awareness.
+        comment: 'Beyond the baseline: y-only grid chosen for a price chart, weekly
+          minor ticks under monthly labels, $ price formatter, legend in one row under
+          the axis'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Generated data tells clear narrative: uptrend → consolidation →
-          breakdown → recovery. Cloud color transitions signal each phase. TK crossover
-          annotations mark turning points.'
+        comment: TK crossover markers (TK↓/TK↑) chosen by the implementation as focal
+          points at the trend turns; spec does not prescribe them and is not a -basic
+          variant
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,28 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct candlestick chart with full Ichimoku Cloud overlay.
+        comment: Candlestick chart with full Ichimoku overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All five Ichimoku components present with correct shifts. Cloud color
-          changes between bullish/bearish. Standard parameters (9, 26, 52) used.
+        comment: All five lines, two-tint cloud, Chikou shifted back, spans shifted
+          26 periods forward with the cloud running on past the last candle (C3)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date, Y=price. Chikou Span shifted 26 periods back; Senkou Spans
-          shifted 26 periods forward.
+        comment: X=date, Y=price; marks at their computed values; y-limits fitted
+          to lows/highs and spans with 8% padding
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title is exactly 'indicator-ichimoku · python · matplotlib · anyplot.ai'.
-          Legend labels match all data series.
+        comment: Title correct; legend covers candles/cloud, Tenkan, Kijun, Chikou,
+          but the green and red Senkou Span A/B edge lines have no entry (defect line)
     data_quality:
       score: 15
       max: 15
@@ -170,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Ichimoku states: bullish cloud, bearish cloud, cloud twist,
-          both bullish and bearish candles, TK crossovers, all five components active.'
+        comment: Bullish and bearish candles, bullish and bearish cloud, cloud twists,
+          TK crosses in both directions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Business-day date range, realistic starting price (~$155), plausible
-          intraday ranges. Neutral financial scenario.
+        comment: Neutral daily equity price series, business-day calendar, ~$130-165
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range $125–$165, percentage moves and candlestick sizes realistic
-          for mid-cap equity. Standard Ichimoku parameters factually correct.
+        comment: 'Checked: periods 9/26/52 and displacement 26 in the rolling/shift
+          code; Chikou ends ~26 trading days before the last candle (late Aug vs early
+          Oct); spans read off the axis consistent with midpoints of the price range'
     code_quality:
       score: 10
       max: 10
@@ -195,71 +193,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean flat structure: imports → theme config → data generation →
-          Ichimoku calculation → plot → save.'
+        comment: 'Top to bottom: imports, theme, constants, data, computation, plot,
+          save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 7 imports used (os, mdates, mpatches, plt, mticker, numpy, pandas).
-          No unused imports.
+        comment: All seven imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Good numpy boolean indexing for bullish/bearish split. fill_between
-          with where= for conditional cloud coloring. No over-engineering.
+        comment: Appropriate; pandas rolling max/min for the lookbacks, fill_between
+          where= for the cloud
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. No deprecated
-          API.
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Consistently uses Axes methods. mdates.date2num(), mdates formatters/locators,
-          mticker.FormatStrFormatter, mpatches.Patch for custom legend handles — all
-          idiomatic matplotlib patterns.
+        comment: 'Idiomatic Axes API: fill_between with where/interpolate, vlines
+          for wicks, bar with bottom for bodies, mdates locators/formatters, mticker
+          formatter, proxy handles for the legend'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses fill_between with where= for conditional cloud coloring, ax.vlines
-          for wicks, custom mpatches legend handles, mdates numeric date conversion.
-          Solid but stops short of more advanced features (BrokenBarHCollection, custom
-          Artist).
+        passed: false
+        comment: fill_between(where=..., interpolate=True) splits the cloud exactly
+          at the span crossings, a matplotlib-specific idiom; nothing further distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T21:43:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - patches
+  - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
-  - iteration-over-groups
   dataprep:
   - rolling-window
   - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
