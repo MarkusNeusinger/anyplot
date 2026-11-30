@@ -1,7 +1,7 @@
 """anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: altair 6.1.0 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-03
+Quality: pending | Updated: 2026-06-03
 """
 
 import os
