@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -23,7 +23,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-AMBER = "#DDCC77"  # amber — suspended/uncertain observations
 
 # Columns: set these to your table's column names
 TIME = "Time to Failure (hours)"  # role: time_to_failure
@@ -39,13 +38,18 @@ df = pd.DataFrame(
 ).sort_values(TIME, ignore_index=True)
 
 # Plot: reads only df and the constants above
-ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 FAILURE, SUSPENDED = "Failure", "Censored"
 
-# Median rank plotting positions (i - 0.3) / (n + 0.4); rank counts failures only
+# Median rank plotting positions (Bernard) on Johnson adjusted ranks, which account for suspensions
 n_total = len(df)
-failure_ranks = np.cumsum(~df[CENSORED].to_numpy())
-median_rank = (failure_ranks - 0.3) / (n_total + 0.4)
+is_censored = df[CENSORED].to_numpy()
+adjusted_rank = np.zeros(n_total)
+previous_rank = 0.0
+for i in range(n_total):
+    if not is_censored[i]:
+        previous_rank += (n_total + 1 - previous_rank) / (1 + n_total - i)
+    adjusted_rank[i] = previous_rank  # a suspension plots at the rank of the failure before it
+median_rank = np.clip((adjusted_rank - 0.3) / (n_total + 0.4), 1e-3, None)
 
 # Weibull y-axis transform: ln(-ln(1 - F))
 weibull_y = np.log(-np.log(1 - median_rank))
@@ -117,7 +121,7 @@ failures_chart = (
 # Censored points (open triangles)
 censored_chart = (
     alt.Chart(plot_df[plot_df["status"] == SUSPENDED])
-    .mark_point(size=80, filled=False, shape="triangle-up", color=AMBER, strokeWidth=2.0)
+    .mark_point(size=80, filled=False, shape="triangle-up", color=IMPRINT_PALETTE[1], strokeWidth=2.0)
     .encode(x=x_enc, y=y_enc, tooltip=tooltip_enc)
 )
 
@@ -130,7 +134,7 @@ legend_points = (
         y=alt.Y("weibull_y:Q"),
         color=alt.Color(
             "status:N",
-            scale=alt.Scale(domain=[FAILURE, SUSPENDED], range=[IMPRINT_PALETTE[0], AMBER]),
+            scale=alt.Scale(domain=[FAILURE, SUSPENDED], range=IMPRINT_PALETTE[:2]),
             legend=alt.Legend(title="Observation Type", symbolSize=80, labelFontSize=10, titleFontSize=10),
         ),
         shape=alt.Shape(
