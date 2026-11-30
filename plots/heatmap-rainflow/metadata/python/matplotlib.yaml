@@ -2,61 +2,50 @@ library: matplotlib
 language: python
 specification_id: heatmap-rainflow
 created: '2026-03-02T21:04:57Z'
-updated: '2026-06-02T09:46:04Z'
+updated: '2026-11-30T17:20:21Z'
 generated_by: claude-sonnet
-workflow_run: 26811205901
+workflow_run: 46470902664
 issue: 4465
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 88
 review:
   strengths:
-  - Correct imprint_seq colormap with LogNorm — ideal pairing for single-polarity
-    cycle-count data spanning 3+ decades
-  - Masked zero-count bins with set_bad(PAGE_BG) elegantly blends empty cells into
-    the page surface
-  - Contour overlay with variable linewidths and inline labels adds quantitative reference
-    without cluttering the heatmap
-  - Two well-placed annotate() arrows guide the viewer to the dominant cycle zone
-    and overload cluster
-  - 'Full theme-adaptive chrome: all ink tokens (INK, INK_SOFT) correctly applied
-    to spines, ticks, labels, annotations, and colorbar'
-  - LogFormatterSciNotation with minor_thresholds on colorbar is a sophisticated formatting
-    choice
-  - No bbox_inches='tight' on savefig — canvas dimensions are exact (3200×1800 landscape)
-  - np.random.seed(42) ensures reproducibility; clean flat script with no unnecessary
-    abstraction
+  - 'Theme-correct imprint_seq built from SEQ_FIELDS: mint→green→deep blue→violet
+    on light, olive→green→pale blue on dark, so frequent and rare bins separate clearly'
+  - pcolormesh with explicit bin edges and a masked array plus cmap.set_bad(PAGE_BG)
+    makes empty bins read as page in both themes
+  - LogNorm with LogFormatterSciNotation colorbar labelled Cycle Count matches the
+    log scale
+  - Annotation targets computed from the data (argmax) rather than hardcoded coordinates;
+    all four spines removed for a clean field
   weaknesses:
-  - 'DE-01 room: The overall composition is strong but could reach 8/8 with one more
-    refinement pass — e.g. adding a subtle horizontal reference line at the overload
-    cluster amplitude (~75 MPa) or a minor tick density increase on the colorbar'
-  - 'DE-02 room: Top/right spines are removed but left/bottom spines are retained;
-    for a heatmap with a dense color fill, removing all four spines and relying solely
-    on axis ticks would produce a cleaner look (style guide: ''Remove all spines for
-    very clean looks (heatmaps, minimal scatter)'')'
-  - 'DE-03 room: The contour labels (10, 50, 200, 1000) are readable but provide only
-    partial guidance — an explicit annotation or sub-title noting the units (cycles)
-    would strengthen the storytelling for viewers unfamiliar with rainflow analysis'
-  - 'LM-02 minor gap: LogFormatterSciNotation is used but the minor_thresholds parameter
-    is set to (2, 0.5) — the default is (10, 0.5); setting to (2, 0.5) suppresses
-    most minor tick labels, which slightly reduces colorbar readability at intermediate
-    decades'
+  - 'CQ-04 (code): lines 79–85 write out a separable Gaussian smoothing with np.pad,
+    np.convolve and two apply_along_axis passes → scipy.ndimage.gaussian_filter(cycle_counts,
+    sigma=1.2, truncate=2.5, mode="constant") (−6 lines, same contours). Likely cause:
+    the smoothing block for the contour overlay.'
+  - 'Suggestion: the 8 pt contour labels in INK_SOFT fall to low contrast where they
+    cross the darkest cells in the light render ("1000", "200") and the palest cells
+    in the dark render ("1000"); a thin PAGE_BG halo (patheffects.withStroke) would
+    keep them crisp.'
+  - 'Suggestion: the Overload-cluster arrow in INK_SOFT is faint on the deep-blue
+    cells in the light render; INK would match the other arrow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct page surface, not pure white.
-      Chrome: Title "heatmap-rainflow · python · matplotlib · anyplot.ai" rendered in dark INK (#1A1A17), occupies ~70% of plot width at the scaled fontsize. X-axis label "Mean Stress (MPa)" and Y-axis label "Stress Amplitude (MPa)" both at 10pt in INK, clearly readable. Tick labels at 8pt in INK_SOFT (#4A4A44), readable. Colorbar label "Cycle Count" in INK, readable. Contour labels (10, 50, 200, 1000) in INK_SOFT at 8pt, readable. Left and bottom spines in INK_SOFT; top and right removed.
-      Data: imprint_seq colormap (brand green #009E73 at low count → blue #4467A3 at high count) with LogNorm. The dominant cycle cluster (low amplitude, mean~100 MPa) renders in blue (highest counts ~3000). Outer low-count regions render in teal/green. Masked zero-count bins blend correctly with the off-white background. Contour lines in INK_SOFT at alpha=0.7 are clearly visible over the heatmap. Two annotated arrows: "Dominant cycle zone" (black, bold) pointing to low-amplitude center; "Overload cluster" (INK_SOFT, bold) pointing to amplitude ~75 / mean ~170. Colorbar on right shows 10^0 to 10^3 range.
-      Legibility verdict: PASS — all text readable against the #FAF8F1 surface; no light-on-light issues.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title 'heatmap-rainflow · python · matplotlib · anyplot.ai' dark ink at top; x label 'Mean Stress (MPa)' (-50 to 250), y label 'Stress Amplitude (MPa)' (0 to 200), dark-grey ticks; no spines; colorbar right labelled 'Cycle Count' with log ticks 10^0..10^3. All readable.
+      Data: 20x20 pcolormesh on imprint_seq fields (light stops): pale mint at 1 cycle through #009E73 to deep blue and dark violet at ~2700 at low amplitude / mean ~100 MPa; secondary dark-blue overload cluster near amplitude 75 / mean 170; empty high-amplitude corners masked to the page (stepped edge). Grey contour lines at 10/50/200/1000 with inline labels; bold annotations 'Dominant cycle zone' (ink) and 'Overload cluster' (soft ink) with arrows.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct page surface, not pure black.
-      Chrome: Title in INK (#F0EFE8, near-white), clearly readable against dark surface. Axis labels and tick labels in INK / INK_SOFT light tokens, fully legible. Contour labels in #B8B7B0 (INK_SOFT dark) — visible against both the heatmap and near-black page areas. The "Dominant cycle zone" annotation uses INK (#F0EFE8) and the "Overload cluster" uses INK_SOFT (#B8B7B0) — both readable.
-      Data: Identical imprint_seq data colors to the light render — the green-to-blue gradient is the same; only the page background and chrome flip. Masked zero-count bins now blend with #1A1A17. Colorbar colors unchanged.
-      Legibility verdict: PASS — no dark-on-dark failures; all chrome correctly inverted; data palette unchanged.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and colorbar label light ink; ticks light grey; no dark-on-dark text.
+      Data: same matrix with the dark fields stops: dark olive at low counts through #009E73 to pale blue at the peak, so high counts stand out from the dark page; empty corners show the page and stay distinct from the olive low bins. Contours and annotation arrows in light grey/ink. Continuous ramp flips per theme as required.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -67,75 +56,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; title fontsize correctly scaled
-          to title length; axis labels 10pt; ticks 8pt; contour labels 8pt; annotations
-          10pt bold
+        comment: Title 12 pt, axis labels 10 pt, ticks and colorbar ticks 8 pt, annotations
+          10 pt bold; all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements; annotations well-positioned
+        comment: No text collisions; annotation texts sit in clear areas and contour
+          labels are inline-broken
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap, contour lines, colorbar, and annotations all clearly visible
-          in both renders
+        comment: 20x20 cells fill the matrix; contour lines and arrows visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is CVD-safe; no red-green sole signal
+        comment: Lightness-ordered sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800 landscape); no text overflow; proportions
-          balanced
+        comment: Gate passed (3200x1800); heatmap plus colorbar fill the canvas with
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format; both axes labeled with MPa units; colorbar
-          labeled
+        comment: Mean Stress (MPa), Stress Amplitude (MPa), Cycle Count colorbar label
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used for continuous data; PAGE_BG correct for both themes;
-          data colors identical across themes
+        comment: 'imprint_seq built from the theme''s SEQ_FIELDS stops (mint→green→deep
+          blue→violet on light, olive→green→pale blue on dark); backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom imprint_seq cmap, LogNorm, contour overlay, colorbar without
-          outline, theme-adaptive chrome — genuine sophistication above defaults
+        comment: 'Clear typographic hierarchy: bold ink annotation for the main zone,
+          softer INK_SOFT annotation for the secondary cluster, variable contour weights'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, no grid (correct for heatmap), colorbar
-          outline hidden, variable contour linewidths, alpha=0.7 — good refinement
-          but could remove all spines for full heatmap cleanliness
+        comment: All four spines removed for the field, colorbar outline hidden, contour
+          linewidth graded 0.5→1.0 with alpha 0.7
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Two annotated arrows highlight key zones; log scale tells the count
-          distribution story; contour reference lines provide quantitative guidance
+        comment: 'Chosen focal points: the dominant low-amplitude zone and the overload
+          cluster are labelled and located from the data (argmax), contour levels
+          give a count reference'
     spec_compliance:
       score: 15
       max: 15
@@ -145,27 +134,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D heatmap rainflow counting matrix
+        comment: Rainflow matrix as a 2D heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Colorbar, log scale, amplitude on y-axis, mean on x-axis, zero-count
-          bins visually distinct, MPa units — all spec requirements met
+        comment: Amplitude on y, mean on x, log-scaled sequential ramp, colorbar naming
+          the count, zero bins masked to the page, MPa units (C1–C3 met; C4 not applicable,
+          ticks are continuous values)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Mean Stress (MPa) on x, Stress Amplitude (MPa) on y, cycle count
-          as color — correct mapping
+        comment: 'pcolormesh with bin edges derived from centers: every cell sits
+          at its amplitude/mean; axes cover the full -50–250 / 0–200 MPa range'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; colorbar serves as legend for continuous data
+        comment: Title in the mandated format; colorbar keys the color
     data_quality:
       score: 15
       max: 15
@@ -175,24 +165,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Dominant low-amplitude cluster + secondary overload cluster; log
-          scale; contour reference — comprehensive coverage
+        comment: Dominant low-amplitude cluster, secondary overload cluster, empty
+          corners at high amplitude, counts spanning 1 to ~2700 on a log scale
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physically realistic fatigue loading scenario; MPa units; Gaussian-smoothed
-          counts match real rainflow patterns
+        comment: Fatigue loading of a component with MPa stresses, plausible two-population
+          load spectrum
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean -50 to 250 MPa, amplitude 0 to 200 MPa, counts 1 to ~3000 —
-          realistic steel fatigue scale
+        comment: Mean -50 to 250 MPa, amplitude 0 to 200 MPa, counts 1–~2700; sensible
+          for steel components (no Check values in the spec)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,13 +190,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports → Data → Plot → Save; lambdas only passed to apply_along_axis
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,48 +205,54 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI; appropriate complexity; clean variable naming
+        passed: false
+        comment: Lines 79–85 hand-roll a separable Gaussian smoothing that scipy.ndimage.gaussian_filter
+          computes (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: savefig with dpi=400, no bbox_inches='tight'; Axes methods used throughout
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: pcolormesh, fig.colorbar, ax.contour+clabel, LogNorm — all idiomatic
-          matplotlib; Axes methods not pyplot
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: LogNorm, pcolormesh + masked array, set_bad(), LogFormatterSciNotation,
-          variable-weight contour lines — good use of distinctive features; minor_thresholds=(2,0.5)
-          slightly suppresses intermediate colorbar tick labels
+        comment: Axes-level pcolormesh with explicit edges, masked array, fig.colorbar,
+          contour + clabel, LogNorm
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Colormap set_bad for masked zero bins, LogFormatterSciNotation on
+          the colorbar, inline clabel contours
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T17:16:25Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
+  - custom-colormap
+  - layer-composition
   patterns:
   - data-generation
   - matrix-construction
   - explicit-figure
   dataprep:
-  - binning
-  - gaussian-smoothing
+  - long-to-wide
+  - normalization
   styling:
-  - custom-colormap
+  - publication-ready
+  - minimal-chrome
   - alpha-blending
