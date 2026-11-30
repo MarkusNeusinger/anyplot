@@ -12,163 +12,154 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 75
 review:
   strengths:
-  - 'Correct Imprint palette positions 1-5 used in order with #009E73 as first category
-    (Apples)'
-  - Partial icons elegantly encoded via reduced opacity — fraction of unit visually
-    clear in both themes
-  - Row background tinted bands add visual depth without competing with data
-  - Interactive Plotly dropdown (updatemenus) allows filtering to Top 3, genuine library-native
-    interactivity
-  - Rich hover tooltips via customdata + hovertemplate with contextual category/value
-    info
-  - HTML output alongside PNG makes full interactivity available
-  - Leader row emphasis (bold label, larger icons) creates clear visual hierarchy
-    for Apples as top producer
-  - 'Perfect spec compliance: unit legend, partial icons, left-aligned grid layout,
-    category labels all present'
-  - Theme-adaptive chrome correctly implemented — both renders fully readable with
-    correct backgrounds
+  - go.Scatter square markers carry every icon, a native trace-based route
+  - Rich hover tooltips through customdata + hovertemplate in the HTML output
+  - Theme-adaptive chrome; both renders readable with correct backgrounds
+  - Correct icon counts per 5k unit for all five fruits
   weaknesses:
-  - 'Subtitle annotation overlaps with dropdown button in both renders — text reads
-    "...nearly double the next catego" with "ry" hidden behind the All Categories
-    widget. Fix: move subtitle y-position higher (e.g. y=1.18) and adjust dropdown
-    to y=1.10, or shorten subtitle to avoid horizontal collision; verify no overlap
-    in the saved PNG before finalising.'
-  - Minor crowding in top-right corner where subtitle and dropdown compete for space
-    degrades perceived layout refinement.
+  - 'SC-01 (both): unasked layers on a -basic spec — tinted row bands, a bold and
+    enlarged leader row, the insight subtitle ''Apples lead with 35k tonnes…'', the
+    ''All Categories / Top 3 Only'' dropdown and dotted baseline connectors → remove
+    them all, leaving the icon rows only. Likely cause: row-band shapes, is_leader
+    branch, subtitle annotation, updatemenus.'
+  - 'SC-02 (both): each row uses a different Imprint color (green, lavender, blue,
+    ochre, red), against C4''s one color for every row → draw every row in #009E73.
+    Likely cause: zip over IMPRINT_PALETTE for marker color.'
+  - 'SC-02, SC-03 (both): partial icons are full-size squares at reduced opacity,
+    so Oranges (4.4) and Bananas (3.6) rows are as long as 5 and 4 whole icons, against
+    C3 → cut or fill the last icon to the fraction of its width. Likely cause: opacity=max(0.3,
+    fraction) on a full-size marker.'
+  - 'SC-02 (both): Apples icons are 38 px while all other rows use 34 px, against
+    C1''s identical icons of one size → one marker size for every row. Likely cause:
+    icon_size = 38 if is_leader else 34.'
+  - 'SC-04 (both): the unit legend shows a small grey ''▪'' text character, not the
+    colored square the rows use (C2) → draw the legend with the rows'' icon. Likely
+    cause: Unicode glyph in the legend annotation.'
+  - 'Suggestion: once the subtitle and dropdown are removed, the empty band between
+    the title and the first row can close up.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface.
-      Chrome: Title "Fruit Production · pictogram-basic · python · plotly · anyplot.ai" centred at top in dark ink — clearly readable. Y-axis tick labels (Apples bold, Oranges, Bananas, Grapes, Mangoes) readable in INK_SOFT. Subtitle "Apples lead with 35k tonnes — nearly double the next catego" visible but PARTIALLY OBSCURED — the word "ry" is hidden behind the "All Categories" dropdown button positioned in the top-right corner. Bottom legend "▪ = 5k tonnes | Faded ▪ = partial unit" readable in muted ink.
-      Data: Apples row shows 7 full #009E73 green squares. Oranges shows 4 full + 1 faded #C475FD lavender squares (22/5 = 4.4). Bananas shows 3 full + 1 faded #4467A3 blue squares (18/5 = 3.6). Grapes shows 2 full + 1 faded #BD8233 ochre squares (12/5 = 2.4). Mangoes shows 2 full #AE3030 red squares (10/5 = 2.0 exactly). Row background bands in tinted Imprint colors. Value labels (35k bold, 22k, 18k, 12k, 10k) at end of each row.
-      Legibility verdict: PASS for main data elements. PARTIAL FAIL for subtitle — text clipped behind dropdown.
+      Background: warm off-white #FAF8F1.
+      Chrome: centred title in dark ink; bold 'Apples' plus Oranges, Bananas, Grapes, Mangoes on the left; insight subtitle 'Apples lead with 35k tonnes — nearly double the next catego' cut by an 'All Categories' dropdown at the top right; bottom legend '▪ = 5k tonnes | Faded ▪ = partial unit' in muted ink. All other text readable.
+      Data: square markers per row in a different Imprint color (green, lavender, blue, ochre, red) on tinted row bands; Apples 7 larger squares with a bold 35k; partial icons are full-size faded squares; value labels after each row.
+      Legibility verdict: PASS (subtitle partly hidden by the dropdown)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface.
-      Chrome: Title readable in light #F0EFE8 ink. Y-axis labels visible in B8B7B0 secondary text. Same subtitle overlap issue — "...next catego" visible with "ry" behind dropdown. Legend text readable. Value labels readable.
-      Data: Data colors IDENTICAL to light render — #009E73 green (Apples), #C475FD lavender (Oranges), #4467A3 blue (Bananas), #BD8233 ochre (Grapes), #AE3030 red (Mangoes). Partial icons at reduced opacity still distinguishable on dark surface. No dark-on-dark issues observed.
-      Legibility verdict: PASS for main data elements. PARTIAL FAIL for subtitle — same overlap as light render.
+      Background: warm near-black #1A1A17.
+      Chrome: title, labels, legend and dropdown in light ink; same subtitle/dropdown collision. No dark-on-dark text.
+      Data: identical colors and layout to the light render; faded partial squares darker on the dark surface but distinguishable.
+      Legibility verdict: PASS (subtitle partly hidden by the dropdown)
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title, axis labels, value labels and
-          legend readable in both themes. Subtitle partially obscured by dropdown
-          reduces to 7.
+        comment: Title, ticks, value labels and bottom legend at explicit sizes, readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Subtitle annotation overlapped by dropdown button in both renders
-          — last word 'category' hidden. Main chart content fully readable.
+        passed: true
+        comment: The only collision is the insight subtitle under the dropdown, two
+          elements the basic scope excludes (counted under SC-01)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Square markers well-sized (38px leader, 34px others). Partial icons
-          clearly distinct via opacity. All elements clearly visible in both themes.
+        comment: Square markers 34-38 px clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is colorblind-safe. Icon borders use PAGE_BG for
-          definition. Good contrast throughout.
+        comment: Good contrast; color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 (gate passed). Good use of space overall; minor
-          crowding in top-right due to subtitle-dropdown collision.
+        comment: Canvas 3200x1800; chart uses the canvas adequately
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title descriptive with spec-id prefix. Y-axis category labels clear.
-          X-axis intentionally hidden for pictogram layout. Unit context provided
-          by bottom legend.
+        comment: Descriptive title prefix and category labels; unit in the bottom
+          legend
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-5 in canonical order. First series #009E73.
-          Backgrounds #FAF8F1 / #1A1A17. All chrome theme-adaptive. Data colors identical
-          across both renders.'
+        comment: 'Imprint positions 1-5 in order, #009E73 first; correct backgrounds;
+          colors identical across themes'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Clearly above default: row background tinted bands, leader row emphasis,
-          interactive dropdown, dotted baseline connectors, partial opacity fraction
-          encoding. Cohesive and intentional design.'
+        comment: Style-guide baseline; the bands, leader emphasis and connectors are
+          excluded additions and earn nothing
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: No spines, no grid, icon borders use PAGE_BG. Subtle row bands add
-          texture. Theme tokens correctly applied throughout. Subtitle-dropdown collision
-          is a minor refinement gap.
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Visual hierarchy guides viewer to Apples via bold label and larger
-          icons. Key insight subtitle present (partially obscured). Dropdown allows
-          Top 3 filter. Decreasing order aids comparison.
+        passed: false
+        comment: The leader highlight and insight subtitle are excluded additions
+          on a -basic spec and earn no credit
     spec_compliance:
-      score: 15
+      score: 8
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Correct pictogram chart with square markers as icons, one icon per
-          fixed unit count.
+        comment: 'Pictogram, but with unasked layers: tinted row bands, leader-row
+          emphasis, insight subtitle callout, Top-3 dropdown, dotted baseline connectors
+          (defect line)'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: Unit legend present, partial icons shown via reduced opacity, grid-like
-          row layout, category labels on left axis — all spec requirements met.
+        passed: false
+        comment: Misses C1 (Apples icons larger), C3 (partials are full-size faded
+          squares) and C4 (a color per row, bands, highlight, callout) (defect lines)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Correct icon counts for all categories. Partial icons correctly compute
-          remainder/ICONS_PER_UNIT fraction.
+        comment: Full-width faded partial icons make Oranges 4.4 and Bananas 3.6 rows
+          as long as 5 and 4 icons (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Title: ''Fruit Production · pictogram-basic · python · plotly ·
-          anyplot.ai'' — correct format with descriptive prefix. Unit legend at bottom
-          clearly explains icon value.'
+        comment: Title format correct; legend glyph is a small grey '▪' character,
+          not the rows' icon (defect line)
     data_quality:
       score: 15
       max: 15
@@ -178,22 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all pictogram features: integer icons, partial (fractional)
-          icons, unit legend, 5 categories with varied values.'
+        comment: Full icons, fractional remainders and an exact multiple across five
+          categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fruit production dataset (Apples, Oranges, Bananas, Grapes, Mangoes)
-          is neutral, comprehensible, real-world plausible.
+        comment: Fruit production in thousand tonnes, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in thousands of tonnes with Apples leading — plausible proportions
-          for agricultural production context.
+        comment: Values 10-35k with a 5k unit; icon counts 7/4+/3+/2+/2 checked
     code_quality:
       score: 10
       max: 10
@@ -203,54 +192,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: theme tokens → data → layout params → traces → save.
-          No functions or classes.'
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data — no random state needed.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects — both actively used.
+        comment: os and plotly.graph_objects both used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic code. Good use of zip(strict=True), list comprehensions,
-          and computed layout params.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Correct landscape dimensions
-          (width=800 height=450 scale=4).
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Expert use of go.Figure, go.Scatter, add_shape, add_annotation, update_layout
-          — all idiomatic Plotly Graph Objects patterns.
+        comment: go.Scatter square markers carry the icons — idiomatic graph-objects
+          use
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: updatemenus dropdown (native Plotly interactivity), customdata+hovertemplate
-          (rich tooltips), write_html for full interactive output — features unique
-          to Plotly in the catalog.
+        passed: false
+        comment: customdata + hovertemplate tooltips; the dropdown is an excluded
+          addition and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15470
+    code: criterion_below
+    note: '#15470 was kept because it scored below the live version''s re-score on
+      these criteria: LM-01 0 < 3: The file draws the data: every icon is a layout
+      shape (lines 62-79), the only trace is an invisible hover scatter (defect line);
+      LM-02 0 < 1: The file draws the data, so no Library Mastery points. Do not score
+      lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
