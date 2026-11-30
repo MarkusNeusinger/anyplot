@@ -514,6 +514,15 @@ Gives a workspace that has a pull request's head checked out every file outside 
 python3 -I "$RUNNER_TEMP/regen-tools/workspace_overlay.py" --ref "$GITHUB_SHA"
 ```
 
+### `session_end.py`
+
+Prints one line about how a generation session ended: whether the branch was pushed, how many commits it has, whether the implementation is missing, new, unchanged or changed, which renders are there, the number of turns, the last tool, and the session's last words (cut and reduced to plain characters). `impl-generate.yml` runs it after every session, because a session that ends without a push otherwise leaves no reason. It decides nothing, writes nothing, and always exits 0. Standard library only.
+
+```bash
+python3 -I "$RUNNER_TEMP/session_end.py" --base origin/main --branch implementation/scatter-basic/plotly \
+  --impl plots/scatter-basic/implementations/python/plotly.py --execution-file "$EXECUTION_FILE"
+```
+
 ### `spec_pr_guard.py`
 Fail-closed file allowlist for the spec PR that the merge job in `spec-create.yml`
 merges: the diff of the PR head against its merge base with `main` may only add or

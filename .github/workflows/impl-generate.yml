@@ -1113,6 +1113,29 @@ jobs:
           echo "::error::Claude stopped the session (${STOP_REASON//[^a-z_]/}); the retry is skipped"
           exit 1
 
+      # A session that ends without a push fails the next step, and nothing in
+      # the run would say why: one that changed nothing, one that stopped
+      # halfway and one whose push failed look the same, because the action
+      # hides its output. One line for every session, so that the good ones are
+      # there to compare with. From this workflow's own commit and without a
+      # token, because the session can change the workspace's copy. Never
+      # fatal, and no later step reads it.
+      - name: Say how the session ended
+        if: steps.inputs.outputs.source_ref == ''
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          EXECUTION_FILE: ${{ steps.claude_retry.outputs.execution_file || steps.claude.outputs.execution_file }}
+          SPEC_ID: ${{ steps.inputs.outputs.specification_id }}
+          LANGUAGE: ${{ steps.inputs.outputs.language }}
+          LIBRARY: ${{ steps.inputs.outputs.library }}
+          EXT: ${{ steps.inputs.outputs.ext }}
+          BRANCH: ${{ steps.branch.outputs.branch }}
+        run: |
+          git show "$GITHUB_SHA:automation/scripts/session_end.py" > "$RUNNER_TEMP/session_end.py"
+          python3 -I "$RUNNER_TEMP/session_end.py" --base origin/main --branch "$BRANCH" \
+            --impl "plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}" --execution-file "$EXECUTION_FILE"
+
       # ========================================================================
       # Create metadata file (before PR)
       # ========================================================================
