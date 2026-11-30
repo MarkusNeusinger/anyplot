@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-10
@@ -25,8 +25,19 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first categorical series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential cmap for continuous terrain fill and slope-coded markers
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential ramps (style guide, "Continuous Data"): FIELDS for the filled terrain, MARKS for the landmark dots
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+imprint_seq_marks = LinearSegmentedColormap.from_list("imprint_seq_marks", SEQ_MARKS)
 
 sns.set_theme(
     style="ticks",
@@ -47,7 +58,15 @@ sns.set_theme(
     },
 )
 
-# Data
+# Columns: set these to your table's column names
+DISTANCE = "Distance (km)"  # role: distance
+ELEVATION = "Elevation (m)"  # role: elevation
+START_NAME = "Start"  # role: start_name
+END_NAME = "End"  # role: end_name
+LANDMARK = "Landmark"  # role: landmark_name
+
+# Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
+# One row per GPS sample; LANDMARK is filled only on the rows that carry a named landmark.
 np.random.seed(42)
 
 total_distance = 120
@@ -63,30 +82,40 @@ base_profile = (
 )
 noise = np.cumsum(np.random.normal(0, 2, n_points))
 noise -= np.linspace(noise[0], noise[-1], n_points)
-elevation = base_profile + noise
-elevation = np.clip(elevation, 400, None)
+elevation = np.clip(base_profile + noise, 400, None)
 
-df = pd.DataFrame({"distance_km": distance, "elevation_m": elevation})
+landmark_km = {"North Peak": 8.0, "Lake Valley": 28.0, "Ridge Pass": 52.0, "River Crossing": 75.0, "Summit": 105.0}
+landmark_names = np.full(n_points, None, dtype=object)
+for name, km in landmark_km.items():
+    landmark_names[np.argmin(np.abs(distance - km))] = name
 
-landmarks = pd.DataFrame(
+df = pd.DataFrame(
     {
-        "name": ["Trailhead", "North Peak", "Lake Valley", "Ridge Pass", "River Crossing", "Summit", "End Station"],
-        "distance_km": [0.0, 8.0, 28.0, 52.0, 75.0, 105.0, 120.0],
+        DISTANCE: distance,
+        ELEVATION: elevation,
+        START_NAME: "Trailhead",
+        END_NAME: "End Station",
+        LANDMARK: landmark_names,
     }
 )
-landmark_elevations = []
-for d in landmarks["distance_km"]:
-    idx = np.argmin(np.abs(distance - d))
-    landmark_elevations.append(elevation[idx])
-landmarks["elevation_m"] = landmark_elevations
 
-slopes = np.gradient(elevation, distance)
-landmark_slopes = []
-for d in landmarks["distance_km"]:
-    idx = np.argmin(np.abs(distance - d))
-    landmark_slopes.append(abs(slopes[idx]))
-landmarks["slope"] = landmark_slopes
-slope_max = max(landmark_slopes)
+# Plot: reads only df and the constants above
+x_all = df[DISTANCE].to_numpy()
+y_all = df[ELEVATION].to_numpy()
+x_span = np.nanmax(x_all) - np.nanmin(x_all)
+
+# Labelled points: the start, every landmark row, the end
+landmark_rows = np.flatnonzero(df[LANDMARK].notna())
+mark_rows = np.r_[0, landmark_rows, len(df) - 1]
+marks = pd.DataFrame(
+    {
+        "name": [df[START_NAME].iloc[0], *df[LANDMARK].iloc[landmark_rows], df[END_NAME].iloc[-1]],
+        DISTANCE: x_all[mark_rows],
+        ELEVATION: y_all[mark_rows],
+        "slope": np.abs(np.gradient(y_all, x_all))[mark_rows],
+    }
+)
+slope_max = np.nanmax(marks["slope"])
 
 # Figure layout: main profile + marginal elevation KDE strip
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
@@ -94,59 +123,57 @@ gs = gridspec.GridSpec(1, 2, width_ratios=[20, 1], wspace=0.02)
 ax = fig.add_subplot(gs[0])
 ax_kde = fig.add_subplot(gs[1], sharey=ax)
 
-# Gradient terrain fill — Imprint sequential cmap (green→blue, low→high elevation)
-elev_min_val, elev_max_val = elevation.min(), elevation.max()
+# Gradient terrain fill: Imprint sequential ramp (low to high elevation)
+elev_min_val, elev_max_val = np.nanmin(y_all), np.nanmax(y_all)
 elev_range = elev_max_val - elev_min_val
 y_min = elev_min_val - 0.05 * elev_range
 n_bands = 40
 for i in range(n_bands):
     band_low = elev_min_val + i / n_bands * elev_range
     band_high = elev_min_val + (i + 1) / n_bands * elev_range
-    clipped = np.clip(elevation, band_low, band_high)
+    clipped = np.clip(y_all, band_low, band_high)
     ax.fill_between(
-        distance, np.full_like(distance, band_low), clipped, color=imprint_seq(i / n_bands), alpha=0.8, linewidth=0
+        x_all, np.full_like(x_all, band_low), clipped, color=imprint_seq(i / n_bands), alpha=0.8, linewidth=0
     )
-ax.fill_between(distance, y_min, np.full_like(distance, elev_min_val), color=imprint_seq(0.0), alpha=0.8, linewidth=0)
+ax.fill_between(x_all, y_min, np.full_like(x_all, elev_min_val), color=imprint_seq(0.0), alpha=0.8, linewidth=0)
 
 # Profile line via seaborn lineplot
-sns.lineplot(data=df, x="distance_km", y="elevation_m", ax=ax, color=IMPRINT_PALETTE[2], linewidth=2.0, legend=False)
+sns.lineplot(data=df, x=DISTANCE, y=ELEVATION, ax=ax, color=IMPRINT_PALETTE[2], linewidth=2.0, legend=False)
 
-# Landmark markers — slope intensity encoded via Imprint sequential cmap
-for _, lm in landmarks.iterrows():
-    ax.scatter(
-        lm["distance_km"],
-        lm["elevation_m"],
-        color=imprint_seq(lm["slope"] / slope_max),
-        s=90,
-        edgecolor=PAGE_BG,
-        linewidth=1.0,
-        zorder=5,
-    )
+# Landmark markers: slope intensity encoded via the Imprint sequential ramp
+ax.scatter(
+    marks[DISTANCE],
+    marks[ELEVATION],
+    color=imprint_seq_marks(marks["slope"] / slope_max),
+    s=90,
+    edgecolor=PAGE_BG,
+    linewidth=1.0,
+    zorder=5,
+)
 
-# Landmark annotations with smart positioning
-for _, lm in landmarks.iterrows():
-    ax.vlines(lm["distance_km"], y_min, lm["elevation_m"], color=INK_SOFT, linewidth=0.5, linestyle=":", alpha=0.5)
-    label_text = f"{lm['name']}\n{int(lm['elevation_m'])} m"
-    y_offset = 35 if lm["elevation_m"] < (elev_max_val - 200) else -50
-    x_offset = -28 if lm["distance_km"] >= total_distance - 1 else (28 if lm["distance_km"] <= 1 else 0)
-    ha = "right" if lm["distance_km"] >= total_distance - 1 else ("left" if lm["distance_km"] <= 1 else "center")
+# Landmark annotations with vertical marker lines
+for _, lm in marks.iterrows():
+    ax.vlines(lm[DISTANCE], y_min, lm[ELEVATION], color=INK_SOFT, linewidth=0.5, linestyle=":", alpha=0.5)
+    at_end = lm[DISTANCE] >= np.nanmax(x_all) - 0.01 * x_span
+    at_start = lm[DISTANCE] <= np.nanmin(x_all) + 0.01 * x_span
+    y_offset = 35 if lm[ELEVATION] < (elev_max_val - 0.15 * elev_range) else -50
     ax.annotate(
-        label_text,
-        xy=(lm["distance_km"], lm["elevation_m"]),
-        xytext=(x_offset, y_offset),
+        f"{lm['name']}\n{int(lm[ELEVATION])} m",
+        xy=(lm[DISTANCE], lm[ELEVATION]),
+        xytext=(-28 if at_end else (28 if at_start else 0), y_offset),
         textcoords="offset points",
         fontsize=7,
         fontweight="bold",
         color=INK,
-        ha=ha,
+        ha="right" if at_end else ("left" if at_start else "center"),
         va="bottom" if y_offset > 0 else "top",
         bbox={"boxstyle": "round,pad=0.25", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.9},
         zorder=6,
     )
 
-# Marginal KDE strip — distinctive seaborn feature showing elevation distribution
-sns.kdeplot(y=df["elevation_m"], ax=ax_kde, fill=True, color=IMPRINT_PALETTE[2], alpha=0.3, linewidth=1.2)
-sns.rugplot(data=landmarks, y="elevation_m", ax=ax_kde, color=IMPRINT_PALETTE[2], height=0.3, linewidth=1.5, alpha=0.7)
+# Marginal KDE strip: elevation distribution, with the labelled points as a rug
+sns.kdeplot(y=df[ELEVATION], ax=ax_kde, fill=True, color=IMPRINT_PALETTE[2], alpha=0.3, linewidth=1.2)
+sns.rugplot(data=marks, y=ELEVATION, ax=ax_kde, color=IMPRINT_PALETTE[2], height=0.3, linewidth=1.5, alpha=0.7)
 ax_kde.set_xlabel("")
 ax_kde.set_ylabel("")
 ax_kde.tick_params(left=False, labelleft=False, bottom=False, labelbottom=False)
@@ -156,20 +183,25 @@ sns.despine(ax=ax_kde, left=True, bottom=True)
 # Style main axes
 title = "area-elevation-profile · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=8)
-ax.set_xlabel("Distance (km)", fontsize=10, color=INK)
-ax.set_ylabel("Elevation (m)", fontsize=10, color=INK)
+ax.set_xlabel(DISTANCE, fontsize=10, color=INK)
+ax.set_ylabel(ELEVATION, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.yaxis.set_major_locator(plt.MultipleLocator(200))
 ax.xaxis.set_major_locator(plt.MultipleLocator(20))
 sns.despine(ax=ax)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.5)
-ax.set_xlim(0, total_distance)
+ax.set_xlim(np.nanmin(x_all), np.nanmax(x_all))
 ax.set_ylim(bottom=y_min)
+fig.subplots_adjust(left=0.07, right=0.97, top=0.92, bottom=0.10)
 
+# Vertical exaggeration as drawn: metres per pixel along x (km to m) over metres per pixel along y
+box = ax.get_window_extent()
+y_lo, y_hi = ax.get_ylim()
+exaggeration = (x_span * 1000 / box.width) / ((y_hi - y_lo) / box.height)
 ax.text(
     0.98,
     0.02,
-    "Vertical exaggeration ~10×",
+    f"Vertical exaggeration ~{exaggeration:.0f}×",
     transform=ax.transAxes,
     fontsize=7,
     color=INK_MUTED,
@@ -178,5 +210,4 @@ ax.text(
     style="italic",
 )
 
-fig.subplots_adjust(left=0.07, right=0.97, top=0.92, bottom=0.10)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
