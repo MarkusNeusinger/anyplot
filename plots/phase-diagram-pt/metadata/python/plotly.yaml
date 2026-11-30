@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:52:06Z'
-updated: '2026-11-30T22:26:42Z'
+updated: '2026-11-30T22:35:15Z'
 generated_by: claude-sonnet
-workflow_run: 46525343499
+workflow_run: 46527331684
 issue: 4666
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,45 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/plotly/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - Real water constants with Clausius-Clapeyron sublimation and vaporization curves
-    and water's anomalous negative melting slope; triple and critical points at the
-    tabulated values
+  - 'Real water constants: Clausius-Clapeyron sublimation and vaporization curves,
+    water''s anomalous negative melting slope, and triple and critical points at the
+    tabulated values'
   - Low-opacity Imprint phase fills and a delimited supercritical region make every
     phase area readable at a glance in both themes
-  - Legend placed in the empty gas corner, off every curve; theme tokens threaded
-    through all chrome including the updatemenus buttons
+  - Theme tokens threaded through all chrome, including the annotation boxes, legend
+    and updatemenus buttons
   - 'Native plotly idioms: groupby-driven go.Scatter traces, fill=''toself'' polygons,
     arrowed annotations on a log axis, per-trace hovertemplates and relayout buttons
     for log/linear'
+  - Both annotation boxes sit in empty areas with arrows clear of the converging curves
   weaknesses:
-  - 'VQ-02 (both): the triple-point annotation arrow is drawn in red along the vaporization
-    curve from the triple point up to its box and hides about 170 px of the purple
-    curve → point the arrow away from the curve, into the empty liquid or solid area.
-    Likely cause: annotation ax=90, ay=-60 for the triple point, which runs parallel
-    to the curve.'
-  - 'SC-03 (both): the liquid shading is cut off horizontally at the critical pressure
-    (22 MPa), so the compressed-liquid area between the melting curve and the critical
-    temperature above 22 MPa stays unshaded and a horizontal edge suggests a boundary
-    the data does not have → extend the liquid polygon up to the axis top between
-    the melting curve and the critical temperature. Likely cause: below_critical mask
-    and the critical_P closing vertex of the LIQUID fill_region.'
+  - 'VQ-05 (both): the ''Supercritical Fluid'' region label rises about 20 px above
+    the top edge of the plot area into the margin → keep it inside the plot area (about
+    −0.3 decade lower). Likely cause: annotation y=y_log_max - 0.25 with the two-line
+    label centered on that y.'
+  - 'SC-03 (both): the y axis starts at 1 Pa, so the sublimation curve''s data from
+    200 K to about 212 K (0.16 to 1 Pa) lies below the axis and is not shown → start
+    the axis a decade lower, at 0.1 Pa (−1 decade). Likely cause: y_log_min = ceil(log10(min
+    pressure)) instead of floor.'
   - 'Suggestion: the region labels request ''Arial Black'', which is not installed
     and falls back to a serif; a sans family matching the chrome would unify the typography.'
-  - 'Suggestion: pressure ticks read ''10B'', ''100M''; SI-style tick labels (exponentformat=''power''
-    or ''SI'') would suit Pa better.'
+  - 'Suggestion: pressure ticks read ''10B'' and ''100M''; exponentformat=''power''
+    would suit pascals better.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Water P-T Phase Diagram · phase-diagram-pt · python · plotly · anyplot.ai' dark and centered; axis titles Temperature (K) and Pressure (Pa); log y ticks 1 to 10B; L-shaped frame; Log/Linear Scale buttons below right; all readable.
-      Data: green #009E73 sublimation curve, lavender vaporization curve to the ochre critical-point star, blue melting curve rising nearly vertically and leaning to lower T at high pressure; red triple-point diamond; boxed annotations for both points; pale blue/lavender/ochre/amber region fills with SOLID, LIQUID, GAS and Supercritical Fluid labels; legend bottom right in the gas area. The triple-point arrow lies along the vaporization curve.
+      Chrome: title 'Water P-T Phase Diagram · phase-diagram-pt · python · plotly · anyplot.ai' dark and centered; axis titles Temperature (K) and Pressure (Pa); log y ticks 1 to 10B; L-shaped frame; Log Scale / Linear Scale buttons below right; all readable.
+      Data: green #009E73 sublimation curve, lavender vaporization curve ending at the ochre critical-point star, blue melting curve rising almost vertically from the red triple-point diamond and leaning to lower T at high pressure; boxed annotations, the triple-point box below right in the gas area with its arrow clear of the curves; pale blue, lavender, ochre and amber fills with SOLID, LIQUID, GAS and Supercritical Fluid labels; the lavender liquid tint now reaches the axis top up to the dotted critical-temperature line; legend bottom right. The Supercritical Fluid label rises slightly above the plot area's top edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; legend and buttons on an elevated dark fill with light text; no dark-on-dark text.
+      Chrome: title, axis titles and ticks in light ink; legend, annotation boxes and buttons on an elevated dark fill with light text; no dark-on-dark text.
       Data: curve and marker colors identical to the light render; region fills are the same tints on dark; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
@@ -63,37 +61,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px, axis titles 12 px, ticks 10 px, annotations 12 px; all
-          readable in both themes, including the Log/Linear buttons
+        comment: Title about 14 px, axis titles 12 px, ticks 10 px, annotations 12
+          px, region labels 14-16 px; all readable in both themes, including the Log/Linear
+          buttons
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Triple-point annotation arrow runs along the vaporization curve from
-          the triple point to the box and hides that stretch of the curve (defect
-          line)
+        passed: true
+        comment: No text collisions; both annotation arrows point into empty areas
+          clear of the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px boundary lines and 16 px point markers are prominent; legend
-          glyphs visible in both themes
+        comment: 3.5 px boundary lines and 16 px point markers with a page-colored
+          outline are prominent; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue curves plus red diamond and ochre star differ
-          by hue and shape; no red-green sole signal
+        comment: Green, lavender and blue curves plus a red diamond and an ochre star
+          differ by hue and by shape; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Plot fills the landscape canvas; legend sits in the empty gas area;
-          nothing cut off
+        passed: false
+        comment: Landscape canvas well used; the 'Supercritical Fluid' label rises
+          about 20 px above the plot area's top edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -105,11 +103,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First curve #009E73, Imprint order for the curves, amber #DDCC77
-          for supercritical shading; #FAF8F1 / #1A1A17 backgrounds; chrome correct
-          in both themes'
+        comment: 'First curve #009E73, curves in Imprint order; region tints from
+          Imprint hues plus the amber anchor; #FAF8F1 / #1A1A17 backgrounds; chrome
+          correct in both themes'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -117,24 +115,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Phase fills in muted Imprint tints at 10-15 % opacity and annotation
-          boxes bordered in the color of their marker form a coherent tonal scheme
-          beyond the baseline; the region labels fall back to a serif font, mixed
-          with the sans chrome
+        comment: Low-opacity Imprint phase tints and annotation boxes bordered in
+          their marker's color form a coherent tonal scheme beyond the baseline; held
+          back by the region labels falling back to a serif beside the sans chrome
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Dotted supercritical boundaries from the critical point and the legend
-          placed in the empty gas corner, off all curves
+        comment: Dotted supercritical boundaries from the critical point, the legend
+          in the empty gas corner and both annotation boxes set off the curves
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Shaded phase regions plus the delimited supercritical box give the
-          critical point a clear focal role beyond the Notes
+        comment: Shaded phase regions and a delimited supercritical box give the critical
+          point a clear focal role beyond the Notes
     spec_compliance:
       score: 14
       max: 15
@@ -151,22 +148,22 @@ review:
         max: 4
         passed: true
         comment: 'Region labels, distinct annotated triple and critical points, log
-          pressure axis, liquid-gas curve ends at critical point, supercritical region,
-          water''s negative melting slope: all present'
+          pressure axis, liquid-gas curve ending at the critical point, supercritical
+          region, water''s negative melting slope: all present'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Curves at their data values; the liquid shading stops at the critical
-          pressure and leaves the compressed-liquid area above 22 MPa unshaded (defect
-          line)
+        comment: Curves at their data values and the liquid tint now reaches the axis
+          top; the y axis starts at 1 Pa and cuts the sublimation curve's 200-212
+          K data (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the required format with descriptive prefix; legend entries
+        comment: Title in the required format with a descriptive prefix; legend entries
           read as text
     data_quality:
       score: 15
@@ -177,8 +174,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three boundaries, triple and critical point, supercritical region,
-          anomalous slope
+        comment: All three boundaries, triple and critical point, supercritical region
+          and the anomalous slope
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,7 +188,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: triple point 273.16 K / 611.73 Pa and critical point 647.10
-          K / 2.206e7 Pa match the spec, both on the axis and in the annotations'
+          K / 2.206e7 Pa match the spec, on the axis and in the annotations; no Check
+          values line in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; fill_region is a short drawing helper used four times
+        comment: Top to bottom; fill_region is a short drawing helper above its first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -225,9 +224,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,29 +235,28 @@ review:
         max: 5
         passed: true
         comment: go.Scatter traces from a df.groupby loop, fill='toself' polygons,
-          add_annotation with arrows on a log axis, per-trace hovertemplate
+          add_annotation with arrows on a log axis
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: updatemenus relayout buttons switching the y axis between log and
-          linear; rich hovertemplates
+          linear, and per-trace hovertemplates in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-30T22:22:40Z'
+  rendered_at: '2026-11-30T22:31:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
-  - layer-composition
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
