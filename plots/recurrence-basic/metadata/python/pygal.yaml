@@ -12,47 +12,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrenc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 73
 review:
   strengths:
-  - 'Excellent use of imprint_seq colormap (#009E73 → #4467A3) to display distance
-    bins — continuous distance information is preserved rather than collapsing to
-    binary recurrence'
-  - Proper time-delay embedding (Takens theorem) with emb_dim=3, emb_delay=5 using
-    Lorenz attractor — scientifically correct and produces rich visual patterns
-  - 'Perfect spec compliance: square 2400×2400 canvas, both axes labeled Time Index,
-    main diagonal visible, ~15% recurrence rate threshold, 220 embedded points'
-  - 'Theme-adaptive chrome fully implemented: background, foreground, and text tokens
-    all branch on ANYPLOT_THEME; dark render shows clean light text on near-black
-    surface'
-  - 'Complete pygal output: both PNG and HTML interactive files saved for both themes'
-  - Reproducible with np.random.seed(42); KISS structure with no functions or classes
+  - Takens embedding (dim 3, delay 5) of the Lorenz x-component with cdist and a 15
+    % recurrence-rate threshold
+  - Distance-binned coloring with the nearest pairs green along the diagonal
+  - Per-point labels feed pygal's native HTML tooltips
+  - Theme-adaptive chrome; both renders readable
   weaknesses:
-  - Legend positioned in the upper-left corner overlaps with recurrence data points
-    — pygal places the legend inside the plot area by default; consider using legend_at_bottom=True
-    or legend_at_bottom_columns to move it below the chart
-  - 'DE-02 Visual Refinement: pygal''s default chart renders with all four box-frame
-    spines and visible inner borders; no attempt to minimise chrome via available
-    Style properties'
-  - 'DE-03 Data Storytelling: distance bin labels (''Distance bin 1'' through ''Distance
-    bin 5'') are generic — labeling them with their distance ranges (e.g., ''0–20%'',
-    ''20–40%'') would communicate the gradient structure more informatively'
+  - 'VQ-05 (both): the legend column in the left margin leaves about a quarter of
+    the canvas width empty and squeezes the plot area → place the legend under the
+    plot. Likely cause: pygal''s default left legend.'
+  - 'SC-02 (both): the plot area is taller than wide, so the two time axes run at
+    unequal scales (C1) → a square plot area. Likely cause: the left legend column
+    taking width.'
+  - 'SC-03 (both): rows are drawn at y = n_pts-1-i while the y ticks run 0 at the
+    bottom, so values read off the y axis are wrong → plot (j, i) unflipped. Likely
+    cause: n_pts - 1 - i in the value tuples.'
+  - 'SC-04 (both): legend entries ''Distance bin 1''..''5'' do not say which distance
+    each color stands for → name the range of each bin. Likely cause: the f-string
+    in chart.add.'
+  - 'VQ-07 (both): a two-stop #009E73→#4467A3 ramp, the same in both themes → the
+    imprint_seq marks stops of each theme sampled with ramp_color. Likely cause: the
+    SEQ_COLORS interpolation.'
+  - 'VQ-01 (both): y ticks show two sizes, 44 for 0/100/200 and 56 for the others
+    → one size for label_font_size and major_label_font_size. Likely cause: label_font_size=56,
+    major_label_font_size=44.'
+  - 'VQ-03 (both): legend swatches are tiny squares beside the legend text → swatches
+    about the text height. Likely cause: default legend_box_size.'
+  - 'CQ-04 (code): lines 66-72 loop over all n² pairs in Python to threshold and bin
+    → np.nonzero(dist_matrix <= epsilon) and array arithmetic. Likely cause: the nested
+    for loops.'
+  - 'Suggestion: a lighter grid would let the recurrence texture dominate more.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot cream surface, not pure white.
-      Chrome: Title "recurrence-basic · python · pygal · anyplot.ai" is dark and clearly readable at the top. Both axis labels "Time Index" are dark text and easily legible. Tick labels (numeric 0–210) are dark and readable against the light background. Grid lines are subtle dotted lines appropriate for a matrix-type visualization.
-      Data: 5 distance bins rendered as scatter points using imprint_seq colormap — Bin 1 is bright teal-green (#009E73, nearest recurrences), progressing to Bin 5 blue (#4467A3, farthest recurrences within threshold). The main diagonal (top-left to bottom-right due to y-flip) is clearly visible. Block structures indicating regime changes are prominent (e.g., upper-right and lower-left quadrant clusters at t≈160–210 and t≈50–80). Diagonal parallel lines indicate periodic/deterministic segments. The 5-bin sequential colormap makes the density gradient of recurrence states visually clear.
-      Legend: 5 legend entries in upper-left, partially overlapping with recurrence data points in the upper-left quadrant.
-      Legibility verdict: PASS — all text is clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title dark and readable; both axes titled 'Time Index'; y ticks mix two sizes (0/100/200 smaller than 20/40/…); legend 'Distance bin 1'..'5' in the top-left margin; dotted muted grid.
+      Data: recurrent pairs as size-4 dots on a two-stop #009E73→#4467A3 ramp; diagonal filled top-left to bottom-right (y flipped); diagonal lines, stripes and blocks visible. The legend column pushes the plot area right, leaving it taller than wide.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface, not pure black.
-      Chrome: Title text is light-colored and clearly visible against the dark background. Axis labels "Time Index" are light and readable. Tick labels (0–210 on both axes) are light-colored — no dark-on-dark failure. Legend text is light against the dark background.
-      Data: Identical data colors to the light render — Bin 1 green (#009E73) through Bin 5 blue (#4467A3) — only chrome flips. The green and blue dots are clearly visible against the dark surface. Recurrence structure (diagonal, blocks, diagonal lines) is just as clear as in the light render.
-      Legibility verdict: PASS — all text is clearly readable against the warm near-black background. No dark-on-dark text failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles, ticks and legend text, all readable; no dark-on-dark.
+      Data: the same green→blue colors as the light render; the blue far bins sit darker against the near-black page but remain visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -60,77 +67,73 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'Title, axis labels, and tick labels all readable in both themes.
-          Minor: legend text small but still legible.'
+        comment: 'Readable in both themes, but y ticks mix two sizes: major ticks
+          0/100/200 at 44, the others at 56 (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Legend in upper-left partially overlaps recurrence data points —
-          pygal default legend placement inside plot area.
+        comment: Legend sits in the left margin, clear of the data and the y-axis
+          title
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 5 distance bins clearly differentiated with sequential colormap.
-          Dots size 4 appropriate for ~6600 recurrent pairs.
+        comment: Dots suit the density; legend swatches are tiny squares beside the
+          legend text (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (#009E73→#4467A3) is colorblind-safe; no red-green-only
-          encoding.
+        comment: Green→blue ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Square 2400×2400 canvas correct for symmetric matrix plot. Good proportions.
-          No text overflow.
+        passed: false
+        comment: The legend column in the left margin pushes the plot area right;
+          about a quarter of the canvas width is empty and the plot area is taller
+          than wide (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled 'Time Index'; title in correct format.
+        comment: Both axes 'Time Index'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Uses imprint_seq sequential colormap (#009E73→#4467A3). Background
-          #FAF8F1/#1A1A17 correct. Data colors identical across both themes.'
+        passed: false
+        comment: 'A two-stop #009E73→#4467A3 ramp, the same in both themes, instead
+          of the imprint_seq marks stops per theme (defect line)'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above default (4→5): sequential colormap binning preserves continuous
-          distance information elegantly. Good palette choice.'
+        passed: false
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Above default (2→3): grid is appropriate for matrix plot. However,
-          full box-frame spines present; no chrome minimization.'
+        comment: Default pygal legend placement and grid; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default (2→4): the 5-bin gradient effectively communicates
-          distance structure; block structures and diagonal lines guide the eye through
-          the Lorenz dynamics. Generic bin labels reduce score.'
+        passed: false
+        comment: Distance coloring the Notes allow; nothing beyond
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -138,29 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct recurrence plot — distance-based variant explicitly allowed
-          by spec.
+        comment: Recurrence plot with allowed distance coloring
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Main diagonal visible; Euclidean distance; time-delay embedding (emb_dim=3,
-          emb_delay=5); ~15% recurrence threshold; 220 embedded steps.
+        comment: 'C1 missed: the plot area is not square, so the two time axes are
+          drawn at unequal scales (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Both axes are time indices 0–210; recurrent pairs correctly plotted
-          as scatter.
+        passed: false
+        comment: Rows flipped (y = n_pts-1-i) while the y ticks run 0 at the bottom;
+          values read off the y axis are wrong (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Title 'recurrence-basic · python · pygal · anyplot.ai' correct. Legend
-          shows 5 distance bins.
+        comment: Legend entries 'Distance bin 1'..'5' do not say what distance each
+          color means (defect line)
     data_quality:
       score: 15
       max: 15
@@ -170,24 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows diagonal (self-recurrence), block structures (regime changes),
-          and diagonal lines (determinism) — all canonical recurrence plot features.
+        comment: Diagonal, diagonal lines, laminar stripes, blocks visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor is the canonical example for recurrence plots; scientifically
-          appropriate and neutral.
+        comment: Lorenz attractor
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 220 embedded points provides clear patterns without over-density;
-          15% recurrence rate is standard.
+        comment: 210 embedded states, 15 % recurrence rate
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -195,52 +194,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean top-level procedural code.
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; ODE solution is deterministic.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: numpy, scipy.integrate, scipy.spatial.distance,
-          os, sys, pathlib, pygal, pygal.style.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean sequential colormap construction; clear binning logic; no fake
-          interactivity.
+        passed: false
+        comment: Lines 66-72 loop over all n² pairs in Python to threshold and bin
+          what np.nonzero(dist_matrix <= epsilon) and array arithmetic compute (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct use of pygal.XY, Style object for all theme tokens, render_to_png
-          and render() for both outputs.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: HTML interactive output leverages pygal's unique interactivity; custom
-          Style with full imprint_seq colormap is good usage.
+        comment: pygal.XY with Style; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-point value dicts with a 't_j–t_i' label feed pygal's native
+          tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15602
+    code: criterion_below
+    note: '#15602 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 1 < 2: Nothing beyond the HTML output the library prompt
+      mandates. Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - scipy
