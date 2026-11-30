@@ -176,9 +176,19 @@ git worktree remove --force "$W"
   $1.64, median $1.21, the middle half $1.01 to $1.31. The six Flash runs above $0.70 all
   summed 0.8 to 1.4 million tokens over their turns, so a large diff, not the model, sets
   the price. The owner's account merges about 8 PRs a day, so routine reviews must stay
-  cheap. Carbon has no runs in the ledger yet: it costs the same per token as Argon and
-  spends more tokens per turn, so expect a second opinion above Argon's median, and
-  report Carbon's cost and findings beside Argon's numbers after its first five runs.
+  cheap. Carbon costs the same per token as Argon and thinks longer: on a briefing of
+  24,000 tokens at thinking `high`, two runs thought for 23,000 and 28,000 tokens, took
+  412 and 496 seconds, and cost about $0.60 and $0.70 (2026-11-30).
+- **A long silence is normal, and the connection survives it.** Until 2026-11-30 no request
+  that took longer than about 240 seconds ever came back: of 1,307 recorded turns in 221 runs,
+  none lies between 240.3 and 900 seconds, and the six above 900 are a timeout plus a shorter
+  second or third attempt. A connection without traffic was dropped on the way after about
+  four minutes, and the request then sat out its 900 seconds, up to three times over. That is
+  why Carbon "hung" on most briefings. The script now sends TCP keepalive probes. The proof was one prompt sent three times at the same
+  moment: with probes it answered after 412 seconds, streamed after 496 seconds, and
+  without probes nothing had arrived after 900 seconds. A run without output for ten
+  minutes is therefore not yet a hang. A `ReadTimeout` after that is a real one: say so and
+  fall back to Argon.
 - **Flash is on probation.** The owner's decision on 2026-10-22: measure it on real PRs,
   with no extra test runs. On every PR Flash reviewed, once Copilot's review is in, add
   `copilot_findings` (the real ones) and `matched_copilot` (how many of those Flash also

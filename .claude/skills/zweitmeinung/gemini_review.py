@@ -24,6 +24,7 @@ import json
 import posixpath
 import re
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -79,6 +80,11 @@ PRICES = {
 FLEX_MODELS = {"gemini-3.8-flash"}
 FLEX_HEADERS = {"X-Vertex-AI-LLM-Shared-Request-Type": "flex", "X-Vertex-AI-LLM-Request-Type": "shared"}
 FLEX_WAIT_MS = 300_000  # Flex time per run, and per request; after that the run goes online
+
+# While the model thinks, not one byte moves on the connection, and a connection that stays
+# silent for about four minutes is dropped on the way without notice: the answer never
+# arrives and the request sits out its whole timeout. Probes keep the connection known.
+KEEPALIVE_SECONDS = 30
 
 SECRET_NAME_PATTERNS = [
     ".env",
@@ -444,7 +450,18 @@ def build_prompt(briefing: Path, attachments: list[Path], workspace: Workspace, 
     return "\n\n".join(parts)
 
 
+def keepalive_options() -> list[tuple[int, int, int]]:
+    """Socket options that send a TCP keepalive probe every KEEPALIVE_SECONDS of silence."""
+    options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+    # macOS has no TCP_KEEPIDLE and names the same value TCP_KEEPALIVE.
+    for name in ("TCP_KEEPIDLE", "TCP_KEEPALIVE", "TCP_KEEPINTVL"):
+        if hasattr(socket, name):
+            options.append((socket.IPPROTO_TCP, getattr(socket, name), KEEPALIVE_SECONDS))
+    return options
+
+
 def make_client(flex: bool = False):
+    import httpx
     from google import genai
     from google.genai import types
 
@@ -458,6 +475,7 @@ def make_client(flex: bool = False):
         http_options=types.HttpOptions(
             timeout=FLEX_WAIT_MS if flex else 900_000,
             headers=FLEX_HEADERS if flex else None,
+            client_args={"transport": httpx.HTTPTransport(socket_options=keepalive_options())},
             retry_options=types.HttpRetryOptions(
                 attempts=1 if flex else 3, initial_delay=2.0, http_status_codes=[429, 500, 503]
             ),
