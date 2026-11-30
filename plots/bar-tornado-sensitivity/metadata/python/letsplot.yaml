@@ -12,130 +12,127 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 76
 review:
   strengths:
-  - 'Semantic Imprint palette assignment: green for gain (high scenario), red for
-    loss (low scenario) — both from Imprint palette, semantically documented, immediately
-    intuitive for financial audiences'
-  - 'Complete spec compliance: reference line, sorted order, dual colors, value labels
-    at bar ends all present'
-  - Captioned insight adds genuine storytelling value (Revenue Growth and Discount
-    Rate account for over 50% of total NPV sensitivity)
-  - Dynamic title font scaling formula correctly applied for the 83-char mandated
-    title
-  - layer_tooltips() adds genuine interactive value in the HTML output — a distinctive
-    letsplot capability
-  - Directional arrows in legend labels (◀ Low Scenario / High Scenario ▶) are a polished
-    redundant-encoding touch
+  - Correct tornado shape with range-sorted bars and a clear base line in both themes
+  - layer_tooltips() adds a multi-line hover in the HTML output
+  - Subtitle anchors the base NPV for the change axis
   weaknesses:
-  - flavor_high_contrast_dark() adds visible dark outlines around each bar segment
-    in the dark render, creating a cluttered look — consider removing the high-contrast
-    flavor and relying on manual theme settings, or set geom_bar(color="transparent",
-    size=0) to suppress outlines
-  - The panel frame from the high-contrast flavor differs from the style guide recommended
-    L-shaped or borderless aesthetic — set panel_border=element_blank() or remove
-    the flavor
-  - Bar value labels at size=4mm become very small (~7–8 px) at 400px mobile viewport
-    width — increase to size=5 or size=6
+  - 'SC-02 (both): colors are assigned by side, not by scenario (C2): for Discount
+    Rate, Material Cost, Tax Rate, Labor Cost, Operating Expenses and Inflation Rate
+    the low scenario raises NPV, yet its bar is drawn on the right in the ''High Scenario''
+    green → color each segment by the scenario that produced it. Likely cause: low_side/high_side
+    = min/max of the two values in the row loop.'
+  - 'SC-04 (both): the legend ''◀ Low Scenario'' / ''High Scenario ▶'' labels the
+    left bars of those six parameters as low-scenario results although they are high-scenario
+    results → legend entries that match the scenario of each segment. Likely cause:
+    same min/max mapping plus the directional arrows in labels.'
+  - 'DQ-03 (both): caption says Revenue Growth and Discount Rate account for over
+    50% of total NPV sensitivity; the data gives (9.1+7.7)/44.1 = 38% (−12 points
+    or more) → compute the share from the data. Likely cause: hard-coded caption string.'
+  - 'VQ-02 (both): value labels touch their bar ends (e.g. ''+1.7'' Tax Rate, ''+0.9''
+    Inflation Rate; in dark they sit on the black bar outlines) → clear of the bar
+    by a few px. Likely cause: fixed 0.25 nudge plus hjust=±0.1.'
+  - 'VQ-05 (both): the italic caption sits directly under the x-axis title with almost
+    no gap → add a top margin to plot_caption. Likely cause: plot_caption without
+    margin.'
+  - 'VQ-07 (both): red #AE3030 / green #009E73 via the gain/loss semantic exception
+    for ''Low/High Scenario'' labels that do not mean loss/gain → canonical Imprint
+    order (#009E73, #C475FD). Likely cause: COLOR_HIGH/COLOR_LOW constants.'
+  - 'Suggestion: drop flavor_high_contrast_dark(); its black bar outlines and white
+    frame add clutter in the dark render.'
+  - 'Suggestion: a softer grid (INK at 15 %) and an L-shaped or borderless frame would
+    match the style guide''s look.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface
-      Chrome: Title "NPV Sensitivity Analysis · bar-tornado-sensitivity · python · letsplot · anyplot.ai" bold centered in dark ink (#1A1A17), clearly readable. Subtitle and italic caption in secondary/muted ink, readable. Axis title "Change in NPV ($M)" at 12pt, "Input Parameter" at 12pt — balanced and clear. Tick labels at 10pt in INK_SOFT (#4A4A44) — readable. Legend at top with colored swatches, readable.
-      Data: Bars in #AE3030 (matte red, low scenario left side) and #009E73 (brand green, high scenario right side). First/primary series High Scenario uses #009E73 (semantic exception: gain/profit). Bar value labels in dark bold, positioned outside bar ends.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light issues
+      Background: warm off-white #FAF8F1.
+      Chrome: bold centered title in dark ink; subtitle with base NPV $12.5M; legend at top on elevated box ('◀ Low Scenario' red, 'High Scenario ▶' green); y-axis 'Input Parameter', x-axis 'Change in NPV ($M)' with ticks -5.0…5.0; italic caption directly under the x-axis title. Grid lines in solid INK_SOFT, heavy black four-sided frame. All text readable.
+      Data: ten bars sorted by range around a thick black base line; every left segment red, every right segment green (colored by side, not scenario); white bar outlines; bold dark value labels touching the bar ends.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface
-      Chrome: Title, subtitle, axis labels, tick labels all render in light near-white text (#F0EFE8 / #B8B7B0) clearly readable against dark background. No dark-on-dark failures observed. Caption in muted light (#A8A79F), readable. Legend text light-colored.
-      Data: Bar colors identical to light render — #AE3030 (matte red) and #009E73 (brand green). flavor_high_contrast_dark() adds visible dark outlines around bar segments (minor clutter, not a legibility failure). Bar value labels render in light ink (#F0EFE8) — readable on dark background.
-      Legibility verdict: PASS — all text readable against dark background; bar outlines from high-contrast flavor are a visual refinement issue, not a readability failure
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis text light, no dark-on-dark; white panel frame and light grid lines.
+      Data: same red/green as light; thick black outlines around each bar; near-white base line visible; light value labels touching the bar outlines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; dynamic title scaling applied; balanced
-          axis labels; readable at canvas size. Minor: bar value labels (size=4mm)
-          very small at 400px mobile viewport.'
+        comment: Font sizes set; title scaled; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping text; nudge offsets place value labels cleanly outside
-          bars; Y-axis labels well-spaced.
+        passed: false
+        comment: Value labels touch their bar ends (e.g. '+1.7' Tax Rate, '+0.9' Inflation
+          Rate), in dark onto the black bar outlines — defect line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars well-sized (width=0.7, alpha=0.92); reference line clearly visible;
-          value labels prominent.
+        comment: Bars and base line clearly visible; legend swatches match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green with valid semantic exception (financial gain/loss); redundant
-          encoding via bar position, directional arrows in legend, and explicit value
-          labels ensures CVD accessibility.
+        comment: Scenario also encoded by side, so hue is not the only cue
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (3200x1800). Plot fills canvas well with balanced
-          margins. Legend cleanly positioned at top.
+        passed: false
+        comment: Canvas 3200x1800; the italic caption sits directly under the x-axis
+          title with almost no gap — defect line
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: Change in NPV ($M) with units. Y-axis: Input Parameter descriptive.'
+        comment: '''Change in NPV ($M)'' with unit; ''Input Parameter'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'High Scenario uses #009E73 (Imprint position 1, brand green). Low
-          Scenario uses #AE3030 (Imprint position 5, matte red). Valid semantic exception.
-          Backgrounds #FAF8F1/#1A1A17 correct. Chrome adapts correctly.'
+        passed: false
+        comment: Backgrounds/chrome correct, but red/green semantic exception used
+          for 'Low/High Scenario' labels that do not mean loss/gain — defect line
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above generic default: semantic color reasoning, dynamic title scaling,
-          informative subtitle and caption, directional arrows in legend. Held back
-          by visible bar outlines in dark render from flavor_high_contrast_dark().'
+        comment: Style-guide baseline with subtitle and caption; bar outlines from
+          the high-contrast flavor add clutter in dark
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: theme_minimal(), Y-axis grid removed, X-axis grid subtle (size=0.3),
-          minor grid removed, legend elevated background. High-contrast flavor adds
-          panel border and dark bar outlines reducing polish.
+        comment: Grid in full-strength INK_SOFT lines and a heavy four-sided frame;
+          nothing beyond baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear visual hierarchy via sorted order; specific caption names top
-          drivers and quantifies share; semantic color assignment immediately intuitive
-          for financial audience; subtitle grounds base case.
+        comment: Sorted order and a caption naming the top drivers give a focal point,
+          though the stated share is wrong
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -143,32 +140,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct tornado chart: horizontal bars extending left and right
-          from zero, widest at top.'
+        comment: Correct tornado diagram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Vertical reference line at zero, sorted by total range, two distinct
-          colors, parameter names on Y-axis, value labels at bar ends — all present.
+        passed: false
+        comment: 'C2 missed: colors are assigned by side (min/max), not by scenario,
+          so six parameters whose low scenario raises NPV show the high result in
+          the ''Low Scenario'' color — defect line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis shows output metric (change in NPV $M); Y-axis shows input
-          parameters; bars correctly extend left (negative) and right (positive) from
-          zero.
+        comment: Bars span base→result values; symmetric axis around 0
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches {Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai format. Legend labels clear with directional arrows.
+        passed: false
+        comment: Title format correct; legend 'Low Scenario ◀' / 'High Scenario ▶'
+          misattributes the left bars of Discount Rate, Material Cost, Tax Rate, Labor
+          Cost, Operating Expenses, Inflation Rate — defect line
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -176,23 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 parameters (within spec 6-15 range); tornado shape clearly visible;
-          both sides shown; range varies across parameters showing realistic heterogeneity.
+        comment: 10 parameters, unequal sides, full tornado shape
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity for capital investment — canonical neutral real-world
-          business use case. Parameters are exactly what practitioners vary. No controversial
-          topics.
+        comment: Neutral, realistic NPV sensitivity scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Base NPV $12.5M plausible; impact ranges ±$1M-$5M reasonable (8-40%
-          of base); revenue/discount rate as top drivers is economically correct.
+        passed: false
+        comment: Values plausible, but caption states Revenue Growth and Discount
+          Rate account for over 50% of the swing; data gives (9.1+7.7)/44.1 = 38%
+          — defect line
     code_quality:
       score: 10
       max: 10
@@ -202,56 +196,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → transformation → plot → save.
-          No functions or classes.'
+        comment: Linear script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data (no random generation).
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All lets_plot imports used. Only os and pandas as additional imports,
-          both used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. layer_tooltips() is legitimate (produces
-          real HTML tooltips). No over-engineering.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png and plot-{THEME}.html. Current letsplot
-          API used.
+        comment: Saves plot-{THEME}.png and .html; current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Full ggplot2-style grammar: multiple geom layers, stat=identity,
-          pd.Categorical for ordering, scale_fill_manual with breaks/labels, ggsize
-          and ggsave(scale=4). Fully idiomatic.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with multi-line configuration is distinctly letsplot.
-          flavor_high_contrast_light/dark() is letsplot-native theme switching. Both
-          require letsplot specifically.
+        comment: Grammar idioms present but the long table is built row by row with
+          iterrows and typed column strings
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: layer_tooltips() with multi-line content in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15365
+    code: criterion_below
+    note: '#15365 was kept because it scored below the live version''s re-score on
+      these criteria: VQ-04 1 < 2: Red #AE3030 vs green #009E73 is now the only cue
+      for scenario (bars of one scenario sit on both sides) — defect line. Do not
+      score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
