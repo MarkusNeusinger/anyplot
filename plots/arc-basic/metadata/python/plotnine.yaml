@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: arc-basic
 created: '2025-12-23T08:49:49Z'
-updated: '2026-05-30T01:08:54Z'
+updated: '2026-11-30T14:04:36Z'
 generated_by: claude-sonnet
-workflow_run: 26669623848
+workflow_run: 46433832506
 issue: 991
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,132 +15,112 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - Correct arc diagram layout with nodes on a horizontal baseline and arcs curving
-    above — arc height proportional to node distance as specified
-  - 'Imprint palette used correctly: sequential gradient from #009E73 (brand green)
-    to #4467A3 (blue) for arc weight encoding — matches imprint_seq pattern'
-  - 'Theme-adaptive chrome fully implemented: INK, INK_SOFT, INK_MUTED, PAGE_BG, ELEVATED_BG
-    all switch correctly between light and dark'
-  - Degree-proportional node sizing adds meaningful visual encoding beyond the spec
-    minimum
-  - Weight-based alpha (0.72–0.92) and thickness (1.45–2.35) create clear visual hierarchy
-    among connections
-  - Callout annotation highlights the longest-range arc (Alice–Jack) providing data
-    storytelling
-  - Clean theme_void with no unnecessary elements — spines, grid, and axes all removed
-    appropriately for this plot type
-  - 'Title format correct: ''Character Interactions · arc-basic · python · plotnine
-    · anyplot.ai'' with descriptive prefix'
-  - Deterministic data — no random seed needed since edge list is hardcoded
-  - geom_path with group aesthetic plus scale_size_identity/scale_alpha_identity is
-    idiomatic plotnine for multi-path arc rendering
+  - Nodes sit on one line in order of first appearance and each edge rises as a half
+    circle whose height grows with the node span (C1, C2)
+  - Arc color uses the Imprint sequential marks ramp with its own stops per theme,
+    doubled by arc thickness for weight
+  - 'Theme tokens threaded through every element: titles, labels, node rings, baseline
+    and legend flip cleanly between light and dark'
+  - geom_path with group=arc_id plus scale_size_identity/scale_alpha_identity is idiomatic
+    plotnine for many precomputed paths
+  - Data block is a tidy edge table with column-name constants; the plot reads only
+    df
   weaknesses:
-  - Callout annotation (geom_text size=3.5 mm ≈ 10pt) renders at ~7px at 400px mobile
-    width — below the readability floor; increase to size=4.5–5 mm
-  - Legend text (element_text size=7pt) renders at ~5px at mobile width — increase
-    to size=8pt to match the style-guide minimum
-  - Subtitle (element_text size=8pt) renders at ~6px at mobile width — marginal; could
-    be bumped to 9pt for safety
-  - Design excellence is functional rather than distinctive — upper canvas area above
-    the large Alice–Jack arc is empty; consider a subtle secondary annotation or tightening
-    ylim to reduce wasted whitespace
-  - 'LM-02: the implementation does not fully exploit plotnine-specific features beyond
-    geom_path/group and identity scales — could showcase annotate_lolli, stat_*, or
-    other plotnine-distinctive geoms if applicable'
+  - 'Suggestion: lower the alpha of the weak arcs a little (e.g. 0.6) so the three
+    crossings over David and Frank read more clearly as layered.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "Character Interactions · arc-basic · python · plotnine · anyplot.ai" in dark bold ink, clearly readable. Subtitle in dark-secondary ink, readable. Node labels (Alice–Jack) in bold dark ink below baseline. Callout annotation "Alice-Jack: longest-range arc" in INK_SOFT at arc apex — very small (size=3.5 mm) but visible at full resolution.
-      Data: 15 arcs rendered as geom_path curves above horizontal baseline. Arc color gradient from brand green (#009E73, weak weight=1) to blue (#4467A3, strong weight=3) — imprint_seq applied correctly. Arc thickness and alpha increase with weight. Circular nodes sized by degree. Colorbar legend "Interaction Strength" with Strong/Medium/Weak labeled at break positions.
-      Legibility verdict: PASS at full resolution. MARGINAL at mobile (callout=~7px, legend text=~5px at 400px wide)
+      Background: warm off-white #FAF8F1, no grid or axes (theme_void).
+      Chrome: bold dark title 'Character Interactions · arc-basic · python · plotnine · anyplot.ai' (~77% width), INK_SOFT subtitle, bold dark node labels Alice…Jack below the line, legend 'Interaction Strength' colorbar on the elevated fill at right — all readable.
+      Data: 10 hollow node rings on a muted baseline, 15 half-circle arcs above; weak arcs #009E73 green, medium teal-blue, strong (Alice–Bob, Carol–David) dark purple #351E45 and thicker.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: All text flips to light ink (#F0EFE8 / #B8B7B0). Title, subtitle, node labels all clearly readable against dark background. No dark-on-dark failures observed. Legend text and title render in appropriate light ink. Callout annotation more visible in dark mode than light.
-      Data: Arc colors are identical to light render — brand green (#009E73) for weak, blue (#4467A3) for strong — Imprint palette data colors are theme-invariant as required. Node fill flips to PAGE_BG (#1A1A17) correctly. Legend background uses ELEVATED_BG (#242420).
-      Legibility verdict: PASS — no dark-on-dark issues; all chrome elements correctly theme-adapted.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, node labels and legend text flip to light ink; no dark-on-dark; legend on #242420.
+      Data: same geometry; arc ramp uses the dark marks stops — weak olive #6F7E20, medium teal, strong pale #CDD9FF; node rings light ink with page-colored fill.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title (12pt), node labels (5mm≈14pt), subtitle (8pt) readable at
-          full resolution. Callout annotation (3.5mm≈10pt) and legend text (7pt) fall
-          below mobile readability floor at 400px width (~7px and ~5px respectively).
+        comment: Title 12 pt, subtitle 9 pt, legend title 9 pt, legend text 8 pt,
+          bold node labels (geom_text size 6 mm) all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data overlaps. Node labels spaced cleanly below
-          baseline.
+        comment: No text collisions; node labels sit clear below the uniform node
+          rings; arc crossings are expected (C6).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All arcs clearly visible with appropriate alpha (0.72–0.92). Nodes
-          visible with degree-proportional sizing. Arc gradient clearly distinguishable.
+        comment: 15 arcs at 1.45–2.35 widths clearly visible in both themes; node
+          rings bold; colorbar visible on the elevated legend fill.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential gradient (green→blue) is CVD-safe. No red-green
-          confusion.
+        comment: Single-hue-family Imprint marks ramp with lightness steps; no red-green
+          signal; thickness redundantly encodes weight.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200×1800 correct. Legend well-positioned at right. No overflow
-          or clipping. coord_cartesian provides clean margins.
+        comment: 3200×1800 canvas; arcs and labels fill the panel, legend at right,
+          nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive subtitle explains arc encoding. theme_void appropriately
-          omits axis labels for network diagram. Title format correct.
+        comment: N/A axes (theme_void on a sequence layout); descriptive subtitle
+          states the encoding; title in mandated form.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Arc gradient uses #009E73 (brand green, Imprint pos 1) → #4467A3
-          (blue, Imprint pos 3) — correct imprint_seq. Backgrounds: #FAF8F1 light
-          / #1A1A17 dark. Both renders theme-correct.'
+        comment: 'Arc color uses the Imprint sequential marks ramp with the theme''s
+          own stops (light #009E73→#024582→#351E45, dark #6F7E20→#009E73→#CDD9FF);
+          backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: Imprint gradient encoding, degree-proportional node
-          sizing, weight-based alpha+thickness, callout annotation. Clean and intentional
-          but not visually distinctive.'
+        passed: false
+        comment: 'Beyond baseline: hollow page-filled node rings in INK, bold node
+          labels, title/subtitle hierarchy with a subtitle that explains the double
+          encoding.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: theme_void cleanly removes all chrome. Alpha blending creates depth.
-          Whitespace generous.
+        passed: false
+        comment: Frameless legend on the elevated fill, muted baseline under the nodes,
+          generous margins; nothing beyond that.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Three simultaneous encodings (height, thickness, color) create hierarchy.
-          Callout highlights longest-range arc as focal point.
+        passed: false
+        comment: Data displayed with weight encoding the Notes allow; no hierarchy
+          chosen beyond it.
     spec_compliance:
       score: 15
       max: 15
@@ -150,30 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct arc diagram: nodes on horizontal line, arcs above, height
-          proportional to node distance.'
+        comment: 'Correct basic arc diagram: one row of nodes, arcs above; only the
+          weight color and thickness the Data/Notes allow.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: semi-transparent arcs, readable node labels,
-          color coding by weight, arc height encodes distance.'
+        comment: 'All Notes and C1–C5 met: height grows with node distance, semi-transparent
+          arcs (alpha 0.72–0.92), readable node labels, color by weight.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: node positions, arc height: distance, color+thickness: weight/strength.
-          Correct.'
+        comment: Nodes in data order by first appearance; arc height 0.72·span/max_span;
+          every edge drawn between its two nodes.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Character Interactions · arc-basic · python · plotnine · anyplot.ai'
-          matches required format with optional descriptive prefix. Legend correctly
-          labeled.
+        comment: Title 'Character Interactions · arc-basic · python · plotnine · anyplot.ai';
+          colorbar titled 'Interaction Strength' with Weak/Medium/Strong at the weight
+          breaks.
     data_quality:
       score: 15
       max: 15
@@ -183,21 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all arc diagram aspects: ordering, short/long-range
-          connections, varying weights, annotation.'
+        comment: Short, medium and long-range links, nesting and crossing arcs, three
+          weight levels.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Character interactions in a novel chapter — realistic, neutral, domain-appropriate.
+        comment: Character interactions in a chapter — plausible, neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes (within 10-50 spec range), 15 edges, weights 1-3. Sensible
-          values.
+        comment: 10 nodes (inside 10–50), 15 edges, weights 1–3. No Check values in
+          the spec.
     code_quality:
       score: 10
       max: 10
@@ -207,13 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Imports → tokens → data df → derived frames → plot → save, top to
+          bottom; no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data fully deterministic — hardcoded edge list, no random generation.
+        comment: Hard-coded edge table, deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -225,46 +206,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clean code, appropriate complexity, no fake UI.
+        comment: 'Compact: nodes from pd.unique, arcs built per row, no dead code.'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. Current plotnine 0.15.4 API.
+        comment: Saves plot-{THEME}.png with current plotnine 0.15 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Correct grammar of graphics: multiple geom layers, proper aes mappings,
-          coord_cartesian for limits, guide_colorbar for legend customization. Idiomatic
-          plotnine.'
+        passed: false
+        comment: 'Grammar of layers: geom_segment + geom_path(group=arc_id) + geom_point
+          + geom_text, coord_cartesian limits, theme_void.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_path with group aesthetic for multi-path arcs is idiomatic.
-          scale_size_identity + scale_alpha_identity for pre-computed aesthetics is
-          a nice plotnine-specific technique. Continuous scale with discrete breaks
-          for colorbar legend is moderately advanced.
+        passed: false
+        comment: Identity scales (scale_size_identity, scale_alpha_identity) for precomputed
+          per-arc aesthetics and a gradientn colorbar with labelled discrete breaks.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T14:01:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
-  - annotations
   - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - minimal-chrome
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
