@@ -2,138 +2,129 @@ library: plotly
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:26:49Z'
-updated: '2026-06-02T12:14:05Z'
+updated: '2026-11-30T17:38:05Z'
 generated_by: claude-sonnet
-workflow_run: 26817222979
+workflow_run: 46473783732
 issue: 4421
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 78
 review:
   strengths:
-  - Custom SVG glyph paths (fig.add_shape type=path) render biologically authentic
-    letter shapes scaled to information content — a non-trivial plotly technique
-  - Correct IC formula (IC = 2 + sum(f * log2(f))) with edge-case handling (f>0 guard,
-    max(0,...)); near-perfect conservation at position 7 (~1.97 bits) and position
-    4 at 0 bits demonstrate full dynamic range
-  - Imprint palette applied semantically to DNA nucleotides (A=#009E73 green, C=#4467A3
-    blue, G=#BD8233 ochre, T=#AE3030 red) matching established biological color conventions
-  - Invisible go.Bar traces with nucleotide-specific hovertemplate enable rich interactive
-    tooltips over custom glyph shapes — distinctive plotly technique
-  - 'Theme-adaptive chrome correctly implemented: backgrounds #FAF8F1/#1A1A17, all
-    text colors from INK/INK_SOFT tokens, data colors identical across both renders'
-  - Annotations call out the two most conserved positions (1.70 bits at pos 3, 1.97
-    bits at pos 7) creating clear visual storytelling hierarchy
+  - 'Information content computed from the frequency table (IC = log2(alphabet) +
+    sum f log2 f): position 7 reaches 1.97 bits and position 4 is empty at 0 bits,
+    matching the formula'
+  - Letters stacked by frequency with the most frequent on top at every position,
+    each glyph stretched to its frequency x IC height (C1-C3)
+  - DNA convention mapped onto Imprint colors (A green, C blue, G ochre, T red), identical
+    in both themes; chrome flips cleanly with INK/INK_SOFT tokens
+  - 'Logo alone as the basic variant asks: no callouts, reference lines or highlight
+    bands'
+  - Invisible go.Bar per letter gives a hover tooltip with position, nucleotide, frequency
+    and bits in the HTML output
   weaknesses:
-  - '''no signal'' annotation at pos 4 is placed at y=-0.08 (outside the [0, 2.15]
-    axis range) and is clipped by the plot-area boundary — not visible in either render;
-    reposition using paper/axis reference or move to y=0.05 with yanchor=''bottom''
-    to keep it inside the axis range'
-  - At position 7 the near-perfect T conservation (~0.997 frequency) produces an extremely
-    narrow tall glyph at the canvas scale; while technically correct, the T shape
-    is hard to read at that aspect ratio — consider enforcing a minimum bar half-width
-    for positions where a single letter dominates (>0.95 frequency)
-  - Small letter glyphs at low-IC positions (e.g. pos 2, 8, 9, 10) are visibly small;
-    minor aesthetic weakness inherent to sequence logos but could be mitigated by
-    skipping glyphs below a threshold height (e.g. h < 0.02 bits)
+  - 'LM-01 (code): the data marks are layout shapes (fig.add_shape type=''path'',
+    lines 124-132) beside invisible, transparent go.Bar traces (lines 95-109), so
+    the file draws the logo and plotly only lays out an annotation layer → draw each
+    glyph as a go.Scatter trace with the transformed outline as x/y and fill=''toself''
+    (mode=''lines''), which also carries the hover. Likely cause: glyphs built as
+    SVG path strings for add_shape.'
+  - 'Suggestion: the legend swatches sit far from their letters; a smaller itemwidth
+    or entry spacing would tie each swatch to its label.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface.
-      Chrome: Title "sequence-logo-basic · python · plotly · anyplot.ai" fully readable at ~70% canvas width in dark ink. X-axis label "Position" and Y-axis label "Information content (bits)" clearly visible. Tick labels (1–10 on x, 0–2.0 on y) legible. Annotations "▼ 1.97 bits" (pos 7) and "▼ 1.70 bits" (pos 3) are clearly readable. Legend (A/C/G/T colored squares) sits above the plot area, readable.
-      Data: Letter glyphs rendered as custom SVG shapes. A=#009E73 green, C=#4467A3 blue, G=#BD8233 ochre, T=#AE3030 red. Position 3 (C dominant, ~1.70 bits) shows a tall blue C glyph; position 7 (T ~1.97 bits) shows a tall red T glyph that nearly fills the 2-bit scale. Positions with low IC have small stacked letter glyphs. Position 4 (0 bits, uniform) is empty — correct.
-      Legibility verdict: PASS — all text and data elements readable; "no signal" annotation at pos 4 is invisible (clipped below y=0 axis boundary, minor weakness).
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'sequence-logo-basic · python · plotly · anyplot.ai' centered in dark ink; A/C/G/T legend swatches below the title; 'Position' x title, 'Information content (bits)' y title, ticks 1-10 and 0-2 by 0.5 all readable in dark ink; subtle horizontal grid; L-frame axes.
+      Data: stretched letter glyphs per position, A #009E73 green, C #4467A3 blue, G #BD8233 ochre, T #AE3030 red; tall C at pos 1 (~0.98 bits) and pos 3 (~1.70 bits), T at pos 7 nearly filling 2 bits (crossbar on top, stem down), A/G stacks at 5, 6, 8, 9, C at 10; pos 4 empty; letters upright, most frequent on top.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface.
-      Chrome: Title, axis labels, and tick labels all render in light-colored text (INK_SOFT #B8B7B0 / INK #F0EFE8) and are clearly readable against the dark background. No dark-on-dark failures detected. Grid lines are subtle white-toned horizontals. Legend text is legible.
-      Data: DNA letter glyph colors are IDENTICAL to the light render — A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030. No color drift between themes. The same conservation pattern is visible: large C at pos 3, tall T at pos 7.
-      Legibility verdict: PASS — all text readable; brand green #009E73 remains visible and identifiable on dark background.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and ticks in light ink; grid subtle; no dark-on-dark text.
+      Data: glyph colors identical to the light render; same stacks and heights.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title, axis labels, tick labels,
-          annotations all readable in both themes. Minor: ''no signal'' annotation
-          at pos 4 invisible (clipped at axis boundary).'
+        comment: Title 16, axis titles 12, ticks 10 at scale 4 (library-prompt sizes);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps; letter stacking is intentional chart structure,
-          not a collision.
+        comment: No text collisions; stacked glyphs are the chart structure
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: High-IC glyphs very clear; small letters at low-IC positions visible
-          but diminutive — inherent to chart type.
+        comment: Tall glyphs clear; tiny glyphs at low-information positions are permitted
+          by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette members; letter shapes provide redundant encoding
-          beyond color; CVD-safe within palette.
+        comment: Letter shape encodes the nucleotide redundantly to color, so A green
+          / T red is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: '3200x1800 canvas, generous margins, legend above plot. Minor deduction:
-          ''no signal'' annotation not visible.'
+        comment: Logo fills the canvas with balanced margins; legend above the plot;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Position'', Y: ''Information content (bits)'' — descriptive
-          with units, matches spec requirement.'
+        comment: '''Position'' and ''Information content (bits)'' as the spec asks'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'DNA colors from Imprint palette (semantic assignment); backgrounds
-          #FAF8F1/#1A1A17 correct; data colors identical across themes; chrome theme-adaptive.'
+        comment: 'DNA colors from Imprint (A #009E73, C #4467A3, G #BD8233, T #AE3030)
+          as the semantic convention; #FAF8F1 / #1A1A17 surfaces; data colors identical
+          across themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above configured defaults — custom SVG glyphs, clean semantic palette,
-          intentional typography hierarchy. Not yet publication-ready due to rough
-          edges at extreme IC values.
+        comment: Style-guide baseline; the custom glyphs are what the spec asks for,
+          nothing beyond
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Good refinement: L-frame axis (no top/right), y-only subtle grid,
-          generous whitespace, clean legend placement.'
+        comment: L-frame axes and y-only subtle grid are the style-guide rules, nothing
+          beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Visual hierarchy through inherent glyph size variation; annotations
-          highlight top-2 conserved positions; 'no signal' at pos 4 intended but invisible
-          — partial storytelling.
+        comment: Data displayed; no hierarchy chosen beyond what the stack heights
+          carry
     spec_compliance:
       score: 15
       max: 15
@@ -143,28 +134,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct sequence logo: letters stacked vertically, heights proportional
-          to IC, rendered as scaled glyphs (SVG paths) not plain text.'
+        comment: Correct sequence logo, logo alone as the basic variant asks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: stacking by frequency, IC scaling, standard DNA
-          color scheme, position x-axis, IC y-axis, glyph rendering.'
+        comment: Stacks ordered most frequent on top (C2), IC-scaled (C1), stretched
+          glyphs (C3), DNA color scheme (C4), logo alone (C5); axis labels as asked
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=position 1–10, Y=information content 0–2 bits; correct data mapping.
+        comment: x = positions 1-10, y from 0 to 2.15 bits; stack height = IC, letter
+          share = frequency
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''sequence-logo-basic · python · plotly · anyplot.ai'' correct.
-          Legend: A/C/G/T colored squares with correct colors.'
+        comment: Title in the mandated format; legend maps A/C/G/T to their colors
     data_quality:
       score: 15
       max: 15
@@ -174,24 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full dynamic range: near-perfect conservation (pos 7, ~1.97 bits),
-          high conservation (pos 3, ~1.70 bits), moderate (pos 1, 5, 6, 8, 9, 10),
-          zero information (pos 4, 0 bits).'
+        comment: 'Full dynamic range: 0 bits (pos 4), moderate stacks, 1.70 bits (pos
+          3), 1.97 bits (pos 7)'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Transcription factor binding site motif — realistic bioinformatics
-          scenario from ChIP-seq/SELEX experiments.
+        comment: Transcription-factor binding-site motif, a standard bioinformatics
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: IC values within [0, 2] bits (correct max for DNA), frequency matrices
-          sum to 1 per position, near-perfect conservation at pos 7 (0.997 T) is biologically
-          realistic.
+        comment: 'Checked: pos 7 IC = 2 + 0.997log2(0.997) + 3*0.001log2(0.001) =
+          1.966, render ~1.96; pos 3 = 1.698, render ~1.70; pos 4 = 0; frequencies
+          sum to 1 per row'
     code_quality:
       score: 10
       max: 10
@@ -201,64 +190,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save; no functions or classes.
+        comment: Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded PWM matrix, no random generation.
+        comment: Hardcoded PWM, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Path transformation loop is complex but necessarily so for SVG glyph
-          scaling; invisible bar tooltip pattern is legitimate plotly idiom. Not over-engineered.
+        comment: Path transform loop is the necessary work of scaling glyphs; no named
+          shorter call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current plotly API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 8
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: fig.add_shape(type='path'), go.Bar, fig.add_annotation, update_layout
-          — all idiomatic plotly patterns. Solid but doesn't use some advanced patterns
-          (subplots, frames, etc.).
+        passed: false
+        comment: 'The file draws the data: the glyphs are layout shapes (lines 124-132)
+          beside invisible go.Bar traces (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: fig.add_shape with SVG path data, invisible bar traces for hover
-          over custom shapes, HTML export — distinctly plotly features not replicated
-          in static libraries.
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T17:34:13Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
+  - custom-shapes
   - hover-tooltips
   - html-export
-  - annotations
   - custom-legend
-  - bezier-curves
   patterns:
-  - matrix-construction
   - iteration-over-groups
-  dataprep: []
+  - columns-config
+  dataprep:
+  - information-content
   styling:
-  - grid-styling
+  - theme-adaptive
+  - minimal-chrome

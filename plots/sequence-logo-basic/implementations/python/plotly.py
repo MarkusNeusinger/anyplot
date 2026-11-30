@@ -1,12 +1,13 @@
 """ anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-02
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 78/100 | Updated: 2026-11-30
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -16,112 +17,116 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# DNA sequence logo colors — Imprint palette, matching biological convention
-# A=green (#009E73), C=blue (#4467A3), G=ochre (#BD8233), T=red (#AE3030)
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# DNA sequence logo colors, matching biological convention: A green, C blue, G ochre, T red
 DNA_COLORS = {"A": "#009E73", "C": "#4467A3", "G": "#BD8233", "T": "#AE3030"}
 
-# Data — transcription factor binding site motif (10-position DNA)
-# Each row: [A, C, G, T] frequencies summing to 1
-pwm = np.array(
-    [
-        [0.05, 0.80, 0.05, 0.10],  # pos 1: C dominant
-        [0.10, 0.15, 0.10, 0.65],  # pos 2: T dominant
-        [0.02, 0.96, 0.01, 0.01],  # pos 3: C highly conserved (~1.8 bits)
-        [0.25, 0.25, 0.25, 0.25],  # pos 4: uniform (0 bits)
-        [0.70, 0.05, 0.15, 0.10],  # pos 5: A dominant
-        [0.10, 0.10, 0.70, 0.10],  # pos 6: G dominant
-        [0.001, 0.001, 0.001, 0.997],  # pos 7: T near-perfect conservation (~1.97 bits)
-        [0.60, 0.15, 0.15, 0.10],  # pos 8: A dominant
-        [0.10, 0.10, 0.65, 0.15],  # pos 9: G dominant
-        [0.15, 0.55, 0.10, 0.20],  # pos 10: C dominant
-    ]
+# Columns: set these to your table's column names
+POSITION = "Position"  # role: position
+LETTER = "Letter"  # role: letter
+FREQUENCY = "Frequency"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("motif.csv")
+# Transcription factor binding site motif, 10 positions; each row of the matrix is A, C, G, T frequencies
+pwm = [
+    [0.05, 0.80, 0.05, 0.10],
+    [0.10, 0.15, 0.10, 0.65],
+    [0.02, 0.96, 0.01, 0.01],
+    [0.25, 0.25, 0.25, 0.25],
+    [0.70, 0.05, 0.15, 0.10],
+    [0.10, 0.10, 0.70, 0.10],
+    [0.001, 0.001, 0.001, 0.997],
+    [0.60, 0.15, 0.15, 0.10],
+    [0.10, 0.10, 0.65, 0.15],
+    [0.15, 0.55, 0.10, 0.20],
+]
+df = pd.DataFrame(
+    [(p + 1, letter, f) for p, row in enumerate(pwm) for letter, f in zip("ACGT", row, strict=True)],
+    columns=[POSITION, LETTER, FREQUENCY],
 )
 
-letters = ["A", "C", "G", "T"]
-n_positions = len(pwm)
+# Plot: reads only df and the constants above
+table = df.pivot_table(index=POSITION, columns=LETTER, values=FREQUENCY, sort=False)
+letters = list(table.columns)
+positions = list(table.index)
+freqs = table.to_numpy()
 
-# Information content: IC = 2 + sum(f * log2(f)) bits (max 2 bits for DNA)
-info_content = np.array([max(0.0, 2.0 + sum(f * np.log2(f) for f in row if f > 0)) for row in pwm])
+# Information content: IC = log2(alphabet size) + sum(f * log2(f)) bits, 2 bits at most for DNA
+max_bits = np.log2(len(letters))
+safe = np.where(freqs > 0, freqs, 1.0)
+info_content = np.maximum(0.0, max_bits + np.nansum(freqs * np.log2(safe), axis=1))
 
 # Letter heights = frequency * information content at each position
-letter_heights = pwm * info_content[:, np.newaxis]
+letter_heights = freqs * info_content[:, np.newaxis]
 
 # SVG glyph paths in normalized 0-1 unit square (x: 0=left, 1=right; y: 0=bottom, 1=top)
+C_OUTLINE = "M 0.85 0.2 C 0.65 -0.05 0.2 0 0.1 0.3 C 0 0.6 0.15 0.95 0.5 1 C 0.7 1.02 0.85 0.9 0.88 0.8 L 0.68 0.7"
+C_INNER = "C 0.6 0.82 0.5 0.82 0.4 0.78 C 0.28 0.7 0.25 0.5 0.3 0.35 C 0.35 0.2 0.5 0.15 0.6 0.18 C 0.68 0.2 0.72 0.28 0.75 0.32"
 GLYPH_PATHS = {
     # A: apex at top (y=1), legs at bottom (y=0), crossbar at y≈0.3, inner hole above crossbar
-    "A": "M 0.5 1 L 0.05 0 L 0.25 0 L 0.35 0.3 L 0.65 0.3 L 0.75 0 L 0.95 0 L 0.5 1 Z M 0.4 0.48 L 0.6 0.48 L 0.55 0.62 L 0.45 0.62 Z",
-    "C": "M 0.85 0.2 C 0.65 -0.05 0.2 0 0.1 0.3 C 0 0.6 0.15 0.95 0.5 1 C 0.7 1.02 0.85 0.9 0.88 0.8 L 0.68 0.7 C 0.6 0.82 0.5 0.82 0.4 0.78 C 0.28 0.7 0.25 0.5 0.3 0.35 C 0.35 0.2 0.5 0.15 0.6 0.18 C 0.68 0.2 0.72 0.28 0.75 0.32 Z",
-    "G": "M 0.85 0.2 C 0.65 -0.05 0.2 0 0.1 0.3 C 0 0.6 0.15 0.95 0.5 1 C 0.7 1.02 0.85 0.9 0.88 0.8 L 0.68 0.7 C 0.6 0.82 0.5 0.82 0.4 0.78 C 0.28 0.7 0.25 0.5 0.3 0.35 C 0.35 0.2 0.5 0.15 0.6 0.18 C 0.68 0.2 0.72 0.28 0.75 0.32 L 0.85 0.2 Z M 0.55 0.45 L 0.85 0.45 L 0.85 0.55 L 0.55 0.55 Z",
+    "A": "M 0.5 1 L 0.05 0 L 0.25 0 L 0.35 0.3 L 0.65 0.3 L 0.75 0 L 0.95 0 L 0.5 1 Z "
+    "M 0.4 0.48 L 0.6 0.48 L 0.55 0.62 L 0.45 0.62 Z",
+    "C": f"{C_OUTLINE} {C_INNER} Z",
+    "G": f"{C_OUTLINE} {C_INNER} L 0.85 0.2 Z M 0.55 0.45 L 0.85 0.45 L 0.85 0.55 L 0.55 0.55 Z",
     # T: crossbar at top (y=0.76–1), stem extends down to y=0
     "T": "M 0.05 1 L 0.05 0.76 L 0.38 0.76 L 0.38 0 L 0.62 0 L 0.62 0.76 L 0.95 0.76 L 0.95 1 Z",
 }
 
-# Plot
 fig = go.Figure()
 BAR_HALF_W = 0.38
+colors = {letter: DNA_COLORS.get(letter, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, letter in enumerate(letters)}
 
-for pos in range(n_positions):
+for pos, position in enumerate(positions):
     sorted_idx = np.argsort(letter_heights[pos])
     y_bottom = 0.0
 
     for idx in sorted_idx:
         h = float(letter_heights[pos][idx])
-        if h < 0.005:
+        if not h >= 0.005:
             continue
         letter = letters[idx]
 
         # Invisible bar carries hover tooltip for the nucleotide at this position
         fig.add_trace(
             go.Bar(
-                x=[pos + 1],
+                x=[position],
                 y=[h],
                 base=y_bottom,
                 width=BAR_HALF_W * 2,
                 marker={"color": "rgba(0,0,0,0)", "line": {"width": 0}},
                 showlegend=False,
                 hovertemplate=(
-                    f"<b>Position {pos + 1}</b><br>"
+                    f"<b>{POSITION} {position}</b><br>"
                     f"Nucleotide: {letter}<br>"
-                    f"Frequency: {pwm[pos][idx]:.0%}<br>"
+                    f"{FREQUENCY}: {freqs[pos][idx]:.0%}<br>"
                     f"Height: {h:.3f} bits<extra></extra>"
                 ),
             )
         )
 
-        # Transform normalized glyph path into data coordinates
-        tokens = GLYPH_PATHS[letter].split()
-        out, i, x0 = [], 0, (pos + 1) - BAR_HALF_W
-        while i < len(tokens):
-            cmd = tokens[i]
-            if cmd == "Z":
-                out.append("Z")
-                i += 1
-            elif cmd in ("M", "L"):
-                out += [
-                    cmd,
-                    f"{x0 + float(tokens[i + 1]) * 2 * BAR_HALF_W:.4f}",
-                    f"{y_bottom + float(tokens[i + 2]) * h:.4f}",
-                ]
-                i += 3
-            elif cmd == "C":
-                out.append("C")
-                for j in range(3):
-                    out += [
-                        f"{x0 + float(tokens[i + 1 + j * 2]) * 2 * BAR_HALF_W:.4f}",
-                        f"{y_bottom + float(tokens[i + 2 + j * 2]) * h:.4f}",
-                    ]
-                i += 7
+        # Transform normalized glyph path into data coordinates: numbers alternate x, y
+        out, k, x0 = [], 0, position - BAR_HALF_W
+        for token in GLYPH_PATHS.get(letter, GLYPH_PATHS["T"]).split():
+            if token.isalpha():
+                out.append(token)
+                k = 0
+                continue
+            if k % 2 == 0:
+                out.append(f"{x0 + float(token) * 2 * BAR_HALF_W:.4f}")
             else:
-                i += 1
+                out.append(f"{y_bottom + float(token) * h:.4f}")
+            k += 1
 
         fig.add_shape(
             type="path",
             path=" ".join(out),
-            fillcolor=DNA_COLORS[letter],
-            line={"width": 0.3, "color": DNA_COLORS[letter]},
+            fillcolor=colors[letter],
+            line={"width": 0.3, "color": colors[letter]},
             layer="above",
             xref="x",
             yref="y",
@@ -135,35 +140,11 @@ for letter in letters:
             x=[None],
             y=[None],
             mode="markers",
-            marker={"size": 18, "color": DNA_COLORS[letter], "symbol": "square"},
+            marker={"size": 18, "color": colors[letter], "symbol": "square"},
             name=f"  {letter}  ",
             showlegend=True,
         )
     )
-
-# Annotate highly conserved positions
-for pos_idx in [2, 6]:
-    ic_val = info_content[pos_idx]
-    fig.add_annotation(
-        x=pos_idx + 1,
-        y=ic_val + 0.08,
-        text=f"▼ {ic_val:.2f} bits",
-        font={"size": 14, "color": INK, "family": "Arial, sans-serif"},
-        showarrow=False,
-        yanchor="bottom",
-        xanchor="center",
-    )
-
-# Mark zero-information position
-fig.add_annotation(
-    x=4,
-    y=-0.08,
-    text="no signal",
-    font={"size": 12, "color": INK_MUTED, "family": "Arial, sans-serif"},
-    showarrow=False,
-    yanchor="top",
-    xanchor="center",
-)
 
 title_text = "sequence-logo-basic · python · plotly · anyplot.ai"
 n = len(title_text)
@@ -184,9 +165,9 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Position", "font": {"size": 12, "color": INK}},
+        "title": {"text": POSITION, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "tickvals": list(range(1, n_positions + 1)),
+        "tickvals": positions,
         "showline": True,
         "linewidth": 1.5,
         "linecolor": INK_SOFT,
@@ -201,7 +182,7 @@ fig.update_layout(
     yaxis={
         "title": {"text": "Information content (bits)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [0, 2.15],
+        "range": [0, max_bits * 1.075],
         "showline": True,
         "linewidth": 1.5,
         "linecolor": INK_SOFT,
