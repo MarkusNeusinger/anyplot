@@ -2,52 +2,69 @@ library: pygal
 language: python
 specification_id: alluvial-opinion-flow
 created: '2026-03-03T20:10:41Z'
-updated: '2026-05-30T13:05:26Z'
+updated: '2026-11-30T16:55:19Z'
 generated_by: claude-sonnet
-workflow_run: 26684011085
+workflow_run: 46465482543
 issue: 4430
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 82
 review:
   strengths:
-  - 'Ingenious implementation: StackedBar + SVG post-processing creates genuine alluvial/Sankey
-    flows in a library that has no native alluvial chart type.'
-  - Full Imprint palette compliance with semantically appropriate color anchoring
-    (green=favorable, red=opposed).
-  - 'All spec-required features implemented: proportional flows, opacity-encoded stability,
-    wave column headers, pill labels on major transitions, subtitle annotation with
-    key insight.'
-  - Perfect spec compliance (15/15) and code quality (10/10).
-  - 'Theme-adaptive chrome is correctly wired: both renders have readable text with
-    appropriate INK/INK_MUTED tokens.'
+  - 'A real alluvial from a StackedBar: the blocks are pygal''s bars with their totals
+    as data, and the flow bands are fitted exactly to the block positions, so block
+    heights and flow widths both carry the counts.'
+  - 'The subtitle computes its insight from the table (biggest shift: Neutral 280→150)
+    and sits clear below the title.'
+  - Count pills on an elevated surface with a source-colored outline and ink text
+    stay readable in both themes.
+  - Alternating tinted column panels and page-colored separators between blocks give
+    the wave columns a clean structure.
+  - 'Compact, linear code: pivot_table totals and one regex pass replace the ElementTree
+    walk; theme tokens drive all chrome.'
   weaknesses:
-  - Subtitle annotation placed at y=92 is too close to the title (title baseline ~y=70-80
-    at title_font_size=66) — creates crowding at the top margin. Move annotation to
-    ~y=1760 (near bottom of chart, above x-axis title) or increase to y=125 to give
-    the title more breathing room.
-  - The Neutral category (#4467A3 blue) can blend slightly with the dark background
-    on the flow bands — the bar nodes are fine but the flow bands for Neutral category
-    at opacity 0.35-0.45 are somewhat hard to follow in the dark render.
+  - 'VQ-07 (both): the five ordered Likert levels are drawn in the categorical palette
+    (Favor lavender #C475FD, Neutral blue #4467A3, Oppose ochre #BD8233) as if unrelated
+    groups → five steps of the imprint_div marks ramp in their natural order, grey
+    midpoint for Neutral, green #009E73 anchoring Strongly Favor and matte red #AE3030
+    Strongly Oppose. Likely cause: cat_colors taken from IMPRINT_PALETTE by index.'
+  - 'SC-02 (both): stable flows (fill-opacity 0.55) and changer flows (0.35–0.45)
+    are barely different, and changer strands lying over stable bands read darker,
+    so the subtitle''s ''Solid = stable · Faded = changed'' does not hold; the pills
+    label gross flows of 40 or more, not net flows between categories (C5) → stable
+    flows clearly stronger (e.g. 0.75) and changers clearly fainter (about 0.25),
+    and highlight the net transfer between each category pair. Likely cause: the opacity
+    branch and LABEL_MIN_FLOW on gross counts.'
+  - 'VQ-01 (dark): the near-black node counts on the Neutral blue (about rgb 64,92,144)
+    and Strongly Oppose red blocks reach only about 2.5:1 contrast → light text or
+    a lighter block fill so every count reads at 4.5:1. Likely cause: pygal''s value
+    labels keep a dark color on the dark theme.'
+  - 'VQ-05 (both): a stray pygal y-axis line stands alone at the far left edge, about
+    230 px from the first column, and the legend row starts at the canvas edge while
+    the chart is centered → hide the axis line and center the legend under the chart.
+    Likely cause: show_y_labels=False still draws the axis; legend_at_bottom_columns
+    spreads the entries from x=0.'
+  - 'Suggestion: label each pill with its source → target pair in the HTML tooltip
+    so the crossing flows can be traced.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "alluvial-opinion-flow · python · pygal · anyplot.ai" in dark INK (#1A1A17), clearly visible. X-axis wave labels (Q1-Q4 2024) readable. X-axis title "Renewable Energy Policy Survey · 1,000 Respondents Tracked Quarterly" readable. Subtitle annotation "Solid = stable opinion · Faded = changed · Polarization: Neutral 280→150" at y=92 is tight against title baseline but visible. Legend at bottom with 5 categories readable.
-      Data: Imprint palette in semantic order — green (#009E73) Strongly Favor, lavender (#C475FD) Favor, blue (#4467A3) Neutral, ochre (#BD8233) Oppose, matte red (#AE3030) Strongly Oppose. Bezier flow bands connect columns. Node bars narrowed to 130px. Pill labels (40, 45, 40, 50) on major cross-category flows. Value labels inside bars.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1; wave columns sit on alternating faint ink-tinted panels.
+      Chrome: title "alluvial-opinion-flow · python · pygal · anyplot.ai" in dark ink at the top, a muted italic subtitle "Solid = stable opinion · Faded = changed · Biggest shift: Neutral 280→150" clear below it; wave headers Q1–Q4 2024 under the columns, x title "Renewable Energy Policy Survey · 1,000 Respondents Tracked Quarterly", legend of the five opinions in one row along the bottom starting at the left edge. A stray thin vertical axis line stands at the far left. All text readable.
+      Data: four columns of five stacked blocks (Strongly Oppose red at top, Oppose ochre, Neutral blue, Favor lavender, Strongly Favor #009E73 green at bottom) with the counts printed inside (e.g. 100/190/280/250/180 in Q1, 140/200/150/240/270 in Q4); semi-transparent bezier flow bands in the source color, broad level stable bands plus thin changer strands; white count pills (40, 45, 40, 40, 55, 45) on the largest cross-category flows.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and all labels render in light text (INK_MUTED / #F0EFE8 token). Wave labels (Q1-Q4), x-axis title, legend text, and pill label values are all clearly legible against dark background. No dark-on-dark failures detected. Subtitle annotation at y=92 shows in muted light tone. Legend text light-colored.
-      Data: Data colors are identical to light render — same #009E73 green, #C475FD lavender, #4467A3 blue, #BD8233 ochre, #AE3030 red. Wave column panel backgrounds use #242420/#2A2A26 (slightly above main bg). Neutral flow bands (#4467A3) are slightly harder to distinguish on dark background at lower opacities but still perceptible.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures
+      Background: warm near-black #1A1A17, column panels slightly lighter.
+      Chrome: title, subtitle (muted), wave headers, x title and legend all in light ink, readable; no dark-on-dark chrome. Count pills on a dark elevated surface with light numbers, readable.
+      Data: block and flow colors are the same categorical hues as in the light render; flow bands read darker over the dark page. The node counts inside the blocks stay near-black: readable on the green, lavender and ochre blocks, low contrast (about 2.5:1) on the Neutral blue and Strongly Oppose red blocks.
+      Legibility verdict: PASS (with the low-contrast node counts on blue and red noted as a VQ-01 defect)
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -55,81 +72,82 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=66, label=56, major_label=44,
-          legend=44, value=30). Minor deduction: subtitle annotation at y=92 is tight
-          against title baseline.'
+        comment: Title 66, wave headers 52, legend 44, node and pill labels 34 px,
+          all set explicitly and readable in the light render; in the dark render
+          the near-black node counts on the Neutral blue and Strongly Oppose red blocks
+          have low contrast (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: 'Pill labels well-spaced. Minor overlap concern: annotation at y=92
-          very close to title, creating cramped top margin in both renders.'
+        comment: Subtitle sits clear below the title; count pills sit on flows without
+          colliding with any text; flow crossings are permitted by the spec
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Flow bands visible with appropriate opacity. Node bars clear. Minor:
-          Neutral (#4467A3) flow bands blend slightly in dark render at lower opacities.'
+        comment: Blocks, broad stable bands and hair-thin changer flows all visible
+          in both themes; legend swatches match the block colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with CVD-safe contrast. Opacity encoding adds redundant
-          signal beyond hue. No red-green sole signal.
+        comment: Five well-separated hues plus node labels and legend; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: 'Plot fills canvas well. Legend at bottom. Minor: cramped top area
-          due to annotation proximity to title.'
+        comment: Columns use the canvas well, but a stray pygal y-axis line stands
+          alone at the far left and the legend row starts at the canvas edge, off-center
+          from the centered chart (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis title descriptive with context. No Y-axis needed; respondent
-          counts shown as bar labels.
+        comment: Wave headers Q1–Q4 2024 plus a descriptive x title with the respondent
+          count; counts carried by node labels
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73 correct. Imprint canonical order with semantic
-          alignment. Backgrounds #FAF8F1 light / #1A1A17 dark. Chrome theme-adaptive
-          in both renders.'
+        passed: false
+        comment: Backgrounds and chrome correct in both themes, but the five Likert
+          levels are drawn in the categorical palette (green, lavender, blue, ochre,
+          red) as unrelated groups instead of ordered steps of the imprint_div marks
+          ramp (defect line)
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Impressively above defaults: semantic color assignment, opacity-encoded
-          stability, wave column panels, rounded bars, pill labels. Genuine alluvial
-          aesthetics via SVG post-processing.'
+        comment: 'Clear hierarchy: large title, muted italic subtitle, column headers;
+          elevated count pills outlined in the source color'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled, rounded bars, wave column shading, opacity gradations.
-          Good refinement; tight top margin slightly reduces polish.
+        comment: Alternating tinted column panels behind the blocks and page-colored
+          separators between blocks, beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear story via annotation (Polarization: Neutral 280->150), semantic
-          green-to-red spectrum, opacity differentiation for stable vs. changing flows,
-          pill labels on significant transitions.'
+        comment: Subtitle computes and states the biggest shift (Neutral 280→150)
+          from the table, a focal point beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,32 +155,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine alluvial/Sankey diagram via StackedBar + SVG bezier flows.
-          Proportional flow widths. Node bars as wave columns.
+        comment: 'Genuine alluvial: block stacks per wave with proportional bezier
+          flow bands'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features: consistent colors, proportional flows, respondent
-          count labels, opacity for stable/changers, highlighted net flows, chronological
-          arrangement, transparency.'
+        passed: false
+        comment: 'C1–C4 met; C5 only partly: stable flows (0.55) and changers (0.35–0.45)
+          differ too little, and changers overlapping stable bands read darker, contradicting
+          the ''Solid = stable · Faded = changed'' key; the pills label gross flows
+          ≥40, not net flows (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 4 waves in chronological order, flows between consecutive pairs,
-          all 1000 respondents accounted for, proportional node heights.
+        comment: Block heights equal the wave totals; flow widths proportional; flows
+          conserve (each wave's inflows equal the next wave's outflows)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format. Legend shows all 5 categories
-          with Imprint colors.
+        comment: Exact mandated title; legend names all five opinions
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,23 +188,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects: 5 sentiment categories, 4 waves, stable and cross-category
-          flows, varying magnitudes, clear polarization trend.'
+        comment: '4 waves, 5 categories, 61 flows: stable bands, small and large changes,
+          a drift away from Neutral'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: 'Renewable Energy Policy survey is real and comprehensible. Minor
-          deduction: policy topics have political connotations; a neutral domain (brand
-          preference, health treatment) would score 5.'
+        comment: Renewable-energy policy attitude survey, plausible and neutral (no
+          parties or real politicians)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000 respondents, realistic category distribution (100-280), flow
-          counts proportionally consistent, coherent polarization trajectory.
+        comment: Every wave sums to 1,000; checked the column sums of each transition
+          matrix equal the next wave's row sums
     code_quality:
       score: 10
       max: 10
@@ -196,67 +213,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> tokens -> data -> style -> chart -> SVG manipulation
-          -> save. No functions/classes. Complexity justified by alluvial SVG work.'
+        comment: Top to bottom with no functions beyond lambdas passed to the API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. All data values hardcoded deterministic arrays.
+        comment: Hard-coded deterministic transition matrices
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: importlib.util, os, sys, xml.etree.ElementTree,
-          cairosvg, numpy, pygal, Style.'
+        comment: os, re, cairosvg, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized sections, no over-engineering. SVG manipulation is
-          complex but necessary. No fake interactive elements.
+        comment: Totals by pivot_table, one regex pass for bar positions; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current API throughout.
+        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Strong pygal usage: StackedBar with proper data, Style object, chart.render()
-          for SVG access, print_values, cairosvg, HTML embedding. Minor deduction
-          for reliance on SVG post-processing outside standard workflow.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Leverages pygal''s SVG-as-first-class-output: accessing DOM via
-          chart.render() then modifying XML tree (narrowed bars, bezier flows, panels,
-          labels) before rasterization. Distinctive to SVG-native libraries.'
+        comment: StackedBar with the totals as series and a Style object; flows added
+          to the rendered SVG
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-value dicts with tooltip labels, print_values centered in the
+          blocks, legend_at_bottom_columns
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-11-30T16:50:38Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - bezier-curves
   - annotations
+  - layer-composition
   - html-export
   patterns:
-  - data-generation
-  - iteration-over-groups
   - matrix-construction
+  - long-to-wide
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome
