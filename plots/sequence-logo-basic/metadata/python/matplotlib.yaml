@@ -2,52 +2,46 @@ library: matplotlib
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:25:27Z'
-updated: '2026-06-02T11:46:52Z'
+updated: '2026-11-30T17:29:28Z'
 generated_by: claude-sonnet
-workflow_run: 26817024898
+workflow_run: 46472953668
 issue: 4421
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Excellent use of matplotlib's path/transform system (TextPath + PathPatch + Affine2D)
-    to render correctly scaled letter glyphs -- the right technique for sequence logos
-  - 'Semantic color exception correctly applied: all four DNA letters mapped to Imprint
-    palette members matching the spec''s mandated standard color scheme (A->#009E73,
-    C->#4467A3, G->#BD8233, T->#AE3030)'
-  - Conserved core highlight with amber rectangle and annotation creates genuine data
-    storytelling and guides the viewer to the key GAGT motif
-  - 'Perfect spec compliance: glyph stacking order (most frequent on top), information
-    content scaling, axis labels all match spec requirements exactly'
-  - 'Full theme-adaptive chrome: both renders pass legibility checks with no dark-on-dark
-    failures; legend and annotation text correctly use INK/INK_SOFT/INK_MUTED tokens'
+  - 'Letters drawn as true scaled glyphs: TextPath + PathPatch with a chained Affine2D
+    stretches each letter to exactly its frequency x information-content height'
+  - Information content computed from the data (max entropy minus Shannon entropy,
+    max_bits = log2 of the alphabet size), so the code works for protein alphabets
+    too
+  - Standard nucleotide colors mapped onto Imprint members (A green, C blue, G ochre,
+    T red), identical in both themes, with fully theme-adaptive chrome
+  - 'Clean basic-variant logo: no extra layers, x limits fitted to the positions,
+    y axis from zero to the 2-bit maximum'
   weaknesses:
-  - Dense tiny-glyph stacks at near-uniform low-IC positions (1, 7, 8, 10) create
-    minor visual clutter near y=0; raise minimum height threshold from 0.01 to 0.03
-    bits to suppress visually uninformative micro-glyphs
-  - Subplot padding is tight after tight_layout; add fig.subplots_adjust(left=0.10,
-    right=0.97, top=0.93, bottom=0.12) before tight_layout for more generous margins
-    and cleaner chrome
+  - 'Suggestion: the color legend repeats what the glyphs already say; a logo reads
+    without it, so it could be dropped to give the stacks the full width.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 -- correct, not pure white
-      Chrome: Title "sequence-logo-basic · python · matplotlib · anyplot.ai" in dark INK (#1A1A17), fills ~70% width -- readable. Axis labels "Position" (x) and "Information content (bits)" (y) in dark INK at 10pt -- readable and balanced. Tick labels (1-10 x-axis, 0.00-2.00 y-axis) in INK_SOFT at 8pt -- readable. "Conserved core" annotation in INK_MUTED -- readable.
-      Data: A=teal-green #009E73, C=blue #4467A3, G=ochre #BD8233, T=matte-red #AE3030 rendered as scaled glyphs. Dominant letters at conserved positions (GAGT motif) are tall and prominent. Amber highlight rectangle at positions 3-6 (alpha 0.18). Legend shows all four letters with correct colors.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'sequence-logo-basic · python · matplotlib · anyplot.ai' in dark ink (~55% width); 'Position' and 'Information content (bits)' axis titles and the 1-10 / 0.00-2.00 tick labels in dark grey; subtle horizontal grid every 0.25 bits; top/right spines removed. Legend titled 'Nucleotide' with A/C/G/T swatches top right on an elevated frame. All readable.
+      Data: stretched bold letter glyphs, A #009E73 green, C #4467A3 blue, G #BD8233 ochre, T #AE3030 red, most frequent on top. Tall GAGT core at positions 3-6 (G ~1.15, A ~1.38, G ~1.58, T ~1.58 bits), T at 9 (~1.15), C on top at 2, mixed small stack at 7, empty columns at 1, 8, 10. No highlight or annotation layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 -- correct, not pure black
-      Chrome: Title in light #F0EFE8 -- readable against dark surface. Axis labels and tick labels in light #B8B7B0 -- readable. "Conserved core" annotation in muted light color -- readable. No dark-on-dark failures detected.
-      Data: Colors identical to light render -- A=green, C=blue, G=ochre, T=red, all visually the same as light version. Highlight patch slightly darker olive tone, still distinct. Legend frame uses elevated dark #242420 background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink, ticks and legend text in light grey, grid subtle; no dark-on-dark text. Legend frame elevated #242420 with a light border.
+      Data: glyph colors identical to the light render; all four letters clearly visible on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,74 +49,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title computed, axis 10pt, ticks 8pt,
-          legend 8pt; readable in both themes
+        comment: All text sizes set explicitly (title 12 pt, axis titles 10 pt, ticks
+          and legend 8 pt); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Low-IC positions produce dense tiny-glyph stacks near y=0; main content
-          fully readable
+        comment: No text collisions; the micro-glyphs at weak positions are permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dominant glyphs prominent and optimally scaled; minor letter heights
-          correctly reflect low frequency
+        comment: Dominant glyphs large and crisp; legend swatches match the letter
+          colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette hues well-separated; CVD-safe by design
+        comment: Green/blue/ochre/red are distinct in luminance and hue; letter shape
+          carries identity too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; 3200x1800; balanced margins; bbox_inches=None
-          confirmed
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Information content (bits) with units; Position descriptive; correct
-          title format
+        comment: '''Position'' and ''Information content (bits)'' as the Notes ask;
+          correct title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Semantic exception correctly applied; all DNA letters use Imprint
-          palette members; backgrounds correct; full theme-adaptive chrome
+        comment: 'Semantic nucleotide exception mapped to Imprint members (A #009E73,
+          C #4467A3, G #BD8233, T #AE3030); backgrounds #FAF8F1/#1A1A17; chrome flips
+          correctly'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Clearly above defaults: custom TextPath glyph rendering, semantic
-          Imprint color mapping, annotated highlight region'
+        comment: 'The style-guide baseline: bold DejaVu glyphs, token-colored chrome,
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed, subtle y-axis grid alpha=0.15, legend styled
-          with elevated background
+        passed: false
+        comment: Spine and grid rules met; nothing beyond them
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Conserved core highlight and annotation guide viewer; glyph height
-          creates visual hierarchy
+        passed: false
+        comment: Data displayed; glyph heights carry the hierarchy the plot type itself
+          gives, no further focal choice
     spec_compliance:
       score: 15
       max: 15
@@ -132,25 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sequence logo with scaled glyphs via TextPath+PathPatch
+        comment: Correct sequence logo of stacked scaled glyphs, nothing beyond the
+          basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacking order, IC scaling, DNA colors, axis labels all correct
+        comment: Most frequent letter on top, IC-scaled stacks, scaled glyphs, standard
+          DNA colors, required axis labels (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=position 1-10, Y=information content 0-2 bits
+        comment: Positions 1-10 on x, IC 0-2 bits on y from zero; stacks built by
+          construction
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend shows A/C/G/T with correct colors
+        comment: Title format correct; legend A/C/G/T matches the glyph colors
     data_quality:
       score: 15
       max: 15
@@ -160,22 +158,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows near-uniform low-IC positions AND highly conserved core; full
-          IC range demonstrated
+        comment: Shows uniform (0-bit), weak and strongly conserved positions, and
+          mixed-letter stacks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ETS-family transcription factor binding site; genuine biological
-          scenario; neutral
+        comment: ETS-family transcription factor binding site with a GGAA-like core;
+          plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Max 2.0 bits correct for DNA; Shannon entropy calculation correct;
-          biologically realistic
+        comment: 'Checked position 6 (0.94/0.02/0.02/0.02): IC = 2 - 0.4225 = 1.577
+          bits, render reads ~1.58; position 1 and 10 at 0 bits; y max 2 bits for
+          DNA'
     code_quality:
       score: 10
       max: 10
@@ -185,33 +184,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat structure, no functions/classes
+        comment: Flat Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data
+        comment: Hard-coded deterministic frequencies
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: TextPath+Affine2D is appropriate approach; no over-engineering
+        comment: TextPath + Affine2D chain is the minimal approach; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; bbox_inches=None
+        comment: Saves plot-{THEME}.png with default bbox_inches; current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,26 +218,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods throughout; proper Affine2D transform pipeline
+        comment: Axes methods throughout and a chained Affine2D transform per glyph,
+          the matplotlib idiom for path placement
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: TextPath + PathPatch + Affine2D for scaled glyph rendering is distinctly
-          matplotlib
+        comment: TextPath + PathPatch to turn font glyphs into stretchable artists,
+          a matplotlib-specific capability
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T17:26:37Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
   - patches
-  - manual-ticks
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
-  dataprep: []
+  - columns-as-constants
+  dataprep:
+  - pivot-table
   styling:
-  - alpha-blending
-  - grid-styling
+  - publication-ready
+  - minimal-chrome

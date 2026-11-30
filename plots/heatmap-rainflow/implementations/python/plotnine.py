@@ -130,11 +130,10 @@ plot = (
         xmax=CLUSTER_MEAN + CLUSTER_HALF_WIDTH,
         ymin=CLUSTER_AMPLITUDE - CLUSTER_HALF_WIDTH,
         ymax=CLUSTER_AMPLITUDE + CLUSTER_HALF_WIDTH,
-        fill=ANYPLOT_AMBER,
+        fill="none",
         color=ANYPLOT_AMBER,
         size=0.8,
         linetype="dashed",
-        alpha=0.08,
     )
     + annotate(
         "text",
