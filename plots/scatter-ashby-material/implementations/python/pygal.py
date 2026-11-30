@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-30
+Quality: 83/100 | Updated: 2026-11-30
 """
 
 import math
@@ -138,6 +138,13 @@ x_ticks = [m * 10**k for k in range(dec_lo, dec_hi + 1) for m in range(1, 10)]
 x_ticks = [t for t in x_ticks if df[DENSITY].min() * 0.9 <= t <= df[DENSITY].max() * 1.1]
 x_major = [m * 10**k for k in range(dec_lo, dec_hi + 1) for m in (1, 3) if m * 10**k in x_ticks]
 
+# Same ticks on the modulus axis, so minor y tick labels no longer print on top of each other
+ylo = math.floor(math.log10(df[MODULUS].min()))
+yhi = math.ceil(math.log10(df[MODULUS].max()))
+y_ticks = [m * 10.0**k for k in range(ylo, yhi + 1) for m in range(1, 10)]
+y_ticks = [round(t, 6) for t in y_ticks if df[MODULUS].min() * 0.9 <= t <= df[MODULUS].max() * 1.1]
+y_major = [round(m * 10.0**k, 6) for k in range(ylo, yhi + 1) for m in (1, 3) if round(m * 10.0**k, 6) in y_ticks]
+
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
@@ -184,9 +191,12 @@ chart = pygal.XY(
     truncate_legend=20,
     truncate_label=16,
     show_minor_x_labels=False,
+    show_minor_y_labels=False,
 )
 chart.x_labels = x_ticks
 chart.x_labels_major = x_major
+chart.y_labels = y_ticks
+chart.y_labels_major = y_major
 
 for name in families:
     members = df[df[FAMILY] == name]
@@ -218,6 +228,9 @@ y_fit = np.polyfit(log_y, all_px[:, 1], 1)
 
 # Convex hull regions, inserted behind the dots in the same coordinate frame
 hulls = ""
+hull_planes = {}
+x_lo, y_lo = all_px.min(axis=0)
+x_hi, y_hi = all_px.max(axis=0)
 for name, pts in zip(families, family_px, strict=True):
     color = family_colors[name]
     try:
@@ -225,6 +238,8 @@ for name, pts in zip(families, family_px, strict=True):
         dirs = verts - verts.mean(axis=0)
         norms = np.linalg.norm(dirs, axis=1, keepdims=True)
         outline = verts + dirs / np.where(norms == 0, 1, norms) * 22  # outward padding
+        outline = np.clip(outline, [x_lo, y_lo], [x_hi, y_hi])  # keep the region inside the plot area
+        hull_planes[name] = ConvexHull(outline).equations
     except Exception:
         x0, y0 = pts.min(axis=0) - 18
         x1, y1 = pts.max(axis=0) + 18
@@ -237,14 +252,31 @@ for name, pts in zip(families, family_px, strict=True):
 first_series = svg.rfind('<g class="series serie-0', 0, dots[0].start())
 svg = svg[:first_series] + f'<g class="hull-regions">{hulls}</g>' + svg[first_series:]
 
-# Family labels sit just below the bottom edge of each hull, or above it at the bottom of the plot
+# Family labels: below the hull, else left of it, else above it; the first spot clear of other families' regions
 overlay = ""
 for name, pts in zip(families, family_px, strict=True):
-    below = pts[:, 1].max() + 100 < all_px[:, 1].max()
-    y = pts[:, 1].max() + 60 if below else pts[:, 1].min() - 45
+    cx, cy = np.median(pts[:, 0]), np.median(pts[:, 1])
+    spots = [
+        ("middle", cx, pts[:, 1].max() + 60),
+        ("end", pts[:, 0].min() - 25, cy),
+        ("middle", cx, pts[:, 1].min() - 45),
+    ]
+    spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
+    free = [
+        spot
+        for spot in spots
+        if not any(
+            np.all(planes @ [spot[1] + dx, spot[2] - dy, 1] <= 0)
+            for other, planes in hull_planes.items()
+            if other != name
+            for dx in (-70, 0, 70)
+            for dy in (0, 20, 40)
+        )
+    ]
+    anchor, lx, y = (free or spots)[0]
     overlay += (
-        f'<text x="{np.median(pts[:, 0]):.1f}" y="{y:.1f}" font-family="Helvetica, Arial, sans-serif" '
-        f'font-size="44" font-weight="bold" fill="{family_colors[name]}" text-anchor="middle" '
+        f'<text x="{lx:.1f}" y="{y:.1f}" font-family="Helvetica, Arial, sans-serif" '
+        f'font-size="44" font-weight="bold" fill="{family_colors[name]}" text-anchor="{anchor}" '
         f'stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{name.replace("&", "&amp;").replace("<", "&lt;")}</text>'
     )
 
