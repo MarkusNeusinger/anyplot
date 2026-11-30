@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
@@ -116,10 +116,8 @@ plot = (
     ggplot(bars, aes(x=PARAMETER, y=DEVIATION, fill=SCENARIO))
     + geom_col(aes(alpha=BAR_ALPHA), position="identity", width=0.7)
     + geom_hline(yintercept=0, linetype="dashed", color=INK_SOFT, size=0.8)
-    + geom_text(
-        aes(label=RESULT_LABEL, y=DEVIATION), data=bars_low, ha="right", nudge_y=-1.0, size=3.8, color=INK_MUTED
-    )
-    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_high, ha="left", nudge_y=1.0, size=3.8, color=INK_MUTED)
+    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_low, ha="right", nudge_y=-1.2, size=8, color=INK_MUTED)
+    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_high, ha="left", nudge_y=1.2, size=8, color=INK_MUTED)
     + annotate(
         "text",
         x=len(sort_order) + 0.35,
