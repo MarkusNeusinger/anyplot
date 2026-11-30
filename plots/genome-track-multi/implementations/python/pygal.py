@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-02
@@ -110,10 +110,10 @@ regulatory = [
 # === Layout: 3200 × 1800 composite SVG ===
 WIDTH = 3200
 HEIGHT = 1800
-MARGIN_LEFT = 240
-MARGIN_RIGHT = 80
-MARGIN_TOP = 140
-MARGIN_BOTTOM = 120
+MARGIN_LEFT = 320
+MARGIN_RIGHT = 100
+MARGIN_TOP = 170
+MARGIN_BOTTOM = 190
 PLOT_W = WIDTH - MARGIN_LEFT - MARGIN_RIGHT  # 2880
 PLOT_H = HEIGHT - MARGIN_TOP - MARGIN_BOTTOM  # 1540
 N_TRACKS = 4
@@ -183,7 +183,7 @@ var_chart = pygal.XY(
     dots_size=10,
     stroke=False,
     range=(40, 105),
-    x_range=(0, 1),
+    xrange=(0, 1),
 )
 snp_series = [
     {"value": (float(nv), float(v["quality"])), "label": f"SNP at {v['pos']:,} (Q={v['quality']})"}
@@ -220,7 +220,7 @@ reg_chart = pygal.Histogram(
     show_x_guides=False,
     show_y_guides=False,
     margin=0,
-    range=(0, 1.5),
+    range=(0, 2.2),
 )
 promoters = [
     (1.0, (r["start"] - region_start) / region_length, (r["end"] - region_start) / region_length)
@@ -299,11 +299,11 @@ parts.append(
     f'fill="{INK}" text-anchor="middle" font-weight="bold">{title}</text>'
 )
 parts.append(
-    f'<text x="{WIDTH / 2}" y="100" font-family="sans-serif" font-size="26" '
+    f'<text x="{WIDTH / 2}" y="112" font-family="sans-serif" font-size="38" '
     f'fill="{INK_MUTED}" text-anchor="middle" font-style="italic">'
     f"Breast Cancer Susceptibility Gene 1 — 23 exons, ~83 kb</text>"
 )
-parts.append(f'<line x1="{WIDTH * 0.15}" y1="116" x2="{WIDTH * 0.85}" y2="116" stroke="url(#hdr)" stroke-width="3"/>')
+parts.append(f'<line x1="{WIDTH * 0.15}" y1="132" x2="{WIDTH * 0.85}" y2="132" stroke="url(#hdr)" stroke-width="3"/>')
 
 # Track backgrounds, accent strips, labels
 track_names = ["Genes", "Coverage", "Variants", "Regulatory"]
@@ -315,8 +315,8 @@ for i in range(N_TRACKS):
     )
     parts.append(f'<rect x="{MARGIN_LEFT}" y="{ty:.0f}" width="5" height="{TRACK_H:.0f}" fill="{TRACK_ACCENTS[i]}"/>')
     parts.append(
-        f'<text x="{MARGIN_LEFT - 14}" y="{ty + TRACK_H / 2 + 9:.0f}" '
-        f'font-family="sans-serif" font-size="25" fill="{INK_SOFT}" '
+        f'<text x="{MARGIN_LEFT - 14}" y="{ty + TRACK_H / 2 + 15:.0f}" '
+        f'font-family="sans-serif" font-size="46" fill="{INK_SOFT}" '
         f'text-anchor="end" font-weight="bold">{track_names[i]}</text>'
     )
 
@@ -377,13 +377,13 @@ for j in range(1, 13):
 
 parts.append(
     f'<text x="{(gene_x1 + gene_x2) / 2:.1f}" '
-    f'y="{gene_cy - exon_h / 2 - 12:.1f}" '
-    f'font-family="sans-serif" font-size="24" fill="{GENE_CLR}" '
+    f'y="{gene_cy - exon_h / 2 - 16:.1f}" '
+    f'font-family="sans-serif" font-size="40" fill="{GENE_CLR}" '
     f'text-anchor="middle" font-style="italic" font-weight="600">BRCA1</text>'
 )
 parts.append(
     f'<text x="{gene_x2 + 22:.1f}" y="{gene_cy + 8:.1f}" '
-    f'font-family="sans-serif" font-size="20" fill="{GENE_CLR}" '
+    f'font-family="sans-serif" font-size="34" fill="{GENE_CLR}" '
     f'font-weight="bold">(−)</text>'
 )
 
@@ -398,7 +398,7 @@ for tick_val in [0, int(max_cov)]:
     tick_y = cov_ty + TRACK_H * (1 - frac)
     parts.append(
         f'<text x="{MARGIN_LEFT - 8}" y="{tick_y + 6:.1f}" '
-        f'font-family="sans-serif" font-size="19" fill="{INK_SOFT}" '
+        f'font-family="sans-serif" font-size="36" fill="{INK_SOFT}" '
         f'text-anchor="end" font-weight="500">{tick_val}x</text>'
     )
 
@@ -406,15 +406,15 @@ for tick_val in [0, int(max_cov)]:
 var_ty = MARGIN_TOP + 2 * (TRACK_H + TRACK_GAP)
 parts.append(embed_pygal_svg(var_svg_raw, var_ty))
 
-vleg_x = MARGIN_LEFT + PLOT_W - 250
-vleg_y = var_ty + 26
-parts.append(f'<circle cx="{vleg_x}" cy="{vleg_y}" r="7" fill="{SNP_CLR}"/>')
+vleg_x = MARGIN_LEFT + PLOT_W - 360
+vleg_y = var_ty + 40
+parts.append(f'<circle cx="{vleg_x}" cy="{vleg_y}" r="10" fill="{SNP_CLR}"/>')
 parts.append(
-    f'<text x="{vleg_x + 14}" y="{vleg_y + 6}" font-family="sans-serif" font-size="19" fill="{INK_SOFT}">SNP</text>'
+    f'<text x="{vleg_x + 20}" y="{vleg_y + 12}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">SNP</text>'
 )
-parts.append(f'<rect x="{vleg_x + 72}" y="{vleg_y - 8}" width="14" height="14" fill="{INDEL_CLR}" rx="2"/>')
+parts.append(f'<rect x="{vleg_x + 130}" y="{vleg_y - 10}" width="20" height="20" fill="{INDEL_CLR}" rx="2"/>')
 parts.append(
-    f'<text x="{vleg_x + 92}" y="{vleg_y + 6}" font-family="sans-serif" font-size="19" fill="{INK_SOFT}">Indel</text>'
+    f'<text x="{vleg_x + 158}" y="{vleg_y + 12}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">Indel</text>'
 )
 
 # --- Track 4: Regulatory (embedded pygal.Histogram) ---
@@ -433,19 +433,19 @@ for reg in regulatory:
     else:
         label_x, anchor = mid_x, "middle"
     parts.append(
-        f'<text x="{label_x:.1f}" y="{reg_ty + 30:.1f}" '
-        f'font-family="sans-serif" font-size="17" fill="{INK_MUTED}" '
+        f'<text x="{label_x:.1f}" y="{reg_ty + 150:.1f}" '
+        f'font-family="sans-serif" font-size="34" fill="{INK_MUTED}" '
         f'text-anchor="{anchor}">{reg["type"]}</text>'
     )
 parts.append("</g>")
 
-rlx = MARGIN_LEFT + PLOT_W - 410
-rly = reg_ty + TRACK_H - 28
+rlx = MARGIN_LEFT + PLOT_W - 800
+rly = reg_ty + 50
 for j, (rtype, rclr) in enumerate({"Promoter": PROM_CLR, "Enhancer": ENH_CLR, "CTCF": CTCF_CLR}.items()):
-    lx = rlx + j * 138
-    parts.append(f'<rect x="{lx}" y="{rly - 8}" width="14" height="14" fill="{rclr}" rx="2"/>')
+    lx = rlx + j * 265
+    parts.append(f'<rect x="{lx}" y="{rly - 10}" width="22" height="22" fill="{rclr}" rx="2"/>')
     parts.append(
-        f'<text x="{lx + 20}" y="{rly + 6}" font-family="sans-serif" font-size="18" fill="{INK_SOFT}">{rtype}</text>'
+        f'<text x="{lx + 32}" y="{rly + 12}" font-family="sans-serif" font-size="36" fill="{INK_SOFT}">{rtype}</text>'
     )
 
 # X-axis ticks and labels
@@ -456,14 +456,14 @@ for tick_pos in range(tick_start, region_end, tick_interval):
         f'<line x1="{tx:.1f}" y1="{xay}" x2="{tx:.1f}" y2="{xay + 10}" stroke="{INK_SOFT}" stroke-width="1.5"/>'
     )
     parts.append(
-        f'<text x="{tx:.1f}" y="{xay + 33}" font-family="sans-serif" '
-        f'font-size="19" fill="{INK_SOFT}" text-anchor="middle">'
+        f'<text x="{tx:.1f}" y="{xay + 52}" font-family="sans-serif" '
+        f'font-size="36" fill="{INK_SOFT}" text-anchor="middle">'
         f"{tick_pos / 1_000_000:.2f} Mb</text>"
     )
 
 parts.append(
-    f'<text x="{MARGIN_LEFT + PLOT_W / 2}" y="{xay + 73}" '
-    f'font-family="sans-serif" font-size="24" fill="{INK}" '
+    f'<text x="{MARGIN_LEFT + PLOT_W / 2}" y="{xay + 112}" '
+    f'font-family="sans-serif" font-size="46" fill="{INK}" '
     f'text-anchor="middle" font-weight="500">Genomic Position ({chrom})</text>'
 )
 
