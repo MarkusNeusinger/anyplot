@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -102,15 +102,13 @@ genes = pd.DataFrame(
     }
 )
 
-# Coverage track — RNA-seq read depth, clipped at the 95th percentile
-# so the extreme 3' spike does not compress the smaller exon peaks
+# Coverage track — RNA-seq read depth: low background plus exon peaks of varying height
 positions = np.linspace(region_start, region_end, 2000)
 base_coverage = np.random.exponential(5, 2000)
 for ex_start, ex_end in exons:
     mask = (positions >= ex_start) & (positions <= ex_end)
-    base_coverage[mask] += np.random.exponential(40, mask.sum())
+    base_coverage[mask] += np.random.exponential(18, mask.sum())
 coverage = np.convolve(base_coverage, np.ones(15) / 15, mode="same")
-coverage = np.clip(coverage, 0, np.percentile(coverage, 95))
 coverage_rows = pd.DataFrame(
     {
         CHROM: "chr7",
