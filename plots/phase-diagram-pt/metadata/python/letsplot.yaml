@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:52:09Z'
-updated: '2026-11-30T22:38:19Z'
+updated: '2026-11-30T22:50:47Z'
 generated_by: claude-sonnet
-workflow_run: 46527266952
+workflow_run: 46529258700
 issue: 4666
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,63 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/letsplot/plot-dark.html
-quality_score: 76
+quality_score: 84
 review:
   strengths:
-  - The liquid-gas latent heat is derived from the triple and critical points, so
-    the vaporization curve ends exactly on the critical-point marker
-  - The physically based water data uses Clausius-Clapeyron curves with the correct
-    triple point (273.16 K, 611.73 Pa) and critical point (647.1 K, 22.06 MPa)
-  - The melting curve leans to lower temperature, which shows water's negative solid-liquid
-    slope
+  - Each phase region is shaded between its own boundaries with geom_ribbon (interpolated
+    in log pressure), down to the bottom of the axis, including the supercritical
+    region beyond the critical point
+  - 'Physically based water data: Clausius-Clapeyron curves with the correct triple
+    point (273.16 K, 611.73 Pa) and critical point (647.1 K, 22.06 MPa); the latent
+    heat is derived so the vaporization curve ends exactly on the critical-point marker'
+  - The melting curve leans to lower temperature (water's anomaly) and ends at the
+    ice Ih/III point (251.16 K, 209.9 MPa) instead of being extrapolated
   - layer_tooltips() gives per-layer hover details in the HTML output
-  - Imprint colors in canonical order, with chrome tokens threaded correctly through
-    both themes
+  - Imprint colors in canonical order and the 15 % grid token, with chrome threaded
+    correctly through both themes
   weaknesses:
-  - 'VQ-02 (both): the liquid-gas curve passes through the second annotation line
-    ''(273.16 K, 611.73 Pa)'' just right of the triple point, so the curve and the
-    text collide → place the annotation in the solid or liquid region above the curve,
-    clear of the line by at least about 10 px. Likely cause: geom_text nudge_x=50,
-    nudge_y=0.5 puts the label on the rising vaporization curve.'
-  - 'SC-03 (both): the region shading does not follow the phase boundaries. The liquid
-    tint covers the gas region under the vaporization curve, the solid tint covers
-    the gas region under the sublimation curve, and all fills stop at 1 Pa with a
-    hard edge → shade each region between its own boundaries down to the bottom of
-    the axis. Likely cause: geom_area fills from y=0 (log 1 Pa) to ymax; use geom_ribbon
-    with ymin set to the lower boundary and ymax to the upper one.'
-  - 'DQ-03 (both): the solid-liquid line is extrapolated linearly (-13.5 MPa/K) to
-    1 GPa at 200 K, but the ice Ih melting line of water ends near 210 MPa at about
-    251 K → end the melting curve near 251 K / 210 MPa (−790 MPa at the top), or follow
-    the Simon-Glatzel fit within that range. Likely cause: p_melt clipped at 1e9 over
-    t_melt from 200 K.'
-  - 'VQ-07 (both): the major grid is drawn in solid INK_SOFT (#4A4A44 / #B8B7B0) and
-    reads as a strong gridline → the style guide''s grid token rgba(26,26,23,0.15)
-    / rgba(240,239,232,0.15). Likely cause: panel_grid_major=element_line(color=INK_SOFT).'
-  - 'DE-02 (both): a heavy four-sided panel box (black in light, near-white in dark),
-    with an extra-thick top edge from the area outlines, frames the plot. Nothing
-    requires it, and it falls short of the spine baseline → keep only the left and
-    bottom axis lines. Likely cause: flavor_high_contrast_light/dark adds panel_border;
-    set panel_border=element_blank() and give geom_area color=None or size=0.'
-  - 'Suggestion: the log y-axis mixes plain labels (1 … 100,000) with superscript
+  - 'DE-02 (both): a thin four-sided frame (INK_SOFT) still encloses the panel, with
+    top and right edges the style guide''s spine rule removes → keep only the left
+    and bottom axis lines. Likely cause: axis_line=element_line(...) on theme_minimal
+    together with expand=[0, 0] draws the panel edge on all sides; set axis_line_x
+    / axis_line_y only, or check that no panel_border survives.'
+  - 'Suggestion: the triple-point annotation sits about 1.6 decades below and 90 K
+    right of its marker in the gas region; placing it closer to the diamond (for example
+    in the solid region just left of it) would tie the two together.'
+  - 'Suggestion: the log y axis mixes plain labels (0.1 … 100,000) with superscript
     powers (10⁶ …); a single format, for example all powers of ten, would read more
     evenly.'
-  - 'Suggestion: labeling the supercritical fluid region beyond the critical point
-    would complete the story the Notes describe.'
+  - 'Suggestion: the two geom_text layers for the triple and critical point share
+    every parameter and could be one layer over the points frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1. The plot panel has pale lavender (solid), pale teal (liquid) and pale cream (gas) tints that stop at 1 Pa.
-      Chrome: the title 'phase-diagram-pt · python · letsplot · anyplot.ai', the axis titles 'Temperature (K)' / 'Pressure (Pa)' and the ticks (200–600; 1 … 10⁹ log) are dark and readable. A heavy black four-sided panel box and solid gray grid. The bottom legend 'Phase Boundary' is readable.
-      Data: Solid–Gas in #009E73, Liquid–Gas in #C475FD and Solid–Liquid in #4467A3. Dark diamond markers at the triple point and the critical point with two-line coordinate annotations; the vaporization curve crosses the triple-point annotation. Bold gray SOLID, LIQUID and GAS labels sit in their regions. The lavender liquid-gas curve ends exactly on the critical-point diamond at 22.06 MPa.
+      Background: warm off-white #FAF8F1 page; the panel is fully covered by four pale region tints - lavender (solid, left), pale teal (liquid, upper middle), pale cream (gas, lower area) and pale pink (supercritical, top right beyond 647 K above 22 MPa).
+      Chrome: the title 'phase-diagram-pt · python · letsplot · anyplot.ai', the axis titles 'Temperature (K)' / 'Pressure (Pa)' and the ticks (200-700 K; 0.1 … 10⁸ Pa, log) are dark and readable. A thin dark-gray frame encloses the panel on all four sides. The bottom 'Phase Boundary' legend sits on an elevated light box.
+      Data: Solid-Gas in #009E73, Liquid-Gas in #C475FD, Solid-Liquid in #4467A3, meeting at a dark diamond at the triple point; a second diamond marks the critical point where the lavender curve ends. The melting line rises almost vertically and leans left to 251 K at the top. Two-line annotations 'Triple Point (273.16 K, 611.73 Pa)' (in the gas region below-right of its marker) and 'Critical Point (647.1 K, 22.06 MPa)' (above-left of its marker). Bold gray SOLID, LIQUID, GAS and SUPER-CRITICAL labels sit inside their regions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, with dark navy, dark teal and dark olive region tints.
-      Chrome: the title, axis titles and ticks are light and readable; there is no dark-on-dark text. A near-white four-sided panel box. The legend sits on an elevated dark fill and is readable.
-      Data: the curve colors are identical to the light render. The diamonds are light, and the annotations are light text. The lavender liquid-gas curve ends exactly on the critical-point diamond at 22.06 MPa.
+      Background: warm near-black #1A1A17 page; region tints are dark navy-violet (solid), dark teal (liquid), dark olive (gas) and dark plum (supercritical).
+      Chrome: title, axis titles, ticks and legend text are light and readable; no dark-on-dark text. The thin frame is mid-gray. The legend box is the elevated #242420 shade.
+      Data: the curve colors are identical to the light render; the diamonds and annotations flip to light ink. Region labels in the light muted token read clearly on every tint.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -76,78 +62,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes are explicit (title 16, axis titles 12, ticks 10, annotations
-          6 mm). All text reads in both themes.
+        comment: Font sizes explicit (title 16, axis titles 12, ticks 10, annotations
+          6, region labels 9 bold). All text reads in both themes; no dark-on-dark.
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The liquid-gas curve runs through the '(273.16 K, 611.73 Pa)' annotation
-          line next to the triple point (defect line).
+        passed: true
+        comment: 'No text collides with text or curves: the triple-point annotation
+          sits in the gas region clear of every curve, the critical-point annotation
+          above the vaporization curve.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: The boundary curves at size 1.2 and the diamond markers are clearly
-          visible. The legend line samples match the curves.
+        comment: Curves at size 1.2 and diamond markers clearly visible on every region
+          tint; legend line samples match the curves in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender and blue are CVD-separable, and every series is also
-          labeled in the legend.
+        comment: Green, lavender and blue boundaries are CVD-separable and keyed in
+          the legend; region tints are backed by text labels.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: The canvas gate passed at 3200x1800. The panel fills the canvas,
-          and the bottom legend sits close to the plot.
+        comment: Canvas gate passed (3200x1800). Panel fills the canvas with expand=0;
+          bottom legend compact; nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (K) and Pressure (Pa) both carry units.
+        comment: Temperature (K) and Pressure (Pa), both with units.
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'The curves use Imprint in canonical order, starting with #009E73,
-          and the backgrounds are correct. The grid is drawn in solid INK_SOFT instead
-          of the 15 % grid token (defect line).'
+        passed: true
+        comment: 'Boundaries in Imprint canonical order starting #009E73; backgrounds
+          #FAF8F1 / #1A1A17; grid uses the 15 % token; chrome theme-adaptive.'
     design_excellence:
-      score: 6
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline plus theme-adaptive region tints and bold muted
-          region labels.
+        passed: true
+        comment: 'Above default: four theme-adaptive region tints turn the panel into
+          a filled map of phase space, with bold muted region labels set as a quiet
+          typographic layer below the data curves and the ink-colored annotations.'
       - id: DE-02
         name: Visual Refinement
-        score: 0
+        score: 2
         max: 6
-        passed: false
-        comment: flavor_high_contrast draws all four spines as a heavy box, which
-          a phase diagram does not need. It is short of the spine baseline (defect
-          line).
+        passed: true
+        comment: Fills run to the axes with no hard edges and the grid sits behind
+          them, but a thin four-sided panel frame remains (defect line).
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: false
-        comment: The data is displayed with the region labels and annotations the
-          Notes prescribe. No further hierarchy.
+        passed: true
+        comment: Regions, special points and the supercritical area are what the Notes
+          prescribe; no further hierarchy chosen.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -162,28 +148,25 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: All Notes and good-version bullets are met. The regions are labeled,
-          the triple and critical points are marked and annotated, the pressure axis
-          is logarithmic, the liquid-gas curve ends exactly on the critical point
-          and the melting curve leans to lower temperature (water).
+        comment: 'All Notes and C1-C5 met: regions labeled inside their areas, triple
+          and critical points marked with diamonds and annotated, log y axis with
+          ticks, vaporization curve ends at the critical point with the supercritical
+          region beyond it, melting curve leans to lower temperature.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'The curves sit at their values. The region shading does not follow
-          the phase boundaries: the liquid tint fills below the vaporization curve
-          into the gas region, the solid tint fills below the sublimation curve, and
-          every fill stops at 1 Pa (defect line).'
+        passed: true
+        comment: Curves at their values; each region shaded between its own boundaries
+          down to the axis bottom; axes fitted to the data with readable log ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: The title has the exact mandated format. The 'Phase Boundary' legend
-          has readable entries.
+        comment: Exact mandated title; 'Phase Boundary' legend with readable entries.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -191,23 +174,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three boundaries, both special points and the negative melting
-          slope are shown.
+        comment: All three boundaries, both special points, the negative melting slope
+          and the supercritical region are shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Water is a real, neutral substance.
+        comment: Water, a real neutral substance, with Clausius-Clapeyron curves.
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
+        passed: true
         comment: 'Checked: triple point 273.16 K / 611.73 Pa and critical point 647.1
-          K / 22.06 MPa are correct, and the curve reaches the critical point by computation.
-          The melting curve is extrapolated linearly to 1 GPa at 200 K, but the real
-          ice Ih melting line ends near 210 MPa at about 251 K (defect line).'
+          K / 22.06 MPa read off the render and computed (latent heat derived so the
+          curve ends on the critical point); melting curve ends at ice Ih/III (251.16
+          K, 209.9 MPa); sublimation reaches about 0.16 Pa at 200 K, consistent with
+          real ice.'
     code_quality:
       score: 10
       max: 10
@@ -217,33 +201,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Reads top to bottom from imports to data, plot and save, with no
-          functions.
+        comment: Imports, data, plot, save top to bottom; no functions; lambdas only
+          as key= arguments.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic physical equations; no randomness.
+        comment: Deterministic equations, no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity and no fake UI.
+        comment: Ribbon bounds via np.interp in log space; appropriate complexity,
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html with the
-          current ggsave API.
+        comment: Saves plot-{THEME}.png (scale 4) and plot-{THEME}.html with current
+          ggsave.
     library_mastery:
       score: 5
       max: 10
@@ -252,31 +237,32 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'Standard ggplot grammar: layered geoms, scale_y_log10, labs, theme,
-          ggsize.'
+        passed: true
+        comment: 'Standard grammar of graphics: layered geoms, geom_ribbon with ymin/ymax,
+          scale_y_log10 with limits and expand, labs, theme; default.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: layer_tooltips() adds per-layer hover tooltips to the HTML output,
-          a lets-plot-specific feature.
+        passed: true
+        comment: layer_tooltips() gives per-layer hover details (boundary, T, P; point
+          type) in the HTML output, a lets-plot-specific feature.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T22:34:27Z'
+  rendered_at: '2026-11-30T22:46:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - interpolation
   styling:
-  - alpha-blending
+  - publication-ready
   - grid-styling

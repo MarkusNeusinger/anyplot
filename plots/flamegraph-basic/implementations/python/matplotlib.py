@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -141,10 +141,23 @@ ax.set_facecolor(PAGE_BG)
 bar_height = 0.92
 max_depth = int(df[DEPTH].max())
 
-# Heuristic for whether a label fits inside its bar width (in data units).
-# Axes width ≈ 82% of figsize width; x-axis spans 1.025 × the total.
-# A character at fontsize N occupies ~N * 0.55 / 72 inches horizontally.
-samples_per_inch = total_samples * 1.025 / (8 * 0.82)
+# Style (set before the loop so label widths are measured in the final layout)
+ax.set_xlim(-0.01 * total_samples, 1.015 * total_samples)
+ax.set_ylim(-0.6, max_depth + 0.6)
+ax.set_xlabel(SAMPLES, fontsize=10, color=INK, labelpad=6)
+ax.set_ylabel(DEPTH, fontsize=10, color=INK, labelpad=6)
+ax.set_title("flamegraph-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", pad=10, color=INK)
+ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
+ax.set_yticks(range(max_depth + 1))
+ax.spines["top"].set_visible(False)
+ax.spines["right"].set_visible(False)
+for s in ("left", "bottom"):
+    ax.spines[s].set_linewidth(0.6)
+    ax.spines[s].set_color(INK_SOFT)
+
+plt.tight_layout()
+
+renderer = fig.canvas.get_renderer()
 
 for depth, func_name, x_start, width in rects:
     proportion = width / total_samples
@@ -168,52 +181,35 @@ for depth, func_name, x_start, width in rects:
 
     fontsize = 9 if bar_fraction > BIG_SHARE else 7.5
     fontweight = "bold" if bar_fraction > BIG_SHARE else "medium"
-    char_w_samples = fontsize * 0.55 / 72 * samples_per_inch
-
-    # Try name + percentage first; fall back to name only; skip if neither fits.
-    candidate = f"{func_name} ({bar_fraction:.0%})"
-    if len(candidate) * char_w_samples > width * 0.92:
-        candidate = func_name
-    if len(candidate) * char_w_samples > width * 0.92:
-        continue
-    label = candidate
+    bar_px = abs(ax.transData.transform((width, 0))[0] - ax.transData.transform((0, 0))[0])
 
     # Light text on the darker (red) end of the cmap, dark text on the
-    # lighter (amber/ochre) end — data colors are theme-independent so
+    # lighter (amber/ochre) end; data colors are theme-independent so
     # this decision uses color_val, not THEME.
     light_bar = color_val < 0.6
     text_color = "#1A1A17" if light_bar else "#FBEFE2"
     stroke_color = "#FAF8F1AA" if light_bar else "#00000055"
     path_effects = [pe.withStroke(linewidth=1.4, foreground=stroke_color)]
 
-    ax.text(
-        x_start + width / 2,
-        depth,
-        label,
-        ha="center",
-        va="center",
-        fontsize=fontsize,
-        fontweight=fontweight,
-        color=text_color,
-        clip_on=True,
-        path_effects=path_effects,
-        zorder=5,
-    )
+    # Try name + percentage first, then name only; keep the first label whose
+    # rendered extent fits inside its bar, otherwise leave the frame unlabeled.
+    for candidate in (f"{func_name} ({bar_fraction:.0%})", func_name):
+        text = ax.text(
+            x_start + width / 2,
+            depth,
+            candidate,
+            ha="center",
+            va="center",
+            fontsize=fontsize,
+            fontweight=fontweight,
+            color=text_color,
+            clip_on=True,
+            path_effects=path_effects,
+            zorder=5,
+        )
+        if text.get_window_extent(renderer).width <= bar_px * 0.94:
+            break
+        text.remove()
 
-# Style
-ax.set_xlim(-0.01 * total_samples, 1.015 * total_samples)
-ax.set_ylim(-0.6, max_depth + 0.6)
-ax.set_xlabel(SAMPLES, fontsize=10, color=INK, labelpad=6)
-ax.set_ylabel(DEPTH, fontsize=10, color=INK, labelpad=6)
-ax.set_title("flamegraph-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", pad=10, color=INK)
-ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax.set_yticks(range(max_depth + 1))
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
-for s in ("left", "bottom"):
-    ax.spines[s].set_linewidth(0.6)
-    ax.spines[s].set_color(INK_SOFT)
-
-plt.tight_layout()
 # Do NOT use bbox_inches="tight" — it would shave the canvas off-target.
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
