@@ -1,12 +1,14 @@
 """ anyplot.ai
 heatmap-stripes-climate: Climate Warming Stripes
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-30
+Quality: 83/100 | Updated: 2026-11-30
 """
 
 import importlib
+import math
 import os
 import sys
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -29,18 +31,21 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Diverging blue-to-red color stops (Ed Hawkins warming stripes palette — semantic exception to Imprint continuous cmaps)
-COLOR_STOPS = [
-    (0.00, (8, 48, 107)),
-    (0.12, (33, 102, 172)),
-    (0.25, (67, 147, 195)),
-    (0.42, (146, 197, 222)),
-    (0.50, (245, 245, 245)),
-    (0.58, (244, 165, 130)),
-    (0.75, (214, 96, 77)),
-    (0.88, (178, 24, 43)),
-    (1.00, (103, 0, 13)),
-]
+# Imprint diverging ramp for fields (colored cells fill the plot): red -> page colour -> blue
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, PAGE_BG), (1.0, "#4467A3")]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 YEAR = "Year"  # role: year
 ANOMALY = "Temperature anomaly (°C)"  # role: anomaly
@@ -67,23 +72,11 @@ anomalies = df[ANOMALY].to_numpy()
 n_years = len(df)
 
 # Color scale symmetric around zero
-vmax = float(np.nanpercentile(np.abs(anomalies), 90))
+vmax = float(np.nanmax(np.abs(anomalies)))
 vmin = -vmax
 
-bar_colors = []
-for a in anomalies:
-    t = max(0.0, min(1.0, (a - vmin) / (vmax - vmin)))
-    r, g, b = COLOR_STOPS[-1][1]
-    for k in range(len(COLOR_STOPS) - 1):
-        t0, c0 = COLOR_STOPS[k]
-        t1, c1 = COLOR_STOPS[k + 1]
-        if t <= t1:
-            f = (t - t0) / (t1 - t0) if t1 > t0 else 0
-            r = int(c0[0] + (c1[0] - c0[0]) * f)
-            g = int(c0[1] + (c1[1] - c0[1]) * f)
-            b = int(c0[2] + (c1[2] - c0[2]) * f)
-            break
-    bar_colors.append(f"#{r:02x}{g:02x}{b:02x}")
+# Cold years sit at the blue end (1.0) of the red -> blue ramp, warm years at the red end (0.0)
+bar_colors = [ramp_color(DIV_FIELDS, 1 - (a - vmin) / (vmax - vmin)) for a in anomalies]
 
 # Title — mandatory format; scale fontsize if longer than 67-char baseline
 title = "heatmap-stripes-climate · python · pygal · anyplot.ai"
