@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -32,7 +32,6 @@ from plotnine import (  # noqa: E402
     geom_segment,
     geom_vline,
     ggplot,
-    guides,
     labs,
     scale_color_manual,
     scale_x_continuous,
@@ -113,17 +112,16 @@ plot = (
     ggplot(corr, aes(x=LAG, y=CORRELATION, color=SIGNIFICANT))
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.6, alpha=0.8)
     + geom_vline(
-        data=seasonal_ann_df, mapping=aes(xintercept=XINTERCEPT), color=BRAND, alpha=0.14, size=0.8, linetype="dotted"
+        data=seasonal_ann_df, mapping=aes(xintercept=XINTERCEPT), color=BRAND, alpha=0.6, size=0.8, linetype="dotted"
     )
     + geom_hline(yintercept=confidence_bound, linetype="dashed", color=ALARM, size=0.7, alpha=0.65)
     + geom_hline(yintercept=-confidence_bound, linetype="dashed", color=ALARM, size=0.7, alpha=0.65)
     + geom_segment(aes(x=LAG, xend=LAG, y=0, yend=CORRELATION), size=1.2)
     + geom_point(size=3.0)
     + scale_color_manual(values={LEVELS[0]: BRAND, LEVELS[1]: INK_MUTED})
-    + guides(color="none")
     + facet_wrap("~Panel", ncol=1, scales="free_y")
     + scale_x_continuous(breaks=list(range(0, n_lags + 1, 6)))
-    + scale_y_continuous(expand=(0.04, 0))
+    + scale_y_continuous(expand=(0.12, 0))
     + labs(x=LAG, y="", title=title)
     + theme_minimal()
     + theme(
@@ -140,6 +138,11 @@ plot = (
         plot_title=element_text(color=INK, size=12, face="bold"),
         strip_background=element_rect(fill=PAGE_BG, color="none"),
         strip_text=element_text(color=INK, size=10, face="bold"),
+        legend_position="top",
+        legend_title=element_blank(),
+        legend_text=element_text(color=INK_SOFT, size=8),
+        legend_background=element_rect(fill=PAGE_BG, color="none"),
+        legend_key=element_rect(fill=PAGE_BG, color="none"),
         panel_spacing_y=0.08,
     )
 )
