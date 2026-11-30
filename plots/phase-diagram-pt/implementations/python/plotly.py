@@ -1,12 +1,13 @@
 """ anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-08
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -19,284 +20,220 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — hybrid-v3 canonical order
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Imprint palette in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Water phase diagram with real Clausius-Clapeyron constants
-# Triple point: 273.16 K, 611.73 Pa | Critical point: 647.096 K, 22.064 MPa
-triple_T = 273.16
-triple_P = 611.73
-critical_T = 647.096
-critical_P = 22.064e6
-R = 8.314  # J/(mol·K)
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature
+PRESSURE = "Pressure (Pa)"  # role: pressure
+BOUNDARY = "Phase boundary"  # role: phase_boundary
+TRIPLE_POINT = "Triple point"  # role: triple_point
+CRITICAL_POINT = "Critical point"  # role: critical_point
 
-# Solid-gas boundary (sublimation curve) — triple point down to 200 K
-T_solid_gas = np.linspace(200, triple_T, 80)
-L_sub = 51059  # J/mol (sublimation enthalpy of water)
-P_solid_gas = triple_P * np.exp((L_sub / R) * (1 / triple_T - 1 / T_solid_gas))
+# Constants
+SUBLIMATION = "Sublimation curve"  # BOUNDARY labels of the three curves, in drawing order
+VAPORIZATION = "Vaporization curve"
+MELTING = "Melting curve"
 
-# Liquid-gas boundary (vaporization curve) — triple point to critical point
-T_liquid_gas = np.linspace(triple_T, critical_T, 100)
-L_vap = 40670  # J/mol (vaporization enthalpy of water)
-P_liquid_gas = triple_P * np.exp((L_vap / R) * (1 / triple_T - 1 / T_liquid_gas))
+# Data: replace this block with your own table, for example df = pd.read_csv("phase_boundaries.csv")
+# Water, Clausius-Clapeyron curves. Triple point 273.16 K / 611.73 Pa, critical point 647.096 K / 22.064 MPa.
+triple_T, triple_P = 273.16, 611.73
+critical_T, critical_P = 647.096, 22.064e6
+gas_constant = 8.314  # J/(mol·K)
+T_sub = np.linspace(200, triple_T, 80)  # sublimation, down to 200 K
+P_sub = triple_P * np.exp((51059 / gas_constant) * (1 / triple_T - 1 / T_sub))
+T_vap = np.linspace(triple_T, critical_T, 100)  # vaporization, ends at the critical point
+P_vap = triple_P * np.exp((40670 / gas_constant) * (1 / triple_T - 1 / T_vap))
+P_vap[-1] = critical_P  # the curve ends exactly at the tabulated critical point
+slope = -7.4e-8  # K/Pa, the negative slope that is anomalous for water
+P_melt = np.logspace(np.log10(triple_P), np.log10((200 - triple_T) / slope), 80)  # melting, down to 200 K
+T_melt = triple_T + slope * (P_melt - triple_P)
+df = pd.DataFrame(
+    {
+        TEMPERATURE: np.concatenate([T_sub, T_vap, T_melt]),
+        PRESSURE: np.concatenate([P_sub, P_vap, P_melt]),
+        BOUNDARY: [SUBLIMATION] * 80 + [VAPORIZATION] * 100 + [MELTING] * 80,
+    }
+)
 
-# Solid-liquid boundary (melting curve) — negative slope unique to water
-P_solid_liquid = np.logspace(np.log10(triple_P), np.log10(1e10), 80)
-dT_dP = -7.4e-8  # K/Pa (anomalous negative slope for water)
-T_solid_liquid = triple_T + dT_dP * (P_solid_liquid - triple_P)
+# Plot: reads only df and the constants above
+# Curves in order (sublimation, vaporization, melting); the vaporization curve runs from the triple to the critical point
+curves = [(str(name), rows) for name, rows in df.groupby(BOUNDARY, sort=False)]
+sub, vap, melt = curves[0][1], curves[min(1, len(curves) - 1)][1], curves[-1][1]
+triple_T, triple_P = vap[[TEMPERATURE, PRESSURE]].iloc[0]
+critical_T, critical_P = vap[[TEMPERATURE, PRESSURE]].iloc[-1]
 
-# Axis bounds
-x_min, x_max = 180, 800
-y_log_min, y_log_max = 0, 10  # log10(Pa)
+# Axis bounds from the data: 10 % below the coldest point, a decade above the highest pressure
+x_min, x_max = df[TEMPERATURE].min() * 0.9, critical_T * 1.235
+y_log_min = int(np.ceil(np.log10(df[PRESSURE].min())))
+y_log_max = int(np.ceil(np.log10(df[PRESSURE].max()))) + 1
+y_lo, y_hi = 10.0**y_log_min, 10.0**y_log_max
 
-# Title font size — scale down for long title
+# Title font size: scale down for the long title
 title_str = "Water P-T Phase Diagram · phase-diagram-pt · python · plotly · anyplot.ai"
-n = len(title_str)
-title_fs = max(11, round(16 * (67 / n if n > 67 else 1.0)))
+title_fs = max(11, round(16 * (67 / len(title_str) if len(title_str) > 67 else 1.0)))
 
-# Plot
 fig = go.Figure()
 
-# Phase region fills using Imprint palette at low opacity
-# GAS region — below sublimation and vaporization curves
-gas_T = np.concatenate([[x_min], T_solid_gas, T_liquid_gas, [x_max, x_max, x_min]])
-gas_P = np.concatenate([[10**y_log_min], P_solid_gas, P_liquid_gas, [10**y_log_min, 10**y_log_min, 10**y_log_min]])
-fig.add_trace(
-    go.Scatter(
-        x=gas_T,
-        y=gas_P,
-        fill="toself",
-        mode="lines",
-        line={"width": 0},
-        fillcolor="rgba(189,130,51,0.10)",  # Imprint ochre #BD8233 — warm/gas
-        showlegend=False,
-        hoverinfo="skip",
+
+def fill_region(xs, ys, color):
+    fig.add_trace(
+        go.Scatter(
+            x=xs,
+            y=ys,
+            fill="toself",
+            mode="lines",
+            line={"width": 0},
+            fillcolor=color,
+            showlegend=False,
+            hoverinfo="skip",
+        )
     )
+
+
+# Phase region fills at low opacity
+# GAS: below the sublimation and vaporization curves (Imprint ochre)
+fill_region(
+    np.concatenate([[x_min], sub[TEMPERATURE], vap[TEMPERATURE], [x_max, x_max, x_min]]),
+    np.concatenate([[y_lo], sub[PRESSURE], vap[PRESSURE], [critical_P, y_lo, y_lo]]),
+    "rgba(189,130,51,0.10)",
+)
+# SOLID: left of the melting curve, above the sublimation curve (Imprint blue)
+fill_region(
+    np.concatenate([sub[TEMPERATURE][::-1], [x_min, x_min, melt[TEMPERATURE].min()], melt[TEMPERATURE][::-1]]),
+    np.concatenate([sub[PRESSURE][::-1], [sub[PRESSURE].iloc[0], y_hi, y_hi], melt[PRESSURE][::-1]]),
+    "rgba(68,103,163,0.12)",
+)
+# LIQUID: between the melting and vaporization curves, up to the critical pressure (Imprint lavender)
+below_critical = melt[PRESSURE] <= critical_P
+fill_region(
+    np.concatenate([vap[TEMPERATURE], [critical_T], melt[TEMPERATURE][below_critical][::-1]]),
+    np.concatenate([vap[PRESSURE], [critical_P], melt[PRESSURE][below_critical][::-1]]),
+    "rgba(196,117,253,0.10)",
+)
+# SUPERCRITICAL: above and right of the critical point (Imprint amber)
+fill_region(
+    [critical_T, x_max, x_max, critical_T, critical_T],
+    [critical_P, critical_P, y_hi, y_hi, critical_P],
+    "rgba(221,204,119,0.15)",
 )
 
-# SOLID region — left of melting curve, above sublimation curve
-solid_T = np.concatenate([T_solid_gas[::-1], [x_min, x_min], T_solid_liquid[T_solid_liquid >= x_min][::-1]])
-solid_P = np.concatenate(
-    [P_solid_gas[::-1], [P_solid_gas[0], 10**y_log_max], P_solid_liquid[T_solid_liquid >= x_min][::-1]]
-)
-fig.add_trace(
-    go.Scatter(
-        x=solid_T,
-        y=solid_P,
-        fill="toself",
-        mode="lines",
-        line={"width": 0},
-        fillcolor="rgba(68,103,163,0.12)",  # Imprint blue #4467A3 — cold/solid
-        showlegend=False,
-        hoverinfo="skip",
+# Phase boundary curves
+for i, (name, rows) in enumerate(curves):
+    fig.add_trace(
+        go.Scatter(
+            x=rows[TEMPERATURE],
+            y=rows[PRESSURE],
+            mode="lines",
+            line={"color": IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)], "width": 3.5},
+            name=name,
+            hovertemplate=f"<b>{name}</b><br>T: %{{x:.1f}} K<br>P: %{{y:.2e}} Pa<extra></extra>",
+        )
     )
-)
 
-# LIQUID region — between melting and vaporization curves
-liquid_mask = (T_solid_liquid >= x_min) & (P_solid_liquid <= critical_P)
-liquid_T = np.concatenate([T_liquid_gas, [critical_T], T_solid_liquid[liquid_mask][::-1]])
-liquid_P = np.concatenate([P_liquid_gas, [critical_P], P_solid_liquid[liquid_mask][::-1]])
-fig.add_trace(
-    go.Scatter(
-        x=liquid_T,
-        y=liquid_P,
-        fill="toself",
-        mode="lines",
-        line={"width": 0},
-        fillcolor="rgba(196,117,253,0.10)",  # Imprint lavender #C475FD — liquid
-        showlegend=False,
-        hoverinfo="skip",
+# Triple point (matte red diamond) and critical point (ochre star)
+for name, color, symbol, (pt_T, pt_P) in [
+    (TRIPLE_POINT, IMPRINT_PALETTE[4], "diamond", (triple_T, triple_P)),
+    (CRITICAL_POINT, IMPRINT_PALETTE[3], "star", (critical_T, critical_P)),
+]:
+    fig.add_trace(
+        go.Scatter(
+            x=[pt_T],
+            y=[pt_P],
+            mode="markers",
+            marker={"size": 16, "color": color, "symbol": symbol, "line": {"color": PAGE_BG, "width": 2}},
+            name=name,
+            hovertemplate=f"{name}<br>T: {pt_T:.2f} K<br>P: {pt_P:.4g} Pa<extra></extra>",
+        )
     )
-)
 
-# Supercritical region — above and right of critical point
-fig.add_trace(
-    go.Scatter(
-        x=[critical_T, x_max, x_max, critical_T, critical_T],
-        y=[critical_P, critical_P, 10**y_log_max, 10**y_log_max, critical_P],
-        fill="toself",
-        mode="lines",
-        line={"width": 0},
-        fillcolor="rgba(221,204,119,0.15)",  # Imprint amber #DDCC77 — supercritical
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
-
-# Phase boundary curves — Imprint palette positions 1→3
-fig.add_trace(
-    go.Scatter(
-        x=T_solid_gas,
-        y=P_solid_gas,
-        mode="lines",
-        line={"color": IMPRINT[0], "width": 3.5},  # #009E73 green — sublimation
-        name="Sublimation curve",
-        hovertemplate="<b>Sublimation</b><br>T: %{x:.1f} K<br>P: %{y:.2e} Pa<extra></extra>",
-    )
-)
-
-fig.add_trace(
-    go.Scatter(
-        x=T_liquid_gas,
-        y=P_liquid_gas,
-        mode="lines",
-        line={"color": IMPRINT[1], "width": 3.5},  # #C475FD lavender — vaporization
-        name="Vaporization curve",
-        hovertemplate="<b>Vaporization</b><br>T: %{x:.1f} K<br>P: %{y:.2e} Pa<extra></extra>",
-    )
-)
-
-fig.add_trace(
-    go.Scatter(
-        x=T_solid_liquid,
-        y=P_solid_liquid,
-        mode="lines",
-        line={"color": IMPRINT[2], "width": 3.5},  # #4467A3 blue — melting
-        name="Melting curve",
-        hovertemplate="<b>Melting</b><br>T: %{x:.1f} K<br>P: %{y:.2e} Pa<extra></extra>",
-    )
-)
-
-# Triple point marker — Imprint matte red (semantic: special critical state)
-fig.add_trace(
-    go.Scatter(
-        x=[triple_T],
-        y=[triple_P],
-        mode="markers",
-        marker={
-            "size": 16,
-            "color": IMPRINT[4],  # #AE3030 matte red
-            "symbol": "diamond",
-            "line": {"color": PAGE_BG, "width": 2},
-        },
-        name="Triple point",
-        hovertemplate="Triple Point<br>T: 273.16 K<br>P: 611.73 Pa<extra></extra>",
-    )
-)
-
-# Critical point marker — Imprint ochre (warm, distinct from red)
-fig.add_trace(
-    go.Scatter(
-        x=[critical_T],
-        y=[critical_P],
-        mode="markers",
-        marker={
-            "size": 16,
-            "color": IMPRINT[3],  # #BD8233 ochre
-            "symbol": "star",
-            "line": {"color": PAGE_BG, "width": 2},
-        },
-        name="Critical point",
-        hovertemplate="Critical Point<br>T: 647.1 K<br>P: 2.206×10⁷ Pa<extra></extra>",
-    )
-)
-
-# Phase region labels — INK_MUTED so they sit behind the data visually
-label_font = {"size": 22, "color": INK_MUTED, "family": "Arial Black"}
-# annotation y uses log10 values because yaxis.type='log' uses log10 coordinate space
-fig.add_annotation(x=225, y=np.log10(3e4), text="SOLID", font=label_font, showarrow=False, yref="y")
-fig.add_annotation(x=430, y=np.log10(5e6), text="LIQUID", font=label_font, showarrow=False, yref="y")
-fig.add_annotation(x=450, y=np.log10(30), text="GAS", font=label_font, showarrow=False, yref="y")
+# Phase region labels, placed by fractions of the axes. Annotation y on a log axis is log10(Pa).
+label_font = {"size": 16, "color": INK_MUTED, "family": "Arial Black"}
+span_T = x_max - x_min
+span_P = y_log_max - y_log_min
+for text, x, y in [
+    ("SOLID", x_min + 0.07 * span_T, y_log_min + 0.45 * span_P),
+    ("LIQUID", critical_T * 0.66, y_log_min + 0.67 * span_P),
+    ("GAS", x_min + 0.44 * span_T, y_log_min + 0.15 * span_P),
+]:
+    fig.add_annotation(x=x, y=y, text=text, font=label_font, showarrow=False, yref="y")
 fig.add_annotation(
-    x=700,
-    y=9.75,
+    x=(critical_T + x_max) / 2,
+    y=y_log_max - 0.25,
     text="Supercritical<br>Fluid",
-    font={"size": 16, "color": INK_MUTED, "family": "Arial Black"},
+    font={"size": 14, "color": INK_MUTED, "family": "Arial Black"},
     showarrow=False,
     yref="y",
     xanchor="center",
 )
 
-# Triple point annotation — placed right and above to avoid crowding with converging curves
-fig.add_annotation(
-    x=triple_T,
-    y=np.log10(triple_P),
-    yref="y",
-    text="Triple Point<br>(273.16 K, 611.73 Pa)",
-    font={"size": 12, "color": INK},
-    bgcolor=ELEVATED_BG,
-    bordercolor=IMPRINT[4],
-    borderwidth=1,
-    ax=90,
-    ay=-60,
-    arrowhead=2,
-    arrowsize=1.2,
-    arrowwidth=1.5,
-    arrowcolor=IMPRINT[4],
-)
-
-# Critical point annotation — points left into liquid region for space
-fig.add_annotation(
-    x=critical_T,
-    y=np.log10(critical_P),
-    yref="y",
-    text="Critical Point<br>(647.1 K, 2.206×10⁷ Pa)",
-    font={"size": 12, "color": INK},
-    bgcolor=ELEVATED_BG,
-    bordercolor=IMPRINT[3],
-    borderwidth=1,
-    ax=-120,
-    ay=-30,
-    arrowhead=2,
-    arrowsize=1.2,
-    arrowwidth=1.5,
-    arrowcolor=IMPRINT[3],
-)
-
-# Dashed supercritical boundary lines — vertical and horizontal from critical point
-fig.add_trace(
-    go.Scatter(
-        x=[critical_T, critical_T],
-        y=[critical_P, 1e10],
-        mode="lines",
-        line={"color": IMPRINT[3], "width": 2, "dash": "dot"},
-        showlegend=False,
-        hoverinfo="skip",
+# Special point annotations, offset so they stay clear of the converging curves
+for name, pt_T, pt_P, color, (ax, ay) in [
+    (TRIPLE_POINT, triple_T, triple_P, IMPRINT_PALETTE[4], (90, -60)),
+    (CRITICAL_POINT, critical_T, critical_P, IMPRINT_PALETTE[3], (-120, -30)),
+]:
+    mantissa, exponent = f"{pt_P:.3e}".split("e")
+    pressure_text = f"{pt_P:.2f} Pa" if pt_P < 1e4 else f"{float(mantissa):.3f}×10<sup>{int(exponent)}</sup> Pa"
+    fig.add_annotation(
+        x=pt_T,
+        y=np.log10(pt_P),
+        yref="y",
+        text=f"{name}<br>({pt_T:.2f} K, {pressure_text})",
+        font={"size": 12, "color": INK},
+        bgcolor=ELEVATED_BG,
+        bordercolor=color,
+        borderwidth=1,
+        ax=ax,
+        ay=ay,
+        arrowhead=2,
+        arrowsize=1.2,
+        arrowwidth=1.5,
+        arrowcolor=color,
     )
-)
-fig.add_trace(
-    go.Scatter(
-        x=[critical_T, 800],
-        y=[critical_P, critical_P],
-        mode="lines",
-        line={"color": IMPRINT[3], "width": 2, "dash": "dot"},
-        showlegend=False,
-        hoverinfo="skip",
-    )
-)
 
-# Layout — theme-adaptive chrome throughout
+# Dotted supercritical boundaries from the critical point
+for xs, ys in [([critical_T, critical_T], [critical_P, y_hi]), ([critical_T, x_max], [critical_P, critical_P])]:
+    fig.add_trace(
+        go.Scatter(
+            x=xs,
+            y=ys,
+            mode="lines",
+            line={"color": IMPRINT_PALETTE[3], "width": 2, "dash": "dot"},
+            showlegend=False,
+            hoverinfo="skip",
+        )
+    )
+
+# Layout: theme-adaptive chrome, L-shaped frame (no mirrored top and right lines)
+axis_style = {
+    "tickfont": {"size": 10, "color": INK_SOFT},
+    "showgrid": True,
+    "gridwidth": 1,
+    "gridcolor": GRID,
+    "showline": True,
+    "linecolor": INK_SOFT,
+    "mirror": False,
+    "zeroline": False,
+}
 fig.update_layout(
     autosize=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     title={"text": title_str, "font": {"size": title_fs, "color": INK}, "x": 0.5, "xanchor": "center"},
-    xaxis={
-        "title": {"text": "Temperature (K)", "font": {"size": 12, "color": INK}},
-        "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [x_min, x_max],
-        "showgrid": True,
-        "gridwidth": 1,
-        "gridcolor": GRID,
-        "linecolor": INK_SOFT,
-        "zerolinecolor": INK_SOFT,
-    },
+    xaxis={**axis_style, "title": {"text": TEMPERATURE, "font": {"size": 12, "color": INK}}, "range": [x_min, x_max]},
     yaxis={
-        "title": {"text": "Pressure (Pa)", "font": {"size": 12, "color": INK}},
-        "tickfont": {"size": 10, "color": INK_SOFT},
+        **axis_style,
+        "title": {"text": PRESSURE, "font": {"size": 12, "color": INK}},
         "type": "log",
         "range": [y_log_min, y_log_max],
-        "showgrid": True,
-        "gridwidth": 1,
-        "gridcolor": GRID,
-        "linecolor": INK_SOFT,
-        "zerolinecolor": INK_SOFT,
     },
     legend={
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
-        "y": 0.98,
+        "x": 0.98,
+        "y": 0.04,
+        "xanchor": "right",
+        "yanchor": "bottom",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
@@ -307,6 +244,7 @@ fig.update_layout(
         {
             "type": "buttons",
             "direction": "left",
+            "active": -1,
             "x": 0.98,
             "y": -0.15,
             "xanchor": "right",
@@ -322,6 +260,6 @@ fig.update_layout(
     ],
 )
 
-# Save — landscape 3200×1800 (width=800 height=450 scale=4)
+# Save: landscape 3200×1800 (width=800 height=450 scale=4)
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")

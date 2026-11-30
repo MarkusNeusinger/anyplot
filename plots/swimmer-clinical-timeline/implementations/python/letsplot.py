@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 77/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -36,7 +36,7 @@ EVENT_COLORS = {
     PROGRESSION: IMPRINT_PALETTE[4],
     ONGOING: IMPRINT_PALETTE[5],
 }
-EVENT_SHAPES = {PARTIAL: 17, COMPLETE: 8, PROGRESSION: 18}  # triangle, asterisk, diamond; Ongoing is an arrow
+EVENT_SHAPES = {PARTIAL: 17, COMPLETE: 8, PROGRESSION: 18, ONGOING: 32}  # triangle, asterisk, diamond
 
 # Columns: set these to your table's column names
 PATIENT = "Patient"  # role: patient_id
@@ -62,7 +62,10 @@ for pid, arm, dur in zip(patient_ids, arm_draw, dur_draw):
         if np.random.rand() < 0.35 and cr_upper > t + 2:
             events.append((COMPLETE, np.round(np.random.uniform(t + 2, cr_upper), 1)))
     if np.random.rand() < 0.4:
-        events.append((PROGRESSION, np.round(np.random.uniform(dur * 0.5, dur), 1)))
+        # progression comes at least 3 weeks after any response, never in the same week
+        pd_start = max([dur * 0.5] + [time + 3 for _, time in events])
+        if pd_start < dur:
+            events.append((PROGRESSION, np.round(np.random.uniform(pd_start, dur), 1)))
     if np.random.rand() < 0.3:
         events.append((ONGOING, dur))
     for event_type, time in events or [(None, np.nan)]:
@@ -95,7 +98,7 @@ median_label = pd.DataFrame(
     {X: [median_duration + 0.5], Y: [-(HALF + 0.3)], LABEL: [f"Median: {median_duration:.0f}w"]}
 )
 
-# Complete responders: highlight bands and the callout for the longest-lasting one
+# Complete responders: the callout for the longest-lasting one
 cr_patients = patients[patients[PATIENT].isin(events.loc[events[EVENT_TYPE] == COMPLETE, PATIENT])]
 best = cr_patients.sort_values(DURATION, ascending=False).iloc[0] if len(cr_patients) else None
 
@@ -106,15 +109,12 @@ title = "swimmer-clinical-timeline · python · letsplot · anyplot.ai"
 
 plot = (
     ggplot()
-    # Subtle CR highlight bands
-    + geom_rect(
-        aes(xmin=X_MIN, xmax=DURATION, ymin=Y_MIN, ymax=Y_MAX), data=cr_patients, fill=IMPRINT_PALETTE[0], alpha=0.12
-    )
     # Treatment duration bars, filled by arm, with native tooltips
     + geom_rect(
         aes(xmin=X_MIN, xmax=DURATION, ymin=Y_MIN, ymax=Y_MAX, fill=ARM),
         data=patients,
         alpha=0.8,
+        color="rgba(0,0,0,0)",
         tooltips=layer_tooltips()
         .line(f"@{{{PATIENT}}}")
         .line(f"{ARM}: @{{{ARM}}}")
@@ -132,14 +132,14 @@ plot = (
     + geom_text(aes(x=X, y=Y, label=LABEL), data=median_label, size=3.5, hjust=0, color=INK_MUTED)
     + scale_fill_manual(name=ARM, values=dict(zip(arms, IMPRINT_PALETTE)))
     + scale_color_manual(name=EVENT_TYPE, values={e: EVENT_COLORS[e] for e in event_types})
-    + scale_shape_manual(name=EVENT_TYPE, values={e: EVENT_SHAPES[e] for e in event_types if e in EVENT_SHAPES})
+    + scale_shape_manual(name=EVENT_TYPE, values={e: EVENT_SHAPES[e] for e in event_types})
     + scale_y_continuous(breaks=list(patients[Y_POS]), labels=list(patients[PATIENT]), expand=[0.03, 0.05])
     + scale_x_continuous(name=DURATION, expand=[0.01, 0.04])
     + labs(title=title, y=PATIENT)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_title=element_text(size=16, face="bold", color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text_x=element_text(size=10, color=INK_SOFT),
@@ -151,7 +151,9 @@ plot = (
         panel_grid_major_x=element_line(color=GRID, size=0.3),
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
-        axis_line=element_line(color=INK_SOFT),
+        panel_border=element_blank(),
+        axis_line_x=element_line(color=INK_SOFT),
+        axis_line_y=element_line(color=INK_SOFT),
     )
     + ggsize(800, 450)
 )
@@ -163,6 +165,7 @@ if len(ongoing) > 0:
         data=ongoing,
         size=1.5,
         arrow=arrow(type="closed", angle=20, length=6),
+        key_glyph="segment",
     )
 
 # Callout on the longest-lasting complete responder
@@ -172,7 +175,7 @@ if best is not None:
         data=pd.DataFrame({X: [best[DURATION] * 0.5], Y: [best[Y_POS] + HALF + 0.25], LABEL: ["Best CR"]}),
         size=4,
         hjust=0.5,
-        color=IMPRINT_PALETTE[2],
+        color=INK,
         fill=ELEVATED_BG,
         fontface="bold",
         label_size=0.5,

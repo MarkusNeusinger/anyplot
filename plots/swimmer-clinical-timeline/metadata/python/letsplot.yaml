@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:24Z'
-updated: '2026-11-30T22:20:48Z'
+updated: '2026-11-30T22:29:45Z'
 generated_by: claude-sonnet
-workflow_run: 46524568307
+workflow_run: 46526352333
 issue: 4670
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,106 +12,95 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/letsplot/plot-dark.html
-quality_score: 77
+quality_score: 84
 review:
   strengths:
   - 'Correct swimmer plot: 25 horizontal bars from week 0, sorted with the longest
     at the top and patient IDs on the y axis'
   - Distinct event shapes with redundant color (ochre triangle PR, blue asterisk CR,
     red diamond PD) and cyan arrows for ongoing patients
-  - 'Imprint palette with Arm A on #009E73 and theme-correct backgrounds and text
+  - 'Imprint palette with Arm A on #009E73, outline-free bars and theme-correct chrome
     in both renders'
   - Native lets-plot layer_tooltips for bars and events in the HTML output
-  - Flat top-to-bottom code with a seed and column constants
+  - Flat top-to-bottom code with a seed, column constants and clinically ordered events
+    (PD after any response)
   weaknesses:
   - 'VQ-03, SC-02 (both): the legend''s ''Ongoing'' entry shows a cyan dot with a
     line, while the bars end in a cyan arrow, so the glyph does not match the ongoing
-    mark it explains → an arrow-like key glyph for the segment layer. Likely cause:
-    geom_segment shares the point layer''s color legend; set key_glyph on the segment
-    and override the point glyph for Ongoing.'
-  - 'VQ-07, DE-02 (both): a four-sided #474747 panel frame and #474747 bar outlines
-    that are no theme token, where the style guide asks for an L-shaped frame → remove
-    the top and right frame and outline bars in a token (or none). Likely cause: default
-    geom_rect color and an inherited panel border.'
-  - 'VQ-01 (dark): the ''Best CR'' callout text in #4467A3 on the #242420 label fill
-    reads faint → a lighter ink or the INK token on the label. Likely cause: color=IMPRINT_PALETTE[2]
-    on a dark ELEVATED_BG.'
-  - 'DQ-03 (both): PT-011 shows a complete response and progressive disease in the
-    same week (~36.5), which is clinically contradictory → keep progression after
-    the CR by several weeks. Likely cause: CR and PD times drawn independently in
-    the data loop.'
-  - 'CQ-04 (code): the CR highlight geom_rect is drawn under the alpha-0.8 arm bars
-    with identical extents and changes nothing visible → remove. Likely cause: a highlight
-    layer hidden by the bars above it.'
+    mark it explains → an arrow or segment key glyph for Ongoing. Likely cause: the
+    shared color/shape legend draws the point glyph (EVENT_SHAPES[ONGOING]=32 in scale_shape_manual)
+    over the segment layer''s key_glyph="segment".'
   - 'Suggestion: place the ''Best CR'' callout next to the CR asterisk on PT-011 so
     the focal point and its mark meet.'
+  - 'Suggestion: the ''Median: 17w'' label at geom_text size 3.5 could match the tick-label
+    size.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: bold dark title 'swimmer-clinical-timeline · python · letsplot · anyplot.ai', axis titles 'Patient' and 'Time on Study (Weeks)', ticks PT-001..PT-025 and 0–45 in dark ink, all readable; subtle x-only grid; four-sided grey panel frame; two framed legends on the right
-      Data: 25 bars sorted longest (PT-011, 48 w) at top; Arm A #009E73, Arm B #C475FD with grey outlines; ochre triangles PR, blue asterisks CR, small red diamonds PD, cyan arrows past 10 ongoing bars; dashed median line at 17 w with 'Median: 17w' label; 'Best CR' blue callout above PT-011
+      Chrome: bold dark title 'swimmer-clinical-timeline · python · letsplot · anyplot.ai', axis titles 'Patient' and 'Time on Study (Weeks)', ticks PT-001..PT-025 and 0–45 in dark ink, all readable; light x-only grid, no panel frame; two framed legends (Treatment Arm, Clinical Event) on the right
+      Data: 25 outline-free bars sorted longest (PT-011, 48 w) at top; Arm A #009E73, Arm B #C475FD; ochre triangles PR, blue asterisks CR, small red diamonds PD, cyan arrows past 10 ongoing bars; dashed median line at 17 w with 'Median: 17w' label; 'Best CR' callout in dark ink above PT-011; PT-011 CR at ~36.5 w and PD at ~44 w; legend Ongoing entry is a cyan dot with line
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend text in light ink, no dark-on-dark text; legend boxes in the elevated dark tone; 'Best CR' blue text on the dark label fill reads faint
+      Chrome: title, axis titles, ticks and legend text in light ink, no dark-on-dark text; legend boxes in the elevated dark tone; 'Best CR' callout in light ink on the dark label fill reads clearly
       Data: arm and event colors identical to the light render
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'Sizes set explicitly (title 16, axis 12, x ticks 10, y ticks 9);
-          the ''Best CR'' callout in #4467A3 on #242420 reads faint in the dark render
-          (defect line)'
+        passed: true
+        comment: Sizes set explicitly (title 16, axis titles 12, x ticks 10, y ticks
+          9, legend 11/10); all text readable in both themes, the 'Best CR' callout
+          in INK on the elevated fill reads clearly in dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the CR asterisk and PD diamond at week ~36.5
-          on PT-011 sit together, which the spec permits
+        comment: No text collisions; event markers sit in their rows without covering
+          labels
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Bars, markers and arrows visible; the legend's Ongoing glyph is a
-          dot, not the arrow drawn on the bars (defect line)
+        comment: Bars, markers and arrows clearly visible; the legend's Ongoing entry
+          is a cyan dot with a line while the bars end in an arrow (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Event types carry shape and color; arms green vs lavender; CVD-safe
+        comment: Event types carry both shape and color; arms green vs lavender; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, legends beside the panel, balanced margins
+        comment: Panel fills the canvas, both legends sit beside it, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time on Study (Weeks)'' with unit; ''Patient'''
+        comment: '''Time on Study (Weeks)'' with unit, ''Patient'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Imprint palette, Arm A #009E73, theme backgrounds correct; but the
-          four-sided panel frame and the bar outlines are an un-tokened #474747 grey
-          in both themes (defect line)'
+        passed: true
+        comment: 'Arm A #009E73, Arm B #C475FD, events in Imprint members with semantic
+          red for progression; #FAF8F1 / #1A1A17 backgrounds, chrome from theme tokens;
+          no un-tokened outlines or frame'
     design_excellence:
-      score: 8
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -123,19 +112,19 @@ review:
           beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 1
+        score: 3
         max: 6
         passed: true
-        comment: Subtle x-only grid, but a four-sided panel frame and framed legends
-          where the style guide asks for an L-shaped frame (defect line)
+        comment: 'Beyond the baseline: the y grid is dropped because each row is labelled,
+          only a light x grid remains, bars drawn without outlines'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Own emphasis: dashed median-duration line with direct label and
-          a ''Best CR'' callout on the longest complete responder; the callout sits
-          mid-bar, away from the CR mark it refers to'
+        comment: 'Own emphasis: a dashed median-duration line with a direct label
+          and a ''Best CR'' callout on the longest complete responder; the callout
+          sits mid-bar, away from the CR mark'
     spec_compliance:
       score: 14
       max: 15
@@ -145,7 +134,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct swimmer plot: horizontal bars per patient from 0 to duration'
+        comment: 'Correct swimmer plot: one horizontal bar per patient from 0 to duration'
       - id: SC-02
         name: Required Features
         score: 3
@@ -153,14 +142,14 @@ review:
         passed: false
         comment: Sorted bars, distinct event shapes, ongoing arrows, arm color coding
           all present; the legend's Ongoing entry shows a dot instead of the arrow
-          (defect line)
+          it explains (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0, x axis 0–48 fitted to the data, round ticks every 5
-          weeks, markers at their event times
+        comment: Bars from 0, x axis 0–48 fitted to the data, ticks every 5 weeks,
+          markers at their event times
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,7 +158,7 @@ review:
         comment: Title format correct; legend titles 'Treatment Arm' and 'Clinical
           Event' readable; median line directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -187,14 +176,14 @@ review:
         comment: Simulated Phase II oncology trial, PT-IDs, combo vs mono arms
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: every event lies inside its bar, CR always after PR, durations
-          7–48 weeks plausible; PT-011 has a complete response and progressive disease
-          at the same week (~36.5) (defect line)'
+        passed: true
+        comment: 'Checked: every event lies inside its bar, CR after PR, PD at least
+          3 weeks after any response (PT-011: CR ~36.5, PD ~44), durations 7–48 weeks
+          plausible'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -202,7 +191,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → plot → save, top level, no functions
+        comment: Imports → tokens → data → plot → save at top level, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,11 +206,10 @@ review:
         comment: Only used imports
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: The CR highlight geom_rect is drawn under the alpha-0.8 bars with
-          the same extents and has no visible effect (defect line)
+        passed: true
+        comment: Appropriate complexity, no dead layer
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,7 +217,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 5
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,11 +225,11 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Correct grammar-of-graphics layering with geom_rect/geom_point/geom_segment
-          and manual scales; default
+        comment: Correct grammar-of-graphics layering (geom_rect, geom_point, geom_segment
+          with arrow) and manual scales; default
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: layer_tooltips() with formatted per-layer lines for bars and events
@@ -249,12 +237,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T22:16:25Z'
+  rendered_at: '2026-11-30T22:26:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - manual-ticks
   - hover-tooltips
   - html-export
@@ -262,5 +250,5 @@ impl_tags:
   - data-generation
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
+  - alpha-blending
