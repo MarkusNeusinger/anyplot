@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-30
@@ -7,6 +7,7 @@ Quality: 80/100 | Updated: 2026-11-30
 import os
 import re
 import sys
+from itertools import pairwise
 
 
 # This file is named pygal.py; remove its directory from sys.path so the
@@ -28,17 +29,28 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 ROW_SHADE = "#E5E0D0" if THEME == "light" else "#252521"  # black-key row tint
 BEAT_COLOR = "#C0B8A8" if THEME == "light" else "#3C3C37"  # beat subdivision lines
 
-# Imprint palette: all eight positions
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# imprint_seq marks ramp (Imprint palette), low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Velocity colormap: Imprint soft(blue)→loud(red) matches spec "piano→forte" semantic
-VELOCITY_COLORS = (IMPRINT_PALETTE[2], IMPRINT_PALETTE[5], IMPRINT_PALETTE[0], IMPRINT_PALETTE[3], IMPRINT_PALETTE[4])
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Constants
 CHROMATIC = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 BLACK_KEYS = {1, 3, 6, 8, 10}
 BEATS_PER_MEASURE = 4
-GUIDE_CLASS = "guide"  # class pygal puts on its grid paths
 VELOCITY_BANDS = [
     ("pp (65-74)", 65, 74),
     ("p (75-84)", 75, 84),
@@ -46,6 +58,8 @@ VELOCITY_BANDS = [
     ("f (95-104)", 95, 104),
     ("ff (105-115)", 105, 115),
 ]
+# Ordered velocity bands pp -> ff: five evenly spaced steps of the sequential ramp
+VELOCITY_COLORS = tuple(ramp_color(SEQ_MARKS, i / (len(VELOCITY_BANDS) - 1)) for i in range(len(VELOCITY_BANDS)))
 
 # Columns: set these to your table's column names
 START = "Time (beats)"  # role: start
@@ -134,7 +148,12 @@ df = pd.DataFrame(
 # Plot
 min_pitch = int(df[PITCH].min())
 max_pitch = int(df[PITCH].max())
-pitch_range = list(range(min_pitch, max_pitch + 1))
+# one row per semitone; a span wider than the 128 MIDI notes falls back to the pitches present
+pitch_range = (
+    list(range(min_pitch, max_pitch + 1))
+    if max_pitch - min_pitch <= 128
+    else sorted(df[PITCH].astype(int).unique().tolist())
+)
 pitch_names = {p: f"{CHROMATIC[p % 12]}{p // 12 - 1}" for p in pitch_range}
 total_beats = (df[START] + df[DURATION]).max()
 
@@ -144,8 +163,10 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    guide_stroke_color=INK_MUTED,
+    guide_stroke_color=BEAT_COLOR,
+    guide_stroke_dasharray="6,4",
     major_guide_stroke_color=INK_MUTED,
+    major_guide_stroke_dasharray="0",
     colors=VELOCITY_COLORS,
     title_font_size=66,
     label_font_size=44,
@@ -153,6 +174,8 @@ custom_style = Style(
     legend_font_size=44,
     value_font_size=36,
     stroke_width=38,
+    stroke_opacity="1",
+    stroke_opacity_hover="1",
     font_family="'DejaVu Sans', Arial, sans-serif",
 )
 
@@ -174,8 +197,11 @@ chart = pygal.XY(
     margin_top=80,
     margin_bottom=130,
     legend_at_bottom=True,
-    legend_box_size=36,
-    x_labels=list(range(0, int(total_beats) + 1, BEATS_PER_MEASURE)),
+    legend_box_size=44,
+    x_labels=list(range(0, int(total_beats) + 1, 1 if total_beats <= 64 else BEATS_PER_MEASURE)),
+    x_labels_major=list(range(0, int(total_beats) + 1, BEATS_PER_MEASURE)),
+    show_minor_x_labels=False,
+    xrange=(0, total_beats),
     truncate_legend=-1,
 )
 
@@ -189,7 +215,7 @@ for band_name, v_lo, v_hi in VELOCITY_BANDS:
         pts.append((start, pitch))
         pts.append((start + duration, pitch))
         pts.append(None)
-    chart.add(band_name, pts)
+    chart.add("\u2003" + band_name, pts)  # em space keeps the label clear of the stroke-wide legend swatch
 
 # Climax: the two consecutive measures with the highest mean velocity get an amber wash
 measure = df[START] // BEATS_PER_MEASURE
@@ -197,92 +223,30 @@ measure_mean = df.groupby(measure)[VELOCITY].mean()
 measure_mean = measure_mean.reindex(range(int(measure_mean.index.min()), int(measure_mean.index.max()) + 1))
 climax_first = int(measure_mean.add(measure_mean.shift(-1), fill_value=0).idxmax())
 
-# SVG post-processing: inject grid layers and row shading behind the data
-svg_bytes = chart.render()
-svg_str = svg_bytes.decode("utf-8")
-
-try:
-    h_guides = []  # (y, width) — horizontal pitch-row guides
-    v_guides = []  # (x, y0, height) — vertical measure guides
-
-    for m in re.finditer(r"<path\b([^>]+)>", svg_str):
-        tag = m.group(1)
-        if GUIDE_CLASS not in tag:
-            continue
-        # Horizontal guide: M{x} {y} h{w}
-        hm = re.search(r'\bd="M[\d.]+\s+([\d.]+)\s+h([\d.]+)"', tag)
-        if hm:
-            y, w = float(hm.group(1)), float(hm.group(2))
-            if w > 200:
-                h_guides.append((y, w))
-        # Vertical guide: M{x} {y0} v{h}  OR  M{x} {y0} L{x} {y1}
-        vm = re.search(r'\bd="M([\d.]+)\s+([\d.]+)\s+(?:v([\d.]+)|L[\d.]+\s+([\d.]+))"', tag)
-        if vm:
-            x, y0 = float(vm.group(1)), float(vm.group(2))
-            h = float(vm.group(3)) if vm.group(3) else float(vm.group(4)) - y0
-            if h > 200:
-                v_guides.append((x, y0, h))
-
-    h_guides = sorted({(round(y, 3), w) for y, w in h_guides}, key=lambda t: t[0])
-    v_guides = sorted({(round(x, 1), round(y0, 1), round(h, 1)) for x, y0, h in v_guides}, key=lambda t: t[0])
-
-    inject_parts = []
-
-    # 1. Black-key row shading
-    if len(h_guides) == len(pitch_range) and len(h_guides) > 1:
-        pitch_sorted = sorted(pitch_range)
-        y_map = {pitch_sorted[-(i + 1)]: h_guides[i][0] for i in range(len(pitch_sorted))}
-        plot_w = h_guides[0][1]
-        row_h = abs(h_guides[1][0] - h_guides[0][0])
-        for p in pitch_range:
-            if p % 12 in BLACK_KEYS and p in y_map:
-                inject_parts.append(
-                    f'<rect x="0" y="{y_map[p] - row_h / 2:.3f}" '
-                    f'width="{plot_w:.1f}" height="{row_h:.3f}" '
-                    f'fill="{ROW_SHADE}"/>'
-                )
-
-    # Beat -> x: the guide at beat 0 coincides with the axis and is not parsed, so the
-    # first parsed guide is the first measure line after beat 0
-    if len(v_guides) >= 2:
-        gy0, gh = v_guides[0][1], v_guides[0][2]
-        dx_per_beat = (v_guides[1][0] - v_guides[0][0]) / BEATS_PER_MEASURE
-        x_beat0 = v_guides[0][0] - BEATS_PER_MEASURE * dx_per_beat
-        n_beats = int(total_beats)
-
-        # 2. Climax highlight: amber wash over the two loudest measures
-        cx1 = x_beat0 + climax_first * BEATS_PER_MEASURE * dx_per_beat
-        cx2 = cx1 + 2 * BEATS_PER_MEASURE * dx_per_beat
-        climax_fill = "rgba(221,204,119,0.10)" if THEME == "light" else "rgba(221,204,119,0.07)"
-        inject_parts.append(
-            f'<rect x="{cx1:.2f}" y="{gy0:.2f}" width="{cx2 - cx1:.2f}" height="{gh:.2f}" fill="{climax_fill}"/>'
-        )
-
-        # 3. Beat subdivision lines (quarter-note grid, thinner/muted vs measure lines)
-        for beat in range(1, n_beats):
-            if beat % BEATS_PER_MEASURE:
-                bx = x_beat0 + beat * dx_per_beat
-                inject_parts.append(
-                    f'<line x1="{bx:.2f}" y1="{gy0:.2f}" x2="{bx:.2f}" y2="{gy0 + gh:.2f}" '
-                    f'stroke="{BEAT_COLOR}" stroke-width="1.5" stroke-dasharray="6,4"/>'
-                )
-
-        # 4. Measure boundary lines re-injected above row shading (stronger than beat lines)
-        for beat in range(BEATS_PER_MEASURE, n_beats + 1, BEATS_PER_MEASURE):
-            mx = x_beat0 + beat * dx_per_beat
-            inject_parts.append(
-                f'<line x1="{mx:.2f}" y1="{gy0:.2f}" x2="{mx:.2f}" y2="{gy0 + gh:.2f}" '
-                f'stroke="{INK_MUTED}" stroke-width="2.5"/>'
-            )
-
-    if inject_parts:
-        inject_svg = "\n".join(inject_parts) + "\n"
-        svg_str = re.sub(
-            r'(<g\b[^>]*\bclass="[^"]*\bserie\b[^"]*"[^>]*>)', lambda mo: inject_svg + mo.group(1), svg_str, count=1
-        )
-
-except Exception:
-    pass  # graceful degradation: render without custom grid/shading
+# Save: black-key row shading and the climax wash go behind pygal's grid in the SVG
+svg_str = chart.render().decode("utf-8")
+row_guides = sorted(
+    (float(y), float(w))
+    for y, w in re.findall(r'<path d="M0\.0+ ([\d.]+) h([\d.]+)" class="(?:major )?guide line"', svg_str)
+)
+plot_w = row_guides[0][1]
+row_h = (row_guides[-1][0] - row_guides[0][0]) / (len(pitch_range) - 1)
+# Guides run top to bottom in SVG y, so the first guide is the highest pitch
+y_of = {p: row_guides[len(pitch_range) - 1 - i][0] for i, p in enumerate(pitch_range)}
+behind = [
+    f'<rect x="0" y="{y_of[p] - row_h / 2:.3f}" width="{plot_w:.1f}" height="{row_h:.3f}" fill="{ROW_SHADE}"/>'
+    for p in pitch_range
+    if p % 12 in BLACK_KEYS
+]
+# Beat 0 sits on the axis, so the measure guides from beat 4 on give the beat scale
+x_guides = sorted(float(x) for x in re.findall(r'<path d="M([\d.]+) 0\.0+ v[\d.]+" class="major guide line"', svg_str))
+beat_w = (x_guides[-1] - x_guides[0]) / (total_beats - BEATS_PER_MEASURE)
+climax_fill = "rgba(221,204,119,0.10)" if THEME == "light" else "rgba(221,204,119,0.07)"
+behind.append(
+    f'<rect x="{x_guides[0] + (climax_first - 1) * BEATS_PER_MEASURE * beat_w:.2f}" y="{row_guides[0][0] - row_h / 2:.2f}" width="{2 * BEATS_PER_MEASURE * beat_w:.2f}" '
+    f'height="{len(pitch_range) * row_h:.2f}" fill="{climax_fill}"/>'
+)
+svg_str = svg_str.replace('<g class="axis y', "\n".join(behind) + '\n<g class="axis y', 1)
 
 cairosvg.svg2png(bytestring=svg_str.encode("utf-8"), write_to=f"plot-{THEME}.png")
 
