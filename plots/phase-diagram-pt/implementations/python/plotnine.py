@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-08
@@ -32,8 +32,10 @@ from plotnine import (  # noqa: E402
     geom_ribbon,
     geom_vline,
     ggplot,
+    guides,
     labs,
     scale_color_manual,
+    scale_fill_manual,
     scale_x_continuous,
     scale_y_log10,
     theme,
@@ -53,80 +55,105 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution anchor — used for special point markers
 
-# Data — Water phase diagram (accurate physical constants)
-# Triple point: 273.16 K, 611.73 Pa
-# Critical point: 647.1 K, 22.064 MPa
+# Constants
+SOLID, LIQUID, GAS, SUPERCRITICAL = "SOLID", "LIQUID", "GAS", "SUPERCRITICAL"  # the four phase regions
+PRESSURE_UNITS = [(1e9, "GPa"), (1e6, "MPa"), (1e3, "kPa"), (1, "Pa")]  # largest unit first
+
+
+def pressure_label(p):
+    """Tick label in the largest unit that keeps the number at 1 or more."""
+    scale, unit = next(((s, u) for s, u in PRESSURE_UNITS if p >= s), (1, "Pa"))
+    return f"{p / scale:g} {unit}"
+
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature
+PRESSURE = "Pressure"  # role: pressure
+PHASE_BOUNDARY = "Phase boundary"  # role: phase_boundary
+TRIPLE_POINT = "Triple point"  # role: triple_point
+CRITICAL_POINT = "Critical point"  # role: critical_point
+
+# Data: replace this block with your own table, for example df = pd.read_csv("water.csv")
+# One row per point of the three boundary curves; the triple and critical points are where the curves meet and end.
+# Water, accurate physical constants. Triple point 273.16 K / 611.73 Pa, critical point 647.1 K / 22.064 MPa.
 R = 8.314  # J/(mol·K)
-T_triple = 273.16
-P_triple = 611.73
-T_critical = 647.1
-P_critical = 22.064e6
-
-# Solid-gas boundary (sublimation curve) via Clausius-Clapeyron
+t_triple, p_triple = 273.16, 611.73
+t_critical, p_critical = 647.1, 22.064e6
 L_sub = 51060  # J/mol, latent heat of sublimation
-T_sub = np.linspace(200, T_triple, 80)
-P_sub = P_triple * np.exp((L_sub / R) * (1 / T_triple - 1 / T_sub))
+# Effective latent heat of vaporization (J/mol), chosen so the curve ends exactly at the critical point
+L_vap = R * np.log(p_critical / p_triple) / (1 / t_triple - 1 / t_critical)
 
-# Liquid-gas boundary (vaporization curve) via Clausius-Clapeyron
-L_vap = 40700  # J/mol, latent heat of vaporization
-T_vap = np.linspace(T_triple, T_critical, 100)
-P_vap = P_triple * np.exp((L_vap / R) * (1 / T_triple - 1 / T_vap))
+# Sublimation and vaporization curves via Clausius-Clapeyron
+t_sub = np.linspace(180, t_triple, 80)
+p_sub = p_triple * np.exp((L_sub / R) * (1 / t_triple - 1 / t_sub))
+t_vap = np.linspace(t_triple, t_critical, 100)
+p_vap = p_triple * np.exp((L_vap / R) * (1 / t_triple - 1 / t_vap))
+# Melting curve: water's anomalous negative slope
+p_melt = np.logspace(np.log10(p_triple), np.log10(p_critical * 5), 80)
+t_melt = t_triple - 7.4e-8 * (p_melt - p_triple)
 
-# Solid-liquid boundary (melting curve) — water's anomalous negative slope
-P_melt = np.logspace(np.log10(P_triple), np.log10(P_critical * 5), 80)
-T_melt = T_triple - 7.4e-8 * (P_melt - P_triple)
-
-# Build dataframe for boundary curves
-df_sub = pd.DataFrame({"temperature": T_sub, "pressure": P_sub, "boundary": "Solid–Gas"})
-df_vap = pd.DataFrame({"temperature": T_vap, "pressure": P_vap, "boundary": "Liquid–Gas"})
-df_melt = pd.DataFrame({"temperature": T_melt, "pressure": P_melt, "boundary": "Solid–Liquid"})
-df = pd.concat([df_sub, df_vap, df_melt], ignore_index=True)
-
-# Special points (triple + critical)
-df_points = pd.DataFrame({"temperature": [T_triple, T_critical], "pressure": [P_triple, P_critical]})
-
-# Phase region fills — separate ribbons per region (plotnine layer composition)
-P_min = 10
-P_max = 2e9
-T_min = 180
-T_max = 750
-
-n_fill = 60
-T_solid_fill = np.linspace(T_min, T_triple - 1, n_fill)
-P_solid_lower = P_triple * np.exp((L_sub / R) * (1 / T_triple - 1 / T_solid_fill))
-df_solid = pd.DataFrame({"temperature": T_solid_fill, "ymin": P_solid_lower, "ymax": np.full(n_fill, P_max)})
-
-T_gas_sub = np.linspace(T_min, T_triple, 30)
-P_gas_sub_upper = P_triple * np.exp((L_sub / R) * (1 / T_triple - 1 / T_gas_sub))
-T_gas_vap = np.linspace(T_triple, T_critical, 30)
-P_gas_vap_upper = P_triple * np.exp((L_vap / R) * (1 / T_triple - 1 / T_gas_vap))
-T_gas_beyond = np.linspace(T_critical, T_max, 15)
-P_gas_beyond_upper = np.full(15, P_critical)
-df_gas = pd.DataFrame(
-    {
-        "temperature": np.concatenate([T_gas_sub, T_gas_vap, T_gas_beyond]),
-        "ymin": np.full(75, P_min),
-        "ymax": np.concatenate([P_gas_sub_upper, P_gas_vap_upper, P_gas_beyond_upper]),
-    }
+df = pd.concat(
+    [
+        pd.DataFrame({TEMPERATURE: t_sub, PRESSURE: p_sub, PHASE_BOUNDARY: "Solid–Gas"}),
+        pd.DataFrame({TEMPERATURE: t_vap, PRESSURE: p_vap, PHASE_BOUNDARY: "Liquid–Gas"}),
+        pd.DataFrame({TEMPERATURE: t_melt, PRESSURE: p_melt, PHASE_BOUNDARY: "Solid–Liquid"}),
+    ],
+    ignore_index=True,
 )
 
-T_liq = np.linspace(T_triple, T_critical, n_fill)
-P_liq_lower = P_triple * np.exp((L_vap / R) * (1 / T_triple - 1 / T_liq))
-df_liquid = pd.DataFrame({"temperature": T_liq, "ymin": P_liq_lower, "ymax": np.full(n_fill, P_max)})
+# Plot
+curve_names = df[PHASE_BOUNDARY].unique().tolist()
+curves = df
+sub_curve, vap_curve = (df[df[PHASE_BOUNDARY] == curve_names[min(i, len(curve_names) - 1)]] for i in range(2))
+# Triple point: where the sublimation curve ends. Critical point: where the vaporization curve ends.
+triple, critical = sub_curve.iloc[-1], vap_curve.iloc[-1]
+points = pd.DataFrame([triple, critical])
+tt, pt = triple[TEMPERATURE], triple[PRESSURE]
+tc, pc = critical[TEMPERATURE], critical[PRESSURE]
 
-T_sc = np.linspace(T_critical, T_max, 30)
-df_supercritical = pd.DataFrame({"temperature": T_sc, "ymin": np.full(30, P_critical), "ymax": np.full(30, P_max)})
+# Axis ranges from the data: a margin right of the critical point, whole decades of pressure
+t_lo, t_hi = df[TEMPERATURE].min(), tc + 100
+p_lo, p_hi = 10 ** (np.floor(np.log10(pt)) - 1), 10 ** np.ceil(np.log10(df[PRESSURE].max()))
+decades = np.arange(np.log10(p_lo), np.log10(p_hi) + 1)
+pressure_breaks = 10**decades
+pressure_labels = [pressure_label(p) for p in pressure_breaks]
 
-# Imprint palette: boundaries in canonical order (positions 1–3)
-boundary_colors = {
-    "Solid–Gas": IMPRINT_PALETTE[0],  # brand green
-    "Liquid–Gas": IMPRINT_PALETTE[1],  # lavender
-    "Solid–Liquid": IMPRINT_PALETTE[2],  # blue
+# Gas upper edge: sublimation curve, vaporization curve, then flat at the critical pressure
+edge_t = np.concatenate([sub_curve[TEMPERATURE], vap_curve[TEMPERATURE], [t_hi]])
+edge_p = np.concatenate([sub_curve[PRESSURE], vap_curve[PRESSURE], [pc]])
+
+# Phase region fills as ribbons over one temperature grid
+grid = np.linspace(t_lo, t_hi, 300)
+edge = 10 ** np.interp(grid, edge_t, np.log10(edge_p))
+fills = pd.concat(
+    [
+        pd.DataFrame({"t": grid, "lo": np.full(len(grid), p_lo), "hi": np.clip(edge, p_lo, p_hi), "region": GAS}),
+        pd.DataFrame({"t": grid[grid < tt], "lo": np.clip(edge[grid < tt], p_lo, p_hi), "hi": p_hi, "region": SOLID}),
+        pd.DataFrame(
+            {
+                "t": grid[(grid >= tt) & (grid <= tc)],
+                "lo": np.clip(edge[(grid >= tt) & (grid <= tc)], p_lo, p_hi),
+                "hi": p_hi,
+                "region": LIQUID,
+            }
+        ),
+        pd.DataFrame({"t": grid[grid >= tc], "lo": pc, "hi": p_hi, "region": SUPERCRITICAL}),
+    ],
+    ignore_index=True,
+)
+region_colors = {
+    GAS: IMPRINT_PALETTE[0],
+    LIQUID: IMPRINT_PALETTE[1],
+    SOLID: IMPRINT_PALETTE[2],
+    SUPERCRITICAL: IMPRINT_PALETTE[3],
 }
 
-# Pressure axis: pre-computed breaks and labels spanning 9 log-scale decades
-pressure_breaks = [10, 100, 1000, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9]
-pressure_labels = ["10 Pa", "100 Pa", "1 kPa", "10 kPa", "100 kPa", "1 MPa", "10 MPa", "100 MPa", "1 GPa"]
+# Region label positions from the plot's own extent
+solid_t = t_lo + 0.4 * (tt - t_lo)
+liquid_t = (tt + tc) / 2
+gas_t = tt + 0.58 * (tc - tt)
+supercritical_t = (tc + t_hi) / 2
+upper_p, lower_p = p_hi * 0.05, p_lo * 5
 
 title = "phase-diagram-pt · python · plotnine · anyplot.ai"
 n = len(title)
@@ -134,41 +161,22 @@ title_fontsize = round(12 * 67 / n) if n > 67 else 12
 
 plot = (
     ggplot()
-    # Phase region fills — color matches corresponding boundary curve
+    # Phase region fills, colored like the boundary curves they border
     + geom_ribbon(
-        data=df_solid,
-        mapping=aes(x="temperature", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT_PALETTE[2],
+        data=fills,
+        mapping=aes(x="t", ymin="lo", ymax="hi", fill="region"),
         alpha=0.15,
         inherit_aes=False,
+        show_legend=False,
     )
-    + geom_ribbon(
-        data=df_gas,
-        mapping=aes(x="temperature", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT_PALETTE[0],
-        alpha=0.15,
-        inherit_aes=False,
-    )
-    + geom_ribbon(
-        data=df_liquid,
-        mapping=aes(x="temperature", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT_PALETTE[1],
-        alpha=0.15,
-        inherit_aes=False,
-    )
-    + geom_ribbon(
-        data=df_supercritical,
-        mapping=aes(x="temperature", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT_PALETTE[3],
-        alpha=0.15,
-        inherit_aes=False,
-    )
-    # Boundary curves — Imprint palette canonical order
-    + geom_line(data=df, mapping=aes(x="temperature", y="pressure", color="boundary"), size=1.5)
+    + scale_fill_manual(values=region_colors)
+    # Boundary curves in Imprint order, in the data's order
+    + geom_line(data=curves, mapping=aes(x=TEMPERATURE, y=PRESSURE, color=PHASE_BOUNDARY), size=1.5)
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=curve_names)
     # Triple point and critical point: amber fill, ink border
     + geom_point(
-        data=df_points,
-        mapping=aes(x="temperature", y="pressure"),
+        data=points,
+        mapping=aes(x=TEMPERATURE, y=PRESSURE),
         color=INK,
         fill=ANYPLOT_AMBER,
         size=4.5,
@@ -176,49 +184,52 @@ plot = (
         shape="o",
         inherit_aes=False,
     )
-    + scale_color_manual(values=boundary_colors)
-    + scale_y_log10(breaks=pressure_breaks, labels=pressure_labels, limits=(P_min, P_max))
-    + scale_x_continuous(limits=(T_min, T_max))
-    # Phase region labels — color matches fill color for visual coherence
-    + annotate("text", x=218, y=5e7, label="SOLID", size=3.5, color=IMPRINT_PALETTE[2], alpha=0.75, fontweight="bold")
-    + annotate("text", x=460, y=5e7, label="LIQUID", size=3.5, color=IMPRINT_PALETTE[1], alpha=0.75, fontweight="bold")
-    + annotate("text", x=490, y=50, label="GAS", size=3.5, color=IMPRINT_PALETTE[0], alpha=0.75, fontweight="bold")
+    + scale_y_log10(breaks=pressure_breaks, labels=pressure_labels, limits=(p_lo, p_hi))
+    + scale_x_continuous(limits=(t_lo, t_hi))
+    # Phase region labels, same color as the fill
+    + annotate(
+        "text", x=solid_t, y=upper_p, label=SOLID, size=11, color=region_colors[SOLID], alpha=0.8, fontweight="bold"
+    )
+    + annotate(
+        "text", x=liquid_t, y=upper_p, label=LIQUID, size=11, color=region_colors[LIQUID], alpha=0.8, fontweight="bold"
+    )
+    + annotate("text", x=gas_t, y=lower_p, label=GAS, size=11, color=region_colors[GAS], alpha=0.8, fontweight="bold")
     + annotate(
         "text",
-        x=698,
-        y=2e8,
-        label="SUPERCRITICAL",
-        size=2.8,
-        color=IMPRINT_PALETTE[3],
-        alpha=0.75,
+        x=supercritical_t,
+        y=p_hi * 0.2,
+        label=SUPERCRITICAL,
+        size=6.5,
+        color=region_colors[SUPERCRITICAL],
+        alpha=0.8,
         fontweight="bold",
         ha="center",
     )
-    # Triple point coordinate annotation
+    # Triple point and critical point annotations
     + annotate(
         "text",
-        x=T_triple + 18,
-        y=P_triple * 0.25,
-        label=f"Triple Point\n({T_triple} K, {P_triple:.0f} Pa)",
-        size=2.8,
+        x=tt + 18,
+        y=pt * 0.25,
+        label=f"{TRIPLE_POINT}\n({tt:g} K, {pt:g} Pa)",
+        size=9,
         color=INK_SOFT,
         ha="left",
         va="top",
     )
-    # Critical point coordinate annotation
     + annotate(
         "text",
-        x=T_critical - 15,
-        y=P_critical * 0.15,
-        label=f"Critical Point\n({T_critical} K, {P_critical / 1e6:.1f} MPa)",
-        size=2.8,
+        x=tc - 15,
+        y=pc * 0.05,
+        label=f"{CRITICAL_POINT}\n({tc:g} K, {pc / 1e6:.1f} MPa)",
+        size=9,
         color=INK_SOFT,
         ha="right",
         va="top",
     )
-    # Dashed vertical line at critical temperature
-    + geom_vline(xintercept=T_critical, linetype="dashed", color=INK_MUTED, size=0.4, alpha=0.5)
-    + labs(x="Temperature (K)", y="Pressure", title=title, color="Phase Boundary")
+    # Dashed vertical line at the critical temperature
+    + geom_vline(xintercept=tc, linetype="dashed", color=INK_MUTED, size=0.4, alpha=0.5)
+    + labs(x=TEMPERATURE, y=PRESSURE, title=title, color="Phase Boundary")
+    + guides(fill=None)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
