@@ -499,11 +499,19 @@ python3 pr_guard.py spec-id scatter-basic   # prints it and exits 0, or exits 1
 
 ### `pr_tree_check.py`
 
-Fail-closed check that an implementation pull request's head changes only its pair's implementation and metadata file, as regular files, against the merge base with `main`. `impl-review.yml` runs it from the workflow's own ref in "Checkout PR code", before the head is checked out into the workspace, and stops the job on anything else. Exits 0, 1 (refused, with a `::error::` line), or 2 (a usage error, or git can't compare the two).
+Fail-closed check that an implementation pull request's head changes only its pair's implementation and metadata file, as regular files, against the merge base with `main`. `impl-review.yml` ("Checkout PR code") and `impl-repair.yml` ("Checkout PR branch") run it from the workflow's own ref, before the head is checked out into the workspace, and stop the job on anything else. Exits 0, 1 (refused, with a `::error::` line), or 2 (a usage error, or git can't compare the two).
 
 ```bash
 python3 -I automation/scripts/pr_tree_check.py --base origin/main --head <sha> \
   --spec-id scatter-basic --language python --library matplotlib
+```
+
+### `workspace_overlay.py`
+
+Gives a workspace that has a pull request's head checked out every file outside `plots/` from the workflow's own ref, because a head cut from an older `main` brings that `main`'s version of the rest. `impl-review.yml` and `impl-repair.yml` run it from their own copy right after the checkout. It compares every file with the ref, refuses files outside `plots/` that the ref neither has nor ignores, and hides what it changed from git, so a commit on the branch holds the pair's files only. `HEAD` stays the head. Run it once, at the top of a fresh checkout: a second run refuses. Exits 0, 1 (with an `::error::` line), or 2 (a usage error). Standard library only. See [Pull requests the pipeline acts on](../../docs/workflows/overview.md#pull-requests-the-pipeline-acts-on).
+
+```bash
+python3 -I "$RUNNER_TEMP/regen-tools/workspace_overlay.py" --ref "$GITHUB_SHA"
 ```
 
 ### `spec_pr_guard.py`

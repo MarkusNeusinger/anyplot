@@ -583,7 +583,12 @@ class TestImplRepair:
 
     def test_the_failure_handler_stays_off_a_refused_pull_request(self):
         handler = _step("impl-repair.yml", "Handle repair failure")
-        assert handler["if"] == "failure() && steps.guard.outputs.refused != 'true'"
+        # Neither the guard's refusal nor the tree check's gets a label, a comment or a retry.
+        assert handler["if"] == (
+            "failure() && steps.guard.outputs.refused != 'true' && steps.checkout.outputs.refused != 'true'"
+        )
+        assert _step("impl-repair.yml", "Checkout PR branch")["id"] == "checkout"
+        assert handler["env"]["GATE"].startswith("${{ steps.checkout.outputs.gate || ")
         assert handler["env"]["GUARD_ALLOWED"] == "${{ steps.guard.outputs.allowed }}"
         assert handler["env"]["GUARD_REF"] == "${{ github.sha }}"
 
@@ -1295,9 +1300,78 @@ class TestReviewWritesOntoTheCheckedHead:
         assert "always()" not in verdict["if"] and "failure()" not in verdict["if"]
 
 
-class TestRepairStartsFromTheCheckedHead:
-    def _checkout(self, origin: WriteOrigin, head_sha: str, shell=PIPEFAIL) -> Run:
+class TestReviewTakesTheWorkflowsFiles:
+    """ "Checkout PR code" of the review, run as it stands against a main that moved on since the head was cut."""
+
+    IMPL = "plots/spec-a/implementations/python/plotly.py"
+
+    def _checkout(self, origin: WriteOrigin, files: dict[str, str], shell) -> Run:
+        head = TestRepairStartsFromTheCheckedHead()._push_to_the_branch(origin, files)
         _git(origin.ws, origin.env, "checkout", "-q", "main")
+        shutil.copytree(
+            Path(pr_guard.__file__).parent,
+            origin.ws / "automation" / "scripts",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        (origin.ws / "prompts").mkdir()
+        (origin.ws / "prompts" / "rules.md").write_text("today's rules\n", encoding="utf-8")
+        _git(origin.ws, origin.env, "add", "-A")
+        _git(origin.ws, origin.env, "commit", "-q", "-m", "main moved on")
+        self.workflow_ref = _git(origin.ws, origin.env, "rev-parse", "HEAD")
+        self.head = head
+        return _run(
+            _step("impl-review.yml", "Checkout PR code")["run"].replace("/tmp/", f"{origin.tmp}/"),
+            origin.tmp,
+            cwd=origin.ws,
+            shell=shell,
+            HEAD_SHA=head,
+            SPEC_ID="spec-a",
+            LIBRARY="plotly",
+            LANGUAGE="python",
+            EXT=".py",
+            GITHUB_SHA=self.workflow_ref,
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+        )
+
+    @SHELLS
+    def test_the_review_reads_the_heads_file_and_the_workflows_rules(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        run = self._checkout(origin, {self.IMPL: "import plotly  # generated\n"}, shell)
+        assert run.rc == 0, run.log
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.head
+        assert (origin.ws / self.IMPL).read_text(encoding="utf-8") == "import plotly  # generated\n"
+        assert (origin.ws / "prompts" / "rules.md").read_text(encoding="utf-8") == "today's rules\n"
+        assert _git(origin.ws, origin.env, "status", "--porcelain") == ""
+
+    @SHELLS
+    def test_a_head_with_more_than_its_pair_is_never_checked_out(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        run = self._checkout(origin, {self.IMPL: "x = 1\n", "core/constants.py": "x = 1\n"}, shell)
+        assert run.rc == 1 and any("changes more than its pair's two files" in line for line in run.errors()), run.log
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
+
+
+class TestRepairStartsFromTheCheckedHead:
+    IMPL = "plots/spec-a/implementations/python/plotly.py"
+    TOOLS = ("pr_tree_check.py", "workspace_overlay.py")
+
+    def _checkout(
+        self, origin: WriteOrigin, head_sha: str, shell=PIPEFAIL, *, stray: bool = False, EXT: str = ".py"
+    ) -> Run:
+        """The job's own checkout is a main that moved on since the branch was cut: new prompts, and the tools."""
+        _git(origin.ws, origin.env, "checkout", "-q", "main")
+        scripts = origin.ws / "automation" / "scripts"
+        scripts.mkdir(parents=True)
+        for name in self.TOOLS:
+            shutil.copyfile(Path(pr_guard.__file__).with_name(name), scripts / name)
+        (origin.ws / "prompts").mkdir()
+        (origin.ws / "prompts" / "rules.md").write_text("today's rules\n", encoding="utf-8")
+        _git(origin.ws, origin.env, "add", "-A")
+        _git(origin.ws, origin.env, "commit", "-q", "-m", "main moved on")
+        self.workflow_ref = _git(origin.ws, origin.env, "rev-parse", "HEAD")
+        if stray:
+            (origin.ws / "stray.py").write_text("x = 1\n", encoding="utf-8")
         return _run(
             _step("impl-repair.yml", "Checkout PR branch")["run"],
             origin.tmp,
@@ -1305,8 +1379,27 @@ class TestRepairStartsFromTheCheckedHead:
             shell=shell,
             BRANCH=BRANCH,
             HEAD_SHA=head_sha,
+            SPEC_ID="spec-a",
+            LIBRARY="plotly",
+            LANGUAGE="python",
+            EXT=EXT,
+            GITHUB_SHA=self.workflow_ref,
             GITHUB_ENV=str(origin.tmp / "github_env"),
         )
+
+    def _push_to_the_branch(self, origin: WriteOrigin, files: dict[str, str]) -> str:
+        """A commit on the implementation branch with these files; the guard then checks this head."""
+        other = origin.tmp / "pusher"
+        subprocess.run(
+            [REAL_GIT, "clone", "-q", "-b", BRANCH, str(origin.origin), str(other)], env=origin.env, check=True
+        )
+        for name, text in files.items():
+            (other / name).parent.mkdir(parents=True, exist_ok=True)
+            (other / name).write_text(text, encoding="utf-8")
+        _git(other, origin.env, "add", "-A")
+        _git(other, origin.env, "commit", "-q", "-m", "pushed")
+        _git(other, origin.env, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}")
+        return _git(other, origin.env, "rev-parse", "HEAD")
 
     @SHELLS
     def test_the_checked_head_is_repaired(self, tmp_path, shell):
@@ -1314,6 +1407,72 @@ class TestRepairStartsFromTheCheckedHead:
         run = self._checkout(origin, origin.head, shell)
         assert run.rc == 0, run.log
         assert f"start_sha={origin.head}" in (tmp_path / "github_env").read_text(encoding="utf-8")
+
+    @SHELLS
+    def test_the_session_gets_the_workflows_files_and_commits_the_pairs_only(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        head = self._push_to_the_branch(origin, {self.IMPL: "import plotly  # generated\n"})
+        run = self._checkout(origin, head, shell)
+        assert run.rc == 0, run.log
+        assert (origin.ws / "prompts" / "rules.md").read_text(encoding="utf-8") == "today's rules\n"
+        assert (origin.ws / self.IMPL).read_text(encoding="utf-8") == "import plotly  # generated\n"
+        assert _git(origin.ws, origin.env, "rev-parse", "--abbrev-ref", "HEAD") == BRANCH
+        # A session that stages everything still commits the pair's file only.
+        (origin.ws / self.IMPL).write_text("import plotly  # repaired\n", encoding="utf-8")
+        _git(origin.ws, origin.env, "add", "-A")
+        _git(origin.ws, origin.env, "commit", "-q", "-m", "fix")
+        assert _git(origin.ws, origin.env, "diff", "--name-only", head, "HEAD").split() == [self.IMPL]
+
+    @SHELLS
+    @pytest.mark.parametrize("name", [".claude/settings.json", "core/constants.py", "plots/spec-b/specification.md"])
+    def test_a_head_with_more_than_its_pair_is_refused_before_the_checkout(self, tmp_path, shell, name):
+        origin = WriteOrigin(tmp_path)
+        head = self._push_to_the_branch(origin, {self.IMPL: "x = 1\n", name: "{}\n"})
+        run = self._checkout(origin, head, shell)
+        assert run.rc == 1
+        assert run.errors() == [
+            f'::error::the pull request head changes more than its pair\'s two files: "{name}" '
+            "(not this pair's implementation or metadata)"
+        ]
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
+        assert "start_sha" not in (tmp_path / "github_env").read_text(encoding="utf-8")
+        assert run.outputs == {"refused": "true"}
+
+    @SHELLS
+    def test_a_head_that_took_in_a_newer_main_passes(self, tmp_path, shell):
+        """The job's checkout leaves origin/main at the run's own commit; the branch was updated since."""
+        origin = WriteOrigin(tmp_path)
+        _git(origin.ws, origin.env, "checkout", "-q", "main")
+        other = tmp_path / "mover"
+        subprocess.run([REAL_GIT, "clone", "-q", str(origin.origin), str(other)], env=origin.env, check=True)
+        (other / "core").mkdir()
+        (other / "core" / "newer.py").write_text("x = 1\n", encoding="utf-8")
+        _git(other, origin.env, "add", "-A")
+        _git(other, origin.env, "commit", "-q", "-m", "newer main")
+        _git(other, origin.env, "push", "-q", "origin", "main", f"HEAD:refs/heads/{BRANCH}")
+        head = _git(other, origin.env, "rev-parse", "HEAD")
+        run = self._checkout(origin, head, shell)
+        assert run.rc == 0, run.log
+        # The run's own commit is older than that main, and the workspace is the run's.
+        assert not (origin.ws / "core" / "newer.py").exists()
+        assert (origin.ws / "prompts" / "rules.md").read_text(encoding="utf-8") == "today's rules\n"
+
+    @SHELLS
+    def test_an_overlay_that_fails_names_its_gate(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        head = self._push_to_the_branch(origin, {self.IMPL: "import plotly  # generated\n"})
+        run = self._checkout(origin, head, shell, stray=True)
+        assert run.rc == 1
+        assert any("workspace_overlay: files that git doesn't know" in line for line in run.errors()), run.log
+        assert run.outputs == {"gate": "the workspace could not take the files of the workflow's own commit"}
+        assert "start_sha" not in (tmp_path / "github_env").read_text(encoding="utf-8")
+
+    @SHELLS
+    def test_a_tree_check_that_cannot_run_is_a_crash_and_no_refusal(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        run = self._checkout(origin, origin.head, shell, EXT="py")
+        assert run.rc == 2 and run.outputs == {}
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
 
     @SHELLS
     def test_a_branch_that_moved_after_the_check_is_refused_before_the_session(self, tmp_path, shell):
@@ -1637,8 +1796,13 @@ NUMBER_FROM_TRIGGER = re.compile(
     r"|needs\.[A-Za-z0-9_-]+\.outputs\.pr_number"
 )
 # The only checkout refs allowed before the guard: none (the workflow's own
-# commit), or the default branch.
-CHECKOUT_REFS_BEFORE_THE_GUARD = ("", "${{ github.event.repository.default_branch }}")
+# commit), the default branch, or main on a pull-request event, whose own commit
+# is the pull request's merge commit, and the workflow's commit otherwise.
+CHECKOUT_REFS_BEFORE_THE_GUARD = (
+    "",
+    "${{ github.event.repository.default_branch }}",
+    "${{ github.event_name == 'pull_request' && 'main' || github.sha }}",
+)
 GUARD_RUN = re.compile(r'pr_guard\.py" (check|filter)|"\$PR_GUARD" filter')
 # Jobs that take a pull request of another of the pipeline's shapes, each with
 # the check that stands in for the guard there and must stay in the job.
