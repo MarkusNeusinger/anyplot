@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -180,6 +180,8 @@ ax.set_xscale("log")
 ax.set_xlabel(TIME, fontsize=10, color=INK, labelpad=4)
 ax.set_ylabel("ln(−ln(1−F))", fontsize=10, color=INK, labelpad=4)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
+ax.xaxis.set_major_locator(ticker.LogLocator(base=10, subs=(1, 2, 5)))
+ax.xaxis.set_minor_locator(ticker.NullLocator())
 ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda x, _: f"{x:,.0f}"))
 
 # Spines — L-shaped frame

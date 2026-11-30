@@ -2,105 +2,103 @@ library: seaborn
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:52:04Z'
-updated: '2026-06-07T22:56:00Z'
+updated: '2026-11-30T21:28:37Z'
 generated_by: claude-sonnet
-workflow_run: 27106896000
+workflow_run: 46515974407
 issue: 4668
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - 'Complete spec compliance: all Weibull reliability engineering features present
-    (log-scale x, linearized Weibull y, fit line with beta/eta annotation, Benard
-    median rank, censored vs. failure distinction, 63.2% reference line).'
-  - 'Sophisticated multi-layer design: confidence band, B10 callout box with arrow,
-    Weibull parameter box in monospace, rugplot — all coexist without crowding.'
-  - Perfect Imprint palette usage with correct first-series brand green (#009E73)
-    and shape-redundant encoding (circles vs. diamonds) for CVD safety.
-  - Full theme adaptation with no dark-on-dark failures in either render; chrome flips
-    correctly in both light and dark renders.
-  - Clean, reproducible code following KISS structure with np.random.seed(42), no
-    functions/classes, and no fake functionality.
+  - 'Correct Weibull probability paper: log time axis with 1-2-3-5-8 ticks in real
+    hours and ln(-ln(1-F)) probability axis with percentage ticks, so the fit is a
+    straight line'
+  - Benard median ranks on 25 failures with 7 suspensions drawn as hollow lavender
+    diamonds against filled green circles, distinct in both themes by shape and fill
+  - Fit annotated with beta, eta and R² in a monospace parameter box; the 63.2% reference
+    crosses the fit at eta and the B10 life is read off the fit — values agree with
+    the line
+  - 'Full theme adaptation: chrome tokens flip cleanly, elevated-surface boxes, no
+    dark-on-dark text'
+  - sns.rugplot of failure times adds a seaborn-native marginal of the failure density
   weaknesses:
-  - Failure marker size (s=110) is slightly below the density-appropriate range for
-    25 points (s=200-400 recommended for < 30 points); could be larger for more visual
-    prominence.
-  - The '(characteristic life)' annotation label at fontsize=7 is at the lower legibility
-    boundary — bumping to 8pt would improve mobile readability.
-  - 'LM-02 limited: sns.rugplot is the only distinctively seaborn feature; the core
-    scatter/line/regression is mostly matplotlib-level using seaborn API wrappers.'
+  - 'Suggestion: the ±1 SE band around the fit has no legend entry; a ''Fit ±1 SE''
+    key would name the shading.'
+  - 'Suggestion: the 800 and 1,000 x ticks sit close together at the left end; dropping
+    the 800 tick would give the axis more air.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "probability-weibull · python · seaborn · anyplot.ai" in dark ink, clearly readable. Y-axis label "Cumulative Failure Probability" and X-axis label "Time to Failure (hours)" in dark ink at 10pt. Tick labels at 8pt in dark secondary ink. All text readable against light background.
-      Data: Filled green circles (#009E73) for 25 failure observations; hollow lavender diamonds (#C475FD, edgecolor only) for 7 suspended observations; blue dashed fit line (#4467A3) with subtle confidence band. B10 callout box with arrow annotation. Weibull parameter box (beta, eta, R^2) in lower right. 63.2% reference line (dotted). Rugplot in brand green along x-axis bottom.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'probability-weibull · python · seaborn · anyplot.ai' in dark ink at the top; axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability'; x ticks 800 … 20,000 in hours, y ticks 1.0% … 99.0% plus 63.2%; subtle horizontal grid; legend upper left on an elevated box. All text readable.
+      Data: 25 filled green (#009E73) circles with page-colored edges, 7 hollow lavender (#C475FD) diamonds for suspensions, blue (#4467A3) dashed Weibull fit with a faint ±1 SE band, dotted 63.2% reference line labelled '63.2% (characteristic life)' at the right clear of the data, B10 ≈ 3,223 h callout with arrow to a blue square on the fit, monospace box lower right (β = 2.16, η = 9133 h, R² = 0.9548), green rug ticks along the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light cream text (#F0EFE8 / #B8B7B0). Legend box and annotation callout boxes use elevated dark surface (#242420). All text clearly readable against dark background. No dark-on-dark failures detected.
-      Data: Colors identical to light render — green filled circles (#009E73), lavender hollow diamonds (#C475FD), blue dashed fit line (#4467A3), blue confidence band. B10 annotation, parameter box, 63.2% reference line all present and legible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink; legend and callout boxes on the dark elevated surface; grid subtle but visible. No dark-on-dark text.
+      Data: green circles, lavender diamonds and blue fit identical to the light render; band, reference line, B10 marker and rug all visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; both themes readable. Minor: 7pt
-          annotation text is at the lower mobile legibility boundary.'
+        comment: All text explicitly sized (title 12, labels 10, ticks/legend/annotations
+          8 pt) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps; annotations, legend, and data points are well-separated.
+        comment: No text collides with data or other text; the 63.2% label sits clear
+          at the right end of the reference line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers visible (s=110) but slightly below density-appropriate range
-          for 25 failure points (recommended s=200-400 for <30 pts).
+        comment: 25 filled circles and 7 hollow diamonds at s=110 are clearly visible
+          for sparse data; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; shape redundancy (circles vs diamonds) provides CVD-safe
-          distinction.
+        comment: Circle vs diamond shape plus filled vs hollow make failures and suspensions
+          CVD-safe; good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced margins via subplots_adjust; no overflow
-          or clipping.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels with units: ''Time to Failure (hours)'' and ''Cumulative
-          Failure Probability''.'
+        comment: '''Time to Failure (hours)'' and ''Cumulative Failure Probability''
+          are descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, fit line #4467A3. Backgrounds
-          #FAF8F1/#1A1A17. Data colors identical across themes.'
+        comment: 'Failures #009E73, suspensions #C475FD, fit #4467A3 in Imprint order;
+          backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -108,24 +106,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above ''well-configured default'' (4/8): confidence band, B10 callout
-          with arrow, monospace parameter box, rugplot show intentional design. Not
-          quite FiveThirtyEight-level (6/8+).'
+        comment: Monospace parameter box with aligned beta/eta/R² and elevated-surface
+          callout boxes give a typographic hierarchy beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed via sns.despine, subtle grid (alpha=0.15), elevated
-          background for annotation boxes, marker edgecolor matches plot background.
+        comment: Page-colored marker edges separate touching failures; muted dotted
+          63.2% line and a y-only grid on the probability-paper ticks chosen for this
+          chart
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: B10 annotation highlights key reliability metric; 63.2% reference
-          contextualizes characteristic life; parameter box gives immediate fit quality
-          insight. Guides viewer through reliability story.
+        comment: B10 life marked on the fit with a callout and a parameter box give
+          the reliability reading a focal point beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,30 +132,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Weibull probability plot: log x-axis (via transform + custom
-          ticks), linearized Weibull y-axis (ln(-ln(1-F))), fitted straight line.'
+        comment: 'Correct Weibull probability plot: log time axis, ln(-ln(1-F)) probability
+          axis, straight fitted line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: log x-axis, linearized Weibull y-axis, fitted
-          line with annotated beta and eta, Benard median rank, censored vs. failure
-          distinction, 63.2% reference line.'
+        comment: 'All Notes and C1–C5 present: log x, linearized y, fit annotated
+          with beta and eta, Benard median ranks, hollow diamonds for suspensions,
+          63.2% reference line crossing the fit at eta'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, cumulative probability on y, all data visible across the
-          plot range.
+        comment: Marks at their computed positions, no displacement; axes cover all
+          data with readable probability and time ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'probability-weibull · python · seaborn · anyplot.ai' correct.
-          Legend labels 'Failure', 'Suspended', 'Weibull fit' match data.
+        comment: Title 'probability-weibull · python · seaborn · anyplot.ai' correct;
+          legend Failure / Suspended / Weibull fit matches the marks
     data_quality:
       score: 15
       max: 15
@@ -168,23 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demonstrates failures and suspended observations, Weibull fit with
-          confidence band, B10 life, characteristic life reference, parameter estimation
-          — all key features.
+        comment: Failures and suspensions interleaved, fit, characteristic life and
+          B10 shown — all aspects of the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life scenario is a classic, neutral reliability
-          engineering domain.
+        comment: Turbine blade fatigue life with suspensions is a neutral, classic
+          reliability scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: beta=2.16 (typical wear-out failure shape), eta=9133 h (plausible
-          industrial lifetime), B10=3223 h — all realistic.
+        comment: beta 2.16 (wear-out) and eta 9133 h from linregress; the fit visibly
+          crosses the 63.2% line between 8,000 and 10,000 h, and B10 ≈ 3,223 h sits
+          on the fit at 10% — annotated values agree with the line
     code_quality:
       score: 10
       max: 10
@@ -194,66 +191,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> theme tokens -> data -> plot -> save; no functions or
-          classes.
+        comment: Top-down script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42) plus seeded scipy rvs via the global numpy state
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, sys, matplotlib, numpy, pandas, seaborn, scipy.stats)
-          are used.
+        comment: os, sys, matplotlib, numpy, pandas, seaborn, scipy.stats all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic; no fake functionality; appropriate complexity.
+        comment: Fit via stats.linregress; appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; bbox_inches not set to tight per seaborn
-          canvas rule.
+        comment: Saves plot-{THEME}.png at 400 dpi without bbox_inches='tight'; current
+          API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct axes-level seaborn pattern (scatterplot, lineplot, rugplot,
-          set_theme with rc dict, despine). Solid but doesn't leverage high-level
-          statistical features.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: sns.rugplot for marginal failure density is distinctively seaborn.
-          Core scatter/line/regression is largely matplotlib-level using seaborn API
-          wrappers.
+        comment: Axes-level sns.scatterplot/lineplot/rugplot with set_theme rc and
+          despine — idiomatic but at the default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: sns.rugplot of failure times is a seaborn-specific marginal beyond
+          what the spec asks for
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T21:25:20Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - manual-ticks
   - annotations
+  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
   dataprep:
   - regression
+  - cumulative-sum
   styling:
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
+  - publication-ready
