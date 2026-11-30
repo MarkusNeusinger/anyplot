@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 87/100 | Updated: 2026-06-02
@@ -8,21 +8,18 @@ import os
 
 import numpy as np
 import pandas as pd
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
 from plotnine import (
     aes,
-    annotate,
-    coord_cartesian,
     element_blank,
     element_line,
     element_rect,
     element_text,
-    geom_hline,
-    geom_rect,
-    geom_text,
+    geom_polygon,
     ggplot,
     labs,
     scale_fill_manual,
-    scale_size_identity,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -36,104 +33,102 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic mapping for standard DNA color convention
-# A=green, C=blue, G=orange/ochre, T=red (domain standard, semantic exception applies)
-dna_colors = {
-    "A": "#009E73",  # Imprint position 1 — green
-    "C": "#4467A3",  # Imprint position 3 — blue
-    "G": "#BD8233",  # Imprint position 4 — ochre
-    "T": "#AE3030",  # Imprint position 5 — matte red
+# Imprint palette: all eight positions, one per group in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Standard DNA colors (semantic exception of the Imprint palette): A green, C blue, G ochre, T red
+SEMANTIC = {"A": IMPRINT_PALETTE[0], "C": IMPRINT_PALETTE[2], "G": IMPRINT_PALETTE[3], "T": IMPRINT_PALETTE[4]}
+GLYPH_WIDTH = 0.8  # share of the position's unit width that a letter fills
+
+# Columns: set these to your table's column names
+POSITION = "Position"  # role: position
+LETTER = "Nucleotide"  # role: letter
+FREQUENCY = "Frequency"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("motif.csv")
+# 10-position DNA transcription factor binding site motif, one row per position and letter
+motif = [
+    {"A": 0.05, "C": 0.80, "G": 0.05, "T": 0.10},
+    {"A": 0.70, "C": 0.05, "G": 0.20, "T": 0.05},
+    {"A": 0.05, "C": 0.05, "G": 0.85, "T": 0.05},
+    {"A": 0.10, "C": 0.10, "G": 0.10, "T": 0.70},
+    {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
+    {"A": 0.60, "C": 0.10, "G": 0.20, "T": 0.10},
+    {"A": 0.05, "C": 0.05, "G": 0.05, "T": 0.85},
+    {"A": 0.90, "C": 0.02, "G": 0.05, "T": 0.03},
+    {"A": 0.05, "C": 0.10, "G": 0.75, "T": 0.10},
+    {"A": 0.15, "C": 0.55, "G": 0.15, "T": 0.15},
+]
+df = pd.DataFrame(
+    {
+        POSITION: [pos for pos, freqs in enumerate(motif, start=1) for _ in freqs],
+        LETTER: [letter for freqs in motif for letter in freqs],
+        FREQUENCY: [freq for freqs in motif for freq in freqs.values()],
+    }
+)
+
+# Plot: reads only df and the constants above
+letters = df[LETTER].unique().tolist()
+fill_colors = {
+    letter: SEMANTIC.get(letter, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, letter in enumerate(letters)
 }
 
-# Data — 10-position DNA transcription factor binding site motif
-position_freqs = {
-    1: {"A": 0.05, "C": 0.80, "G": 0.05, "T": 0.10},
-    2: {"A": 0.70, "C": 0.05, "G": 0.20, "T": 0.05},
-    3: {"A": 0.05, "C": 0.05, "G": 0.85, "T": 0.05},
-    4: {"A": 0.10, "C": 0.10, "G": 0.10, "T": 0.70},
-    5: {"A": 0.25, "C": 0.25, "G": 0.25, "T": 0.25},
-    6: {"A": 0.60, "C": 0.10, "G": 0.20, "T": 0.10},
-    7: {"A": 0.05, "C": 0.05, "G": 0.05, "T": 0.85},
-    8: {"A": 0.90, "C": 0.02, "G": 0.05, "T": 0.03},
-    9: {"A": 0.05, "C": 0.10, "G": 0.75, "T": 0.10},
-    10: {"A": 0.15, "C": 0.55, "G": 0.15, "T": 0.15},
-}
+# Information content per position: the maximum entropy minus the observed entropy, in bits
+freq = df[FREQUENCY].where(df[FREQUENCY] > 0)
+entropy = -(freq * np.log2(freq)).groupby(df[POSITION], sort=False).sum()
+information = (np.log2(len(letters)) - entropy).clip(lower=0)
 
-# Compute information content and build stacked letter segments
-records = []
-ic_values = {}
-for pos, freqs in position_freqs.items():
-    ic = 2.0 + sum(f * np.log2(f) for f in freqs.values() if f > 0)
-    ic_values[pos] = max(ic, 0.0)
-    sorted_letters = sorted(freqs.items(), key=lambda x: x[1])  # most frequent on top
-    y_bottom = 0.0
-    for letter, freq in sorted_letters:
-        height = freq * ic_values[pos]
-        if height > 0:
-            records.append(
+# Stack heights: the letter's share of the position's information content, most frequent on top
+stack = df[df[FREQUENCY] > 0].sort_values([POSITION, FREQUENCY], kind="stable")
+stack["height"] = stack[FREQUENCY] * stack[POSITION].map(information)
+stack["ymax"] = stack.groupby(POSITION, sort=False)["height"].cumsum()
+stack["ymin"] = stack["ymax"] - stack["height"]
+
+# Glyph outlines from the bold sans font, each stretched to fill its cell exactly
+bold = FontProperties(family="DejaVu Sans", weight="bold")
+outlines = {}
+for letter in letters:
+    rings = TextPath((0, 0), letter, size=1, prop=bold).to_polygons()
+    low = np.min([ring.min(axis=0) for ring in rings], axis=0)
+    span = np.max([ring.max(axis=0) for ring in rings], axis=0) - low
+    area = [0.5 * np.sum(r[:-1, 0] * r[1:, 1] - r[1:, 0] * r[:-1, 1]) for r in rings]
+    outer_sign = np.sign(area[int(np.argmax(np.abs(area)))])
+    outlines[letter] = [((ring - low) / span, np.sign(a) != outer_sign) for ring, a in zip(rings, area, strict=True)]
+
+shape_rows = []
+for gid, seg in enumerate(stack.to_dict("records")):
+    pos, letter = seg[POSITION], seg[LETTER]
+    for ring_id, (ring, is_hole) in enumerate(outlines[letter]):
+        shape_rows.append(
+            pd.DataFrame(
                 {
-                    "position": pos,
-                    "letter": letter,
-                    "ymin": y_bottom,
-                    "ymax": y_bottom + height,
-                    "y_mid": y_bottom + height / 2,
-                    "height": height,
+                    "x": pos + (ring[:, 0] - 0.5) * GLYPH_WIDTH,
+                    "y": seg["ymin"] + ring[:, 1] * seg["height"],
+                    "shape": f"{gid}-{ring_id}",
+                    "hole": is_hole,
+                    LETTER: letter,
                 }
             )
-            y_bottom += height
-
-df = pd.DataFrame(records)
-bar_half_width = 0.40  # Reduced from 0.44 to add breathing room between adjacent glyph columns
-df["xmin"] = df["position"] - bar_half_width
-df["xmax"] = df["position"] + bar_half_width
-
-# Significantly conserved positions (IC >= 1 bit) — highlighted for data storytelling
-conserved_threshold = 1.0
-conserved_positions = sorted([pos for pos, ic in ic_values.items() if ic >= conserved_threshold])
-
-# Scale font size to approximate stretched-glyph fill for each segment.
-# Calibrated for (8, 4.5) canvas: 80% fill target with 0.7 cap-height factor.
-max_ic = max(ic_values.values())
-y_range_bits = max_ic * 1.08
-plot_area_mm = 4.5 * 25.4 * 0.78  # ~89 mm usable plot height
-font_scale_mm = plot_area_mm * 0.8 / (y_range_bits * 0.7)
-df["fontsize"] = df["height"] * font_scale_mm
-
-# Only label segments tall enough to avoid crowding at bottom of stack
-df_labels = df[df["height"] > 0.12].copy()
+        )
+shapes = pd.concat(shape_rows, ignore_index=True)
+solid, holes = shapes[~shapes["hole"]], shapes[shapes["hole"]]
 
 title = "sequence-logo-basic · python · plotnine · anyplot.ai"
-subtitle = "TF binding site motif — 10 positions, DNA (max 2 bits)"
 
-# Build plot — uses plotnine's annotate() and geom_hline() for conservation storytelling
 plot = (
-    ggplot(df)
-    # Dashed threshold line marks the 1-bit conservation boundary
-    + geom_hline(yintercept=conserved_threshold, color=INK_MUTED, size=0.5, linetype="dashed")
-    + annotate(
-        "text", x=9.5, y=conserved_threshold + 0.06, label=">= 1 bit: conserved", color=INK_MUTED, size=2.5, ha="right"
-    )
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="letter"), color=PAGE_BG, size=0.3)
-    + geom_text(
-        aes(x="position", y="y_mid", label="letter", size="fontsize"),
-        data=df_labels,
-        color="#F0EFE8",  # near-white for contrast on colored rectangles
-        fontweight="bold",
-        show_legend=False,
-    )
-    + scale_fill_manual(values=dna_colors, name="Nucleotide")
-    + scale_size_identity()
-    + scale_x_continuous(breaks=list(range(1, 11)), minor_breaks=[])
-    + scale_y_continuous(expand=(0, 0, 0.22, 0), breaks=[0, 0.5, 1.0, 1.5])
-    + coord_cartesian(ylim=(0, None))
-    + labs(x="Position", y="Information content (bits)", title=title, subtitle=subtitle)
+    ggplot()
+    + geom_polygon(solid, aes(x="x", y="y", group="shape", fill=LETTER), color="none")
+    + geom_polygon(holes, aes(x="x", y="y", group="shape"), fill=PAGE_BG, color="none")
+    + scale_fill_manual(values=fill_colors, limits=letters)
+    + scale_x_continuous(breaks=sorted(df[POSITION].unique().tolist()), minor_breaks=[])
+    + scale_y_continuous(expand=(0, 0, 0.05, 0))
+    + labs(x=POSITION, y="Information content (bits)", fill=LETTER, title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
         plot_title=element_text(size=12, color=INK, fontweight="bold"),
-        plot_subtitle=element_text(size=8, color=INK_MUTED),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=9, color=INK),
@@ -144,15 +139,12 @@ plot = (
         panel_border=element_blank(),
         axis_line_x=element_line(color=INK_SOFT, size=0.6),
         axis_line_y=element_line(color=INK_SOFT, size=0.6),
-        plot_background=element_rect(fill=PAGE_BG, color=None),
-        panel_background=element_rect(fill=PAGE_BG, color=None),
-        legend_background=element_rect(fill=ELEVATED_BG, color=None),
+        plot_background=element_rect(fill=PAGE_BG, color="none"),
+        panel_background=element_rect(fill=PAGE_BG, color="none"),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     )
 )
-
-# Add triangle markers above each significantly conserved position using plotnine's annotate()
-for pos in conserved_positions:
-    plot = plot + annotate("text", x=pos, y=ic_values[pos] + 0.06, label="▲", color=INK_SOFT, size=3)
 
 # Save
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
