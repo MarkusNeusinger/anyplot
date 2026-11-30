@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-30
@@ -17,6 +17,8 @@ from plotnine import (
     geom_text,
     geom_tile,
     ggplot,
+    guide_legend,
+    guides,
     labs,
     scale_alpha_manual,
     scale_color_identity,
@@ -70,7 +72,17 @@ for i in range(n_years):
     for j in range(1, n_periods):
         noise = 1 + np.random.normal(0, 0.02)
         cumulative[i, j] = cumulative[i, j - 1] * age_factors[j - 1] * noise
-cumulative = np.round(cumulative, 0).astype(int)
+cumulative = np.round(cumulative, 0)
+
+# Chain-ladder: volume-weighted age-to-age factors from the observed upper-left triangle,
+# then each projected cell is the cell to its left times the factor of that step
+factors = np.array(
+    [cumulative[: n_years - 1 - j, j + 1].sum() / cumulative[: n_years - 1 - j, j].sum() for j in range(n_periods - 1)]
+)
+for i in range(n_years):
+    for j in range(n_years - i, n_periods):
+        cumulative[i, j] = np.round(cumulative[i, j - 1] * factors[j - 1])
+cumulative = cumulative.astype(int)
 
 rows = []
 for i, ay in enumerate(accident_years):
@@ -82,7 +94,7 @@ for i, ay in enumerate(accident_years):
                 AMOUNT: cumulative[i, j],
                 IS_PROJECTED: (i + j) >= n_years,
                 # factor linking this period to the next one; the last period has none
-                DEV_FACTOR: age_factors[j] if j < n_periods - 1 else np.nan,
+                DEV_FACTOR: factors[j] if j < n_periods - 1 else np.nan,
             }
         )
 df = pd.DataFrame(rows)
@@ -140,6 +152,7 @@ plot = (
         colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Cumulative\nAmount"
     )
     + scale_alpha_manual(values={"Actual": 1.0, "Projected": PROJECTED_ALPHA}, name="Region")
+    + guides(alpha=guide_legend(override_aes={"fill": BRAND}))
     + scale_color_identity()
     + scale_x_continuous(breaks=periods, labels=[str(d) for d in periods], expand=(0, 0.5))
     + scale_y_reverse(
@@ -161,7 +174,7 @@ plot = (
         axis_text_x=element_text(size=8, color=INK_SOFT),
         axis_text_y=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=8, weight="bold", color=INK),
-        legend_text=element_text(size=7, color=INK_SOFT),
+        legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
         legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
