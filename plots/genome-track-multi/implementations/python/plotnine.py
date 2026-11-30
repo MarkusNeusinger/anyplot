@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-02
@@ -42,8 +42,6 @@ from plotnine import (  # noqa: E402
 )
 
 
-np.random.seed(42)
-
 # Theme-adaptive chrome — Imprint palette
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
@@ -53,247 +51,290 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — 8 hues, hybrid-v3 sort
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Genomic region: chr7, EGFR locus (~55kb region)
-chrom = "chr7"
-region_start = 55_086_000
-region_end = 55_141_000
+# Constants
+# Height of a track band by kind, in track units; tracks stack in table order, first on top
+STRUCTURE, AREA, LOLLIPOP, BOX = "structure", "area", "lollipop", "box"  # track kinds
+BAND_HEIGHT = {STRUCTURE: 1.0, AREA: 2.0, LOLLIPOP: 2.0, BOX: 1.0}
+SHADED_KINDS = {AREA, BOX}  # kinds drawn on a subtly shaded band
+REVERSE_STRAND = "-"  # chevrons point left on this strand, right otherwise
+BAND_GAP = 0.5
+QUALITY_SCALE = 100  # variant quality is drawn as a share of this value, from the track baseline
+CHEVRON_STEP = 25  # strand chevrons along the gene body
+CHEVRON_LENGTH = 400  # bp
+CHEVRON_HEIGHT = 0.14  # track units
 
-# Track vertical layout (bottom to top):
-# Regulatory:  0.0 – 1.0
-# Variants:    1.5 – 3.5
-# Coverage:    4.0 – 6.0
-# Genes:       6.5 – 7.5
+# Columns: set these to your table's column names
+CHROM = "chromosome"  # role: chromosome
+START = "start"  # role: start
+END = "end"  # role: end
+TRACK = "track"  # role: track
+FEATURE_TYPE = "feature_type"  # role: feature_type
+VALUE = "value"  # role: value
+STRAND = "strand"  # role: strand
+LABEL = "label"  # role: label
 
-# Shaded track backgrounds for regulatory and coverage tracks (theme-adaptive)
-track_bg_shaded = pd.DataFrame(
-    {"xmin": [region_start, region_start], "xmax": [region_end, region_end], "ymin": [0.0, 4.0], "ymax": [1.0, 6.0]}
-)
+# Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
+# One row per feature: exons and the gene, coverage bins, variants and regulatory elements
+np.random.seed(42)
+region_start, region_end = 55_086_000, 55_141_000  # chr7, EGFR locus (~55 kb)
 
-# Track labels (bold, theme-adaptive ink)
-track_labels = pd.DataFrame(
+exon_start = [
+    55_086_725,
+    55_087_058,
+    55_088_850,
+    55_092_340,
+    55_095_262,
+    55_097_600,
+    55_099_310,
+    55_110_700,
+    55_117_550,
+    55_124_950,
+    55_131_800,
+    55_136_500,
+    55_139_800,
+]
+exon_end = [
+    55_087_020,
+    55_087_350,
+    55_089_150,
+    55_092_580,
+    55_095_530,
+    55_097_870,
+    55_099_550,
+    55_110_960,
+    55_117_810,
+    55_125_200,
+    55_132_050,
+    55_136_750,
+    55_140_100,
+]
+gene_rows = pd.DataFrame(
     {
-        "x": [region_start + 800] * 4,
-        "y": [0.88, 3.35, 5.88, 7.38],
-        "label": ["Regulatory", "Variants", "Coverage", "Genes"],
+        START: [min(exon_start)] + exon_start,
+        END: [max(exon_end)] + exon_end,
+        FEATURE_TYPE: ["gene"] + ["exon"] * len(exon_start),
+        LABEL: ["EGFR"] + [None] * len(exon_start),
     }
 )
+gene_rows[TRACK] = "genes"
+gene_rows[STRAND] = "+"
+gene_rows[VALUE] = np.nan
 
-# --- Gene Track (center at y=7.0) ---
-gene_center = 7.0
-exon_half = 0.25
-
-exons = pd.DataFrame(
-    {
-        "start": [
-            55_086_725,
-            55_087_058,
-            55_088_850,
-            55_092_340,
-            55_095_262,
-            55_097_600,
-            55_099_310,
-            55_110_700,
-            55_117_550,
-            55_124_950,
-            55_131_800,
-            55_136_500,
-            55_139_800,
-        ],
-        "end": [
-            55_087_020,
-            55_087_350,
-            55_089_150,
-            55_092_580,
-            55_095_530,
-            55_097_870,
-            55_099_550,
-            55_110_960,
-            55_117_810,
-            55_125_200,
-            55_132_050,
-            55_136_750,
-            55_140_100,
-        ],
-    }
+# Coverage: baseline wave, boosted around each exon, plus noise
+bin_start = np.arange(region_start, region_end, 150)
+depth = 25 + 12 * np.sin(np.linspace(0, 3.5 * np.pi, len(bin_start)))
+for s, e in zip(exon_start, exon_end, strict=True):
+    near_exon = (bin_start >= s - 800) & (bin_start <= e + 800)
+    depth[near_exon] += np.random.uniform(15, 45)
+depth += np.random.normal(0, 4, len(bin_start))
+coverage_rows = pd.DataFrame(
+    {START: bin_start, END: np.minimum(bin_start + 150, region_end), VALUE: np.maximum(depth, 0)}
 )
-exons["ymin"] = gene_center - exon_half
-exons["ymax"] = gene_center + exon_half
+coverage_rows[TRACK] = "coverage"
+coverage_rows[FEATURE_TYPE] = "bin"
 
-intron_lines = pd.DataFrame(
-    {
-        "x": exons["end"].iloc[:-1].values,
-        "xend": exons["start"].iloc[1:].values,
-        "y": [gene_center] * (len(exons) - 1),
-        "yend": [gene_center] * (len(exons) - 1),
-    }
-)
-
-# Strand direction chevrons (+ strand) — more prominent than previous iteration
-chevron_x = np.linspace(region_start + 3000, region_end - 3000, 25)
-chevron_size = 400
-chevrons_up = pd.DataFrame(
-    {
-        "x": chevron_x,
-        "xend": chevron_x + chevron_size,
-        "y": [gene_center] * len(chevron_x),
-        "yend": [gene_center + 0.14] * len(chevron_x),
-    }
-)
-chevrons_down = pd.DataFrame(
-    {
-        "x": chevron_x,
-        "xend": chevron_x + chevron_size,
-        "y": [gene_center] * len(chevron_x),
-        "yend": [gene_center - 0.14] * len(chevron_x),
-    }
-)
-
-gene_label = pd.DataFrame({"x": [(region_start + region_end) / 2], "y": [gene_center + 0.42], "label": ["EGFR  (+)"]})
-
-# --- Coverage Track (y: 4.0 – 6.0) ---
-cov_base = 4.0
-cov_height = 2.0
-positions = np.arange(region_start, region_end, 150)
-raw_coverage = 25 + 12 * np.sin(np.linspace(0, 3.5 * np.pi, len(positions)))
-
-for _, exon in exons.iterrows():
-    mask = (positions >= exon["start"] - 800) & (positions <= exon["end"] + 800)
-    raw_coverage[mask] += np.random.uniform(15, 45)
-
-raw_coverage += np.random.normal(0, 4, len(positions))
-raw_coverage = np.maximum(raw_coverage, 0)
-max_cov = raw_coverage.max()
-normalized_cov = raw_coverage / max_cov * cov_height
-
-coverage_df = pd.DataFrame({"x": positions, "ymin": [cov_base] * len(positions), "ymax": cov_base + normalized_cov})
-
-# --- Variant Track (y: 1.5 – 3.5) ---
-var_base = 1.5
-var_height = 2.0
+# Variants: SNPs and indels with a quality score
 n_variants = 18
-variant_positions = np.sort(np.random.randint(region_start + 500, region_end - 500, n_variants))
+variant_pos = np.sort(np.random.randint(region_start + 500, region_end - 500, n_variants))
 variant_quality = np.random.uniform(10, 100, n_variants)
-variant_types = np.random.choice(["SNP", "Indel"], n_variants, p=[0.75, 0.25])
-normalized_quality = variant_quality / 100.0 * var_height
-
-variant_stems = pd.DataFrame(
+variant_rows = pd.DataFrame(
     {
-        "x": variant_positions,
-        "xend": variant_positions,
-        "y": [var_base] * n_variants,
-        "yend": var_base + normalized_quality,
+        START: variant_pos,
+        END: variant_pos,
+        VALUE: variant_quality,
+        FEATURE_TYPE: np.random.choice(["SNP", "Indel"], n_variants, p=[0.75, 0.25]),
     }
 )
+variant_rows[TRACK] = "variants"
 
-variant_heads = pd.DataFrame(
+# Regulatory elements
+regulatory_rows = pd.DataFrame(
     {
-        "x": variant_positions,
-        "y": var_base + normalized_quality,
-        "variant_type": pd.Categorical(variant_types, categories=["SNP", "Indel"], ordered=True),
+        START: [55_086_200, 55_088_400, 55_093_100, 55_098_900, 55_112_300, 55_120_000, 55_128_500, 55_135_200],
+        END: [55_086_700, 55_088_800, 55_093_500, 55_099_250, 55_112_700, 55_120_450, 55_128_900, 55_135_600],
+        FEATURE_TYPE: ["Promoter", "Enhancer", "Enhancer", "Promoter", "Enhancer", "Insulator", "Enhancer", "Promoter"],
     }
 )
+regulatory_rows[TRACK] = "regulatory"
 
-# Imprint positions 1→2: SNP (brand green, first series), Indel (lavender — no proximity with ochre Enhancers)
-variant_palette = {"SNP": IMPRINT[0], "Indel": IMPRINT[1]}
+df = pd.concat([gene_rows, coverage_rows, variant_rows, regulatory_rows], ignore_index=True)
+df[CHROM] = "chr7"
+df = df[[CHROM, START, END, TRACK, FEATURE_TYPE, VALUE, STRAND, LABEL]]
 
-# --- Regulatory Track (y: 0.0 – 1.0, center at 0.5) ---
-reg_center = 0.5
-reg_half = 0.25
+# Plot: reads only df and the constants above
+region_lo, region_hi = df[START].min(), df[END].max()
+names = df[TRACK].unique().tolist()
 
-regulatory_elements = pd.DataFrame(
-    {
-        "start": [55_086_200, 55_088_400, 55_093_100, 55_098_900, 55_112_300, 55_120_000, 55_128_500, 55_135_200],
-        "end": [55_086_700, 55_088_800, 55_093_500, 55_099_250, 55_112_700, 55_120_450, 55_128_900, 55_135_600],
-        "feature_type": pd.Categorical(
-            ["Promoter", "Enhancer", "Enhancer", "Promoter", "Enhancer", "Insulator", "Enhancer", "Promoter"],
-            categories=["Promoter", "Enhancer", "Insulator"],
-            ordered=True,
-        ),
-    }
+# Kind of each track, read from its rows: a strand marks a gene track, values on zero-width rows
+# are lollipops, values on spans are an area, and rows without values are boxes
+kinds = {}
+for name in names:
+    sub = df[df[TRACK] == name]
+    if sub[STRAND].notna().any():
+        kinds[name] = STRUCTURE
+    elif sub[VALUE].notna().any():
+        kinds[name] = LOLLIPOP if (sub[START] == sub[END]).all() else AREA
+    else:
+        kinds[name] = BOX
+
+# Stack the bands from the bottom: the last track sits lowest
+bands = {}
+cursor = 0.0
+for name in reversed(names):
+    bands[name] = (cursor, cursor + BAND_HEIGHT[kinds[name]])
+    cursor = bands[name][1] + BAND_GAP
+y_lo, y_hi = -0.2, cursor - BAND_GAP + 0.3
+
+shaded = pd.DataFrame(
+    [(region_lo, region_hi, *bands[n]) for n in names if kinds[n] in SHADED_KINDS],
+    columns=["xmin", "xmax", "ymin", "ymax"],
 )
-regulatory_elements["ymin"] = reg_center - reg_half
-regulatory_elements["ymax"] = reg_center + reg_half
+separators = pd.DataFrame({"yintercept": [bands[n][0] - BAND_GAP / 2 for n in names[:-1]]})
+track_labels = pd.DataFrame(
+    {"x": region_lo + 800, "y": [bands[n][1] - 0.12 for n in names], "text": [str(n).title() for n in names]}
+)
 
-# Imprint positions 3→5: Promoter (blue), Enhancer (ochre), Insulator (red)
-regulatory_palette = {"Promoter": IMPRINT[2], "Enhancer": IMPRINT[3], "Insulator": IMPRINT[4]}
+layers = []
+variant_palette, regulatory_palette = {}, {}
+variant_title, regulatory_title = "", ""
+for name in names:
+    sub = df[df[TRACK] == name]
+    lo, hi = bands[name]
+    centre, half = (lo + hi) / 2, (hi - lo) / 4
 
-# Track separator lines (theme-adaptive dashed)
-separators = pd.DataFrame({"yintercept": [1.25, 3.75, 6.25]})
+    if kinds[name] == STRUCTURE:
+        # Exon rectangles joined by intron lines, strand chevrons and the gene label
+        exons = sub[sub[LABEL].isna()].sort_values(START).assign(ymin=centre - half, ymax=centre + half)
+        gene = sub[sub[LABEL].notna()].iloc[0]
+        introns = pd.DataFrame(
+            {
+                "x": exons[END].iloc[:-1].to_numpy(),
+                "xend": exons[START].iloc[1:].to_numpy(),
+                "y": centre,
+                "yend": centre,
+            }
+        )
+        direction = -1 if gene[STRAND] == REVERSE_STRAND else 1
+        chevron_x = np.linspace(region_lo + 3000, region_hi - 3000, CHEVRON_STEP)
+        chevrons = pd.concat(
+            [
+                pd.DataFrame(
+                    {"x": chevron_x + direction * CHEVRON_LENGTH, "xend": chevron_x, "y": centre, "yend": centre + dy}
+                )
+                for dy in (CHEVRON_HEIGHT, -CHEVRON_HEIGHT)
+            ]
+        )
+        gene_label = pd.DataFrame(
+            {"x": [(gene[START] + gene[END]) / 2], "y": [centre + 0.42], "text": [f"{gene[LABEL]}  ({gene[STRAND]})"]}
+        )
+        layers += [
+            geom_segment(data=introns, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.6),
+            geom_segment(
+                data=chevrons,
+                mapping=aes(x="x", xend="xend", y="y", yend="yend"),
+                color=INK_SOFT,
+                size=0.55,
+                alpha=0.85,
+            ),
+            geom_rect(
+                data=exons,
+                mapping=aes(xmin=START, xmax=END, ymin="ymin", ymax="ymax"),
+                fill=IMPRINT_PALETTE[2],
+                color=PAGE_BG,
+                size=0.25,
+            ),
+            geom_text(
+                data=gene_label,
+                mapping=aes(x="x", y="y", label="text"),
+                size=4.5,
+                color=INK,
+                fontstyle="italic",
+                fontweight="bold",
+            ),
+        ]
 
-# Build plot with grammar-of-graphics layer composition
+    elif kinds[name] == AREA:
+        # Filled area of read depth rising from the track baseline
+        area = pd.DataFrame(
+            {"x": sub[START].to_numpy(), "ymin": lo, "ymax": lo + sub[VALUE].to_numpy() / sub[VALUE].max() * (hi - lo)}
+        )
+        layers.append(
+            geom_ribbon(
+                data=area,
+                mapping=aes(x="x", ymin="ymin", ymax="ymax"),
+                fill=IMPRINT_PALETTE[5],
+                alpha=0.65,
+                color=IMPRINT_PALETTE[5],
+                size=0.2,
+            )
+        )
+
+    elif kinds[name] == LOLLIPOP:
+        # Lollipops: stem height is the quality share, measured from the track baseline
+        types = sub[FEATURE_TYPE].value_counts().index.tolist()
+        variant_palette = {t: IMPRINT_PALETTE[i] for i, t in enumerate(types)}
+        variant_title = "Variant Type"
+        stems = pd.DataFrame(
+            {"x": sub[START].to_numpy(), "y": lo, "yend": lo + sub[VALUE].to_numpy() / QUALITY_SCALE * (hi - lo)}
+        )
+        heads = pd.DataFrame(
+            {
+                "x": stems["x"],
+                "y": stems["yend"],
+                "variant_type": pd.Categorical(sub[FEATURE_TYPE].to_numpy(), categories=types, ordered=True),
+            }
+        )
+        layers += [
+            geom_segment(data=stems, mapping=aes(x="x", xend="x", y="y", yend="yend"), color=INK_MUTED, size=0.5),
+            geom_point(data=heads, mapping=aes(x="x", y="y", color="variant_type"), size=3, alpha=0.9),
+        ]
+
+    else:
+        # Colored rectangles spanning each element
+        types = sub[FEATURE_TYPE].unique().tolist()
+        regulatory_palette = {t: IMPRINT_PALETTE[2 + i] for i, t in enumerate(types)}
+        regulatory_title = str(name).title()
+        boxes = pd.DataFrame(
+            {
+                "xmin": sub[START].to_numpy(),
+                "xmax": sub[END].to_numpy(),
+                "ymin": centre - half,
+                "ymax": centre + half,
+                "element": pd.Categorical(sub[FEATURE_TYPE].to_numpy(), categories=types, ordered=True),
+            }
+        )
+        layers.append(
+            geom_rect(data=boxes, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="element"))
+        )
+
 plot = (
     ggplot()
-    # Shaded track backgrounds (regulatory and coverage tracks)
     + geom_rect(
-        data=track_bg_shaded,
-        mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
-        fill=ELEVATED_BG,
-        alpha=0.8,
+        data=shaded, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), fill=ELEVATED_BG, alpha=0.8
     )
-    # Track separators (theme-adaptive)
     + geom_hline(data=separators, mapping=aes(yintercept="yintercept"), color=INK_MUTED, size=0.4, linetype="dashed")
-    # Gene track: intron connector lines
-    + geom_segment(data=intron_lines, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.6)
-    # Gene track: strand chevrons — increased size and alpha vs previous iteration
-    + geom_segment(
-        data=chevrons_up, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.55, alpha=0.85
-    )
-    + geom_segment(
-        data=chevrons_down, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.55, alpha=0.85
-    )
-    # Gene track: exon rectangles (Imprint blue)
-    + geom_rect(
-        data=exons,
-        mapping=aes(xmin="start", xmax="end", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT[2],
-        color=PAGE_BG,
-        size=0.25,
-    )
-    # Gene track: EGFR gene label
-    + geom_text(
-        data=gene_label,
-        mapping=aes(x="x", y="y", label="label"),
-        size=3.5,
-        color=INK,
-        fontstyle="italic",
-        fontweight="bold",
-    )
-    # Coverage track: filled area (Imprint cyan)
-    + geom_ribbon(
-        data=coverage_df,
-        mapping=aes(x="x", ymin="ymin", ymax="ymax"),
-        fill=IMPRINT[5],
-        alpha=0.65,
-        color=IMPRINT[5],
-        size=0.2,
-    )
-    # Variant track: stems (muted structural lines)
-    + geom_segment(data=variant_stems, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_MUTED, size=0.5)
-    # Variant track: lollipop heads with Imprint colors (generates native legend)
-    + geom_point(data=variant_heads, mapping=aes(x="x", y="y", color="variant_type"), size=3, alpha=0.9)
-    + scale_color_manual(name="Variant Type", values=variant_palette, guide=guide_legend(order=1))
-    # Regulatory track: colored rectangles with Imprint palette (generates native legend)
-    + geom_rect(
-        data=regulatory_elements, mapping=aes(xmin="start", xmax="end", ymin="ymin", ymax="ymax", fill="feature_type")
-    )
-    + scale_fill_manual(name="Regulatory", values=regulatory_palette, guide=guide_legend(order=2))
-    # Track labels (theme-adaptive, bold)
+)
+for layer in layers:
+    plot += layer
+plot = (
+    plot
+    + scale_color_manual(name=variant_title, values=variant_palette, guide=guide_legend(order=1))
+    + scale_fill_manual(name=regulatory_title, values=regulatory_palette, guide=guide_legend(order=2))
     + geom_text(
         data=track_labels,
-        mapping=aes(x="x", y="y", label="label"),
-        size=3.5,
+        mapping=aes(x="x", y="y", label="text"),
+        size=4.5,
         ha="left",
         fontweight="bold",
         color=INK_SOFT,
     )
-    # Axes
-    + scale_x_continuous(
-        labels=lambda x: [f"{int(v):,}" for v in x], limits=(region_start, region_end), expand=(0.01, 0)
+    + scale_x_continuous(labels=lambda x: [f"{int(v):,}" for v in x], limits=(region_lo, region_hi), expand=(0.01, 0))
+    + scale_y_continuous(limits=(y_lo, y_hi), breaks=[], expand=(0, 0))
+    + labs(
+        title="genome-track-multi · python · plotnine · anyplot.ai", x=f"Genomic Position ({df[CHROM].iloc[0]})", y=""
     )
-    + scale_y_continuous(limits=(-0.2, 7.8), breaks=[], expand=(0, 0))
-    + labs(title="genome-track-multi · python · plotnine · anyplot.ai", x=f"Genomic Position ({chrom})", y="")
     # Theme-adaptive chrome (Imprint palette canonical tokens)
     + theme_minimal()
     + theme(
