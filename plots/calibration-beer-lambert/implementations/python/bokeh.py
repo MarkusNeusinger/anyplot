@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -150,7 +150,7 @@ standards_renderer = p.scatter(
     "conc",
     "abs",
     source=scatter_source,
-    size=18,
+    size=30,
     color=STANDARDS_COLOR,
     alpha=0.9,
     line_color="white",
@@ -163,7 +163,7 @@ unknown_renderer = p.scatter(
     "conc",
     "abs",
     source=unknown_source,
-    size=22,
+    size=34,
     color=UNKNOWN_COLOR,
     alpha=0.95,
     line_color="white",
@@ -186,17 +186,17 @@ p.line(
     [unknown_concentration, unknown_concentration],
     [0, unknown_absorbance],
     line_color=UNKNOWN_COLOR,
-    line_width=2.5,
+    line_width=4,
     line_dash="dashed",
-    line_alpha=0.55,
+    line_alpha=0.9,
 )
 p.line(
     [0, unknown_concentration],
     [unknown_absorbance, unknown_absorbance],
     line_color=UNKNOWN_COLOR,
-    line_width=2.5,
+    line_width=4,
     line_dash="dashed",
-    line_alpha=0.55,
+    line_alpha=0.9,
 )
 
 # Regression equation annotation
@@ -216,8 +216,8 @@ p.add_layout(eq_label)
 # Unknown sample result annotation
 unknown_text = f"Unknown: {unknown_concentration:.1f} mg/L"
 unknown_label = Label(
-    x=unknown_concentration + 0.3,
-    y=unknown_absorbance + 0.025,
+    x=unknown_concentration + 0.4,
+    y=unknown_absorbance - 0.09 * y_hi,
     text=unknown_text,
     text_font_size="26pt",
     text_color=UNKNOWN_COLOR,
@@ -232,9 +232,8 @@ pi_label = Label(
     x=x_hi - 0.22 * (x_hi - x_lo),
     y=float(np.interp(x_hi - 0.22 * (x_hi - x_lo), conc_line, pi_upper)) + 0.012,
     text="95% PI",
-    text_font_size="22pt",
+    text_font_size="34pt",
     text_color=FIT_COLOR,
-    text_alpha=0.6,
     text_font_style="italic",
 )
 p.add_layout(pi_label)
