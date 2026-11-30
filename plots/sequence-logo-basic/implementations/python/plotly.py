@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-30
@@ -64,22 +64,47 @@ info_content = np.maximum(0.0, max_bits + np.nansum(freqs * np.log2(safe), axis=
 # Letter heights = frequency * information content at each position
 letter_heights = freqs * info_content[:, np.newaxis]
 
-# SVG glyph paths in normalized 0-1 unit square (x: 0=left, 1=right; y: 0=bottom, 1=top)
-C_OUTLINE = "M 0.85 0.2 C 0.65 -0.05 0.2 0 0.1 0.3 C 0 0.6 0.15 0.95 0.5 1 C 0.7 1.02 0.85 0.9 0.88 0.8 L 0.68 0.7"
-C_INNER = "C 0.6 0.82 0.5 0.82 0.4 0.78 C 0.28 0.7 0.25 0.5 0.3 0.35 C 0.35 0.2 0.5 0.15 0.6 0.18 C 0.68 0.2 0.72 0.28 0.75 0.32"
-GLYPH_PATHS = {
-    # A: apex at top (y=1), legs at bottom (y=0), crossbar at y≈0.3, inner hole above crossbar
-    "A": "M 0.5 1 L 0.05 0 L 0.25 0 L 0.35 0.3 L 0.65 0.3 L 0.75 0 L 0.95 0 L 0.5 1 Z "
-    "M 0.4 0.48 L 0.6 0.48 L 0.55 0.62 L 0.45 0.62 Z",
-    "C": f"{C_OUTLINE} {C_INNER} Z",
-    "G": f"{C_OUTLINE} {C_INNER} L 0.85 0.2 Z M 0.55 0.45 L 0.85 0.45 L 0.85 0.55 L 0.55 0.55 Z",
-    # T: crossbar at top (y=0.76–1), stem extends down to y=0
-    "T": "M 0.05 1 L 0.05 0.76 L 0.38 0.76 L 0.38 0 L 0.62 0 L 0.62 0.76 L 0.95 0.76 L 0.95 1 Z",
+
+# Glyph outlines as polygons in a 0-1 unit square (x: 0=left, 1=right; y: 0=bottom, 1=top).
+# A hole is a ring wound the opposite way, so the fill leaves it open.
+def arc(rx, ry, start, stop, n=40):
+    angle = np.radians(np.linspace(start, stop, n))
+    return list(zip(0.5 + rx * np.cos(angle), 0.5 + ry * np.sin(angle), strict=True))
+
+
+C_OUTER = arc(0.49, 0.5, 38, 322)
+C_INNER = arc(0.27, 0.31, 322, 38)
+G_OUTER = arc(0.49, 0.5, 38, 350)
+G_INNER = arc(0.27, 0.31, 350, 38)
+G_BAR_Y = G_INNER[0][1]
+GLYPHS = {
+    "A": [
+        [(0.5, 1), (0.03, 0), (0.24, 0), (0.34, 0.26), (0.66, 0.26), (0.76, 0), (0.97, 0)],
+        [(0.41, 0.43), (0.5, 0.74), (0.59, 0.43)],
+    ],
+    "C": [C_OUTER + C_INNER],
+    "G": [G_OUTER + [(G_OUTER[-1][0], 0.57), (0.52, 0.57), (0.52, G_BAR_Y)] + G_INNER],
+    "T": [[(0.04, 1), (0.04, 0.78), (0.38, 0.78), (0.38, 0), (0.62, 0), (0.62, 0.78), (0.96, 0.78), (0.96, 1)]],
 }
 
 fig = go.Figure()
 BAR_HALF_W = 0.38
 colors = {letter: DNA_COLORS.get(letter, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, letter in enumerate(letters)}
+
+# Legend entries: one filled swatch per nucleotide, grouped with that letter's glyphs
+for letter in letters:
+    fig.add_trace(
+        go.Scatter(
+            x=[None],
+            y=[None],
+            mode="lines",
+            fill="toself",
+            fillcolor=colors[letter],
+            line={"width": 0, "color": colors[letter]},
+            name=letter,
+            legendgroup=letter,
+        )
+    )
 
 for pos, position in enumerate(positions):
     sorted_idx = np.argsort(letter_heights[pos])
@@ -91,15 +116,27 @@ for pos, position in enumerate(positions):
             continue
         letter = letters[idx]
 
-        # Invisible bar carries hover tooltip for the nucleotide at this position
+        # Scale each ring of the glyph into data coordinates; None lifts the pen between rings
+        x_out, y_out = [], []
+        for ring in GLYPHS.get(letter, GLYPHS["T"]):
+            for gx, gy in ring + ring[:1]:
+                x_out.append(position - BAR_HALF_W + gx * 2 * BAR_HALF_W)
+                y_out.append(y_bottom + gy * h)
+            x_out.append(None)
+            y_out.append(None)
+
         fig.add_trace(
-            go.Bar(
-                x=[position],
-                y=[h],
-                base=y_bottom,
-                width=BAR_HALF_W * 2,
-                marker={"color": "rgba(0,0,0,0)", "line": {"width": 0}},
+            go.Scatter(
+                x=x_out,
+                y=y_out,
+                mode="lines",
+                fill="toself",
+                fillcolor=colors[letter],
+                line={"width": 0.4, "color": colors[letter]},
+                hoveron="fills",
+                legendgroup=letter,
                 showlegend=False,
+                name=letter,
                 hovertemplate=(
                     f"<b>{POSITION} {position}</b><br>"
                     f"Nucleotide: {letter}<br>"
@@ -108,43 +145,7 @@ for pos, position in enumerate(positions):
                 ),
             )
         )
-
-        # Transform normalized glyph path into data coordinates: numbers alternate x, y
-        out, k, x0 = [], 0, position - BAR_HALF_W
-        for token in GLYPH_PATHS.get(letter, GLYPH_PATHS["T"]).split():
-            if token.isalpha():
-                out.append(token)
-                k = 0
-                continue
-            if k % 2 == 0:
-                out.append(f"{x0 + float(token) * 2 * BAR_HALF_W:.4f}")
-            else:
-                out.append(f"{y_bottom + float(token) * h:.4f}")
-            k += 1
-
-        fig.add_shape(
-            type="path",
-            path=" ".join(out),
-            fillcolor=colors[letter],
-            line={"width": 0.3, "color": colors[letter]},
-            layer="above",
-            xref="x",
-            yref="y",
-        )
         y_bottom += h
-
-# Legend entries (one square marker per nucleotide)
-for letter in letters:
-    fig.add_trace(
-        go.Scatter(
-            x=[None],
-            y=[None],
-            mode="markers",
-            marker={"size": 18, "color": colors[letter], "symbol": "square"},
-            name=f"  {letter}  ",
-            showlegend=True,
-        )
-    )
 
 title_text = "sequence-logo-basic · python · plotly · anyplot.ai"
 n = len(title_text)
@@ -156,8 +157,6 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     template=None,
-    barmode="overlay",
-    bargap=0,
     title={
         "text": title_text,
         "font": {"size": title_size, "family": "Arial, Helvetica, sans-serif", "color": INK},
@@ -199,14 +198,14 @@ fig.update_layout(
         "dtick": 0.5,
     },
     legend={
-        "font": {"size": 10, "family": "Arial Black, Impact, sans-serif", "color": INK_SOFT},
+        "font": {"size": 12, "family": "Arial Black, Impact, sans-serif", "color": INK_SOFT},
         "orientation": "h",
         "yanchor": "bottom",
         "y": 1.04,
         "xanchor": "center",
         "x": 0.5,
         "bgcolor": "rgba(0,0,0,0)",
-        "tracegroupgap": 20,
+        "itemwidth": 30,
     },
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
     hoverlabel={
