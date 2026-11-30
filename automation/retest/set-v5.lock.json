@@ -1,0 +1,514 @@
+{
+  "version": 1,
+  "set": "v5",
+  "frozen_at": "2026-11-30T07:50:08Z",
+  "objects": {
+    "retest/sets/v5/f-bifurcation-basic-d3/new-dark.png": {
+      "sha256": "ebfc37f739d18d5d671811fa373c69a87c092168aa9db8879f4d50414c2735e1",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 343775
+    },
+    "retest/sets/v5/f-bifurcation-basic-d3/new-light.png": {
+      "sha256": "666fa5585f045b54c74cc30124cf1bbcedb635c25042fdc39d92e2ec7749654c",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 353959
+    },
+    "retest/sets/v5/f-candlestick-basic-chartjs/new-dark.png": {
+      "sha256": "fc4d054300239e7f2425eefcb93e5e71768ed09c2885f509ffbfcc9f3fc8186d",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 137385
+    },
+    "retest/sets/v5/f-candlestick-basic-chartjs/new-light.png": {
+      "sha256": "fda24f5d0b3fc8b0d6c92279f4547da0cbd34a6193fce3dfc5ea3815c5f83e71",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 141136
+    },
+    "retest/sets/v5/f-chernoff-basic-bokeh/new-dark.png": {
+      "sha256": "eb4fec5af466e57d58daec370b09d4ef9f0a3c0a43a8fd5fe7ef1a702d5ce295",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 366516
+    },
+    "retest/sets/v5/f-chernoff-basic-bokeh/new-light.png": {
+      "sha256": "2493803997911761e8046f1bc11002cd4fdb8d478cf71684f5f5ecc99606501c",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 374752
+    },
+    "retest/sets/v5/f-chernoff-basic-makie/new-dark.png": {
+      "sha256": "e26f820beb2fce936bfe87f76350698d49029742fe2e5183a5cf4c96b46ed050",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 341686
+    },
+    "retest/sets/v5/f-chernoff-basic-makie/new-light.png": {
+      "sha256": "8d55f6ba3ead6c596d4a30a773e0dc02d1399e046cd2a66a23ccccf97f012f05",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 342381
+    },
+    "retest/sets/v5/f-chessboard-basic-muix/new-dark.png": {
+      "sha256": "4a0e43d288f4e75ed675b3920bdb9bae150c5a7b78ba524b89893c9f6d6135a3",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 44703
+    },
+    "retest/sets/v5/f-chessboard-basic-muix/new-light.png": {
+      "sha256": "e454e9e865894bfeeb76fbd0767f8d8f5f87bedaefeb7064b265882aeaabe7a6",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 44459
+    },
+    "retest/sets/v5/f-chessboard-pieces-echarts/new-dark.png": {
+      "sha256": "4f1de66a4bbb9a206063233534278008f55fb1c59df9bde1567c6c4169671a44",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 162912
+    },
+    "retest/sets/v5/f-chessboard-pieces-echarts/new-light.png": {
+      "sha256": "5b58ba8b736e3397b52bed62d9314ebbabb213a310fc3c0c9d489d6d83625718",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 162238
+    },
+    "retest/sets/v5/f-chessboard-pieces-highcharts/new-dark.png": {
+      "sha256": "2dc7ec651b6bd253bd1c5ed2ea3833316d0a120839c17b15382feaf87de919fd",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 92927
+    },
+    "retest/sets/v5/f-chessboard-pieces-highcharts/new-light.png": {
+      "sha256": "c2441e74c47245870979b472500f1fc6b6696778b58dfd344123385c011e2948",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 93207
+    },
+    "retest/sets/v5/f-chessboard-pieces-plotly/new-dark.png": {
+      "sha256": "d4a74bcdc6192a7797ad32e35e7b0515a6e870ebc5ef1e062e1387d0e5a3625a",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 83345
+    },
+    "retest/sets/v5/f-chessboard-pieces-plotly/new-light.png": {
+      "sha256": "025258ef0b852424c69c88ae59932a3de5c8a2534018da3ff5b72e1d06893a90",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 81317
+    },
+    "retest/sets/v5/f-chord-basic-matplotlib/new-dark.png": {
+      "sha256": "522971e5d17ba5f7a431b88278951423860827f1d27084bb58c160adcb8f212a",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 246335
+    },
+    "retest/sets/v5/f-chord-basic-matplotlib/new-light.png": {
+      "sha256": "02a513e59f9508052bea4a70d87fb86235a397e80589866d10f63a7261b1f2ae",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 256339
+    },
+    "retest/sets/v5/f-circlepacking-basic-plotly/new-dark.png": {
+      "sha256": "525ec00377ce4b74d2b04b0fafadc6b863927cf9507148697889b33e0651761a",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 110499
+    },
+    "retest/sets/v5/f-circlepacking-basic-plotly/new-light.png": {
+      "sha256": "9f53d552a171575695c9513d4d4c12fb9730c896aabe5d7a3993ba62b7a8e754",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 111494
+    },
+    "retest/sets/v5/f-circos-basic-altair/new-dark.png": {
+      "sha256": "2fba7598d983c707cc378b74b2229720a9a8b0d0a343f53899616e1b4d50edba",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 103192
+    },
+    "retest/sets/v5/f-circos-basic-altair/new-light.png": {
+      "sha256": "39e2aa37ac4ec9c77e77152f60593a14070c98fae11ffccced5a930d1d3838ec",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 100871
+    },
+    "retest/sets/v5/f-crossword-basic-chartjs/new-dark.png": {
+      "sha256": "49a779b04a0302278c56180f70aa90a865275de7265162a137bf125d4e694495",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 69563
+    },
+    "retest/sets/v5/f-crossword-basic-chartjs/new-light.png": {
+      "sha256": "80251e25935a1ceaeed49b630f1f28623290ffa630a0a3c30a42177f71322828",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 68825
+    },
+    "retest/sets/v5/f-crossword-basic-pygal/new-dark.png": {
+      "sha256": "25b9762d57c1474135a2624d1de7b9355259126900465f044aaabcc1b2fca054",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 55511
+    },
+    "retest/sets/v5/f-crossword-basic-pygal/new-light.png": {
+      "sha256": "dae962ecbbaa147365c8360e56b2a3282c42a4ab2a4ca0094ccf7bee23e05678",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 55604
+    },
+    "retest/sets/v5/f-eye-diagram-basic-d3/new-dark.png": {
+      "sha256": "858817b69e62d6c6736938259805f904982864f071fe92936adcde345df466fe",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 1252914
+    },
+    "retest/sets/v5/f-eye-diagram-basic-d3/new-light.png": {
+      "sha256": "43e2174354795236a7bee04a9e08f2004ea7ce9f15cbc3d5bd6fcd41c141700b",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 1572481
+    },
+    "retest/sets/v5/f-funnel-basic-muix/new-dark.png": {
+      "sha256": "c50ae035cbe1a24f79c4a47263d6237d48ba9aa42880eaa76173714a5919ad18",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 152924
+    },
+    "retest/sets/v5/f-funnel-basic-muix/new-light.png": {
+      "sha256": "298fe8d126ba0e9edcb352995f582f0323a57ecdbdb5d640a110e9f4848c97c9",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 143624
+    },
+    "retest/sets/v5/f-gauge-activity-rings-d3/new-dark.png": {
+      "sha256": "59a3609f73e11c6f75de71f1ff046cf69a9c5c3a8ac8bb88476e4a0656814f09",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 193807
+    },
+    "retest/sets/v5/f-gauge-activity-rings-d3/new-light.png": {
+      "sha256": "5ce43c034c195c9fd84ed2d4a17ef9ebef64c6955ac9b457b69127de4c88dd47",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 185729
+    },
+    "retest/sets/v5/f-heatmap-annotated-plotly/new-dark.png": {
+      "sha256": "413a995dbd0773cb527971c61acab52e21807eb9d8168cf2f3126bc255f1c3a9",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 406315
+    },
+    "retest/sets/v5/f-heatmap-annotated-plotly/new-light.png": {
+      "sha256": "9b90ef524b43e15d4eb0d8dc5891d653ca3bac13dc87ec6cf63505df825d251d",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 408541
+    },
+    "retest/sets/v5/f-heatmap-basic-highcharts/new-dark.png": {
+      "sha256": "ce93a9c6652f13075df1182b6c96e6c524c708fcb12597630182a1e6960f0cfd",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 53094
+    },
+    "retest/sets/v5/f-heatmap-basic-highcharts/new-light.png": {
+      "sha256": "885cdb12f48880bed6081dd2a0b9cef603a1198474040e00749d1fdd49ca95d7",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 53416
+    },
+    "retest/sets/v5/f-heatmap-chromagram-letsplot/new-dark.png": {
+      "sha256": "4a269c309d58c1794ab62b9be92bb36867c5fec8f2494c0871eea2e1f22574a6",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 131416
+    },
+    "retest/sets/v5/f-heatmap-chromagram-letsplot/new-light.png": {
+      "sha256": "1e62c2f1f77f02d1c2d392b29e8dce097c565bfe0a117f8fdbbfbbc9cc6a652e",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 135449
+    },
+    "retest/sets/v5/f-heatmap-cohort-retention-plotnine/new-dark.png": {
+      "sha256": "6752b9ba4c711c397859e27b603f44186c7d4f5148c1ace1869da1f163c44699",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 315878
+    },
+    "retest/sets/v5/f-heatmap-cohort-retention-plotnine/new-light.png": {
+      "sha256": "e360b8a53fd83cfebeaf846f6ec205630d4cc65d5e1907e6d69a7e4289a2d1e8",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 317535
+    },
+    "retest/sets/v5/f-heatmap-geographic-seaborn/new-dark.png": {
+      "sha256": "781295d18ab1ddcadfae503c42cee488f56c1244b6705b2437198d89ebfde29c",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 211847
+    },
+    "retest/sets/v5/f-heatmap-geographic-seaborn/new-light.png": {
+      "sha256": "f22d1cc1d5b5d72404949a01ca78b994152f59087da2d6007bb7c0e908381339",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 213464
+    },
+    "retest/sets/v5/f-heatmap-mandelbrot-d3/new-dark.png": {
+      "sha256": "917bb6b3939d2f24f74c917c0ac7a3fe56c21510786d2655e53efa536aa0d239",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 456714
+    },
+    "retest/sets/v5/f-heatmap-mandelbrot-d3/new-light.png": {
+      "sha256": "86d31b5fbb9e761cabd8e8d2f2823abd37afe5661a097d341cf97c4458c6ebe0",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 455450
+    },
+    "retest/sets/v5/f-heatmap-polar-pygal/new-dark.png": {
+      "sha256": "a581e6a0abf6a22c91631a2e409f9a6bebc5f7e3bd4c31cdad5ea0fad0392932",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 174073
+    },
+    "retest/sets/v5/f-heatmap-polar-pygal/new-light.png": {
+      "sha256": "ba9f9a6e0fa47132e1f7d3f904a85b3501796ee61a1e344e5ceaa055242cd1cb",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 182377
+    },
+    "retest/sets/v5/f-hexbin-basic-pygal/new-dark.png": {
+      "sha256": "7221fb41894de5b063419d6649b867815ee1c60551dc22905b1aa735c5a0bb42",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 117405
+    },
+    "retest/sets/v5/f-hexbin-basic-pygal/new-light.png": {
+      "sha256": "103a063c6bd90c34084615c0dbafe223eb4595d211d2b7d3b9ed35107e089040",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 115380
+    },
+    "retest/sets/v5/f-marimekko-basic-pygal/new-dark.png": {
+      "sha256": "26666c0963afaec858753650d28d82513d491ca67da9736041203dced8a7c656",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 75874
+    },
+    "retest/sets/v5/f-marimekko-basic-pygal/new-light.png": {
+      "sha256": "510895fe89af479f8a941a13a49f609eeafdfd275d0820adaa4d8bbc158d1be9",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 79789
+    },
+    "retest/sets/v5/f-maze-printable-chartjs/new-dark.png": {
+      "sha256": "8b144468f86bb6ffdb378513371f8d832a1fa787281f67fcc92572c85a83bb0b",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 54633
+    },
+    "retest/sets/v5/f-maze-printable-chartjs/new-light.png": {
+      "sha256": "d3271dc3a45866a6fa9caccb8c129377d476ca1a6e3e9811cf80286e1fd57439",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 54712
+    },
+    "retest/sets/v5/f-maze-printable-echarts/new-dark.png": {
+      "sha256": "ed6cd7361ea91d9f2ccc318db205682bad3716058c28a896640a0793f79d183d",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 82355
+    },
+    "retest/sets/v5/f-maze-printable-echarts/new-light.png": {
+      "sha256": "50c134cf4804baa784ca27544c357d22480ab26847a487fd567468302b82d573",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 84696
+    },
+    "retest/sets/v5/f-maze-printable-highcharts/new-dark.png": {
+      "sha256": "95517195c97cecc1c1c46fb570b99a288610d29e3dd8008e2023183cf06f543f",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 68018
+    },
+    "retest/sets/v5/f-maze-printable-highcharts/new-light.png": {
+      "sha256": "ea6994a5c1c23cb66365a88e6d5568f44ab93eeafa01fb3edb7ce2854e6ae825",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 67989
+    },
+    "retest/sets/v5/f-maze-printable-plotly/new-dark.png": {
+      "sha256": "3413901b4bf4a86fd11a4eea55c8f7626c2908f5f7fc4a3cce4c1381449ed4e4",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 37244
+    },
+    "retest/sets/v5/f-maze-printable-plotly/new-light.png": {
+      "sha256": "bafa918548082bbca304f086d64d6d38eed58e3e0f12bfc815e8c2cf8732e669",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 34470
+    },
+    "retest/sets/v5/f-nyquist-basic-highcharts/new-dark.png": {
+      "sha256": "3d2d8f3e003639982faa79d8021c5772a782b94bfb27e8d652a93e86cbe34464",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 194235
+    },
+    "retest/sets/v5/f-nyquist-basic-highcharts/new-light.png": {
+      "sha256": "0dc93836dcd744395d1071b9d36b54179a8290774541c86c551b9e60ca4e4d04",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 197057
+    },
+    "retest/sets/v5/f-radar-basic-ggplot2/new-dark.png": {
+      "sha256": "9da9b11ed9f19be6330a4c64a4914eb55a502e1de17a4e0a24bfba01215cb7e7",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 147413
+    },
+    "retest/sets/v5/f-radar-basic-ggplot2/new-light.png": {
+      "sha256": "11e6a1029c6b76dfb66dcae05a39a028fee7351892305ad6e02869238c744b31",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 150978
+    },
+    "retest/sets/v5/f-radar-basic-seaborn/new-dark.png": {
+      "sha256": "5f6f6e96d952778f15c4d17340451adc1cf001d1c20a13e7246f4c1cca31c431",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 117040
+    },
+    "retest/sets/v5/f-radar-basic-seaborn/new-light.png": {
+      "sha256": "fe6457385f7ecdf9baaeae05a89c6fe24f5ef2a95c9533f3a349277139821e7a",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 118160
+    },
+    "retest/sets/v5/f-recurrence-basic-d3/new-dark.png": {
+      "sha256": "e6610f57808f98e98194901f69931d6ac16a181ad5cb080ed2536075ddb9c2d7",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 113392
+    },
+    "retest/sets/v5/f-recurrence-basic-d3/new-light.png": {
+      "sha256": "9f8c37abf64119df118fcfc9ab6de5a558fe7d1af5fbb5c6cf7f0e2dd47dc7a8",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 111319
+    },
+    "retest/sets/v5/f-rose-basic-muix/new-dark.png": {
+      "sha256": "fccf9e24c641cf9735e6b4fa156657471268b93d8d9c60bfa403710985820e26",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 111862
+    },
+    "retest/sets/v5/f-rose-basic-muix/new-light.png": {
+      "sha256": "98031525cf18ea658c6ff8bc53c622fabc8861b4fc4615e8b498aa31f9bb2dff",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 111464
+    },
+    "retest/sets/v5/f-sudoku-basic-chartjs/new-dark.png": {
+      "sha256": "6eff1cd93c50139a0dae4e996ffc6117c15428086d1bab64884060f6f05adc7e",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 107407
+    },
+    "retest/sets/v5/f-sudoku-basic-chartjs/new-light.png": {
+      "sha256": "d9b48fed0e2de5f24f24c16ecc9fe5fab77781241c53845947a8da7cd653e934",
+      "width": 2400,
+      "height": 2400,
+      "bytes": 111061
+    },
+    "retest/sets/v5/f-treemap-basic-seaborn/new-dark.png": {
+      "sha256": "74e54d937c684d242f5c29ed425cba70941f98e1d1686b73dc2550cef3caf6a4",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 220441
+    },
+    "retest/sets/v5/f-treemap-basic-seaborn/new-light.png": {
+      "sha256": "840a1bbef9847ca876cf1a660afb174528ee3a212c4ac79a457ad5833a2cb9cb",
+      "width": 3200,
+      "height": 1800,
+      "bytes": 224990
+    }
+  },
+  "sources": {
+    "retest/sets/v5/f-bifurcation-basic-d3/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/d3/plot-dark.png",
+    "retest/sets/v5/f-bifurcation-basic-d3/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/javascript/d3/plot-light.png",
+    "retest/sets/v5/f-candlestick-basic-chartjs/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/chartjs/plot-dark.png",
+    "retest/sets/v5/f-candlestick-basic-chartjs/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/candlestick-basic/javascript/chartjs/plot-light.png",
+    "retest/sets/v5/f-chernoff-basic-bokeh/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/bokeh/plot-dark.png",
+    "retest/sets/v5/f-chernoff-basic-bokeh/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/python/bokeh/plot-light.png",
+    "retest/sets/v5/f-chernoff-basic-makie/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/julia/makie/plot-dark.png",
+    "retest/sets/v5/f-chernoff-basic-makie/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chernoff-basic/julia/makie/plot-light.png",
+    "retest/sets/v5/f-chessboard-basic-muix/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-dark.png",
+    "retest/sets/v5/f-chessboard-basic-muix/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-basic/javascript/muix/plot-light.png",
+    "retest/sets/v5/f-chessboard-pieces-echarts/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/echarts/plot-dark.png",
+    "retest/sets/v5/f-chessboard-pieces-echarts/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/echarts/plot-light.png",
+    "retest/sets/v5/f-chessboard-pieces-highcharts/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/highcharts/plot-dark.png",
+    "retest/sets/v5/f-chessboard-pieces-highcharts/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/javascript/highcharts/plot-light.png",
+    "retest/sets/v5/f-chessboard-pieces-plotly/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotly/plot-dark.png",
+    "retest/sets/v5/f-chessboard-pieces-plotly/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chessboard-pieces/python/plotly/plot-light.png",
+    "retest/sets/v5/f-chord-basic-matplotlib/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/matplotlib/plot-dark.png",
+    "retest/sets/v5/f-chord-basic-matplotlib/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/matplotlib/plot-light.png",
+    "retest/sets/v5/f-circlepacking-basic-plotly/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/plotly/plot-dark.png",
+    "retest/sets/v5/f-circlepacking-basic-plotly/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/circlepacking-basic/python/plotly/plot-light.png",
+    "retest/sets/v5/f-circos-basic-altair/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/altair/plot-dark.png",
+    "retest/sets/v5/f-circos-basic-altair/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/circos-basic/python/altair/plot-light.png",
+    "retest/sets/v5/f-crossword-basic-chartjs/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/chartjs/plot-dark.png",
+    "retest/sets/v5/f-crossword-basic-chartjs/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/crossword-basic/javascript/chartjs/plot-light.png",
+    "retest/sets/v5/f-crossword-basic-pygal/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/crossword-basic/python/pygal/plot-dark.png",
+    "retest/sets/v5/f-crossword-basic-pygal/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/crossword-basic/python/pygal/plot-light.png",
+    "retest/sets/v5/f-eye-diagram-basic-d3/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-dark.png",
+    "retest/sets/v5/f-eye-diagram-basic-d3/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/javascript/d3/plot-light.png",
+    "retest/sets/v5/f-funnel-basic-muix/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/funnel-basic/javascript/muix/plot-dark.png",
+    "retest/sets/v5/f-funnel-basic-muix/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/funnel-basic/javascript/muix/plot-light.png",
+    "retest/sets/v5/f-gauge-activity-rings-d3/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/d3/plot-dark.png",
+    "retest/sets/v5/f-gauge-activity-rings-d3/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/javascript/d3/plot-light.png",
+    "retest/sets/v5/f-heatmap-annotated-plotly/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotly/plot-dark.png",
+    "retest/sets/v5/f-heatmap-annotated-plotly/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-annotated/python/plotly/plot-light.png",
+    "retest/sets/v5/f-heatmap-basic-highcharts/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/highcharts/plot-dark.png",
+    "retest/sets/v5/f-heatmap-basic-highcharts/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-basic/javascript/highcharts/plot-light.png",
+    "retest/sets/v5/f-heatmap-chromagram-letsplot/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/letsplot/plot-dark.png",
+    "retest/sets/v5/f-heatmap-chromagram-letsplot/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-chromagram/python/letsplot/plot-light.png",
+    "retest/sets/v5/f-heatmap-cohort-retention-plotnine/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/plotnine/plot-dark.png",
+    "retest/sets/v5/f-heatmap-cohort-retention-plotnine/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/plotnine/plot-light.png",
+    "retest/sets/v5/f-heatmap-geographic-seaborn/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/seaborn/plot-dark.png",
+    "retest/sets/v5/f-heatmap-geographic-seaborn/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/seaborn/plot-light.png",
+    "retest/sets/v5/f-heatmap-mandelbrot-d3/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/d3/plot-dark.png",
+    "retest/sets/v5/f-heatmap-mandelbrot-d3/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-mandelbrot/javascript/d3/plot-light.png",
+    "retest/sets/v5/f-heatmap-polar-pygal/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/pygal/plot-dark.png",
+    "retest/sets/v5/f-heatmap-polar-pygal/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/heatmap-polar/python/pygal/plot-light.png",
+    "retest/sets/v5/f-hexbin-basic-pygal/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/python/pygal/plot-dark.png",
+    "retest/sets/v5/f-hexbin-basic-pygal/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/hexbin-basic/python/pygal/plot-light.png",
+    "retest/sets/v5/f-marimekko-basic-pygal/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/pygal/plot-dark.png",
+    "retest/sets/v5/f-marimekko-basic-pygal/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/marimekko-basic/python/pygal/plot-light.png",
+    "retest/sets/v5/f-maze-printable-chartjs/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-dark.png",
+    "retest/sets/v5/f-maze-printable-chartjs/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-light.png",
+    "retest/sets/v5/f-maze-printable-echarts/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/echarts/plot-dark.png",
+    "retest/sets/v5/f-maze-printable-echarts/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/echarts/plot-light.png",
+    "retest/sets/v5/f-maze-printable-highcharts/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/highcharts/plot-dark.png",
+    "retest/sets/v5/f-maze-printable-highcharts/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/highcharts/plot-light.png",
+    "retest/sets/v5/f-maze-printable-plotly/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/python/plotly/plot-dark.png",
+    "retest/sets/v5/f-maze-printable-plotly/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/maze-printable/python/plotly/plot-light.png",
+    "retest/sets/v5/f-nyquist-basic-highcharts/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/highcharts/plot-dark.png",
+    "retest/sets/v5/f-nyquist-basic-highcharts/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/javascript/highcharts/plot-light.png",
+    "retest/sets/v5/f-radar-basic-ggplot2/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/radar-basic/r/ggplot2/plot-dark.png",
+    "retest/sets/v5/f-radar-basic-ggplot2/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/radar-basic/r/ggplot2/plot-light.png",
+    "retest/sets/v5/f-radar-basic-seaborn/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-dark.png",
+    "retest/sets/v5/f-radar-basic-seaborn/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/radar-basic/python/seaborn/plot-light.png",
+    "retest/sets/v5/f-recurrence-basic-d3/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/javascript/d3/plot-dark.png",
+    "retest/sets/v5/f-recurrence-basic-d3/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/javascript/d3/plot-light.png",
+    "retest/sets/v5/f-rose-basic-muix/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/muix/plot-dark.png",
+    "retest/sets/v5/f-rose-basic-muix/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/rose-basic/javascript/muix/plot-light.png",
+    "retest/sets/v5/f-sudoku-basic-chartjs/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/javascript/chartjs/plot-dark.png",
+    "retest/sets/v5/f-sudoku-basic-chartjs/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/sudoku-basic/javascript/chartjs/plot-light.png",
+    "retest/sets/v5/f-treemap-basic-seaborn/new-dark.png": "https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/seaborn/plot-dark.png",
+    "retest/sets/v5/f-treemap-basic-seaborn/new-light.png": "https://storage.googleapis.com/anyplot-images/plots/treemap-basic/python/seaborn/plot-light.png"
+  },
+  "pairs": {}
+}
