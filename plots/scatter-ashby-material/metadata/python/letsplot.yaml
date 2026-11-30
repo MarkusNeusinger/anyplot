@@ -12,139 +12,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - 'Excellent spec compliance: all required features present — log-log axes, eigendecomposition
-    elliptical envelopes, per-family bold labels, axis labels with units, and optional
-    E/ρ performance index guide lines'
-  - 'Perfect data quality: 55 engineering materials across 7 families with factually
-    correct density/modulus values (e.g. Aluminum 2700 kg/m³ / 69 GPa, Gold 19300
-    kg/m³ / 79 GPa)'
-  - 'Complete theme-adaptive chrome: Imprint palette correctly applied, warm off-white
-    (#FAF8F1) and near-black (#1A1A17) backgrounds, all text tokens flip correctly
-    between themes'
-  - 'Clean KISS code: eigendecomposition for PCA-based ellipses is appropriate complexity,
-    no over-engineering'
-  - 'Idiomatic letsplot usage: layer_tooltips() with formatted .format()/.title()/.line()
-    chains is genuinely letsplot-distinctive'
-  - Dual encoding (color + shape) across 7 families for CVD safety; leader lines for
-    displaced labels add polish
+  - Elliptical envelopes from the log-space covariance of each family, drawn with
+    geom_polygon from its own data frame
+  - Color plus a distinct marker shape per family, merged into one legend via guides(fill='none')
+  - Theme-adaptive chrome with Imprint in canonical order and per-theme envelope alpha
+  - Accurate real material property values across seven families
   weaknesses:
-  - 'Minor label-data overlap: the bold `Elastomers` family name sits directly over
-    the asterisk marker cluster in the lower-centre; the `Composites` label partially
-    overlaps adjacent markers in the crowded upper-right region — adjust label_offsets
-    to move these further from their cluster centroids'
-  - 'Crowded upper-right region: Ceramics/Composites/Metals envelopes overlap significantly,
-    making the boundaries hard to read — consider reducing the envelope_scale for
-    those three families slightly (e.g. 1.6-1.7 instead of 1.9)'
-  - 'Design storytelling: guide lines are present but the plot does not draw the eye
-    to any insight — a short annotation like `← best specific stiffness` near the
-    CFRP cluster (which sits above the E/ρ = 10⁻¹ line) would immediately tell the
-    material-selection story'
+  - 'SC-02 (both): the three E/ρ guide-line labels are drawn but their dashed lines
+    are not visible anywhere in the panel, so C4''s guide lines are missing → draw
+    each index as a visible line E = index·ρ across the data range. Likely cause:
+    geom_abline(intercept=log10(idx), slope=1) does not render on the scale_x_log10/scale_y_log10
+    axes; a geom_line or geom_segment with data points (ρ, index·ρ) would.'
+  - 'SC-02 (both): the Metals envelope leaves Lead (~11,300 kg/m³, 15 GPa) outside
+    and the Natural Materials envelope leaves Bone (~1,500 kg/m³, 29 GPa) outside,
+    against C2''s ''encloses its points'' → every family''s envelope contains all
+    its points. Likely cause: fixed ENVELOPE_SCALE in standard deviations, too small
+    for outliers.'
+  - 'SC-03 (both): the y axis ends exactly at 0.001 GPa, so the lowest Polyurethane
+    Foam diamond is cut in half by the panel''s bottom edge → limits a little outside
+    the data''s minimum. Likely cause: automatic limits of scale_y_log10 without expand
+    for the point extent.'
+  - 'VQ-02 (both): the bold ''Elastomers'' label sits on the asterisk cluster, ''Natural
+    Materials'' covers two × markers and ''Composites'' covers a Ceramics square and
+    a Metals point → labels clear of the markers. Likely cause: LABEL_OFFSETS values
+    for those three families.'
+  - 'Suggestion: a short annotation near CFRP, above the E/ρ = 10⁻¹ line, could tell
+    the specific-stiffness story once the lines are drawn.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, visually consistent with #FAF8F1 — correct.
-      Chrome: Bold title "scatter-ashby-material · python · letsplot · anyplot.ai" in dark ink, clearly readable. Subtitle in lighter INK_SOFT tone. Axis labels "Density (kg/m³)" and "Young's Modulus (GPa)" with units, both dark and well-sized. Tick labels at log-scale positions are readable at size 10. Legend on right with "Material Family" header and all 7 entries (color + shape).
-      Data: 7 elliptical family envelopes in Imprint palette positions 1-7 with 22% fill alpha. Metals (green, #009E73, circles) top-right, Ceramics (blue, #4467A3, squares) upper-centre, Composites (ochre, #BD8233, crosses) mid-right, Natural Materials (lavender/pink, #954477, X) centre-left, Polymers (purple, #C475FD, triangles) centre, Elastomers (red, #AE3030, asterisks) lower-centre, Foams (cyan, #2ABCCD, diamonds) lower-left. Three dashed diagonal guide lines (E/ρ = 10⁻³, 10⁻², 10⁻¹) in muted gray from lower-left to upper-right. Bold family name labels placed near cluster centroids with dotted leader lines for offset labels.
-      Legibility verdict: PASS — all text readable against warm off-white. Minor overlap: "Elastomers" label overlaps the asterisk data point cluster; "Composites" label partially overlaps nearby markers in the crowded Ceramics/Composites/Metals region.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'scatter-ashby-material · python · letsplot · anyplot.ai', INK_SOFT subtitle, axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)', log ticks 100/1,000/10,000 and 0.001-100, legend 'Material Family' on an elevated panel; all readable. Guide labels read 'E/ρ = 10⁻³ / 10⁻² / 10⁻¹' at full size; no dashed guide lines are visible.
+      Data: seven translucent ellipses with white outlines — Metals #009E73 circles, Polymers #C475FD triangles, Ceramics #4467A3 squares, Composites #BD8233 crosses, Elastomers #AE3030 asterisks, Foams #2ABCCD diamonds, Natural Materials #954477 x; bold family labels, dotted leaders for Ceramics, Composites, Polymers, Natural Materials. Lead and Bone sit outside their ellipses; the lowest Foam point is half cut by the panel bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, visually consistent with #1A1A17 — correct.
-      Chrome: Title and subtitle appear in light text (#F0EFE8 equivalent), clearly readable against dark background. Axis labels and tick labels are light-colored. Legend background uses elevated dark tone (#242420). Grid lines are subtle and dark-themed. No dark-on-dark text failures observed.
-      Data: All 7 Imprint palette data colors are identical to the light render — Metals green, Ceramics blue, Composites ochre, etc. Envelope alpha slightly higher at 30% for dark theme. Guide lines in muted gray still visible. Bold family labels are light-colored (#F0EFE8 INK token for dark theme).
-      Legibility verdict: PASS — all text readable against near-black background. Data colors are identical between light and dark themes. No dark-on-dark failure observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and family labels in light ink, ticks and legend text in INK_SOFT, legend on #242420; no dark-on-dark text.
+      Data: identical family colors and shapes; envelopes at 30 % alpha with bright white outlines; same full-size guide labels without visible guide lines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (axis_title=12, axis_text=10, plot_title=16,
-          subtitle=11, legend=10). Both themes fully readable. Title fills ~65-70%
-          of canvas width — expected for the mandated title format. Geom_text labels
-          at size=5mm (~14pt) are well-proportioned.
+        comment: All sizes set explicitly (title 16, axis 12, ticks 10, labels 5 mm);
+          everything readable in both themes, including 'E/ρ = 10⁻¹'.
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: true
-        comment: 'Minor overlaps: Elastomers bold label sits on top of the asterisk
-          cluster in lower-centre; Composites label partially overlaps nearby markers
-          in the crowded upper-right envelope cluster. Main content remains readable.'
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
+        passed: false
+        comment: The bold 'Elastomers', 'Natural Materials' and 'Composites' labels
+          sit on top of markers of their own or a neighboring family (defect line).
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
         passed: true
-        comment: 55 data points at size=3.5 with alpha=0.88 are appropriately sized.
-          Different shapes per family aid CVD safety. Elliptical envelopes at 22%/30%
-          alpha maintain data visibility without obscuring points.
+        comment: 55 points at size 3.5, alpha 0.88, one shape per family; envelopes
+          at 22 %/30 % alpha keep the points visible; legend glyphs match the marks
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with redundant shape encoding (7 distinct shapes)
-          ensures CVD safety. Good luminance contrast across both themes.
+        comment: Color plus a distinct marker shape per family; no red-green as the
+          only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 3200x1800px canvas (ggsize 800x450, scale=4) is correct. Good margins.
-          Legend integrated with plot. Minor crowding in the Ceramics/Metals/Composites
-          upper-right region.
+        comment: 3200x1800; the panel fills the canvas, legend at the right, nothing
+          cut off at the canvas edge.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Density (kg/m³)'', Y: ''Young''s Modulus (GPa)'' — both descriptive
-          with correct units. Subtitle adds meaningful context.'
+        comment: '''Density (kg/m³)'' and ''Young’s Modulus (GPa)'', both with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Metals) = #009E73 brand green. Full IMPRINT_7 palette
-          in canonical order. Backgrounds #FAF8F1 (light) and #1A1A17 (dark). All
-          chrome tokens theme-adaptive. Data colors identical across both renders.'
+        comment: 'Metals #009E73 first, Imprint in canonical order, #FAF8F1 / #1A1A17
+          pages, identical data colors in both renders.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above defaults: Imprint palette, elliptical eigendecomposition envelopes,
-          dual encoding, performance index guide lines, leader lines, subtitle. Shows
-          real design intent. Not quite publication-ready due to crowded envelope
-          region.'
+        passed: false
+        comment: 'Style-guide baseline: explicit sizes, bold family labels, subtitle;
+          nothing beyond it that lifts the typography.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal() base, subtle grid (0.25 size), minor grid removed,
-          generous margins via plot_margin, elevated legend background. Axis lines
-          kept — acceptable for this chart type.
+        passed: false
+        comment: Theme-tuned envelope alpha (0.22 light / 0.30 dark) and dotted leader
+          lines from displaced labels to their family centres.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: E/ρ guide lines communicate material selection principles. Visual
-          hierarchy through envelope shapes guides the reader. Viewer can immediately
-          compare families. Lacks a focal annotation highlighting the key insight.
+        passed: false
+        comment: The data is displayed; the performance-index guide that would carry
+          the selection story draws no lines, so no focal point is chosen.
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -152,31 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct log-log scatter with elliptical family envelope regions —
-          exactly what spec describes.
+        comment: Log-log scatter with elliptical family envelopes, as specified.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Log-log axes, colored elliptical envelopes, per-family text labels,
-          axis labels with units, distinct colors, optional E/ρ guide lines — all
-          present.
+        passed: false
+        comment: 'C4 missed: the E/ρ labels are drawn but their dashed guide lines
+          are not visible in either render; C2 partly missed: the Metals envelope
+          leaves Lead (~11,300 kg/m³, 15 GPa) outside and the Natural Materials envelope
+          leaves Bone (~1,500 kg/m³, 29 GPa) outside (defect lines).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X = Density (kg/m³), Y = Young's Modulus (GPa), both log scale. All
-          55 data points across 7 families visible.
+        passed: false
+        comment: The y axis ends at 0.001 GPa, so the Polyurethane Foam point sits
+          half below the panel's bottom edge (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-ashby-material · python · letsplot · anyplot.ai''
-          — correct format. Legend ''Material Family'' with all 7 family entries (color
-          + shape).'
+        comment: Mandated title; 'Material Family' legend with all seven entries,
+          color and shape.
     data_quality:
       score: 15
       max: 15
@@ -186,23 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 7 distinct families covering 6 orders of magnitude in modulus and
-          3 in density. Wide variation demonstrates all aspects of Ashby chart methodology.
+        comment: Seven families spanning six decades of modulus and three of density,
+          with overlapping and tilted envelopes.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real engineering materials science context. Named materials (Aluminum,
-          Steel, Alumina, Natural Rubber, etc.) with industry-standard property values.
+        comment: Real engineering materials (Aluminum, Steel, Alumina, CFRP, Natural
+          Rubber, Balsa).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Values factually correct: Aluminum 2700 kg/m³/69 GPa, Gold 19300
-          kg/m³/79 GPa, Natural Rubber ~0.005 GPa, Polyurethane Foam 30 kg/m³. All
-          match established materials science data.'
+        comment: 'Checked against known values: Aluminum 2,700 kg/m³ / 69 GPa, Steel
+          7,800 / 200, Gold 19,300 / 79, natural rubber ~0.005 GPa; the spec has no
+          Check values.'
     code_quality:
       score: 10
       max: 10
@@ -212,55 +200,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data dict → dataframe → envelopes → labels
-          → leaders → guide data → plot → save. No functions or classes.'
+        comment: Top to bottom, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before noise generation.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 17 letsplot symbols imported are used. os, numpy, pandas all
-          used. No unused imports.
+        comment: Every import is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Eigendecomposition for ellipses is appropriately complex for the
-          task. No fake UI elements.
+        comment: Ellipses from the log-space covariance eigendecomposition; no fake
+          UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave(). Correct
-          letsplot API.
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expert use of ggplot grammar: aes() mappings, scale_*_manual, guides(),
-          labs(), theme layers, geom_abline. Correct letsplot patterns throughout.'
+        passed: false
+        comment: 'Layered grammar: per-layer data= for envelopes, labels and leaders,
+          aes mappings with scale_*_manual, guides(fill=''none'') to merge color and
+          shape into one legend.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with .format()/.title()/.line()/.min_width() chains
-          is genuinely letsplot-distinctive and not found in other libraries. HTML
-          export alongside PNG also distinctive.
+        passed: false
+        comment: layer_tooltips() with .format()/.title()/.line()/.min_width() gives
+          formatted per-material hover cards in the HTML.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15493
+    code: regression
+    note: '#15493 was kept because the review found it worse than the live version
+      here: Guide-line labels now superscript the base: ''E/ρ = ¹⁰⁻¹'' instead of
+      ''E/ρ = 10⁻¹'', a tiny exponent with no readable base (three E/ρ labels at the
+      left edge, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
