@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -38,7 +38,11 @@ PATIENT_ID = "Patient ID"  # role: patient_id
 DURATION = "Time on treatment (weeks)"  # role: duration
 ARM = "Treatment arm"  # role: group
 ONGOING = "Ongoing at data cutoff"  # role: extra
-EVENTS = ["Partial response", "Complete response", "Progressive disease", "Adverse event"]  # role: events
+PARTIAL = "Partial response"  # role: events
+COMPLETE = "Complete response"
+PROGRESSION = "Progressive disease"
+ADVERSE = "Adverse event"
+EVENTS = [PARTIAL, COMPLETE, PROGRESSION, ADVERSE]
 
 # Event marker colors: Imprint positions 3-6, visually distinct from both arm colors
 EVENT_STYLES = [
@@ -47,7 +51,6 @@ EVENT_STYLES = [
     {"color": IMPRINT_PALETTE[4], "label": "Progressive Disease", "symbol": "◆"},
     {"color": IMPRINT_PALETTE[5], "label": "Adverse Event", "symbol": "■"},
 ]
-EVENT_CONFIG = dict(zip(EVENTS, EVENT_STYLES, strict=True))
 
 # Data: replace this block with your own table, one row per patient, for example df = pd.read_csv("trial.csv")
 # (a blank event cell means that event did not happen)
@@ -67,7 +70,7 @@ for dur in durations:
             cr_time = pr_time + np.random.uniform(6, min(16, dur - pr_time - 1))
             pat[EVENTS[1]] = round(cr_time, 1)
     if np.random.random() < 0.4:
-        pat[EVENTS[2]] = round(np.random.uniform(max(8, dur * 0.5), dur), 1)
+        pat[EVENTS[2]] = round(np.random.uniform(min(max(8, dur * 0.5), dur - 1), dur), 1)
     if np.random.random() < 0.3:
         pat[EVENTS[3]] = round(np.random.uniform(2, min(dur - 1, 20)), 1)
     event_times.append(pat)
@@ -84,6 +87,8 @@ df.insert(2, DURATION, durations)
 df.insert(3, ONGOING, ongoing)
 
 # Plot: reads only df and the constants above
+# The event columns follow the four identifying columns, in the order of EVENT_STYLES
+EVENT_CONFIG = dict(zip(df.columns[4:], EVENT_STYLES, strict=False))
 arm_colors = dict(zip(df[ARM].unique(), IMPRINT_PALETTE, strict=False))
 
 # Sort by duration, longest at top; pygal HorizontalBar draws bottom-to-top, so the order is reversed
