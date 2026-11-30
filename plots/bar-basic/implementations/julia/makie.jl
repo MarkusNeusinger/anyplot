@@ -68,6 +68,7 @@ barplot!(ax, 1:n, monthly_kwh;
 )
 
 ax.xticks = (1:n, appliances)
+ylims!(ax, 0, maximum(monthly_kwh) * 1.05)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
