@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 # Remove this script's directory from sys.path so 'import bokeh' finds the installed package,
@@ -33,7 +33,7 @@ from bokeh.models import (
     Title,
 )
 from bokeh.plotting import figure
-from bokeh.transform import transform
+from bokeh.transform import dodge, transform
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -144,6 +144,8 @@ source_actual = ColumnDataSource(cells[~is_projected])
 source_proj = ColumnDataSource(cells[is_projected])
 source_text = ColumnDataSource(cells)
 
+FACTOR_ROW = "Factor"  # extra bottom row that holds the age-to-age factors
+
 # Title length-adjusted font size (floor 34pt per bokeh library rules)
 title_str = "Actuarial Loss Development Triangle · heatmap-loss-triangle · python · bokeh · anyplot.ai"
 title_pt = max(34, round(50 * 67 / len(title_str))) if len(title_str) > 67 else 50
@@ -153,11 +155,11 @@ p = figure(
     width=2400,
     height=2400,
     x_range=list(cells["x"].unique()),
-    y_range=list(reversed(cells["y"].unique())),
+    y_range=[FACTOR_ROW, *reversed(cells["y"].unique())],
     title=title_str,
     x_axis_location="above",
     toolbar_location=None,
-    min_border_bottom=160,
+    min_border_bottom=150,
     min_border_left=200,
     min_border_top=260,
     min_border_right=130,
@@ -248,13 +250,32 @@ legend = Legend(
 )
 p.add_layout(legend, "below")
 
-# Age-to-age development factors, one per link between consecutive periods
+# Age-to-age development factors: one per link, in a row under the triangle,
+# each centered between the two period columns it links
 factors = df.groupby(PERIOD)[FACTOR].first().dropna()
-factor_str = "  ".join(f"F{int(k)}→{int(k) + 1}: {v:.3f}" for k, v in factors.items())
-p.add_layout(
-    Title(text="Age-to-Age Development Factors", text_font_size="30pt", text_color=INK, align="center"), "below"
+factor_cells = pd.DataFrame(
+    {"x": [str(int(k)) for k in factors.index], "y": FACTOR_ROW, "text": [f"{v:.3f}" for v in factors]}
 )
-p.add_layout(Title(text=factor_str, text_font_size="26pt", text_color=INK_SOFT, align="center"), "below")
+p.text(
+    x=dodge("x", 0.5, range=p.x_range),
+    y="y",
+    text="text",
+    source=ColumnDataSource(factor_cells),
+    text_align="center",
+    text_baseline="middle",
+    text_font_size="22pt",
+    text_font_style="bold",
+    text_color=INK,
+)
+p.add_layout(
+    Title(
+        text="Factor in the bottom row = growth from one period to the next",
+        text_font_size="28pt",
+        text_color=INK_SOFT,
+        align="center",
+    ),
+    "below",
+)
 
 # Color bar (Imprint sequential field ramp)
 color_bar = ColorBar(
