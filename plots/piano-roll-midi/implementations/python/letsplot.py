@@ -1,11 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-03
 """
 
+import math
 import os
 import shutil
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -28,35 +30,58 @@ BLACK_KEY_BG = "#E4E3DC" if THEME == "light" else "#252522"
 BEAT_LINE = "rgba(26,26,23,0.18)" if THEME == "light" else "rgba(240,239,232,0.18)"
 MEASURE_LINE = "rgba(26,26,23,0.50)" if THEME == "light" else "rgba(240,239,232,0.50)"
 
-# Data — Cmaj–Am–F–G chord progression with melody, 8 measures
+# Imprint sequential ramp for marks (position, hex) stops, low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+BEATS_PER_MEASURE = 4  # 4/4 time
+BLACK_SEMITONES = {1, 3, 6, 8, 10}  # C#, D#, F#, G#, A#
+NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Columns: set these to your table's column names
+START = "Time (beats)"  # role: start
+DURATION = "Duration (beats)"  # role: duration
+PITCH = "Pitch"  # role: pitch
+VELOCITY = "Velocity"  # role: velocity
+ROLE = "Role"  # role: extra
+SECTION = "Section"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("notes.csv")
+# Cmaj–Am–F–G chord progression with melody, 8 measures
 np.random.seed(42)
 
-black_semitones = {1, 3, 6, 8, 10}
-black_key_pitches = {p for p in range(0, 128) if (p % 12) in black_semitones}
-
 chords = [
-    # Measure 1: C major — building (half notes)
+    # (start beat, duration, pitches, velocities)
     (0, 2, [48, 52, 55], [55, 50, 45]),
     (2, 2, [48, 52, 55], [60, 55, 50]),
-    # Measure 2: A minor — softer
     (4, 4, [45, 52, 57, 60], [42, 40, 38, 48]),
-    # Measure 3: F major — growing (half notes)
     (8, 2, [53, 57, 60], [65, 60, 55]),
     (10, 2, [53, 57, 60], [72, 68, 62]),
-    # Measure 4: G major — strong
     (12, 4, [47, 50, 55, 59], [82, 78, 72, 88]),
-    # Measure 5: C major — restart softer (half notes)
     (16, 2, [48, 52, 55], [48, 42, 38]),
     (18, 2, [48, 52, 55], [52, 48, 42]),
-    # Measure 6: A minor — quiet
     (20, 4, [45, 52, 57, 60], [40, 38, 35, 45]),
-    # Measure 7: F major — building to climax (half notes)
     (24, 2, [53, 57, 60], [75, 70, 65]),
     (26, 2, [53, 57, 60], [85, 80, 75]),
-    # Measure 8: G major — fortissimo resolve
     (28, 4, [47, 50, 55, 59], [98, 92, 88, 105]),
 ]
 
+# (start beat, duration, pitch, velocity)
 melody_notes = [
     (0, 1, 72, 85),
     (1, 0.5, 74, 75),
@@ -102,119 +127,109 @@ melody_notes = [
     (30, 2, 72, 110),
 ]
 
-starts, durations, pitches, velocities, roles = [], [], [], [], []
+# Dynamic arc, one label per two measures
+sections = ["pp — Building", "f — Response", "pp — Restart", "fff — Climax"]
 
-for beat, dur, chord_pitches, chord_vels in chords:
-    for p, v in zip(chord_pitches, chord_vels, strict=True):
-        starts.append(beat)
-        durations.append(dur)
-        pitches.append(p)
-        velocities.append(min(v, 127))
-        roles.append("Accompaniment")
+rows = [
+    (beat, dur, pitch, vel, "Accomp.")
+    for beat, dur, chord_pitches, chord_vels in chords
+    for pitch, vel in zip(chord_pitches, chord_vels, strict=True)
+]
+rows += [(beat, dur, pitch, vel, "Melody") for beat, dur, pitch, vel in melody_notes]
 
-for beat, dur, pitch, vel in melody_notes:
-    starts.append(beat)
-    durations.append(dur)
-    pitches.append(pitch)
-    velocities.append(min(vel, 127))
-    roles.append("Melody")
+df = pd.DataFrame(rows, columns=[START, DURATION, PITCH, VELOCITY, ROLE])
+df[SECTION] = [sections[int(beat // (2 * BEATS_PER_MEASURE))] for beat in df[START]]
 
-df = pd.DataFrame({"start": starts, "duration": durations, "pitch": pitches, "velocity": velocities, "role": roles})
-df["end"] = df["start"] + df["duration"]
+# Plot: reads only df and the constants above
+END, TOP, BOTTOM, NOTE, X, Y, LABEL = "end", "top", "bottom", "note", "x", "y", "label"
+XMIN, XMAX = "xmin", "xmax"
 
-# Melody notes slightly taller for visual hierarchy
-df["pitch_top"] = np.where(df["role"] == "Melody", df["pitch"] + 0.45, df["pitch"] + 0.35)
-df["pitch_bottom"] = np.where(df["role"] == "Melody", df["pitch"] - 0.45, df["pitch"] - 0.35)
+# The lead voice is the role with the highest mean pitch; it is drawn taller, opaque and outlined
+role_order = df.groupby(ROLE)[PITCH].mean().sort_values(ascending=False).index
+lead_role = role_order[0]
 
-note_names_all = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-df["note_name"] = [f"{note_names_all[p % 12]}{p // 12 - 1}" for p in df["pitch"]]
+notes = df.copy()
+notes[END] = notes[START] + notes[DURATION]
+is_lead = (notes[ROLE] == lead_role).fillna(False).to_numpy(dtype=bool)
+notes[TOP] = np.where(is_lead, notes[PITCH] + 0.45, notes[PITCH] + 0.35)
+notes[BOTTOM] = np.where(is_lead, notes[PITCH] - 0.45, notes[PITCH] - 0.35)
+notes[NOTE] = [f"{NOTE_NAMES[int(p) % 12]}{int(p) // 12 - 1}" for p in notes[PITCH].round().fillna(0)]
 
-pitch_min = df["pitch"].min() - 1
-pitch_max = df["pitch"].max() + 1
+pitch_min = int(df[PITCH].min()) - 1
+pitch_max = int(df[PITCH].max()) + 1
+time_min = float(df[START].min())
+time_max = float(notes[END].max())
+vel_min, vel_max = float(df[VELOCITY].min()), float(df[VELOCITY].max())
 
-# Black key row shading across full width
+# Black key rows across the full width; Y-axis labels on white keys only
 all_pitches = list(range(pitch_min, pitch_max + 1))
-black_pitches_in_range = [p for p in all_pitches if p in black_key_pitches]
-bg_rows = pd.DataFrame(
+black_pitches = [p for p in all_pitches if p % 12 in BLACK_SEMITONES]
+bg_rows = pd.DataFrame({BOTTOM: [p - 0.5 for p in black_pitches], TOP: [p + 0.5 for p in black_pitches]})
+bg_rows[XMIN] = time_min
+bg_rows[XMAX] = time_max
+
+y_breaks = [p for p in all_pitches if p % 12 not in BLACK_SEMITONES]
+y_labels = [f"{NOTE_NAMES[p % 12]}{p // 12 - 1}" for p in y_breaks]
+
+beat_lines = pd.DataFrame({X: np.arange(math.floor(time_min), math.ceil(time_max) + 1, dtype=float)})
+measure_lines = beat_lines[beat_lines[X] % BEATS_PER_MEASURE == 0]
+x_breaks = measure_lines[X].tolist()
+
+# Section labels centered over their notes, above the top pitch row
+section_spans = notes.groupby(SECTION, sort=False).agg(first=(START, "min"), last=(END, "max"))
+section_labels = pd.DataFrame(
     {
-        "pitch_bottom": [p - 0.5 for p in black_pitches_in_range],
-        "pitch_top": [p + 0.5 for p in black_pitches_in_range],
-        "xmin": [0.0] * len(black_pitches_in_range),
-        "xmax": [32.0] * len(black_pitches_in_range),
+        X: ((section_spans["first"] + section_spans["last"]) / 2).to_numpy(),
+        Y: pitch_max + 1.2,
+        LABEL: section_spans.index.to_numpy(),
     }
 )
 
-# Y-axis labels — white keys only
-y_breaks = [p for p in all_pitches if p not in black_key_pitches]
-white_note_letters = {0: "C", 2: "D", 4: "E", 5: "F", 7: "G", 9: "A", 11: "B"}
-y_labels = [f"{white_note_letters[p % 12]}{p // 12 - 1}" for p in y_breaks]
-
-beat_lines = pd.DataFrame({"x": [float(b) for b in range(0, 33)]})
-measure_lines = pd.DataFrame({"x": [float(m) for m in range(0, 33, 4)]})
-
-df_accomp = df[df["role"] == "Accompaniment"].copy()
-df_melody = df[df["role"] == "Melody"].copy()
-
-sections = pd.DataFrame(
+# Role labels at the right edge, level with each role's lowest pitch
+role_labels = pd.DataFrame(
     {
-        "x": [2.0, 10.0, 18.0, 26.0],
-        "y": [pitch_max + 1.2] * 4,
-        "label": ["pp — Building", "f — Response", "pp — Restart", "fff — Climax"],
+        X: time_max - 0.5,
+        Y: notes.groupby(ROLE)[PITCH].min().reindex(role_order).to_numpy(dtype=float),
+        LABEL: list(role_order),
     }
 )
 
-role_labels = pd.DataFrame({"x": [31.5, 31.5], "y": [76.0, 52.0], "label": ["Melody", "Accomp."]})
+tooltips = layer_tooltips().line(f"@{{{NOTE}}}").line(f"vel: @{{{VELOCITY}}}").line(f"beat: @{{{START}}} — @{{{END}}}")
+note_aes = aes(xmin=START, xmax=END, ymin=BOTTOM, ymax=TOP, fill=VELOCITY)
 
 title = "piano-roll-midi · python · letsplot · anyplot.ai"
 
-# Plot
 plot = (
     ggplot()
-    # Black key row shading — stronger contrast than previous
+    # Black key row shading
     + geom_rect(
         data=bg_rows,
-        mapping=aes(xmin="xmin", xmax="xmax", ymin="pitch_bottom", ymax="pitch_top"),
+        mapping=aes(xmin=XMIN, xmax=XMAX, ymin=BOTTOM, ymax=TOP),
         fill=BLACK_KEY_BG,
         color="rgba(0,0,0,0)",
         alpha=0.8,
     )
-    # Beat grid lines (subtle)
-    + geom_vline(data=beat_lines, mapping=aes(xintercept="x"), color=BEAT_LINE, size=0.3)
-    # Measure grid lines (stronger — mark bars)
-    + geom_vline(data=measure_lines, mapping=aes(xintercept="x"), color=MEASURE_LINE, size=0.8)
+    # Beat grid lines (subtle), measure lines (stronger)
+    + geom_vline(data=beat_lines, mapping=aes(xintercept=X), color=BEAT_LINE, size=0.3)
+    + geom_vline(data=measure_lines, mapping=aes(xintercept=X), color=MEASURE_LINE, size=0.8)
     # Accompaniment notes — semi-transparent
-    + geom_rect(
-        data=df_accomp,
-        mapping=aes(xmin="start", xmax="end", ymin="pitch_bottom", ymax="pitch_top", fill="velocity"),
-        color=PAGE_BG,
-        size=0.3,
-        alpha=0.80,
-        tooltips=layer_tooltips().line("@note_name").line("vel: @velocity").line("beat: @start — @end"),
-    )
-    # Melody notes — fully opaque, taller, dark border for hierarchy
-    + geom_rect(
-        data=df_melody,
-        mapping=aes(xmin="start", xmax="end", ymin="pitch_bottom", ymax="pitch_top", fill="velocity"),
-        color=INK,
-        size=0.5,
-        alpha=1.0,
-        tooltips=layer_tooltips().line("@note_name").line("vel: @velocity").line("beat: @start — @end"),
-    )
-    # Section labels showing dynamic arc (pp → fff)
-    + geom_text(data=sections, mapping=aes(x="x", y="y", label="label"), size=4, color=INK_MUTED, fontface="italic")
-    # Role labels on right edge
-    + geom_text(data=role_labels, mapping=aes(x="x", y="y", label="label"), size=3.5, color=INK_SOFT, fontface="bold")
-    # Imprint sequential colormap — quiet (green) → loud (blue), single-polarity
-    + scale_fill_gradient(
-        low="#009E73",
-        high="#4467A3",
-        name="Velocity",
-        limits=[30, 127],
+    + geom_rect(data=notes[~is_lead], mapping=note_aes, color=PAGE_BG, size=0.3, alpha=0.80, tooltips=tooltips)
+    # Lead notes — fully opaque, taller, outlined for hierarchy
+    + geom_rect(data=notes[is_lead], mapping=note_aes, color=INK, size=0.5, alpha=1.0, tooltips=tooltips)
+    # Section labels showing the dynamic arc
+    + geom_text(data=section_labels, mapping=aes(x=X, y=Y, label=LABEL), size=5, color=INK_MUTED, fontface="italic")
+    # Role labels on the right edge
+    + geom_text(data=role_labels, mapping=aes(x=X, y=Y, label=LABEL), size=4.5, color=INK_SOFT, fontface="bold")
+    # Imprint sequential ramp — quiet to loud
+    + scale_fill_gradientn(
+        colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)],
+        name=VELOCITY,
+        limits=[vel_min, vel_max],
         guide=guide_colorbar(barwidth=8, barheight=140),
     )
-    + scale_x_continuous(name="Time (beats)", breaks=[0, 4, 8, 12, 16, 20, 24, 28, 32])
-    + scale_y_continuous(name="Pitch", breaks=y_breaks, labels=y_labels)
-    + coord_cartesian(xlim=[-0.5, 33], ylim=[pitch_min - 0.5, pitch_max + 2.5])
+    + scale_x_continuous(name=START, breaks=x_breaks)
+    + scale_y_continuous(name=PITCH, breaks=y_breaks, labels=y_labels)
+    + coord_cartesian(xlim=[time_min - 0.5, time_max + 1], ylim=[pitch_min - 0.5, pitch_max + 2.5])
     + labs(title=title)
     + theme_minimal()
     + theme(
