@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 90/100 | Updated: 2026-11-30
 """
 
 import os
@@ -173,7 +173,7 @@ hover = alt.selection_point(on="pointerover", fields=[NODE_ID], empty=False)
 node_types = list(NODE_STYLE)
 nodes = (
     alt.Chart(tree)
-    .mark_point(filled=True, stroke=INK, strokeWidth=2.0)
+    .mark_point(filled=True, fillOpacity=1, stroke=INK, strokeWidth=2.0)
     .encode(
         x=x_enc,
         y=y_enc,
@@ -188,6 +188,7 @@ nodes = (
                 labelExpr="upper(slice(datum.label, 0, 1)) + slice(datum.label, 1) + ' node'",
                 direction="horizontal",
                 symbolSize=420,
+                symbolOpacity=1,
                 symbolStrokeColor=INK,
                 symbolStrokeWidth=2.0,
             ),

@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: tree-decision
 created: '2026-03-06T21:34:11Z'
-updated: '2026-11-30T18:17:18Z'
+updated: '2026-11-30T18:24:38Z'
 generated_by: claude-sonnet
-workflow_run: 46480977046
+workflow_run: 46482834026
 issue: 4569
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,42 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-deci
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 90
 review:
   strengths:
   - Node types encoded natively through color and shape scales on a single mark_point,
-    giving one combined legend with matching symbols
+    giving one combined legend whose swatches now match the marks at full opacity
   - Tree layout computed from parent links (depth to x, leaf order to y, parents centred
     on children), so positions follow the structure
   - 'Pruned option clearly marked: red cross on the rejected decision branch, dashed
-    faded edges and 40% opacity subtree, so the solid optimal route stands out'
+    faded edges and a 40 % opacity subtree, so the solid optimal route stands out'
   - Branch labels placed by branch direction and never struck through; EMV rollback
-    values exact ($108.5K)
+    values exact ($152K, $108.5K)
   - Hover selection enlarges nodes and tooltips carry type, EMV/payoff and pruned
     status in the HTML
   weaknesses:
-  - 'VQ-03 (both): the legend swatches render at roughly 70 % opacity (decision swatch
-    reads pale green, not #009E73), so they do not match the full-strength optimal-path
-    nodes → swatches at full opacity like the marks. Likely cause: the legend inherits
-    the point mark''s default opacity because opacity is driven by a field with scale=None;
-    set alt.Legend(symbolOpacity=1).'
   - 'Suggestion: the dashed pruned edges run through the translucent pruned circle
     and triangles; ending the edges at the node outline would tidy the pruned subtree.'
+  - 'Suggestion: the red cross sits exactly on the optimal-path panel''s dashed border;
+    nudging the panel edge or the cross position along the branch would separate them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1; a slightly lighter rounded panel with dashed border marks the optimal path, captioned 'optimal path' in italic bottom-right.
-      Chrome: title 'tree-decision · python · altair · anyplot.ai' top-left in dark ink; no axes or grid; legend at bottom-left (Decision node / Chance node / Terminal node). All text dark and readable.
-      Data: green square root ($152K) left; solid 'Invest Large' branch to purple circle ($152K) with three solid branches 0.40/0.35/0.25 to blue right-pointing triangles $300K High demand, $120K Moderate demand, -$40K Low demand. Pruned 'Invest Small' branch dashed and faded with a red cross, leading to faded circle $108.5K and faded triangles $180K/$90K/$20K. First series #009E73. Legend swatches slightly paler than the marks.
+      Background: warm off-white #FAF8F1; a slightly lighter rounded panel with a dashed border frames the optimal path, captioned 'optimal path' in italic at its bottom right.
+      Chrome: title 'tree-decision · python · altair · anyplot.ai' top-left in dark ink; no axes or grid; legend at the bottom left (Decision node / Chance node / Terminal node) with full-strength swatches. All text dark and readable.
+      Data: green square root ($152K) at left; solid 'Invest Large' branch to a purple circle ($152K) with three solid branches 0.40/0.35/0.25 to blue right-pointing triangles $300K High demand, $120K Moderate demand, -$40K Low demand. Pruned 'Invest Small' branch dashed and faded with a red cross, leading to a faded circle $108.5K and faded triangles $180K/$90K/$20K. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with a slightly elevated dark panel behind the optimal path.
       Chrome: title, EMV, payoff, branch and legend text in light ink; outcome names in muted light gray; no dark-on-dark text. Pruned labels dimmer but readable.
-      Data: node colors identical to the light render (green, purple, blue); edges and node outlines flip to light ink; red cross unchanged; brand green clearly visible.
+      Data: node colors identical to the light render (green, purple, blue); edges and node outlines flip to light ink; red cross unchanged; brand green clearly visible; legend swatches at full strength.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,31 +52,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 18, EMV/payoff 16, branch labels
-          14, outcome names 13, legend 15); every label readable in both themes, pruned
-          labels faded but legible.
+        comment: Sizes set explicitly (title 18, EMV/payoff 16, branch labels 14,
+          outcome names 13, legend 15); all text readable in both themes, pruned labels
+          faded but legible.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with a line, node or other text; branch labels sit
-          above their branch on the side away from the line.
+          above their branch on the side away from it.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Nodes at size 1200 and 3 px optimal edges read clearly; but the legend
-          swatches render at reduced opacity and do not match the full-strength optimal-path
-          nodes (defect line).
+        comment: Nodes at size 1200 and 3 px optimal edges read clearly; legend swatches
+          at full opacity match the optimal-path nodes in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus redundant shape encoding (square/circle/triangle);
-          pruned state carried by dash, fade and cross, not by color alone.
+        comment: Node type carried redundantly by shape and Imprint color; pruned
+          state by dash, fade and cross, not color alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -92,7 +88,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (layout-positioned diagram); values carry units ($K), title
+        comment: N/A axes (layout-positioned diagram); values carry units ($K); title
           correct.
       - id: VQ-07
         name: Palette Compliance
@@ -100,33 +96,33 @@ review:
         max: 2
         passed: true
         comment: 'Decision #009E73, chance #C475FD, terminal #4467A3 in canonical
-          order; cross in semantic #AE3030; backgrounds #FAF8F1/#1A1A17; identical
-          data colors in both renders.'
+          Imprint order; cross in the semantic #AE3030; backgrounds #FAF8F1/#1A1A17;
+          identical data colors in both renders.'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Typographic hierarchy beyond baseline: bold payoff over muted outcome
-          name, italic panel caption, EMV in bold above nodes.'
+        passed: true
+        comment: 'Typographic hierarchy beyond the baseline: bold payoff over a muted
+          outcome name, bold EMV above nodes, italic panel caption.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Branch labels placed per branch direction (left of midpoint on rising,
-          right on falling); extra leaf gap separating the two chance groups.
+        passed: true
+        comment: Branch labels placed by branch direction (left of midpoint on rising,
+          right on falling); extra leaf gap separates the two chance groups.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: The optimal-path panel gives a focal region beyond the spec's dashed/faded
-          pruning; the pruned subtree recedes.
+        passed: true
+        comment: The elevated optimal-path panel creates a focal region beyond the
+          spec's dashed/faded pruning; the pruned subtree recedes.
     spec_compliance:
       score: 15
       max: 15
@@ -136,15 +132,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Decision tree, left-to-right, with the three required node shapes.
+        comment: Left-to-right decision tree with square/circle/right-triangle nodes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 all met: shapes+distinct colors, left-to-right layout without
-          axes, every branch labeled beside its line, EMV at every non-terminal node
-          and payoff at every terminal, pruned branch crossed, dashed and faded.'
+        comment: 'C1-C5 met: shapes and distinct colors, left-to-right without axes,
+          every branch labeled beside its line, EMV at every non-terminal and payoff
+          at every terminal, rejected branch crossed, dashed and faded.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,8 +153,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; native legend reads 'Decision node
-          / Chance node / Terminal node'.
+        comment: Mandated title; native legend 'Decision node / Chance node / Terminal
+          node'.
     data_quality:
       score: 15
       max: 15
@@ -168,23 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two-stage tree with decision, chance and terminal nodes, an optimal
-          and a pruned option, positive and negative payoffs.
+        comment: Two-stage tree with all three node types, an optimal and a pruned
+          option, positive and negative payoffs.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Investment sizing under High/Moderate/Low demand, neutral business
-          scenario.
+        comment: 'Neutral business scenario: large vs small investment under High/Moderate/Low
+          demand.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked rollback: C1 = 0.40*300+0.35*120+0.25*(-40) = 152 (shown
-          $152K), C2 = 72+31.5+5 = 108.5 (shown $108.5K), root = max = $152K; probabilities
-          sum to 1.00 per chance node.'
+        comment: 'Checked rollback: C1 = 0.40*300+0.35*120+0.25*(-40) = 152, C2 =
+          72+31.5+5 = 108.5, root = max = 152; probabilities sum to 1.00 at each chance
+          node. No Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -220,9 +216,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -230,19 +226,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic layered grammar: shared scales, x2/y2 rule marks for edges,
-          one combined color+shape legend from encodings, opacity with scale=None.'
+        comment: Layered grammar with shared scales, x2/y2 rule marks for edges, one
+          combined color+shape legend from encodings, opacity with scale=None.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: false
-        comment: selection_point on pointerover driving size, tooltips, legend labelExpr;
-          beyond the default.
+        passed: true
+        comment: selection_point on pointerover driving node size, encoded tooltips,
+          legend labelExpr.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T18:13:22Z'
+  rendered_at: '2026-11-30T18:21:31Z'
 impl_tags:
   dependencies:
   - pillow

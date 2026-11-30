@@ -2,134 +2,141 @@ library: altair
 language: python
 specification_id: scatter-hr-diagram
 created: '2026-03-07T06:48:09Z'
-updated: '2026-06-02T18:18:16Z'
+updated: '2026-11-30T18:28:07Z'
 generated_by: claude-sonnet
-workflow_run: 26837648575
+workflow_run: 46483038019
 issue: 4558
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Full spec compliance: all required features (reversed x-axis, log y-axis, spectral
-    color coding, 4 region labels, Sun reference) correctly implemented'
-  - 'Genuine Altair interactivity: selection_point(bind=legend) enables click-to-highlight
-    spectral type exploration with conditional opacity — not simulated'
-  - Redundant shape encoding (7 distinct shapes) makes the chart fully CVD-accessible
-    even without color
-  - 'Proper canvas handling: vl-convert size management with PIL padding to exact
-    3200x1800 target'
-  - 'Thoughtful semantic exception: Imprint palette members mapped to astrophysical
-    temperature color convention with code comment explaining the rationale'
-  - 'Both themes correctly adapted: all chrome (text, grid, legend borders, backgrounds)
-    uses correct theme-adaptive tokens'
+  - 'Interactive legend: selection_point(bind=''legend'') with conditional opacity
+    highlights a spectral class in the HTML, plus tooltips with star name, temperature,
+    luminosity, class and region'
+  - Redundant shape per spectral class makes the seven classes readable without color,
+    in both themes
+  - type='fit' autosizing fills the 3200x1800 canvas with balanced margins and the
+    legend beside the plot
+  - Region labels are computed from each population (centre, max, min) and sit at
+    their own population, clear of the marks
+  - Spectral classes follow the hot-blue to cool-red convention in Imprint members,
+    identical across themes
   weaknesses:
-  - Main Sequence region label at (8000 K, 0.015 Solar Lum) overlaps moderately with
-    nearby A/F-type markers — consider adjusting to (6000, 0.01) or adding dy offset
-    to land in a clearer zone
-  - A-type stars displayed in purple (#C475FD) — while constrained by Imprint palette
-    (no white available), this is the weakest mapping in the spectral color convention
+  - 'VQ-02 (both): the legend title ''Spectral type'' and the O–M swatches sit directly
+    on the legend frame (0 px padding on the left, right and top) → about 6–8 px of
+    padding inside the frame. Likely cause: configure_legend without padding.'
+  - 'SC-02, VQ-07 (both): the Sun cross is #FFD700 at Vega-Lite''s default point opacity,
+    a custom hex outside Imprint, and it blends into the yellow F (#DDCC77) and olive
+    G (#99B314) stars around it, so it stands out only through its label (also a custom
+    #b07c00 in light) → an opaque cross in the INK token with a page-colored stroke,
+    label in INK. Likely cause: mark_point(color=SUN_COLOR) without opacity=1 and
+    SUN_LABEL_COLOR.'
+  - 'Suggestion: the optional secondary x axis with spectral letters O–M at their
+    temperature ranges would help readers who think in classes.'
+  - 'Suggestion: ''Main Sequence'' sits about a decade and a half above the band;
+    placing it right along the band would tie it closer to the diagonal.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "scatter-hr-diagram · python · altair · anyplot.ai" readable in dark ink, left-aligned. X-axis label "Surface Temperature (K)" and Y-axis label "Luminosity (L/L☉)" clearly readable. Tick labels (40k, 20k, 10k, 7k, 5k, 3k, 2k on X; 1e-5 to 1e+7 on Y) readable. Region labels (Main Sequence, Red Giants, Supergiants, White Dwarfs) in italic muted ink readable. Sun label "Sun ☉" in amber (#b07c00) readable.
-      Data: 360 stars plotted with 7 distinct shape+color combinations per spectral type. Main sequence diagonal clearly visible. O=#4467A3, B=#2ABCCD, A=#C475FD, F=#DDCC77, G=#99B314, K=#BD8233, M=#AE3030. Golden cross marks Sun at (5778K, 1.0 Solar Lum).
-      Legibility verdict: PASS — all text readable against warm off-white background
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'scatter-hr-diagram · python · altair · anyplot.ai' bold, dark ink, top left; x title 'Surface temperature (K)' with ticks 40k, 20k, 10k, 7k, 5k, 3k (hot on the left); y title 'Luminosity (L/L☉)' with log ticks 1e-4 to 1e+6; subtle grid; legend 'Spectral type' O–M on the right in an elevated box whose title and swatches touch the frame; region labels 'Supergiants', 'Main Sequence', 'Red Giants', 'White Dwarfs' in bold italic muted ink, each beside its population and clear of the marks; 'Sun ☉' in dark gold. All readable.
+      Data: 360 stars, O blue #4467A3 circles, B cyan #2ABCCD diamonds, A lavender #C475FD squares, F amber #DDCC77 triangles, G olive #99B314 down-triangles, K ochre #BD8233 crosses, M red #AE3030 left-triangles; main-sequence diagonal from upper left to lower right, giants upper right, supergiants at the top, white dwarfs at the bottom left. The Sun is a large gold #FFD700 cross at 5778 K / 1 L☉, translucent, blending with the yellow F and olive G stars around it. Spectral classes follow the domain convention, so the first series is not #009E73 by design.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and all axis labels, tick labels, region labels flip to light-colored text and are clearly readable against dark background. No dark-on-dark failures detected. Sun label switches to bright gold (#FFD700). Legend text in light color. Grid remains subtle at 12% ink opacity.
-      Data: Data point colors identical to light render — same 7 spectral colors, same shapes, same positions. Only chrome (backgrounds, text, borders) changed between themes.
-      Legibility verdict: PASS — all text readable against warm near-black background; no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles, ticks, legend text and region labels flip to light ink and are readable; no dark-on-dark text; legend box on #242420; Sun label in gold #FFD700.
+      Data: categorical colors and shapes identical to the light render; positions identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, axis labels, tick labels, region labels all readable in both
-          themes. Minor deduction: italic muted region labels may be hard to read
-          at mobile widths (~400px).'
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks and legend
+          10, region labels 13, Sun label 11); every text readable in both themes;
+          title spans about 45 % of the width
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Main Sequence label at (8000K, 0.015 L/Lsun) overlaps moderately
-          with nearby A/F-type markers. Other region labels avoid dense zones.
+        comment: No text collides with data; the legend title 'Spectral type' and
+          the swatches sit on the legend frame with no padding (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: '360 stars with 7 distinct shapes clearly visible. Static PNG renders
-          at 0.75 opacity (no active selection). Minor deduction: some sparse white
-          dwarf points small relative to canvas.'
+        comment: 360 stars at size 60 and 0.75 opacity stay distinct; the dense main-sequence
+          band is permitted by the spec; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant shape encoding (7 distinct shapes) ensures full CVD accessibility
-          across all spectral classes.
+        comment: Redundant shape per spectral class (circle, diamond, square, triangles,
+          cross), so no class relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Title at ~45% width correct. Axis labels balanced.
-          No clipping or overflow. Canvas padded to exact 3200x1800.
+        comment: type='fit' fills the 3200x1800 canvas; title near the top edge, legend
+          beside the plot, balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Surface Temperature (K), Y: Luminosity (L/L☉), title format correct.'
+        comment: '''Surface temperature (K)'' and ''Luminosity (L/L☉)'': descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Semantic exception correctly applied for astrophysical spectral
-          type convention. Imprint palette members mapped to closest approximations.
-          Backgrounds #FAF8F1/#1A1A17 correct. Both themes correct.'
+        comment: 'Backgrounds and chrome theme-correct, spectral classes mapped to
+          Imprint members as a domain-convention exception; the Sun cross #FFD700
+          and its label #b07c00 are custom hexes outside Imprint and the theme tokens
+          (defect line)'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom spectral palette with astrophysical rationale, dual encoding
-          (color+shape), specially styled Sun marker (golden cross), italic muted
-          region labels, interactive legend selection.
+        comment: 'Beyond baseline: bold italic muted region labels set apart from
+          the data typography, a merged color+shape legend, left-anchored title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid at 12% opacity, strokeWidth=0 removes view border, tickSize=0
-          removes tick marks, theme-adaptive chrome applied consistently.
+        comment: Region labels placed from each population's geometric centre and
+          extremes so they stay clear of the marks; tick marks removed, view frame
+          removed
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Four stellar regions labeled, Sun marked as reference, main sequence
-          diagonal naturally visible. Interactive legend selection adds exploration
-          value.
+        passed: false
+        comment: Regions and the Sun are what the Notes prescribe; no hierarchy chosen
+          beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,28 +144,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter plot on HR diagram.
+        comment: Correct HR scatter
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: X-axis reversed, Y-axis log scale, color-coded by spectral type,
-          four region labels, Sun reference point all present.
+        comment: Reversed log x, log y, spectral colors, four region labels and the
+          Sun are present; the Sun cross at default point opacity blends into the
+          yellow F and olive G stars around it, so C4's 'stands out' holds only through
+          its label (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on X (reversed log), Luminosity on Y (log), spectral
-          type as color+shape.
+        comment: Temperature on a reversed log x, luminosity on log y; both domains
+          a little outside the data; round ticks (40k…3k, 1e-4…1e+6)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: scatter-hr-diagram · python · altair · anyplot.ai. Legend:
-          Spectral Type with all 7 entries.'
+        comment: Title in the mandated format; legend 'Spectral type' O–M with merged
+          color and shape
     data_quality:
       score: 15
       max: 15
@@ -168,22 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 stellar regions shown. All 7 spectral types represented. Sun
-          at exactly 5778K / 1.0 L☉.
+        comment: Main sequence, red giants, supergiants and white dwarfs all present,
+          all seven classes shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Astrophysically plausible synthetic populations. Main sequence follows
-          mass-luminosity relation.
+        comment: Stellar astrophysics, neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 360 stars within 100-500 spec range. Log scales appropriate for 10-decade
-          luminosity range.
+        comment: 'Checked: class boundaries (O ≥30 kK, B 10–30 kK, A 7.5–10 kK, F
+          6–7.5 kK, G 5.2–6 kK, K 3.7–5.2 kK, M below), the Sun at 5778 K and 1 L☉
+          as G, white dwarfs at 1e-4–3e-2 L☉, supergiants at 1e3.5–1e5.5 L☉; all plausible'
     code_quality:
       score: 10
       max: 10
@@ -193,62 +202,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no unnecessary functions or classes.
+        comment: Imports → constants → Data → Plot → Save at the top level; only lambdas
+          passed to groupby.agg
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL all used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean declarative Altair API usage, proper layer composition.
+        comment: Appropriate complexity; region label positions computed from the
+          data in one groupby
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current Altair 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Declarative encoding with correct type annotations, configure_* methods,
-          layer composition with + operator, Scale type specification for log axes
-          with domain reversal.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Interactive legend selection (selection_point with bind=legend),
-          tooltip integration, dual encoding with merged legends, conditional opacity,
-          HTML export alongside PNG.
+        comment: Declarative encodings reused across alt.layer members (shared x_enc/y_enc
+          and scales), escaped fields with type=, configure_* chrome, log scale reversed
+          through the domain order
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: selection_point bound to the legend driving conditional opacity,
+          multi-field tooltips, color and shape merged into one legend by a shared
+          title
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T18:23:17Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - hover-tooltips
-  - html-export
   - layer-composition
   - annotations
+  - hover-tooltips
+  - html-export
+  - manual-ticks
   patterns:
   - data-generation
+  - groupby-aggregation
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
