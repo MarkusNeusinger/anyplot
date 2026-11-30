@@ -2,138 +2,136 @@ library: seaborn
 language: python
 specification_id: heatmap-loss-triangle
 created: '2026-03-09T11:55:02Z'
-updated: '2026-06-03T10:17:04Z'
+updated: '2026-11-30T20:11:35Z'
 generated_by: claude-sonnet
-workflow_run: 26876704263
+workflow_run: 46501553675
 issue: 4581
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: all required actuarial features present (actual/projected
-    triangle, diagonal boundary, dev factors, annotated cells, legend)'
-  - Sophisticated dual-pass sns.heatmap with mask for split annotation styling (bold
-    actual, italic projected) — idiomatic seaborn
-  - Intelligent brightness-based annotation recoloring ensures every cell is readable
-    regardless of colormap position
-  - Correct Imprint sequential colormap for single-polarity continuous data; complete
-    theme-adaptive chrome in both renders
-  - 'Excellent data quality: realistic chain-ladder actuarial scenario with factually
-    correct diminishing development factors'
-  - 'Perfect code quality: KISS structure, reproducible, clean imports, no fake functionality'
+  - Dual-pass sns.heatmap with complementary masks and a pre-formatted annot DataFrame
+    gives bold actual and italic projected values from one table
+  - Age-to-age factors are computed volume-weighted from the observed cells and placed
+    on the column boundaries between the periods they link
+  - Chain-ladder projection makes the lower triangle follow from the data, so every
+    row rises monotonically
+  - imprint_seq with the correct fields stops per theme; chrome fully theme-adaptive
+  - Per-cell WCAG contrast choice of annotation ink keeps every value readable on
+    its fill
   weaknesses:
-  - Cell annotation density is high (100 cells at 8pt); at mobile scale (~400 px)
-    the annotations become very small — consider 7pt or reducing annotation precision
-    for projected cells
-  - Margins around the heatmap are slightly compressed by the combination of dev-factors
-    box above and legend below; tight_layout(rect=[0, 0.10, 1, 0.97]) would give slightly
-    more padding
-  - Step-line and hatching overlay rely entirely on raw matplotlib patches/lines —
-    the core seaborn heatmap work is excellent but surrounding code pulls LM-01 below
-    perfect
-  - Dev-factors row text at 7pt monospace is the smallest text element; may become
-    difficult to read at mobile widths (~400 px srcset) — consider increasing to 8pt
+  - 'VQ-01 (both): the //// hatch drawn over projected cells runs through the 7 pt
+    italic values (e.g. light row 2024, cells 17,273–39,787) and lowers their contrast
+    → keep the hatch out of the text, e.g. a lighter or sparser hatch or a lower hatch
+    alpha so values read as clearly as on actual cells. Likely cause: Rectangle(...,
+    edgecolor=INK_SOFT, hatch=''////'') drawn above the annotations.'
+  - 'VQ-05 (both): about 12 % of the canvas height below the legend is empty while
+    the heatmap is squeezed between title, factor row and legend → use that space
+    for the heatmap (move the legend up or shrink the bottom reserve). Likely cause:
+    plt.tight_layout(rect=[0, 0.08, 1, 1]) plus bbox_to_anchor=(0.5, -0.12).'
+  - 'Suggestion: format the colorbar ticks with thousands separators to match the
+    cell values.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "heatmap-loss-triangle · python · seaborn · anyplot.ai" in dark ink, clearly readable. Axis labels "Development Period (Years)" and "Accident Year" at 10pt, readable. Tick labels at 8pt for years (2015–2024) and periods (1–10), readable. Colorbar label "Cumulative Claims ($K)" in INK_SOFT. Dev-factors box above in muted ink on elevated background.
-      Data: Imprint sequential colormap green (#009E73) at low values → blue (#4467A3) at high values. Upper-left actual triangle has bold annotations; lower-right projected triangle has italic annotations + hatching overlay. Diagonal step-line marks actual/projected boundary.
-      Legibility verdict: PASS — all text elements clearly readable against light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'heatmap-loss-triangle · python · seaborn · anyplot.ai', axis titles 'Development Period (Years)' / 'Accident Year', year and period ticks, colorbar 'Cumulative Claims ($K)', factor row 2.501 … 1.005 above the columns with an 'Age-to-age factor' label, legend Actual / Projected (IBNR) below; all dark ink, readable.
+      Data: 10x10 heatmap on imprint_seq fields stops (pale mint at 4,261 → green → deep blue → violet at 39,787); actual cells with bold values (dark on light cells, light on dark cells), projected cells veiled + //// hatched with italic values; black step line along the latest evaluation diagonal.
+      Legibility verdict: PASS (hatch lowers contrast of italic projected values, still readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8), axis labels in light ink, tick labels in INK_SOFT (#B8B7B0), colorbar ticks and label in light tones. Dev-factors box uses dark elevated background (#242420) with soft border. Legend text in INK (light cream). No dark-on-dark failure observed anywhere.
-      Data: Colors identical to light render — same green→blue gradient, same hatching pattern, same diagonal step-line. Adaptive annotation coloring (white on dark cells, light cream on lighter cells) — both readable.
-      Legibility verdict: PASS — all text elements clearly readable against dark background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, colorbar label and factor row in light ink; no dark-on-dark text.
+      Data: same layout; ramp uses the dark fields stops (dark olive → #009E73 → pale blue), cell separators page-colored, step line in light ink, projected values dark italic over the pale-blue hatched cells.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title fontsize computed from length
-          (12pt for 52-char title); cell annotations 8pt dense but legible at full
-          resolution; dev-factors 7pt borderline at mobile scale
+        comment: Fonts set explicitly (title 12, axis titles 10, ticks 8, cells 7,
+          factors 7.5); all chrome readable in both themes; the //// hatch runs through
+          the italic projected numbers and lowers their contrast (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No inter-element collisions; 6-digit annotations fit in ~168px cells
-          at 8pt; minor compression risk at narrowest viewports
+        comment: Five-digit bold values fit inside their cells without touching neighbours;
+          factor row, title, colorbar and legend all clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells fully visible; color gradient clear; hatching pattern
-          distinctive; adaptive annotation coloring ensures all text readable
+        comment: Cells, step boundary, hatching and both legend swatches visible in
+          both themes; legend swatches match the cells (same mid-ramp fill, hatch
+          on Projected)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap CVD-safe; actual vs projected uses dual
-          encoding (color + hatching + legend), not color alone
+        comment: Imprint sequential ramp is lightness-monotone and CVD-safe; actual
+          vs projected is carried by hatching, font style and the step line, not by
+          color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Canvas 2400x2400 confirmed (gate passed); tight_layout(rect=[0,0.08,1,1])
-          correct; dev-factors box + legend below slightly compresses heatmap area
+        comment: Square 2400x2400 canvas; an empty strip of about 12 % of the height
+          below the legend leaves the drawing smaller than the canvas allows (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Development Period (Years) and Accident Year descriptive; colorbar
-          labeled Cumulative Claims ($K)
+        comment: 'Development Period (Years), Accident Year, Cumulative Claims ($K):
+          descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (green #009E73 → blue #4467A3) correct for single-polarity
-          continuous data; backgrounds #FAF8F1/#1A1A17; chrome fully theme-adaptive
-          in both renders'
+        comment: 'imprint_seq with the fields stops of each theme (light mint→green→blue→violet,
+          dark olive→green→pale blue); backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Multiple design layers: custom Imprint cmap, brightness-based annotation
-          recoloring, dual-pass mask technique, hatching overlay, styled step-line,
-          dev-factors box. Above defaults but not publication-ready.'
+        comment: Style-guide baseline with a clean hierarchy (bold actual, italic
+          projected); nothing typographically beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean cell separators with PAGE_BG lines, colorbar shrunk to 0.8,
-          rounded dev-factors box, no competing grid. Could be more generous with
-          margins.
+        comment: 'Annotation ink picked per cell by WCAG contrast against the cell''s
+          own color, page-colored cell separators, factor row set on the column boundaries
+          with a two-line row label: refinement beyond the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Diagonal step-line clearly shows where observed data ends; hatching
-          dual-encodes IBNR region; dev-factors row gives actuarial context; color
-          intensity guides eye to higher-magnitude projections
+        passed: false
+        comment: The data is displayed as the Notes ask; no focal point chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -143,30 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular heatmap, 10x10 matrix, upper-left actual, lower-right
-          projected
+        comment: Correct triangular loss-development heatmap, 10 x 10
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: hatching/legend for actual vs projected, diagonal
-          boundary, comma-formatted annotations, dev factors, color magnitude encoding,
-          correct row/column labels'
+        comment: 'All Notes and C1–C5 bullets present: hatched + veiled projected
+          cells, legend, latest-evaluation step line, thousands-separated amounts,
+          age-to-age factors between the column headers aligned to the periods they
+          link, color by amount, year rows and period columns'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Development Period, Y=Accident Year, color=cumulative magnitude
-          — all correct
+        comment: Every cell at its year and period; color range spans the data; colorbar
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact format; legend labels Actual and Projected (IBNR)
-          match spec
+        comment: Title in the mandated format; legend names Actual and Projected (IBNR);
+          colorbar keyed
     data_quality:
       score: 15
       max: 15
@@ -176,24 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 10x10 triangle, 55 actual + 45 projected, all plot-type features
-          showcased
+        comment: 55 observed + 45 projected cells, latest year with one observed cell,
+          factors flattening toward 1
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Genuine actuarial loss triangle with accident years 2015-2024, dev
-          periods 1-10, chain-ladder factors, plausible cumulative amounts in neutral
-          insurance domain
+        comment: Neutral, plausible commercial-lines paid-claims triangle 2015–2024
+          in $K
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base claims $4.2-7.0M (thousands notation), factors realistically
-          diminishing 2.50→1.008, fully developed values $25-41M consistent with mid-sized
-          commercial portfolio
+        comment: 'Checked: factors are volume-weighted from the observed cells (2.501
+          … 1.005) and the projected cells follow by chain ladder, so every row rises
+          monotonically (e.g. 2024: 6,906 → 39,787); first-year amounts 4.3–6.9 M'
     code_quality:
       score: 10
       max: 10
@@ -203,36 +200,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: theme tokens → colormap → data → heatmap layers → styling
-          → save; no functions or classes'
+        comment: Imports → theme → data → plot → save; two short helpers (age_to_age,
+          luminance) above their first use; no main or class
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, mpatches, plt, numpy, pandas, seaborn, LinearSegmentedColormap'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Dual-pass heatmap with complementary masks is appropriate technique;
-          no over-engineering or fake functionality
+        comment: Appropriate complexity; dual-pass heatmap, chain ladder in a few
+          lines; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, facecolor=PAGE_BG, no bbox_inches='tight'
-          (correct)
+        comment: Saves plot-{THEME}.png at 2400x2400 with current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -240,29 +236,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'sns.heatmap with mask, annot, fmt, annot_kws, cbar_kws idiomatic;
-          dual-pass complementary masks for per-region annotation styles is seaborn-native.
-          Deduction: projection overlay (patches, step-line) uses raw matplotlib.'
+        comment: sns.heatmap with complementary masks, a pre-formatted annot DataFrame,
+          annot_kws per pass and cbar_kws; overlay patches and the step line are small
+          matplotlib extras
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: mask parameter for triangular split heatmaps and dual-call bold/italic
-          annotation styling are distinctive seaborn capabilities. Generic beyond
-          core heatmap.
+        passed: false
+        comment: Nothing beyond the core heatmap API the plot needs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T20:07:00Z'
 impl_tags:
   dependencies: []
   techniques:
-  - colorbar
   - annotations
+  - colorbar
   - custom-legend
+  - layer-composition
   - patches
   patterns:
   - data-generation
   - matrix-construction
-  - iteration-over-groups
+  - long-to-wide
+  - explicit-figure
   dataprep: []
   styling:
   - custom-colormap
