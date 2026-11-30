@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-03
@@ -44,77 +44,79 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Particle type colors — Imprint palette positions 1–4, canonical order
-COL_FERMION = "#009E73"  # position 1 — brand green (electrons, muons)
-COL_PHOTON = "#C475FD"  # position 2 — lavender (virtual photon)
-COL_GLUON = "#4467A3"  # position 3 — blue (gluon leg in legend)
-COL_BOSON = "#BD8233"  # position 4 — ochre (scalar boson leg in legend)
+# Particle type colors: Imprint palette positions 1-4, canonical order
+COL_FERMION = "#009E73"  # position 1: brand green (electrons, muons)
+COL_PHOTON = "#C475FD"  # position 2: lavender (virtual photon)
+COL_GLUON = "#4467A3"  # position 3: blue (gluon leg in legend)
+COL_BOSON = "#BD8233"  # position 4: ochre (scalar boson leg in legend)
 
-# Main diagram: e- e+ -> gamma -> mu- mu+
-# Vertex positions
+# Columns: the schematic layout tables share these names
+X = "x"  # role: extra
+Y = "y"  # role: extra
+X_END = "xend"  # role: extra
+Y_END = "yend"  # role: extra
+LABEL = "label"  # role: extra
+KIND = "ptype"  # role: extra
+
+# Data: schematic layout of e- e+ -> gamma -> mu- mu+ (vertices are laid out, not measured)
 v1x, v1y = 3.0, 3.5
 v2x, v2y = 7.0, 3.5
 
-# Fermion segments with correct Feynman arrow conventions:
-# Particles (e-, mu-): arrows forward in time (left to right)
-# Antiparticles (e+, mu+): arrows backward in time (right to left)
-fermion_particles = pd.DataFrame({"x": [0.5, v2x], "y": [5.8, v2y], "xend": [v1x, 9.5], "yend": [v1y, 5.8]})
-fermion_antiparticles = pd.DataFrame({"x": [v1x, 9.5], "y": [v1y, 1.2], "xend": [0.5, v2x], "yend": [1.2, v2y]})
+# Fermion segments with Feynman arrow conventions:
+# particles (e-, mu-) point forward in time, antiparticles (e+, mu+) backward
+fermion_particles = pd.DataFrame({X: [0.5, v2x], Y: [5.8, v2y], X_END: [v1x, 9.5], Y_END: [v1y, 5.8]})
+fermion_antiparticles = pd.DataFrame({X: [v1x, 9.5], Y: [v1y, 1.2], X_END: [0.5, v2x], Y_END: [1.2, v2y]})
 
-# Fermion labels positioned near line endpoints
-fermion_labels = pd.DataFrame(
-    {"x": [0.3, 0.3, 9.7, 9.7], "y": [6.25, 0.75, 6.25, 0.75], "label": ["e⁻", "e⁺", "μ⁻", "μ⁺"]}
-)
+# Fermion labels next to the line endpoints
+fermion_labels = pd.DataFrame({X: [0.3, 0.3, 9.7, 9.7], Y: [6.25, 0.75, 6.25, 0.75], LABEL: ["e⁻", "e⁺", "μ⁻", "μ⁺"]})
 
-# Wavy photon propagator between vertices
+# Wavy photon propagator between the vertices
 n_waves, amp = 7, 0.35
-n_pts = n_waves * 40
-t_ph = np.linspace(0, 1, n_pts)
-photon_df = pd.DataFrame({"x": v1x + (v2x - v1x) * t_ph, "y": v1y + amp * np.sin(2 * np.pi * n_waves * t_ph)})
-
-# Photon label
-photon_label = pd.DataFrame({"x": [(v1x + v2x) / 2], "y": [v1y + 0.75], "label": ["γ"]})
+t_ph = np.linspace(0, 1, n_waves * 40)
+photon_df = pd.DataFrame({X: v1x + (v2x - v1x) * t_ph, Y: v1y + amp * np.sin(2 * np.pi * n_waves * t_ph)})
+photon_label = pd.DataFrame({X: [(v1x + v2x) / 2], Y: [v1y + 0.75], LABEL: ["γ"]})
 
 # Vertex interaction dots
-vertex_df = pd.DataFrame({"x": [v1x, v2x], "y": [v1y, v2y], "ptype": ["vertex", "vertex"]})
+vertex_df = pd.DataFrame({X: [v1x, v2x], Y: [v1y, v2y], KIND: ["vertex", "vertex"]})
 
-# Legend: four particle line styles at the bottom
+# Line-style key: four particle line styles at the bottom
 leg_y = -0.5
 leg_len = 1.5
 
-leg_fermion = pd.DataFrame({"x": [0.3], "y": [leg_y], "xend": [0.3 + leg_len], "yend": [leg_y]})
+leg_fermion = pd.DataFrame({X: [0.3], Y: [leg_y], X_END: [0.3 + leg_len], Y_END: [leg_y]})
 
 t_lp = np.linspace(0, 1, 120)
-leg_photon_df = pd.DataFrame({"x": 2.8 + leg_len * t_lp, "y": leg_y + 0.2 * np.sin(2 * np.pi * 4 * t_lp)})
+leg_photon_df = pd.DataFrame({X: 2.8 + leg_len * t_lp, Y: leg_y + 0.2 * np.sin(2 * np.pi * 4 * t_lp)})
 
 t_gl = np.linspace(0, 1, 400)
 n_loops = 7
 gluon_base_x = 5.5 + leg_len * t_gl
 gluon_loop_x = 0.12 * np.sin(2 * np.pi * n_loops * t_gl)
 gluon_loop_y = 0.35 * np.abs(np.sin(np.pi * n_loops * t_gl))
-leg_gluon_df = pd.DataFrame({"x": gluon_base_x + gluon_loop_x, "y": leg_y - 0.05 + gluon_loop_y})
+leg_gluon_df = pd.DataFrame({X: gluon_base_x + gluon_loop_x, Y: leg_y - 0.05 + gluon_loop_y})
 
-leg_boson = pd.DataFrame({"x": [8.0], "y": [leg_y], "xend": [8.0 + leg_len], "yend": [leg_y]})
+leg_boson = pd.DataFrame({X: [8.0], Y: [leg_y], X_END: [8.0 + leg_len], Y_END: [leg_y]})
 
 legend_labels = pd.DataFrame(
     {
-        "x": [0.3 + leg_len / 2, 2.8 + leg_len / 2, 5.5 + leg_len / 2, 8.0 + leg_len / 2],
-        "y": [leg_y - 0.65] * 4,
-        "label": ["Fermion", "Photon", "Gluon", "Scalar Boson"],
+        X: [0.3 + leg_len / 2, 2.8 + leg_len / 2, 5.5 + leg_len / 2, 8.0 + leg_len / 2],
+        Y: [leg_y - 0.65] * 4,
+        LABEL: ["Fermion", "Photon", "Gluon", "Scalar Boson"],
     }
 )
 
 # Time axis indicator
-time_arrow_df = pd.DataFrame({"x": [1.5], "y": [0.3], "xend": [8.5], "yend": [0.3]})
-time_label_df = pd.DataFrame({"x": [5.0], "y": [0.7], "label": ["time"]})
+time_arrow_df = pd.DataFrame({X: [1.5], Y: [0.3], X_END: [8.5], Y_END: [0.3]})
+time_label_df = pd.DataFrame({X: [5.0], Y: [0.7], LABEL: ["time"]})
+df = vertex_df
 
-# Build plot using plotnine grammar of graphics
+# Plot
 plot = (
     ggplot()
     # Particle fermion lines (arrows forward in time)
     + geom_segment(
         data=fermion_particles,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
+        mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END),
         size=2.0,
         color=COL_FERMION,
         arrow=arrow(length=0.18, type="closed"),
@@ -122,56 +124,45 @@ plot = (
     # Antiparticle fermion lines (arrows backward in time)
     + geom_segment(
         data=fermion_antiparticles,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
+        mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END),
         size=2.0,
         color=COL_FERMION,
         arrow=arrow(length=0.18, type="closed"),
     )
     # Photon wavy propagator
-    + geom_path(data=photon_df, mapping=aes(x="x", y="y"), size=2.0, color=COL_PHOTON)
+    + geom_path(data=photon_df, mapping=aes(x=X, y=Y), size=2.0, color=COL_PHOTON)
     # Vertex interaction points
-    + geom_point(data=vertex_df, mapping=aes(x="x", y="y", color="ptype"), size=8, show_legend=False)
+    + geom_point(data=df, mapping=aes(x=X, y=Y, color=KIND), size=8, show_legend=False)
     + scale_color_manual(values={"vertex": INK})
     # Particle labels
-    + geom_text(
-        data=fermion_labels, mapping=aes(x="x", y="y", label="label"), size=4, color=COL_FERMION, fontweight="bold"
-    )
-    + geom_text(
-        data=photon_label, mapping=aes(x="x", y="y", label="label"), size=4, color=COL_PHOTON, fontweight="bold"
-    )
+    + geom_text(data=fermion_labels, mapping=aes(x=X, y=Y, label=LABEL), size=5, color=COL_FERMION, fontweight="bold")
+    + geom_text(data=photon_label, mapping=aes(x=X, y=Y, label=LABEL), size=5, color=COL_PHOTON, fontweight="bold")
     # Time axis arrow
     + geom_segment(
         data=time_arrow_df,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
+        mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END),
         size=0.8,
         color=INK_SOFT,
         arrow=arrow(length=0.1, type="open"),
     )
-    + geom_text(
-        data=time_label_df, mapping=aes(x="x", y="y", label="label"), size=3, color=INK_MUTED, fontstyle="italic"
-    )
-    # Legend: fermion (solid + arrow)
+    + geom_text(data=time_label_df, mapping=aes(x=X, y=Y, label=LABEL), size=3.5, color=INK_MUTED, fontstyle="italic")
+    # Key: fermion (solid + arrow)
     + geom_segment(
         data=leg_fermion,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
+        mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END),
         size=1.5,
         color=COL_FERMION,
         arrow=arrow(length=0.1, type="closed"),
     )
-    # Legend: photon (wavy)
-    + geom_path(data=leg_photon_df, mapping=aes(x="x", y="y"), size=1.5, color=COL_PHOTON)
-    # Legend: gluon (curly loops)
-    + geom_path(data=leg_gluon_df, mapping=aes(x="x", y="y"), size=1.5, color=COL_GLUON)
-    # Legend: scalar boson (dashed)
+    # Key: photon (wavy)
+    + geom_path(data=leg_photon_df, mapping=aes(x=X, y=Y), size=1.5, color=COL_PHOTON)
+    # Key: gluon (curly loops)
+    + geom_path(data=leg_gluon_df, mapping=aes(x=X, y=Y), size=1.5, color=COL_GLUON)
+    # Key: scalar boson (dashed)
     + geom_segment(
-        data=leg_boson,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
-        size=1.5,
-        color=COL_BOSON,
-        linetype="dashed",
+        data=leg_boson, mapping=aes(x=X, y=Y, xend=X_END, yend=Y_END), size=1.5, color=COL_BOSON, linetype="dashed"
     )
-    # Legend text labels (size=3.5 — slightly larger than previous for legibility)
-    + geom_text(data=legend_labels, mapping=aes(x="x", y="y", label="label"), size=3.5, color=INK_SOFT)
+    + geom_text(data=legend_labels, mapping=aes(x=X, y=Y, label=LABEL), size=3.5, color=INK_SOFT)
     # Process subtitle annotation
     + annotate("text", x=5.0, y=6.8, label="e⁻e⁺ → γ → μ⁻μ⁺", size=3.5, color=INK_SOFT, fontstyle="italic")
     + scale_x_continuous(limits=(-0.5, 10.5), expand=(0, 0.2))
