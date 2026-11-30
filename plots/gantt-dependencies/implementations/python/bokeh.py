@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -129,7 +129,7 @@ p = figure(
     x_axis_type="datetime",
     y_range=(max_y + 0.5, -0.5),
     title=title_text,
-    x_axis_label="Timeline (weeks)",
+    x_axis_label="Date (2026)",
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=60,
@@ -304,7 +304,7 @@ p.add_layout(
         source=ColumnDataSource(
             data={"y": group_label_ys, "text": group_label_texts, "x": [label_x] * len(group_label_ys)}
         ),
-        text_font_size="30pt",
+        text_font_size="34pt",
         text_font_style="bold",
         text_align="right",
         x_offset=-10,
@@ -321,7 +321,7 @@ p.add_layout(
         source=ColumnDataSource(
             data={"y": task_label_ys, "text": task_label_texts, "x": [label_x] * len(task_label_ys)}
         ),
-        text_font_size="26pt",
+        text_font_size="32pt",
         text_align="right",
         x_offset=-10,
         text_baseline="middle",
@@ -330,7 +330,7 @@ p.add_layout(
 )
 
 # X range — 12-day left padding (reduced from 14) to minimise unused canvas space
-x_min = df[START].min() - pd.Timedelta(days=12)
+x_min = df[START].min() - pd.Timedelta(days=18)
 x_max = df[END].max() + pd.Timedelta(days=2)
 p.x_range.start = x_min
 p.x_range.end = x_max
@@ -347,8 +347,11 @@ if crit_dep_renderer:
 legend = Legend(
     items=legend_items,
     location="top_right",
-    label_text_font_size="28pt",
+    label_text_font_size="32pt",
     label_text_color=INK_SOFT,
+    glyph_height=40,
+    glyph_width=40,
+    label_standoff=16,
     spacing=12,
     padding=20,
     background_fill_color=ELEVATED_BG,

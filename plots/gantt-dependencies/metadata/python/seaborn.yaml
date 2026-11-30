@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:03:35Z'
-updated: '2026-11-30T17:49:36Z'
+updated: '2026-11-30T17:58:07Z'
 generated_by: claude-sonnet
-workflow_run: 46476186246
+workflow_run: 46477819369
 issue: 3830
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,83 +12,71 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 86
 review:
   strengths:
   - sns.lineplot with hue, units=task and estimator=None draws one unaggregated bar
     per task — a seaborn-native route to Gantt bars
-  - 'Clear hierarchy: bold group header rows with translucent aggregate bars above
-    indented task rows, phase colours in canonical Imprint order'
-  - Phase-completion diamonds edged in the page colour mark each group's end
+  - Dependency links are elbow paths that leave the predecessor's end, run along the
+    half-row gap and enter the successor from the left, with filled arrowheads readable
+    in both themes
+  - Butt caps keep every bar exactly at its start and end dates, so arrows meet the
+    bar edges
+  - 'Clear hierarchy: bold group header rows with translucent aggregate bars and phase-completion
+    diamonds above indented task rows, phase colours in canonical Imprint order'
   - 'Full theme adaptation: every chrome element threads INK/INK_SOFT/ELEVATED_BG;
     both renders readable'
-  - Realistic project data with parallel tasks, multi-predecessor joins and cross-phase
-    links, all FS links consistent
   weaknesses:
-  - 'VQ-01 (both): task-row tick labels and legend text at 7.5 pt, below the style
-    guide''s 8 pt tick/legend reference → 8 pt (+0.5 pt). Likely cause: set_yticklabels(fontsize=7.5)
-    and legend(fontsize=7.5).'
-  - 'VQ-03, SC-02 (both): the open ''->'' arrowheads at head_width=0.4, head_length=0.3
-    render as tiny ticks barely wider than the 1.2 pt shaft, so the direction of each
-    link is hard to read (spec C3: traceable to its arrowhead) → a filled head about
-    3x larger. Likely cause: arrowstyle=''->,head_width=0.4,head_length=0.3'' with
-    no mutation_scale.'
-  - 'SC-02 (both): several dependency arcs run straight through task and group bars
-    where row gaps were available — Backend Core → Unit Testing crosses API Development,
-    Frontend Components, Integration and the Testing group bar; UI/UX Design → Frontend
-    Components crosses Design Review and the Development group bar (spec C3) → route
-    links through the gaps between rows (e.g. elbow paths that leave the bar end and
-    drop in a row gap). Likely cause: one arc3 connectionstyle with a fixed rad of
-    0.15/0.3.'
-  - 'SC-03 (both): round line caps at linewidth=10 extend each bar about 2 days before
-    its start and after its end date, so FS bars such as Requirements Gathering /
-    Requirements Review visually overlap and arrows land inside the cap, not at the
-    bar edge → bars ending exactly at their dates. Likely cause: sns.lineplot''s default
-    round solid_capstyle; pass solid_capstyle=''butt''.'
-  - 'Suggestion: the unlabeled faint dotted ''divider'' row in the legend could be
-    read as an unexplained line style; legend spacing (or two legends) would separate
-    phases from the dependency key without an empty entry.'
+  - 'SC-02 (both): UI/UX Design → Frontend Components and Design Review → Backend
+    Core share one vertical drop near Feb 28 (and Database Design → Design Review
+    shares the column near Feb 22 with UI/UX Design''s exit), so along the shared
+    stretch a reader cannot tell which link continues to which arrowhead (spec C3:
+    each link traceable) → give every link its own drop column, offset by at least
+    half a day from any other route. Likely cause: drop_x is picked from succ_x -
+    0.4 / bar-span checks only, without excluding columns other routes already use.'
+  - 'Suggestion: the unlabeled faint dotted divider row in the legend reads like an
+    unexplained line style; spacing or a second legend would separate phases from
+    the dependency key.'
   - 'Suggestion: a critical-path emphasis (heavier ink on the longest chain) would
     give the dependency story a clearer focal path.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'gantt-dependencies · python · seaborn · anyplot.ai' in dark ink with an italic INK_SOFT subtitle 'Software Development Project · Q1–Q2 2024'; y-axis 'Tasks by Phase' with bold group headers (Requirements, Design, Development, Testing) and indented task names; x-axis 'Project Timeline (2024)' with 45°-rotated biweekly date ticks Jan 01–Jun 17; legend 'Phases & Flow' upper right. All text readable and inside the canvas.
-      Data: task bars in #009E73 (Requirements, first series), #C475FD, #4467A3, #BD8233; translucent aggregate bars on the header rows ending in a phase-coloured milestone diamond; curved INK_SOFT dependency arcs from bar ends to successor starts with very small open arrowheads.
+      Chrome: title 'gantt-dependencies · python · seaborn · anyplot.ai' in dark ink with an italic INK_SOFT subtitle 'Software Release Plan · Q1–Q2 2024'; y-axis 'Tasks by Phase' with bold group headers (Requirements, Design, Development, Testing) and indented task names; x-axis 'Project Timeline (2024)' with 45°-rotated biweekly date ticks Jan 01–Jun 17; legend 'Phases & Flow' upper right. All text readable, inside the canvas.
+      Data: flat-ended task bars in #009E73 (Requirements, first series), #C475FD, #4467A3, #BD8233; translucent aggregate bars on the header rows ending in a phase-coloured milestone diamond; INK_SOFT elbow dependency links with small filled arrowheads, running along the row gaps; two links share a vertical drop near Feb 28.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, subtitle, tick labels, axis titles and legend in light ink (#F0EFE8 / #B8B7B0), all readable; no dark-on-dark text; legend on the elevated #242420 surface.
-      Data: phase colours identical to the light render; aggregate bars appear darker by alpha over the dark page; arcs in light grey, visible.
+      Data: phase colours identical to the light render; aggregate bars darker by alpha over the dark page; links and arrowheads in light grey, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; task tick labels and legend text
-          at 7.5 pt sit below the style guide's 8 pt reference (defect line)
+        passed: true
+        comment: Tick and legend text at 8 pt, group headers 9 pt, axis titles 10
+          pt, title 12 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; legend sits clear of the Testing
-          milestone
+          milestone in both themes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Bars, aggregate bars and milestones clearly visible; the open '->'
-          arrowheads (head_length=0.3) are tiny ticks, so arrow direction is hard
-          to read (defect line)
+        passed: true
+        comment: Bars, aggregate bars, milestones and filled '-|>' arrowheads clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -101,8 +89,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 used well; title, subtitle, rotated date ticks and
-          x-axis title all inside the canvas with clear margins
+        comment: 3200x1800 canvas used well; title, subtitle, rotated date ticks and
+          x-axis title all inside with clear margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -117,23 +105,23 @@ review:
         comment: 'Requirements in #009E73, then #C475FD, #4467A3, #BD8233 in canonical
           order; #FAF8F1 / #1A1A17 backgrounds; chrome theme-adaptive'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: false
-        comment: Style-guide baseline; bold group headers with indented tasks is the
-          spec's own indentation/colour-coding note
+        passed: true
+        comment: 'Beyond baseline: italic INK_SOFT subtitle under the title and bold,
+          larger group headers with indented task rows form a clear typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: x-only grid at the biweekly date ticks chosen for a timeline, milestone
-          diamonds edged in the page colour to separate them from the aggregate bar
+        comment: 'Beyond baseline: elbow links routed along the half-row gaps, x-only
+          grid at the biweekly ticks, milestone diamonds edged in the page colour'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -142,7 +130,7 @@ review:
         comment: Phase-completion diamonds at each group's latest end give the eye
           a focal point per phase, beyond what the Notes prescribe
     spec_compliance:
-      score: 13
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -157,24 +145,24 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: 'C1, C2, C4 met; C3 partly: several arcs run straight through task
-          bars and group bars where row gaps were available, and arrowheads are hard
-          to trace (defect lines). C5 n/a (FS only)'
+        comment: 'C1, C2, C4 met; C3 mostly met: links run through the row gaps, but
+          two links share a vertical drop near Feb 28, so UI/UX Design → Frontend
+          Components cannot be told from Design Review → Backend Core along it (defect
+          line). C5 n/a (FS only)'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Round line caps at linewidth=10 extend every bar about 2 days past
-          its start and end date, so consecutive FS bars visually overlap (defect
-          line)
+        passed: true
+        comment: 'Butt caps: every bar starts and ends exactly at its dates; arrows
+          touch the bar edges'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; legend keys all four phase colours
-          and the dependency arrow
+          and the dependency arrow; a single dependency type needs no style key
     data_quality:
       score: 15
       max: 15
@@ -185,21 +173,23 @@ review:
         max: 6
         passed: true
         comment: Groups, parallel tasks, multi-predecessor joins, cross-phase links
-          and long links all present
+          and long links all present; only FS links, so the multi-type condition does
+          not apply
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software project with realistic task names
+        comment: Plausible, neutral software release project with realistic task names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '15 tasks in the 10-50 range; checked every FS link in the data:
-          each successor starts on or after its predecessor''s end (e.g. Frontend
-          Components Apr 06 after API Development Apr 05)'
+        comment: '15 tasks within 10-50; checked every FS link in the data: each successor
+          starts on or after its predecessor''s end (Frontend Components Apr 06 after
+          API Development Apr 05, Integration Testing May 07 after Integration May
+          06)'
     code_quality:
       score: 10
       max: 10
@@ -227,8 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; nothing hand-written that an available call
-          computes
+        comment: Route search is a short loop with no library call that computes it;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -243,7 +233,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: sns.lineplot with hue/units/estimator=None/palette dict for the bars,
           sns.scatterplot for milestones, sns.set_theme rc, sns.despine
       - id: LM-02
@@ -256,17 +246,20 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-30T17:45:22Z'
+  rendered_at: '2026-11-30T17:54:42Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - hierarchical-labels
+  - manual-ticks
+  - patches
   patterns:
-  - data-generation
+  - explicit-figure
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling
