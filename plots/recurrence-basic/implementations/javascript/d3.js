@@ -39,30 +39,11 @@ for (let i = 0; i < M; i++) {
 upperD.sort((a, b) => a - b);
 const eps = upperD[Math.floor(upperD.length * 0.15)];  // ~15% recurrence rate
 
-// --- Recurrence matrix → offscreen canvas → SVG image ---------------------
-const offCanvas = document.createElement("canvas");
-offCanvas.width = M;
-offCanvas.height = M;
-const ctx = offCanvas.getContext("2d");
-
-const hr = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const [bR, bG, bB] = hr(t.pageBg);
-const [fR, fG, fB] = hr(t.palette[0]);  // Imprint palette[0] = #009E73
-
-const imgData = ctx.createImageData(M, M);
-const px = imgData.data;
-
+// Recurrent pairs (i, j): one record per cell closer than the threshold
+const cells = [];
 for (let i = 0; i < M; i++) {
-  for (let j = 0; j < M; j++) {
-    const idx = 4 * (i * M + j);
-    if (dist[i][j] <= eps) {
-      px[idx] = fR; px[idx + 1] = fG; px[idx + 2] = fB; px[idx + 3] = 255;
-    } else {
-      px[idx] = bR; px[idx + 1] = bG; px[idx + 2] = bB; px[idx + 3] = 255;
-    }
-  }
+  for (let j = 0; j < M; j++) if (dist[i][j] <= eps) cells.push({ i, j });
 }
-ctx.putImageData(imgData, 0, 0);
 
 // --- SVG mount --------------------------------------------------------------
 const svg = d3.select("#container").append("svg")
@@ -72,13 +53,16 @@ svg.append("rect").attr("width", width).attr("height", height).attr("fill", t.pa
 
 const g = svg.append("g").attr("transform", `translate(${margin.left + (width - margin.left - margin.right - side) / 2},${margin.top})`);
 
-// Recurrence image — pixelated rendering keeps cell edges crisp
-g.append("image")
-  .attr("x", 0).attr("y", 0)
-  .attr("width", iw).attr("height", ih)
-  .attr("preserveAspectRatio", "none")
-  .style("image-rendering", "pixelated")
-  .attr("href", offCanvas.toDataURL());
+// Scales: one unit per time index, so each cell spans exactly one band
+const xScale = d3.scaleLinear().domain([0, M]).range([0, iw]);
+const yScale = d3.scaleLinear().domain([0, M]).range([0, ih]);
+
+// Recurrence cells: one rect per recurrent pair
+g.append("g").attr("shape-rendering", "crispEdges")
+  .selectAll("rect").data(cells).join("rect")
+  .attr("x", d => xScale(d.i)).attr("y", d => yScale(d.j))
+  .attr("width", iw / M).attr("height", ih / M)
+  .attr("fill", t.palette[0]);  // Imprint palette position 1
 
 // Plot border — slightly heavier for visual definition
 g.append("rect")
@@ -88,9 +72,6 @@ g.append("rect")
   .attr("stroke", t.inkSoft).attr("stroke-width", 1);
 
 // --- Axes ------------------------------------------------------------------
-const xScale = d3.scaleLinear().domain([0, M - 1]).range([0, iw]);
-const yScale = d3.scaleLinear().domain([0, M - 1]).range([0, ih]);
-
 const xAxisG = g.append("g").attr("transform", `translate(0,${ih})`)
   .call(d3.axisBottom(xScale).ticks(6).tickSize(4));
 const yAxisG = g.append("g")
