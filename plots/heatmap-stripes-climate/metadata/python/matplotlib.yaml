@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: heatmap-stripes-climate
 created: '2026-03-06T02:35:55Z'
-updated: '2026-11-30T14:28:37Z'
+updated: '2026-11-30T14:34:37Z'
 generated_by: claude-sonnet
-workflow_run: 46438218119
+workflow_run: 46439564674
 issue: 4423
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,32 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - Uses the Imprint imprint_div ramp with the theme's fields stops (page-colored
-    midpoint), reversed so cold is blue and warm is red
-  - TwoSlopeNorm with limits at ±max|anomaly| keeps the scale symmetric around zero
-  - A single imshow with extent and nearest interpolation gives 175 touching, equal-width
-    stripes in chronological order
-  - Theme tokens thread through title and colorbar chrome; both renders read cleanly
-  - 'Adaptable layout: column constants with role comments and a df-driven plot block'
+    midpoint), reversed so cold years are blue and warm years red, as the spec asks
+  - TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax) keeps the scale symmetric around
+    zero, so equal anomalies get equal intensity
+  - A single 1xN ax.imshow with extent, aspect='auto' and interpolation='nearest'
+    yields 175 touching, equal-width stripes in chronological order
+  - Stripes alone fill the canvas edge to edge below the title, with axes, ticks and
+    labels switched off, matching the spec's minimalist form
+  - Theme tokens thread through the title and page color; both renders read cleanly
   weaknesses:
-  - 'SC-02 (both): a labelled colorbar (-1.0°C / 0 / +1.0°C with tick marks) sits
-    below the stripes, but the spec asks for the stripes alone with no labels or tick
-    marks (C3) → drop the colorbar and let the band fill the canvas. Likely cause:
-    cax = fig.add_axes(...) and fig.colorbar(img, cax=cax, ...).'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped, since this
+    plot colors by a ramp only.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: title "heatmap-stripes-climate · python · matplotlib · anyplot.ai" in dark ink, 12 pt, about 60 % of the width; colorbar tick labels −1.0°C / 0 / +1.0°C in INK_SOFT at 8 pt; all readable.
-      Data: 175 touching vertical stripes (1850-2024) across a ~3:1 band; muted blues on the left fading through near-page-colored stripes around the middle to deep #AE3030 red at the right, with warm and cool years interleaved. Thin horizontal colorbar below.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: centered title "heatmap-stripes-climate · python · matplotlib · anyplot.ai" in dark ink at 12 pt, about 60 % of the width; no axes, ticks, labels or gridlines; all text readable.
+      Data: 175 touching, equal-width vertical stripes (1850-2024) filling a band from edge to edge (about 2:1, 16:9 canvas filled); muted blues on the left, near-page-colored stripes through the middle, deepening to #AE3030 red at the right; warm and cool years interleave throughout. No colorbar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, colorbar ticks in light INK_SOFT; no dark-on-dark text.
-      Data: same stripes with the dark fields stops: near-zero years fade into the page color, blues deepen toward #4467A3, reds toward #AE3030; the red end is vivid.
+      Chrome: title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: same stripes with the dark fields stops: near-zero years fade toward the page color, cold years in dark blues toward #4467A3, the warm end vivid #AE3030 red. Same layout and stripe order as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -49,49 +49,46 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, colorbar ticks 8 pt (style-guide reference); all text
-          readable in both themes.
+        comment: Title at 12 pt readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: title, stripe band and colorbar sit in separate rows
-          in both renders.'
+        comment: 'No collisions: title sits clear above the stripe band'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 175 stripes, each a clean full-height column; colorbar visible in
-          both themes.
+        comment: 175 stripes, each a clean full-height column in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red diverging, no red-green signal; strong luminance difference
-          between poles.
+        comment: Blue-to-red diverging, no red-green signal; strong luminance contrast
+          between poles
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape; band about 3:1 across the full width, title
-          and colorbar balanced; nothing cut off.
+        comment: 3200x1800; the stripe band fills the canvas edge to edge below the
+          title (16:9 fill is allowed by the spec); nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'N/A: the spec forbids axis labels; the mandated title is present.'
+        comment: 'N/A: the spec forbids axis labels; the mandated title is present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div with the fields stops (#AE3030 / page color / #4467A3),
-          reversed so warm is red; backgrounds correct in both themes.'
+        comment: 'imprint_div with the theme''s fields stops (#AE3030 / page / #4467A3),
+          reversed so warm is red; backgrounds correct in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -101,24 +98,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit sizes, title halo;
-          nothing decided beyond it.'
+        comment: 'Style-guide baseline: theme tokens, explicit title size, title halo;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Thin 0.5 pt colorbar outline and short ticks are baseline polish;
-          no further refinement.
+        comment: Baseline layout; no refinement beyond the style guide
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: The warming progression is the data itself; no focal point chosen
-          beyond the spec.
+          beyond the spec
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -127,28 +123,28 @@ review:
         max: 5
         passed: true
         comment: 'Correct warming-stripes form: one vertical stripe per year via a
-          1xN imshow.'
+          1xN imshow'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1, C2, C4 met; C3 missed: a labelled colorbar (-1.0°C / 0 / +1.0°C)
-          is drawn below the stripes, though the spec asks for the stripes alone with
-          no labels or ticks (defect line).'
+        passed: true
+        comment: 'C1-C4 all met: touching equal-width stripes in order, symmetric
+          zero-centred blue-to-red ramp, stripes alone with no axes/labels/ticks,
+          interleaved warm and cool years'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Years 1850-2024 in order left to right via extent, color mapped from
-          the anomaly; symmetric limits.
+        comment: Years 1850-2024 in order left to right via extent; color mapped from
+          the anomaly with symmetric limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; no legend needed.
+        comment: Title in the mandated format; no legend needed (C5)
     data_quality:
       score: 15
       max: 15
@@ -159,21 +155,21 @@ review:
         max: 6
         passed: true
         comment: Cool early period, mid-century plateau, accelerating warm end, with
-          interleaved warm/cool years.
+          interleaved warm/cool years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Global mean anomalies vs a 1961-1990 baseline, modelled on HadCRUT;
-          neutral science context.
+          neutral science context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Anomalies span about -0.5 to +1.0 °C, consistent with the instrumental
-          record; no Check values in the Notes.
+          record; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -184,32 +180,31 @@ review:
         max: 3
         passed: true
         comment: Top to bottom, no functions or classes (the piecewise lambdas are
-          passed to an API).
+          passed to an API)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; TwoSlopeNorm and imshow do the work, no hand-rolled
-          algorithm.
+        comment: Appropriate complexity; TwoSlopeNorm and imshow do the work
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API.
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
       score: 5
       max: 10
@@ -220,27 +215,24 @@ review:
         max: 5
         passed: false
         comment: Idiomatic ax.imshow with extent/aspect='auto'/interpolation='nearest'
-          plus TwoSlopeNorm for a zero-centred symmetric scale.
+          plus TwoSlopeNorm for a zero-centred symmetric scale
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Path-effect halo and fig.colorbar are standard; nothing distinctive
-          beyond the defaults.
+        comment: Path-effect title halo is standard; nothing distinctive beyond the
+          defaults
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-30T14:25:07Z'
+  rendered_at: '2026-11-30T14:31:52Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - colorbar
-  - custom-colormap
+  techniques: []
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready
+  - custom-colormap
