@@ -1,10 +1,12 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-02
 """
 
+import math
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -13,17 +15,16 @@ from lets_plot import (
     aes,
     coord_cartesian,
     element_blank,
-    element_line,
     element_rect,
     element_text,
-    geom_text,
+    geom_label,
     geom_tile,
     ggplot,
     ggsize,
     guide_colorbar,
     labs,
     layer_tooltips,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -34,7 +35,7 @@ from lets_plot.export import ggsave
 
 LetsPlot.setup_html()
 
-# Theme tokens — Imprint palette, theme-adaptive chrome
+# Theme tokens - Imprint palette, theme-adaptive chrome
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -42,102 +43,111 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — simulate rainflow counting from a variable-amplitude fatigue load signal
-np.random.seed(42)
+# Imprint sequential ramp for colored cells (fields), as (position, hex) stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Constants
+COUNT_TICKS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000]  # candidate colorbar ticks on the count scale
+
+# Columns
+AMPLITUDE = "Stress Amplitude (MPa)"  # role: amplitude
+MEAN = "Mean Stress (MPa)"  # role: mean
+COUNT = "Cycle Count"  # role: count
+
+# Data: simulated rainflow counting of a variable-amplitude fatigue load signal.
+# Replace this block with your own table, for example df = pd.read_csv("rainflow.csv")
+np.random.seed(42)
 n_bins = 20
 amplitude_centers = np.linspace(10, 200, n_bins)
 mean_centers = np.linspace(-50, 100, n_bins)
-amp_step = float(amplitude_centers[1] - amplitude_centers[0])
-mean_step = float(mean_centers[1] - mean_centers[0])
 
-# Realistic rainflow matrix: exponential decay in amplitude, Gaussian in mean
+# Exponential decay in amplitude, Gaussian in mean, plus a resonance-induced secondary cluster
 amp_grid, mean_grid = np.meshgrid(amplitude_centers, mean_centers, indexing="ij")
 base_counts = 1000 * np.exp(-0.022 * amp_grid) * np.exp(-0.0004 * (mean_grid - 15) ** 2)
 noise = np.random.exponential(scale=0.2, size=base_counts.shape)
 raw_counts = np.round(base_counts * (1 + noise)).astype(int)
-
-# Secondary cluster: resonance-induced loading at moderate amplitude / higher mean
-resonance_amp = 80.0
-resonance_mean = 55.0
-secondary = 250 * np.exp(-0.008 * (amp_grid - resonance_amp) ** 2) * np.exp(-0.005 * (mean_grid - resonance_mean) ** 2)
+secondary = 250 * np.exp(-0.008 * (amp_grid - 80.0) ** 2) * np.exp(-0.005 * (mean_grid - 55.0) ** 2)
 raw_counts = raw_counts + np.round(secondary * (1 + noise * 0.3)).astype(int)
 raw_counts[raw_counts < 3] = 0
 
-# Build long-form DataFrame (only non-zero bins; zero bins show PAGE_BG background)
-rows = []
-for i, amp in enumerate(amplitude_centers):
-    for j, mn in enumerate(mean_centers):
-        count = raw_counts[i, j]
-        if count > 0:
-            rows.append({"amplitude": round(float(amp), 1), "mean_stress": round(float(mn), 1), "cycles": int(count)})
+# Only non-empty bins become rows; empty bins show the page color
+occupied = raw_counts > 0
+df = pd.DataFrame({AMPLITUDE: amp_grid[occupied], MEAN: mean_grid[occupied], COUNT: raw_counts[occupied]})
 
-df = pd.DataFrame(rows)
+# Plot
+LOG_COUNT = "log10 count"
+df[LOG_COUNT] = np.log10(df[COUNT].astype(float))
+amp_step = float(np.diff(np.sort(df[AMPLITUDE].unique())).min())
+mean_step = float(np.diff(np.sort(df[MEAN].unique())).min())
+ticks = [v for v in COUNT_TICKS if df[COUNT].min() <= v <= df[COUNT].max()]
 
-# Pre-compute log10 for fill — gives stable gradient control with manual break labels
-df["log_cycles"] = np.log10(df["cycles"].astype(float))
-log_break_values = [5, 10, 50, 100, 500, 1000]
-log_breaks = [np.log10(v) for v in log_break_values]
-log_labels = ["5", "10", "50", "100", "500", "1,000"]
-
-# Annotations — peak region and resonance cluster
-peak_row = df.loc[df["cycles"].idxmax()]
+# Callouts: the peak bin, and the bin that exceeds most what its amplitude row and mean column predict
+peak = df.loc[df[COUNT].idxmax()]
+expected = df.groupby(AMPLITUDE)[COUNT].transform("median") * df.groupby(MEAN)[COUNT].transform("median")
+cluster = df.loc[(df[COUNT] / expected).idxmax()]
 peak_label = pd.DataFrame(
-    {
-        "mean_stress": [peak_row["mean_stress"]],
-        "amplitude": [peak_row["amplitude"] + amp_step * 1.4],
-        "label": [f"Peak: {int(peak_row['cycles']):,} cycles"],
-    }
+    {MEAN: [peak[MEAN]], AMPLITUDE: [peak[AMPLITUDE] + amp_step * 2.0], "label": [f"Peak: {int(peak[COUNT]):,} cycles"]}
 )
-resonance_label = pd.DataFrame(
-    {"mean_stress": [resonance_mean + 6], "amplitude": [resonance_amp + amp_step * 2.8], "label": ["Resonance cluster"]}
+cluster_label = pd.DataFrame(
+    {MEAN: [cluster[MEAN]], AMPLITUDE: [cluster[AMPLITUDE] + amp_step * 2.2], "label": ["Resonance cluster"]}
 )
 
 title = "heatmap-rainflow · python · letsplot · anyplot.ai"
 
-# Plot — Imprint sequential colormap (green → blue) on log₁₀ scale
 plot = (
-    ggplot(df, aes(x="mean_stress", y="amplitude", fill="log_cycles"))
+    ggplot(df, aes(x=MEAN, y=AMPLITUDE, fill=LOG_COUNT))
     + geom_tile(
-        width=mean_step * 0.92,
-        height=amp_step * 0.92,
+        width=0.92,
+        height=0.92,
         tooltips=layer_tooltips()
-        .format("@amplitude", ".0f")
-        .format("@mean_stress", ".0f")
-        .format("@cycles", ",d")
-        .line("Amplitude: @amplitude MPa")
-        .line("Mean Stress: @mean_stress MPa")
-        .line("Cycles: @cycles"),
+        .line(f"Amplitude: @{{{AMPLITUDE}}} MPa")
+        .line(f"Mean Stress: @{{{MEAN}}} MPa")
+        .line(f"Cycles: @{{{COUNT}}}"),
     )
-    + geom_text(
-        aes(x="mean_stress", y="amplitude", label="label"),
+    + geom_label(
+        aes(x=MEAN, y=AMPLITUDE, label="label"),
         data=peak_label,
         inherit_aes=False,
         size=4,
         color=INK,
+        fill=ELEVATED_BG,
         fontface="bold",
     )
-    + geom_text(
-        aes(x="mean_stress", y="amplitude", label="label"), data=resonance_label, inherit_aes=False, size=3.5, color=INK
+    + geom_label(
+        aes(x=MEAN, y=AMPLITUDE, label="label"),
+        data=cluster_label,
+        inherit_aes=False,
+        size=3.5,
+        color=INK,
+        fill=ELEVATED_BG,
     )
-    + scale_fill_gradient(
-        low="#009E73",
-        high="#4467A3",
-        name="Cycle Count",
-        breaks=log_breaks,
-        labels=log_labels,
+    + scale_fill_gradientn(
+        colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)],
+        name=COUNT,
+        breaks=[math.log10(v) for v in ticks],
+        labels=[f"{v:,}" for v in ticks],
         guide=guide_colorbar(barwidth=18, barheight=280, nbin=256),
     )
-    + scale_x_continuous(
-        name="Mean Stress (MPa)", breaks=[-40, -20, 0, 20, 40, 60, 80, 100], format="d", expand=[0.02, 0]
+    + scale_x_continuous(name=MEAN, format="d", expand=[0.02, 0])
+    + scale_y_continuous(name=AMPLITUDE, format="d", expand=[0.02, 0])
+    + coord_cartesian(
+        xlim=[df[MEAN].min() - mean_step, df[MEAN].max() + mean_step], ylim=[0, df[AMPLITUDE].max() + amp_step]
     )
-    + scale_y_continuous(
-        name="Stress Amplitude (MPa)",
-        breaks=[20, 40, 60, 80, 100, 120, 140, 160, 180, 200],
-        format="d",
-        expand=[0.02, 0],
-    )
-    + coord_cartesian(xlim=[-60, 110], ylim=[0, 210])
     + labs(
         title=title,
         subtitle="Variable-amplitude fatigue load spectrum · resonance-induced secondary cluster",
@@ -152,7 +162,7 @@ plot = (
         plot_caption=element_text(size=9, color=INK_MUTED),
         axis_title=element_text(size=12, color=INK, face="bold"),
         axis_text=element_text(size=10, color=INK_SOFT),
-        axis_line=element_line(color=INK_SOFT, size=0.5),
+        axis_line=element_blank(),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(size=10, color=INK_SOFT),
         legend_title=element_text(size=12, color=INK, face="bold"),
