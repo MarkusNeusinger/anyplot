@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-08
@@ -10,9 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.collections import PatchCollection
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import Patch
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -22,12 +21,13 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — semantic exception: green/red for conventional financial up/down
-UP_COLOR = "#009E73"  # Imprint position 1, brand green — bullish candles and cloud
-DOWN_COLOR = "#AE3030"  # Imprint position 5, matte red — bearish candles and cloud
-TENKAN_COLOR = "#C475FD"  # Imprint position 2, lavender — Tenkan-sen
-KIJUN_COLOR = "#4467A3"  # Imprint position 3, blue — Kijun-sen
-CHIKOU_COLOR = "#BD8233"  # Imprint position 4, ochre — Chikou Span
+# Imprint palette (canonical order); financial convention reassigns green/red to up/down
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+UP_COLOR = IMPRINT_PALETTE[0]  # bullish candles and cloud
+DOWN_COLOR = IMPRINT_PALETTE[4]  # bearish candles and cloud
+TENKAN_COLOR = IMPRINT_PALETTE[1]
+KIJUN_COLOR = IMPRINT_PALETTE[2]
+CHIKOU_COLOR = IMPRINT_PALETTE[3]
 
 sns.set_theme(
     style="ticks",
@@ -46,11 +46,22 @@ sns.set_theme(
     },
 )
 
-# Data — 220 trading days, seed 777
+# Constants — standard Ichimoku parameters and drawing values
+TENKAN_PERIOD, KIJUN_PERIOD, SENKOU_B_PERIOD, DISPLACEMENT = 9, 26, 52, 26
+CLOUD_ALPHA = 0.18
+MIN_BODY = 0.12  # smallest drawn candle body, so a doji stays visible
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+OPEN = "Open"  # role: open
+HIGH = "High"  # role: high
+LOW = "Low"  # role: low
+CLOSE = "Close"  # role: close
+
+# Data: replace this block with your own table, for example df = pd.read_csv("prices.csv", parse_dates=["Date"])
 np.random.seed(777)
 n_days = 220
 dates = pd.date_range("2024-01-02", periods=n_days, freq="B")
-
 price = 145.0
 drift = np.concatenate(
     [
@@ -75,64 +86,57 @@ for i in range(n_days):
     closes.append(close_price)
     price = close_price
 
-df = pd.DataFrame({"date": dates, "open": opens, "high": highs, "low": lows, "close": closes})
-df["bullish"] = df["close"] >= df["open"]
-df["x"] = range(n_days)
-
-# Ichimoku calculations — standard parameters (9, 26, 52)
-tenkan_period, kijun_period, senkou_b_period, displacement = 9, 26, 52, 26
-
-df["tenkan_sen"] = (df["high"].rolling(window=tenkan_period).max() + df["low"].rolling(window=tenkan_period).min()) / 2
-
-df["kijun_sen"] = (df["high"].rolling(window=kijun_period).max() + df["low"].rolling(window=kijun_period).min()) / 2
-
-df["senkou_span_a"] = ((df["tenkan_sen"] + df["kijun_sen"]) / 2).shift(displacement)
-
-df["senkou_span_b"] = (
-    (df["high"].rolling(window=senkou_b_period).max() + df["low"].rolling(window=senkou_b_period).min()) / 2
-).shift(displacement)
-
-df["chikou_span"] = df["close"].shift(-displacement)
-
-# Trim to visible window — skip early NaN period
-visible_start = 80
-df_vis = df.iloc[visible_start:].copy()
-df_vis["x"] = range(len(df_vis))
+df = pd.DataFrame({DATE: dates, OPEN: opens, HIGH: highs, LOW: lows, CLOSE: closes})
 
 # Plot
+n = len(df)
+span = n + DISPLACEMENT  # candle positions plus the future stretch the cloud runs into
+high, low, close = df[HIGH], df[LOW], df[CLOSE]
+
+
+def midpoint(period):
+    return (high.rolling(period).max() + low.rolling(period).min()) / 2
+
+
+tenkan = midpoint(TENKAN_PERIOD)
+kijun = midpoint(KIJUN_PERIOD)
+senkou_a_now = (tenkan + kijun) / 2
+senkou_b_now = midpoint(SENKOU_B_PERIOD)
+# Senkou Spans shift 26 periods ahead: position i holds the value computed at i - 26
+senkou_a = pd.Series(senkou_a_now.to_numpy(), index=np.arange(n) + DISPLACEMENT).reindex(range(span))
+senkou_b = pd.Series(senkou_b_now.to_numpy(), index=np.arange(n) + DISPLACEMENT).reindex(range(span))
+chikou = close.shift(-DISPLACEMENT)  # close plotted 26 periods into the past
+
+# Visible window: skip the stretch where the lookbacks are not yet filled
+start = min(SENKOU_B_PERIOD + DISPLACEMENT + 2, n // 2)
+x = np.arange(n) - start  # candle positions, 0 at the first visible candle
+visible = x >= 0
+fut_dates = pd.bdate_range(df[DATE].iloc[-1] + pd.Timedelta(days=1), periods=DISPLACEMENT)
+all_dates = pd.DatetimeIndex(df[DATE]).append(fut_dates)
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Cloud (Kumo) fill — subtle alpha so candles remain readable
-CLOUD_ALPHA = 0.18
-span_a = df_vis["senkou_span_a"].values
-span_b = df_vis["senkou_span_b"].values
-x_vals = df_vis["x"].values
-mask_valid = ~(np.isnan(span_a) | np.isnan(span_b))
-x_cloud = x_vals[mask_valid]
-sa_cloud = span_a[mask_valid]
-sb_cloud = span_b[mask_valid]
-
-ax.fill_between(
-    x_cloud, sa_cloud, sb_cloud, where=sa_cloud >= sb_cloud, color=UP_COLOR, alpha=CLOUD_ALPHA, interpolate=True
-)
-ax.fill_between(
-    x_cloud, sa_cloud, sb_cloud, where=sa_cloud < sb_cloud, color=DOWN_COLOR, alpha=CLOUD_ALPHA, interpolate=True
-)
+# Cloud (Kumo) fill — green where Span A is above, red where Span B is above
+cx = np.arange(span) - start
+ok = (cx >= 0) & senkou_a.notna().to_numpy() & senkou_b.notna().to_numpy()
+sa, sb = senkou_a.to_numpy()[ok], senkou_b.to_numpy()[ok]
+ax.fill_between(cx[ok], sa, sb, where=sa >= sb, color=UP_COLOR, alpha=CLOUD_ALPHA, interpolate=True)
+ax.fill_between(cx[ok], sa, sb, where=sa < sb, color=DOWN_COLOR, alpha=CLOUD_ALPHA, interpolate=True)
 
 # Senkou Span boundary lines via seaborn lineplot
 span_df = pd.DataFrame(
     {
-        "x": np.tile(x_cloud, 2),
-        "value": np.concatenate([sa_cloud, sb_cloud]),
-        "span": ["Senkou A"] * len(x_cloud) + ["Senkou B"] * len(x_cloud),
+        "pos": np.tile(cx[ok], 2),
+        "price": np.concatenate([sa, sb]),
+        "line": ["Senkou A"] * len(sa) + ["Senkou B"] * len(sb),
     }
 )
 sns.lineplot(
     data=span_df,
-    x="x",
-    y="value",
-    hue="span",
+    x="pos",
+    y="price",
+    hue="line",
     palette={"Senkou A": UP_COLOR, "Senkou B": DOWN_COLOR},
     linewidth=0.8,
     alpha=0.4,
@@ -140,75 +144,56 @@ sns.lineplot(
     legend=False,
 )
 
-# Candlestick wicks
-wick_colors = [UP_COLOR if b else DOWN_COLOR for b in df_vis["bullish"]]
-ax.vlines(df_vis["x"], df_vis["low"], df_vis["high"], colors=wick_colors, linewidth=0.7)
+# Candlesticks: wicks, then bodies — bullish filled, bearish hollow (shape redundancy for colorblind safety)
+o, h, l, c = (df[col].to_numpy()[visible] for col in (OPEN, HIGH, LOW, CLOSE))
+xv = x[visible]
+bull = c >= o
+ax.vlines(xv, l, h, colors=np.where(bull, UP_COLOR, DOWN_COLOR), linewidth=0.7)
+body_h = np.maximum(np.abs(c - o), MIN_BODY)
+body_bottom = (o + c) / 2 - body_h / 2
+ax.bar(xv[bull], body_h[bull], bottom=body_bottom[bull], width=0.5, color=UP_COLOR, edgecolor=UP_COLOR, linewidth=0.4)
+ax.bar(xv[~bull], body_h[~bull], bottom=body_bottom[~bull], width=0.5, fill=False, edgecolor=DOWN_COLOR, linewidth=1.0)
 
-# Candle bodies — bullish: filled, bearish: hollow (shape redundancy for colorblind safety)
-body_width = 0.5
-bull_rects, bear_rects = [], []
-for _, row in df_vis.iterrows():
-    body_h = abs(row["close"] - row["open"])
-    bottom = min(row["open"], row["close"])
-    height = max(body_h, 0.12)
-    if body_h < 0.12:
-        bottom = (row["open"] + row["close"]) / 2 - 0.06
-    rect = Rectangle((row["x"] - body_width / 2, bottom), body_width, height)
-    if row["bullish"]:
-        bull_rects.append(rect)
-    else:
-        bear_rects.append(rect)
-
-if bull_rects:
-    ax.add_collection(PatchCollection(bull_rects, facecolors=UP_COLOR, edgecolors=UP_COLOR, linewidths=0.4))
-if bear_rects:
-    ax.add_collection(PatchCollection(bear_rects, facecolors="none", edgecolors=DOWN_COLOR, linewidths=1.0))
-
-# Ichimoku indicator lines in long format for seaborn hue-based rendering
-tenkan_df = df_vis[["x", "tenkan_sen"]].dropna().rename(columns={"tenkan_sen": "value"})
-tenkan_df["indicator"] = "Tenkan-sen (9)"
-kijun_df = df_vis[["x", "kijun_sen"]].dropna().rename(columns={"kijun_sen": "value"})
-kijun_df["indicator"] = "Kijun-sen (26)"
-chikou_df = df_vis[["x", "chikou_span"]].dropna().rename(columns={"chikou_span": "value"})
-chikou_df["indicator"] = "Chikou Span"
-
-indicator_df = pd.concat([tenkan_df, kijun_df, chikou_df], ignore_index=True)
-indicator_palette = {"Tenkan-sen (9)": TENKAN_COLOR, "Kijun-sen (26)": KIJUN_COLOR, "Chikou Span": CHIKOU_COLOR}
-indicator_sizes = {"Tenkan-sen (9)": 1.4, "Kijun-sen (26)": 1.6, "Chikou Span": 1.0}
-
+# Tenkan-sen, Kijun-sen and Chikou Span in long format for seaborn hue-based rendering
+names = {"tenkan": "Tenkan-sen (9)", "kijun": "Kijun-sen (26)", "chikou": "Chikou Span"}
+lines_df = pd.concat(
+    [
+        pd.DataFrame({"pos": x[visible], "price": s.to_numpy()[visible], "indicator": label}).dropna()
+        for s, label in ((tenkan, names["tenkan"]), (kijun, names["kijun"]), (chikou, names["chikou"]))
+    ],
+    ignore_index=True,
+)
 sns.lineplot(
-    data=indicator_df,
-    x="x",
-    y="value",
+    data=lines_df,
+    x="pos",
+    y="price",
     hue="indicator",
-    palette=indicator_palette,
+    palette={names["tenkan"]: TENKAN_COLOR, names["kijun"]: KIJUN_COLOR, names["chikou"]: CHIKOU_COLOR},
     size="indicator",
-    sizes=indicator_sizes,
+    sizes={names["tenkan"]: 1.4, names["kijun"]: 1.6, names["chikou"]: 1.0},
     alpha=0.85,
     ax=ax,
     legend=False,
 )
 
 # TK crossover signals via seaborn scatterplot — triangles for directional clarity
-tenkan_vals = df_vis["tenkan_sen"].values
-kijun_vals = df_vis["kijun_sen"].values
-cross_data = []
-for i in range(1, len(tenkan_vals)):
-    if any(np.isnan(v) for v in [tenkan_vals[i], kijun_vals[i], tenkan_vals[i - 1], kijun_vals[i - 1]]):
-        continue
-    prev_diff = tenkan_vals[i - 1] - kijun_vals[i - 1]
-    curr_diff = tenkan_vals[i] - kijun_vals[i]
-    if prev_diff <= 0 < curr_diff:
-        cross_data.append({"x": df_vis["x"].iloc[i], "y": tenkan_vals[i], "signal": "Bullish TK Cross"})
-    elif prev_diff >= 0 > curr_diff:
-        cross_data.append({"x": df_vis["x"].iloc[i], "y": tenkan_vals[i], "signal": "Bearish TK Cross"})
-
-if cross_data:
-    cross_df = pd.DataFrame(cross_data)
+diff = (tenkan - kijun).to_numpy()
+prev = np.roll(diff, 1)
+bull_cross = (prev <= 0) & (diff > 0)
+bear_cross = (prev >= 0) & (diff < 0)
+cross_mask = (bull_cross | bear_cross) & visible & ~np.isnan(prev)
+cross_df = pd.DataFrame(
+    {
+        "pos": x[cross_mask],
+        "price": tenkan.to_numpy()[cross_mask],
+        "signal": np.where(bull_cross[cross_mask], "Bullish TK Cross", "Bearish TK Cross"),
+    }
+)
+if len(cross_df):
     sns.scatterplot(
         data=cross_df,
-        x="x",
-        y="y",
+        x="pos",
+        y="price",
         hue="signal",
         palette={"Bullish TK Cross": UP_COLOR, "Bearish TK Cross": DOWN_COLOR},
         style="signal",
@@ -221,39 +206,37 @@ if cross_data:
         legend=False,
     )
 
-# X-axis date labels
-tick_step = max(1, len(df_vis) // 8)
-tick_idx = list(range(0, len(df_vis), tick_step))
-ax.set_xticks(tick_idx)
-ax.set_xticklabels(
-    [df_vis.iloc[i]["date"].strftime("%b %d") for i in tick_idx], rotation=30, ha="right", fontsize=8, color=INK_SOFT
-)
+# X-axis date labels, including the future stretch the cloud runs into
+n_visible = span - start
+tick_pos = np.arange(0, n_visible, max(1, n_visible // 9))
+ax.set_xticks(tick_pos)
+ax.set_xticklabels([all_dates[start + p].strftime("%b %d") for p in tick_pos], rotation=30, ha="right", fontsize=8)
 
 # Style
-ax.set_xlabel("Date", fontsize=10, color=INK)
-ax.set_ylabel("Price ($)", fontsize=10, color=INK)
-ax.set_title("indicator-ichimoku · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=8)
-ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT, length=0)
+ax.set_xlabel(DATE, fontsize=10)
+ax.set_ylabel("Price ($)", fontsize=10)
+ax.set_title("indicator-ichimoku · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=8)
+ax.tick_params(axis="y", labelsize=8, length=0)
 ax.tick_params(axis="x", length=0)
 sns.despine(ax=ax)
-ax.spines["left"].set_color(INK_SOFT)
-ax.spines["bottom"].set_color(INK_SOFT)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 ax.xaxis.grid(False)
 ax.set_axisbelow(True)
 
 # Axis limits
-ax.set_xlim(-1, len(df_vis) + 0.5)
-y_pad = (df_vis["high"].max() - df_vis["low"].min()) * 0.08
-ax.set_ylim(df_vis["low"].min() - y_pad, df_vis["high"].max() + y_pad * 2)
+ax.set_xlim(-1, n_visible + 0.5)
+y_lo = np.nanmin(np.concatenate([l, sa, sb]))
+y_hi = np.nanmax(np.concatenate([h, sa, sb]))
+y_pad = (y_hi - y_lo) * 0.08
+ax.set_ylim(y_lo - y_pad, y_hi + y_pad * 2)
 
 # Legend
 legend_handles = [
     Patch(facecolor=UP_COLOR, edgecolor=UP_COLOR, label="Bullish (filled)"),
     Patch(facecolor="none", edgecolor=DOWN_COLOR, linewidth=1.0, label="Bearish (hollow)"),
-    Line2D([0], [0], color=TENKAN_COLOR, linewidth=1.4, label="Tenkan-sen (9)"),
-    Line2D([0], [0], color=KIJUN_COLOR, linewidth=1.6, label="Kijun-sen (26)"),
-    Line2D([0], [0], color=CHIKOU_COLOR, linewidth=1.0, alpha=0.85, label="Chikou Span"),
+    Line2D([0], [0], color=TENKAN_COLOR, linewidth=1.4, label=names["tenkan"]),
+    Line2D([0], [0], color=KIJUN_COLOR, linewidth=1.6, label=names["kijun"]),
+    Line2D([0], [0], color=CHIKOU_COLOR, linewidth=1.0, alpha=0.85, label=names["chikou"]),
     Patch(facecolor=UP_COLOR, alpha=CLOUD_ALPHA, edgecolor="none", label="Bullish Cloud"),
     Patch(facecolor=DOWN_COLOR, alpha=CLOUD_ALPHA, edgecolor="none", label="Bearish Cloud"),
 ]
