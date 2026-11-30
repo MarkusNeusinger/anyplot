@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -46,6 +46,7 @@ EMPHASIS = {
     "Polymers": {"fill_alpha": 0.14, "line_width": 2.0, "marker_size": 18},
     "Natural Materials": {"fill_alpha": 0.12, "line_width": 2.0, "marker_size": 16},
 }
+LABEL_LEFT = {"Natural Materials"}  # families labelled at the left end of their envelope
 EMPHASIS_FALLBACK = {"fill_alpha": 0.12, "line_width": 1.5, "marker_size": 13}
 
 MATERIAL = "Material"  # role: material
@@ -190,6 +191,10 @@ for family_name in family_names:
         expanded[:, 0] += (expanded[:, 0] - center_log_x) * expand_factor
         expanded[:, 1] += (expanded[:, 1] - center_log_y) * expand_factor
 
+        # Family label sits just above the topmost hull vertex, clear of the points; a family whose top
+        # vertex touches a neighbour region is labelled at its leftmost vertex, right-aligned, instead
+        label_left = family_name in LABEL_LEFT
+        top = int(np.argmin(expanded[:, 0])) if label_left else int(np.argmax(expanded[:, 1]))
         p.patch(
             list(10 ** expanded[:, 0]),
             list(10 ** expanded[:, 1]),
@@ -202,14 +207,16 @@ for family_name in family_names:
 
         p.add_layout(
             Label(
-                x=10**center_log_x,
-                y=10**center_log_y,
+                x=10 ** expanded[top, 0],
+                y=10 ** expanded[top, 1],
                 text=family_name,
                 text_font_size="26pt",
                 text_font_style="bold",
                 text_color=color,
-                x_offset=0,
-                y_offset=10,
+                text_align="right" if label_left else "center",
+                text_baseline="middle" if label_left else "bottom",
+                x_offset=-10 if label_left else 0,
+                y_offset=0 if label_left else -6,
             )
         )
 
