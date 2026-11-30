@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-02
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -16,6 +16,7 @@ if _this_dir in sys.path:
     sys.path.remove(_this_dir)
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column
 from bokeh.models import ColumnDataSource, HoverTool, Label, NumeralTickFormatter, Range1d
@@ -34,26 +35,39 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette (canonical order)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data-series color assignments (Imprint palette — semantic roles)
-COLOR_COVERAGE = IMPRINT[0]  # #009E73 brand green — primary data series (coverage)
-COLOR_EXON = IMPRINT[2]  # #4467A3 blue — coding exon blocks
-COLOR_UTR = IMPRINT[5]  # #2ABCCD cyan — UTR sub-features
-COLOR_SNP = IMPRINT[3]  # #BD8233 ochre — SNP variants
-COLOR_INDEL = IMPRINT[1]  # #C475FD lavender — Indel variants
-COLOR_PROMOTER = IMPRINT[4]  # #AE3030 red — promoter (activating regulatory)
-COLOR_ENHANCER = IMPRINT[5]  # #2ABCCD cyan — enhancers
-COLOR_CTCF = IMPRINT[6]  # #954477 rose — CTCF binding sites
+# Constants: what a genome browser view means, whatever the locus
+KIND = {"genes": "gene", "coverage": "area", "variants": "lollipop", "regulatory": "blocks"}  # track -> drawing
+HEIGHT = {"gene": 380, "area": 525, "lollipop": 460, "blocks": 420}  # px per drawing kind, sums to the canvas
+AXIS_TITLE = {"area": "Read Depth", "lollipop": "Quality Score"}
+FEATURE_COLOR = {
+    "exon": IMPRINT_PALETTE[2],
+    "UTR": IMPRINT_PALETTE[5],
+    "SNP": IMPRINT_PALETTE[3],
+    "Indel": IMPRINT_PALETTE[1],
+    "Promoter": IMPRINT_PALETTE[4],
+    "Enhancer": IMPRINT_PALETTE[5],
+    "CTCF Binding": IMPRINT_PALETTE[6],
+}
+MARKER = {"SNP": ("circle", 22), "Indel": ("diamond", 24)}
+EXON, UTR, GENE_BODY = "exon", "UTR", "gene"  # feature types the gene track draws
+CANVAS_W, CANVAS_H = 3200, 1800
 
-np.random.seed(42)
+# Columns: set these to your table's column names
+CHROMOSOME = "chromosome"  # role: chromosome
+START = "start"  # role: start
+END = "end"  # role: end
+TRACK = "track"  # role: track
+FEATURE_TYPE = "feature_type"  # role: feature_type
+VALUE = "value"  # role: value
+STRAND = "strand"  # role: strand
+LABEL = "label"  # role: label
 
+# Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
+rng = np.random.default_rng(42)
 chrom = "chr7"
-region_start = 55_086_000
-region_end = 55_212_000
-
-# --- Gene Track Data ---
-genes = [{"name": "EGFR", "strand": "+", "tx_start": 55_086_714, "tx_end": 55_205_000}]
+region_start, region_end = 55_086_000, 55_212_000
 exons = [
     (55_086_714, 55_087_200),
     (55_088_900, 55_089_300),
@@ -82,451 +96,330 @@ exons = [
     (55_200_500, 55_201_000),
     (55_203_800, 55_205_000),
 ]
-utrs_5 = [(55_086_714, 55_087_000)]
-utrs_3 = [(55_204_500, 55_205_000)]
+gene_rows = [("genes", "gene", 55_086_714, 55_205_000, "+", "EGFR", np.nan)]
+gene_rows += [("genes", "exon", s, e, "+", f"EGFR exon {i + 1}", np.nan) for i, (s, e) in enumerate(exons)]
+gene_rows += [("genes", "UTR", 55_086_714, 55_087_000, "+", "5' UTR", np.nan)]
+gene_rows += [("genes", "UTR", 55_204_500, 55_205_000, "+", "3' UTR", np.nan)]
 
-# --- Coverage Track Data ---
-positions = np.linspace(region_start, region_end, 2000)
-base_coverage = np.random.exponential(15, 2000)
-for ex_start, ex_end in exons:
-    mask = (positions >= ex_start) & (positions <= ex_end)
-    base_coverage[mask] += np.random.exponential(45, mask.sum())
+# Read depth: noisy background plus exon-enriched coverage, smoothed
+n_bins = 2000
+bins = np.linspace(region_start, region_end, n_bins)
+depth = rng.exponential(15, n_bins)
+for s, e in exons:
+    inside = (bins >= s) & (bins <= e)
+    depth[inside] += rng.exponential(45, inside.sum())
 kernel = np.exp(-0.5 * np.linspace(-3, 3, 31) ** 2)
-kernel /= kernel.sum()
-coverage = np.clip(np.convolve(base_coverage, kernel, mode="same"), 0, None)
-cov_max = float(coverage.max()) * 1.1
-
-# --- Variant Track Data ---
-variant_positions = [
-    55_088_100,
-    55_092_300,
-    55_100_500,
-    55_111_000,
-    55_118_200,
-    55_127_500,
-    55_137_000,
-    55_144_000,
-    55_155_700,
-    55_165_500,
-    55_174_400,
-    55_189_500,
-    55_196_700,
-    55_201_200,
-    55_105_700,
-    55_140_300,
-    55_152_100,
-    55_160_400,
-    55_181_500,
-    55_170_900,
+depth = np.clip(np.convolve(depth, kernel / kernel.sum(), mode="same"), 0, None)
+bin_width = int(bins[1] - bins[0])
+cov_rows = [
+    ("coverage", "read depth", int(b), int(b) + bin_width, ".", "", d) for b, d in zip(bins, depth, strict=True)
 ]
-variant_types = ["SNP"] * 14 + ["Indel"] * 6
-variant_quality = np.random.uniform(20, 100, len(variant_positions))
-var_max = 110.0
 
-# --- Regulatory Track Data ---
-reg_elements = [
-    {"start": 55_086_000, "end": 55_086_600, "type": "Promoter"},
-    {"start": 55_094_000, "end": 55_095_500, "type": "Enhancer"},
-    {"start": 55_113_000, "end": 55_114_500, "type": "Enhancer"},
-    {"start": 55_133_500, "end": 55_135_000, "type": "CTCF Binding"},
-    {"start": 55_157_000, "end": 55_158_500, "type": "Enhancer"},
-    {"start": 55_176_000, "end": 55_177_500, "type": "Promoter"},
-    {"start": 55_193_000, "end": 55_194_500, "type": "CTCF Binding"},
-    {"start": 55_207_000, "end": 55_209_000, "type": "Enhancer"},
+variants = [
+    (55_088_100, "SNP"),
+    (55_092_300, "SNP"),
+    (55_100_500, "SNP"),
+    (55_111_000, "SNP"),
+    (55_118_200, "SNP"),
+    (55_127_500, "SNP"),
+    (55_137_000, "SNP"),
+    (55_144_000, "SNP"),
+    (55_155_700, "SNP"),
+    (55_165_500, "SNP"),
+    (55_174_400, "SNP"),
+    (55_189_500, "SNP"),
+    (55_196_700, "SNP"),
+    (55_201_200, "SNP"),
+    (55_105_700, "Indel"),
+    (55_140_300, "Indel"),
+    (55_152_100, "Indel"),
+    (55_160_400, "Indel"),
+    (55_181_500, "Indel"),
+    (55_170_900, "Indel"),
 ]
-reg_color_map = {"Promoter": COLOR_PROMOTER, "Enhancer": COLOR_ENHANCER, "CTCF Binding": COLOR_CTCF}
+quality = rng.uniform(20, 100, len(variants))
+var_rows = [
+    ("variants", kind, pos, pos + 1, ".", f"{chrom}:{pos:,}", q)
+    for (pos, kind), q in zip(variants, quality, strict=True)
+]
 
-shared_x_range = Range1d(start=region_start, end=region_end)
-W = 3200
-BL = 220  # min_border_left — room for y-axis label + tick labels at 32pt+26pt
-BR = 60  # min_border_right
+regulatory = [
+    (55_086_000, 55_086_600, "Promoter"),
+    (55_094_000, 55_095_500, "Enhancer"),
+    (55_113_000, 55_114_500, "Enhancer"),
+    (55_133_500, 55_135_000, "CTCF Binding"),
+    (55_157_000, 55_158_500, "Enhancer"),
+    (55_176_000, 55_177_500, "Promoter"),
+    (55_193_000, 55_194_500, "CTCF Binding"),
+    (55_207_000, 55_209_000, "Enhancer"),
+]
+reg_rows = [("regulatory", kind, s, e, ".", kind, np.nan) for s, e, kind in regulatory]
 
-# ============================================================
-# Track 1: Gene Annotations (top — carries the chart title)
-# ============================================================
-p_gene = figure(
-    width=W,
-    height=380,
-    x_range=shared_x_range,
-    y_range=Range1d(-1.8, 2.2),
-    title="genome-track-multi · python · bokeh · anyplot.ai",
-    tools="",
-    toolbar_location=None,
-    min_border_top=140,
-    min_border_bottom=5,
-    min_border_left=BL,
-    min_border_right=BR,
+df = pd.DataFrame(
+    gene_rows + cov_rows + var_rows + reg_rows, columns=[TRACK, FEATURE_TYPE, START, END, STRAND, LABEL, VALUE]
 )
+df.insert(0, CHROMOSOME, chrom)
 
-# Intron backbone
-p_gene.segment(x0=[genes[0]["tx_start"]], y0=[0], x1=[genes[0]["tx_end"]], y1=[0], line_color=INK_SOFT, line_width=3)
+# Plot: reads only df and the constants above
+tracks = list(df[TRACK].dropna().unique())
+chrom_name = df[CHROMOSOME].iloc[0]
+span = df[END].max() - df[START].min()
+pad = span * 0.02
+x_lo, x_hi = df[START].min() - pad, df[END].max() + pad
+shared_x_range = Range1d(start=x_lo, end=x_hi)
+label_x = x_lo + span * 0.014  # track label sits just inside the left edge
+BL, BR = 240, 60  # min_border_left / right: y-axis label + tick labels at 42pt + 34pt
 
-# Exon blocks
-exon_src = ColumnDataSource(
-    data={
-        "left": [e[0] for e in exons],
-        "right": [e[1] for e in exons],
-        "top": [0.5] * len(exons),
-        "bottom": [-0.5] * len(exons),
-    }
-)
-p_gene.quad(
-    left="left",
-    right="right",
-    top="top",
-    bottom="bottom",
-    source=exon_src,
-    fill_color=COLOR_EXON,
-    line_color=PAGE_BG,
-    line_width=1.5,
-    alpha=0.9,
-)
+panels = []
+exon_rows = df[df[FEATURE_TYPE] == EXON]
+for k, track in enumerate(tracks):
+    kind = KIND.get(track, "blocks")
+    rows = df[df[TRACK] == track]
+    is_first, is_last = k == 0, k == len(tracks) - 1
+    scale = (CANVAS_H - 15 * (len(tracks) - 1)) / sum(HEIGHT[KIND.get(t, "blocks")] for t in tracks)
+    p = figure(
+        width=CANVAS_W,
+        height=round(HEIGHT[kind] * scale),
+        x_range=shared_x_range,
+        tools="",
+        toolbar_location=None,
+        title="genome-track-multi · python · bokeh · anyplot.ai" if is_first else None,
+        min_border_top=140 if is_first else 5,
+        min_border_bottom=170 if is_last else 5,
+        min_border_left=BL,
+        min_border_right=BR,
+    )
+    track_label_y = None
 
-# UTR blocks (thinner)
-for utr_s, utr_e in utrs_5 + utrs_3:
-    p_gene.quad(
-        left=[utr_s],
-        right=[utr_e],
-        top=[0.25],
-        bottom=[-0.25],
-        fill_color=COLOR_UTR,
-        line_color=PAGE_BG,
-        line_width=1,
-        alpha=0.8,
+    if kind == "gene":
+        p.y_range = Range1d(-1.8, 2.6)
+        track_label_y = 1.5
+        backbone = rows[rows[FEATURE_TYPE] == GENE_BODY]
+        p.segment(x0=backbone[START], y0=0, x1=backbone[END], y1=0, line_color=INK_SOFT, line_width=3)
+        exon_src = ColumnDataSource(rows[rows[FEATURE_TYPE] == EXON])
+        p.quad(
+            left=START,
+            right=END,
+            top=0.5,
+            bottom=-0.5,
+            source=exon_src,
+            fill_color=FEATURE_COLOR["exon"],
+            line_color=PAGE_BG,
+            line_width=1.5,
+            alpha=0.9,
+        )
+        utr = rows[rows[FEATURE_TYPE] == UTR]
+        p.quad(
+            left=utr[START],
+            right=utr[END],
+            top=0.25,
+            bottom=-0.25,
+            fill_color=FEATURE_COLOR["UTR"],
+            line_color=PAGE_BG,
+            line_width=1,
+            alpha=0.8,
+        )
+        # Strand direction triangles along each gene's backbone
+        for _, g in backbone.iterrows():
+            xs = np.arange(g[START] + span * 0.03, g[END] - span * 0.03, span * 0.044)
+            p.scatter(
+                x=xs,
+                y=0,
+                size=16,
+                angle=-np.pi / 2 if g[STRAND] == "+" else np.pi / 2,
+                marker="triangle",
+                fill_color=INK_MUTED,
+                line_color=None,
+                alpha=0.55,
+            )
+            p.text(
+                x=[(g[START] + g[END]) / 2],
+                y=[1.1],
+                text=[f"{g[LABEL]} ({g[STRAND]})"],
+                text_font_size="28pt",
+                text_align="center",
+                text_color=INK,
+                text_font_style="italic",
+            )
+        p.yaxis.visible = False
+        p.ygrid.grid_line_color = None
+
+    else:
+        value_top = rows[VALUE].max() * 1.1 if rows[VALUE].notna().any() else 1.0
+        if kind in ("area", "lollipop"):
+            p.y_range = Range1d(0, value_top)
+            track_label_y = value_top * 0.88
+            # Subtle exon position shading ties this track to the gene structure
+            p.quad(
+                left=exon_rows[START],
+                right=exon_rows[END],
+                top=value_top,
+                bottom=0,
+                fill_color=FEATURE_COLOR["exon"],
+                fill_alpha=0.06,
+                line_color=None,
+            )
+            p.yaxis.axis_label = AXIS_TITLE[kind]
+            p.yaxis.axis_label_text_font_size = "42pt"
+            p.yaxis.axis_label_text_font_style = "normal"
+            p.yaxis.axis_label_text_color = INK
+            p.yaxis.major_label_text_font_size = "34pt"
+            p.yaxis.major_label_text_color = INK_SOFT
+            p.yaxis.axis_line_color = INK_SOFT
+            p.yaxis.minor_tick_line_color = None
+            p.yaxis.major_tick_line_color = INK_SOFT
+            p.ygrid.grid_line_color = INK
+            p.ygrid.grid_line_alpha = 0.15
+            p.ygrid.grid_line_dash = [4, 4]
+        else:
+            p.y_range = Range1d(-1.2, 3.0)
+            track_label_y = 2.1
+            p.yaxis.visible = False
+            p.ygrid.grid_line_color = None
+
+        if kind == "area":
+            src = ColumnDataSource(
+                {
+                    "x": rows[START],
+                    "y": rows[VALUE],
+                    "pos_fmt": [f"{v:,.0f}" for v in rows[START]],
+                    "depth_fmt": [f"{v:.1f}" for v in rows[VALUE]],
+                }
+            )
+            p.varea(x="x", y1=0, y2="y", source=src, fill_color=IMPRINT_PALETTE[0], fill_alpha=0.30)
+            p.line(x="x", y="y", source=src, line_color=IMPRINT_PALETTE[0], line_width=2.5, alpha=0.9)
+            p.add_tools(HoverTool(tooltips=[("Position", "@pos_fmt"), ("Depth", "@depth_fmt×")], mode="vline"))
+
+        elif kind == "lollipop":
+            p.segment(x0=rows[START], y0=0, x1=rows[START], y1=rows[VALUE], line_color=INK_MUTED, line_width=2)
+            for i, (ftype, group) in enumerate(rows.groupby(FEATURE_TYPE, sort=False)):
+                marker, size = MARKER.get(ftype, ("circle", 22))
+                src = ColumnDataSource(
+                    {
+                        "x": group[START],
+                        "y": group[VALUE],
+                        "type": group[FEATURE_TYPE],
+                        "pos_fmt": [f"{v:,.0f}" for v in group[START]],
+                        "qual_fmt": [f"{v:.1f}" for v in group[VALUE]],
+                    }
+                )
+                p.scatter(
+                    x="x",
+                    y="y",
+                    source=src,
+                    size=size,
+                    marker=marker,
+                    color=FEATURE_COLOR.get(ftype, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+                    alpha=0.9,
+                    line_color=PAGE_BG,
+                    line_width=2,
+                    legend_label=str(ftype),
+                )
+            p.add_tools(HoverTool(tooltips=[("Type", "@type"), ("Position", "@pos_fmt"), ("Quality", "@qual_fmt")]))
+
+        else:
+            for i, (ftype, group) in enumerate(rows.groupby(FEATURE_TYPE, sort=False)):
+                src = ColumnDataSource(
+                    {
+                        "left": group[START],
+                        "right": group[END],
+                        "type": group[FEATURE_TYPE],
+                        "start_fmt": [f"{v:,.0f}" for v in group[START]],
+                        "end_fmt": [f"{v:,.0f}" for v in group[END]],
+                    }
+                )
+                p.quad(
+                    left="left",
+                    right="right",
+                    top=0.55,
+                    bottom=-0.55,
+                    source=src,
+                    fill_color=FEATURE_COLOR.get(ftype, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+                    line_color=PAGE_BG,
+                    line_width=2,
+                    alpha=0.9,
+                    legend_label=str(ftype),
+                )
+            p.add_tools(HoverTool(tooltips=[("Type", "@type"), ("Start", "@start_fmt"), ("End", "@end_fmt")]))
+
+        if p.legend:
+            p.legend.label_text_font_size = "34pt"
+            p.legend.label_text_color = INK_SOFT
+            p.legend.glyph_height = 40
+            p.legend.glyph_width = 40
+            p.legend.label_standoff = 16
+            p.legend.spacing = 12
+            p.legend.padding = 20
+            p.legend.background_fill_alpha = 0.9
+            p.legend.background_fill_color = ELEVATED_BG
+            p.legend.border_line_color = INK_SOFT
+            p.legend.location = "top_right"
+            if kind == "blocks":
+                p.legend.orientation = "horizontal"
+
+    # Track label on the left of the panel
+    p.add_layout(
+        Label(
+            x=label_x,
+            y=track_label_y,
+            text=str(track).capitalize(),
+            text_font_size="34pt",
+            text_color=INK_SOFT,
+            text_font_style="bold",
+        )
     )
 
-# Strand direction indicators
-for pos in np.arange(region_start + 4000, region_end - 4000, 5500):
-    p_gene.scatter(
-        x=[pos], y=[0], size=16, angle=-np.pi / 2, marker="triangle", fill_color=INK_MUTED, line_color=None, alpha=0.55
-    )
+    # Chrome: only the last track carries the shared position axis
+    p.xaxis.visible = is_last
+    if is_last:
+        p.xaxis.axis_label = f"Genomic Position ({chrom_name})"
+        p.xaxis.axis_label_text_font_size = "42pt"
+        p.xaxis.axis_label_text_font_style = "normal"
+        p.xaxis.axis_label_text_color = INK
+        p.xaxis.major_label_text_font_size = "34pt"
+        p.xaxis.major_label_text_color = INK_SOFT
+        p.xaxis.formatter = NumeralTickFormatter(format="0,0")
+        p.xaxis.axis_line_width = 2
+        p.xaxis.axis_line_color = INK_SOFT
+        p.xaxis.minor_tick_line_color = None
+        p.xaxis.major_tick_line_color = INK_SOFT
+    p.xgrid.grid_line_color = None
+    if is_first:
+        p.title.text_font_size = "50pt"
+        p.title.text_color = INK
+    p.background_fill_color = PAGE_BG
+    p.border_fill_color = PAGE_BG
+    p.outline_line_color = None
+    panels.append(p)
 
-# Gene label
-p_gene.text(
-    x=[(genes[0]["tx_start"] + genes[0]["tx_end"]) / 2],
-    y=[1.1],
-    text=["EGFR (+)"],
-    text_font_size="28pt",
-    text_align="center",
-    text_color=INK,
-    text_font_style="italic",
-)
-p_gene.add_layout(
-    Label(
-        x=region_start + 1800, y=1.6, text="Genes", text_font_size="28pt", text_color=INK_SOFT, text_font_style="bold"
-    )
-)
-
-p_gene.title.text_font_size = "46pt"
-p_gene.title.text_color = INK
-p_gene.xaxis.visible = False
-p_gene.yaxis.visible = False
-p_gene.xgrid.grid_line_color = None
-p_gene.ygrid.grid_line_color = None
-p_gene.background_fill_color = PAGE_BG
-p_gene.border_fill_color = PAGE_BG
-p_gene.outline_line_color = None
-
-# ============================================================
-# Track 2: Read Coverage
-# ============================================================
-p_cov = figure(
-    width=W,
-    height=525,
-    x_range=shared_x_range,
-    y_range=Range1d(0, cov_max),
-    tools="",
-    toolbar_location=None,
-    min_border_top=5,
-    min_border_bottom=5,
-    min_border_left=BL,
-    min_border_right=BR,
-)
-
-# Subtle exon position shading — visually ties coverage peaks to gene structure
-for ex_start, ex_end in exons:
-    p_cov.quad(
-        left=[ex_start],
-        right=[ex_end],
-        top=[cov_max],
-        bottom=[0],
-        fill_color=COLOR_EXON,
-        fill_alpha=0.06,
-        line_color=None,
-    )
-
-cov_src = ColumnDataSource(
-    data={
-        "x": positions,
-        "y": coverage,
-        "pos_fmt": [f"{int(p):,}" for p in positions],
-        "depth_fmt": [f"{d:.1f}" for d in coverage],
-    }
-)
-p_cov.varea(x="x", y1=0, y2="y", source=cov_src, fill_color=COLOR_COVERAGE, fill_alpha=0.30)
-p_cov.line(x="x", y="y", source=cov_src, line_color=COLOR_COVERAGE, line_width=2.5, alpha=0.9)
-
-p_cov.add_tools(HoverTool(tooltips=[("Position", "@pos_fmt"), ("Depth", "@depth_fmt×")], mode="vline"))
-p_cov.add_layout(
-    Label(
-        x=region_start + 1800,
-        y=cov_max * 0.88,
-        text="Coverage",
-        text_font_size="28pt",
-        text_color=INK_SOFT,
-        text_font_style="bold",
-    )
-)
-
-p_cov.xaxis.visible = False
-p_cov.yaxis.axis_label = "Read Depth"
-p_cov.yaxis.axis_label_text_font_size = "32pt"
-p_cov.yaxis.axis_label_text_font_style = "normal"
-p_cov.yaxis.axis_label_text_color = INK
-p_cov.yaxis.major_label_text_font_size = "26pt"
-p_cov.yaxis.major_label_text_color = INK_SOFT
-p_cov.yaxis.axis_line_color = INK_SOFT
-p_cov.yaxis.minor_tick_line_color = None
-p_cov.yaxis.major_tick_line_color = INK_SOFT
-p_cov.xgrid.grid_line_color = None
-p_cov.ygrid.grid_line_color = INK
-p_cov.ygrid.grid_line_alpha = 0.15
-p_cov.ygrid.grid_line_dash = [4, 4]
-p_cov.background_fill_color = PAGE_BG
-p_cov.border_fill_color = PAGE_BG
-p_cov.outline_line_color = None
-
-# ============================================================
-# Track 3: Variants (lollipop markers)
-# ============================================================
-p_var = figure(
-    width=W,
-    height=460,
-    x_range=shared_x_range,
-    y_range=Range1d(0, var_max),
-    tools="",
-    toolbar_location=None,
-    min_border_top=5,
-    min_border_bottom=5,
-    min_border_left=BL,
-    min_border_right=BR,
-)
-
-# Subtle exon position shading — visually ties variants to gene structure
-for ex_start, ex_end in exons:
-    p_var.quad(
-        left=[ex_start],
-        right=[ex_end],
-        top=[var_max],
-        bottom=[0],
-        fill_color=COLOR_EXON,
-        fill_alpha=0.06,
-        line_color=None,
-    )
-
-# Lollipop stems
-for i, vp in enumerate(variant_positions):
-    p_var.segment(x0=[vp], y0=[0], x1=[vp], y1=[variant_quality[i]], line_color=INK_MUTED, line_width=2)
-
-snp_idx = [i for i, t in enumerate(variant_types) if t == "SNP"]
-snp_src = ColumnDataSource(
-    data={
-        "x": [variant_positions[i] for i in snp_idx],
-        "y": [variant_quality[i] for i in snp_idx],
-        "pos_fmt": [f"{variant_positions[i]:,}" for i in snp_idx],
-        "qual_fmt": [f"{variant_quality[i]:.1f}" for i in snp_idx],
-        "type": ["SNP"] * len(snp_idx),
-    }
-)
-p_var.scatter(
-    x="x",
-    y="y",
-    source=snp_src,
-    size=22,
-    color=COLOR_SNP,
-    alpha=0.9,
-    line_color=PAGE_BG,
-    line_width=2,
-    legend_label="SNP",
-)
-
-indel_idx = [i for i, t in enumerate(variant_types) if t == "Indel"]
-indel_src = ColumnDataSource(
-    data={
-        "x": [variant_positions[i] for i in indel_idx],
-        "y": [variant_quality[i] for i in indel_idx],
-        "pos_fmt": [f"{variant_positions[i]:,}" for i in indel_idx],
-        "qual_fmt": [f"{variant_quality[i]:.1f}" for i in indel_idx],
-        "type": ["Indel"] * len(indel_idx),
-    }
-)
-p_var.scatter(
-    x="x",
-    y="y",
-    source=indel_src,
-    size=24,
-    color=COLOR_INDEL,
-    marker="diamond",
-    alpha=0.9,
-    line_color=PAGE_BG,
-    line_width=2,
-    legend_label="Indel",
-)
-
-p_var.add_tools(HoverTool(tooltips=[("Type", "@type"), ("Position", "@pos_fmt"), ("Quality", "@qual_fmt")]))
-p_var.add_layout(
-    Label(
-        x=region_start + 1800,
-        y=var_max * 0.87,
-        text="Variants",
-        text_font_size="28pt",
-        text_color=INK_SOFT,
-        text_font_style="bold",
-    )
-)
-
-p_var.xaxis.visible = False
-p_var.yaxis.axis_label = "Quality Score"
-p_var.yaxis.axis_label_text_font_size = "32pt"
-p_var.yaxis.axis_label_text_font_style = "normal"
-p_var.yaxis.axis_label_text_color = INK
-p_var.yaxis.major_label_text_font_size = "26pt"
-p_var.yaxis.major_label_text_color = INK_SOFT
-p_var.yaxis.axis_line_color = INK_SOFT
-p_var.yaxis.minor_tick_line_color = None
-p_var.yaxis.major_tick_line_color = INK_SOFT
-p_var.xgrid.grid_line_color = None
-p_var.ygrid.grid_line_color = INK
-p_var.ygrid.grid_line_alpha = 0.15
-p_var.ygrid.grid_line_dash = [4, 4]
-p_var.background_fill_color = PAGE_BG
-p_var.border_fill_color = PAGE_BG
-p_var.outline_line_color = None
-p_var.legend.label_text_font_size = "26pt"
-p_var.legend.label_text_color = INK_SOFT
-p_var.legend.glyph_height = 28
-p_var.legend.glyph_width = 28
-p_var.legend.spacing = 12
-p_var.legend.padding = 16
-p_var.legend.background_fill_alpha = 0.9
-p_var.legend.background_fill_color = ELEVATED_BG
-p_var.legend.border_line_color = INK_SOFT
-p_var.legend.location = "top_right"
-
-# ============================================================
-# Track 4: Regulatory Elements (bottom — has x-axis labels)
-# ============================================================
-p_reg = figure(
-    width=W,
-    height=420,
-    x_range=shared_x_range,
-    y_range=Range1d(-1.2, 1.8),
-    tools="",
-    toolbar_location=None,
-    min_border_top=5,
-    min_border_bottom=200,
-    min_border_left=BL,
-    min_border_right=BR,
-)
-
-reg_src = ColumnDataSource(
-    data={
-        "left": [e["start"] for e in reg_elements],
-        "right": [e["end"] for e in reg_elements],
-        "top": [0.55] * len(reg_elements),
-        "bottom": [-0.55] * len(reg_elements),
-        "type": [e["type"] for e in reg_elements],
-        "color": [reg_color_map[e["type"]] for e in reg_elements],
-        "start_fmt": [f"{e['start']:,}" for e in reg_elements],
-        "end_fmt": [f"{e['end']:,}" for e in reg_elements],
-    }
-)
-p_reg.quad(
-    left="left",
-    right="right",
-    top="top",
-    bottom="bottom",
-    source=reg_src,
-    fill_color="color",
-    line_color=PAGE_BG,
-    line_width=2,
-    alpha=0.9,
-)
-
-p_reg.add_tools(HoverTool(tooltips=[("Type", "@type"), ("Start", "@start_fmt"), ("End", "@end_fmt")]))
-
-# Legend via invisible glyphs (one per reg type)
-for reg_type, reg_col in reg_color_map.items():
-    p_reg.quad(
-        left=[0], right=[0], top=[0], bottom=[0], fill_color=reg_col, line_color=reg_col, alpha=0, legend_label=reg_type
-    )
-
-p_reg.add_layout(
-    Label(
-        x=region_start + 1800,
-        y=1.25,
-        text="Regulatory",
-        text_font_size="28pt",
-        text_color=INK_SOFT,
-        text_font_style="bold",
-    )
-)
-
-p_reg.yaxis.visible = False
-p_reg.xaxis.axis_label = f"Genomic Position ({chrom})"
-p_reg.xaxis.axis_label_text_font_size = "32pt"
-p_reg.xaxis.axis_label_text_font_style = "normal"
-p_reg.xaxis.axis_label_text_color = INK
-p_reg.xaxis.major_label_text_font_size = "26pt"
-p_reg.xaxis.major_label_text_color = INK_SOFT
-p_reg.xaxis.formatter = NumeralTickFormatter(format="0,0")
-p_reg.xaxis.axis_line_width = 2
-p_reg.xaxis.axis_line_color = INK_SOFT
-p_reg.xaxis.minor_tick_line_color = None
-p_reg.xaxis.major_tick_line_color = INK_SOFT
-p_reg.xgrid.grid_line_color = None
-p_reg.ygrid.grid_line_color = None
-p_reg.background_fill_color = PAGE_BG
-p_reg.border_fill_color = PAGE_BG
-p_reg.outline_line_color = None
-p_reg.legend.label_text_font_size = "26pt"
-p_reg.legend.label_text_color = INK_SOFT
-p_reg.legend.glyph_height = 28
-p_reg.legend.glyph_width = 36
-p_reg.legend.spacing = 12
-p_reg.legend.padding = 16
-p_reg.legend.background_fill_alpha = 0.9
-p_reg.legend.background_fill_color = ELEVATED_BG
-p_reg.legend.border_line_color = INK_SOFT
-p_reg.legend.location = "top_right"
-p_reg.legend.orientation = "horizontal"
-
-# Stack all four tracks; heights sum to ~1800px with spacing
-layout = column(p_gene, p_cov, p_var, p_reg, spacing=5)
+layout = column(*panels, spacing=5)
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html")
 save(layout)
 
 # Screenshot with headless Chrome via Selenium — avoids broken export_png chromedriver path.
-# Use a taller window to accommodate browser chrome, then CDP-override viewport to exactly W×H.
-W_PX, H_PX = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W_PX},{H_PX + 200}",
+    f"--window-size={CANVAS_W},{CANVAS_H}",
     "--hide-scrollbars",
     "--force-device-scale-factor=1",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
+driver.set_window_size(CANVAS_W, CANVAS_H)
 driver.execute_cdp_cmd(
-    "Emulation.setDeviceMetricsOverride", {"width": W_PX, "height": H_PX, "deviceScaleFactor": 1, "mobile": False}
+    "Emulation.setDeviceMetricsOverride",
+    {"width": CANVAS_W, "height": CANVAS_H, "deviceScaleFactor": 1, "mobile": False},
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
