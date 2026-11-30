@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: spectrogram-mel
 created: '2026-03-11T19:42:55Z'
-updated: '2026-11-30T21:22:26Z'
+updated: '2026-11-30T21:33:28Z'
 generated_by: claude-sonnet
-workflow_run: 46514349021
+workflow_run: 46516237964
 issue: 4672
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,81 +12,71 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrogr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrogram-mel/python/bokeh/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Uses the imprint_seq fields ramp with the theme's own stops, so quiet regions
-    recede into each page and the note bands stand out in both renders
+  - imprint_seq fields ramp with the theme's own stops, so the noise floor recedes
+    and the note bands stand out in both renders
   - Native figure.image with LinearColorMapper and ColorBar; FixedTicker plus major_label_overrides
     puts Hz labels on the linear mel-band axis
   - Mel filterbank and dB conversion computed with numpy/scipy.signal.stft at the
     spec's typical parameters (n_fft 2048, hop 512, 128 mels)
   - HoverTool reads the time and dB value of each image pixel in the HTML artifact
-  - Region box, section labels and C4/C5 guides use theme ink and are placed from
-    the data's time span, so they adapt to other inputs
   weaknesses:
-  - 'VQ-01 (both): colorbar tick labels at 28pt and in-plot labels at 28pt (section
-    labels) and 26pt (C4/C5) read smaller than the 34pt axis tick labels → 34pt for
-    the colorbar ticks and about 32-34pt for the labels (+6 pt / +6-8 pt). Likely
-    cause: ColorBar major_label_text_font_size=''28pt'' and Label text_font_size=''28pt''/''26pt''.'
-  - 'VQ-02 (both): the C5 label at about 3.8 s sits on the high-energy band just above
-    the C5 guide and the C4 label touches the D4 band, so the bold text collides with
-    data marks (dark ink on the dark violet band in the light render) → place the
-    labels in the empty strip left of the last note or above the bands they name,
-    clear of the data. Likely cause: Label x=time_end - 0.04 * time_duration, y=band
-    + 2.'
-  - 'Suggestion: IMPRINT_PALETTE is defined but never used; drop the constant.'
+  - 'Suggestion: the 50 Hz and 100 Hz tick labels nearly touch at the bottom of the
+    mel axis; dropping the 50 Hz tick would give the low end more air.'
+  - 'Suggestion: the colorbar title ''Power (dB)'' at 30pt could match the 34pt tick
+    size.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page around the plot and colorbar.
-      Chrome: bold dark title 'spectrogram-mel · python · bokeh · anyplot.ai' top left; 'Frequency (Hz)' and 'Time (seconds)' axis titles and Hz / second ticks in dark ink, all readable. Colorbar on the right, -60 to -20 dB, italic 'Power (dB)' title.
-      Data: mel-spectrogram image in the light fields ramp: pale mint noise floor, brand green mid values, deep blue to dark violet note bands. Fundamentals of C4-E4-G4-C5 rising then A4-F4-D4 with three harmonics each as stacked horizontal bands; dashed ink box over 0-2.5 s with italic labels 'C Major Arpeggio (C4 → E4 → G4 → C5)' and 'Descending (A4 → F4 → D4)'; dotted C4/C5 guides with bold labels at the right, the C5 label sitting on a dark band.
+      Chrome: bold dark title 'spectrogram-mel · python · bokeh · anyplot.ai' top left; 'Frequency (Hz)' and 'Time (seconds)' axis titles, Hz ticks 50-8000 Hz on the mel axis and 0-4 s ticks in dark ink, all readable. Colorbar right, -20 to -60 dB at 34pt with italic 'Power (dB)' title.
+      Data: mel-spectrogram image in the light fields ramp: pale mint noise floor, green mid values, deep blue to dark violet note bands; rising C4-E4-G4-C5 then A4-F4-D4 with harmonics as stacked horizontal bands crowding toward 2 kHz. Dashed ink box over 0-2.5 s with italic 32pt section labels; dotted C4/C5 guides with bold labels below them on the noise floor, clear of the bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks and colorbar labels in light ink; no dark-on-dark text.
-      Data: same image with the dark fields stops: dark olive floor, brand green mid values, pale blue brightest note bands; annotations in light ink, readable on the olive/green field. The ramp uses the dark stops as required.
+      Data: same image with the dark fields stops: dark olive floor, brand green mid values, pale blue brightest bands; annotations in light ink readable on the olive field. Ramp uses the dark stops as required.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Axis titles 42pt and ticks 34pt readable in both themes; colorbar
-          tick labels (28pt) and in-plot labels (28pt section labels, 26pt C4/C5)
-          sit below the 34pt tick reference and read smaller (defect line)
+        comment: Title 50pt, axis titles 42pt, ticks and colorbar ticks 34pt, in-plot
+          labels 32pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The C5 label sits on the high-energy band near 600 Hz at 3.8 s and
-          the C4 label touches the D4 band (defect line); everything else is clear
+        comment: No text collides with text or data; C4/C5 labels sit on the noise
+          floor below their guides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Note bands stand out sharply from the noise floor in both themes;
-          dashed region box and dotted guides visible but quiet
+        comment: Note bands and harmonics stand out sharply from the noise floor in
+          both themes; dashed box and dotted guides quiet but visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-ordered ramp, readable without hue; no red-green signal
+        comment: Lightness-ordered ramp readable without hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Spectrogram fills the canvas with balanced margins; colorbar fits;
+        comment: Image fills the canvas with balanced margins; colorbar sits close;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -99,9 +89,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq fields ramp with the theme''s own stops (mint -> green
-          -> blue -> violet on light, olive -> green -> pale blue on dark); backgrounds
-          #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq fields stops per theme (mint -> green -> blue -> violet
+          light; olive -> green -> pale blue dark); backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -110,24 +100,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Typographic hierarchy beyond the baseline: bold title, italic section
-          labels and colorbar title, bold right-aligned note labels, all in theme
-          ink'
+        passed: false
+        comment: 'Typographic hierarchy decided beyond the baseline: bold title, italic
+          section labels and colorbar title, bold note labels, all in theme ink'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Hz ticks chosen at octave-like anchors on the mel axis, colorbar
-          padding and standoffs tuned, grid dropped for the full-bleed image
+          padding and standoffs tuned
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Chosen focal structure: the rising arpeggio box versus the descending
-          passage and C4/C5 guides lead the eye through the melody'
+        passed: false
+        comment: 'Self-chosen focal structure: rising arpeggio versus descending passage
+          and C4/C5 reference fundamentals lead the eye through the melody'
     spec_compliance:
       score: 15
       max: 15
@@ -145,14 +134,14 @@ review:
         passed: true
         comment: dB scale, sequential colormap, colorbar in dB, time in s, mel axis
           with Hz labels, n_fft 2048 / hop 512 / 128 mels, synthesized audio; C1-C4
-          all shown
+          shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = time over the frame edges, y = mel band index with Hz labels,
-          color = power; image tiles bands and frames
+        comment: x = time over frame edges, y = mel band index with Hz labels, color
+          = power; round colorbar ticks -20 to -60 dB
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -182,8 +171,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 22050 Hz, 4 s, harmonics at the right Hz (C4 band at about 262 Hz,
-          read off the Hz ticks); no Check values in the spec
+        comment: 22050 Hz, 4 s; C4 band read off the axis between the 200 and 500
+          Hz ticks near 262 Hz; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -212,8 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate; the mel filterbank is hand-built because no library
-          in the CI set provides one
+        comment: Proportionate; scipy.signal.stft for the STFT, the mel filterbank
+          hand-built because no installed package provides one
       - id: CQ-05
         name: Output & API
         score: 1
@@ -222,27 +211,27 @@ review:
         comment: Saves plot-{THEME}.html and plot-{THEME}.png with the current Bokeh
           3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: figure.image with LinearColorMapper, ColorBar layout, FixedTicker
           with major_label_overrides for Hz labels on band indices
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool reading the image value (@image) per pixel in the HTML,
+        passed: false
+        comment: HoverTool reading the image value (@image) per pixel in the HTML;
           BoxAnnotation and Span layout models
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-30T21:17:51Z'
+  rendered_at: '2026-11-30T21:29:16Z'
 impl_tags:
   dependencies:
   - scipy
@@ -256,8 +245,6 @@ impl_tags:
   patterns:
   - data-generation
   - matrix-construction
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - custom-colormap
-  - minimal-chrome

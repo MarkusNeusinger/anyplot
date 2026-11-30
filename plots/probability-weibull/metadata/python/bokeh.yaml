@@ -2,140 +2,152 @@ library: bokeh
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:54:22Z'
-updated: '2026-06-07T23:04:56Z'
+updated: '2026-11-30T21:35:00Z'
 generated_by: claude-sonnet
-workflow_run: 27106984436
+workflow_run: 46516358139
 issue: 4668
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - Correct Weibull probability plot with log x-axis and linearized Weibull y-axis
-    using custom probability-percentage tick labels
-  - 'All spec-required features implemented: median rank plotting positions, fitted
-    line with annotated beta/eta/R2 parameters, censored points as hollow triangles
-    vs filled circles for failures, 63.2% characteristic life reference line'
-  - B10 life annotation guides viewer to the key reliability engineering insight
-  - Band and Span models used idiomatically for confidence interval and reference
-    line — distinctive Bokeh features
-  - Interactive HTML output with per-renderer HoverTool (separate tooltips for failures
-    vs censored) demonstrates expert Bokeh usage
-  - Full theme adaptation across both renders — INK, INK_SOFT, ELEVATED_BG, PAGE_BG
-    tokens threaded through every chrome element
-  - Title fontsize correctly scaled to 44pt for the 76-char string using the linear
-    formula
-  - Elevated parameter annotation box (beta, eta, R2) with correct theme-adaptive
-    background and border
+  - 'Correct Weibull probability paper: log time axis and linearized ln(-ln(1-F))
+    axis with probability-percent tick overrides, so the fit is a straight line'
+  - 'All Notes features present: median ranks (i-0.3)/(n+0.4), fitted line with beta
+    and eta in a parameter box, hollow lavender triangles for suspensions against
+    filled green failures, 63.2% reference crossing the fit at eta'
+  - Idiomatic bokeh annotation models (Band, Span, Label) on ColumnDataSource-backed
+    glyphs
+  - Per-renderer HoverTools with separate tooltips for failures and suspensions in
+    the HTML output
+  - Theme tokens threaded through every chrome element; the page background is painted
+    so both canvas edges stay clean
+  - Data block reads from a tidy df with column constants, so the plot adapts to a
+    user's table
   weaknesses:
-  - 'DE-02: outline_line_color=INK_SOFT is set early then overridden to None — the
-    final None value is correct but the redundant early assignment adds noise'
-  - 'DE-01/DE-03: The confidence band and reference line are excellent, but the overall
-    aesthetic could reach FiveThirtyEight level with slightly more attention to inner
-    spacing between the parameter annotation box and the top tick region'
-  - 'Minor: the for-loop adjusted rank calculation (lines 94-100) could be vectorized
-    but is readable and correct — no functional issue'
+  - 'VQ-03 (both): the 30 sparse markers are drawn at 18 px on the 3200 px canvas
+    and read as small dots, the B10 diamond is a barely visible speck, and the legend''s
+    Failures and Censored glyphs are tiny next to the 34 pt labels → about 30–36 px
+    markers (+12 to +18 px) and a B10 marker of the same size. Likely cause: scatter
+    size=18 / size=20 (lines 204, 217, 283).'
+  - 'VQ-02 (both): the ''63.2% (Characteristic Life)'' label touches the censored
+    triangle at about 5700 h and the failure point at about 6700 h, and the ''B''
+    of ''B10 = 1957 h'' touches the failure point at about 2330 h / 9 % → place both
+    labels in empty plot area clear of every mark (for example left of the fit line).
+    Likely cause: Label x/y offsets at lines 256–257 and 270–271.'
+  - 'VQ-01 (light): the ''63.2% (Characteristic Life)'' label is amber #DDCC77 italic
+    on #FAF8F1 (contrast about 1.5:1) and reads faint → INK_SOFT text, keeping amber
+    for the line only. Likely cause: char_label text_color=ANYPLOT_AMBER (line 260).'
+  - 'SC-04 (both): the shaded band around the fitted line has no legend entry or label,
+    so the reader cannot tell what it shows → give it a legend entry (for example
+    ''±2 SE band''). Likely cause: the Band annotation is added without a legend item
+    (lines 183–194).'
+  - 'DQ-03 (both): suspensions are plotted at cumulative probabilities above later
+    failures — the censored point at about 6300 h sits near 88 % while the failures
+    at about 7900 h and 8500 h sit near 78–80 %, but a cumulative probability cannot
+    fall with time → derive the censored positions from the same rank sequence as
+    the failures, so every point is at or below the next later one. Likely cause:
+    the suspension increment in the adjusted-rank loop (lines 99–104) while the failures
+    use their plain index (line 70).'
+  - 'Suggestion: use x_axis_type="log" for the time axis instead of plotting np.log(t)
+    with hand-made tick overrides.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "Turbine Blade Fatigue Life · probability-weibull · python · bokeh · anyplot.ai" in dark INK text, spanning ~80% canvas width at 44pt — expected for the 76-char string and not a violation. X-axis label "Time to Failure (hours)" and Y-axis label "Cumulative Failure Probability" in dark INK at 42pt, balanced. Y-axis tick labels show custom probability percentages (1.0%, 5.0%, 10.0%, 20.0%, 50.0%, 63.2%, 90.0%, 99.0%) in INK_SOFT gray; X-axis shows actual hour values (1000–10000). All chrome elements are clearly readable against the light background.
-      Data: Primary series (25 failures) rendered as filled circles in brand green #009E73 at size=18 — prominent for sparse 30-point dataset. Censored observations (5 points) as hollow triangles in lavender #C475FD, clearly distinct. Weibull fitted line in brand green at line_width=4. Confidence band as very subtle green-tinted fill (alpha=0.1). Dashed amber (#DDCC77) horizontal reference at 63.2%. Parameter annotation box (beta, eta, R2) in upper-left with elevated background. B10 annotation label at ~1957 h. Diamond marker on fit line at B10. Legend bottom-right showing all three series.
-      Legibility verdict: PASS — all text, labels, annotations readable; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white; canvas edges clean.
+      Chrome: title "Turbine Blade Fatigue Life · probability-weibull · python · bokeh · anyplot.ai" in dark INK, about 65 % of the width; axis titles "Time to Failure (hours)" and "Cumulative Failure Probability" in INK; ticks 1000–10000 h and 1.0 %–99.0 % (with 63.2 %) in INK_SOFT; subtle y-grid only; left and bottom axis lines. Parameter box (beta = 2.21, eta = 5428 h, R² = 0.9590) top-left on ELEVATED_BG; legend bottom-right (Weibull Fit, Failures, Censored).
+      Data: 25 failures as filled #009E73 circles at 18 px (small on this canvas), 5 suspensions as hollow #C475FD triangles, green fit line with a faint green ±2 SE band, amber dashed 63.2 % line with an amber italic label that reads faint on the light page, a tiny grey B10 diamond with "B10 = 1957 h". The 63.2 % label touches a triangle and a failure point; the B10 label touches a failure.
+      Legibility verdict: PASS (the amber 63.2 % label is faint but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title, axis labels, tick labels all render in light INK (#F0EFE8) and INK_SOFT (#B8B7B0) text, clearly readable against the dark surface. No dark-on-dark failures observed. Parameter annotation box uses ELEVATED_BG (#242420) with INK text (#F0EFE8) — correct contrast. B10 label in INK_SOFT (#B8B7B0) — visible on dark background.
-      Data: Failure circles and fitted line remain #009E73 (identical to light render). Censored triangles remain #C475FD. 63.2% dashed line in amber (#DDCC77) — visible on dark surface. Confidence band still subtly visible. Data colors are pixel-identical to light render; only chrome flipped.
-      Legibility verdict: PASS — all text readable; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black; canvas edges clean.
+      Chrome: title and axis titles in light INK #F0EFE8, ticks in INK_SOFT #B8B7B0, parameter box and legend on #242420 with light text; no dark-on-dark text.
+      Data: failure and fit colors #009E73 and censored #C475FD identical to the light render; amber reference line and label read well on dark; band subtly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set; 44pt title correctly scaled for 76-char
-          string; 42pt axis labels; 34pt ticks; balanced proportions in both themes
+        comment: All sizes explicitly set (44/42/34 pt); the amber 63.2% label reads
+          faint on the light background (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlapping text elements; parameter box, B10 label, and data
-          points all clear of each other
+        comment: The 63.2% label touches a censored triangle and a failure point;
+          the B10 label touches the failure at about 2330 h (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Sparse 30-point dataset uses size=18 circles and size=20 triangles
-          — prominent and well-adapted to density; line_width=4 fitted line clearly
-          visible
+        comment: 30 sparse points at 18 px read as small dots on the 3200 px canvas,
+          the B10 diamond is a speck, legend glyphs are tiny (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundant encoding (circle vs triangle) on top of color (green
-          vs lavender); CVD-safe combination
+        comment: Shape (filled circle vs hollow triangle) carries the failure/censored
+          distinction beyond hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); min_border reservations prevent clipping;
-          balanced margins; plot fills good proportion of canvas
+        comment: Canvas gate passed; the drawing fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Time to Failure (hours); Y: Cumulative Failure Probability; title
-          includes descriptive prefix + spec-id format'
+        comment: Time to Failure (hours); Cumulative Failure Probability with percent
+          ticks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; second series #C475FD (position 2 Imprint);
-          amber #DDCC77 for reference line (semantic anchor); backgrounds #FAF8F1
-          light / #1A1A17 dark; all chrome theme-adaptive'
+        comment: 'Failures #009E73, censored #C475FD (Imprint position 2), amber anchor
+          for the reference line; backgrounds #FAF8F1 / #1A1A17; clean canvas edges
+          in both themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: elevated parameter annotation box, confidence band,
-          amber reference line, harmonious green/lavender/amber color scheme — clearly
-          above library defaults'
+        comment: 'Elevated bold parameter box in ELEVATED_BG, centered title, restrained
+          band tint: some typography and hierarchy decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-only grid (x-grid removed), subtle alpha=0.15, minor ticks removed,
-          clean legend with elevated background — good refinement visible
+        comment: Grid reduced to the probability levels only (Weibull-paper look),
+          minor ticks removed; label collisions keep it from more
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'B10 annotation, parameter box, and 63.2% reference line guide viewer
-          to key reliability insights; visual hierarchy: fit line > data > confidence
-          band > reference lines'
+        comment: B10 life marked and labelled on the fit line, a focal point beyond
+          the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,31 +155,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Weibull probability plot with log x-axis (via log transform
-          + custom labels) and linearized Weibull y-axis
+        comment: 'Weibull probability plot: log time axis, linearized ln(-ln(1-F))
+          axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: median rank (i-0.3)/(n+0.4), fitted line with
-          beta/eta annotation, censored vs failure distinction, 63.2% reference line'
+        comment: Median ranks (i-0.3)/(n+0.4), fitted line with beta and eta, hollow
+          censored markers, 63.2% reference crossing the fit at eta
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time-to-failure (log hours), Y=cumulative failure probability (Weibull
-          linearized); all 30 observations shown
+        comment: Marks at their data values; readable round ticks on both axes
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Title: Turbine Blade Fatigue Life · probability-weibull · python
-          · bokeh · anyplot.ai; legend: Weibull Fit / Failures / Censored'
+        comment: Title format correct; the shaded band around the fit has no key or
+          label (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -175,23 +186,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows failures AND censored points, confidence band, B10 life, 63.2%
-          characteristic life, fitted line — all Weibull probability plot features
-          covered
+        comment: Failures spread over two decades, suspensions mixed in, fit, eta
+          and B10 all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life data with realistic mix of failures and
-          suspensions; neutral engineering domain
+        comment: Turbine blade fatigue-life test, neutral engineering scenario
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Beta=2.21 (wear-out failure mode consistent with fatigue), eta=5428h,
-          B10=1957h — all physically plausible
+        comment: 'Checked: beta 2.21 and eta 5428 h plausible for true 2.5/5000 with
+          n=25; fit crosses 63.2% at about eta; B10 = eta*(0.1054)^(1/beta) = 1957
+          h; but censored points sit above later failures in cumulative probability
+          (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -201,62 +212,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports > data > plot > save; no functions or classes'
+        comment: Top to bottom; one short helper weibull_scale above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: numpy, bokeh models, scipy.stats, selenium, PIL'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic; no fake functionality; adjusted rank loop is readable
-          and correct
+        comment: Fit via scipy.stats.linregress; adjusted-rank loop has no available
+          equivalent
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Bokeh 3.x API
+        comment: plot-{THEME}.png and plot-{THEME}.html, Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, Band, Span, Label, HoverTool, custom ticker overrides
-          — idiomatic Bokeh patterns throughout
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Band model for confidence interval, Span for reference line, per-renderer
-          HoverTool targeting, interactive HTML output — features that are distinctly
-          Bokeh and not easily replicated in static libraries
+        comment: ColumnDataSource-backed glyphs, Band/Span/Label annotation models,
+          FixedTicker lists with major_label_overrides for probability paper
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Per-renderer HoverTools with separate tooltips for failures and suspensions;
+          Band model driven by a ColumnDataSource
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T21:30:03Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   - pillow
   techniques:
+  - annotations
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
@@ -265,3 +279,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

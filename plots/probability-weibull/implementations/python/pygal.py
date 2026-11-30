@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: pygal 3.1.0 | Python 3.13.13
-Quality: 83/100 | Updated: 2026-06-07
+Quality: 81/100 | Updated: 2026-06-07
 """
 
 import os
