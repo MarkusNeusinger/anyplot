@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: funnel-meta-analysis
 created: '2026-03-15T16:43:21Z'
-updated: '2026-11-30T23:26:38Z'
+updated: '2026-11-30T23:33:27Z'
 generated_by: claude-sonnet
-workflow_run: 46535536739
+workflow_run: 46536806463
 issue: 4590
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,22 +12,24 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - 'Complete funnel: inverse-variance pooled line, straight symmetric ±1.96·SE pseudo-CI
-    limits closing at the apex, inverted SE axis, dotted null line at 0'
+  - 'Complete funnel: inverse-variance pooled line, straight symmetric +/-1.96*SE
+    pseudo-CI limits closing at the apex, inverted SE axis, dotted null line at 0
+    distinct from the solid pooled line'
   - Idiomatic sns.scatterplot with hue + size semantics on the tidy frame, marker
     area growing with inverse-variance weight
   - sns.rugplot shows the marginal distribution of effect sizes
-  - 'Clear visual hierarchy: solid INK pooled line vs. muted dotted null line vs.
-    faint dashed funnel; theme tokens threaded through all chrome'
+  - Clear line hierarchy (solid INK pooled line vs muted dotted null vs faint dashed
+    funnel over a tinted region) with theme tokens threaded through all chrome
   - Labels the two imprecise studies that drive the small-study asymmetry
   weaknesses:
-  - 'VQ-02 (both): the left pseudo-CI dashed line runs through the lower-left legend''s
-    ''High precision'' marker glyph → place the legend in empty space outside the
-    funnel''s lines (e.g. loc=''upper left'', which the funnel apex leaves empty).
-    Likely cause: ax.legend(loc=''lower left'').'
+  - 'VQ-02 (both): the right pseudo-CI dashed line runs through the first letters
+    of the ''Martinez 2020'' label, which spans from about x=0.47 to 0.73 while the
+    line crosses its row near x=0.50 → end the label clear of the line, right-aligned
+    close to its point (about 60 px further right). Likely cause: the annotate xytext
+    x_offset=-75 with the default left alignment.'
   - 'Suggestion: the ''WM = -0.39'' apex label repeats the legend''s ''Summary effect
     (-0.39)'' with an unexplained abbreviation; one of the two is enough.'
   - 'Suggestion: colour by precision tier repeats what the y axis already shows; a
@@ -35,8 +37,8 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'funnel-meta-analysis · python · seaborn · anyplot.ai' in dark ink, axis titles 'Log odds ratio (drug vs placebo)' / 'Standard error', 8pt ticks, frameless lower-left legend, italic muted notes ('Circle size ∝ study weight', 'Lee 2019', 'Martinez 2020', 'WM = -0.39' above the apex). All readable.
-      Data: inverted SE axis (0 top, 0.6 bottom); tinted funnel with dashed ±1.96·SE limits meeting at the apex; solid dark pooled line at -0.39; dotted null line at 0; 15 circles sized by weight, green #009E73 high precision, lavender #C475FD moderate, blue #4467A3 low; rug ticks along the bottom. The left funnel line passes through the legend glyph area.
+      Chrome: title 'funnel-meta-analysis · python · seaborn · anyplot.ai' in dark ink, axis titles 'Log odds ratio (drug vs placebo)' / 'Standard error', 8 pt ticks, frameless legend in the empty upper-left corner, italic muted notes ('Circle size ∝ study weight', 'Lee 2019', 'Martinez 2020') and 'WM = -0.39' above the apex. All readable; the right dashed funnel line crosses the start of 'Martinez 2020'.
+      Data: inverted SE axis (0 top, 0.6 bottom); tinted funnel with dashed +/-1.96*SE limits meeting at the apex; solid dark pooled line at -0.39; dotted null line at 0; 15 circles sized by weight, green #009E73 high precision, lavender #C475FD moderate, blue #4467A3 low; rug ticks along the bottom.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -54,28 +56,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis labels 10pt, ticks/legend/annotations 8pt — all
-          at the style-guide reference; readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/annotations 8 pt, at
+          the seaborn prompt's reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: The left pseudo-CI dashed line runs through the lower-left legend's
-          marker glyphs (defect line); WM apex label now sits clear of the markers
+        passed: false
+        comment: Legend now in the empty upper-left corner; the right pseudo-CI dashed
+          line still runs through the start of the 'Martinez 2020' label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse 15 studies at s=120–360 with white edges; legend glyphs filled
-          like the marks in both themes
+        comment: 15 sparse studies at s=120-360 with white edges; legend glyphs filled
+          like the marks in both themes; rug ticks visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1–3, CVD-safe; precision also carried by y position
+        comment: Imprint positions 1-3, CVD-safe; precision also carried by y position
           and size
       - id: VQ-05
         name: Layout & Canvas
@@ -89,7 +91,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Log odds ratio (drug vs placebo)'' and ''Standard error'' — descriptive'
+        comment: '''Log odds ratio (drug vs placebo)'' and ''Standard error'': descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -98,7 +100,7 @@ review:
         comment: 'First tier #009E73, then #C475FD, #4467A3; #FAF8F1 / #1A1A17 backgrounds;
           chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -106,22 +108,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear line hierarchy: solid INK pooled line vs. muted dotted null
-          vs. faint dashed funnel with a tinted funnel region; white marker edges'
+        comment: 'Deliberate line hierarchy: solid INK pooled line vs muted dotted
+          null vs faint dashed limits over a tinted funnel region; white marker edges;
+          italic muted secondary text'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Frameless legend, italic muted secondary text, apex label placed
-          into empty space above the funnel, outlier label flipped to stay on canvas
+        comment: Frameless legend, y-only grid, apex label placed into the empty space
+          above the funnel, outlier label flipped to stay on canvas
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Labels exactly the two imprecise studies that drive the asymmetry
-          (Lee 2019, Martinez 2020), making the bias candidate the focal point
+        comment: Labels exactly the two imprecise studies (Lee 2019, Martinez 2020)
+          that drive the small-study asymmetry, making the bias candidates the focal
+          point
     spec_compliance:
       score: 15
       max: 15
@@ -131,15 +135,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Funnel plot: effect size on x, inverted SE on y'
+        comment: 'Funnel plot: effect size on x, inverted SE on y; not a -basic spec'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 points at their values sized by weight; C2 inverted SE axis; C3
-          pooled line + straight symmetric ±1.96·SE limits; C4 dotted null line at
-          0 distinct from the pooled line
+        comment: C1 points at their values sized by inverse-variance weight; C2 inverted
+          SE axis; C3 pooled line + straight symmetric +/-1.96*SE limits; C4 dotted
+          null line at 0, distinct from the solid pooled line
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -151,8 +155,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend keys lines and tiers; size encoding
-          explained by a note
+        comment: Exact mandated title; legend keys both lines and the three tiers;
+          size encoding explained by a note
     data_quality:
       score: 15
       max: 15
@@ -169,15 +173,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 15 drug-vs-placebo RCTs with log odds ratios; neutral medical context
+        comment: 15 drug-vs-placebo RCTs with log odds ratios and author-year labels;
+          neutral medical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'SE 0.05–0.50, LOR −0.9 to 0.85; checked: pooled −0.39 computed by
-          inverse-variance weights, right limit crosses 0 at SE≈0.2 as −0.39+1.96·0.2
-          gives'
+        comment: 'SE 0.05-0.50, LOR -0.9 to 0.85; checked: pooled -0.39 computed from
+          inverse-variance weights (np.average), right limit crosses 0 at SE about
+          0.2 as -0.39+1.96*0.2 gives'
     code_quality:
       score: 10
       max: 10
@@ -187,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → constants → data → plot → save; no functions'
+        comment: 'Linear: imports, tokens, constants, data, plot, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,25 +233,26 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: sns.rugplot for the marginal effect distribution and seaborn's automatic
-          size normalisation via sizes=(120, 360)
+        passed: true
+        comment: sns.rugplot for the marginal effect distribution and seaborn's size
+          normalisation via sizes=(120, 360)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-30T23:23:05Z'
+  rendered_at: '2026-11-30T23:30:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - reference-lines
   - custom-legend
-  - rug-plot
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - binning
-  - weighted-average
   styling:
   - alpha-blending
+  - edge-highlighting
   - minimal-chrome
+  - grid-styling
