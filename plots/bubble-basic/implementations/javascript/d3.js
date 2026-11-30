@@ -11,7 +11,7 @@ const ih = height - margin.top - margin.bottom;
 
 // --- Data (in-memory, deterministic) ----------------------------------------
 // Startup funding rounds: funding raised vs. revenue growth rate, bubble size
-// encodes team size — funding drives hiring, while growth slows as rounds grow.
+// encodes team size — team size varies independently of the round size, while growth slows as rounds grow.
 function lcg(seed) {
   let state = seed;
   return () => {
@@ -26,7 +26,7 @@ const data = [];
 for (let i = 0; i < n; i++) {
   const funding = 2 + rand() * 148;
   const growth = 55 - funding * 0.25 + (rand() - 0.5) * 45;
-  const team = 10 + funding * 0.55 + (rand() - 0.5) * 20;
+  const team = 10 + rand() * 90;
   data.push({
     funding: Math.round(funding * 10) / 10,
     growth: Math.round(growth * 10) / 10,
@@ -64,7 +64,7 @@ for (const grid of [gridX, gridY]) {
 const xAxis = g.append("g").attr("transform", `translate(0,${ih})`).call(d3.axisBottom(x));
 const yAxis = g.append("g").call(d3.axisLeft(y));
 for (const ax of [xAxis, yAxis]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "18px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   // Domain lines stay theme-adaptive but softened (opacity, not inkSoft at
   // full strength) so the L-shaped frame reads as a subtle anchor rather
@@ -78,7 +78,7 @@ g.append("text")
   .attr("y", ih + 60)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
+  .style("font-size", "20px")
   .text("Funding Raised ($M)");
 
 g.append("text")
@@ -87,7 +87,7 @@ g.append("text")
   .attr("y", -70)
   .attr("text-anchor", "middle")
   .attr("fill", t.ink)
-  .style("font-size", "16px")
+  .style("font-size", "20px")
   .text("Revenue Growth Rate (%)");
 
 // --- Bubbles --------------------------------------------------------------
@@ -111,9 +111,8 @@ const legendValues = [
   Math.round(teamMedian / 5) * 5,
   Math.round(teamExtent[1] / 5) * 5,
 ];
-const legendR = legendValues.map((v) => r(v));
 const legendBoxW = 260;
-const legendBoxH = 140;
+const legendBoxH = 150;
 const legend = svg.append("g")
   .attr("transform", `translate(${margin.left + iw - legendBoxW + 10},${margin.top - 20})`);
 
@@ -138,23 +137,22 @@ legend.append("text")
 // bubbles, so the reference set matches the data in fill and outline alike.
 const baselineY = 110;
 const legendX = [60, 140, 210];
-legendValues.forEach((v, i) => {
-  legend.append("circle")
-    .attr("cx", legendX[i])
-    .attr("cy", baselineY - legendR[i])
-    .attr("r", legendR[i])
-    .attr("fill", t.palette[0])
-    .attr("fill-opacity", 0.58)
-    .attr("stroke", t.pageBg)
-    .attr("stroke-width", strokeWidth(v));
-  legend.append("text")
-    .attr("x", legendX[i])
-    .attr("y", baselineY + 22)
-    .attr("text-anchor", "middle")
-    .attr("fill", t.inkSoft)
-    .style("font-size", "16px")
-    .text(v);
-});
+legend.selectAll("circle").data(legendValues).join("circle")
+  .attr("cx", (d, i) => legendX[i])
+  .attr("cy", (d) => baselineY - r(d))
+  .attr("r", (d) => r(d))
+  .attr("fill", t.palette[0])
+  .attr("fill-opacity", 0.58)
+  .attr("stroke", t.pageBg)
+  .attr("stroke-width", (d) => strokeWidth(d));
+legend.selectAll("text.value").data(legendValues).join("text")
+  .attr("class", "value")
+  .attr("x", (d, i) => legendX[i])
+  .attr("y", baselineY + 22)
+  .attr("text-anchor", "middle")
+  .attr("fill", t.inkSoft)
+  .style("font-size", "16px")
+  .text((d) => d);
 
 // --- Title ------------------------------------------------------------------
 svg.append("text")
