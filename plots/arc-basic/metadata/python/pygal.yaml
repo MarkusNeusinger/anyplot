@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: arc-basic
 created: 2025-12-17 10:58:08+00:00
-updated: '2026-11-30T16:43:10Z'
+updated: '2026-11-30T16:50:00Z'
 generated_by: claude-sonnet
-workflow_run: 46463822573
+workflow_run: 46465309395
 issue: 991
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,43 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - Arc thickness by weight (26/16/5 px) actually reaches the PNG through a per-series
-    stroke-width CSS rule, so the frequent-link core reads first
+  - Arc thickness by weight (26/16/5 px) reaches the PNG through a per-series stroke-width
+    CSS rule, matching the color tier
   - 'Pure pygal.XY drawing: every arc is a series of value/label points with tooltips
     exposing the edge pair, tier and node degree in the HTML'
-  - 'Theme chrome threaded through Style tokens: node outlines flip ink, all text
-    readable in both renders'
+  - 'Theme chrome threaded through Style tokens: node rings flip ink, all text readable
+    in both renders'
   - Tier colors follow Imprint order with brand green on the strongest tier; legend
     derived from the data
   weaknesses:
-  - 'VQ-05 (both): the lower ~20% of the canvas below the legend is empty while the
-    legend sits about 20 px under the node labels → let the plot area use the height
-    (move the baseline down or give the legend breathing room and less bottom void).
-    Likely cause: y_baseline=0.3 with range=(0, y_top) plus pygal''s legend_at_bottom
-    box reserving extra height; margin_bottom=40.'
-  - 'VQ-07 (both): nodes are filled with the amber anchor #DDCC77, whose role is warning/caution,
-    while the nodes carry no warning → a neutral node fill (the theme-adaptive muted/neutral
-    anchor or the page color inside the INK ring). Likely cause: NODE_FILL = "#DDCC77".'
+  - 'Suggestion: the legend row starts at the left canvas edge while the node row
+    starts about 300 px in; aligning the legend under the node row would tie the two
+    together.'
   - 'Suggestion: a little more vertical gap between the node labels and the legend
     row would separate the two text bands.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'Word Co-occurrences · arc-basic · python · pygal · anyplot.ai' in dark ink at top; ten node labels (science … review) horizontal under the nodes, dark and readable; legend row at bottom with three tiers. No axes or grid.
-      Data: ten equal-size amber nodes with dark rings on one line; 13 arcs above: thick #009E73 (frequent), medium #C475FD (moderate), thin #4467A3 (rare); arc height grows with node distance, the tallest science-review spans the canvas. Bottom ~20% of canvas empty.
+      Chrome: title 'Word Co-occurrences · arc-basic · python · pygal · anyplot.ai' in dark ink at top; ten node labels (science … review) horizontal under the nodes, dark and readable; legend row (three tiers) directly below. No axes or grid.
+      Data: ten equal-size hollow nodes (dark ink ring, page-colored fill) on one line near the bottom; 13 arcs above: thick #009E73 (frequent), medium #C475FD (moderate), thin #4467A3 (rare); arc height grows with distance, science-review spans the canvas almost to the title. The drawing fills the canvas height.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, node labels and legend in light cream ink, all readable; no dark-on-dark text. Node rings flip to light ink.
-      Data: same tier colors and widths as light; rare blue arcs lower contrast but clearly visible; amber node fill unchanged.
+      Chrome: title, node labels and legend in light cream ink, all readable; no dark-on-dark text. Node rings flip to light ink with dark page fill.
+      Data: same tier colors and widths as light; rare blue arcs lower contrast but clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,15 +58,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Node labels evenly spaced with clear gaps; no text collides with
-          text or marks
+        comment: Node labels evenly spaced with clear gaps; arcs meeting at shared
+          nodes are expected (C6); no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs drawn at 26/16/5 px by tier; all visible in both themes, legend
-          swatches match the arc colors
+        comment: Arcs at 26/16/5 px by tier, all visible in both themes; legend swatches
+          match the arc colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -81,11 +76,11 @@ review:
           no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Bottom ~20% of the canvas below the legend is empty while the legend
-          sits tight under the node labels (defect line)
+        comment: 'Drawing fills the canvas: arcs reach near the title, legend sits
+          right under the node labels, little bottom void'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,12 +89,11 @@ review:
         comment: 'N/A: no value axes by design; node labels name the words'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Tiers use Imprint positions 1-3 with #009E73 first, backgrounds
-          correct; nodes filled with the amber warning anchor #DDCC77 outside its
-          role (defect line)'
+        comment: 'Tiers use Imprint positions 1-3 with #009E73 first; nodes are page-colored
+          inside an ink ring; backgrounds correct'
     design_excellence:
       score: 9
       max: 20
@@ -109,21 +103,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Clean style-guide baseline, nothing beyond it
+        comment: The style-guide baseline (Imprint order, theme tokens, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 2
-        max: 6
-        passed: false
-        comment: Axes, grid and guides removed as the style guide asks; nothing beyond
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Frequent links lead: brand green plus the thickest stroke, rare
-          links recede as thin blue lines, so the strong core (science-research, data-analysis-result)
-          reads first'
+        comment: Hollow page-filled node rings let arc ends read into the nodes, round
+          line caps; one step beyond baseline (+1)
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Width and color by weight are what the Data and Notes allow; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -133,22 +128,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct arc diagram, single row, arcs above the line, no excluded
-          additions
+        comment: 'Correct arc diagram: single row of nodes, arcs above, no excluded
+          additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Height proportional to distance, semi-transparent arcs (opacity 0.85),
-          readable labels, color and width by weight; C1-C5 all met
+          readable labels, color and width by weight; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Nodes in data order at integer positions; arc height = 0.4 x index
-          distance; y range derived from max distance
+          distance; y range from max distance
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -165,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Short and long-range links, nested and crossing arcs, a hub (method)
-          and a single-link node (review), three weight tiers
+        comment: Short and long-range links, nested and crossing arcs, a hub (method),
+          a single-link node (review), three weight tiers
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,8 +173,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes, 13 edges within the 10-50 range; weights 1-3 sensible;
-          no Check values in the spec
+        comment: 10 nodes, 13 edges in the 10-50 range; weights 1-3 sensible; no Check
+          values in the spec
     code_quality:
       score: 10
       max: 10
@@ -207,8 +202,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; per-series CSS width override is needed for the PNG
-          renderer
+        comment: Appropriate; per-series CSS width override needed for the PNG renderer
       - id: CQ-05
         name: Output & API
         score: 1
@@ -216,38 +210,38 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
         comment: pygal.XY with value/label dict points, Style tokens, x_labels as
-          value/label dicts, legend_at_bottom_columns
+          value/label dicts; legend entries hidden via CSS rather than an API option,
+          so no raise
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: Per-point tooltip labels (edge pair and tier, node degree) in the
-          HTML output
+          HTML output (+1)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T16:39:37Z'
+  rendered_at: '2026-11-30T16:46:27Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
-  - layer-composition
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

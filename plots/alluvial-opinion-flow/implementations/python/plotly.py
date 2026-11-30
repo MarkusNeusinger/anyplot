@@ -1,11 +1,12 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-05-30
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,130 +18,122 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Opinion category colors — Imprint palette semantic exception (positive→green, negative→red)
-cat_colors = {
-    "Strongly Agree": "#009E73",  # brand green — strong positive
-    "Agree": "#4467A3",  # blue — moderate positive
-    "Neutral": INK_MUTED,  # theme-adaptive muted — neutral/rest anchor
-    "Disagree": "#BD8233",  # ochre — mild negative
-    "Strongly Disagree": "#AE3030",  # matte red — strong negative
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Semantic exception of the Imprint palette: positive → green, negative → red, neutral → muted anchor
+SEMANTIC = {
+    "Strongly Agree": "#009E73",
+    "Agree": "#4467A3",
+    "Neutral": INK_MUTED,
+    "Disagree": "#BD8233",
+    "Strongly Disagree": "#AE3030",
 }
+STABLE_OPACITY = 0.55  # flows that stay in their category
+CHANGER_OPACITY = 0.35  # flows that change category
 
-# Data: 1000 respondents tracking opinions on public transit expansion across 4 quarterly waves
-waves = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+# Columns: set these to your table's column names
+WAVE = "Wave"  # role: wave
+SOURCE = "Source opinion"  # role: source_category
+TARGET = "Target opinion"  # role: target_category
+RESPONDENTS = "Respondents"  # role: flow_count
+NEXT_WAVE = "Next wave"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
+# 1000 respondents tracking opinions on public transit expansion across 4 quarterly waves;
+# polarization pattern: Neutral shrinks as the extremes grow
 categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
-n_cats = len(categories)
-n_waves = len(waves)
-
-# Transition flows between consecutive waves: (source_cat_idx, target_cat_idx, count)
-# Pattern: polarization — Neutral shrinks as extremes grow
-transitions_w1_w2 = [
-    (0, 0, 130),
-    (0, 1, 20),
-    (1, 0, 25),
-    (1, 1, 200),
-    (1, 2, 25),
-    (2, 1, 20),
-    (2, 2, 230),
-    (2, 3, 35),
-    (2, 4, 15),
-    (3, 2, 10),
-    (3, 3, 165),
-    (3, 4, 25),
-    (4, 3, 5),
-    (4, 4, 95),
+waves = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+# (source_cat_idx, target_cat_idx, count) for each transition between consecutive waves
+transitions = [
+    [
+        (0, 0, 130),
+        (0, 1, 20),
+        (1, 0, 25),
+        (1, 1, 200),
+        (1, 2, 25),
+        (2, 1, 20),
+        (2, 2, 230),
+        (2, 3, 35),
+        (2, 4, 15),
+        (3, 2, 10),
+        (3, 3, 165),
+        (3, 4, 25),
+        (4, 3, 5),
+        (4, 4, 95),
+    ],
+    [
+        (0, 0, 135),
+        (0, 1, 20),
+        (1, 0, 30),
+        (1, 1, 185),
+        (1, 2, 25),
+        (2, 1, 15),
+        (2, 2, 195),
+        (2, 3, 40),
+        (2, 4, 15),
+        (3, 2, 10),
+        (3, 3, 170),
+        (3, 4, 25),
+        (4, 3, 5),
+        (4, 4, 130),
+    ],
+    [
+        (0, 0, 150),
+        (0, 1, 15),
+        (1, 0, 35),
+        (1, 1, 160),
+        (1, 2, 25),
+        (2, 1, 10),
+        (2, 2, 160),
+        (2, 3, 45),
+        (2, 4, 15),
+        (3, 2, 10),
+        (3, 3, 175),
+        (3, 4, 30),
+        (4, 3, 5),
+        (4, 4, 165),
+    ],
 ]
-transitions_w2_w3 = [
-    (0, 0, 135),
-    (0, 1, 20),
-    (1, 0, 30),
-    (1, 1, 185),
-    (1, 2, 25),
-    (2, 1, 15),
-    (2, 2, 195),
-    (2, 3, 40),
-    (2, 4, 15),
-    (3, 2, 10),
-    (3, 3, 170),
-    (3, 4, 25),
-    (4, 3, 5),
-    (4, 4, 130),
-]
-transitions_w3_w4 = [
-    (0, 0, 150),
-    (0, 1, 15),
-    (1, 0, 35),
-    (1, 1, 160),
-    (1, 2, 25),
-    (2, 1, 10),
-    (2, 2, 160),
-    (2, 3, 45),
-    (2, 4, 15),
-    (3, 2, 10),
-    (3, 3, 175),
-    (3, 4, 30),
-    (4, 3, 5),
-    (4, 4, 165),
-]
-all_transitions = [transitions_w1_w2, transitions_w2_w3, transitions_w3_w4]
+df = pd.DataFrame(
+    [
+        {WAVE: waves[w], NEXT_WAVE: waves[w + 1], SOURCE: categories[s], TARGET: categories[t], RESPONDENTS: n}
+        for w, flows in enumerate(transitions)
+        for s, t, n in flows
+    ]
+)
 
-# Per-wave totals for node labels
-wave_totals = [
-    [150, 250, 300, 200, 100],
-    [155, 240, 265, 205, 135],
-    [165, 220, 230, 215, 170],
-    [185, 185, 195, 225, 210],
+# Plot: reads only df and the constants above
+waves = list(dict.fromkeys([*df[WAVE], *df[NEXT_WAVE]]))
+categories = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
+n_waves, n_cats = len(waves), len(categories)
+cat_colors = {cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)}
+
+# Respondents per category and wave: outgoing flows, the last wave from the incoming ones
+totals = df.groupby([WAVE, SOURCE], sort=False)[RESPONDENTS].sum().to_dict()
+last_in = df[df[NEXT_WAVE] == waves[-1]].groupby(TARGET)[RESPONDENTS].sum().to_dict()
+wave_totals = [[int(totals.get((w, c), 0)) for c in categories] for w in waves[:-1]]
+wave_totals.append([int(last_in.get(c, 0)) for c in categories])
+
+# Node arrays — wave-major order; y range [0.10, 0.90] gives each node enough height
+node_idx = {(w, c): w_i * n_cats + c_i for w_i, w in enumerate(waves) for c_i, c in enumerate(categories)}
+node_x = [0.05 + (w_i / (n_waves - 1)) * 0.80 for w_i in range(n_waves) for _ in categories]
+node_y = [0.10 + (c_i / (n_cats - 1)) * 0.80 for _ in waves for c_i in range(n_cats)]
+node_labels = [str(n) for row in wave_totals for n in row]
+node_colors = [cat_colors[c] for _ in waves for c in categories]
+
+# Link arrays — stable respondents (same category) are more opaque than changers
+is_stable = (df[SOURCE] == df[TARGET]).fillna(False).astype(bool)
+link_colors = [
+    f"rgba({int(h[1:3], 16)},{int(h[3:5], 16)},{int(h[5:7], 16)},{STABLE_OPACITY if st else CHANGER_OPACITY})"
+    for h, st in zip(df[SOURCE].map(cat_colors), is_stable, strict=True)
+]
+link_customdata = [
+    [src, wave, tgt, nxt, "Stable" if st else "Changed"]
+    for src, wave, tgt, nxt, st in zip(df[SOURCE], df[WAVE], df[TARGET], df[NEXT_WAVE], is_stable, strict=True)
 ]
 
-# Build node arrays — y range [0.10, 0.90] on square canvas gives each node enough height
-node_labels = []
-node_colors = []
-x_positions = []
-y_positions = []
-
-for w in range(n_waves):
-    for c in range(n_cats):
-        cat_name = categories[c]
-        count = wave_totals[w][c]
-        node_labels.append(str(count))
-        node_colors.append(cat_colors[cat_name])
-        x_positions.append(0.05 + (w / (n_waves - 1)) * 0.80)
-        y_positions.append(0.10 + (c / (n_cats - 1)) * 0.80)
-
-# Build link arrays
-sources = []
-targets = []
-values = []
-link_colors = []
-link_customdata = []
-
-for wave_idx, trans in enumerate(all_transitions):
-    for src_cat, tgt_cat, count in trans:
-        src_node = wave_idx * n_cats + src_cat
-        tgt_node = (wave_idx + 1) * n_cats + tgt_cat
-        sources.append(src_node)
-        targets.append(tgt_node)
-        values.append(count)
-
-        is_stable = src_cat == tgt_cat
-        hex_color = cat_colors[categories[src_cat]]
-        r = int(hex_color[1:3], 16)
-        g = int(hex_color[3:5], 16)
-        b = int(hex_color[5:7], 16)
-        opacity = 0.55 if is_stable else 0.35
-        link_colors.append(f"rgba({r},{g},{b},{opacity})")
-
-        link_customdata.append(
-            [
-                categories[src_cat],
-                waves[wave_idx],
-                categories[tgt_cat],
-                waves[wave_idx + 1],
-                "Stable" if is_stable else "Changed",
-            ]
-        )
-
-# Plot
 fig = go.Figure(
     data=[
         go.Sankey(
@@ -152,14 +145,14 @@ fig = go.Figure(
                 "line": {"color": PAGE_BG, "width": 2},
                 "label": node_labels,
                 "color": node_colors,
-                "x": x_positions,
-                "y": y_positions,
+                "x": node_x,
+                "y": node_y,
                 "hovertemplate": "<b>%{label}</b><br>Respondents: %{value:,}<extra></extra>",
             },
             link={
-                "source": sources,
-                "target": targets,
-                "value": values,
+                "source": [node_idx[(w, c)] for w, c in zip(df[WAVE], df[SOURCE], strict=True)],
+                "target": [node_idx[(w, c)] for w, c in zip(df[NEXT_WAVE], df[TARGET], strict=True)],
+                "value": df[RESPONDENTS].tolist(),
                 "color": link_colors,
                 "customdata": link_customdata,
                 "hovertemplate": (
@@ -173,55 +166,56 @@ fig = go.Figure(
     ]
 )
 
-# Title — scaled fontsize for 75-char title (floor 11px, default 16px)
+# Title — scaled fontsize for the long mandated title (floor 11px, default 16px)
 TITLE = "Opinion Polarization · alluvial-opinion-flow · python · plotly · anyplot.ai"
 title_fontsize = max(11, round(16 * 67 / len(TITLE)))
 
-# Subtitle annotation narrating the key insight
+# Subtitle: the category with the steepest relative decline, computed from the wave totals
+first, last = pd.Series(wave_totals[0], index=categories), pd.Series(wave_totals[-1], index=categories)
+decline = (first - last) / first.where(first > 0)
+shrinking = decline.idxmax()
+extremes_grew = last.iloc[0] > first.iloc[0] and last.iloc[-1] > first.iloc[-1]
+subtitle = f"{shrinking} respondents declined {decline[shrinking]:.0%}" + (
+    f" as opinions polarized toward extremes over {n_waves} quarters"
+    if extremes_grew
+    else f" from {waves[0]} to {waves[-1]}"
+)
 fig.add_annotation(
     x=0.5,
-    y=1.18,
+    y=1.12,
     xref="paper",
     yref="paper",
-    text="Neutral respondents declined 35% as opinions polarized toward extremes over four quarters",
+    text=subtitle,
     showarrow=False,
     font={"size": 14, "color": INK_SOFT},
     xanchor="center",
 )
 
-# Wave column headers above nodes
-wave_x_paper = [0.07, 0.335, 0.60, 0.87]
-for i, wave in enumerate(waves):
+# Wave column headers directly above their node columns
+for w_i, wave in enumerate(waves):
     fig.add_annotation(
-        x=wave_x_paper[i],
-        y=1.08,
+        x=node_x[w_i * n_cats] + 0.02,
+        y=1.04,
         xref="paper",
         yref="paper",
         text=f"<b>{wave}</b>",
         showarrow=False,
-        font={"size": 20, "color": INK},
+        font={"size": 15, "color": INK},
         xanchor="center",
     )
 
-# Net change annotations on right side highlighting polarization trend
+# Net change per category (first to last wave) on the right, highlighting the polarization trend
 # Sankey y=0 is top, y=1 is bottom — invert to paper coordinates (y=0 bottom, y=1 top)
-net_changes = [
-    (categories[c], wave_totals[-1][c] - wave_totals[0][c], cat_colors[categories[c]]) for c in range(n_cats)
-]
-
-for c in range(n_cats):
-    cat_name, delta, color = net_changes[c]
-    sign = "+" if delta > 0 else ""
-    node_y = 0.10 + (c / (n_cats - 1)) * 0.80
-    paper_y = 1.0 - node_y
+for c_i, cat in enumerate(categories):
+    delta = int(last[cat] - first[cat])
     fig.add_annotation(
         x=1.01,
-        y=paper_y,
+        y=1.0 - node_y[c_i],
         xref="paper",
         yref="paper",
-        text=f"<b>{sign}{delta}</b>",
+        text=f"<b>{'+' if delta > 0 else ''}{delta}</b>",
         showarrow=False,
-        font={"size": 18, "color": color},
+        font={"size": 18, "color": cat_colors[cat]},
         xanchor="left",
     )
 
@@ -238,19 +232,18 @@ for cat, color in cat_colors.items():
         )
     )
 
-# Layout — square canvas (2400×2400) gives ample vertical space for 5 stacked category nodes
 fig.update_layout(
     autosize=False,
     title={"text": TITLE, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center", "y": 0.985},
     font={"size": 14, "color": INK},
     template="plotly_white",
-    margin={"l": 60, "r": 80, "t": 180, "b": 170},
+    margin={"l": 60, "r": 80, "t": 85, "b": 100},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     legend={
         "orientation": "h",
         "yanchor": "top",
-        "y": -0.08,
+        "y": -0.05,
         "xanchor": "center",
         "x": 0.5,
         "font": {"size": 14, "color": INK_SOFT},
@@ -263,6 +256,6 @@ fig.update_layout(
     yaxis={"visible": False},
 )
 
-# Save — canvas: 600×600 × scale=4 → 2400×2400 px (square, 5 vertical categories benefit from equal h/w)
+# Save — square canvas: 600×600 × scale=4 → 2400×2400 px
 fig.write_image(f"plot-{THEME}.png", width=600, height=600, scale=4)
 fig.write_html(f"plot-{THEME}.html", include_plotlyjs="cdn")

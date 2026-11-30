@@ -1,10 +1,11 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -44,6 +45,24 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette — all eight positions in canonical order, first = brand green
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Imprint sequential ramp for marks (ordered strength levels), stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 # Constants
 STRENGTH_LEVELS = {1: "Weak", 2: "Moderate", 3: "Strong"}  # connection strength scale of the example
 ARC_ALPHA = [0.70, 0.82, 0.95]  # semi-transparent arcs, a little firmer for stronger links
@@ -60,21 +79,21 @@ STRENGTH = "Strength"  # role: weights
 # Character interactions in a story chapter; nodes sit on the line in order of first appearance
 df = pd.DataFrame(
     [
-        ("Alice", "Bob", 3),
-        ("Bob", "Carol", 2),
-        ("Alice", "David", 2),
-        ("Carol", "Eve", 1),
-        ("David", "Frank", 2),
-        ("Eve", "Grace", 1),
-        ("Alice", "Henry", 1),
-        ("Bob", "Frank", 2),
-        ("Carol", "David", 3),
-        ("Frank", "Iris", 1),
-        ("Grace", "Jack", 2),
-        ("Alice", "Jack", 1),
-        ("David", "Henry", 2),
-        ("Henry", "Iris", 1),
-        ("Iris", "Jack", 2),
+        ("Elena", "Marcus", 3),
+        ("Marcus", "Priya", 2),
+        ("Elena", "Tobias", 2),
+        ("Priya", "Lena", 1),
+        ("Tobias", "Omar", 2),
+        ("Lena", "Sofia", 1),
+        ("Elena", "Viktor", 1),
+        ("Marcus", "Omar", 2),
+        ("Priya", "Tobias", 3),
+        ("Omar", "Hana", 1),
+        ("Sofia", "Jonas", 2),
+        ("Elena", "Jonas", 1),
+        ("Tobias", "Viktor", 2),
+        ("Viktor", "Hana", 1),
+        ("Hana", "Jonas", 2),
     ],
     columns=[SOURCE, TARGET, STRENGTH],
 )
@@ -108,7 +127,9 @@ top = arc_df[Y].max()
 label_df = node_df.copy()
 label_df[Y] = -top * 0.045  # node names sit just below the line
 
-level_colors = IMPRINT_PALETTE[: len(levels)]  # weak = brand green, then the canonical order
+level_colors = [
+    ramp_color(SEQ_MARKS, k / max(len(levels) - 1, 1)) for k in range(len(levels))
+]  # weak → strong along the ramp
 level_alphas = ARC_ALPHA[: len(levels)]
 level_sizes = ARC_SIZE[: len(levels)]
 
