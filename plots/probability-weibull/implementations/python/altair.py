@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-07
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -22,54 +22,51 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series always #009E73
-CLR_FAILURE = "#009E73"  # brand green — primary data (failures)
-CLR_CENSORED = "#DDCC77"  # amber — suspended/uncertain observations
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+AMBER = "#DDCC77"  # amber — suspended/uncertain observations
 
-# Data - Turbine blade fatigue-life (hours)
+# Columns: set these to your table's column names
+TIME = "Time to Failure (hours)"  # role: time_to_failure
+CENSORED = "Is censored"  # role: is_censored
+
+# Data: replace this block with your own table, for example df = pd.read_csv("blades.csv")
+# Turbine blade fatigue-life (hours): 25 failures and 5 right-censored suspensions
 np.random.seed(42)
-n_failures = 25
-n_censored = 5
-shape_true = 2.5
-scale_true = 5000
+failure_times = stats.weibull_min.rvs(2.5, scale=5000, size=25)
+censored_times = np.random.uniform(1000, 4500, size=5)
+df = pd.DataFrame(
+    {TIME: np.concatenate([failure_times, censored_times]), CENSORED: [False] * 25 + [True] * 5}
+).sort_values(TIME, ignore_index=True)
 
-failure_times = np.sort(stats.weibull_min.rvs(shape_true, scale=scale_true, size=n_failures))
-censored_times = np.sort(np.random.uniform(1000, 4500, size=n_censored))
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+FAILURE, SUSPENDED = "Failure", "Censored"
 
-all_times = np.concatenate([failure_times, censored_times])
-is_failure = np.concatenate([np.ones(n_failures), np.zeros(n_censored)])
-
-sort_idx = np.argsort(all_times)
-all_times = all_times[sort_idx]
-is_failure = is_failure[sort_idx]
-
-# Median rank plotting positions for failures only
-failure_ranks = np.cumsum(is_failure)
-n_total = n_failures + n_censored
+# Median rank plotting positions (i - 0.3) / (n + 0.4); rank counts failures only
+n_total = len(df)
+failure_ranks = np.cumsum(~df[CENSORED].to_numpy())
 median_rank = (failure_ranks - 0.3) / (n_total + 0.4)
 
 # Weibull y-axis transform: ln(-ln(1 - F))
 weibull_y = np.log(-np.log(1 - median_rank))
-log_times = np.log(all_times)
+all_times = df[TIME].to_numpy()
+failure_mask = ~df[CENSORED].to_numpy()
 
-failure_mask = is_failure == 1
-slope, intercept, _, _, _ = stats.linregress(log_times[failure_mask], weibull_y[failure_mask])
+slope, intercept, _, _, _ = stats.linregress(np.log(all_times[failure_mask]), weibull_y[failure_mask])
 beta_est = slope
 eta_est = np.exp(-intercept / slope)
 
-df = pd.DataFrame(
-    {
-        "time": all_times,
-        "log_time": log_times,
-        "weibull_y": weibull_y,
-        "status": np.where(is_failure == 1, "Failure", "Censored"),
-    }
+plot_df = pd.DataFrame(
+    {"time": all_times, "weibull_y": weibull_y, "status": np.where(failure_mask, FAILURE, SUSPENDED)}
 )
 
+# X-axis domain
+x_min = all_times.min() * 0.7
+x_max = all_times.max() * 1.3
+
 # Fitted line data
-fit_log_x = np.linspace(np.log(all_times.min() * 0.7), np.log(all_times.max() * 1.3), 200)
-fit_y = slope * fit_log_x + intercept
-fit_time = np.exp(fit_log_x)
-df_fit = pd.DataFrame({"time": fit_time, "weibull_y": fit_y})
+fit_time = np.exp(np.linspace(np.log(x_min), np.log(x_max), 200))
+df_fit = pd.DataFrame({"time": fit_time, "weibull_y": slope * np.log(fit_time) + intercept})
 
 # Reference line at 63.2% (characteristic life)
 ref_y = np.log(-np.log(1 - 0.632))
@@ -80,10 +77,6 @@ data_y_max = weibull_y[failure_mask].max()
 y_padding = (data_y_max - data_y_min) * 0.2
 y_min = data_y_min - y_padding
 y_max = data_y_max + y_padding
-
-# X-axis domain
-x_min = all_times.min() * 0.7
-x_max = all_times.max() * 1.3
 
 # Weibull probability labels for y-axis
 prob_levels = np.array([0.01, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.95, 0.99])
@@ -100,10 +93,7 @@ y_label_expr = f"{label_cases} : ''"
 
 # Shared axis encodings
 x_enc = alt.X(
-    "time:Q",
-    scale=alt.Scale(type="log", domain=[x_min, x_max], nice=False),
-    title="Time to Failure (hours)",
-    axis=alt.Axis(format="~s"),
+    "time:Q", scale=alt.Scale(type="log", domain=[x_min, x_max], nice=False), title=TIME, axis=alt.Axis(format="~s")
 )
 y_enc = alt.Y(
     "weibull_y:Q",
@@ -119,32 +109,32 @@ tooltip_enc = [
 
 # Failure points (filled circles)
 failures_chart = (
-    alt.Chart(df[df["status"] == "Failure"])
-    .mark_point(size=110, filled=True, color=CLR_FAILURE, strokeWidth=1.5, stroke=PAGE_BG)
+    alt.Chart(plot_df[plot_df["status"] == FAILURE])
+    .mark_point(size=110, filled=True, color=IMPRINT_PALETTE[0], strokeWidth=1.5, stroke=PAGE_BG)
     .encode(x=x_enc, y=y_enc, tooltip=tooltip_enc)
 )
 
 # Censored points (open triangles)
 censored_chart = (
-    alt.Chart(df[df["status"] == "Censored"])
-    .mark_point(size=80, filled=False, shape="triangle-up", color=CLR_CENSORED, strokeWidth=2.0)
+    alt.Chart(plot_df[plot_df["status"] == SUSPENDED])
+    .mark_point(size=80, filled=False, shape="triangle-up", color=AMBER, strokeWidth=2.0)
     .encode(x=x_enc, y=y_enc, tooltip=tooltip_enc)
 )
 
 # Legend layer — invisible markers that expose color+shape in the legend
 legend_points = (
-    alt.Chart(df)
+    alt.Chart(plot_df)
     .mark_point(size=80, strokeWidth=2)
     .encode(
         x=alt.X("time:Q"),
         y=alt.Y("weibull_y:Q"),
         color=alt.Color(
             "status:N",
-            scale=alt.Scale(domain=["Failure", "Censored"], range=[CLR_FAILURE, CLR_CENSORED]),
+            scale=alt.Scale(domain=[FAILURE, SUSPENDED], range=[IMPRINT_PALETTE[0], AMBER]),
             legend=alt.Legend(title="Observation Type", symbolSize=80, labelFontSize=10, titleFontSize=10),
         ),
         shape=alt.Shape(
-            "status:N", scale=alt.Scale(domain=["Failure", "Censored"], range=["circle", "triangle-up"]), legend=None
+            "status:N", scale=alt.Scale(domain=[FAILURE, SUSPENDED], range=["circle", "triangle-up"]), legend=None
         ),
         opacity=alt.value(0),
     )
@@ -181,11 +171,11 @@ param_text = (
 
 # 63.2% label
 df_ref_label = pd.DataFrame(
-    {"time": [x_min * 1.05], "weibull_y": [ref_y + 0.12], "text": ["63.2% Characteristic Life"]}
+    {"time": [x_max * 0.97], "weibull_y": [ref_y - 0.14], "text": ["63.2% Characteristic Life"]}
 )
 ref_label = (
     alt.Chart(df_ref_label)
-    .mark_text(fontSize=10, align="left", color=INK_MUTED, fontStyle="italic")
+    .mark_text(fontSize=10, align="right", color=INK_MUTED, fontStyle="italic")
     .encode(x=alt.X("time:Q", scale=alt.Scale(type="log")), y=alt.Y("weibull_y:Q"), text="text:N")
 )
 
@@ -202,8 +192,10 @@ title_str = "probability-weibull · python · altair · anyplot.ai"
 chart = (
     (ref_line + fit_line + failures_interactive + censored_chart + legend_points + param_text + ref_label)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title_str,
@@ -218,7 +210,7 @@ chart = (
             offset=12,
         ),
     )
-    .configure_view(continuousWidth=620, continuousHeight=320, strokeWidth=0, fill=PAGE_BG)
+    .configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_axisX(
         labelFontSize=10,
         titleFontSize=12,
@@ -256,21 +248,17 @@ chart = (
     )
 )
 
-# Save PNG (scale_factor=4.0 → inner view 620×320 maps to ~3200×1800 after vl-convert padding)
+# Save PNG: autosize "fit" makes the whole chart 800×450, so scale_factor=4.0 gives 3200×1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Pad to exact 3200×1800 canvas with PAGE_BG fill; never crop (AR-09)
+# Safety net: pad or scale to the exact canvas with PAGE_BG; never crop (AR-09)
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
