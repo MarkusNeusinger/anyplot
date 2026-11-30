@@ -19,13 +19,11 @@ const Y_MIN = 10;
 const Y_MAX = 500;
 const Z_MIN = 10;
 const Z_MAX = 100;
-const R_MIN = 9;
 const R_MAX = 32;
 
-// Scale by area, not radius, so bubble size reads proportionally.
+// Area is proportional to the value: radius grows with the square root of the share.
 function radiusForShare(share) {
-  const frac = Math.max(0, Math.min(1, (share - Z_MIN) / (Z_MAX - Z_MIN)));
-  return R_MIN + (R_MAX - R_MIN) * Math.sqrt(frac);
+  return R_MAX * Math.sqrt(Math.max(0, share) / Z_MAX);
 }
 
 // Small bubbles have the least area to carry color, so nudge their opacity up
