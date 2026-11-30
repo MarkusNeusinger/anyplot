@@ -2,57 +2,49 @@ library: seaborn
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:23:32Z'
-updated: '2026-06-03T06:15:11Z'
+updated: '2026-11-30T19:28:42Z'
 generated_by: claude-sonnet
-workflow_run: 26866193220
+workflow_run: 46494699064
 issue: 4667
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - Mathematically correct wavy photon lines using perpendicular sinusoidal displacement,
-    and genuine cycloid parameterization for gluon curly lines — not placeholder drawings
-  - 'Full Imprint palette applied semantically: fermion green (#009E73), photon lavender
-    (#C475FD), gluon blue (#4467A3), scalar ochre (#BD8233) — all four positions used
-    correctly'
-  - Reference legend at the bottom renders each particle type in its actual style
-    (arrow, wavy, curly, dashed) with an elevated card background for visual separation
-  - Directional fermion arrows with LaTeX-rendered particle symbols (e⁻, γ) and italic
-    'virtual' propagator label — matches Feynman diagram convention precisely
-  - 'Theme-adaptive chrome fully correct in both renders: background, text, separator
-    line, time arrow all flip with ANYPLOT_THEME; data colors identical across themes'
-  - 'Title format correct: ''Compton Scattering · feynman-basic · python · seaborn
-    · anyplot.ai'' — descriptive prefix, then spec-id · language · library · anyplot.ai'
-  - Canvas at exactly 3200×1800 px (figsize=(8,4.5) dpi=400), no bbox_inches='tight'
-    — gate passed
+  - Wavy photon lines built from a perpendicular sinusoidal offset along each leg,
+    ending exactly on the vertex dots
+  - Fermion arrows run unbroken forward in time through both vertices, matching the
+    particle convention
+  - Particle symbols rendered as LaTeX (e⁻, γ) in the color of their own line, next
+    to that line
+  - Line-style key on an elevated card shows each particle type drawn in its real
+    style
+  - Theme-adaptive chrome correct in both renders; Imprint colors identical across
+    themes
+  - seaborn lineplot with sort=False draws the parametric curves from DataFrames
   weaknesses:
-  - 'Library Mastery is limited: most diagram drawing uses matplotlib primitives (ax.annotate,
-    ax.text, ax.plot, mpatches); seaborn contribution is primarily theming + sns.lineplot
-    with sort=False for the parametric curves — unavoidable for this plot type but
-    scores lower on LM-02'
-  - 'Design Excellence ceiling: the elevated card for the reference legend and the
-    separator line are good refinements, but the layout could push further — e.g.
-    a subtle directional label (''Incoming'' / ''Outgoing'') or a physics-context
-    annotation would elevate the storytelling'
-  - The γ and e⁻ corner labels sit very close to canvas edges (x≈0.01 and x≈0.99 with
-    xlim=[-0.05, 1.05]); not clipped, but tight margins reduce mobile readability
+  - 'Suggestion: the key''s gluon and scalar entries explain styles the Compton diagram
+    does not use; a key limited to fermion and photon would match the diagram exactly.'
+  - 'Suggestion: the hairline separator sits directly above the key card''s own border,
+    so one of the two lines could go.'
+  - 'Suggestion: the code comment calls the diagram t-channel, while the drawn topology
+    (absorption, then emission on one electron line) is the s-channel Compton diagram.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct, clearly not pure white
-      Chrome: Title "Compton Scattering · feynman-basic · python · seaborn · anyplot.ai" in dark ink (#1A1A17), fontsize=12, spans approx 65-70% of plot width — well-proportioned. Time arrow and "time" label in muted ink. Particle labels (e⁻, γ) in their respective particle colors at fontsize=10. All text clearly readable against the light background.
-      Data: Two vertices connected by horizontal green (#009E73) virtual electron line with arrow. Incoming/outgoing electron lines in green with arrows. Photon wavy lines in lavender (#C475FD). Vertex dots in green. Reference legend panel at bottom shows all 4 particle types (fermion arrow, photon wavy, gluon curly, scalar dashed) in their respective Imprint palette colors, inside an elevated card.
-      Legibility verdict: PASS — all text readable at full resolution, first series is #009E73
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai' in dark ink at about 70 % width; muted grey time arrow with italic 'time'; key card in #FFFDF6 with thin dark border; all text readable
+      Data: green #009E73 fermion lines with arrowheads (e- in -> v1 -> v2 -> e- out), lavender #C475FD wavy photon legs from lower corners into v1 and out of v2, green vertex dots with page-colored outline; labels e-, gamma, 'e- (virtual)' in line colors; key shows fermion, photon, gluon (blue coils) and scalar (ochre dashed)
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct, clearly not pure black
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark background. Time arrow and labels in muted light tone. All text uses theme-correct light colors — no dark-on-dark failure observed. The elevated reference legend card uses #242420 (ELEVATED_BG dark token), subtly differentiated from the page background.
-      Data: Data colors are IDENTICAL to the light render — fermion lines #009E73, photon lines #C475FD, gluon #4467A3, scalar #BD8233. Vertex dots remain green and visible with a subtle lighter outline. All data elements clearly distinguishable from the dark background.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failure, brand green clearly visible on dark surface
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title in light ink, time arrow and label in light grey, key card #242420 with light border; no dark-on-dark text
+      Data: identical categorical colors to the light render; vertex dots outlined in light; brand green clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -63,75 +55,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, particle labels=10, annotations=8);
-          readable in both themes
+        comment: All text set explicitly (title 12 pt, particle symbols 10 pt, key
+          and time labels 8 pt); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; reference legend cleanly separated from main
-          diagram
+        comment: No text collisions; labels clear of the lines; key separated in its
+          own card
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at linewidth=2.5, vertex dots at s=100, arrows at mutation_scale=18
-          — all clearly visible
+        comment: Lines at 2.5 lw, vertex dots s=100 with page-colored outline, arrows
+          clearly visible; key glyphs visible on both card colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue/ochre have good contrast on both backgrounds;
-          no red-green sole signal
+        comment: Green, lavender, blue and ochre separated by line shape too; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Main diagram occupies upper 3/4, reference legend in lower section;
-          canvas well-utilized
+        comment: Diagram fills the upper area, key below; 3200x1800, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis off (appropriate for diagram); particle symbols, virtual label,
-          and time arrow all present
+        comment: N/A for data axes (diagram, axes off); time direction labelled
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermion=#009E73 (first series), photon=#C475FD, gluon=#4467A3, scalar=#BD8233;
-          backgrounds #FAF8F1/#1A1A17'
+        comment: 'Fermion #009E73 first, photon #C475FD, gluon #4467A3, scalar #BD8233;
+          backgrounds #FAF8F1 / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: mathematical curves, LaTeX symbols, color-coded labels,
-          reference legend with actual line styles — clearly above configured defaults'
+        comment: Particle labels set in their line colors with LaTeX symbols, key
+          labels color-matched in bold; a hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Axis hidden, subtle separator line, elevated card background for
-          reference panel — good refinement but not fully polished
+        comment: Key on an elevated card with a hairline separator, muted time arrow
+          that recedes behind the diagram
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Reference legend explains visual language; time arrow orients viewer;
-          'virtual' label adds physics insight; layout guides input→interaction→output
+        passed: false
+        comment: Diagram displayed; no hierarchy chosen beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Feynman diagram with vertices, propagators, external legs,
-          and distinct line styles
+        comment: Correct Feynman diagram, no excluded layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 4 line styles implemented; arrows on fermion lines; vertex dots;
-          particle labels; time axis
+        comment: Solid arrowed fermions, wavy photons, vertex dots, every propagator
+          labelled, time direction, line-style key; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time left-to-right, vertices correctly placed, propagators and external
-          legs correctly drawn
+        comment: Schematic positions; lines meet exactly at the vertex dots; time
+          runs left to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai'
-          correct format; reference legend shows all particle types
+          correct; key names every line style
     data_quality:
       score: 15
       max: 15
@@ -173,22 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 particle types demonstrated; 2 vertices; virtual propagator;
-          external legs; full Feynman diagram vocabulary
+        comment: Two vertices, external legs, internal virtual propagator; only fermion
+          and photon in the process, which the spec permits
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Compton scattering (e⁻ + γ → e⁻ + γ) is a real, well-known QED process
-          — neutral scientific context
+        comment: Compton scattering, a real neutral QED process
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: t-channel diagram topology is physically correct for Compton scattering;
-          arrow conventions match physics convention
+        comment: 'Checked topology: e- absorbs gamma at v1, virtual e- to v2, emits
+          gamma; arrows run unbroken forward through both vertices'
     code_quality:
       score: 10
       max: 10
@@ -198,37 +185,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme setup → geometry → plot elements → save.
-          No functions or classes.'
+        comment: Linear imports -> theme -> geometry -> drawing -> save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: hardcoded geometry, mathematical curves — no
-          random data'
+        comment: Deterministic geometry, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: mpatches, plt, np, pd, sns — all used
+        comment: mpatches, plt, np, pd, sns all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Mathematical curve generation is appropriate complexity.
-          No fake UI.
+        comment: Parametric wave and coil formulas have no library call that computes
+          them; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400; no bbox_inches='tight'; current
-          seaborn API
+        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight', current
+          API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -236,27 +221,26 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Uses sns.lineplot with DataFrames and sort=False for parametric curves;
-          sns.scatterplot for vertices; sns.set_theme/set_palette for theming — idiomatic
-          where applicable
+        comment: sns.lineplot(sort=False) on DataFrames for parametric curves, sns.scatterplot
+          for vertices, sns.set_theme; fermions via matplotlib annotate
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: sort=False in sns.lineplot and DataFrame-oriented curve drawing are
-          seaborn-specific, but core diagram drawing uses matplotlib primitives —
-          inherent limitation for this plot type
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T19:25:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - patches
   patterns:
-  - data-generation
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

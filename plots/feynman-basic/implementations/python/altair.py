@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 96/100 | Updated: 2026-06-03
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -9,7 +9,6 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
 # Theme tokens — Imprint palette chrome
@@ -20,45 +19,49 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette positions 1-4 mapped to the four particle types
-color_scale = alt.Scale(
-    domain=["fermion", "photon", "gluon", "boson"], range=["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-)
+# Imprint palette, all eight positions in canonical order; the first four map to the four particle types
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+PARTICLE_TYPES = ["fermion", "photon", "gluon", "boson"]
 
-# Higgs boson production via gluon fusion: g + g → [t loop] → H → γ + γ
-# All 4 particle types: fermion (straight+arrows), photon (wavy), gluon (curly), boson (dashed)
+# Columns: set these to your table's column names
+X_POS = "x"  # role: extra
+Y_POS = "y"  # role: extra
+X_END = "x2"  # role: extra
+Y_END = "y2"  # role: extra
+PARTICLE = "particle_type"  # role: extra
+LABEL = "label"  # role: extra
+LINE_ID = "line_id"  # role: extra
+ORDER = "order"  # role: extra
+ANGLE = "angle"  # role: extra
+VERTEX = "vertex"  # role: extra
 
-# Vertex positions spread across canvas
+# Data: Higgs boson production via gluon fusion, g + g → [t loop] → H → γ + γ.
+# All 4 particle types: fermion (straight + arrows), photon (wavy), gluon (curly), boson (dashed).
+# Replace the vertices and the line lists below to draw another process.
 v1 = (2.5, 5.5)  # upper-left triangle vertex (g-t-t)
 v2 = (2.5, 1.5)  # lower-left triangle vertex (g-t-t)
 v3 = (5.2, 3.5)  # right triangle vertex (t-t-H)
 v4 = (7.5, 3.5)  # Higgs decay vertex (H-γ-γ)
 
-x_scale = alt.Scale(domain=[-0.3, 9.8])
-y_scale = alt.Scale(domain=[-0.3, 7.2])
-
-highlight = alt.selection_point(fields=["particle_type"], bind="legend")
-opacity_cond = alt.condition(highlight, alt.value(1.0), alt.value(0.25))
-
 # Straight lines: fermion triangle edges + dashed Higgs boson propagator
-fermion_edges = [(v1, v2, "t1"), (v2, v3, "t2"), (v3, v1, "t3")]
+fermion_edges = [(v2, v1, "t1"), (v1, v3, "t2"), (v3, v2, "t3")]
 straight_df = pd.DataFrame(
     [
-        {"x": f[0], "y": f[1], "x2": t[0], "y2": t[1], "particle_type": "fermion", "label": "t", "line_id": pid}
+        {X_POS: f[0], Y_POS: f[1], X_END: t[0], Y_END: t[1], PARTICLE: "fermion", LABEL: "t", LINE_ID: pid}
         for f, t, pid in fermion_edges
     ]
-    + [{"x": v3[0], "y": v3[1], "x2": v4[0], "y2": v4[1], "particle_type": "boson", "label": "H", "line_id": "H"}]
+    + [{X_POS: v3[0], Y_POS: v3[1], X_END: v4[0], Y_END: v4[1], PARTICLE: "boson", LABEL: "H", LINE_ID: "H"}]
 )
 
 # Fermion direction arrows at edge midpoints
 arrows_df = pd.DataFrame(
     [
         {
-            "x": (f[0] + t[0]) / 2,
-            "y": (f[1] + t[1]) / 2,
-            "angle": np.degrees(np.arctan2(t[1] - f[1], t[0] - f[0])),
-            "particle_type": "fermion",
-            "label": "t",
+            X_POS: (f[0] + t[0]) / 2,
+            Y_POS: (f[1] + t[1]) / 2,
+            ANGLE: 90 - np.degrees(np.arctan2(t[1] - f[1], t[0] - f[0])),
+            PARTICLE: "fermion",
+            LABEL: "t",
         }
         for f, t, _ in fermion_edges
     ]
@@ -76,18 +79,18 @@ for x0, y0, x1, y1, lid in [(*v4, 9.2, 5.8, "γ1"), (*v4, 9.2, 1.2, "γ2")]:
     wavy_paths.append(
         pd.DataFrame(
             {
-                "x": x0 + t * dx + offset * nx,
-                "y": y0 + t * dy + offset * ny,
-                "order": np.arange(n_wavy),
-                "particle_type": "photon",
-                "label": "γ",
-                "line_id": lid,
+                X_POS: x0 + t * dx + offset * nx,
+                Y_POS: y0 + t * dy + offset * ny,
+                ORDER: np.arange(n_wavy),
+                PARTICLE: "photon",
+                LABEL: "γ",
+                LINE_ID: lid,
             }
         )
     )
 
 # Curly paths (gluon) — helical loop offset
-n_curly, n_loops, loop_r = 400, 7, 0.18
+n_curly, n_loops, loop_r = 400, 5, 0.26
 curly_paths = []
 for x0, y0, x1, y1, lid in [(0.3, 5.5, *v1, "g1"), (0.3, 1.5, *v2, "g2")]:
     dx, dy = x1 - x0, y1 - y0
@@ -99,71 +102,102 @@ for x0, y0, x1, y1, lid in [(0.3, 5.5, *v1, "g1"), (0.3, 1.5, *v2, "g2")]:
     curly_paths.append(
         pd.DataFrame(
             {
-                "x": x0 + (base + loop_r * np.sin(theta)) * tx + loop_r * np.cos(theta) * nx,
-                "y": y0 + (base + loop_r * np.sin(theta)) * ty + loop_r * np.cos(theta) * ny,
-                "order": np.arange(n_curly),
-                "particle_type": "gluon",
-                "label": "g",
-                "line_id": lid,
+                X_POS: x0 + (base + loop_r * np.sin(theta)) * tx + loop_r * np.cos(theta) * nx,
+                Y_POS: y0 + (base + loop_r * np.sin(theta)) * ty + loop_r * np.cos(theta) * ny,
+                ORDER: np.arange(n_curly),
+                PARTICLE: "gluon",
+                LABEL: "g",
+                LINE_ID: lid,
             }
         )
     )
 
 path_df = pd.concat(wavy_paths + curly_paths, ignore_index=True)
 
-# Particle labels colored by type
+# Particle labels colored by type; each top-quark label sits just outside its own edge
+cx, cy = np.mean([v1[0], v2[0], v3[0]]), np.mean([v1[1], v2[1], v3[1]])
 label_df = pd.DataFrame(
     [
-        {"x": 3.1, "y": 3.5, "label": "t", "particle_type": "fermion"},
-        {"x": (v3[0] + v4[0]) / 2, "y": v3[1] + 0.5, "label": "H", "particle_type": "boson"},
-        {"x": 1.0, "y": 6.2, "label": "g", "particle_type": "gluon"},
-        {"x": 1.0, "y": 0.8, "label": "g", "particle_type": "gluon"},
-        {"x": 8.8, "y": 6.2, "label": "γ", "particle_type": "photon"},
-        {"x": 8.8, "y": 0.8, "label": "γ", "particle_type": "photon"},
+        {
+            X_POS: x + 0.55 * (x - cx) / np.hypot(x - cx, y - cy),
+            Y_POS: y + 0.55 * (y - cy) / np.hypot(x - cx, y - cy),
+            LABEL: "t",
+            PARTICLE: "fermion",
+        }
+        for x, y in zip(arrows_df[X_POS], arrows_df[Y_POS], strict=True)
+    ]
+    + [
+        {X_POS: (v3[0] + v4[0]) / 2, Y_POS: v3[1] + 0.5, LABEL: "H", PARTICLE: "boson"},
+        {X_POS: 1.0, Y_POS: 6.2, LABEL: "g", PARTICLE: "gluon"},
+        {X_POS: 1.0, Y_POS: 0.8, LABEL: "g", PARTICLE: "gluon"},
+        {X_POS: 8.8, Y_POS: 6.2, LABEL: "γ", PARTICLE: "photon"},
+        {X_POS: 8.8, Y_POS: 0.8, LABEL: "γ", PARTICLE: "photon"},
     ]
 )
 
 # Vertex interaction points
 vertex_df = pd.DataFrame(
     [
-        {"x": v1[0], "y": v1[1], "vertex": "g-t-t"},
-        {"x": v2[0], "y": v2[1], "vertex": "g-t-t"},
-        {"x": v3[0], "y": v3[1], "vertex": "t-t-H"},
-        {"x": v4[0], "y": v4[1], "vertex": "H-γ-γ"},
+        {X_POS: v1[0], Y_POS: v1[1], VERTEX: "g-t-t"},
+        {X_POS: v2[0], Y_POS: v2[1], VERTEX: "g-t-t"},
+        {X_POS: v3[0], Y_POS: v3[1], VERTEX: "t-t-H"},
+        {X_POS: v4[0], Y_POS: v4[1], VERTEX: "H-γ-γ"},
     ]
 )
 
-process_df = pd.DataFrame([{"x": 5.0, "y": 6.8, "text": "g + g  →  H  →  γ + γ"}])
-time_line_df = pd.DataFrame([{"x": 1.5, "y": 0.2, "x2": 8.5, "y2": 0.2}])
-time_arrow_df = pd.DataFrame([{"x": 8.5, "y": 0.2, "angle": 90}])
-time_label_df = pd.DataFrame([{"x": 5.0, "y": -0.1, "label": "time"}])
+time_line_df = pd.DataFrame([{X_POS: 1.5, Y_POS: 0.2, X_END: 8.5, Y_END: 0.2}])
+time_arrow_df = pd.DataFrame([{X_POS: 8.5, Y_POS: 0.2}])
+time_label_df = pd.DataFrame([{X_POS: 5.0, Y_POS: -0.1, LABEL: "time"}])
 
 # Subtle elevated background panel for the interaction region
-bg_df = pd.DataFrame([{"x": 0.0, "y": 0.5, "x2": 9.6, "y2": 6.5}])
+bg_df = pd.DataFrame([{X_POS: 0.0, Y_POS: 0.5, X_END: 9.6, Y_END: 6.5}])
+
+# Plot
+color_scale = alt.Scale(domain=PARTICLE_TYPES, range=IMPRINT_PALETTE[: len(PARTICLE_TYPES)])
+x_scale = alt.Scale(domain=[-0.3, 9.8])
+y_scale = alt.Scale(domain=[-0.3, 7.2])
+
+# Color and dash share one legend, so the boson key is dashed like the Higgs line
+dash_scale = alt.Scale(domain=PARTICLE_TYPES, range=[[1, 0], [1, 0], [1, 0], [10, 6]])
+particle_legend = alt.Legend(
+    title="Particle Type",
+    symbolSize=400,
+    symbolStrokeWidth=3,
+    orient="top",
+    direction="horizontal",
+    offset=6,
+    padding=8,
+)
+
+highlight = alt.selection_point(fields=[PARTICLE], bind="legend")
+opacity_cond = alt.condition(highlight, alt.value(1.0), alt.value(0.25))
+
 bg_layer = (
     alt.Chart(bg_df)
     .mark_rect(color=ELEVATED_BG, cornerRadius=18, stroke=INK_SOFT, strokeWidth=0.5)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), x2="x2:Q", y2="y2:Q")
+    .encode(
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        x2=alt.X2(X_END),
+        y2=alt.Y2(Y_END),
+    )
 )
 
 straight_layer = (
     alt.Chart(straight_df)
     .mark_rule(strokeWidth=3)
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None),
-        y=alt.Y("y:Q", scale=y_scale, axis=None),
-        x2="x2:Q",
-        y2="y2:Q",
-        color=alt.Color(
-            "particle_type:N",
-            scale=color_scale,
-            legend=alt.Legend(title="Particle Type", symbolSize=150, orient="top-right", offset=8),
-        ),
-        strokeDash=alt.StrokeDash(
-            "particle_type:N", scale=alt.Scale(domain=["fermion", "boson"], range=[[1, 0], [10, 6]]), legend=None
-        ),
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        x2=alt.X2(X_END),
+        y2=alt.Y2(Y_END),
+        color=alt.Color(PARTICLE, type="nominal", scale=color_scale, legend=particle_legend),
+        strokeDash=alt.StrokeDash(PARTICLE, type="nominal", scale=dash_scale, legend=particle_legend),
         opacity=opacity_cond,
-        tooltip=[alt.Tooltip("label:N", title="Particle"), alt.Tooltip("particle_type:N", title="Type")],
+        tooltip=[
+            alt.Tooltip(LABEL, type="nominal", title="Particle"),
+            alt.Tooltip(PARTICLE, type="nominal", title="Type"),
+        ],
     )
     .add_params(highlight)
 )
@@ -172,13 +206,16 @@ path_layer = (
     alt.Chart(path_df)
     .mark_line(strokeWidth=2.8)
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None),
-        y=alt.Y("y:Q", scale=y_scale, axis=None),
-        color=alt.Color("particle_type:N", scale=color_scale, legend=None),
-        detail="line_id:N",
-        order="order:Q",
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        color=alt.Color(PARTICLE, type="nominal", scale=color_scale, legend=None),
+        detail=alt.Detail(LINE_ID, type="nominal"),
+        order=alt.Order(ORDER, type="quantitative"),
         opacity=opacity_cond,
-        tooltip=[alt.Tooltip("label:N", title="Particle"), alt.Tooltip("particle_type:N", title="Type")],
+        tooltip=[
+            alt.Tooltip(LABEL, type="nominal", title="Particle"),
+            alt.Tooltip(PARTICLE, type="nominal", title="Type"),
+        ],
     )
     .add_params(highlight)
 )
@@ -187,10 +224,10 @@ arrow_layer = (
     alt.Chart(arrows_df)
     .mark_point(shape="triangle", size=400, filled=True)
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None),
-        y=alt.Y("y:Q", scale=y_scale, axis=None),
-        angle=alt.Angle("angle:Q"),
-        color=alt.Color("particle_type:N", scale=color_scale, legend=None),
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        angle=alt.Angle(ANGLE, type="quantitative", scale=None),
+        color=alt.Color(PARTICLE, type="nominal", scale=color_scale, legend=None),
         opacity=opacity_cond,
     )
     .add_params(highlight)
@@ -199,61 +236,67 @@ arrow_layer = (
 vertex_shadow = (
     alt.Chart(vertex_df)
     .mark_circle(size=700, color=INK, opacity=0.08)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None))
+    .encode(
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+    )
 )
 
 vertex_layer = (
     alt.Chart(vertex_df)
     .mark_circle(size=500, color=INK, stroke=PAGE_BG, strokeWidth=2.5)
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None),
-        y=alt.Y("y:Q", scale=y_scale, axis=None),
-        tooltip=[alt.Tooltip("vertex:N", title="Interaction")],
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        tooltip=[alt.Tooltip(VERTEX, type="nominal", title="Interaction")],
     )
 )
 
 label_layer = (
     alt.Chart(label_df)
-    .transform_calculate(description="datum.label + ' (' + datum.particle_type + ')'")
+    .transform_calculate(description=f"datum.{LABEL} + ' (' + datum.{PARTICLE} + ')'")
     .mark_text(fontSize=26, fontWeight="bold", font="serif", fontStyle="italic")
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None),
-        y=alt.Y("y:Q", scale=y_scale, axis=None),
-        text="label:N",
-        color=alt.Color("particle_type:N", scale=color_scale, legend=None),
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        text=alt.Text(LABEL, type="nominal"),
+        color=alt.Color(PARTICLE, type="nominal", scale=color_scale, legend=None),
         opacity=opacity_cond,
-        tooltip=[alt.Tooltip("description:N", title="Particle")],
+        tooltip=[alt.Tooltip("description", type="nominal", title="Particle")],
     )
     .add_params(highlight)
-)
-
-process_layer = (
-    alt.Chart(process_df)
-    .mark_text(fontSize=22, font="serif", fontStyle="italic", color=INK_MUTED)
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="text:N")
 )
 
 time_line_layer = (
     alt.Chart(time_line_df)
     .mark_rule(strokeWidth=1.5, color=INK_MUTED, strokeDash=[6, 4])
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), x2="x2:Q", y2="y2:Q")
+    .encode(
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        x2=alt.X2(X_END),
+        y2=alt.Y2(Y_END),
+    )
 )
 
 time_arrow_layer = (
     alt.Chart(time_arrow_df)
-    .mark_point(shape="triangle", size=200, filled=True, color=INK_MUTED)
+    .mark_point(shape="triangle-right", size=200, filled=True, color=INK_MUTED)
     .encode(
-        x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), angle=alt.Angle("angle:Q")
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
     )
 )
 
 time_label_layer = (
     alt.Chart(time_label_df)
     .mark_text(fontSize=18, color=INK_MUTED, fontStyle="italic")
-    .encode(x=alt.X("x:Q", scale=x_scale, axis=None), y=alt.Y("y:Q", scale=y_scale, axis=None), text="label:N")
+    .encode(
+        x=alt.X(X_POS, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(Y_POS, type="quantitative", scale=y_scale, axis=None),
+        text=alt.Text(LABEL, type="nominal"),
+    )
 )
 
-# Title: 44 chars — shorter than 67-char baseline, keep at default 16px
 title_str = "feynman-basic · python · altair · anyplot.ai"
 
 chart = (
@@ -265,16 +308,17 @@ chart = (
         vertex_shadow,
         vertex_layer,
         label_layer,
-        process_layer,
         time_line_layer,
         time_arrow_layer,
         time_label_layer,
     )
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(title_str, fontSize=16, fontWeight="normal", anchor="middle", color=INK, offset=10),
+        title=alt.Title(title_str, fontSize=16, fontWeight="bold", anchor="middle", color=INK, offset=10),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
@@ -291,19 +335,6 @@ chart = (
     )
 )
 
-# Save PNG and pad to exact 3200×1800 canvas
-TW, TH = 3200, 1800
+# Save PNG (scale 4 → 3200×1800)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
