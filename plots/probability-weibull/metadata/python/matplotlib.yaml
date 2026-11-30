@@ -2,45 +2,45 @@ library: matplotlib
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:52:05Z'
-updated: '2026-06-07T22:48:54Z'
+updated: '2026-11-30T21:25:59Z'
 generated_by: claude-sonnet
-workflow_run: 27106850596
+workflow_run: 46515574299
 issue: 4668
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Perfect spec compliance — median rank formula, censored vs failure visual distinction,
-    63.2% reference, β/η annotation, secondary probability axis all implemented correctly
-  - Both renders fully theme-adaptive with no dark-on-dark or light-on-light failures;
-    all chrome tokens applied consistently throughout (title, ticks, grid, legend,
-    annotation, spines)
-  - PathEffects halo on the Weibull fit line elegantly prevents it from being obscured
-    by the dense point cluster near the median
+  - 'Full spec coverage: Benard median ranks, least-squares fit on the linearized
+    scale, beta/eta annotation that agrees with the line, 63.2% reference crossing
+    the fit at eta, hollow censored vs filled failure markers'
+  - Secondary twinx() cumulative-probability axis translates ln(−ln(1−F)) into readable
+    percentages
+  - Theme tokens threaded through every chrome element; both renders fully legible
+  - patheffects.withStroke halo keeps the fit line distinct where markers cluster
   weaknesses:
-  - Design Excellence (DE-01/DE-02) could be pushed further — confidence interval
-    bands around the Weibull fit (e.g., via Monte Carlo or analytical bounds) would
-    add real diagnostic value and elevate the chart from functional to publication-ready
-  - 'LM-02: Only two distinctively matplotlib features used (PathEffects, FuncFormatter);
-    opportunities missed for LogLocator/LogFormatterMathtext for richer tick control,
-    or FancyArrowPatch to annotate the outlier points'
+  - 'SC-03 (both): the log x axis labels only two ticks (1,000 and 10,000), so a failure
+    time between decades cannot be read off → label intermediate ticks such as 2,000
+    and 5,000 (+2 to +4 labels). Likely cause: default LogLocator with no minor-tick
+    labels; ticker.LogLocator(subs=(1, 2, 5)) on the major axis.'
+  - 'Suggestion: placing the beta/eta box near the 63.2% crossing would tie the parameters
+    to where eta is read off.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct.
-      Chrome: Title "probability-weibull · python · matplotlib · anyplot.ai" in dark INK; left y-axis label "ln(−ln(1−F))" and x-axis label "Time to Failure (hours)" in INK (fontsize=10); tick labels in INK_SOFT (fontsize=8); right y-axis label "Cumulative Probability" in INK_SOFT; all text clearly readable.
-      Data: Brand green #009E73 filled circles for 24 failures; hollow #009E73 circles for 6 censored observations; solid green Weibull fit line with PathEffects halo; dashed red #AE3030 horizontal 63.2% reference line. First series = #009E73 confirmed.
-      Legibility verdict: PASS — no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'probability-weibull · python · matplotlib · anyplot.ai' in dark ink; x label 'Time to Failure (hours)' on a log axis with labels 1,000 and 10,000 only; left y label 'ln(−ln(1−F))' with ticks −5..2; right axis 'Cumulative Probability' with 1%, 5%, 10%, 20%, 50%, 63.2%, 90%, 99%; legend upper-left on an elevated surface; beta = 2.26 / eta = 7481 h box lower-right. All text readable.
+      Data: 24 filled #009E73 failures with page-colored outline, 6 hollow #009E73 censored circles, solid green fit line with halo from ~800 to ~20,000 h, dashed red #AE3030 line at 63.2% crossing the fit near 7,500 h.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct.
-      Chrome: Title and axis labels in light F0EFE8/B8B7B0 tokens; tick labels clearly readable against dark background; legend and annotation box use ELEVATED_BG (#242420) fill. No dark-on-dark failure detected.
-      Data: Data colours identical to light render — green #009E73 filled and hollow circles, same green fit line, same red dashed reference. Chrome-only flip confirmed.
-      Legibility verdict: PASS — all text readable against dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis labels light; ticks, right axis label and legend text in soft light gray; legend and parameter box on #242420 with light frames. No dark-on-dark text.
+      Data: identical colors to the light render — green filled and hollow markers, green fit line, red dashed 63.2% line (slightly dimmer but clearly visible).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -51,76 +51,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis labels 10pt, ticks/legend 8pt — all readable in
-          both themes
+        comment: Title 12 pt, axis labels 10 pt, ticks/legend/annotation 8 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend upper-left, annotation lower-right; no collisions
+        comment: Legend upper-left and parameter box lower-right sit clear of data;
+          marker overlap in the median cluster stays distinguishable via the page-colored
+          outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=80 appropriate for 30 points; PathEffects keeps fit line visible
-          through clusters
+        comment: s=80 markers suit 30 points; hollow censored circles visible in both
+          themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Linestyle redundancy (solid vs dashed) makes green/red distinction
-          CVD-safe
+        comment: Fit vs reference distinguished by linestyle (solid vs dashed) as
+          well as hue; filled vs hollow for censoring
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas; subplots_adjust for right y-axis label room; no
-          overflow
+        comment: 3200x1800; plot fills the canvas with room for the right axis label;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X with units, Y with mathematical notation, secondary Y descriptive;
-          mandated title format
+        comment: '''Time to Failure (hours)'' with units, ''ln(−ln(1−F))'', secondary
+          ''Cumulative Probability'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; #AE3030 for semantic threshold; correct backgrounds
-          both themes'
+        comment: 'Failures/fit #009E73, 63.2% reference #AE3030 as semantic threshold;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: PathEffects halo, styled annotation box, secondary probability axis
-          add sophistication above default
+        passed: false
+        comment: Raised for the secondary cumulative-probability axis that bridges
+          the linearized scale to percentages, and the styled elevated-surface parameter
+          box
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: L-frame, differentiated grid alpha (y=0.15, x=0.08), styled legend/annotation
-          frames
+        passed: false
+        comment: Raised for a grid density chosen per axis (y alpha 0.15 vs x 0.08)
+          and the page-colored halo on the fit line
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 63.2% reference anchors characteristic life; filled/hollow tells
-          failure/suspension story; β/η annotation
+        passed: false
+        comment: Displays what the Notes prescribe; no further hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -128,28 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Weibull probability plot with log x and linearized Weibull
-          CDF y
+        comment: Weibull probability plot with log time axis and linearized Weibull
+          y axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Fitted line, β/η annotation, median rank formula, censored hollow
-          markers, 63.2% reference all present
+        comment: Fit line, beta/eta annotation, Benard median ranks, hollow censored
+          markers, 63.2% reference line all present (C1–C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Log time on x, Weibull transform on y, secondary axis bridges to
-          percentage scale
+        passed: false
+        comment: Marks at their values, but the log x axis labels only 1,000 and 10,000,
+          so failure times cannot be read off between decades (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; 4-entry legend with correct labels
+        comment: Mandated title; legend entries Weibull fit / Failures / Censored
+          / 63.2% reference
     data_quality:
       score: 15
       max: 15
@@ -159,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Failures, suspensions, fit, parameters, reference line, dual y-axis
-          all shown
+        comment: Failures, suspensions, fitted line, characteristic-life crossing
+          and early/late outliers shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life data with credible parameters; neutral
-          domain
+        comment: Turbine blade fatigue life in hours, neutral engineering domain
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 500-20,000h range realistic; 1%-99% probability span gives full distribution
-          view
+        comment: No Check values in the spec; beta 2.26 and eta 7481 h computed from
+          the data (true 2.5 / 8000), fit crosses 63.2% at ~7,500 h on the render,
+          consistent with eta
     code_quality:
       score: 10
       max: 10
@@ -184,50 +187,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; linear script; well-scoped blocks
+        comment: Linear script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic data
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports used; os/sys used for theme and path guard
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; appropriate complexity; idiomatic use of PathEffects/twinx/polyfit
+        comment: np.polyfit for the fit; appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: savefig with THEME, dpi=400, facecolor; no bbox_inches=tight
+        comment: plot-{THEME}.png at dpi=400, no bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Axes methods throughout; twinx, FuncFormatter, subplots_adjust —
-          canonical matplotlib patterns
+        passed: false
+        comment: Raised for Axes methods throughout with twinx() for the probability
+          scale and ticker.FuncFormatter for thousands separators
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: withStroke PathEffect and FuncFormatter are library-specific; could
-          use LogLocator or FancyArrowPatch
+        passed: false
+        comment: Raised for patheffects.withStroke halo on the fit line, a matplotlib-specific
+          feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T21:22:47Z'
 impl_tags:
   dependencies:
   - scipy
@@ -241,7 +247,6 @@ impl_tags:
   dataprep:
   - regression
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - minimal-chrome
   - grid-styling
-  - path-effects
