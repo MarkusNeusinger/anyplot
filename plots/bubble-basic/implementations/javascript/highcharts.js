@@ -1,7 +1,7 @@
 // anyplot.ai
 // bubble-basic: Basic Bubble Chart
-// Library: highcharts 12.6.0 | JavaScript 22.23.3
-// Quality: 82/100 | Updated: 2026-09-30
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-11-30
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -19,13 +19,11 @@ const Y_MIN = 10;
 const Y_MAX = 500;
 const Z_MIN = 10;
 const Z_MAX = 100;
-const R_MIN = 9;
 const R_MAX = 32;
 
-// Scale by area, not radius, so bubble size reads proportionally.
+// Area is proportional to the value: radius grows with the square root of the share.
 function radiusForShare(share) {
-  const frac = Math.max(0, Math.min(1, (share - Z_MIN) / (Z_MAX - Z_MIN)));
-  return R_MIN + (R_MAX - R_MIN) * Math.sqrt(frac);
+  return R_MAX * Math.sqrt(Math.max(0, share) / Z_MAX);
 }
 
 // Small bubbles have the least area to carry color, so nudge their opacity up
@@ -61,11 +59,14 @@ for (let i = 0; i < 70; i += 1) {
   let candidate;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const growthRate = X_MIN + rand() * (X_MAX - X_MIN);
-    const revenue = Y_MIN + rand() * (Y_MAX - Y_MIN);
+    // Faster-growing companies tend to earn more, and larger revenue goes with
+    // a larger share of the company's own segment; noise keeps it a cloud.
+    const growthFrac = (growthRate - X_MIN) / (X_MAX - X_MIN);
+    const revenue = Math.max(Y_MIN, Math.min(Y_MAX, 40 + growthFrac * 330 + (rand() - 0.5) * 220));
+    const revenueFrac = (revenue - Y_MIN) / (Y_MAX - Y_MIN);
     // Each company's share is relative to its own market segment, not a
-    // shared market — so these values do NOT sum to 100 across companies,
-    // unlike a conventional "market share" metric. Labelled as such below.
-    const segmentShare = Z_MIN + rand() * (Z_MAX - Z_MIN);
+    // shared market, so these values do NOT sum to 100 across companies.
+    const segmentShare = Math.max(Z_MIN, Math.min(Z_MAX, Z_MIN + revenueFrac * 70 + rand() * 25));
     candidate = { growthRate, revenue, segmentShare, r: radiusForShare(segmentShare) };
     if (attempt === 9 || closeNeighborCount(candidate, companies) < 1) break;
   }
@@ -87,38 +88,6 @@ const seriesData = companies.map((c) => ({
   },
   custom: { segmentShare: Math.round(c.segmentShare) },
 }));
-
-// --- Chart post-render helpers ------------------------------------------------
-function drawSizeLegend(chart) {
-  // Highcharts core has no bubbleLegend (that lives in highcharts-more), so
-  // the size key is drawn manually in the reserved right margin, vertically
-  // centered in the plot area so leftover space splits evenly top/bottom.
-  const legendX = chart.plotLeft + chart.plotWidth + 40;
-  const rowHeight = 2 * R_MAX + 16;
-  const titleHeight = 54;
-  const totalHeight = titleHeight + 3 * rowHeight;
-  let cursorY = chart.plotTop + Math.max(0, (chart.plotHeight - totalHeight) / 2);
-
-  chart.renderer
-    .text("Share of Own<br/>Market Segment (%)", legendX, cursorY, true)
-    .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
-    .add();
-  cursorY += titleHeight;
-
-  [Z_MIN, (Z_MIN + Z_MAX) / 2, Z_MAX].forEach((share) => {
-    const r = radiusForShare(share);
-    const cy = cursorY + R_MAX;
-    chart.renderer
-      .circle(legendX + R_MAX, cy, r)
-      .attr({ fill: fillForShare(share), stroke: t.palette[0], "stroke-width": 1.2 })
-      .add();
-    chart.renderer
-      .text(`${Math.round(share)}%`, legendX + 2 * R_MAX + 16, cy + 5)
-      .css({ color: t.inkSoft, fontSize: "14px" })
-      .add();
-    cursorY += rowHeight;
-  });
-}
 
 // --- Chart -------------------------------------------------------------------
 // Core bundle has no highcharts-more, so bubbles are core "scatter" points
@@ -187,6 +156,33 @@ Highcharts.chart(
     series: [{ name: "Companies", data: seriesData, showInLegend: false }],
   },
   function drawExtras(chart) {
-    drawSizeLegend(chart);
+  // Highcharts core has no bubbleLegend (that lives in highcharts-more), so
+  // the size key is drawn manually in the reserved right margin, vertically
+  // centered in the plot area so leftover space splits evenly top/bottom.
+  const legendX = chart.plotLeft + chart.plotWidth + 40;
+  const rowHeight = 2 * R_MAX + 16;
+  const titleHeight = 54;
+  const totalHeight = titleHeight + 3 * rowHeight;
+  let cursorY = chart.plotTop + Math.max(0, (chart.plotHeight - totalHeight) / 2);
+
+  chart.renderer
+    .text("Share of Own<br/>Market Segment (%)", legendX, cursorY, true)
+    .css({ color: t.ink, fontSize: "15px", fontWeight: "600" })
+    .add();
+  cursorY += titleHeight;
+
+  [Z_MIN, (Z_MIN + Z_MAX) / 2, Z_MAX].forEach((share) => {
+    const r = radiusForShare(share);
+    const cy = cursorY + R_MAX;
+    chart.renderer
+      .circle(legendX + R_MAX, cy, r)
+      .attr({ fill: fillForShare(share), stroke: t.pageBg, "stroke-width": 3 })
+      .add();
+    chart.renderer
+      .text(`${Math.round(share)}%`, legendX + 2 * R_MAX + 16, cy + 5)
+      .css({ color: t.inkSoft, fontSize: "14px" })
+      .add();
+    cursorY += rowHeight;
+  });
   },
 );
