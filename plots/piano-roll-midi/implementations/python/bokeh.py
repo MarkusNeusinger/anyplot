@@ -1,7 +1,7 @@
 """ anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import math
@@ -66,15 +66,15 @@ VELOCITY = "Velocity (soft to loud)"  # role: velocity
 # A C major phrase: scale runs, an I-IV-V-I chord progression and a melodic resolution
 notes = []
 
-# Measures 1-2: ascending C major scale with crescendo
+# Measure 1: ascending C major scale with crescendo
 for i, pitch in enumerate([60, 62, 64, 65, 67, 69, 71, 72]):
     notes.append((i * 0.5, 0.45, pitch, 55 + i * 7))
 
-# Measures 3-4: descending scale with decrescendo
+# Measure 2: descending scale with decrescendo
 for i, pitch in enumerate([72, 71, 69, 67, 65, 64, 62, 60]):
     notes.append((4.0 + i * 0.5, 0.45, pitch, 100 - i * 6))
 
-# Measures 5-6: block chords building to a fortissimo climax
+# Measure 3 and the start of 4: block chords building to a fortissimo climax
 notes += [
     (8.0, 1.0, 60, 85),
     (8.0, 1.0, 64, 80),
@@ -91,7 +91,7 @@ notes += [
     (11.0, 2.0, 72, 85),
 ]
 
-# Measures 7-8: melodic phrase resolving gently
+# Measure 4: melodic phrase resolving gently
 notes += [
     (13.0, 0.5, 72, 95),
     (13.5, 0.25, 74, 80),
@@ -157,16 +157,28 @@ p.rect(
 )
 
 # Beat grid lines, with stronger lines at the measure boundaries, drawn behind the notes
-for beat in range(time_hi + 1):
-    is_measure = beat % BEATS_PER_MEASURE == 0
-    p.line(
-        [beat, beat],
-        [pitch_lo - 0.5, pitch_hi + 0.5],
-        line_color=INK_SOFT,
-        line_alpha=0.40 if is_measure else 0.12,
-        line_width=2.5 if is_measure else 1.0,
-        level="underlay",
-    )
+beats = np.arange(time_hi + 1)
+is_measure = beats % BEATS_PER_MEASURE == 0
+beat_grid = ColumnDataSource(
+    {
+        "beat": beats,
+        "y0": np.full(len(beats), pitch_lo - 0.5),
+        "y1": np.full(len(beats), pitch_hi + 0.5),
+        "alpha": np.where(is_measure, 0.40, 0.12),
+        "width": np.where(is_measure, 2.5, 1.0),
+    }
+)
+p.segment(
+    x0="beat",
+    y0="y0",
+    x1="beat",
+    y1="y1",
+    source=beat_grid,
+    line_color=INK_SOFT,
+    line_alpha="alpha",
+    line_width="width",
+    level="underlay",
+)
 
 # Notes: x = onset, width = duration, color = velocity
 p.rect(

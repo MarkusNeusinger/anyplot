@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:22:41Z'
-updated: '2026-11-30T19:35:42Z'
+updated: '2026-11-30T19:42:49Z'
 generated_by: claude-sonnet
-workflow_run: 46495906275
+workflow_run: 46497176715
 issue: 4667
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
-  - 'Every propagator drawn in its particle''s style and color: FancyArrowPatch fermions
-    with arrowheads, a sine-built photon wave, a parametric gluon coil, a dashed scalar
-    boson'
-  - 'Arrow conventions correct: particle arrows forward, antiparticle arrows backward,
-    so fermion flow runs unbroken through every vertex'
-  - Particle symbols typeset in mathtext and offset perpendicular to their own line,
-    colored by particle type
-  - 'Clean theme threading: vertex dots, time arrow, key text and title all use theme
-    tokens; data colors identical across renders'
-  - patheffects.withStroke halos in the page color separate fermion arrows from the
-    vertex dots
+  - 'Each propagator in its particle''s style and color: FancyArrowPatch fermions
+    with arrowheads in Imprint green, a sine-built wavy photon in Imprint lavender'
+  - 'Arrow convention correct: e- and mu- forward, e+ and mu+ backward, so fermion
+    flow runs unbroken through both vertices'
+  - Particle symbols typeset in mathtext, colored by particle type and offset perpendicular
+    to their own line
+  - Theme tokens threaded through title, vertex dots, time arrow and key text; data
+    colors identical across renders
+  - One clean, symmetric standard diagram as the basic variant asks, with a frameless
+    line-style key
   weaknesses:
-  - 'SC-01 (both): the diagram adds a second process (gg -> H -> b bbar) below the
-    e+e- -> mu+mu- annihilation, split by a dashed separator line with rotated QED/QCD
-    labels; the basic variant asks for one standard diagram with no second process
-    or reference lines (C5) → draw one process only and remove the separator and process
-    labels. Likely cause: the QCD propagators in the data block, ax.axhline(y=0.50)
-    and the two ax.text ''QED''/''QCD'' calls.'
-  - 'Suggestion: the two incoming gluon coils merge into one dense mass just before
-    vertex v3; a slightly wider opening angle between the gluon legs would keep each
-    coil readable to the vertex.'
+  - 'Suggestion: the photon''s same-color withStroke(linewidth=6) only thickens the
+    line, so the comment calling it a glow overstates it; lw=6 alone gives the same
+    render.'
+  - 'Suggestion: fontweight=''bold'' has no effect on the mathtext particle labels
+    and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'feynman-basic · python · matplotlib · anyplot.ai' in dark ink at top; rotated italic QED/QCD labels and italic 'time' under a left-to-right time arrow in muted ink; one frameless key row (Fermion, Photon, Gluon, Boson, Vertex) below the time label, clear of it. All text readable.
-      Data: top: e-/e+ green fermion arrows into a black vertex, lavender wavy photon (gamma) to a second vertex, mu-/mu+ green arrows out. Below a dashed grey separator: two blue gluon coils (g) into a vertex, ochre dashed Higgs (H), green b/bbar arrows out. Fermions are #009E73.
+      Chrome: title 'feynman-basic · python · matplotlib · anyplot.ai' in dark ink at top; italic 'time' under a left-to-right muted time arrow; one frameless key row (Fermion, Photon, Vertex) below. All text readable.
+      Data: e- and e+ green fermion lines meet at a black vertex dot on the left, a lavender wavy photon (gamma, labelled below) runs to a second black vertex, mu- and mu+ green lines leave to the right; arrowheads: e- into v1, e+ away from v1 (backward), mu- outward, mu+ into v2 (backward). Fermions are #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title in near-white, QED/QCD, time and key text in light grey tokens; vertex dots flip to off-white. No dark-on-dark text.
-      Data: green, lavender, blue and ochre identical to the light render; blue gluon coils and labels lower-contrast but readable; brand green clearly visible.
+      Chrome: title near-white, time label and key text in light grey tokens; vertex dots flip to off-white. No dark-on-dark text.
+      Data: green and lavender identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,51 +53,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text sizes set explicitly (title 12 pt, particle labels 14 pt
-          bold mathtext, time/process labels 10 pt, legend 8 pt); readable in both
-          themes
+        comment: 'Sizes set explicitly: title 12 pt, particle labels 14 pt mathtext,
+          time 10 pt, key 8 pt; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; time arrow and its label sit clear above the
-          legend row
+        comment: No text collisions; labels sit beside their lines, time label clear
+          of the key row
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Fermion arrows, photon wave, gluon coils, dashed Higgs line and vertex
-          dots all clearly visible; legend glyphs match the marks in both themes
+        comment: Fermion arrows, photon wave and vertex dots clearly visible; key
+          glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line style carries the particle type redundantly to color; no red-green
+        comment: Line shape carries particle type redundantly to color; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); diagram, title and key fill the canvas
-          without overflow
+        comment: Canvas gate passed; diagram spans the width; remaining margin is
+          the empty space C6 permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No data axes (permitted by C6); mandated title correct; time direction
-          labelled
+        comment: N/A for data axes (C6); time direction labelled; mandated title
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint positions 1-4 in canonical order, fermions #009E73; backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
+        comment: 'Fermions #009E73, photon #C475FD (Imprint positions 1-2); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 10
       max: 20
@@ -112,56 +105,54 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Particle labels typeset in mathtext and colored by their particle
-          type, a deliberate typographic hierarchy (bold 14 pt symbols over muted
-          10 pt chrome) beyond the baseline
+        comment: 'Particle symbols typeset in mathtext and colored by their line''s
+          particle type: a typographic hierarchy (14 pt colored symbols over muted
+          10 pt chrome) beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Labels offset perpendicular to each propagator so every symbol sits
-          beside its own line; frameless single-row key; beyond the spine/grid rules
+        comment: Labels offset perpendicular to each propagator, page-colored halos
+          on fermion arrows, frameless single-row key; beyond the spine/grid rules
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the QED/QCD split is a second process the basic variant
-          excludes and earns no credit; no other focal hierarchy'
+        comment: 'Default: the diagram is displayed with no chosen focal point beyond
+          the Notes'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Feynman diagram, but a second process (gg->H->bbbar), a dashed separator
-          line and QED/QCD process labels are elements the basic variant excludes
-          (C5) (defect line)
+        passed: true
+        comment: One standard Feynman diagram (e+e- -> gamma -> mu+mu-), no additions
+          the basic variant excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes features present: four line styles, fermion arrows, vertex
-          dots, particle labels, time arrow (C1-C4 met)'
+        comment: Solid arrowed fermions, wavy photon, vertex dots, particle labels,
+          time arrow, line-style key (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each propagator connects the right vertices; arrows run unbroken
-          through every vertex; time left to right
+        comment: Each propagator joins the right vertices; schematic layout, symmetric;
+          time left to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend key names every line style and the
-          vertex marker
+        comment: Mandated title; key names each line style used and the vertex marker
     data_quality:
       score: 15
       max: 15
@@ -171,22 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all four propagator types with particle and antiparticle arrow
-          conventions
+        comment: Fermion and boson propagators, particle and antiparticle arrows;
+          using only some line styles is permitted (C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real, neutral physics: e+e- -> gamma -> mu+mu- and gluon-fusion
-          Higgs production'
+        comment: 'Real, neutral physics: s-channel e+e- annihilation to mu+mu-'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4 vertices, 10 propagators within the spec range; no Check values
-          in the Notes
+        comment: 'Checked: charge conserved at both vertices (e-e+ -> gamma, gamma
+          -> mu-mu+); arrow directions continuous through v1 and v2; 2 vertices, 5
+          propagators in range; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -196,14 +187,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Plot -> Save; one dispatch loop, no functions
-          or classes
+        comment: Imports -> Data -> Plot -> Save at the top level; one dispatch loop,
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hard-coded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -215,14 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Parametric wave/coil construction is the needed computation; no fake
-          UI
+        comment: Parametric wave is the needed computation; gluon/boson branches keep
+          the data block adaptable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API
+        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight'; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -232,27 +224,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: FancyArrowPatch via ax.add_patch, Line2D proxy handles for a custom
-          legend key, axes-method API throughout
+        comment: FancyArrowPatch added via ax.add_patch for arrowed fermions, Line2D
+          proxy handles for a custom key, Axes-method API throughout
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: patheffects.withStroke for background-colored halos on fermion arrows
-          and stroke weight on the boson lines
+        passed: false
+        comment: patheffects.withStroke page-colored halos on the arrows and mathtext
+          particle symbols; some matplotlib-specific use
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-30T19:32:35Z'
+  rendered_at: '2026-11-30T19:39:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - patches
   patterns:
-  - explicit-figure
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - edge-highlighting

@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: piano-roll-midi
 created: '2026-03-07T19:47:04Z'
-updated: '2026-11-30T19:24:04Z'
+updated: '2026-11-30T19:38:56Z'
 generated_by: claude-sonnet
-workflow_run: 46491848415
+workflow_run: 46494990025
 issue: 4565
 language_version: 3.14.10
 library_version: 6.3.0
@@ -15,38 +15,37 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/piano-rol
 quality_score: 86
 review:
   strengths:
-  - Velocity colored with imprint_seq's theme marks stops as a piecewise Altair scale
-    (interpolate='rgb'), so the dark render runs olive -> green -> pale blue and the
-    light one green -> deep blue -> violet
-  - Notes drawn as x/x2 interval bars from onset to onset+duration on a nominal pitch
-    axis sorted low to high, fitted to the used pitches with one semitone of margin
-  - Piano-key rows clearly distinguishable in both themes; dashed beat rules and stronger
+  - 'Velocity colored with imprint_seq''s theme marks stops as a piecewise Altair
+    scale (interpolate=''rgb''): green -> deep blue -> violet on light, olive -> green
+    -> pale blue on dark'
+  - Notes drawn as x/x2 interval bars from onset to onset+duration on a note-name
+    axis fitted to the data with one semitone of margin
+  - Piano-key rows distinguishable in both themes; dashed beat rules and stronger
     solid measure rules sit behind the notes
-  - labelExpr turns beat ticks into measure labels M1-M9, and the legend title 'Velocity
-    / soft -> loud' states the direction of the scale
-  - autosize fit with padding fills the 3200x1800 canvas; tooltips give note, layer,
-    start, duration and velocity in the HTML
+  - labelExpr turns beat ticks into measure labels M1-M9, and the two-line legend
+    title states which end is soft and which is loud
+  - Tooltips give note, layer, start, duration and velocity in the HTML
   weaknesses:
-  - 'CQ-04 (code): lines 167, 230 and 239 bind `layer_selection` to a legend for the
-    Layer field, but Layer is encoded on no channel, so no such legend is drawn and
-    the opacity condition never changes → remove the selection and the opacity condition.
-    Likely cause: a legend-bound selection left from a layer legend that was never
-    added.'
-  - 'Suggestion: set `nice=False` on the x scale so the axis ends at M9 instead of
-    running about three beats past the last note.'
-  - 'Suggestion: the measure brush added to the HTML selects a range but nothing reacts
-    to it; either let it filter or highlight notes, or leave it out.'
+  - 'SC-03 (both): the nominal pitch axis drops the unused rows G3, G#3 and A3, so
+    A#3 sits directly above F#3 and pitch spacing is uneven and the key-row pattern
+    breaks there → keep every semitone between the lowest and highest displayed pitch
+    as a row. Likely cause: all_pitches built only from used pitches ±1 (line 153)
+    instead of range(min-1, max+2).'
+  - 'Suggestion: set nice=False on the x scale so the axis ends at M9 instead of running
+    about three beats past the last note.'
+  - 'Suggestion: the measure brush in the HTML selects a range but nothing reacts
+    to it; let it highlight notes or leave it out.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page; piano-key rows alternate #F0EDE6 (white keys) and #D8D4CC (black keys) across the plot.
-      Chrome: title 'piano-roll-midi · python · altair · anyplot.ai' bold dark, centred near the top; 'Pitch' and 'Measure' axis titles and note-name ticks G#2-G#5 and M1-M9 in dark ink, all readable; dashed beat rules and solid darker measure rules; color bar 'Velocity / soft -> loud' 50-120 in an elevated frame at the right; italic grey layer names Bass / Chords / Melody right of M9.
-      Data: 73 rounded note bars with a thin dark outline; imprint_seq marks ramp from brand green #009E73 (soft chord notes) to deep blue and dark violet (loud melody notes).
+      Background: warm off-white #FAF8F1 page; piano-key rows alternate #F0EDE6 (white keys) and #D8D4CC (black keys) from G#2 to G#5.
+      Chrome: bold dark title 'piano-roll-midi · python · altair · anyplot.ai' centred at the top; 'Pitch' and 'Measure' axis titles, note-name ticks and M1-M9 ticks in dark ink, all readable; dashed beat rules and solid darker measure rules; color bar 'Velocity / soft -> loud' 50-120 in an elevated frame at right; italic grey layer names Bass / Chords / Melody right of M9. Rows G3-A3 are absent, so A#3 sits right above F#3.
+      Data: 73 rounded note bars with a thin dark outline; ramp from brand green #009E73 (soft chords) to deep blue and dark violet (loud melody).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17; black-key rows are the page color, white-key rows #2E2E29, clearly distinguishable.
-      Chrome: title, axis titles and ticks in light ink, readable; measure rules light, beat rules dashed and subtle; legend frame and labels light; layer names in muted light grey. No dark-on-dark text.
-      Data: same notes with the dark theme's marks stops: olive (softest chords) -> brand green -> pale blue (loud melody); thin light outlines; every note stands out from both row shades.
+      Background: warm near-black #1A1A17; black-key rows in the page color, white-key rows #2E2E29, distinguishable.
+      Chrome: title, axis titles and ticks in light ink, readable; measure rules light, beat rules dashed and subtle; legend frame and labels light; layer names muted light grey. No dark-on-dark text.
+      Data: same notes on the dark marks stops: olive (softest) -> brand green -> pale blue (loudest); thin light outlines; every note stands out from both row shades.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,36 +57,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
-          10, layer names 10); every label readable in both themes
+        comment: Title 16, axis titles 12, ticks/legend/layer names 10 set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend title sits inside its frame with padding;
-          layer names clear of the notes
+        comment: No text collisions; layer names sit right of the last measure, clear
+          of the notes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 73 note bars, short melody notes included, visible on both row shades
-          in both themes; thin outline separates touching notes
+        comment: 73 note bars incl. short eighth notes visible on both row shades;
+          thin outline separates touching notes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness and hue (green to deep blue/violet on light,
-          olive to pale blue on dark); no red-green signal
+        comment: Ramp varies in lightness and hue in both themes; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; title near the top, axes
-          reach the sides, legend beside the plot
+        comment: autosize fit fills the 3200x1800 canvas; legend beside the plot;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the theme''s marks stops (SEQ_MARKS) and interpolate=''rgb'';
-          #FAF8F1 / #1A1A17 pages; chrome theme-correct'
+        comment: 'imprint_seq with the theme''s marks stops; #FAF8F1 / #1A1A17 pages;
+          chrome theme-correct'
     design_excellence:
       score: 11
       max: 20
@@ -109,25 +107,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: rounded note corners with thin ink outline, two-line
           legend title ''Velocity / soft -> loud'', key-row shades tuned per theme'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: legend padding, view stroke removed, notes outlined
-          so repeated notes stay separate'
+        passed: false
+        comment: 'Beyond baseline: view stroke removed, legend padding, outlines keep
+          repeated notes separate'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Bass / Chords / Melody names at the right margin give the arrangement
-          a reading structure; the loud melody stands out by color
+          a reading structure
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,16 +139,17 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Note names on Y, pitch range fitted +-1 semitone, black/white key
-          rows distinct in both themes, dashed beats + solid measure lines behind
-          the notes, sequential velocity color with soft/loud legend (C1-C5 all met)
+        comment: 'C1-C5 met: note-name axis fitted with margin, key-row shading, dashed
+          beats + solid measures behind notes, sequential velocity with soft/loud
+          legend'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: x/x2 from onset to onset+duration, pitch rows ordered low to high,
-          notes at their data values
+        passed: false
+        comment: x/x2 at onset and onset+duration, but the nominal pitch axis drops
+          the unused rows G3-A3, so A#3 sits directly above F#3 and the pitch spacing
+          is uneven (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -166,8 +165,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Chords stacked at one beat, long and very short notes, rests, varied
-          dynamics
+        comment: Chords stacked at one beat, long and short notes, rests, varied dynamics
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -179,10 +177,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 8 measures (32 beats), pitches A2-G5 (MIDI 45-79), velocities
-          50-120, 73 notes inside the 20-200 range'
+        comment: 'Checked: 8 measures (32 beats), MIDI 45-79 (A2-G5), velocities 50-120,
+          73 notes within 20-200; no Check values in spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,11 +203,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: layer_selection bound to a Layer legend that is never drawn (defect
-          line)
+        comment: No dead selection; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -224,7 +221,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Layered composition with +, x/x2 interval bars, nominal sort list,
           alt.condition, piecewise scale from SEQ_MARKS, escaped column constants
       - id: LM-02
@@ -232,12 +229,12 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Vega expression labelExpr turns beat ticks into M1-M9; tooltips with
-          note, layer, start, duration, velocity in the HTML
+        comment: Vega labelExpr turns beat ticks into M1-M9; tooltips with note/layer/start/duration/velocity
+          and an x-interval brush in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T19:19:24Z'
+  rendered_at: '2026-11-30T19:35:42Z'
 impl_tags:
   dependencies:
   - pillow
@@ -245,14 +242,12 @@ impl_tags:
   - layer-composition
   - colorbar
   - annotations
-  - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
-  - edge-highlighting
   - grid-styling
+  - edge-highlighting
