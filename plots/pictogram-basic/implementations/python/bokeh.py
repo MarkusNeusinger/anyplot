@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -69,7 +69,7 @@ p = figure(
     width=3200,
     height=1800,
     x_range=Range1d(-0.65, max_icons + 0.65),
-    y_range=Range1d(-1.25, n_cats - 0.15),
+    y_range=Range1d(-1.75, n_cats - 0.15),
     toolbar_location=None,
     title=TITLE,
     min_border_left=240,
@@ -143,11 +143,11 @@ for _, r in rows.iterrows():
     )
 
 # Legend key: the same icon the rows use, then its unit value
-p.circle(x=[0], y=[-0.85], radius=RADIUS * 0.6, color=BRAND, alpha=0.90, line_color=PAGE_BG, line_width=3)
+p.circle(x=[0], y=[-1.2], radius=RADIUS, color=BRAND, alpha=0.90, line_color=PAGE_BG, line_width=3)
 p.add_layout(
     Label(
-        x=0.35,
-        y=-0.85,
+        x=0.5,
+        y=-1.2,
         text=f"= {ICON_UNIT * 1000:,} tonnes",
         text_font_size="32pt",
         text_color=INK_SOFT,
