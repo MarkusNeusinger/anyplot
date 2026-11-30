@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -46,14 +46,14 @@ TW, TH = 2400, 2400
 # Column names: change these to match your table
 ACCIDENT_YEAR = "Accident Year"  # role: accident_year
 DEV_PERIOD = "Development Period"  # role: development_period
-CUMULATIVE = "Cumulative Amount (USD)"  # role: cumulative_amount
+CUMULATIVE = "Cumulative Amount (USD thousands)"  # role: cumulative_amount
 IS_PROJECTED = "Projected"  # role: is_projected
 
 # Data: replace this block with your own table, one row per accident year and development period
 np.random.seed(42)
 accident_years = list(range(2015, 2025))
 dev_periods = list(range(1, 11))
-base_claims = np.array([3200, 3500, 3800, 4100, 3900, 4300, 4600, 4200, 4800, 5100]) * 1000
+base_claims = np.array([3200, 3500, 3800, 4100, 3900, 4300, 4600, 4200, 4800, 5100])
 age_factors = [2.50, 1.45, 1.22, 1.12, 1.07, 1.04, 1.025, 1.015, 1.008]
 
 triangle = np.zeros((len(accident_years), len(dev_periods)))
@@ -84,7 +84,7 @@ projected = df[IS_PROJECTED].fillna(False).astype(bool)
 cells = df.copy()
 cells[ACCIDENT_YEAR] = df[ACCIDENT_YEAR].astype(str)
 cells[STATUS] = np.where(projected, "Projected (IBNR)", "Actual")
-cells[LABEL] = [f"{v / 1e6:.1f}M" if v >= 1e6 else f"{v / 1e3:.0f}K" for v in df[CUMULATIVE]]
+cells[LABEL] = [f"{v:,.0f}" for v in df[CUMULATIVE]]
 year_order = list(dict.fromkeys(cells[ACCIDENT_YEAR]))
 
 # Volume-weighted chain-ladder age-to-age factors from the observed cells only
@@ -103,9 +103,8 @@ df_factors = pd.DataFrame(
 lo, hi = df[CUMULATIVE].min(), df[CUMULATIVE].max()
 stop_domain = [lo + p * (hi - lo) for p, _ in SEQ_FIELDS]
 # Cell text flips to the page color where the ramp is dark (light theme) or light (dark theme)
-cut = lo + (0.55 if THEME == "light" else 0.22) * (hi - lo)
-# Faded projected cells sit between ramp and page, so they always take the plain ink
-on_light_cell = (cells[CUMULATIVE] <= cut) | projected
+cut = lo + (0.55 if THEME == "light" else 0.33) * (hi - lo)
+on_light_cell = cells[CUMULATIVE] <= cut
 
 x_enc = alt.X(
     DEV_PERIOD.translate(ESCAPE),
@@ -121,7 +120,7 @@ y_enc = alt.Y(
     axis=alt.Axis(labelFontSize=10, titleFontSize=12, titlePadding=10),
 )
 
-# Heatmap cells: Imprint sequential ramp encodes claim size; opacity marks the projected region
+# Heatmap cells: Imprint sequential ramp encodes claim size, opaque in both regions
 heatmap = (
     alt.Chart(cells)
     .mark_rect(stroke=PAGE_BG, strokeWidth=1.5, cornerRadius=1)
@@ -136,15 +135,15 @@ heatmap = (
             legend=alt.Legend(
                 titleFontSize=10,
                 labelFontSize=10,
-                gradientLength=200,
+                gradientLength=240,
                 gradientThickness=12,
-                orient="right",
+                direction="horizontal",
+                orient="bottom",
                 padding=6,
                 offset=12,
-                format="~s",
+                format=",.0f",
             ),
         ),
-        opacity=alt.when(alt.datum[STATUS] == "Actual").then(alt.value(1.0)).otherwise(alt.value(0.6)),
         tooltip=[
             alt.Tooltip(ACCIDENT_YEAR.translate(ESCAPE), type="nominal", title=ACCIDENT_YEAR),
             alt.Tooltip(DEV_PERIOD.translate(ESCAPE), type="ordinal", title=DEV_PERIOD),
@@ -183,28 +182,38 @@ factor_text = (
     .encode(x=x_enc, y=y_enc, text=alt.Text(FACTOR, type="nominal"))
 )
 
-# Status legend at the bottom, apart from the right-side color legend
+# Status legend at the bottom: a mid-ramp cell color, dashed amber outline for the projected region
+status_labels = ["Actual (Observed)", "Projected (IBNR)"]
+swatch_color = SEQ_FIELDS[1][1]
+status_title = "Status"
+status_legend_style = alt.Legend(
+    title=status_title,
+    titleFontSize=10,
+    labelFontSize=10,
+    orient="bottom",
+    padding=6,
+    offset=12,
+    symbolType="square",
+    symbolSize=150,
+    symbolStrokeWidth=2.5,
+    symbolFillColor=swatch_color,
+)
 status_legend = (
-    alt.Chart(pd.DataFrame({"legend_label": ["Actual (Observed)", "Projected (IBNR)"]}))
-    .mark_square(size=0, opacity=0)
+    alt.Chart(pd.DataFrame({"legend_label": status_labels}))
+    .mark_square(size=0, strokeWidth=0, fill=swatch_color, color=swatch_color)
     .encode(
-        opacity=alt.Opacity(
+        stroke=alt.Stroke(
             "legend_label",
             type="nominal",
-            scale=alt.Scale(domain=["Actual (Observed)", "Projected (IBNR)"], range=[1.0, 0.6]),
-            legend=alt.Legend(
-                title="Status",
-                titleFontSize=10,
-                labelFontSize=10,
-                orient="bottom",
-                padding=6,
-                offset=12,
-                symbolType="square",
-                symbolSize=150,
-                symbolStrokeWidth=1.5,
-                symbolFillColor=IMPRINT_PALETTE[0],
-            ),
-        )
+            scale=alt.Scale(domain=status_labels, range=[PAGE_BG, AMBER]),
+            legend=status_legend_style,
+        ),
+        strokeDash=alt.StrokeDash(
+            "legend_label",
+            type="nominal",
+            scale=alt.Scale(domain=status_labels, range=[[1, 0], [6, 3]]),
+            legend=status_legend_style,
+        ),
     )
 )
 
@@ -220,7 +229,7 @@ chart = (
             "heatmap-loss-triangle · python · altair · anyplot.ai",
             subtitle=[
                 "Cumulative paid claims development triangle with chain-ladder projections.",
-                "Full opacity = actual observed  |  Faded + dashed border = projected (IBNR)  |  Bottom row = age-to-age factors.",
+                "Solid cells = actual observed  |  Dashed amber border = projected (IBNR)  |  Bottom row = age-to-age factors.",
             ],
             fontSize=16,
             subtitleFontSize=11,
