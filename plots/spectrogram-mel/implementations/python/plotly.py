@@ -1,7 +1,7 @@
 """anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
