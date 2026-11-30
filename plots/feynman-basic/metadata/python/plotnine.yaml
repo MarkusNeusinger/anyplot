@@ -2,152 +2,163 @@ library: plotnine
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:21:57Z'
-updated: '2026-06-03T06:08:04Z'
+updated: '2026-11-30T19:24:45Z'
 generated_by: claude-sonnet
-workflow_run: 26866470336
+workflow_run: 46493888583
 issue: 4667
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 73
 review:
   strengths:
-  - Physics-accurate Feynman diagram with correct particle/antiparticle arrow conventions
-    (forward/backward in time)
-  - Elegant custom legend showing each particle type via its actual representative
-    line style (wavy, curly, dashed)
-  - 'Full Imprint palette compliance: fermion #009E73 first, positions 2-4 for photon/gluon/boson'
-  - 'Complete theme adaptation: vertex dots flip dark/light via INK token; chrome
-    uses INK_SOFT/INK_MUTED tokens'
-  - Correct canvas dimensions (3200x1800) and exact title format
+  - 'Each particle type in its own line style, distinguishable by shape: solid fermions,
+    wavy photon, looped gluon, dashed boson in the key'
+  - Antiparticle arrows (e⁺) point backward in time, following the Notes' convention
+  - Line-style key drawn with the actual propagator shapes in Imprint positions 1–4
+  - 'Full theme adaptation: vertex dots and chrome flip via INK tokens while particle
+    colors stay identical'
   weaknesses:
-  - Particle labels (e-, e+, mu-, mu+) at size=4 mm could be slightly larger (~5 mm)
-    for better mobile readability at 400px viewport width
-  - Time axis label at size=3 mm is very small; consider raising to 3.5 mm to match
-    other secondary text
+  - 'VQ-01 (both): geom_text sizes are points, so the particle labels render at 5
+    pt and the key labels and time label at 3.5 pt, far below the style guide''s 8
+    pt reference for legend text → at least 8 pt (+3 to +4.5 pt). Likely cause: geom_text
+    size=5 and size=3.5.'
+  - 'VQ-03, SC-02 (both): the arrowheads of the e⁻ and μ⁺ lines sit at the vertex
+    end and are covered by the vertex dots, so only small green stubs show and those
+    two lines carry no visible arrow (C1, C2) → every fermion arrow fully visible,
+    for example drawn at the line''s midpoint or ending short of the dot. Likely cause:
+    geom_segment arrow at xend/yend = vertex position under geom_point(size=8).'
+  - 'SC-01 (both): the reaction formula ''e⁻e⁺ → γ → μ⁻μ⁺'' above the diagram is a
+    formula the basic variant excludes (C5) → remove it. Likely cause: the annotate(''text'',
+    …) process subtitle.'
+  - 'CQ-04 (code): the vertex dots map a constant ''ptype'' column through scale_color_manual(values={''vertex'':
+    INK}) to draw one color → geom_point(color=INK) and drop the column and the scale.
+    Likely cause: aes(color=KIND) on the vertex layer.'
+  - 'Suggestion: thinner fermion lines and smaller vertex dots would give the arrows
+    and labels more room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "feynman-basic · python · plotnine · anyplot.ai" in bold dark ink, clearly readable. Particle labels (e-, e+, mu-, mu+) in #009E73 green, gamma label in #C475FD lavender, time label and legend text in INK_SOFT (#4A4A44) — all readable against light background.
-      Data: Fermion lines in #009E73 (brand green), photon wavy path in #C475FD (lavender), vertex dots in near-black INK (#1A1A17). Legend: gluon in #4467A3 (blue), scalar boson in #BD8233 (ochre, dashed). First series is #009E73 — correct.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'feynman-basic · python · plotnine · anyplot.ai' readable; small italic reaction formula, 'time' label and key labels in INK_SOFT/INK_MUTED are readable but tiny.
+      Data: four green #009E73 fermion lines meeting two near-black vertex dots joined by a lavender #C475FD wavy photon; arrows visible on μ⁻ (forward) and e⁺ (backward), the e⁻ and μ⁺ arrowheads hidden under the dots; key row shows fermion, photon, blue #4467A3 gluon loops and ochre #BD8233 dashed boson.
+      Legibility verdict: PASS (text small, see VQ-01)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in bold near-white (#F0EFE8), clearly readable. Particle labels in #009E73 green (visible on dark), gamma label in #C475FD lavender (visible). Legend text and time label in INK_SOFT (#B8B7B0 in dark mode) — light grey on dark background, readable. No dark-on-dark failures detected.
-      Data: Colors identical to light render — fermion #009E73, photon #C475FD, gluon #4467A3, boson #BD8233. Vertex dots flip to near-white (#F0EFE8 = INK in dark mode), correctly adapting to dark surface.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17.
+      Chrome: title near-white; formula, time label and key labels light grey, no dark-on-dark.
+      Data: line colors identical to light; vertex dots flip to near-white #F0EFE8.
+      Legibility verdict: PASS (text small, see VQ-01)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Title bold and clear in both themes; particle labels at size=4mm
-          readable; time/subtitle labels at size=3mm are small but appropriate for
-          diagram context
+        passed: false
+        comment: 'Title 12 pt is fine, but geom_text sizes are points: particle labels
+          at 5 pt, key labels, the time label and the reaction formula at 3.5 pt,
+          far below the 8 pt reference (defect line)'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlaps in either render
+        comment: No text collides with other text or with lines in either render
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: All four particle line styles clearly visible; vertex dots adapt
-          correctly between themes
+        passed: false
+        comment: The arrowheads of e⁻ and μ⁺ end at the vertices and are hidden under
+          the vertex dots, only green stubs show (defect line); other lines, dots
+          and key glyphs clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; no red-green sole signal
+        comment: Line styles distinguishable by shape alone; Imprint colors CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions; no overflow
+        comment: 3200x1800, diagram centred and fits with title and key; empty side
+          space is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in exact required format; time axis label present
+        comment: No data axes (permitted); time direction labelled
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermions #009E73 first; positions 2-4 for photon/gluon/boson; backgrounds
-          #FAF8F1/#1A1A17 correct; chrome tokens theme-adaptive'
+        comment: 'Fermions #009E73, photon #C475FD, gluon #4467A3, boson #BD8233 in
+          canonical order; backgrounds #FAF8F1/#1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Physics-accurate conventions; custom legend shows representative
-          line style per particle type; proper Imprint color assignment for particle
-          families
+        passed: false
+        comment: 'Style-guide baseline: Imprint colors, bold title, theme tokens;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: theme_void() cleanly removes unnecessary chrome; generous whitespace;
-          correct background surfaces
+        passed: false
+        comment: theme_void and whitespace meet the baseline, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtitle annotation identifies physical process; time-axis arrow
-          orients viewer; fermion arrows distinguish particle from antiparticle
+        passed: false
+        comment: The diagram is displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Correct Feynman diagram implementation
+        passed: false
+        comment: Correct Feynman diagram, but adds the reaction formula 'e⁻e⁺ → γ
+          → μ⁻μ⁺' that C5 excludes on the basic variant (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Fermion lines with arrows, wavy photon, curly gluon loop, dashed
-          scalar boson, vertex dots, particle labels, time axis all present
+        passed: false
+        comment: Wavy photon, vertex dots, particle labels, time arrow and line-style
+          key present; C1/C2 missed on e⁻ and μ⁺, whose arrows are not visible (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time runs left-to-right; vertex positions and propagator connections
-          accurate
+        comment: Schematic layout, lines meet at the vertices, time left to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: feynman-basic · python · plotnine · anyplot.ai; legend labels:
-          Fermion, Photon, Gluon, Scalar Boson'
+        comment: Title in exact format; key labels Fermion/Photon/Gluon/Scalar Boson
+          match the glyphs
     data_quality:
       score: 15
       max: 15
@@ -157,24 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four particle types represented; arrow conventions demonstrated;
-          interaction vertices shown
+        comment: s-channel process with particle and antiparticle arrows; key covers
+          all four line styles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: e-e+ to gamma to mu-mu+ is a real, well-known QED process; physically
-          accurate
+        comment: e⁻e⁺ → γ → μ⁻μ⁺ is a real textbook QED process
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2 vertices, 5 propagators — within spec range (2-6 vertices, 3-10
-          propagators)
+        comment: 2 vertices, 5 propagators, inside the spec's ranges; no Check values
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -182,57 +191,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat top-to-bottom script with a marked Data block, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data is deterministic; no randomness
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no unused symbols
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; no fake UI elements
+        passed: false
+        comment: Vertex dots map a constant column through scale_color_manual instead
+          of color=INK (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png correctly
+        comment: Saves plot-{THEME}.png at 3200x1800 with the current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper grammar-of-graphics layer composition; coord_fixed for aspect
-          ratio; theme_void() for clean canvas; scale_color_manual used correctly
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: arrow parameter on geom_segment for particle direction; geom_path
-          for sinusoidal particle paths; gluon loop via superposed translation + sinusoidal
-          displacement
+        passed: false
+        comment: 'Layered geoms from data frames, coord_fixed, theme_void: the default
+          level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: arrow() on geom_segment and geom_path for curves are routine; nothing
+          beyond
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T19:21:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - custom-legend
   - annotations
+  - custom-legend
   patterns:
   - data-generation
   dataprep: []
