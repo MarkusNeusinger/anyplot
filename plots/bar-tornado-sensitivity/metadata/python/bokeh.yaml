@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:45:33Z'
-updated: '2026-11-30T18:41:27Z'
+updated: '2026-11-30T18:49:53Z'
 generated_by: claude-sonnet
-workflow_run: 46485449498
+workflow_run: 46487251575
 issue: 4566
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,125 +12,124 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 87
 review:
   strengths:
-  - 'Correct tornado mechanics: bar extents run from the base case to each scenario
-    result via clip(), so a scenario''s color follows the scenario on whichever side
-    it falls, and sorting by range ascending on the FactorRange puts the widest bar
-    (Electricity Price, $13.7M) at the top'
-  - 'Base-case Span in INK is visible across all bars in both themes, and the ''Base:
-    $12.5M'' label sits cleanly in headroom created by FactorRange range_padding instead
-    of colliding with the frame or title'
-  - Value labels at both bar ends are clear of bars, base line and parameter names,
-    with the label side chosen from the value relative to the base case
-  - 'Idiomatic bokeh: one ColumnDataSource drives both hbar glyphs, per-row alpha
-    read from a CDS field, LabelSet fed from a ColumnDataSource, Span for the reference
-    line, HoverTool with parameter/low/high/range tooltips in the HTML'
-  - Theme-adaptive chrome threaded through every element; no outline box, subtle x-grid
-    only, y axis line and ticks removed
-  - Realistic, neutral renewable-energy NPV scenario with domain-plausible ranking
-    (electricity price widest, salvage value narrowest)
+  - Legend keys drawn at full opacity as constant-alpha stand-in bars, so both swatches
+    match the opaque top bars in both themes
+  - Category names, x ticks and legend labels share the 34pt reference size, giving
+    a balanced text hierarchy
+  - 'Correct tornado mechanics: segment extents run from the base case to each scenario
+    result via clip(), so the scenario color follows the scenario whichever side it
+    falls on, and the ascending sort on the FactorRange puts the widest bar (Electricity
+    Price, $13.7M range) at the top'
+  - 'Base-case Span in INK is visible across all bars in both themes, with the bold
+    ''Base: $12.5M'' label in headroom made by FactorRange range_padding'
+  - Value labels at both bar ends sit clear of bars, base line and parameter names,
+    the side chosen from the value relative to the base case
+  - 'Idiomatic bokeh: one ColumnDataSource drives both hbar glyphs with field-driven
+    alpha, LabelSet from a CDS, Span for the reference line, HoverTool with parameter/low/high/range
+    tooltips in the HTML'
+  - Realistic, neutral renewable-energy NPV scenario with a domain-plausible ranking
   weaknesses:
-  - 'VQ-01 (both): the parameter names on the category axis are set at 27pt and the
-    legend labels at 28pt, below the bokeh reference of 34pt for tick and legend text,
-    and read visibly smaller than the 34pt x-axis ticks → 34pt (+7 pt and +6 pt),
-    widening min_border_left if the long names need it. Likely cause: p.yaxis.major_label_text_font_size
-    = ''27pt'' and p.legend.label_text_font_size = ''28pt''.'
-  - 'VQ-03 (both): the legend swatches take the first row''s alpha (0.5) and match
-    only the faintest bottom bars, not the fully opaque top bars they also explain
-    → swatches at full opacity of #009E73 and #C475FD. Likely cause: alpha=''alpha''
-    on the hbar glyphs is inherited by the legend glyph; build the legend from LegendItem
-    entries on constant-alpha renderers or set the legend glyph alpha explicitly.'
-  - 'Suggestion: the legend''s 50x30 swatches could follow the library prompt''s 40x40
-    keys with label_standoff and spacing set, so the key reads as large as the label
-    beside it.'
+  - 'Suggestion: the alpha floor of 0.5 lets the bottom bars sink toward the #1A1A17
+    page in the dark render; a floor around 0.65 would keep them as crisp as in the
+    light render.'
+  - 'Suggestion: the value labels at 22pt are a step below the 34pt ticks; about 26pt
+    would read more easily at the bar ends.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "NPV Sensitivity · bar-tornado-sensitivity · python · bokeh · anyplot.ai" in dark ink, ~60% of width; x-axis title "Net Present Value ($M)" (italic, 42pt) and ticks 5/10/15/20 in dark grey; ten parameter names on the category axis in INK_SOFT (27pt, visibly smaller than the x ticks); bold "Base: $12.5M" label above the top bar right of the base line; legend bottom-left in an elevated frame. No outline box, subtle vertical grid only.
-      Data: ten horizontal bars, green #009E73 low-scenario segments left of the black base line at 12.5, lavender #C475FD high-scenario segments right, sorted widest (Electricity Price) at top to narrowest (Salvage Value) at bottom; alpha fades from opaque at top to 0.5 at bottom. Value labels ($5.8M ... $19.5M) at each bar end, clear of bars and line. Legend swatches are pale (alpha 0.5).
+      Chrome: title 'NPV Sensitivity · bar-tornado-sensitivity · python · bokeh · anyplot.ai' in dark ink, ~60% of width; x-axis title 'Net Present Value ($M)' (italic) with ticks 5/10/15/20; ten parameter names at 34pt in INK_SOFT on the category axis; bold 'Base: $12.5M' above the top bar right of the base line; legend bottom-left on an elevated frame with full-opacity 40x40 swatches. No outline box, subtle vertical grid.
+      Data: ten horizontal bars, #009E73 low-scenario segments left of the black base line at 12.5, #C475FD high-scenario segments right, widest (Electricity Price) on top to narrowest (Salvage Value) at bottom; alpha fades from 1.0 at top to 0.5 at bottom. Value labels ($5.8M ... $19.5M) at every bar end, clear of bars and line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis title and ticks in light ink; category names and value labels in light grey #B8B7B0; base line and "Base: $12.5M" label in light ink, clearly visible. No dark-on-dark text.
-      Data: same #009E73 and #C475FD as the light render with the same alpha gradient; lower bars blend toward the dark page but remain distinct. Legend swatches are dim (alpha 0.5) but visible.
+      Chrome: title, axis title and ticks in light ink; category names, legend labels and value labels in light grey #B8B7B0; base line and its label in light ink. No dark-on-dark text.
+      Data: same #009E73 and #C475FD with the same alpha gradient; lower bars blend toward the page but stay distinct; legend swatches full-opacity and bright.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes set and readable in both themes; category names 27pt and
-          legend 28pt sit below the 34pt reference (defect line)
+        comment: All text explicitly sized and readable in both themes; category names,
+          x ticks and legend labels at the 34pt reference
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: 'No collisions: value labels clear of bars and base line, base label
-          in its own headroom'
+          in its own headroom above the top bar, legend in empty space below the base
+          line''s left side'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars, base line and labels visible; legend swatches at alpha 0.5
-          match only the faintest bars (defect line)
+        comment: Bars, base line and value labels visible in both themes; legend swatches
+          at full opacity, 40x40, matching the opaque top bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender CVD-safe, sides reinforce the scenario
+        comment: Green vs lavender is CVD-safe, and side of the base line reinforces
+          the scenario
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas, balanced margins, nothing cut off
+        comment: Drawing fills the 3200x1800 canvas with balanced margins; nothing
+          cut off; title ~60% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Net Present Value ($M)'' with units; parameter names carry units'
+        comment: '''Net Present Value ($M)'' with units; parameter names carry their
+          own units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint positions 1 (#009E73) and 2 (#C475FD), correct backgrounds,
-          identical data colors in both themes
+        comment: 'Imprint positions 1 (#009E73) and 2 (#C475FD); #FAF8F1 / #1A1A17
+          backgrounds; same data colors in both themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Style-guide baseline with a bold base label; nothing further
+        comment: 'Beyond baseline: bold INK base-case label as the one emphasized
+          annotation, value labels in INK_SOFT at a quieter tier than ticks'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: 'Beyond baseline: FactorRange headroom gives the base label a clean
-          slot, label sides follow the value'
+        comment: 'Beyond baseline: FactorRange absolute range_padding opens a dedicated
+          headroom slot for the base label; value-label side follows the value relative
+          to the base'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Alpha gradient chosen by the file reinforces the influence ranking
+        comment: Alpha gradient chosen by the file fades low-influence bars, reinforcing
+          the ranking toward the top bar
     spec_compliance:
       score: 15
       max: 15
@@ -147,21 +146,21 @@ review:
         max: 4
         passed: true
         comment: Base line, range sort widest at top, two scenario colors with legend,
-          parameter names, value labels at ends; C1-C4 all met
+          parameter names on y axis, value labels at ends; C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars span low to high results at their data values; axis fitted to
-          data
+        comment: Segments run from base case to each scenario result via clip(); axis
+          fitted to the data (zero not needed, C5)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; legend 'Low Scenario'/'High
-          Scenario'
+        comment: Title 'NPV Sensitivity · bar-tornado-sensitivity · python · bokeh
+          · anyplot.ai'; legend 'Low Scenario' / 'High Scenario'
     data_quality:
       score: 15
       max: 15
@@ -177,14 +176,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Renewable-energy project NPV, neutral
+        comment: Renewable-energy project NPV with named, plausible assumptions; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base $12.5M, ranges $1.4M-$13.7M plausible; sort order checked against
-          high-low (13.7, 9.3, 9.2, 6.9, 3.8, 3.4, 3.0, 2.5, 1.7, 1.4)
+        comment: Base $12.5M, ranges 1.4-13.7M plausible; checked sort order against
+          high-low (13.7, 9.3, 9.2, 6.9, 3.8, 3.4, 3.0, 2.5, 1.7, 1.4) in the render
     code_quality:
       score: 10
       max: 10
@@ -194,13 +193,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> Data -> Plot -> Save
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded data
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,13 +211,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: clip() for extents, one source for both glyphs
+        comment: clip() for extents, one CDS for both glyphs, label side computed
+          from the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html and .png, current API
+        comment: plot-{THEME}.html and .png via Selenium, current Bokeh 3 API
     library_mastery:
       score: 6
       max: 10
@@ -228,32 +228,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Single ColumnDataSource feeding both hbar glyphs and field-driven
-          alpha; FactorRange with absolute range_padding
+        comment: One ColumnDataSource feeds both hbar glyphs with a field-driven alpha;
+          FactorRange with absolute range_padding
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: HoverTool with multi-field tooltips, LabelSet from CDS, Span model
+        comment: HoverTool with multi-field tooltips in the HTML, LabelSet from a
+          CDS, Span model; one step beyond the mandated API
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-30T18:37:58Z'
+  rendered_at: '2026-11-30T18:46:43Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
   - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
   - columndatasource
-  - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
   - publication-ready

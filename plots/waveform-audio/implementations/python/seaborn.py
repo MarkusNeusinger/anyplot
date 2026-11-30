@@ -1,7 +1,7 @@
 """ anyplot.ai
 waveform-audio: Audio Waveform Plot
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-03
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-11-30
 """
 
 import os
@@ -40,7 +40,11 @@ sns.set_theme(
     },
 )
 
-# Data
+# Columns: set these to your table's column names
+TIME = "Time (s)"  # role: time
+AMPLITUDE = "Amplitude"  # role: amplitude
+
+# Data: replace this block with your own table, for example df = pd.read_csv("clip.csv")
 np.random.seed(42)
 sample_rate = 22050
 duration = 1.0
@@ -73,12 +77,15 @@ signal *= amplitude_envelope
 signal += np.random.normal(0, 0.01, num_samples)
 signal = np.clip(signal, -1.0, 1.0)
 
-# Bin samples for seaborn's percentile-band rendering
-# Each chunk covers ~3.6 ms; seaborn computes min-to-max range at each bin natively
-chunk_size = 80
-num_chunks = num_samples // chunk_size
-time_chunked = time[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
-signal_chunked = signal[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
+df = pd.DataFrame({TIME: time, AMPLITUDE: signal})
+
+# Plot: reads only df and the constants above
+# Bin samples for seaborn's percentile-band rendering: ~275 bins, each spanning ~3.6 ms for the sample clip
+n_samples = len(df)
+chunk_size = max(1, round(n_samples / 275))
+num_chunks = n_samples // chunk_size
+time_chunked = df[TIME].to_numpy()[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
+signal_chunked = df[AMPLITUDE].to_numpy()[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
 
 env_time = time_chunked.mean(axis=1)
 env_max = signal_chunked.max(axis=1)
@@ -91,30 +98,21 @@ env_min_smooth = np.convolve(env_min, kernel, mode="same")
 smooth_kernel = np.ones(15) / 15
 rms = np.sqrt(np.convolve((env_max_smooth - env_min_smooth) ** 2, smooth_kernel, mode="same"))
 rms_threshold = np.median(rms) * 1.1
-segment_label = np.where(rms > rms_threshold, "Loud", "Quiet")
 
-# Long-form DataFrame: every sample labeled with its time-bin center
-# seaborn lineplot errorbar=('pi', 100) => 0th–100th percentile = envelope min/max
-df_long = pd.DataFrame({"Time (s)": np.repeat(env_time, chunk_size), "Amplitude": signal_chunked.flatten()})
+# Long-form table: every sample labeled with its time-bin center
+# seaborn lineplot errorbar=('pi', 100) => 0th-100th percentile = envelope min/max
+df_long = pd.DataFrame({TIME: np.repeat(env_time, chunk_size), AMPLITUDE: signal_chunked.flatten()})
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # Primary waveform: seaborn-native percentile band renders the full amplitude range at each
 # time bin — mean line sits near zero (oscillating signal) with the envelope as fill width
 sns.lineplot(
-    data=df_long,
-    x="Time (s)",
-    y="Amplitude",
-    color=BRAND,
-    errorbar=("pi", 100),
-    linewidth=0.8,
-    err_kws={"alpha": 0.4},
-    ax=ax,
+    data=df_long, x=TIME, y=AMPLITUDE, color=BRAND, errorbar=("pi", 100), linewidth=0.8, err_kws={"alpha": 0.4}, ax=ax
 )
 
 # Quiet regions: secondary matplotlib overlay with muted tone to distinguish dynamics
-quiet_mask = segment_label == "Quiet"
+quiet_mask = rms <= rms_threshold
 quiet_sections = np.ma.clump_unmasked(np.ma.masked_where(~quiet_mask, quiet_mask))
 for sl in quiet_sections:
     start = max(0, sl.start - 1)
@@ -133,11 +131,22 @@ for sl in quiet_sections:
 ax.axhline(y=0, color=INK_SOFT, linewidth=0.8, alpha=0.5, zorder=2)
 
 # Annotations for musical dynamics — kept as storytelling (reviewed strength)
-ax.annotate(
-    "Attack + Sustain", xy=(0.10, 0.78), fontsize=8, color=INK_SOFT, fontstyle="italic", ha="center", va="bottom"
-)
-ax.annotate("Decay", xy=(0.38, 0.22), fontsize=8, color=INK_MUTED, fontstyle="italic", ha="center", va="bottom")
-ax.annotate("Second Phrase", xy=(0.72, 0.67), fontsize=8, color=INK_SOFT, fontstyle="italic", ha="center", va="bottom")
+# Placed in axes fractions so they stay put whatever the data range
+for text, (fx, fy), tone in [
+    ("Attack + Sustain", (0.10, 0.871), INK_SOFT),
+    ("Decay", (0.38, 0.605), INK_MUTED),
+    ("Second Phrase", (0.72, 0.819), INK_SOFT),
+]:
+    ax.annotate(
+        text,
+        xy=(fx, fy),
+        xycoords="axes fraction",
+        fontsize=8,
+        color=tone,
+        fontstyle="italic",
+        ha="center",
+        va="bottom",
+    )
 
 # Legend
 legend_elements = [
@@ -150,12 +159,13 @@ ax.legend(
 
 # Style
 title = "waveform-audio · python · seaborn · anyplot.ai"
-ax.set_xlabel("Time (s)", fontsize=10, color=INK)
-ax.set_ylabel("Amplitude", fontsize=10, color=INK)
+ax.set_xlabel(TIME, fontsize=10, color=INK)
+ax.set_ylabel(AMPLITUDE, fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-ax.set_ylim(-1.05, 1.05)
-ax.set_xlim(0, duration)
+peak = max(1.0, float(df[AMPLITUDE].abs().max()))
+ax.set_ylim(-peak * 1.05, peak * 1.05)
+ax.set_xlim(df[TIME].min(), df[TIME].max())
 sns.despine(ax=ax)
 
 # Save — no bbox_inches='tight': figsize×dpi yields exact 3200×1800 px canvas

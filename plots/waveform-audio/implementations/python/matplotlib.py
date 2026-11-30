@@ -1,7 +1,7 @@
 """ anyplot.ai
 waveform-audio: Audio Waveform Plot
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-03
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -10,6 +10,7 @@ import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -23,7 +24,12 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # #009E73 — always first series
 
-# Data: simulated seismic recording — P-wave and S-wave arrivals
+# Columns: set these to your table's column names
+TIME = "Time (s)"  # role: time
+AMPLITUDE = "Amplitude"  # role: amplitude
+
+# Data: simulated seismic recording (P-wave and S-wave arrivals); replace this block with your own table,
+# for example df = pd.read_csv("recording.csv")
 np.random.seed(42)
 sample_rate = 1000  # Hz
 duration = 10.0  # seconds
@@ -52,36 +58,40 @@ s_t = np.arange(s_len) / sample_rate
 signal[s_start : s_start + s_len] += 0.88 * s_env * np.sin(2 * np.pi * 3 * s_t)
 signal[s_start : s_start + s_len] += np.random.normal(0, 0.03, s_len)
 
-# Coda (8–10 s): decaying mixed frequencies
+# Coda (8-10 s): decaying mixed frequencies
 c_start = int(8.0 * sample_rate)
 c_len = int(2.0 * sample_rate)
 c_env = np.linspace(0.12, 0.02, c_len)
 c_t = np.arange(c_len) / sample_rate
 signal[c_start : c_start + c_len] += c_env * (0.6 * np.sin(2 * np.pi * 3 * c_t) + 0.4 * np.sin(2 * np.pi * 8 * c_t))
 
-amplitude = signal / np.abs(signal).max()  # normalise to [-1, 1]
-
-# Min/max envelope for dense rendering — avoids aliasing at plot resolution
-chunk_size = 40  # 1000 Hz / 40 = 25 envelope points per second
-num_chunks = num_samples // chunk_size
-amp_chunks = amplitude[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
-time_chunks = time[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
-env_max = amp_chunks.max(axis=1)
-env_min = amp_chunks.min(axis=1)
-env_time = time_chunks.mean(axis=1)
+df = pd.DataFrame({TIME: time, AMPLITUDE: signal / np.abs(signal).max()})  # normalised to [-1, 1]
 
 # Plot
+# Min/max envelope for dense rendering: 250 envelope points avoid aliasing at plot resolution
+num_chunks = 250
+chunk_size = len(df) // num_chunks
+amp_chunks = df[AMPLITUDE].to_numpy()[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
+time_chunks = df[TIME].to_numpy()[: num_chunks * chunk_size].reshape(num_chunks, chunk_size)
+env_max = np.nanmax(amp_chunks, axis=1)
+env_min = np.nanmin(amp_chunks, axis=1)
+env_time = time_chunks.mean(axis=1)
+t_start, t_end = df[TIME].min(), df[TIME].max()
+span = t_end - t_start
+amp_limit = np.nanmax(np.abs(df[AMPLITUDE])) * 1.2
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Phase region backgrounds — Imprint palette, deuteranopia-safe (no red/green pair)
+# Phase regions as fractions of the recording; Imprint palette, deuteranopia-safe (no red/green pair)
 phases = [
-    (0, 2, "Background\nNoise", INK_MUTED),
-    (2, 4, "P-wave", IMPRINT_PALETTE[2]),  # blue  #4467A3
-    (4, 8, "S-wave", IMPRINT_PALETTE[1]),  # lavender #C475FD
-    (8, 10, "Coda", IMPRINT_PALETTE[3]),  # ochre #BD8233
+    (0.0, 0.2, "Background\nNoise", INK_MUTED),
+    (0.2, 0.4, "P-wave", IMPRINT_PALETTE[2]),  # blue  #4467A3
+    (0.4, 0.8, "S-wave", IMPRINT_PALETTE[1]),  # lavender #C475FD
+    (0.8, 1.0, "Coda", IMPRINT_PALETTE[3]),  # ochre #BD8233
 ]
-for t0, t1, label, clr in phases:
+for f0, f1, label, clr in phases:
+    t0, t1 = t_start + f0 * span, t_start + f1 * span
     ax.axvspan(t0, t1, alpha=0.07, color=clr, zorder=0)
     ax.text(
         (t0 + t1) / 2,
@@ -89,7 +99,7 @@ for t0, t1, label, clr in phases:
         label,
         ha="center",
         va="top",
-        fontsize=6,
+        fontsize=8,
         fontweight="semibold",
         color=clr,
         alpha=0.95,
@@ -106,18 +116,18 @@ ax.plot(env_time, env_min, color=BRAND, linewidth=0.8, alpha=0.75, zorder=3)
 ax.axhline(y=0, color=INK_SOFT, linewidth=0.8, alpha=0.5, zorder=1)
 
 # P and S arrival markers
-for t_arr, _lbl, clr in [(2, "P", IMPRINT_PALETTE[2]), (4, "S", IMPRINT_PALETTE[1])]:
-    ax.axvline(x=t_arr, color=clr, linewidth=1.0, linestyle="--", alpha=0.65, zorder=4)
+for f_arr, _f1, _lbl, clr in phases[1:3]:
+    ax.axvline(x=t_start + f_arr * span, color=clr, linewidth=1.0, linestyle="--", alpha=0.65, zorder=4)
 
 # Style
 title = "waveform-audio · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=8)
-ax.set_xlabel("Time (s)", fontsize=10, color=INK)
-ax.set_ylabel("Amplitude", fontsize=10, color=INK)
+ax.set_xlabel(TIME, fontsize=10, color=INK)
+ax.set_ylabel(AMPLITUDE, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
-ax.set_ylim(-1.08, 1.08)
-ax.set_xlim(0, duration)
+ax.set_ylim(-amp_limit, amp_limit)
+ax.set_xlim(t_start, t_end)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 for s in ("left", "bottom"):
