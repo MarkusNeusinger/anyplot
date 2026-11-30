@@ -12,64 +12,58 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/letsplot/plot-dark.html
-quality_score: 84
+quality_score: 77
 review:
   strengths:
-  - Semantically-correct spectral type color mapping using Imprint palette members
-    closest to astrophysical conventions (O=lavender, B=blue, A=cyan, G=lime, M=matte
-    red) — clearly a deliberate, domain-aware choice
-  - X-axis correctly reversed following astrophysical convention, log scale on Y-axis,
-    both spectral features work correctly in letsplot
-  - Sun reference marker prominently placed in gold (#FFD700) at correct position
-    (5778K, 1 L☉) providing an immediate relatable anchor
-  - All four stellar region labels (Main Sequence, Red Giants, Supergiants, White
-    Dwarfs) strategically positioned to guide the viewer through stellar populations
-  - Interactive tooltips via layer_tooltips() display region, temperature, luminosity,
-    and spectral type — a letsplot-distinctive feature
-  - Staggered spectral axis labels (O, B, A, F, G, K, M) at alternating luminosity
-    levels add astrophysical context without crowding
-  - 'Theme-adaptive chrome correctly implemented: all text, grid, and legend elements
-    flip between INK tokens across light and dark themes'
-  - 'Perfect code quality: KISS structure, np.random.seed(42), clean imports, correct
-    output filenames with THEME variable'
+  - Temperature axis reversed with scale_x_continuous(trans='reverse') and luminosity
+    on scale_y_log10
+  - Spectral classes colored with Imprint members by semantic exception, hot lavender/blue
+    to cool matte red, identical in both themes
+  - All four populations clearly separated, with class letters O–M staggered along
+    the top clear of the data
+  - Theme-adaptive chrome threaded through all text, grid and legend elements
+  - layer_tooltips() gives region, temperature, luminosity and class on hover in the
+    HTML output
   weaknesses:
-  - 'VQ-01/VQ-02: The ''O'' spectral axis label (placed at temperature=35000, luminosity=1,200,000)
-    blends into the dense cluster of B-type blue points in the upper-left — increase
-    label size or add a light halo/background to ensure it stands out from the data'
-  - 'VQ-02/VQ-03: The K/M star region around 3000–5000K shows significant overplotting
-    — with ~100 cool stars stacked and alpha=0.75, individual points become hard to
-    distinguish; reduce marker size slightly (size=3.5) and lower alpha to 0.65 in
-    that zone, or use a slight size gradient by spectral type'
-  - 'DE-01/DE-02: While spectral type colors are excellent, the legend box uses a
-    plain rectangular background; removing the legend box border or using a very subtle
-    shadow would add publication-grade polish. Additionally, top/right spines could
-    be more explicitly removed via theme(panel_border=element_blank())'
-  - 'DE-02: Grid lines use INK_MUTED color directly rather than the recommended semi-transparent
-    rgba rule token — replacing with panel_grid_major=element_line(color=''rgba(26,26,23,0.15)'')
-    for light theme would make the grid subtler and more refined'
-  - 'DE-03: The main sequence diagonal — the signature insight of the HR diagram —
-    has no visual emphasis; a subtle dashed trend line or a light band overlaid on
-    the main sequence would immediately communicate the fundamental mass-luminosity
-    relationship to non-expert viewers'
-  - 'LM-01: The fontface=''bold_italic'' parameter in geom_text may not render in
-    all letsplot versions — verify this renders as expected, as ''bold_italic'' is
-    not a universally supported fontface value in lets_plot geom_text()'
+  - 'VQ-02 (both): the ''☉ Sun'' label at 7,800 K / 4 L☉ sits on the A-type main-sequence
+    stars → a label position with no stars under it. Likely cause: sun_label_df coordinates.'
+  - 'VQ-02 (both): the ''White Dwarfs'' label at 18,000 K / 5e-4 L☉ runs through a
+    blue white-dwarf marker → clear of the markers. Likely cause: region_labels position
+    for White Dwarfs.'
+  - 'VQ-01 (light): the ''☉ Sun'' label in #FFD700 on the #FAF8F1 page has very low
+    contrast (about 1.4:1) → ink-colored label text. Likely cause: geom_text color=''#FFD700''.'
+  - 'VQ-07 (both): the Sun marker and label use the custom hex #FFD700, outside the
+    Imprint palette and its anchors → an Imprint member or the amber anchor #DDCC77
+    with an ink outline. Likely cause: color/fill=''#FFD700''.'
+  - 'VQ-03 (both): the opaque Sun disc (size 9) covers the F/G main-sequence stars
+    around it → a smaller or outlined marker that leaves its neighbors visible. Likely
+    cause: geom_point size=9 with opaque fill.'
+  - 'SC-02 (both): C3 missed — the ''Main Sequence'' label sits at 25,000 K / 0.012
+    L☉, about four decades below its band and among the hot white dwarfs → on or beside
+    the diagonal band. Likely cause: region_labels luminosity 0.012.'
+  - 'LM-01 (code): x breaks/labels [40000 … 3000] and y limits [0.00005, 2000000]
+    are typed numbers, leaving uneven ticks and an empty band left of the hottest
+    stars → limits and breaks from the data or automatic with format='',d''. Likely
+    cause: scale_x_continuous(breaks=..., labels=...), scale_y_log10(limits=...).'
+  - 'DQ-03 (both): the main sequence follows L ∝ T^4, so O-type dwarfs at ~30,000
+    K sit at ~400–2,500 L☉ instead of ~1e5 L☉ (about −2 decades) → a steeper relation
+    on the hot side. Likely cause: main_log_lum = 4.0 * (...).'
+  - 'Suggestion: a lighter grid would let the stellar populations dominate the panel.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "scatter-hr-diagram · python · letsplot · anyplot.ai" clearly visible at top in dark ink. X-axis label "Surface Temperature (K)" and Y-axis label "Luminosity (L☉)" both readable in dark INK at size=12. Tick labels readable at size=10. Grid lines subtle (INK_MUTED, size=0.2).
-      Data: Main sequence diagonal clearly visible from upper-left (hot O/B stars in lavender/blue) to lower-right (cool M stars in matte red). Red giants cluster upper-right in rose/red. Supergiants in upper-middle range. White dwarfs sparse at lower-middle. Sun marker prominent gold (#FFD700) at 5778K, 1 L☉. Region labels visible in INK_MUTED. Spectral axis labels (A, F, G, K, M) visible at top; O label partially obscured by dense blue point cluster.
-      First series color: Spectral type O mapped to #C475FD (lavender) — valid semantic exception since spectral types have established astrophysical color conventions; all 7 colors are Imprint palette members.
-      Legibility verdict: PASS — all title, axis, tick, and legend text readable against warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: title "scatter-hr-diagram · python · letsplot · anyplot.ai" in dark ink; x title "Surface Temperature (K)" with reversed ticks 30,000 / 20,000 / 10,000 / 5,000 / 3,000; y title "Luminosity (L☉)" with log decade ticks 0.0001 → 10^6; muted grid; "Spectral Type" legend at right. All readable except the gold "☉ Sun" label, which is faint on the cream page.
+      Data: ~295 outlined circles colored by spectral class (O lavender, B blue, A cyan, F ochre, G lime, K rose, M matte red); main sequence diagonal, red-giant branch at the cool end, supergiants across the top, white dwarfs at the bottom. Opaque gold Sun disc at 5,778 K / 1 L☉. Class letters O–M staggered along the top, clear of the data. "Main Sequence" label far below its band; "White Dwarfs" label runs through a blue white-dwarf marker.
+      Legibility verdict: PASS (Sun label weak contrast noted)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: Title, axis labels, tick labels all rendered in light tokens (INK=#F0EFE8, INK_SOFT=#B8B7B0) — clearly visible against dark background. Legend text light-colored. Grid lines use INK_MUTED dark token.
-      Data: Data colors are identical to light render — spectral type palette unchanged (lavender O, blue B, cyan A, ochre F, lime G, rose K, matte red M). Sun marker remains gold. Only chrome elements (background, text, grid, legend box) have flipped.
-      Legibility verdict: PASS — no dark-on-dark failures detected. All text elements readable against warm near-black background. Theme token threading is complete and correct.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light tokens, all readable; no dark-on-dark text.
+      Data: class colors identical to the light render; outlines switch to the light muted token; same label placements and overlaps as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
@@ -77,55 +71,49 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title, axis labels, ticks readable
-          in both themes. Minor: O spectral axis label slightly hard to distinguish
-          from dense blue data cluster at upper-left.'
+        comment: All chrome readable in both themes; the gold Sun label has very low
+          contrast on the light page
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Region labels well-positioned; Sun label offset from Sun marker.
-          Minor overlap of spectral axis label 'O' with B-type star cluster at upper-left.
+        passed: false
+        comment: Sun label on the A-type stars; 'White Dwarfs' label through a white-dwarf
+          marker
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 295 points with size=4.5 and alpha=0.75 works well for most regions.
-          K/M star cluster around 3000-5000K shows noticeable overplotting density.
+        comment: Marker size and alpha suit the density; the opaque Sun disc hides
+          its main-sequence neighbors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. Stroke on markers (stroke=1.0 in INK_MUTED)
-          aids definition. Shape 21 with fill+stroke provides redundant encoding.
+        comment: Imprint members with outlines; neighbors distinguishable
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas 3200x1800 correct. Plot fills canvas well with good margins.
-          Title proportion appropriate. Minor: spectral axis labels at top add helpful
-          context but slightly compress plot area.'
+        comment: 3200x1800, panel uses the canvas, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Surface Temperature (K)'', Y: ''Luminosity (L☉)'' — both descriptive
-          with units.'
+        comment: Descriptive titles with units
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'All 7 spectral type colors are Imprint palette members mapped via
-          valid semantic exception (astrophysical color conventions). Backgrounds
-          #FAF8F1/#1A1A17 correct. Chrome adapts correctly in both themes.'
+        passed: false
+        comment: 'Semantic Imprint mapping for classes, correct backgrounds; Sun in
+          custom hex #FFD700'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -133,27 +121,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above-default: domain-aware semantic color mapping, gold Sun marker,
-          staggered spectral axis labels, tooltips. Stops short of publication-grade
-          due to plain legend box and no main sequence emphasis.'
+        comment: 'Own typographic hierarchy: muted bold-italic region labels against
+          bold class letters'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: theme_minimal base, subtle grid (size=0.2), minor grid removed, proper
-          margins, INK_MUTED stroke on markers. Grid uses solid INK_MUTED rather than
-          semi-transparent rgba which would be subtler.
+        passed: false
+        comment: Spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Region labels, Sun anchor, spectral color progression, and log scale
-          all tell the HR story. Main sequence diagonal — the key insight — lacks
-          visual emphasis (no trend line or band).
+        passed: false
+        comment: Sun and region labels as the Notes prescribe; no further hierarchy
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -161,55 +144,48 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter HR diagram with all four stellar populations represented.
+        comment: HR scatter, reversed x, log y
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Reversed X-axis, log Y-axis, spectral type color coding, four region
-          labels, Sun marker, secondary spectral class labels — all present.
+        passed: false
+        comment: 'C3 missed: ''Main Sequence'' label sits far below its band'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on X (reversed, K), luminosity on Y (log scale, L☉),
-          spectral type as fill color.
+        comment: Stars at their values; readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-hr-diagram · python · letsplot · anyplot.ai'' —
-          exact required format. Legend ''Spectral Type'' with all 7 categories labeled
-          correctly.'
+        comment: Exact title; legend O–M
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'All four stellar regions represented with realistic counts. Covers
-          full range of spectral types O through M. Sun as reference. Minor: white
-          dwarfs somewhat sparse visually.'
+        comment: All populations, all classes, the Sun
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Astrophysics HR diagram — canonical scientific topic. Data is neutral,
-          educational, and well-established.
+        comment: Neutral astrophysics
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Temperature 3000-40000K correct. Luminosity 10^-4 to 10^6 L☉ correct.
-          Main sequence uses L∝T^4 relationship. Sun at 5778K, 1 L☉ is factually accurate.
+        passed: false
+        comment: Sun correct at 5,778 K / 1 L☉; main sequence L ∝ T^4 puts O dwarfs
+          ~2 decades too faint
     code_quality:
       score: 10
       max: 10
@@ -219,54 +195,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → plot → save. No functions or classes.'
+        comment: Linear, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols used. No unused imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. layer_tooltips() is real letsplot interactivity,
-          not fake UI. No over-engineering.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave(plot, f'plot-{THEME}.png', path='.', scale=4) and HTML saved
-          correctly.
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'ggplot grammar used correctly: multi-layer composition, scale_y_log10,
-          scale_x_continuous(trans=''reverse''), scale_fill_manual, guides, theme
-          composition. Multiple data frames per geom with inherit_aes=False.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() is a letsplot-distinctive interactive feature. fontface='bold_italic'
-          in geom_text and shape=21 with stroke are ggplot2-style features well-supported
-          in letsplot. HTML export alongside PNG.
+        comment: Grammar composition correct, but x breaks/labels and y limits are
+          typed numbers, against the library prompt's data-driven limits
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: layer_tooltips() with named lines in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15357
+    code: regression
+    note: '#15357 was kept because the review found it worse than the live version
+      here: The staggered spectral class letters ''B'' and ''F'' now sit on supergiant
+      markers; in the predecessor every letter stood clear of the data (top of the
+      panel near 17,300 K and 6,900 K, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
