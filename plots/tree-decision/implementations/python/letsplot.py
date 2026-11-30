@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -47,7 +47,7 @@ COL_TERMINAL = IMPRINT_PALETTE[2]  # blue — neutral outcome nodes
 PRUNE_RED = IMPRINT_PALETTE[4]  # semantic red for pruning (rejected branches)
 
 # Constants
-DECISION, CHANCE, TERMINAL = "decision", "chance", "terminal"  # the three node types of a decision tree
+DECISION, CHANCE = "decision", "chance"  # node types drawn as squares and circles; a leaf is a terminal triangle
 
 # Columns: set these to your table's column names
 NODE_ID = "Node"  # role: node_id
@@ -114,7 +114,7 @@ active_segs, pruned_segs, branch_labels, prune_marks, stubbed = [], [], [], [], 
 for _, c in nodes[nodes[PARENT_ID].notna()].iterrows():
     p = nodes.loc[c[PARENT_ID]]
     mx = p["x"] + ELBOW
-    ex = c["x"] - TRI_W if c[NODE_TYPE] == TERMINAL else c["x"] - RECT_HALF
+    ex = c["x"] - TRI_W if c[NODE_ID] in leaf_ids else c["x"] - RECT_HALF
     segs = [] if p[NODE_ID] in stubbed else [{"x": p["x"], "y": p["y"], "xend": mx, "yend": p["y"]}]
     stubbed.add(p[NODE_ID])
     segs += [{"x": mx, "y": p["y"], "xend": mx, "yend": c["y"]}, {"x": mx, "y": c["y"], "xend": c["x"], "yend": c["y"]}]
@@ -142,37 +142,51 @@ df_dec_rects = pd.DataFrame(
     {
         "xmin": decision["x"] - RECT_HALF,
         "xmax": decision["x"] + RECT_HALF,
-        "ymin": decision["y"] - RECT_HALF * 0.72,
-        "ymax": decision["y"] + RECT_HALF * 0.72,
+        "ymin": decision["y"] - RECT_HALF,
+        "ymax": decision["y"] + RECT_HALF,
     }
 )
 df_chance = nodes[nodes[NODE_TYPE] == CHANCE]
 tri_polys = []
-for nid, r in nodes[nodes[NODE_TYPE] == TERMINAL].iterrows():
+for nid, r in nodes[nodes[NODE_ID].isin(leaf_ids)].iterrows():
     tri_polys += [
         {"x": r["x"] - TRI_W, "y": r["y"] + TRI_H, "group": nid},
         {"x": r["x"] - TRI_W, "y": r["y"] - TRI_H, "group": nid},
         {"x": r["x"] + TRI_W * 0.6, "y": r["y"], "group": nid},
     ]
-df_triangles = pd.DataFrame(tri_polys)
+df_triangles = pd.DataFrame(tri_polys, columns=["x", "y", "group"])
 
 # Value labels: EMV below non-terminal nodes, payoffs right of terminals
-inner, leaves = nodes[nodes[NODE_TYPE] != TERMINAL], nodes[nodes[NODE_TYPE] == TERMINAL]
-df_emv = pd.DataFrame({"x": inner["x"], "y": inner["y"] - 1.0, "label": "EMV " + inner[EMV].map(money)})
-df_pay = pd.DataFrame({"x": leaves["x"] + 0.8, "y": leaves["y"], "label": leaves[PAYOFF].map(money)})
+is_leaf = nodes[NODE_ID].isin(leaf_ids)
+inner, leaves = nodes[~is_leaf], nodes[is_leaf]
+df_emv = pd.DataFrame({"x": inner["x"], "y": inner["y"] - 1.0, "label": "EMV " + inner[EMV].map(money).astype(str)})
+df_pay = pd.DataFrame({"x": leaves["x"] + 0.8, "y": leaves["y"], "label": leaves[PAYOFF].map(money).astype(str)})
 
 # Manual legend, bottom right
 lx, lby = x_max - X_STEP, 0.5
 df_leg_labels = pd.DataFrame(
-    {"x": lx + 0.8, "y": [lby + 1.3, lby + 0.65, lby], "label": ["Decision node", "Chance node", "Terminal node"]}
+    {
+        "x": lx + 0.8,
+        "y": [lby + 1.95, lby + 1.3, lby + 0.65, lby],
+        "label": ["Decision node", "Chance node", "Terminal node", "Pruned branch"],
+    }
 )
-df_leg_rect = pd.DataFrame([{"xmin": lx - 0.3, "xmax": lx + 0.3, "ymin": lby + 1.1, "ymax": lby + 1.5}])
-df_leg_chance = pd.DataFrame([{"x": lx, "y": lby + 0.65}])
+df_leg_rect = pd.DataFrame([{"xmin": lx - 0.3, "xmax": lx + 0.3, "ymin": lby + 1.95 - 0.3, "ymax": lby + 1.95 + 0.3}])
+df_leg_chance = pd.DataFrame([{"x": lx, "y": lby + 1.3}])
 df_leg_tri = pd.DataFrame(
     [
-        {"x": lx - 0.28, "y": lby + 0.18, "group": "lt"},
-        {"x": lx - 0.28, "y": lby - 0.18, "group": "lt"},
-        {"x": lx + 0.22, "y": lby, "group": "lt"},
+        {"x": lx - 0.28, "y": lby + 0.65 + 0.18, "group": "lt"},
+        {"x": lx - 0.28, "y": lby + 0.65 - 0.18, "group": "lt"},
+        {"x": lx + 0.22, "y": lby + 0.65, "group": "lt"},
+    ]
+)
+
+df_leg_prune_line = pd.DataFrame([{"x": lx - 0.5, "y": lby, "xend": lx + 0.5, "yend": lby}])
+d_leg = 0.2
+df_leg_prune_cross = pd.DataFrame(
+    [
+        {"x": lx - d_leg, "y": lby - d_leg, "xend": lx + d_leg, "yend": lby + d_leg},
+        {"x": lx - d_leg, "y": lby + d_leg, "xend": lx + d_leg, "yend": lby - d_leg},
     ]
 )
 
@@ -208,7 +222,6 @@ p = (
         fill=COL_DECISION,
         color=INK_SOFT,
         size=0.6,
-        alpha=0.92,
     )
     + geom_point(aes(x="x", y="y"), data=df_chance, shape=21, size=7, fill=COL_CHANCE, color=INK_SOFT, stroke=1.2)
     + geom_polygon(aes(x="x", y="y", group="group"), data=df_triangles, fill=COL_TERMINAL, color=INK_SOFT, size=0.6)
@@ -249,6 +262,14 @@ p = (
     )
     + geom_point(aes(x="x", y="y"), data=df_leg_chance, shape=21, size=4, fill=COL_CHANCE, color=INK_SOFT, stroke=0.8)
     + geom_polygon(aes(x="x", y="y", group="group"), data=df_leg_tri, fill=COL_TERMINAL, color=INK_SOFT, size=0.4)
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"),
+        data=df_leg_prune_line,
+        size=0.4,
+        color=INK_MUTED,
+        linetype="dashed",
+    )
+    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_leg_prune_cross, size=1.0, color=PRUNE_RED)
     + geom_text(aes(x="x", y="y", label="label"), data=df_leg_labels, size=4, color=INK_SOFT, hjust=0)
     + scale_x_continuous(limits=[-X_STEP / 2, x_max + X_STEP / 2])
     + scale_y_continuous(limits=[0.0, y_top])
