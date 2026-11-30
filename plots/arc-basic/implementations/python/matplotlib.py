@@ -1,7 +1,7 @@
 """ anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -39,12 +39,14 @@ WEIGHT = "Connection strength"  # role: weights
 df = pd.DataFrame(
     {
         SOURCE: [
-            "Alice", "Bob", "Carol", "Carol", "David", "Eve", "Alice", "Henry",
-            "Iris", "Alice", "Alice", "Bob", "Carol", "David", "Frank", "Grace", "Henry",
+            "Elizabeth", "Darcy", "Jane", "Jane", "Bingley", "Wickham", "Elizabeth", "Charlotte",
+            "Kitty", "Elizabeth", "Elizabeth", "Darcy", "Jane", "Bingley", "Lydia", "Collins",
+            "Charlotte",
         ],
         TARGET: [
-            "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris",
-            "Jack", "David", "Jack", "Frank", "Frank", "Henry", "Iris", "Jack", "Jack",
+            "Darcy", "Jane", "Bingley", "Wickham", "Lydia", "Collins", "Charlotte", "Kitty",
+            "Mary", "Bingley", "Mary", "Lydia", "Lydia", "Charlotte", "Kitty",
+            "Mary", "Mary",
         ],
         WEIGHT: [3, 2, 3, 1, 2, 1, 1, 1, 2, 2, 1, 2, 2, 2, 1, 2, 1],
     }
@@ -82,9 +84,8 @@ for source, target, weight in zip(by_weight[SOURCE], by_weight[TARGET], by_weigh
         mpatches.PathPatch(
             path,
             facecolor="none",
-            edgecolor=imprint_seq(norm(weight)),
+            edgecolor=(*imprint_seq(norm(weight))[:3], 1.0 - 0.2 * norm(weight)),
             linewidth=0.8 + weight * 1.0,
-            alpha=0.8,
             capstyle="round",
         )
     )
