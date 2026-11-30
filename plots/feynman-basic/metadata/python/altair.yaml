@@ -2,60 +2,59 @@ library: altair
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:21:37Z'
-updated: '2026-06-03T06:09:50Z'
+updated: '2026-11-30T19:29:47Z'
 generated_by: claude-sonnet
-workflow_run: 26866400720
+workflow_run: 46494291074
 issue: 4667
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/altair/plot-dark.html
-quality_score: 96
+quality_score: 84
 review:
   strengths:
-  - Exceptional Altair layer composition — 11 declarative layers for a complex physics
-    diagram that most implementations would require matplotlib primitives for
-  - All four particle types visually distinct via both color (Imprint palette positions
-    1-4 in order) and line style (solid with arrows / wavy / curly / dashed) — redundant
-    encoding aids CVD accessibility
-  - Interactive Altair-native legend selection (selection_point bind='legend') lets
-    users isolate each particle type — genuinely distinctive feature
-  - Physics-appropriate serif italic notation for particle symbols (t, H, g, γ) and
-    process equation, grounding the diagram in domain conventions
-  - Vertex shadow + border effects create depth without clutter; elevated background
-    panel (ELEVATED_BG) subtly frames the interaction region
-  - Theme adaptation is thorough — INK, INK_SOFT, INK_MUTED all thread correctly through
-    title, process label, vertex circles, time axis, and legend chrome in both renders
-  - Higgs boson production via gluon fusion (g + g → H → γ + γ) is a real, well-known
-    LHC process — realistic, neutral, and scientifically accurate context
-  - Canvas padded to exact 3200×1800 with PIL fallback; no overflow detected in either
-    render
+  - Every particle type in its own line style - straight fermions with arrows, wavy
+    photons, looped gluons, dashed Higgs - distinguishable by shape alone
+  - Fermion arrows circulate consistently around the top-quark loop and the time arrow
+    points left to right
+  - Declarative alt.layer composition with detail/order encodings for the wavy and
+    curly paths and the angle channel for arrow heads
+  - Legend-bound selection_point with conditional opacity lets the HTML view isolate
+    each particle type
+  - Serif italic particle symbols colored to their lines read like textbook notation
+  - Theme tokens thread through title, legend, vertex dots and time label; both renders
+    readable
   weaknesses:
-  - 'DE-01 minor: title fontWeight=''normal'' — style guide recommends bold or medium
-    weight for titles; a bolder weight would improve typographic hierarchy'
-  - 'LM-02 minor: gluon curly lines look like a compressed helix rather than distinctly
-    looped circles; increasing loop_r or reducing n_loops would make the gluon representation
-    more recognisable as physics convention'
-  - 'DE-02 minor: diagram panel fills roughly 60-65% of canvas width, leaving the
-    right photon waves and γ labels in tight proximity to the right edge — slightly
-    more horizontal whitespace would improve breathing room'
+  - 'SC-02 (both): the three top-quark propagators of the triangle share a single
+    ''t'' label placed inside the loop, so two of the three lines carry no symbol
+    next to them (C3) → one ''t'' beside each of the three fermion edges. Likely cause:
+    label_df holds one fermion row at (3.1, 3.5).'
+  - 'VQ-02 (both): the legend title ''Particle Type'' starts on the left frame line
+    and ''boson'' ends on the right frame line, so the text touches the legend border
+    → keep about 6-8 px of inner padding on both sides. Likely cause: configure_legend
+    without padding on a horizontal legend.'
+  - 'VQ-03 (both): the boson legend swatch is a solid line while the Higgs propagator
+    is dashed, so the key''s glyph does not match the mark → a dashed swatch for boson.
+    Likely cause: strokeDash encoded with legend=None, so the legend shows only color.'
+  - 'Suggestion: the legend could show the line shapes (dashes) alongside the colors
+    so it doubles as the line-style key the spec allows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct PAGE_BG. An elevated panel (ELEVATED_BG #FFFDF6) with rounded corners and a hairline stroke frames the diagram interaction region.
-      Chrome: Title "feynman-basic · python · altair · anyplot.ai" in INK at fontSize=16, centered at top — fully readable. Process equation "g + g → H → γ + γ" in serif italic INK_MUTED above the panel. Time dashed line + arrow + "time" label in INK_MUTED below the panel. Legend box (ELEVATED_BG fill, INK_SOFT stroke) in top-right with "Particle Type" title and four colored swatches. All text clearly readable against the warm off-white surface.
-      Data: Four particle types, each with Imprint palette position and matching line style — (1) fermion top-quark triangle in #009E73 green with directional solid arrows, (2) wavy photon lines in #C475FD lavender, (3) curly/helical gluon lines in #4467A3 blue, (4) dashed Higgs boson propagator in #BD8233 ochre. Vertex circles (INK fill, PAGE_BG stroke) with shadow rings at each interaction point. Bold-serif-italic particle labels (t, g, γ, H) colored by particle type.
-      Legibility verdict: PASS — all title, label, legend, and annotation text is clearly visible against the #FAF8F1 background.
+      Background: warm off-white #FAF8F1 page with a rounded elevated panel (#FFFDF6, hairline stroke) framing the diagram.
+      Chrome: bold title 'feynman-basic · python · altair · anyplot.ai' centred at top; horizontal legend 'Particle Type' (fermion, photon, gluon, boson) above the panel's top-right corner; dashed 'time' arrow pointing right below the panel. All text dark on light and readable; the legend text touches its frame.
+      Data: green #009E73 top-quark triangle with three arrow heads circulating up, down-right, down-left; dashed ochre #BD8233 Higgs line with 'H'; five-loop blue #4467A3 gluons entering from the left with 'g' labels; wavy lavender #C475FD photons leaving to the right with 'gamma' labels; dark vertex dots with rings at all four vertices; one 't' label inside the triangle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct PAGE_BG. The elevated panel shifts to #242420 (ELEVATED_BG dark). The overall layout is identical to the light render.
-      Chrome: Title, process equation, time label, and legend chrome all flip to the corresponding dark-theme tokens (INK = #F0EFE8 near-white, INK_SOFT = #B8B7B0, INK_MUTED = #A8A79F). Legend box uses #242420 fill with #B8B7B0 stroke. Vertex circles are near-white (#F0EFE8) against the dark panel — clear and visible. No dark-on-dark failures observed.
-      Data: All four Imprint palette data colors are identical to the light render — #009E73 fermion, #C475FD photon, #4467A3 gluon, #BD8233 boson. Only chrome elements flipped.
-      Legibility verdict: PASS — all text elements are light-colored against the near-black background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17 page, elevated panel #242420 with light hairline.
+      Chrome: title near-white, legend labels light grey on #242420 fill, time arrow and label mid grey. No dark-on-dark text.
+      Data: data colors identical to the light render (#009E73, #C475FD, #4467A3, #BD8233); vertex dots flip to light grey and stay visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -63,83 +62,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16px, process 22px, particle
-          labels 26px, time 18px, legend 10px). Readable in both light and dark renders
-          at full and scaled size.
+        comment: All text explicitly sized (title 16, particle labels 26 serif italic,
+          time 18, legend 10) and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text overlaps with data elements, other text, or legend box. Process
-          equation, particle labels, time axis, and legend are well-separated.
+        passed: false
+        comment: Legend title 'Particle Type' and the last label 'boson' run into
+          the legend frame (defect line); no text collides with the diagram
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: All four particle line types clearly visible. Vertex circles prominent.
-          Directional arrows on fermion lines visible.
+        passed: false
+        comment: Lines, arrows and vertex dots clearly visible; the boson legend swatch
+          is solid while the Higgs line is dashed (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. Redundant encoding via line style (solid/wavy/curly/dashed)
-          supplements color differentiation.
+        comment: Line styles carry the particle type redundantly to color; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800 (gate passed). No clipping detected. Diagram
-          well-centered with proper padding.
+        comment: Autosize fit fills the 3200x1800 canvas; balanced, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format. Time axis labeled. Process equation provides
-          diagram context. No traditional axes needed for this diagram type.
+        comment: No data axes needed (permitted); time direction labelled; title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (fermion) = #009E73 brand green. Positions 1-4 used
-          in canonical order. Backgrounds correct: #FAF8F1 light / #1A1A17 dark. Both
-          renders theme-correct.'
+        comment: 'Fermion = #009E73, Imprint positions 1-4 in order; backgrounds #FAF8F1
+          / #1A1A17; both themes correct'
     design_excellence:
-      score: 17
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Well above default. Custom elevated background panel with rounded
-          corners, vertex shadow effects, serif italic physics notation, interactive
-          legend filtering. Title fontWeight='normal' (minor — bold would improve
-          typographic hierarchy).
+        comment: Serif italic physics notation for particle symbols, labels colored
+          to their lines, ringed vertex dots - beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: No spines, no grid, elevated panel subtly frames interaction region.
-          Vertex shadows add depth. Tight right-side margin for photon waves is a
-          minor concern.
+        comment: Rounded elevated frame, symmetric placement of the g and gamma labels
+          at the panel corners
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear left-to-right flow guided by time axis. Process equation summarizes
-          the physics. Interactive legend allows particle-type exploration. Top quark
-          loop triangle is a clear focal point.
+        passed: false
+        comment: Diagram displayed cleanly; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,28 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Feynman diagram with all required particle representations.
+        comment: Correct Feynman diagram of the basic variant; no formula or extra
+          layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Distinct line styles per particle type, directional arrows on fermion
-          lines, vertex dots, particle labels, time axis — all present.
+        passed: false
+        comment: Line styles, arrows, vertex dots, time label present; the three top-quark
+          propagators share one 't' label (C3, defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time flows left to right. All four particle types with correct visual
-          representations. Vertices correctly placed.
+        comment: Lines meet exactly at the vertex dots; schematic layout, time left
+          to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'feynman-basic · python · altair · anyplot.ai'. Legend
-          shows all four particle types with correct labels.
+        comment: Title correct; legend keys the four particle types
     data_quality:
       score: 15
       max: 15
@@ -178,23 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four particle types (fermion, photon, gluon, boson) shown with
-          distinct line styles. Multiple vertices, propagators, and interaction types.
+        comment: All four particle types and line styles shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Higgs boson production via gluon fusion (g + g → H → γ + γ) is a
-          real LHC process. Scientifically accurate topology. Neutral educational
-          context.
+        comment: 'Higgs production via gluon fusion with H -> gamma gamma: a real
+          LHC process'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4 vertices, ~8 propagators — within spec range of 2-6 vertices, 3-10
-          propagators.
+        comment: 4 vertices, 8 propagators within the spec range; topology physically
+          correct
     code_quality:
       score: 10
       max: 10
@@ -204,66 +191,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no classes or helper functions.
+        comment: Imports -> Data -> Plot -> Save top to bottom; path loops inside
+          the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — all paths computed from np.linspace and trigonometric
-          functions, no random elements.
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, altair, numpy, pandas, PIL.Image) are used.
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a multi-particle diagram. No fake UI elements.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses current Altair
-          6.0 API.
+        comment: Saves plot-{THEME}.png and .html with the current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper alt.layer() composition, correct :Q/:N encoding types, alt.condition
-          for conditional encoding, selection_point with legend binding, transform_calculate,
-          detail encoding for multi-line paths.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Interactive legend selection (Altair-native declarative model), conditional
-          opacity via alt.condition, strokeDash encoding, rich layer composition.
-          Gluon curly representation via compressed helix is slightly less recognisable
-          as distinct loops.
+        comment: Declarative alt.layer composition, detail/order encodings for multi-segment
+          paths, angle channel for arrow heads, autosize fit
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Legend-bound selection_point driving conditional opacity across all
+          layers; tooltips on lines and vertices
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T19:25:54Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
+  - annotations
+  - custom-legend
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending
