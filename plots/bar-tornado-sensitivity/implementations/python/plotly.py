@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -73,12 +73,27 @@ pad = 0.36 * (hi - lo)
 
 fig = go.Figure()
 
+# Legend-only swatches at full opacity (the bars fade with rank, so their own first point would be dim)
+for legend_name, legend_rgb in (("Low Scenario", _LOW_RGB), ("High Scenario", _HIGH_RGB)):
+    fig.add_trace(
+        go.Bar(
+            y=[parameters[0]],
+            x=[0],
+            base=base_npv,
+            orientation="h",
+            name=legend_name,
+            marker={"color": f"rgb({legend_rgb})"},
+            hoverinfo="skip",
+        )
+    )
+
 fig.add_trace(
     go.Bar(
         y=parameters,
         x=low_deltas,
         base=base_npv,
         orientation="h",
+        showlegend=False,
         name="Low Scenario",
         marker={"color": low_colors, "line": {"width": 0}},
         text=[f"${v:.1f}M" for v in low_values],
@@ -95,6 +110,7 @@ fig.add_trace(
         x=high_deltas,
         base=base_npv,
         orientation="h",
+        showlegend=False,
         name="High Scenario",
         marker={"color": high_colors, "line": {"width": 0}},
         text=[f"${v:.1f}M" for v in high_values],
