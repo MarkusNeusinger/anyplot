@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-stripes-climate: Climate Warming Stripes
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-02
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-11-30
 """
 
 import importlib
@@ -9,6 +9,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Defer pygal import to avoid self-shadowing (this file is named pygal.py)
@@ -24,27 +25,10 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data - Simulated global temperature anomalies (relative to 1961-1990 baseline)
-np.random.seed(42)
-years = list(range(1850, 2025))
-n_years = len(years)
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-base_trend = np.concatenate(
-    [
-        np.linspace(-0.35, -0.15, 50),
-        np.linspace(-0.15, -0.25, 30),
-        np.linspace(-0.25, -0.05, 30),
-        np.linspace(-0.05, 0.30, 25),
-        np.linspace(0.30, 1.20, 40),
-    ]
-)
-noise = np.random.normal(0, 0.10, n_years)
-anomalies = np.round(base_trend + noise, 2)
-
-# Color scale symmetric around zero
-vmax = float(np.percentile(np.abs(anomalies), 90))
-vmin = -vmax
-
+# Constants
 # Diverging blue-to-red color stops (Ed Hawkins warming stripes palette — semantic exception to Imprint continuous cmaps)
 COLOR_STOPS = [
     (0.00, (8, 48, 107)),
@@ -57,6 +41,34 @@ COLOR_STOPS = [
     (0.88, (178, 24, 43)),
     (1.00, (103, 0, 13)),
 ]
+
+YEAR = "Year"  # role: year
+ANOMALY = "Temperature anomaly (°C)"  # role: anomaly
+
+# Data: replace this block with your own table, for example df = pd.read_csv("anomalies.csv")
+# Simulated global temperature anomalies (relative to 1961-1990 baseline)
+np.random.seed(42)
+years = list(range(1850, 2025))
+base_trend = np.concatenate(
+    [
+        np.linspace(-0.35, -0.15, 50),
+        np.linspace(-0.15, -0.25, 30),
+        np.linspace(-0.25, -0.05, 30),
+        np.linspace(-0.05, 0.30, 25),
+        np.linspace(0.30, 1.20, 40),
+    ]
+)
+noise = np.random.normal(0, 0.10, len(years))
+df = pd.DataFrame({YEAR: years, ANOMALY: np.round(base_trend + noise, 2)})
+
+# Plot
+years = df[YEAR].tolist()
+anomalies = df[ANOMALY].to_numpy()
+n_years = len(df)
+
+# Color scale symmetric around zero
+vmax = float(np.nanpercentile(np.abs(anomalies), 90))
+vmin = -vmax
 
 bar_colors = []
 for a in anomalies:
@@ -84,9 +96,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=("#009E73",),
+    colors=IMPRINT_PALETTE,
     title_font_size=title_font_size,
-    label_font_size=56,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    opacity="1",
+    opacity_hover="1",
+    label_font_size=44,
     major_label_font_size=44,
     value_font_size=36,
     legend_font_size=44,
@@ -117,11 +133,13 @@ _base = {
 
 # PNG — no x-axis labels per spec (pure data visualization, no axes/labels/gridlines)
 chart = pygal.Bar(**_base, show_x_labels=False, margin_bottom=80)
+chart._series_margin = chart._serie_margin = 0  # bars touch: no gap between stripes
 chart.add("Temperature Anomaly", [{"value": 1, "color": bar_colors[i]} for i in range(n_years)])
 cairosvg.svg2png(bytestring=chart.render(), write_to=f"plot-{THEME}.png")
 
 # Interactive HTML — year/anomaly tooltips leverage pygal SVG interactivity
 html_chart = pygal.Bar(**_base, show_x_labels=True, margin_bottom=140)
+html_chart._series_margin = html_chart._serie_margin = 0
 html_chart.x_labels = [str(y) for y in years]
 html_chart.x_labels_major = [str(y) for y in years if y % 25 == 0]
 html_chart.show_minor_x_labels = False
