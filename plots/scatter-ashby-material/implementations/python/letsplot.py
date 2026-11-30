@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 86/100 | Updated: 2026-06-03
@@ -46,12 +46,38 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID_COLOR = "#D8D7D0" if THEME == "light" else "#3A3A36"
-FILL_ALPHA = 0.22 if THEME == "light" else 0.30
 
-# Imprint palette — 7 canonical positions for 7 material families (insertion order: Metals first)
-IMPRINT_7 = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477"]
+# Imprint palette — all eight positions in canonical order; one per material family (Metals first)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Density (kg/m^3) vs Young's modulus (GPa) for common engineering materials
+# Constants
+FILL_ALPHA_BY_THEME = {"light": 0.22, "dark": 0.30}
+PERF_INDICES = [1e-3, 1e-2, 1e-1]  # guide lines of constant E/rho (GPa per kg/m^3), slope 1 on log-log axes
+ENVELOPE_SCALE = 2.4  # default size of an envelope in standard deviations
+ENVELOPE_SCALES = {"Foams": 1.8, "Elastomers": 2.2, "Ceramics": 1.9, "Composites": 1.9}  # tighter where families crowd
+# Label shifts in log10 units, so crowded families keep their name clear of the marks
+LABEL_OFFSETS = {
+    "Metals": (0.15, 0.2),
+    "Ceramics": (-0.3, 0.45),
+    "Composites": (0.35, 0.15),
+    "Polymers": (0.3, -0.25),
+    "Elastomers": (0.0, -0.15),
+    "Foams": (-0.15, 0.15),
+    "Natural Materials": (-0.35, -0.15),
+}
+END_X = "End density"  # helper columns of the leader lines
+END_Y = "End modulus"
+GUIDE_LABEL = "Guide label"  # helper column of the guide line labels
+SHAPES = [16, 17, 15, 3, 8, 5, 4, 18]  # one marker shape per family, for color-vision safety
+LEADER_MIN_SHIFT = 0.2  # labels shifted further than this get a dotted leader line to the family centre
+
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Material Family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young’s Modulus (GPa)"  # role: property_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
 np.random.seed(42)
 
 families = {
@@ -129,111 +155,95 @@ families = {
     },
 }
 
-# Build dataframe with small scatter noise for visual spread
 rows = []
 for family, props in families.items():
     for d, m, name in zip(props["density"], props["modulus"], props["names"], strict=True):
         noise_d = np.exp(np.random.normal(0, 0.05))
         noise_m = np.exp(np.random.normal(0, 0.05))
-        rows.append({"material": name, "family": family, "density": d * noise_d, "modulus": m * noise_m})
+        rows.append({MATERIAL: name, FAMILY: family, DENSITY: d * noise_d, MODULUS: m * noise_m})
 
 df = pd.DataFrame(rows)
 
+# Plot: reads only df and the constants above
+FILL_ALPHA = FILL_ALPHA_BY_THEME[THEME]
+families_in_order = list(df[FAMILY].unique())
+
 # Elliptical envelopes per family (eigendecomposition in log space)
+theta = np.linspace(0, 2 * np.pi, 80, endpoint=False)
 envelope_rows = []
-n_pts = 80
-theta = np.linspace(0, 2 * np.pi, n_pts, endpoint=False)
-# Tighter scales for Ceramics/Composites to reduce their overlap
-envelope_scales = {"Foams": 1.8, "Elastomers": 2.2, "Ceramics": 1.9, "Composites": 1.9}
-default_scale = 2.4
-for family in df["family"].unique():
-    sub = df[df["family"] == family]
-    log_x = np.log10(sub["density"].values)
-    log_y = np.log10(sub["modulus"].values)
+label_rows = []
+leader_rows = []
+for family in families_in_order:
+    sub = df[df[FAMILY] == family]
+    log_x = np.log10(sub[DENSITY].values)
+    log_y = np.log10(sub[MODULUS].values)
     cx, cy = log_x.mean(), log_y.mean()
     dx, dy = log_x - cx, log_y - cy
     cov = np.array([[np.mean(dx * dx), np.mean(dx * dy)], [np.mean(dx * dy), np.mean(dy * dy)]])
     eigvals, eigvecs = np.linalg.eigh(cov)
-    scale = envelope_scales.get(family, default_scale)
+    scale = ENVELOPE_SCALES.get(family, ENVELOPE_SCALE)
     for t in theta:
         pt = eigvecs @ (np.sqrt(np.maximum(eigvals, 0.01)) * scale * np.array([np.cos(t), np.sin(t)]))
-        envelope_rows.append({"family": family, "density": 10 ** (cx + pt[0]), "modulus": 10 ** (cy + pt[1])})
+        envelope_rows.append({FAMILY: family, DENSITY: 10 ** (cx + pt[0]), MODULUS: 10 ** (cy + pt[1])})
 
-df_envelopes = pd.DataFrame(envelope_rows)
-
-# Label positions with manual offsets to avoid crowding
-label_offsets = {
-    "Metals": (0.15, 0.2),
-    "Ceramics": (-0.3, 0.45),
-    "Composites": (0.35, 0.15),
-    "Polymers": (0.3, -0.25),
-    "Elastomers": (0.0, -0.15),
-    "Foams": (-0.15, 0.15),
-    "Natural Materials": (-0.35, -0.15),
-}
-label_rows = []
-for family in df["family"].unique():
-    sub = df[df["family"] == family]
-    log_cx = np.log10(sub["density"]).mean()
-    log_cy = np.log10(sub["modulus"]).mean()
-    off_x, off_y = label_offsets.get(family, (0, 0))
-    label_rows.append({"family": family, "density": 10 ** (log_cx + off_x), "modulus": 10 ** (log_cy + off_y)})
-
-df_labels = pd.DataFrame(label_rows)
-
-# Leader lines connecting displaced labels to their envelope centres
-leader_rows = []
-for family in df["family"].unique():
-    sub = df[df["family"] == family]
-    log_cx = np.log10(sub["density"]).mean()
-    log_cy = np.log10(sub["modulus"]).mean()
-    off_x, off_y = label_offsets.get(family, (0, 0))
-    if abs(off_x) > 0.2 or abs(off_y) > 0.2:
+    # Family name label, shifted from the centre where the envelopes crowd
+    off_x, off_y = LABEL_OFFSETS.get(family, (0, 0))
+    label_rows.append({FAMILY: family, DENSITY: 10 ** (cx + off_x), MODULUS: 10 ** (cy + off_y)})
+    if abs(off_x) > LEADER_MIN_SHIFT or abs(off_y) > LEADER_MIN_SHIFT:
         leader_rows.append(
-            {"x": 10**log_cx, "y": 10**log_cy, "xend": 10 ** (log_cx + off_x), "yend": 10 ** (log_cy + off_y)}
+            {FAMILY: family, DENSITY: 10**cx, MODULUS: 10**cy, END_X: 10 ** (cx + off_x), END_Y: 10 ** (cy + off_y)}
         )
 
+df_envelopes = pd.DataFrame(envelope_rows)
+df_labels = pd.DataFrame(label_rows)
 df_leaders = pd.DataFrame(leader_rows)
 
-# Performance index guide line annotation positions
+# Guide line labels sit at the left edge of the data, on the line E/rho = index
+guide_x = df[DENSITY].min()
+superscripts = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 guide_df = pd.DataFrame(
-    {"density": [35, 35, 35], "modulus": [0.035, 0.35, 3.5], "label": ["E/ρ = 10⁻³", "E/ρ = 10⁻²", "E/ρ = 10⁻¹"]}
+    {
+        DENSITY: [guide_x] * len(PERF_INDICES),
+        MODULUS: [guide_x * idx for idx in PERF_INDICES],
+        GUIDE_LABEL: [f"E/ρ = 10{int(np.round(np.log10(idx))):d}".translate(superscripts) for idx in PERF_INDICES],
+    }
 )
 
 title = "scatter-ashby-material · python · letsplot · anyplot.ai"
 
 # Plot
+guide_lines = [
+    geom_abline(intercept=np.log10(idx), slope=1, color=INK_MUTED, size=0.4, linetype="dashed") for idx in PERF_INDICES
+]
 plot = (
     ggplot()
     # Performance index guide lines (E/rho = constant, slope=1 on log-log axes)
-    + geom_abline(intercept=np.log10(0.001), slope=1, color=INK_MUTED, size=0.4, linetype="dashed")
-    + geom_abline(intercept=np.log10(0.01), slope=1, color=INK_MUTED, size=0.4, linetype="dashed")
-    + geom_abline(intercept=np.log10(0.1), slope=1, color=INK_MUTED, size=0.4, linetype="dashed")
+    + guide_lines[0]
+    + guide_lines[1]
+    + guide_lines[2]
     # Guide line labels (same muted color, angled to follow the slope)
     + geom_text(
-        data=guide_df, mapping=aes(x="density", y="modulus", label="label"), size=5, color=INK_MUTED, angle=38, hjust=0
+        data=guide_df, mapping=aes(x=DENSITY, y=MODULUS, label=GUIDE_LABEL), size=5, color=INK_MUTED, angle=38, hjust=0
     )
     # Elliptical envelopes per family
-    + geom_polygon(data=df_envelopes, mapping=aes(x="density", y="modulus", fill="family"), alpha=FILL_ALPHA)
+    + geom_polygon(data=df_envelopes, mapping=aes(x=DENSITY, y=MODULUS, fill=FAMILY), alpha=FILL_ALPHA)
     # Individual material data points with interactive tooltips; shape encodes family for CVD safety
     + geom_point(
         data=df,
-        mapping=aes(x="density", y="modulus", color="family", shape="family"),
+        mapping=aes(x=DENSITY, y=MODULUS, color=FAMILY, shape=FAMILY),
         size=3.5,
         alpha=0.88,
         tooltips=layer_tooltips()
-        .format("density", ".0f")
-        .format("modulus", ".3g")
-        .title("@material")
-        .line("Family|@family")
-        .line("Density|@{density} kg/m³")
-        .line("Modulus|@{modulus} GPa")
+        .title(f"@{{{MATERIAL}}}")
+        .line(f"{FAMILY}|@{{{FAMILY}}}")
+        .line(f"{DENSITY}|@{{{DENSITY}}}")
+        .line(f"{MODULUS}|@{{{MODULUS}}}")
         .min_width(180),
     )
     # Dotted leader lines from envelope centre to displaced labels
     + geom_segment(
         data=df_leaders,
-        mapping=aes(x="x", y="y", xend="xend", yend="yend"),
+        mapping=aes(x=DENSITY, y=MODULUS, xend=END_X, yend=END_Y),
         color=INK_MUTED,
         size=0.4,
         linetype="dotted",
@@ -241,17 +251,17 @@ plot = (
     # Bold family name labels
     + geom_text(
         data=df_labels,
-        mapping=aes(x="density", y="modulus", label="family"),
+        mapping=aes(x=DENSITY, y=MODULUS, label=FAMILY),
         size=5,
         color=INK,
         fontface="bold",
         label_padding=0.3,
     )
-    + scale_x_log10(name="Density (kg/m³)")
-    + scale_y_log10(name="Young’s Modulus (GPa)")
-    + scale_color_manual(values=IMPRINT_7, name="Material Family")
-    + scale_fill_manual(values=IMPRINT_7)
-    + scale_shape_manual(values=[16, 17, 15, 3, 8, 5, 4], name="Material Family")
+    + scale_x_log10(name=DENSITY)
+    + scale_y_log10(name=MODULUS)
+    + scale_color_manual(values=IMPRINT_PALETTE, name=FAMILY)
+    + scale_fill_manual(values=IMPRINT_PALETTE)
+    + scale_shape_manual(values=SHAPES, name=FAMILY)
     + guides(fill="none")
     + labs(title=title, subtitle="Young’s Modulus vs Density — Material Selection Landscape")
     + theme_minimal()
