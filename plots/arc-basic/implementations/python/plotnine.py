@@ -1,18 +1,14 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 86/100 | Updated: 2026-05-30
 """
 
 import os
-import sys
 
-
-sys.path = [p for p in sys.path if p and not p.endswith("implementations") and not p.endswith("/python")]
-
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from plotnine import (  # noqa: E402
+import numpy as np
+import pandas as pd
+from plotnine import (
     aes,
     coord_cartesian,
     element_rect,
@@ -25,7 +21,7 @@ from plotnine import (  # noqa: E402
     guide_colorbar,
     labs,
     scale_alpha_identity,
-    scale_color_gradient,
+    scale_color_gradientn,
     scale_size_identity,
     theme,
     theme_void,
@@ -40,82 +36,83 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential gradient for arc weight encoding (position 1 → position 3)
-ARC_LOW = "#009E73"  # weak connections — Imprint brand green
-ARC_HIGH = "#4467A3"  # strong connections — Imprint blue
+# Imprint palette (first series #009E73)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: Character interactions in a story chapter
-nodes = ["Alice", "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris", "Jack"]
+# Imprint sequential ramp for marks (lines on the page), low → high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Columns: set these to your table's column names
+EDGE_ENDS = ["Source", "Target"]  # role: edges
+WEIGHT = "Interaction strength"  # role: weights
+
+# Data: replace this block with your own edge table, for example df = pd.read_csv("edges.csv").
+# Nodes sit on the line in order of first appearance across the rows, read left to right.
+df = pd.DataFrame(
+    [
+        ("Alice", "Bob", 3),
+        ("Bob", "Carol", 2),
+        ("Carol", "David", 3),
+        ("Carol", "Eve", 1),
+        ("David", "Frank", 2),
+        ("Eve", "Grace", 1),
+        ("Alice", "Henry", 1),
+        ("Alice", "David", 2),
+        ("Bob", "Frank", 2),
+        ("Frank", "Iris", 1),
+        ("Grace", "Jack", 2),
+        ("Alice", "Jack", 1),
+        ("David", "Henry", 2),
+        ("Henry", "Iris", 1),
+        ("Iris", "Jack", 2),
+    ],
+    columns=[*EDGE_ENDS, WEIGHT],
+)
+
+# Plot: reads only df and the constants above
+nodes = pd.unique(df[EDGE_ENDS].to_numpy().ravel())
 n_nodes = len(nodes)
-
-edges = [
-    (0, 1, 3),  # Alice-Bob (strong)
-    (0, 3, 2),  # Alice-David
-    (1, 2, 2),  # Bob-Carol
-    (2, 4, 1),  # Carol-Eve
-    (3, 5, 2),  # David-Frank
-    (4, 6, 1),  # Eve-Grace
-    (0, 7, 1),  # Alice-Henry (long-range)
-    (1, 5, 2),  # Bob-Frank
-    (2, 3, 3),  # Carol-David (strong)
-    (5, 8, 1),  # Frank-Iris
-    (6, 9, 2),  # Grace-Jack
-    (0, 9, 1),  # Alice-Jack (longest range)
-    (3, 7, 2),  # David-Henry
-    (7, 8, 1),  # Henry-Iris
-    (8, 9, 2),  # Iris-Jack
-]
-
+pos = {name: i for i, name in enumerate(nodes)}
 x_positions = np.linspace(0, 1, n_nodes)
-y_baseline = 0.0
 
-# Node degree for proportional sizing (degree 2→6, 3→7.5, 4→9)
-node_degree = [0] * n_nodes
-for s, e, _ in edges:
-    node_degree[s] += 1
-    node_degree[e] += 1
-node_sizes = [3.0 + d * 1.5 for d in node_degree]
+w_min, w_max = df[WEIGHT].min(), df[WEIGHT].max()
+w_norm = (df[WEIGHT] - w_min) / (w_max - w_min) if w_max > w_min else pd.Series(0.5, index=df.index)
 
-n_points = 60
-theta = np.linspace(0, np.pi, n_points)
+# Each arc is a half circle over its two nodes; its height grows with the node distance
+theta = np.linspace(0, np.pi, 60)
+max_span = n_nodes - 1
 arc_rows = []
-
-for arc_id, (start, end, weight) in enumerate(edges):
+for arc_id, row in df.iterrows():
+    start, end = pos[row[EDGE_ENDS[0]]], pos[row[EDGE_ENDS[1]]]
     x_start, x_end = x_positions[start], x_positions[end]
-    x_center = (x_start + x_end) / 2
-    arc_radius = abs(x_end - x_start) / 2
-    height = 0.08 * abs(end - start)
-
-    x_arc = x_center - arc_radius * np.cos(theta)
-    y_arc = y_baseline + height * np.sin(theta)
-
+    height = 0.72 * abs(end - start) / max_span
     arc_rows.append(
         pd.DataFrame(
             {
-                "x": x_arc,
-                "y": y_arc,
+                "x": (x_start + x_end) / 2 - (x_end - x_start) / 2 * np.cos(theta),
+                "y": height * np.sin(theta),
                 "arc_id": arc_id,
-                "weight": float(weight),
-                "size": 1.0 + weight * 0.45,  # weight=1: 1.45, weight=3: 2.35
-                "alpha": 0.62 + weight * 0.10,  # weight=1: 0.72, weight=3: 0.92
+                "weight": float(row[WEIGHT]),
+                "size": 1.45 + 0.9 * w_norm[arc_id],
+                "alpha": 0.72 + 0.2 * w_norm[arc_id],
             }
         )
     )
-
 arc_df = pd.concat(arc_rows, ignore_index=True)
+top = arc_df["y"].max()
 
-baseline_df = pd.DataFrame({"x": [x_positions[0]], "xend": [x_positions[-1]], "y": [y_baseline], "yend": [y_baseline]})
-node_df = pd.DataFrame({"x": x_positions, "y": [y_baseline] * n_nodes, "size": node_sizes})
-label_df = pd.DataFrame({"x": x_positions, "y": [y_baseline - 0.035] * n_nodes, "name": nodes})
+baseline_df = pd.DataFrame({"x": [x_positions[0]], "xend": [x_positions[-1]], "y": [0.0], "yend": [0.0]})
+node_df = pd.DataFrame({"x": x_positions, "y": 0.0})
+label_df = pd.DataFrame({"x": x_positions, "y": -0.05 * top, "name": nodes})
 
-# Callout annotation for Alice–Jack: the longest-range arc (nodes 0→9, height=0.72)
-alice_jack_apex_x = (x_positions[0] + x_positions[9]) / 2  # 0.5
-alice_jack_apex_y = 0.08 * abs(9 - 0)  # 0.72
-callout_df = pd.DataFrame(
-    {"x": [alice_jack_apex_x], "y": [alice_jack_apex_y + 0.04], "label": ["Alice–Jack: longest-range arc"]}
-)
+weight_levels = sorted(df[WEIGHT].unique())
+weight_names = {1: "Weak", 2: "Medium", 3: "Strong"}
+legend_labels = [weight_names.get(w, str(w)) for w in weight_levels]
 
-# Title: "Character Interactions · arc-basic · python · plotnine · anyplot.ai" = 67 chars, no scaling
 title = "Character Interactions · arc-basic · python · plotnine · anyplot.ai"
 
 plot = (
@@ -124,20 +121,19 @@ plot = (
         baseline_df, aes(x="x", y="y", xend="xend", yend="yend"), color=INK_MUTED, size=0.5, linetype="solid"
     )
     + geom_path(arc_df, aes(x="x", y="y", group="arc_id", color="weight", size="size", alpha="alpha"))
-    + scale_color_gradient(
-        low=ARC_LOW,
-        high=ARC_HIGH,
+    + scale_color_gradientn(
+        colors=[c for _, c in SEQ_MARKS],
+        values=[p for p, _ in SEQ_MARKS],
         name="Interaction\nStrength",
-        breaks=[1, 2, 3],
-        labels=["Weak", "Medium", "Strong"],
+        breaks=weight_levels,
+        labels=legend_labels,
         guide=guide_colorbar(direction="vertical"),
     )
     + scale_size_identity()
     + scale_alpha_identity()
-    + geom_point(node_df, aes(x="x", y="y", size="size"), color=INK, stroke=1.2, fill=PAGE_BG)
-    + geom_text(label_df, aes(x="x", y="y", label="name"), size=5, color=INK, fontweight="bold", va="top")
-    + geom_text(callout_df, aes(x="x", y="y", label="label"), size=3.5, color=INK_SOFT, ha="center")
-    + coord_cartesian(xlim=(-0.06, 1.06), ylim=(-0.12, 0.82))
+    + geom_point(node_df, aes(x="x", y="y"), size=6, color=INK, stroke=1.2, fill=PAGE_BG)
+    + geom_text(label_df, aes(x="x", y="y", label="name"), size=6, color=INK, fontweight="bold", va="top")
+    + coord_cartesian(xlim=(-0.06, 1.06), ylim=(-0.17 * top, 1.14 * top))
     + labs(
         title=title, subtitle="Narrative connections in Chapter 1 — arc thickness and color encode interaction strength"
     )
@@ -145,13 +141,13 @@ plot = (
     + theme(
         figure_size=(8, 4.5),
         plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
-        plot_subtitle=element_text(size=8, ha="center", color=INK_SOFT),
+        plot_subtitle=element_text(size=9, ha="center", color=INK_SOFT),
         plot_margin=0.02,
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         legend_position="right",
-        legend_title=element_text(size=8, weight="bold", color=INK),
-        legend_text=element_text(size=7, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_title=element_text(size=9, weight="bold", color=INK),
+        legend_text=element_text(size=8, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key_height=30,
         legend_key_width=8,
     )
