@@ -2,138 +2,116 @@ library: seaborn
 language: python
 specification_id: recurrence-basic
 created: '2026-03-14T22:46:57Z'
-updated: '2026-06-10T03:04:47Z'
+updated: '2026-11-30T23:21:47Z'
 generated_by: claude-sonnet
-workflow_run: 27249184297
+workflow_run: 46534453073
 issue: 4592
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Layered two-pass seaborn heatmap (distance background at alpha=0.18 + binary recurrence
-    overlay with mask) is sophisticated and exploits seaborn's matrix visualization
-    capabilities idiomatically
-  - 'Full spec compliance: time-delay embedding (Takens), Euclidean distance, binary
-    threshold, main diagonal filled, square axes — all present and correctly implemented'
-  - Both themes render correctly with fully theme-adaptive chrome and identical data
-    colors (#009E73 brand green constant across light and dark)
-  - Meaningful annotations guide viewer to key structural features (determinism diagonal,
-    chaotic transition region)
-  - Inset recurrence rate lineplot with filled area adds quantitative context without
-    cluttering the main visualization
-  - 'Perfect data quality: canonical Lorenz system (sigma=10, rho=28, beta=8/3) with
-    appropriate embedding parameters, fully deterministic and reproducible'
+  - sns.heatmap with mask= draws exactly the recurrent cells in brand green on the
+    bare page, with square=True keeping equal time scales
+  - invert_yaxis puts time 0 at the origin with matching ticks, so the main diagonal
+    rises from the origin and the matrix mirrors across it
+  - Takens embedding (dim 3, delay 5) with cdist Euclidean distances and a 15 % threshold
+    shows line structures and blocks clearly, neither full nor empty
+  - Theme tokens threaded through every text element; both renders fully legible
   weaknesses:
-  - Footnote at fig.text(y=0.015) overlaps/crowds the X-axis label due to tight bottom
-    margin — increase fig.subplots_adjust(bottom=0.11) or move footnote y from 0.015
-    to 0.005, or reduce footnote fontsize to 7pt to create separation
-  - Title fontsize 10pt is slightly below the 12pt style-guide default for the 2400x2400
-    square canvas — raise to 12pt for better prominence
-  - ax.collections[-1].set_alpha(0.18) is a fragile index-based hack — prefer assigning
-    the QuadMesh to a variable during the first sns.heatmap call and calling .set_alpha()
-    on it directly
+  - 'Suggestion: round tick values (0, 100, 200, …) would be easier to read off than
+    0, 97, 195, 293, 391, 489.'
+  - 'Suggestion: sns.despine(ax=ax) would replace the four explicit spine-visibility
+    lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "Lorenz Attractor · recurrence-basic · python · seaborn · anyplot.ai" in dark INK (#1A1A17), clearly readable. Axis labels "Time Index (embedding steps)" in INK, tick labels in INK_SOFT (#4A4A44). All chrome dark against light background.
-      Data: Brand green #009E73 binary recurrence dots layered over imprint_seq (green→blue) distance background at alpha=0.18. Inset shows brand green filled lineplot on #FFFDF6 elevated background. Annotations in INK_SOFT italic. Footnote at bottom slightly crowds X-axis label.
-      Legibility verdict: PASS (all text readable; slight crowding between footnote and X-axis label at bottom)
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'Lorenz Attractor · recurrence-basic · python · seaborn · anyplot.ai' in dark ink above the plot; both axes 'Time index (embedding steps)'; ticks 0, 97, 195, 293, 391, 489 in INK_SOFT; left and bottom spines only; all readable
+      Data: binary recurrence matrix, recurrent cells in brand green #009E73, non-recurrent cells left as page; main diagonal rises from bottom-left to top-right, dense block near the origin, laminar bands near rows 120/270/390, diagonal line segments and checkerboard blocks; pattern symmetric
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title, axis labels, tick labels, annotations all render in light tones (#F0EFE8 / #B8B7B0). No dark-on-dark failures. Inset background flips to #242420 elevated dark. Spine colors visible in INK_SOFT.
-      Data: Brand green #009E73 identical to light render — data colors constant across themes as required. Distance background still perceptible in dark mode. Inset recurrence rate line and fill remain clearly visible.
-      Legibility verdict: PASS (all text readable against dark background, brand green clearly visible, chrome fully flipped to light tones)
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis labels and ticks in light tones (#F0EFE8 / #B8B7B0); spines light; no dark-on-dark text
+      Data: identical #009E73 cells and identical structure to the light render; brand green clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=10pt, axis labels=10pt, ticks=8pt).
-          Readable in both themes. Title slightly below 12pt style-guide default for
-          square canvas but proportions acceptable.
+        comment: Title 11 pt (shrunk for the long prefixed title), axis labels 11
+          pt, ticks 9 pt, all at or above the reference; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Footnote at y=0.015 and X-axis label crowd each other at canvas bottom;
-          partial overlap visible in both renders. Main content readable.
+        comment: No text collides with text or data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Binary recurrence dots at appropriate density; distance background
-          at alpha=0.18 intentionally subtle; inset lineplot fully clear.
+        comment: Opaque brand-green cells on the bare page; line and block structures
+          clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green on off-white/near-black maintains adequate contrast;
-          Imprint palette is CVD-safe by design.
+        comment: Single hue against the page, strong contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square canvas appropriate for symmetric recurrence matrix. Generous
-          margins overall. Minor penalty for tight bottom where footnote and axis
-          label crowd.
+        comment: Square matrix fills the 2400x2400 canvas with balanced margins; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled Time Index (embedding steps); title includes Lorenz
-          Attractor descriptive prefix; footnote explains methodology.
+        comment: '''Time index (embedding steps)'' on both axes'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Binary overlay uses #009E73 (brand green); distance background uses
-          imprint_seq (green→blue sequential) — correct for single-polarity data.
-          Light #FAF8F1 / dark #1A1A17 backgrounds. Chrome fully theme-adaptive.'
+        comment: 'Recurrent pairs in #009E73; #FAF8F1 / #1A1A17 backgrounds; chrome
+          flips correctly'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design above defaults: layered two-pass heatmap, embedded
-          inset subplot, theme-adaptive chrome, italic annotations at carefully chosen
-          positions. Cohesive visual identity.'
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Top/right spines removed; inset despined; no cell borders on heatmap;
-          tick positions manually set; generous whitespace. Good refinement with minor
-          room for more polish.
+        passed: false
+        comment: The spine and grid rules met, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Annotations actively guide viewer to diagonal determinism and chaotic
-          transition region. Recurrence rate inset quantifies the visual patterns.
-          Clear focal point from high-recurrence upper-left block.
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -143,30 +121,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct recurrence plot; binary threshold applied; optional distance-based
-          continuous background variant included; square symmetric matrix.
+        comment: Single binary recurrence matrix, no additions
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: Euclidean distance in embedding space, binary
-          threshold (epsilon=15% of max), time-delay embedding with Takens theorem
-          (dim=3 tau=5), main diagonal filled.'
+        comment: Time-delay embedding (dim 3, delay 5), Euclidean distances, binary
+          threshold, square equal axes (C1), full main diagonal mirrored (C2), contrasting
+          tone at a 15 % threshold (C3); C4 not applicable to the binary form; C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes represent time indices (embedding steps); distance matrix
-          correctly computed; threshold creates well-formed recurrence matrix.
+        comment: invert_yaxis puts time 0 at the origin with matching ticks; the diagonal
+          rises from the origin
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title Lorenz Attractor · recurrence-basic · python · seaborn · anyplot.ai
-          follows optionally-prefixed format. No legend (single-series, appropriate).
+        comment: '''Lorenz Attractor · recurrence-basic · python · seaborn · anyplot.ai'';
+          no legend needed (N/A, single binary encoding)'
     data_quality:
       score: 15
       max: 15
@@ -176,25 +154,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: diagonal line structure, block structures, chaotic
-          transition region, recurrence rate quantified in inset, distance-based continuous
-          variant alongside binary.'
+        comment: Diagonal lines, block textures, laminar bands and empty regions all
+          visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor (sigma=10 rho=28 beta=8/3) is canonical chaotic
-          dynamical system, perfectly matching spec application of detecting chaotic
-          vs periodic transitions.
+        comment: Lorenz attractor x-component, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Canonical Lorenz parameters; 500 samples after transient (t=5..50);
-          embedding dim=3 and delay=5 appropriate for Lorenz x-component; threshold
-          at 15% of max produces informative recurrence rate.
+        comment: Canonical sigma=10, rho=28, beta=8/3; transient dropped (t=5..50);
+          500 samples, 490 embedded states; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -204,70 +178,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save structure; no functions or classes.
+        comment: Linear Imports → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: ODE with fixed initial conditions and parameters; fully deterministic,
-          no random seed needed.
+        comment: Deterministic ODE solve
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, matplotlib, numpy, pandas, seaborn, LinearSegmentedColormap,
-          ListedColormap, solve_ivp, cdist.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and organized; two-pass sns.heatmap approach is intentional.
-          ax.collections[-1].set_alpha(0.18) is slightly hacky but acceptable.
+        comment: cdist for distances, a vectorized embedding; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'; current seaborn
-          API throughout.
+        comment: Saves plot-{THEME}.png, no bbox_inches='tight'
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses sns.heatmap with mask parameter for selective display (seaborn-idiomatic),
-          sns.lineplot for inset, sns.set_theme with rc dict, sns.despine. Strongly
-          idiomatic usage.
+        passed: false
+        comment: sns.heatmap with mask= and square=True draws exactly the recurrent
+          cells; theme via sns.set_theme rc
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: The mask parameter in sns.heatmap to overlay binary recurrence pattern
-          is genuinely seaborn-specific. Two-layer heatmap composition exploits seaborn
-          matrix visualization strengths. Could further leverage seaborn statistical
-          features.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T23:17:22Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - inset-axes
-  - annotations
   - manual-ticks
-  - layer-composition
+  - custom-colormap
   patterns:
   - data-generation
   - matrix-construction
+  - explicit-figure
   dataprep:
-  - normalization
+  - time-series
   styling:
-  - custom-colormap
-  - alpha-blending
+  - minimal-chrome
