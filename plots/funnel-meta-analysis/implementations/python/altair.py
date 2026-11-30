@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -147,7 +147,7 @@ points = (
             REGION_F,
             type="nominal",
             scale=alt.Scale(domain=region_domain, range=[COLOR_WITHIN, COLOR_OUTSIDE]),
-            legend=alt.Legend(title=None, orient="bottom-right", labelFontSize=11, symbolSize=120),
+            legend=alt.Legend(title=None, orient="top-right", labelFontSize=11, symbolSize=120),
         ),
         shape=alt.Shape(
             REGION_F, type="nominal", scale=alt.Scale(domain=region_domain, range=["circle", "diamond"]), legend=None
