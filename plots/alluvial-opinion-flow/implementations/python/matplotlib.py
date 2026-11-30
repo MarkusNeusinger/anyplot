@@ -1,7 +1,7 @@
 """anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
