@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -40,7 +40,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-CHUNK_SIZE = 64  # samples per min/max bucket when the dense signal is drawn
+CHUNK_SIZE = 128  # samples per min/max bucket, at least one 220 Hz period (~100 samples) so no peak is dropped
 ALPHA_RANGE = (0.85, 0.55)  # fill opacity from the first to the last phase
 LABEL_Y = 0.9  # phase labels sit near the top of the normalized -1..1 range
 
@@ -137,6 +137,6 @@ plot = (
     )
 )
 for name, color in phase_colors.items():
-    plot += annotate("text", x=centers[name], y=LABEL_Y, label=name, size=5, color=color, fontstyle="italic")
+    plot += annotate("text", x=centers[name], y=LABEL_Y, label=name, size=8, color=color, fontstyle="italic")
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
