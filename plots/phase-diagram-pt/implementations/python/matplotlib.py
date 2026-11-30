@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-08
@@ -9,6 +9,7 @@ import os
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -24,35 +25,64 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # 5=red (key point markers), 6=cyan (gas/atmosphere)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Water phase diagram (real physical constants)
-# Triple point: 273.16 K, 611.73 Pa
-# Critical point: 647.1 K, 22.064 MPa
-triple_T, triple_P = 273.16, 611.73
-critical_T, critical_P = 647.1, 22.064e6
+# Columns: set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature
+PRESSURE = "Pressure (Pa)"  # role: pressure
+BOUNDARY = "Phase boundary"  # role: phase_boundary
+TRIPLE_POINT = "Triple point"  # role: triple_point
+CRITICAL_POINT = "Critical point"  # role: critical_point
 
-R = 8.314  # J/(mol·K)
+# Data: water phase diagram from real constants; replace with your own table of boundary points,
+# for example df = pd.read_csv("phase_boundaries.csv"), flagging the triple and critical point rows
+gas_constant = 8.314  # J/(mol·K)
+t_triple, p_triple = 273.16, 611.73  # triple point of water
+t_critical, p_critical = 647.1, 22.064e6  # critical point of water
+L_sub, L_vap = 51059, 40670  # J/mol, enthalpies of sublimation and vaporization
+T_sg = np.linspace(200, t_triple, 80)  # solid-gas (Clausius-Clapeyron)
+T_lg = np.linspace(t_triple, t_critical, 100)  # liquid-gas, ends at the critical point
+T_sl = np.linspace(t_triple, 240, 100)  # solid-liquid: water's negative slope
+P_sg = p_triple * np.exp((L_sub / gas_constant) * (1 / t_triple - 1 / T_sg))
+P_lg = p_triple * np.exp((L_vap / gas_constant) * (1 / t_triple - 1 / T_lg))
+P_lg[-1] = p_critical  # the curve ends exactly on the critical point
+P_sl = p_triple + (T_sl - t_triple) * (-1.4e7)
+df = pd.DataFrame(
+    {
+        TEMPERATURE: np.concatenate([T_sg, T_lg, T_sl]),
+        PRESSURE: np.concatenate([P_sg, P_lg, P_sl]),
+        BOUNDARY: ["solid-gas"] * len(T_sg) + ["liquid-gas"] * len(T_lg) + ["solid-liquid"] * len(T_sl),
+        TRIPLE_POINT: [False] * len(T_sg) + [True] + [False] * (len(T_lg) + len(T_sl) - 1),
+        CRITICAL_POINT: [False] * len(T_sg) + [False] * (len(T_lg) - 1) + [True] + [False] * len(T_sl),
+    }
+)
 
-# Sublimation curve: solid-gas boundary (Clausius-Clapeyron)
-T_solid_gas = np.linspace(200, triple_T, 80)
-L_sub = 51059  # J/mol sublimation enthalpy for water
-P_solid_gas = triple_P * np.exp((L_sub / R) * (1 / triple_T - 1 / T_solid_gas))
-
-# Vaporization curve: liquid-gas boundary (triple point → critical point)
-T_liquid_gas = np.linspace(triple_T, critical_T, 100)
-L_vap = 40670  # J/mol vaporization enthalpy for water
-P_liquid_gas = triple_P * np.exp((L_vap / R) * (1 / triple_T - 1 / T_liquid_gas))
-
-# Melting curve: solid-liquid boundary — water has anomalous negative slope
-T_solid_liquid = np.linspace(triple_T, 240, 100)
-P_solid_liquid = triple_P + (T_solid_liquid - triple_T) * (-1.4e7)
+# Plot: reads only df and the constants above
+# Tell the boundaries apart by structure: the liquid-gas curve reaches the highest temperature (it
+# ends at the critical point), the solid-gas curve starts at the lowest, the remaining one is melting
+curves = {
+    name: rows.dropna(subset=[TEMPERATURE, PRESSURE]).sort_values(TEMPERATURE)
+    for name, rows in df.groupby(BOUNDARY, sort=False)
+}
+liquid_gas_name = max(curves, key=lambda name: curves[name][TEMPERATURE].max())
+others = [name for name in curves if name != liquid_gas_name]
+solid_gas_name = min(others, key=lambda name: curves[name][TEMPERATURE].min())
+solid_liquid = pd.concat([curves[name] for name in others if name != solid_gas_name]).sort_values(
+    TEMPERATURE, ascending=False
+)
+T_solid_gas, P_solid_gas = curves[solid_gas_name][TEMPERATURE].to_numpy(), curves[solid_gas_name][PRESSURE].to_numpy()
+T_liquid_gas = curves[liquid_gas_name][TEMPERATURE].to_numpy()
+P_liquid_gas = curves[liquid_gas_name][PRESSURE].to_numpy()
+triple_T, triple_P = T_liquid_gas[0], P_liquid_gas[0]
+critical_T, critical_P = T_liquid_gas[-1], P_liquid_gas[-1]
+# the melting curve runs from the triple point toward lower temperature
+T_solid_liquid, P_solid_liquid = solid_liquid[TEMPERATURE].to_numpy(), solid_liquid[PRESSURE].to_numpy()
 
 # Plot — landscape canvas: 3200 × 1800 px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 ax.set_yscale("log")
-x_min, x_max = 180, 800
-y_min, y_max = 10, 5e8
+x_min, x_max = df[TEMPERATURE].min() * 0.9, critical_T * 1.24
+y_min, y_max = triple_P / 60, critical_P * 22.7
 ax.set_xlim(x_min, x_max)
 ax.set_ylim(y_min, y_max)
 
@@ -88,22 +118,22 @@ ax.scatter(critical_T, critical_P, s=120, color=pt_color, edgecolors=PAGE_BG, li
 
 # Annotations for key points
 ax.annotate(
-    "Triple Point\n(273.16 K, 611.73 Pa)",
+    f"Triple Point\n({triple_T:.2f} K, {triple_P:.2f} Pa)",
     xy=(triple_T, triple_P),
     xytext=(38, -30),
     textcoords="offset points",
-    fontsize=7.5,
+    fontsize=8,
     color=INK,
     arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.0},
     bbox={"facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.85, "pad": 2, "boxstyle": "round,pad=0.3"},
     zorder=6,
 )
 ax.annotate(
-    "Critical Point\n(647.1 K, 22.06 MPa)",
+    f"Critical Point\n({critical_T:.1f} K, {critical_P / 1e6:.2f} MPa)",
     xy=(critical_T, critical_P),
     xytext=(-65, 28),
     textcoords="offset points",
-    fontsize=7.5,
+    fontsize=8,
     color=INK,
     arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.0},
     bbox={"facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.85, "pad": 2, "boxstyle": "round,pad=0.3"},
@@ -112,9 +142,10 @@ ax.annotate(
 
 # Phase region labels with path effects for readability over fills
 ax.text(
-    215,
-    5e6,
+    0.06,
+    0.74,
     "SOLID",
+    transform=ax.transAxes,
     fontsize=9,
     fontweight="bold",
     color=IMPRINT_PALETTE[2],
@@ -124,9 +155,10 @@ ax.text(
     zorder=4,
 )
 ax.text(
-    420,
-    5e6,
+    0.39,
+    0.74,
     "LIQUID",
+    transform=ax.transAxes,
     fontsize=9,
     fontweight="bold",
     color=IMPRINT_PALETTE[0],
@@ -136,9 +168,10 @@ ax.text(
     zorder=4,
 )
 ax.text(
-    550,
-    50,
+    0.6,
+    0.09,
     "GAS",
+    transform=ax.transAxes,
     fontsize=9,
     fontweight="bold",
     color=IMPRINT_PALETTE[5],
@@ -148,9 +181,10 @@ ax.text(
     zorder=4,
 )
 ax.text(
-    720,
-    8e7,
+    0.87,
+    0.9,
     "SUPERCRITICAL\nFLUID",
+    transform=ax.transAxes,
     fontsize=8,
     fontweight="bold",
     color=IMPRINT_PALETTE[3],
@@ -164,8 +198,8 @@ ax.text(
 title = "phase-diagram-pt · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 
-ax.set_xlabel("Temperature (K)", fontsize=10, color=INK)
-ax.set_ylabel("Pressure (Pa)", fontsize=10, color=INK)
+ax.set_xlabel(TEMPERATURE, fontsize=10, color=INK)
+ax.set_ylabel(PRESSURE, fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.spines["top"].set_visible(False)
