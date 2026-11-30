@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: bubble-basic
 created: '2026-08-24T18:08:21Z'
-updated: '2026-11-30T14:37:45Z'
+updated: '2026-11-30T14:44:41Z'
 generated_by: claude-sonnet
-workflow_run: 46439934684
+workflow_run: 46441330654
 issue: 755
 language_version: 22.23.5
 library_version: 13.1.1
@@ -15,39 +15,39 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bubble-ba
 quality_score: 86
 review:
   strengths:
-  - 'Draws a real bubble chart from the core bundle: a scatter series with per-point
-    marker.radius stands in for the highcharts-more bubble type, which is not loaded'
-  - The size key's circles now carry the same fill, alpha and 3 px page-colored stroke
+  - 'Draws a real bubble chart from the core bundle: a scatter series with per-point,
+    area-scaled marker.radius stands in for the highcharts-more bubble type, which
+    is not loaded'
+  - Bubble area is now proportional to the share (r = R_MAX * sqrt(share / 100)),
+    so the 10/55/100 % key circles and the data marks read in true proportion
+  - The size key's circles carry the same fill, alpha and 3 px page-colored stroke
     as the data bubbles, so the key matches the marks in both themes
-  - 'Revenue and segment share are derived from growth with noise, so the cloud rises
-    to the upper right and bubble size grows along it: the third dimension reads against
-    x and y'
   - Overlap is thinned by rejection sampling at generation time, so every bubble sits
     exactly at its (x, y) values
-  - Theme tokens reach every chrome element and the data colors are identical in both
+  - Theme tokens reach every chrome element and the data color is identical in both
     renders
   - point.custom plus a pointFormatter tooltip exposes growth, revenue and share per
     bubble in the interactive HTML
   weaknesses:
-  - 'SC-02 (both): bubble radius is R_MIN + (R_MAX - R_MIN) * sqrt(frac) over the
-    10-100 range, so area is not proportional to the value: the 55 % key bubble has
-    about 7.9x the area of the 10 % one for a 5.5x value (about +44 %), against C1''s
-    twice the value, twice the area → radius proportional to sqrt(share), e.g. r =
-    R_MAX * sqrt(share / Z_MAX) (10 % then about 10 px, still visible). Likely cause:
-    the R_MIN offset in radiusForShare (lines 26-29).'
+  - 'LM-01 (code): the options tree does not pin `palette: { colorScheme: t.theme
+    }`, which the Highcharts library prompt requires, so every color left at its default
+    (the hover halo, any unstyled tooltip or marker state) follows the viewer''s OS
+    dark mode in plot-{theme}.html instead of the render''s theme → add `palette:
+    { colorScheme: t.theme }` at the top level. Likely cause: the options object omits
+    the `palette` key.'
   - 'Suggestion: drop the size-dependent alpha (0.60-0.75) for one fixed alpha; the
-    redundant opacity cue adds little once the smallest bubbles are area-correct.'
+    opacity cue repeats the size channel.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas (transparent chart background over the page), not pure white.
-      Chrome: bold dark title "bubble-basic · javascript · highcharts · anyplot.ai" centred at top; x-axis title "Year-over-Year Growth Rate (%)", y-axis title "Annual Revenue ($M)" and ticks "-4%".."28%", "$0".."$500" in soft grey ink; subtle grid, no tick marks; size key in the right margin titled "Share of Own Market Segment (%)" with 10% / 55% / 100% circles. All text clearly readable, nothing light-on-light.
-      Data: 70 brand-green #009E73 bubbles (alpha 0.60-0.75) with a 3 px page-colored outline; the cloud rises from small bubbles at low growth / low revenue to large bubbles in the upper right. Bubbles barely touch, none hidden. No labels, lines or highlights.
+      Background: warm off-white #FAF8F1 over the full 3200x1800 canvas (transparent chart over the page), not pure white.
+      Chrome: bold dark title "bubble-basic · javascript · highcharts · anyplot.ai" centred at top; x-axis title "Year-over-Year Growth Rate (%)", y-axis title "Annual Revenue ($M)", ticks "-4%".."28%" and "$0".."$500" in soft grey ink; subtle grid, no tick marks; size key in the right margin titled "Share of Own Market Segment (%)" with 10% / 55% / 100% circles. All text readable, nothing light-on-light.
+      Data: about 70 brand-green #009E73 bubbles (alpha 0.60-0.75) with a 3 px page-colored outline, rising from small bubbles at low growth / low revenue to large bubbles in the upper right. Bubbles at most touch; none hidden. Smallest bubbles (10 %) clearly visible, largest do not dominate. No labels, lines or highlights.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: same layout; title in near-white, axis titles and ticks in light grey, grid a subtle lighter line; key title and labels light and readable. No dark-on-dark text.
-      Data: identical bubble colors, alphas, positions and radii to the light render; the outline flips with the page token. Brand green reads clearly; key circles match the data marks.
+      Chrome: same layout; title near-white, axis titles and ticks light grey, grid subtle; key title and labels light and readable. No dark-on-dark text.
+      Data: same green, alphas, positions and radii as the light render; the outline flips with the page token. Key circles match the data marks.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,44 +67,44 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text, data or the size key; bubbles barely
-          touch and stay distinguishable by the page-colored outline
+        comment: No text touches text, data or the size key; bubbles at most touch
+          and stay separated by the 3px page-colored outline
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 9-32 CSS px radii suit 70 points; the smallest bubbles stay visible;
-          key circles use the same fill, alpha and 3px page-colored stroke as the
-          data marks in both themes
+        comment: Radii of about 10-32 CSS px suit 70 points; the smallest bubbles
+          stay visible; key circles use the same fill, alpha and outline as the data
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green hue with good contrast on both surfaces; no red-green
+        comment: One brand-green hue with good contrast on both surfaces; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, gate passed; the plot area fills the canvas, the size
-          key sits centred in the reserved right margin, nothing clipped or overflowing
+        comment: 3200x1800, canvas gate passed; plot area fills the canvas, size key
+          centred in the reserved right margin, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Year-over-Year Growth Rate (%)" and "Annual Revenue ($M)" with
+        comment: '''Year-over-Year Growth Rate (%)'' and ''Annual Revenue ($M)'' with
           units; tick formats carry % and $'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series in #009E73 (tokens.palette[0]), identical in both
-          renders; transparent chart over #FAF8F1 / #1A1A17; chrome from ink/inkSoft/grid
+        comment: 'Single series in #009E73 (palette[0]) identical in both renders;
+          transparent chart over #FAF8F1 / #1A1A17; chrome from ink, inkSoft and grid
           tokens'
     design_excellence:
       score: 11
@@ -114,27 +114,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Two-line bold key title over a column of aligned reference circles
-          and labels, a clear title > axis title > tick hierarchy; above baseline
-          but not publication-tier
+        passed: false
+        comment: Two-line bold key title over aligned reference circles and labels;
+          clear title > axis title > tick hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Tick marks suppressed, size key vertically centred against the plot
-          area, opacity nudged up for the smallest bubbles so they do not wash out
+          area, opacity nudged up for small bubbles so they do not wash out
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Data built so growth, revenue and segment share rise together: the
-          eye is led from small low-growth bubbles to large high-growth ones in the
-          upper right'
+        passed: false
+        comment: Data built so growth, revenue and segment share rise together, leading
+          the eye from small low-growth bubbles to large ones in the upper right
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,29 +141,30 @@ review:
         max: 5
         passed: true
         comment: Bubble chart with x, y and size only, one color, no color scale,
-          trend line, highlight or annotation layer
+          lines, highlights or annotation layer
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Translucency, outline, visible min / unobtrusive max and a matching
-          labelled size key are present; C1 missed in part: the radius offset makes
-          area grow faster than the value (defect line)'
+        passed: true
+        comment: 'Area-proportional size (r = R_MAX*sqrt(share/100)), translucency,
+          page-colored outline, visible minimum, unobtrusive maximum and a matching
+          labelled size key: every Notes and ''A good version shows'' bullet met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Growth on x, revenue on y, share on radius; axes show all data; overlap
-          thinned at generation time, every bubble at its generated (x, y)
+        comment: Growth on x, revenue on y, share on area; axes show all data; overlap
+          thinned by rejection sampling at generation, every bubble at its generated
+          (x, y)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly "bubble-basic · javascript · highcharts · anyplot.ai";
-          size key labelled in the size variable's units
+        comment: Title exactly 'bubble-basic · javascript · highcharts · anyplot.ai';
+          size key titled and labelled in the share's units (%)
     data_quality:
       score: 15
       max: 15
@@ -175,22 +174,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 70 bubbles over the full 10-100 size range; the size channel carries
-          a readable pattern against x and y
+        comment: 70 bubbles across the full 10-100 size range; size reads as a third
+          dimension against x and y
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral market-analysis scenario from the spec's example; share of
-          own segment labelled honestly
+        comment: Neutral market-analysis scenario from the spec's example; 'share
+          of own segment' labelled honestly
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -5% to 30% growth, $10-500M revenue, 10-100% share are plausible
-          and inside the spec's size range; no Check values in the Notes
+        comment: -5% to 30% growth, $10-500M revenue and 10-100% share are plausible
+          and inside the spec's size range; the Notes have no Check values
     code_quality:
       score: 10
       max: 10
@@ -200,9 +199,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Seeded LCG, short formula helpers and a placement helper in the Data
-          block; the size key lives in the chart callback Highcharts calls, not in
-          a file-called builder
+        comment: Seeded LCG and short formula and placement helpers in the Data block;
+          the size key sits in the chart callback Highcharts calls
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -214,49 +212,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No imports; only the harness globals
+        comment: No imports; harness globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No dead code, no fake UI; rejection sampling is data generation
+        comment: No dead code or fake UI; rejection sampling is data generation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Highcharts.chart("container", ...), no explicit size, animation off
+        comment: Highcharts.chart('container', ...), no explicit size, animation off
           at chart and series level, credits off
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Declarative options tree; per-point marker objects carry the area-scaled
-          radius on a core scatter series since highcharts-more is not loaded; point.custom
-          carries the third value
+        passed: false
+        comment: Declarative options tree with per-point marker objects and point.custom
+          (raise), but the palette colorScheme pin the library prompt requires is
+          missing (defect line)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: chart.renderer SVG primitives in the load callback for the size key;
-          pointFormatter tooltip exposing the share in the HTML
+        passed: false
+        comment: chart.renderer SVG primitives in the chart load callback for the
+          size key; pointFormatter tooltip reading point.custom in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b2a03487a3
-  rendered_at: '2026-11-30T14:33:37Z'
+  rendered_at: '2026-11-30T14:41:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - custom-legend
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
   dataprep: []
