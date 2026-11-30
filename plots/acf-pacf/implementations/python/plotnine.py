@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-10
@@ -55,7 +55,21 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # position 1 — significant lags (brand green, first series)
 ALARM = "#AE3030"  # position 5 — confidence bounds (semantic: alert/threshold)
 
-# Data — simulated monthly temperature with seasonality and AR(1) component
+# Constants
+N_LAGS = 36  # lags shown, 30-40 by default
+PANELS = ["ACF", "PACF"]  # top and bottom panel
+LEVELS = ["Significant", "Non-significant"]  # lags outside / inside the bounds
+SEASON = 12  # seasonal period (months) marked with guide lines in the ACF panel
+
+# Columns: set these to your table's column names
+VALUE = "Temperature (°C)"  # role: value
+LAG = "Lag"  # role: extra
+CORRELATION = "Correlation"  # role: extra
+PANEL = "Panel"  # role: extra
+SIGNIFICANT = "Significant"  # role: extra
+XINTERCEPT = "Seasonal lag"  # role: extra
+
+# Data: replace this block with your own series, for example df = pd.read_csv("series.csv")
 np.random.seed(42)
 n_obs = 240
 time = np.arange(n_obs)
@@ -63,53 +77,54 @@ seasonal = 12 * np.sin(2 * np.pi * time / 12) + 4 * np.cos(2 * np.pi * time / 6)
 ar_component = np.zeros(n_obs)
 for t in range(1, n_obs):
     ar_component[t] = 0.4 * ar_component[t - 1] + np.random.normal(0, 2)
-temperature = seasonal + ar_component
+df = pd.DataFrame({VALUE: seasonal + ar_component})
 
-# Compute ACF and PACF
-n_lags = 36
-acf_values = acf(temperature, nlags=n_lags, fft=True)
-pacf_values = pacf(temperature, nlags=n_lags, method="ywm")
+# Plot: reads only df and the constants above
+n_obs = len(df)
+n_lags = min(N_LAGS, n_obs // 2 - 1)  # the PACF needs lags below half the sample
+acf_values = acf(df[VALUE], nlags=n_lags, fft=True)
+pacf_values = pacf(df[VALUE], nlags=n_lags, method="ywm")
 confidence_bound = 1.96 / np.sqrt(n_obs)
 
-# Build long-format DataFrame for faceting
-acf_df = pd.DataFrame({"lag": np.arange(len(acf_values)), "correlation": acf_values, "panel": "ACF"})
-pacf_df = pd.DataFrame({"lag": np.arange(1, len(pacf_values)), "correlation": pacf_values[1:], "panel": "PACF"})
-df = pd.concat([acf_df, pacf_df], ignore_index=True)
-df["panel"] = pd.Categorical(df["panel"], categories=["ACF", "PACF"], ordered=True)
+# Long-format table for faceting: lag 0 in the ACF only, the PACF starts at lag 1
+acf_df = pd.DataFrame({LAG: np.arange(len(acf_values)), CORRELATION: acf_values, PANEL: PANELS[0]})
+pacf_df = pd.DataFrame({LAG: np.arange(1, len(pacf_values)), CORRELATION: pacf_values[1:], PANEL: PANELS[1]})
+corr = pd.concat([acf_df, pacf_df], ignore_index=True)
+corr[PANEL] = pd.Categorical(corr[PANEL], categories=PANELS, ordered=True)
 
 # Mark significance: lags outside confidence bounds
-df["significant"] = np.where(np.abs(df["correlation"]) > confidence_bound, "Significant", "Non-significant")
-# Lag 0 in ACF is always 1.0 by definition — not a meaningful significant lag
-df.loc[(df["panel"] == "ACF") & (df["lag"] == 0), "significant"] = "Non-significant"
+corr[SIGNIFICANT] = np.where(np.abs(corr[CORRELATION]) > confidence_bound, LEVELS[0], LEVELS[1])
+# Lag 0 in ACF is always 1.0 by definition, not a meaningful significant lag
+corr.loc[(corr[PANEL] == PANELS[0]) & (corr[LAG] == 0), SIGNIFICANT] = LEVELS[1]
 
-# Seasonal lag markers restricted to ACF panel — period-12 structure at lags 12, 24, 36
+# Seasonal lag markers restricted to the ACF panel
+seasonal_lags = list(range(SEASON, n_lags + 1, SEASON))
 seasonal_ann_df = pd.DataFrame(
     {
-        "xintercept": [12, 24, 36],
-        "panel": pd.Categorical(["ACF", "ACF", "ACF"], categories=["ACF", "PACF"], ordered=True),
+        XINTERCEPT: seasonal_lags,
+        PANEL: pd.Categorical([PANELS[0]] * len(seasonal_lags), categories=PANELS, ordered=True),
     }
 )
 
-# Title — 41 chars, within 67-char baseline, no font scaling needed
 title = "acf-pacf · python · plotnine · anyplot.ai"
 
-# Plot — strip labels "ACF" / "PACF" serve as per-panel y-axis identifiers per spec
+# Strip labels "ACF" / "PACF" serve as per-panel y-axis identifiers per spec
 plot = (
-    ggplot(df, aes(x="lag", y="correlation", color="significant"))
+    ggplot(corr, aes(x=LAG, y=CORRELATION, color=SIGNIFICANT))
     + geom_hline(yintercept=0, color=INK_SOFT, size=0.6, alpha=0.8)
     + geom_vline(
-        data=seasonal_ann_df, mapping=aes(xintercept="xintercept"), color=BRAND, alpha=0.14, size=0.8, linetype="dotted"
+        data=seasonal_ann_df, mapping=aes(xintercept=XINTERCEPT), color=BRAND, alpha=0.14, size=0.8, linetype="dotted"
     )
     + geom_hline(yintercept=confidence_bound, linetype="dashed", color=ALARM, size=0.7, alpha=0.65)
     + geom_hline(yintercept=-confidence_bound, linetype="dashed", color=ALARM, size=0.7, alpha=0.65)
-    + geom_segment(aes(x="lag", xend="lag", y=0, yend="correlation"), size=1.2)
+    + geom_segment(aes(x=LAG, xend=LAG, y=0, yend=CORRELATION), size=1.2)
     + geom_point(size=3.0)
-    + scale_color_manual(values={"Significant": BRAND, "Non-significant": INK_MUTED})
+    + scale_color_manual(values={LEVELS[0]: BRAND, LEVELS[1]: INK_MUTED})
     + guides(color="none")
-    + facet_wrap("~panel", ncol=1, scales="free_y")
+    + facet_wrap("~Panel", ncol=1, scales="free_y")
     + scale_x_continuous(breaks=list(range(0, n_lags + 1, 6)))
     + scale_y_continuous(expand=(0.04, 0))
-    + labs(x="Lag", y="", title=title)
+    + labs(x=LAG, y="", title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
