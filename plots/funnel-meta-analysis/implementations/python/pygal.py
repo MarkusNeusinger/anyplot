@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -151,7 +151,7 @@ chart = pygal.XY(
 se_values = np.linspace(0, se_top, 60)
 funnel_left = [(float(pooled_effect - CI_Z * se), float(se)) for se in se_values]
 chart.add(
-    "95% Pseudo CI",
+    "95% Pseudo CI (long dashes)",
     funnel_left,
     stroke=True,
     show_dots=False,
@@ -171,7 +171,7 @@ chart.add(
 
 # Vertical line at pooled effect (solid, prominent)
 chart.add(
-    f"Pooled Effect (LOR = {pooled_effect:.2f})",
+    f"Pooled Effect (LOR = {pooled_effect:.2f}, solid)",
     [(pooled_effect, 0.0), (pooled_effect, se_top)],
     stroke=True,
     show_dots=False,
@@ -181,7 +181,7 @@ chart.add(
 
 # Vertical dashed line at null effect
 chart.add(
-    f"Null Effect (LOR = {NULL_EFFECT:g})",
+    f"Null Effect (LOR = {NULL_EFFECT:g}, short dashes)",
     [(NULL_EFFECT, 0.0), (NULL_EFFECT, se_top)],
     stroke=True,
     show_dots=False,
