@@ -692,6 +692,7 @@ export function SpecPage() {
                 criteriaChecklist={currentImpl?.review_criteria_checklist}
                 generatedAt={currentImpl?.generated_at}
                 libraryId={selectedLibrary || ''}
+                libraryName={currentImpl?.library_name}
                 language={currentImpl?.language || urlLanguage || 'python'}
                 onTrackEvent={trackEvent}
                 onUseWithMyData={agentLane ? handleUseWithMyData : undefined}

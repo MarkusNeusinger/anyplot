@@ -389,6 +389,10 @@ jobs:
       - name: Checkout PR code
         env:
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          SPEC_ID: ${{ steps.pr.outputs.specification_id }}
+          LIBRARY: ${{ steps.pr.outputs.library }}
+          LANGUAGE: ${{ steps.lang.outputs.language }}
+          EXT: ${{ steps.lang.outputs.ext }}
         run: |
           # Keep the regen helpers from THIS workflow's ref before switching to
           # the PR head: the gate's parser must match the workflow that calls
@@ -397,19 +401,64 @@ jobs:
           # same reason: a PR head must not choose the rules it is checked by.
           # So does the JavaScript header writer (impl_header.py), which
           # "Update metadata and implementation header" imports, the
-          # render-hash check, the contract check and the readiness check.
+          # render-hash check, the contract check, the drawing route and the
+          # readiness check.
           mkdir -p "$RUNNER_TEMP/regen-tools"
           cp automation/scripts/regen_gate.py automation/scripts/close_issue_if_complete.py \
              automation/scripts/review_provenance.py automation/scripts/regen_writeback.py \
              automation/scripts/adaptability_check.py automation/scripts/adapt_record.py \
              automation/scripts/impl_header.py automation/scripts/render_hash.py \
              automation/scripts/contract_check.py automation/scripts/readiness_record.py \
+             automation/scripts/draw_route.py automation/scripts/regen_follow_up.py \
              "$RUNNER_TEMP/regen-tools/"
           # The reviewer's step-10 self-check (`check-feedback`) runs this
           # same workflow-ref copy of the gate.
           cp automation/scripts/regen_gate.py /tmp/anyplot-regen-gate.py
+          # "Readiness check" scans both sources with the agent chat's
+          # validator itself, as impl-generate does: the validator tree and the
+          # pydantic pin come from this ref too, and the empty package files
+          # keep the bare tree from importing the agent runtime. A failed copy
+          # leaves the check on the staged record, which then counts only for
+          # a regression.
+          RT="$RUNNER_TEMP/readiness-tools"
+          rm -rf "$RT"; mkdir -p "$RT"
+          if ! { git archive "$GITHUB_SHA" agents/anyplot/code agents/anyplot/schemas.py agents/anyplot/language.py \
+                   core automation/scripts/readiness_scan.py automation/scripts/readiness_record.py | tar -x -C "$RT" \
+                 && : > "$RT/agents/__init__.py" && : > "$RT/agents/anyplot/__init__.py" \
+                 && git show "$GITHUB_SHA:uv.lock" \
+                    | awk '/^name = "pydantic"$/ { getline; gsub(/[^0-9.]/, "", $3); print $3; exit }' > "$RT/pydantic.version"; }; then
+            echo "::warning::could not copy the readiness validator; the readiness check reads the staged record only"
+            rm -rf "$RT"
+          fi
           git fetch origin "$HEAD_SHA"
+          # The head may change only its pair's implementation and metadata, as
+          # regular files: the pipeline writes nothing else on the branch, and
+          # anything else would sit in the workspace for every later step.
+          # Checked from this ref's copy before the checkout; fail closed.
+          python3 -I automation/scripts/pr_tree_check.py --base origin/main --head "$HEAD_SHA" \
+            --spec-id "$SPEC_ID" --language "$LANGUAGE" --library "$LIBRARY" --ext "$EXT"
           git checkout "$HEAD_SHA"
+
+      # The interpreter for the readiness self-scan: a venv of its own with only
+      # the pinned pydantic, the validator's one package beyond the standard
+      # library. Isolated mode (-I) and the runner's temp directory keep the PR
+      # head, now in the workspace, off every import path. A failed install
+      # leaves no interpreter, and the check falls back to the staged record.
+      - name: Prepare the readiness scan
+        if: steps.lang.outputs.language == 'python'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          RT="$RUNNER_TEMP/readiness-tools"; VENV="$RUNNER_TEMP/readiness-venv"
+          rm -rf "$VENV"
+          PIN=$(cat "$RT/pydantic.version" 2>/dev/null || true)
+          cd "$RUNNER_TEMP"
+          if [ -z "$PIN" ] || ! python3 -I -m venv "$VENV" \
+             || ! "$VENV/bin/python" -I -m pip install --isolated --only-binary :all: --quiet \
+                  --disable-pip-version-check "pydantic==${PIN}"; then
+            echo "::warning::readiness scan interpreter not ready; the readiness check reads the staged record only"
+            rm -rf "$VENV"
+          fi
 
       # Pre-merge test hook (impl-generate.yml dispatches the review on its own
       # ref when run from a feature branch): review with that branch's
@@ -441,7 +490,7 @@ jobs:
           EXT: ${{ steps.lang.outputs.ext }}
         run: |
           # A stale file must never stand in for this run's judgement.
-          rm -f review_regen.json review_prev.json
+          rm -f review_regen.json review_prev.json review_route.json
 
           git fetch origin main
           if ! git cat-file -e "origin/main:plots/$SPEC_ID/implementations/$LANGUAGE/$LIBRARY$EXT" 2>/dev/null; then
@@ -475,8 +524,6 @@ jobs:
         if: steps.regen.outputs.is_regen == 'true'
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
           SPEC_ID: ${{ steps.pr.outputs.specification_id }}
           LIBRARY: ${{ steps.pr.outputs.library }}
           LANGUAGE: ${{ steps.lang.outputs.language }}
@@ -490,6 +537,39 @@ jobs:
           # First, so a later failure in this step cannot leave them unset.
           echo "prev_meta_blob=$(git rev-parse -q --verify "origin/main:${META_FILE}" || echo n/a)" >> "$GITHUB_OUTPUT"
           echo "prev_impl_blob=$(git rev-parse -q --verify "origin/main:${IMPL_FILE}" || echo n/a)" >> "$GITHUB_OUTPUT"
+
+          # The PR body, as "Extract PR info" read it with retries before the
+          # guard passed the PR. Also first, for the same reason: a kept
+          # follow-up whose line a later failure left unread would write back
+          # a second re-score. The body stays under $RUNNER_TEMP: the reviewer
+          # reads only what is staged for it under /tmp.
+          PR_BODY="$RUNNER_TEMP/anyplot-pr-body.txt"
+          jq -r '.body // ""' "$RUNNER_TEMP/pr.json" > "$PR_BODY" 2>/dev/null || : > "$PR_BODY"
+          # A follow-up regeneration names the PR it follows
+          # ("**Follow-up of:** #N (kind)"): the gate record carries it, no
+          # follow-up is followed up, and a follow-up writes back nothing on
+          # a keep.
+          # Writes follow_up_of= and follow_up_kind= (empty for any other PR).
+          # Never fails the step, which would keep the live implementation
+          # (--context-failed): an unread line only leaves the record without
+          # the predecessor, and the dispatchers read the body again.
+          python3 "$RUNNER_TEMP/regen-tools/regen_follow_up.py" parse-body < "$PR_BODY" \
+            || echo "::warning::the PR body's follow-up line could not be read; the record names no predecessor"
+
+          # Change request, as impl-generate.yml recorded it in the PR body.
+          rm -f /tmp/anyplot-change-request.txt
+          CR=$(grep -oP '^\*\*Change request:\*\* \K.*' "$PR_BODY" | head -1 || true)
+          if [ -n "$CR" ]; then
+            printf '%s\n' "$CR" > /tmp/anyplot-change-request.txt
+            echo "change_request_present=true" >> $GITHUB_OUTPUT
+            # The retry follow-up forwards this copy, read from the PR body
+            # before the review session runs: the session can write every
+            # file on the runner, the /tmp copy above included, but not a
+            # step output.
+            echo "change_request=$(printf '%s' "$CR" | tr -d '\r')" >> $GITHUB_OUTPUT
+          else
+            echo "change_request_present=false" >> $GITHUB_OUTPUT
+          fi
 
           pip install --quiet pyyaml
 
@@ -527,16 +607,6 @@ jobs:
           rm -f "$RAW"
           echo "prev_lines=$(wc -l < "/tmp/anyplot-prev-impl${EXT}" | tr -d ' ')" >> $GITHUB_OUTPUT
           echo "new_lines=$(wc -l < "$IMPL_FILE" | tr -d ' ')" >> $GITHUB_OUTPUT
-
-          # Change request, as impl-generate.yml recorded it in the PR body.
-          rm -f /tmp/anyplot-change-request.txt
-          CR=$(gh pr view "$PR_NUMBER" --json body -q '.body' | grep -oP '^\*\*Change request:\*\* \K.*' | head -1 || true)
-          if [ -n "$CR" ]; then
-            printf '%s\n' "$CR" > /tmp/anyplot-change-request.txt
-            echo "change_request_present=true" >> $GITHUB_OUTPUT
-          else
-            echo "change_request_present=false" >> $GITHUB_OUTPUT
-          fi
 
       - name: Check attempt count
         id: attempts
@@ -938,7 +1008,8 @@ jobs:
 
           pip install --quiet pillow
 
-          python3 <<'PY'
+          # -P: the workspace is the PR head, so it stays off the import path.
+          python3 -P - <<'PY'
           import os
           import sys
           from pathlib import Path
@@ -1024,8 +1095,8 @@ jobs:
           # Library-specific likely cause (concrete repair hints, not generic).
           causes = {
               "matplotlib": "Most likely cause: `bbox_inches='tight'` on `savefig` — remove it (default `bbox_inches=None`).",
-              "seaborn":    "Most likely cause: `bbox_inches='tight'` on `savefig` — remove it (default `bbox_inches=None`).",
-              "altair":     "Most likely cause: vl-convert padding title/legend outside `width`/`height`. Add `configure_view(continuousWidth=…, continuousHeight=…)` + zero `padding` and normalize the saved PNG with the PIL crop/pad snippet in `prompts/library/altair.md`.",
+              "seaborn":    "Most likely cause: `bbox_inches='tight'` on `savefig` — remove it (default `bbox_inches=None`); or a figure-level plot whose legend widened the figure: `g.figure.set_size_inches(...)` after creation (`prompts/library/seaborn.md`).",
+              "altair":     "Most likely cause: no `autosize=alt.AutoSizeParams(type='fit', contains='padding')` in `.properties(...)`, so vl-convert adds title, axes and legend outside `width`/`height`, or a compound chart (concat, facet) whose views add up past the target. Set the fit autosize and run the fit-to-canvas block after the save, both in `prompts/library/altair.md`.",
               "plotly":     "Most likely cause: `autosize=True` or implicit margin growth. Set `autosize=False` and pin `margin=dict(...)` explicitly.",
               "bokeh":      "Most likely cause: bokeh toolbar adding ~30-50 px above the figure. Set `toolbar_location=None`.",
               "highcharts": "The harness owns exact pixels (Playwright deviceScaleFactor 2 over a fixed mount). Call `Highcharts.chart('container', {...})` and let it auto-size to `#container` — do NOT set `chart.width`/`chart.height`. Use `//# anyplot-orientation: square` only for square specs.",
@@ -1145,6 +1216,41 @@ jobs:
           python3 "$RUNNER_TEMP/regen-tools/contract_check.py" check --source "$NEW" --prev "$PREV" \
             --spec-id "$SPEC_ID" --language "$LANGUAGE" --library "$LIBRARY" \
             || echo "::warning::contract check did not run"
+          rm -f "$NEW" "$PREV"
+
+      # By which route the file at the PR head, and its predecessor on main,
+      # draw their charts (automation/scripts/draw_route.py, the workflow-ref
+      # copy): the facts the reviewer weighs, and the signal nobody judges (the
+      # file draws its data itself, and the source shows it). The note under
+      # /tmp is what the review prompt names, and holds counts and line numbers
+      # only; the record under $RUNNER_TEMP is what "Extract quality score" and
+      # the regen gate read. Both sources are parsed, never run. A step that
+      # fails leaves neither file: the review's own word (review_route.json)
+      # then decides alone.
+      - name: Drawing route
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          SPEC_ID: ${{ steps.pr.outputs.specification_id }}
+          LIBRARY: ${{ steps.pr.outputs.library }}
+          LANGUAGE: ${{ steps.lang.outputs.language }}
+          EXT: ${{ steps.lang.outputs.ext }}
+        run: |
+          NEW="$RUNNER_TEMP/route-new-source"
+          PREV="$RUNNER_TEMP/route-prev-source"
+          RECORD="$RUNNER_TEMP/draw-route.json"
+          NOTE=/tmp/anyplot-draw-route.txt
+          # A file of an earlier run must never stand in for this one's.
+          rm -f "$NEW" "$PREV" "$RECORD" "$NOTE"
+          IMPL="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
+          git show "${HEAD_SHA}:${IMPL}" > "$NEW" 2>/dev/null || rm -f "$NEW"
+          git show "origin/main:${IMPL}" > "$PREV" 2>/dev/null || rm -f "$PREV"
+          if ! python3 -I "$RUNNER_TEMP/regen-tools/draw_route.py" --source "$NEW" --prev "$PREV" \
+               --language "$LANGUAGE" --library "$LIBRARY" --out "$RECORD" --note "$NOTE"; then
+            echo "::warning::drawing route not read from the source; the review's word decides alone"
+            rm -f "$RECORD" "$NOTE"
+          fi
           rm -f "$NEW" "$PREV"
 
       # Record-only (docs/concepts/adaptable-code.md, "Pipeline changes"). The
@@ -1325,26 +1431,28 @@ jobs:
           # Last write of the step (see above).
           echo "review_skipped=${REVIEW_SKIPPED}" >> "$GITHUB_OUTPUT"
 
-      # The readiness record impl-generate or impl-repair staged
-      # (adapt/readiness.json, which the step above downloaded): what the
-      # agent chat's validator refuses in the new file and in its predecessor
-      # (automation/scripts/readiness_scan.py). This step reads it against the
-      # code under review (readiness_record.py): the record must name the
-      # hash of the implementation at the PR head and of the one on
-      # origin/main, and the regression is recomputed from its refusal keys.
-      # The verdict goes to $RUNNER_TEMP/readiness-verdict.json, where only
-      # the regen gate reads it: on a gated regeneration the status
-      # `regression` keeps the live implementation (readiness_regression).
-      # Every other status changes nothing: a missing, stale or malformed
-      # record never refuses, and outside the regen gate the line is a record
-      # only. Never a raw `exit 1` (see "Canvas dimension gate"). Python only,
-      # like the scan. The predecessor's header holds its stored score, so
-      # both copies live under $RUNNER_TEMP, outside the reviewer's /tmp/*
-      # reads, and go right after the check.
+      # What the agent chat's validator refuses in the new file and in its
+      # predecessor (automation/scripts/readiness_scan.py). This step scans
+      # both itself, with the workflow ref's validator and the interpreter of
+      # "Prepare the readiness scan", and reads its own record against the
+      # code under review (readiness_record.py): the record must name the hash
+      # of the implementation at the PR head and of the one on origin/main,
+      # and the regression is recomputed from its refusal keys. Without that
+      # interpreter it reads the record impl-generate or impl-repair staged
+      # (adapt/readiness.json, which the step above downloaded) with
+      # --keep-only, so only a regression from it is written. The verdict goes to
+      # $RUNNER_TEMP/readiness-verdict.json, where only the regen gate reads
+      # it: on a gated regeneration `regression` keeps the live implementation
+      # (readiness_regression), and `none` from blocked to served opens the
+      # readiness path once the gate has confirmed a class removal. Every
+      # other status changes nothing. Never a raw `exit 1` (see "Canvas
+      # dimension gate"). Python only, like the scan. The predecessor's header
+      # holds its stored score, so both copies live under $RUNNER_TEMP,
+      # outside the reviewer's /tmp/* reads, and go right after the check.
       - name: Readiness check
         if: steps.lang.outputs.language == 'python' && steps.render_stop.outputs.stopped != 'true'
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 3
         env:
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
           SPEC_ID: ${{ steps.pr.outputs.specification_id }}
@@ -1355,16 +1463,40 @@ jobs:
           VERDICT="$RUNNER_TEMP/readiness-verdict.json"
           # A verdict of an earlier run must never stand in for this one's.
           rm -f "$NEW" "$PREV" "$VERDICT"
+          OWN="$RUNNER_TEMP/readiness-review.json"
+          RT="$RUNNER_TEMP/readiness-tools"; PY="$RUNNER_TEMP/readiness-venv/bin/python"
+          rm -f "$OWN"
           IMPL="plots/${SPEC_ID}/implementations/python/${LIBRARY}.py"
           git show "${HEAD_SHA}:${IMPL}" > "$NEW" 2>/dev/null || rm -f "$NEW"
           git show "origin/main:${IMPL}" > "$PREV" 2>/dev/null || rm -f "$PREV"
-          if ! python3 "$RUNNER_TEMP/regen-tools/readiness_record.py" check \
-               --record "$RUNNER_TEMP/adapt/readiness.json" --new "$NEW" --prev "$PREV" \
-               --spec-id "$SPEC_ID" --library "$LIBRARY" --out "$VERDICT"; then
+          # The scan runs here, where no model session has run yet: the staged
+          # record comes from the generate or repair runner, where one had a
+          # shell, so a forged one could hide a regression or claim a file the
+          # chat refused is now served. A scan that starts on this code and
+          # does not finish (a crash, the time limit) keeps the live
+          # implementation, since the code can cause that. Only without the
+          # interpreter does the staged record count, and then only to keep.
+          # The scan's own summary and output lines stay out of this job's.
+          RECORD="$RUNNER_TEMP/adapt/readiness.json"; MODE=(--keep-only)
+          if [ -x "$PY" ] && [ -f "$RT/automation/scripts/readiness_scan.py" ]; then
+            if timeout 90 env -u GITHUB_STEP_SUMMARY -u GITHUB_OUTPUT "$PY" -I \
+                 "$RT/automation/scripts/readiness_scan.py" scan --new "$NEW" --prev "$PREV" \
+                 --spec-id "$SPEC_ID" --library "$LIBRARY" --out "$OWN" > /dev/null && [ -s "$OWN" ]; then
+              RECORD="$OWN"; MODE=()
+            else
+              echo "::warning::the readiness self-scan did not finish on this code; the live implementation stays"
+              MODE=(--scan-failed)
+            fi
+          else
+            echo "::notice::readiness self-scan did not run; the staged record counts only to keep"
+          fi
+          if ! python3 -I "$RUNNER_TEMP/regen-tools/readiness_record.py" check \
+               --record "$RECORD" --new "$NEW" --prev "$PREV" \
+               --spec-id "$SPEC_ID" --library "$LIBRARY" --out "$VERDICT" "${MODE[@]}"; then
             echo "::warning::readiness check did not run; the regen gate decides without it"
             rm -f "$VERDICT"
           fi
-          rm -f "$NEW" "$PREV"
+          rm -f "$NEW" "$PREV" "$OWN"
 
       - name: React with eyes emoji
         if: steps.render_stop.outputs.stopped != 'true'
@@ -1441,7 +1573,7 @@ jobs:
         if: steps.adapt.outputs.review_skipped != 'true' && steps.render_stop.outputs.stopped != 'true'
         continue-on-error: true
         timeout-minutes: 30
-        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8  # v1
+        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
         env:
           LIBRARY: ${{ steps.pr.outputs.library }}
           SPEC_ID: ${{ steps.pr.outputs.specification_id }}
@@ -1717,6 +1849,39 @@ jobs:
             SCORE="0"
           fi
 
+          # A file that draws its data itself gets no Library Mastery points,
+          # by its source ("Drawing route") or by the review's word
+          # (review_route.json), whatever the review gave it. The points go
+          # off the score and off review_checklist.json, so every later step
+          # reads a score that is the sum of its points, or lower where a
+          # score cap of the rubric holds it. Why they are gone goes to
+          # drawn-by-file.json, for the stored review.
+          #
+          # A review that gives those points and doesn't say who drew the
+          # data, where the source doesn't either, is incomplete: it reads as
+          # missing output, so the one automatic re-review follows. Only when
+          # the rules the session read ask for the answer: a PR branched from
+          # an older main carries prompts that don't.
+          ANSWER=()
+          if grep -q "review_route.json" prompts/workflow-prompts/ai-quality-review.md 2>/dev/null; then
+            ANSWER=(--answer-required --regen-json review_regen.json)
+          fi
+          rm -f "$RUNNER_TEMP/drawn-by-file.json"
+          ROUTED=$(python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" route-score --score "$SCORE" \
+            --checklist review_checklist.json --route review_route.json \
+            --draw-route "$RUNNER_TEMP/draw-route.json" \
+            --reason-out "$RUNNER_TEMP/drawn-by-file.json" "${ANSWER[@]}") || ROUTED=""
+          if [ "$ROUTED" = "unanswered" ]; then
+            echo "::warning::review_route.json doesn't say who draws the data of a file with Library Mastery points — treating as missing review output"
+            HAS_OUTPUT=false
+            SCORE="0"
+          elif ! [[ "$ROUTED" =~ ^[0-9]+$ ]]; then
+            echo "::warning::the drawing route was not applied to the score"
+          elif [ "$ROUTED" != "$SCORE" ]; then
+            echo "::notice::score ${SCORE} is ${ROUTED} without Library Mastery points: the file draws its data itself"
+            SCORE="$ROUTED"
+          fi
+
           echo "score=$SCORE" >> $GITHUB_OUTPUT
           echo "has_output=$HAS_OUTPUT" >> $GITHUB_OUTPUT
           echo "::notice::score=${SCORE} has_output=${HAS_OUTPUT}"
@@ -1737,7 +1902,7 @@ jobs:
           STOP_REASON: ${{ steps.review_cost.outputs.stop_reason }}
           CLAUDE_MODE: ${{ steps.claude_auth.outputs.mode }}
         run: |
-          echo "::error::AI Review did not produce valid output files (score=0)"
+          echo "::error::AI Review did not produce complete output files (score=0)"
 
           # Claude stopped the session (a spend or usage limit, or refused
           # credentials): a re-review now would be refused the same way, and
@@ -1842,7 +2007,7 @@ jobs:
 
           **What happened:**
           - The Claude Code Action ran
-          - No \`quality_score.txt\` file was created
+          - No \`quality_score.txt\` file was created, or Library Mastery points came without an answer in \`review_route.json\`
 
           **Manual rerun:**
           \`\`\`
@@ -1868,7 +2033,7 @@ jobs:
           if ! gh_retry "retry marker comment" gh pr comment "$PR_NUM" --body "${MARKER}
           ## :wrench: AI Review Produced No Score — Auto-Retrying
 
-          The Claude Code Action ran but didn't write \`quality_score.txt\`. Auto-retrying review once...
+          The Claude Code Action ran but didn't write \`quality_score.txt\`, or gave Library Mastery points without an answer in \`review_route.json\`. Auto-retrying review once...
 
           ---
           :robot: *[impl-review](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)*"; then
@@ -1990,6 +2155,9 @@ jobs:
           # "Stop on the render hash" stopped the review, with the gate's code.
           RENDER_KEEP: ${{ steps.render_stop.outputs.keep }}
           RENDER_STOP_CODE: ${{ steps.render_stop.outputs.code }}
+          # A follow-up regeneration's predecessor, for the gate record.
+          FOLLOW_UP_OF: ${{ steps.regen_ctx.outputs.follow_up_of }}
+          FOLLOW_UP_KIND: ${{ steps.regen_ctx.outputs.follow_up_kind }}
         run: |
           # Record and summary live in $RUNNER_TEMP, not /tmp: the reviewer has
           # already run and never reads them, and the workflow tests run this
@@ -2018,6 +2186,14 @@ jobs:
           # The verdict of "Readiness check": a regression there turns a merge
           # into keep (readiness_regression). No file, no check.
           [ -s "$RUNNER_TEMP/readiness-verdict.json" ] && ADAPT+=(--readiness "$RUNNER_TEMP/readiness-verdict.json")
+          # The record of "Drawing route": with the review's word, it says which
+          # side draws its data itself. No file, no signal.
+          [ -s "$RUNNER_TEMP/draw-route.json" ] && ADAPT+=(--draw-route "$RUNNER_TEMP/draw-route.json")
+          # A follow-up's record names its predecessor, and its decision
+          # triggers no further follow-up (follow_up_trigger).
+          if [ -n "$FOLLOW_UP_OF" ] && [ -n "$FOLLOW_UP_KIND" ]; then
+            FLAGS+=(--follow-up-of "$FOLLOW_UP_OF" --follow-up-kind "$FOLLOW_UP_KIND")
+          fi
           if ! python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" decide \
                --spec-id "$SPEC_ID" --library "$LIBRARY" \
                --score "$SCORE" --prev-stored "$PREV_STORED" \
@@ -2089,6 +2265,7 @@ jobs:
           rm -rf "$DIR/adapt/prev-src"
           cp /tmp/anyplot-adapt-new.json /tmp/anyplot-adapt-prev.json "$DIR/adapt/" 2>/dev/null || true
           cp "$RUNNER_TEMP/readiness-verdict.json" "$DIR/adapt/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/draw-route.json" "$DIR/adapt/" 2>/dev/null || true
           MAIN_SHA=$(git rev-parse -q --verify origin/main 2>/dev/null || echo "")
           jq -n --arg pr "$PR_NUM" --arg head "$HEAD_SHA" --arg main "$MAIN_SHA" --arg spec "$SPEC_ID" \
              --arg lib "$LIBRARY" --arg lang "$LANGUAGE" --arg ext "$EXT" --arg model "$MODEL_ID" \
@@ -2321,7 +2498,8 @@ jobs:
           SPEC_ID: ${{ steps.pr.outputs.specification_id }}
           IS_REGEN: ${{ steps.regen.outputs.is_regen }}
         run: |
-          FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json)
+          FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json \
+                 --route review_route.json --score-file quality_score.txt --draw-note /tmp/anyplot-draw-route.txt)
           if [ "$IS_REGEN" = "true" ] && [ -f review_regen.json ]; then
             FLAGS+=(--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json \
                     --spec-file "plots/${SPEC_ID}/specification.md" --prev-review review_prev.json)
@@ -2364,6 +2542,8 @@ jobs:
           # reviewer's review_verdict.txt.
           REVIEW_APPROVED: ${{ steps.early_verdict.outputs.approved }}
         run: |
+          # Why the review has no Library Mastery points ("Extract quality score"); no file, no reason.
+          export DRAWN_BY_FILE="$RUNNER_TEMP/drawn-by-file.json"
           METADATA_FILE="plots/${SPEC_ID}/metadata/${LANGUAGE}/${LIBRARY}.yaml"
           IMPL_FILE="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
 
@@ -2501,6 +2681,8 @@ jobs:
               prev_review = prev.get('review')
               data['review'] = dict(prev_review) if isinstance(prev_review, dict) else {}
               data['review']['carried'] = True
+              # A kept attempt's note was about the file this merge replaces.
+              data['review'].pop('last_kept', None)
               # impl-generate rewrote the metadata without them.
               if prev.get('impl_tags'):
                   data['impl_tags'] = prev['impl_tags']
@@ -2536,6 +2718,16 @@ jobs:
                       data['review'].pop(key, None)
               # This review ran: nothing in it is carried.
               data['review'].pop('carried', None)
+
+              # Why there are no Library Mastery points, when this review found
+              # that the file draws its data itself; removed otherwise, because a
+              # repair review starts from the metadata the previous review wrote.
+              reason_file = os.environ.get('DRAWN_BY_FILE', '').strip()
+              if reason_file and Path(reason_file).is_file():
+                  with open(reason_file) as f:
+                      data['review']['drawn_by_file'] = json.load(f)
+              else:
+                  data['review'].pop('drawn_by_file', None)
 
               # Add impl_tags (issue #2434)
               if impl_tags:
@@ -2906,9 +3098,17 @@ jobs:
       # out in the workspace, from which the verdict step imports core.constants.
       # Git hooks are off for every git call here (GIT_CONFIG_*): the
       # workspace's .git, hooks included, is shared with that session.
+      # Never for a follow-up regeneration (its PR body names the PR it
+      # follows): the stored review is then hours old, from the same rules, and
+      # the one the follow-up was judged against (the winner's own after a
+      # repair round, the kept attempt's write-back before a retry). A second
+      # re-score of the unchanged file would only move its stored score by the
+      # reviewer's noise. The verdict step records `writeback: follow_up`. A
+      # write-back the kept attempt lost heals at the pair's next ordinary
+      # regeneration.
       - name: Write back the re-score (regen keep)
         id: writeback
-        if: steps.review.conclusion == 'success' && steps.score.outputs.has_output == 'true' && steps.regen.outputs.is_regen == 'true' && steps.gate.outputs.verdict != 'merge'
+        if: steps.review.conclusion == 'success' && steps.score.outputs.has_output == 'true' && steps.regen.outputs.is_regen == 'true' && steps.gate.outputs.verdict != 'merge' && steps.regen_ctx.outputs.follow_up_of == ''
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -3043,9 +3243,11 @@ jobs:
           git worktree remove --force "$WT" 2>/dev/null || true
           rm -rf "$WT"
           git worktree add -q --detach "$WT" origin/main
+          # The gate record (written after the review session ended) adds why
+          # the gate kept this attempt as review.last_kept, or removes an older note.
           python3 "$TOOL" apply --metadata "$WT/$META_FILE" --prev-review review_prev.json \
             --score "$PREV_RESCORED" --model "$REVIEW_MODEL" --criteria-version "$CRITERIA_VERSION" \
-            --impl "$WT/$IMPL_FILE"
+            --impl "$WT/$IMPL_FILE" --gate-record "$RUNNER_TEMP/anyplot-regen-record.json"
           if git -C "$WT" diff --quiet; then
             set_status unchanged
             exit 0
@@ -3149,6 +3351,8 @@ jobs:
           RENDER_STOP_CODE: ${{ steps.render_stop.outputs.code }}
           ADAPT_COUNTED: ${{ steps.gate.outputs.adapt_counted }}
           ADAPT_OVERRULED: ${{ steps.gate.outputs.adapt_overruled }}
+          # A follow-up regeneration's predecessor ("Regen context").
+          FOLLOW_UP_OF: ${{ steps.regen_ctx.outputs.follow_up_of }}
         run: |
           # Cascading thresholds:
           # Attempt 0 (Review 1): >= 90
@@ -3219,8 +3423,10 @@ jobs:
             if [ "$GATE_VERDICT" != "merge" ]; then
               [ "$REVIEW_SKIPPED" = "true" ] && WB_STATUS=no_rescore
               [ "$RENDER_STOPPED" = "true" ] && WB_STATUS=no_rescore
+              # A follow-up never writes back (the write-back step's `if`).
+              [ -n "$FOLLOW_UP_OF" ] && WB_STATUS=follow_up
               case "$WB_STATUS" in
-                opened|unchanged|no_rescore|invalid|stale|failed) ;;
+                opened|unchanged|no_rescore|invalid|stale|failed|follow_up) ;;
                 *) WB_STATUS=failed ;;
               esac
               if [ -s "$RUNNER_TEMP/anyplot-regen-record.json" ]; then
@@ -3293,6 +3499,7 @@ jobs:
               no_rescore) STORED="**Stored review:** unchanged (the gate has no re-score of the live implementation: ${GATE_CODE:-no code})." ;;
               invalid) STORED="**Stored review:** unchanged (\`review_prev.json\` failed its check; see the run log)." ;;
               stale) STORED="**Stored review:** unchanged (main changed the implementation or its metadata during the review)." ;;
+              follow_up) STORED="**Stored review:** unchanged (this PR is a follow-up of #${FOLLOW_UP_OF}: a follow-up never writes back, so the review it was judged against stays)." ;;
               *) STORED="**Stored review:** unchanged (the write-back failed; see the run log)." ;;
             esac
 
@@ -3593,3 +3800,87 @@ jobs:
           # ending the step green with the PR quietly parked.
           echo "::error::PR #${PR_NUM} has neither ai-approved nor ai-rejected after review (score $SCORE, threshold $THRESHOLD) — no downstream workflow was triggered"
           exit 1
+
+      # Retry (docs/workflows/overview.md, "Follow-up regenerations"): a
+      # regeneration the gate kept for a regression is regenerated once more,
+      # with that regression as a note, and the same gate judges the retry
+      # against the live file. Off unless
+      # REGEN_RETRY is exactly `true`. It runs after the keep bookkeeping, which
+      # posted the gate record that "plan" reads back. regen_follow_up.py
+      # decides from durable state only: the record by the workflow, the PR
+      # body's follow-up line, the marker comments and the pair's recent PRs.
+      # Anything it cannot read means no retry. The kept attempt's write-back
+      # goes first: a retry branch cut from main before it merges conflicts
+      # with it at update-branch, so a write-back still open after 15 minutes
+      # means no retry. "dispatch" posts the marker on the kept PR first (a
+      # marker that cannot be posted means no retry), dispatches once, and
+      # notes a dispatch that failed. The note travels as follow_up_note,
+      # never as the change request: the gate lets a change request swap the
+      # scenario or add encodings on a -basic spec. The kept attempt's own
+      # change request is forwarded as "Regen context" read it from the PR
+      # body before the review (a step output, which the review session
+      # cannot write; never the /tmp copy), and only when it had one. Never
+      # fails the run: the keep stands either way.
+      - name: Dispatch a follow-up regeneration (retry)
+        id: follow_up
+        if: vars.REGEN_RETRY == 'true' && steps.regen.outputs.is_regen == 'true' && steps.gate.outputs.verdict == 'keep' && steps.gate.outputs.follow_up_trigger == 'retry'
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUM: ${{ steps.pr.outputs.pr_number }}
+          SPEC_ID: ${{ steps.pr.outputs.specification_id }}
+          LIBRARY: ${{ steps.pr.outputs.library }}
+          ISSUE_NUMBER: ${{ steps.pr.outputs.issue_number }}
+          MODEL: ${{ steps.pr.outputs.model }}
+          WB_STATUS: ${{ steps.writeback.outputs.status }}
+          WB_PR: ${{ steps.writeback.outputs.pr }}
+          CHANGE_REQUEST_PRESENT: ${{ steps.regen_ctx.outputs.change_request_present || 'false' }}
+          CHANGE_REQUEST: ${{ steps.regen_ctx.outputs.change_request_present == 'true' && steps.regen_ctx.outputs.change_request || '' }}
+          WORKFLOW_REF: ${{ github.ref_name }}
+          WAIT_ROUNDS: '45'
+          WAIT_SECONDS: '20'
+        run: |
+          TOOLS="$RUNNER_TEMP/regen-tools"
+          skip() {
+            echo "::notice::no retry follow-up for PR #${PR_NUM}: ${1}"
+            echo "- Follow-up (retry): not dispatched, \`${1}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "reason=${1}" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          if [ "$WB_STATUS" = "opened" ]; then
+            [[ "$WB_PR" =~ ^[1-9][0-9]{0,9}$ ]] || skip writeback_unknown
+            STATE=""
+            for _ in $(seq 1 "$WAIT_ROUNDS"); do
+              STATE=$(gh pr view "$WB_PR" --json state -q .state 2>/dev/null || true)
+              case "$STATE" in MERGED|CLOSED) break ;; esac
+              sleep "$WAIT_SECONDS"
+            done
+            case "$STATE" in MERGED|CLOSED) ;; *) skip writeback_pending ;; esac
+          fi
+
+          # Its key=value lines come back on stdout; this step writes its own outputs.
+          PLAN=$(env -u GITHUB_OUTPUT python3 "$TOOLS/regen_follow_up.py" plan --kind retry --pr "$PR_NUM" \
+                   --spec-id "$SPEC_ID" --library "$LIBRARY" --repo "$REPOSITORY") || skip plan_failed
+          [ "$(sed -n 's/^dispatch=//p' <<< "$PLAN")" = "true" ] || skip "$(sed -n 's/^reason=//p' <<< "$PLAN")"
+
+          NOTE_FLAGS=()
+          [ "$CHANGE_REQUEST_PRESENT" = "true" ] && NOTE_FLAGS+=(--change-request-present)
+          NOTE=$(python3 "$TOOLS/regen_gate.py" retry-note --regen-json review_regen.json \
+                   --spec-id "$SPEC_ID" --pr "$PR_NUM" "${NOTE_FLAGS[@]}") || skip no_note
+
+          SENT=$(env -u GITHUB_OUTPUT python3 "$TOOLS/regen_follow_up.py" dispatch --kind retry --pr "$PR_NUM" \
+                   --spec-id "$SPEC_ID" --library "$LIBRARY" --repo "$REPOSITORY" --ref "${WORKFLOW_REF:-main}" \
+                   --model "${MODEL:-auto}" --issue "$ISSUE_NUMBER" \
+                   --change-request "$CHANGE_REQUEST" --note "$NOTE") || skip dispatch_crashed
+          REASON=$(sed -n 's/^reason=//p' <<< "$SENT")
+          echo "reason=${REASON}" >> "$GITHUB_OUTPUT"
+          if [ "$REASON" != "dispatch" ]; then
+            echo "::warning::retry follow-up of PR #${PR_NUM} not dispatched: ${REASON}; the pair gets no retry"
+            echo "- Follow-up (retry): not dispatched, \`${REASON}\`" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::notice::retry follow-up of PR #${PR_NUM} dispatched for ${SPEC_ID}/${LIBRARY} (model ${MODEL:-auto})"
+          echo "- Follow-up (retry): dispatched for ${SPEC_ID}/${LIBRARY}" >> "$GITHUB_STEP_SUMMARY"

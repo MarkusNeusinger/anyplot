@@ -2,152 +2,133 @@ library: plotly
 language: python
 specification_id: skewt-logp-atmospheric
 created: '2026-05-20T23:47:12Z'
-updated: '2026-05-21T00:07:37Z'
+updated: '2026-11-26T11:09:28Z'
 generated_by: claude-sonnet
-workflow_run: 26196176895
+workflow_run: 45806295214
 issue: 3802
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'Fully implements all required Skew-T elements: isotherms, dry adiabats (Poisson-correct
-    θ), moist adiabats (numerically integrated SALR), mixing ratio lines, and LCL
-    annotation with arrow'
-  - Proper theme adaptation across both renders — background, title, axis labels,
-    tick labels, legend, and annotation all use correct tokens; data colors are identical
-    between light and dark
-  - 'Excellent code quality: minimal helper functions justified by the mathematics
-    (moist adiabat integration, skew transform), clean imports, deterministic hard-coded
-    sounding data'
-  - 'Idiomatic Plotly usage: legendgroup for reference-line de-duplication in legend,
-    customdata/hovertemplate for rich interactive tooltips, hoverinfo=''skip'' on
-    background reference lines'
-  - LCL annotation with styled arrow callout box adds meteorological storytelling
-    and creates a clear focal point; reference line opacities are tuned to remain
-    background elements without distracting from profiles
+  - 'All Skew-T elements present: logarithmic inverted pressure axis, isotherms at
+    45° derived from the plot''s inner geometry, Poisson dry adiabats, integrated
+    moist adiabats and mixing-ratio lines, each family told apart by hue and dash
+    and lighter than the profiles'
+  - 'Temperature (solid #009E73) and dewpoint (dashed #C475FD) are the dominant traces,
+    dewpoint left of temperature at every level, full sounding from 1000 to 100 hPa'
+  - x range derived from the skewed data, so the sounding fills the plot without an
+    empty band
+  - 'Clean theme adaptation: chrome, legend and callout take theme tokens; data colors
+    identical in both renders'
+  - 'Idiomatic plotly: legendgroup de-duplication, hoverinfo=''skip'' on reference
+    lines, customdata/hovertemplate with unskewed values in the HTML view'
   weaknesses:
-  - Legend contains 6 entries and is positioned inside the plot area at top-left (x=0.02,
-    y=0.98), consuming a large portion of the upper region where high-altitude sounding
-    data lives — moving it outside the plot (x=1.01) or reducing item count would
-    free visual space
-  - 'No explicit spine removal: Plotly default retains all 4 plot borders; removing
-    top and right spines (xaxis/yaxis showline settings) would improve visual refinement
-    per style guide'
-  - Moist adiabat lines (C_MOIST blue dotted) are very subtle in the light render
-    and nearly indistinguishable from isotherms without careful inspection — increasing
-    opacity slightly (e.g. 0.35 → 0.50 in light) would aid readability
-  - Reference line legend entries (Isotherms, Dry Adiabats, Moist Adiabats, Mixing
-    Ratio) have thin, faint line indicators in the legend swatch — at small render
-    sizes (400 px mobile) these may be illegible; a slightly thicker swatch line or
-    increased legend indicator width would help
+  - 'VQ-05 (both): an empty band of about 150 px (full-size) sits between the one-line
+    title and the top of the plot → top margin only as tall as the title needs (about
+    t=60, −20 layout px). Likely cause: margin t=80.'
+  - 'Suggestion: the dry adiabats stop where they cross −55 °C, so the upper-left
+    of the diagram behind the dewpoint trace and the stratospheric temperature trace
+    has none; a wider mask would carry the family across the whole diagram.'
+  - 'Suggestion: the moist-adiabat Euler loop (lines 143–152) could use scipy.integrate.solve_ivp
+    for a more accurate pseudo-adiabat.'
+  - 'Suggestion: the optional wind barbs along the right edge would add the wind profile.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "skewt-logp-atmospheric · python · plotly · anyplot.ai" centered, dark ink, readable. Y-axis label "Pressure (hPa)" and X-axis label "Temperature (°C)" in dark INK at size 12. Tick labels in INK_SOFT at size 10, clearly readable. Legend box with elevated background (#FFFDF6), bordered, 6 entries.
-      Data: Background reference lines — thin gray isotherms (diagonal, skewed right as expected), faint reddish-orange dry adiabats, blue dotted moist adiabats, green dashed mixing ratio lines — all subtly opaque, remaining as background. Foreground profiles — Temperature (solid bold green #009E73, circular markers, width=3) and Dewpoint (dashed orange #D55E00, markers, width=2.5) — both clearly dominant over reference lines. LCL annotation arrow pointing to ~900 hPa with callout box reading "LCL ≈ 900 hPa". The skewed coordinate system is correct: temperature axis tilts right with altitude.
-      Legibility verdict: PASS — all text visible against warm off-white background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'skewt-logp-atmospheric · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Temperature (°C)' and 'Pressure (hPa)'; ticks -50° to 30° along the bottom and 100…1000 hPa (standard levels) on a log, inverted axis; bordered legend (Isotherms, Dry Adiabats, Moist Adiabats, Mixing Ratio, Dewpoint, Temperature) in the right margin; 'LCL ≈ 891 hPa' callout with arrow near 900 hPa. All readable. An empty band separates the title from the plot top.
+      Data: gray isotherms rising lower-left to upper-right at about 45°, light purple dry adiabats, blue-gray dotted moist adiabats, green dashed mixing-ratio lines; bold #009E73 solid temperature and #C475FD dashed dewpoint with markers, dewpoint left of temperature throughout, tropopause kink near 250 hPa. Data fills the x range.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title, axis labels, tick labels all rendered in light ink (#F0EFE8 / #B8B7B0) — fully readable against dark surface. Legend box uses elevated dark background (#242420). No dark-on-dark failures observed.
-      Data: Data colors (green temperature, orange dewpoint) are identical to the light render — only chrome flips. Reference lines are slightly more saturated in dark mode (higher opacity values coded for dark), making the dry adiabat orange tint and moist adiabat blue dotting slightly more visible than in light mode — a sensible dark-mode adjustment. Brand green #009E73 is distinctly visible against the dark background.
-      Legibility verdict: PASS — all text elements readable; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles and ticks in light ink; legend on an elevated dark box with a light border; callout box dark with light text. No dark-on-dark text.
+      Data: profile colors identical to light (#009E73, #C475FD); reference lines in the same hues, dry adiabats clearly purple, moist adiabats and mixing-ratio dashes fainter but visible; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes at full resolution; style-guide
-          font sizes followed (title=16, labels=12, ticks=10). Slight deduction: at
-          400 px mobile, the 6-entry legend with faint reference-line swatches may
-          be difficult to parse.'
+        comment: Title 16, axis titles 12, ticks and legend 10, LCL label 10, all
+          set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlaps. Legend occupies top-left
-          plot area above the profiles without collision. Slight deduction for legend
-          crowding (6 items) that could obscure high-altitude data region.
+        comment: No text collisions; legend outside the plot area; the LCL callout
+          box sits over reference lines only
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Temperature and dewpoint profiles are clearly dominant. Markers (size=7)
-          appropriate for 21 data points. Moist adiabat lines are very subtle in light
-          mode — slight deduction for near-invisibility at casual viewing.
+        comment: Profiles bold (3.0/2.5 px) with 7 px markers for 21 levels; reference
+          families at 0.8 px and 0.22-0.50 alpha stay visible but lighter in both
+          themes; legend glyphs match their lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Okabe-Ito palette (green + vermillion). Solid vs dashed line styles
-          add redundant encoding beyond color, making the two profiles distinguishable
-          for all CVD types.
+        comment: Temperature and dewpoint differ by line style (solid vs dashed) as
+          well as hue; reference families differ by dash pattern
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas 3200x1800 (800x450 scale=4) correct. Proportions good. Title
-          ~65% of width. Axis labels balanced. No overflow or clipping observed in
-          either render.
+        passed: false
+        comment: Plot and legend fill the canvas width, but an empty band of about
+          150 px separates the one-line title from the plot top (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Pressure (hPa) and Temperature (°C) with units. Mandated title format
-          correct.
+        comment: '''Temperature (°C)'' and ''Pressure (hPa)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds correct (#FAF8F1 light / #1A1A17 dark). Temperature
-          uses BRAND #009E73 as primary series. Dewpoint uses Okabe-Ito pos 2 (#D55E00).
-          Both themes render correctly.'
+        comment: 'Temperature #009E73, dewpoint #C475FD (Imprint 1 and 2), reference
+          families as translucent Imprint hues; #FAF8F1 / #1A1A17 backgrounds; chrome
+          theme-correct in both renders'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Theme-adaptive semi-transparent reference lines with per-theme opacity
-          tuning show design intentionality. LCL annotation with styled callout box
-          adds polish. Above default (4) for deliberate opacity layering.
+        passed: false
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes);
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Reference line opacities keep background elements subordinate. Y-axis-only
-          grid (x showgrid=False). Legend styled with border. Deduction: no spine
-          removal (Plotly default 4-sided border retained), which per style guide
-          should be removed.'
+        passed: false
+        comment: Baseline grid and spine handling; the line-weight hierarchy between
+          references and profiles is what the spec asks for
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: LCL annotation creates a focal point and guides the viewer to the
-          lifting condensation level. Temperature profile (solid, bolder) visually
-          dominates dewpoint (dashed) — correct meteorological hierarchy. Reference
-          line opacity hierarchy keeps profiles as focus.
+        passed: false
+        comment: The LCL callout, computed from the surface parcel, is a focal point
+          the implementation chose itself beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -157,30 +138,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Skew-T Log-P diagram with logarithmic inverted pressure axis
-          and skewed temperature isotherms (30°/decade skew factor).
+        comment: Correct Skew-T log-P diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Isotherms, dry adiabats (θ-based), moist adiabats (numerically integrated
-          SALR), mixing ratio lines, temperature profile (solid), dewpoint (dashed),
-          LCL annotation all present. Wind barbs correctly omitted as optional.
+        comment: Log inverted pressure axis (C1), isotherms skewed at 45° derived
+          from the plot geometry (C2), dry/moist adiabats and mixing-ratio lines told
+          apart by hue and dash (C3), solid T and dashed Td with Td left of T (C4);
+          wind barbs optional and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=skewed temperature, Y=log pressure (inverted, 1000 hPa at bottom).
-          All 21 pressure levels from 1000 to 100 hPa represented.
+        comment: x range derived from the skewed data with 5 °C padding; ticks at
+          every 10 °C across the range and at standard pressure levels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'skewt-logp-atmospheric · python · plotly · anyplot.ai'.
-          Legend labels match series names.
+        comment: Title in the mandated format; legend entries Isotherms, Dry Adiabats,
+          Moist Adiabats, Mixing Ratio, Dewpoint, Temperature key every line family
     data_quality:
       score: 15
       max: 15
@@ -190,24 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All key Skew-T diagram elements present and correctly implemented
-          including reference line mathematics.
+        comment: Moist boundary layer, drying aloft, tropopause near 250 hPa with
+          the isothermal/stable layer above, so all diagram aspects show
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: US Great Plains summer sounding — realistic temperature (32°C surface)
-          and dewpoint values (24°C surface), physically plausible vertical profiles,
-          neutral domain.
+        comment: Warm-moist Great Plains summer sounding, a real meteorological scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Pressure 1000–100 hPa covers surface to stratosphere. Temperature
-          range -73 to +32°C appropriate for atmospheric profile. Dewpoint depression
-          increases with altitude as expected.
+        comment: 'Checked: surface 32/24 °C gives LCL ≈ 891 hPa (Bolton formula, line
+          95), consistent with ~1 km cloud base; tropopause temperatures around -62
+          to -73 °C plausible; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -217,66 +196,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Two helper functions (skew_x, moist_adiabat) are justified — skew
-          transform and SALR integration are non-trivial math that would clutter inline
-          code. No unnecessary abstraction.
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: hard-coded sounding arrays, no random generation.'
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the diagram. No fake interactivity. Atmospheric
-          constants documented with units.
+        comment: Appropriate complexity; the moist-adiabat Euler loop has no shorter
+          equivalent call (see suggestion)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. write_image with scale=4
-          and autosize=False.
+        comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html;
+          current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: legendgroup for trace grouping is idiomatic Plotly. hoverinfo='skip'
-          on reference lines is correct pattern. autosize=False with explicit dimensions
-          follows plotly.md spec.
+        passed: false
+        comment: 'Idiomatic graph_objects: legendgroup with showlegend on the first
+          trace to collapse each reference family into one entry, hoverinfo=''skip''
+          on references, log axis type with reversed range'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: 'Leverages Plotly-specific features: customdata+hovertemplate for
-          rich hover, HTML interactive export alongside PNG, legendgroup de-duplication
-          of multiple traces into single legend entries.'
+        passed: false
+        comment: 'customdata + hovertemplate report the unskewed temperature and pressure
+          in the HTML view, and legendgroup lets a reader toggle whole reference families:
+          plotly-specific interactivity'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-3ee145f960
+  rendered_at: '2026-11-26T11:05:19Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - manual-ticks
   - hover-tooltips
   - html-export
   patterns:
   - iteration-over-groups
-  - data-generation
   dataprep: []
   styling:
   - alpha-blending

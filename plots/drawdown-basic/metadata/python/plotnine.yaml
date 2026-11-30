@@ -2,149 +2,130 @@ library: plotnine
 language: python
 specification_id: drawdown-basic
 created: '2026-01-20T11:58:00Z'
-updated: '2026-05-23T11:22:32Z'
+updated: '2026-11-26T14:29:46Z'
 generated_by: claude-sonnet
-workflow_run: 26330823022
+workflow_run: 45838504019
 issue: 3752
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/drawdown-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - Clean semantic color use (red for losses, green for recovery) with correct anyplot
-    palette positions and semantic exception for finance domain
-  - 'Well-implemented theme adaptation: correct backgrounds (#FAF8F1 light / #1A1A17
-    dark), adaptive ribbon alpha (0.30 light / 0.55 dark), and proper INK token threading
-    throughout'
-  - Informative max drawdown annotation with white-filled circle marker draws the
-    eye clearly to the worst moment in both renders
-  - 'Excellent code quality: deterministic (seed=42), KISS structure, all imports
-    used, correct plot-{THEME}.png output'
-  - 'Good use of plotnine grammar: geom_ribbon + geom_line + geom_hline + geom_point
-    + annotate compose cleanly; scale_x_datetime with date_breaks/date_labels is idiomatic'
+  - 'Drawdown computed with pandas cummax and drawn as a geom_ribbon between the curve
+    and zero, with Imprint red #AE3030 as the semantic loss color and a theme-dependent
+    alpha (0.30 light / 0.55 dark) that keeps the fill equally present on both surfaces'
+  - 'Maximum drawdown and the recovery point are both marked with page-colored-halo
+    markers and direct labels (''Max Drawdown: -45.2%'', ''New high''), so no legend
+    is needed'
+  - 'All three statistics the Notes ask for sit in a muted labs(caption=) and match
+    the curve: -45.2%, 315 days, recovery not yet reached'
+  - Per-layer data= subsets, scale_x_datetime(date_breaks, date_labels) and an asymmetric
+    scale expand that gives the recovery label its own headroom
   weaknesses:
-  - 'Recovery point markers (green diamonds at y=0) are absent from both renders —
-    the data with seed=42 never produces a clear transition from drawdown < -1.0%
-    to drawdown >= -0.01% in a single day (gradual approach to new ATH is not captured
-    by the filter). The recovery_df is effectively empty. Fix: broaden the recovery
-    detection to capture any transition from drawdown < -2% in the prior N days back
-    to >= -0.01%, or use a state-machine approach.'
-  - 'Caption shows only 2 of 3 required statistics (max drawdown, max duration) because
-    recovery_time is None — recovery time stat is absent. Fix: either ensure the data
-    produces a real recovery, or mark recovery_time as N/A in the caption.'
-  - 'Annotation text color uses INK (#1A1A17 in light, #F0EFE8 in dark) which is correct,
-    but at the annotated position the label slightly overlaps the deep-red ribbon
-    fill area — in dark mode the contrast is fine, but in light mode the pinkish ribbon
-    behind the dark text reduces contrast marginally. Fix: add a small background
-    box or offset the annotation further from the ribbon.'
+  - 'Suggestion: ''Max Drawdown: -45.2%'' appears both beside the marker and in the
+    caption; the caption alone could carry duration and recovery time, or the marker
+    label could drop the repeated figure.'
+  - 'Suggestion: the caption statistics at 7 pt in INK_MUTED are the quietest text
+    on the canvas; at the 8 pt tick size they would read as equal to the axis text.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) throughout — correct theme surface, no pure white.
-      Chrome: Title "drawdown-basic · python · plotnine · anyplot.ai" in dark ink, ~65% of plot width, fully readable. Y-axis label "Drawdown (%)" and X-axis label "Date" in dark ink, well-sized (10pt). Tick labels in INK_SOFT (#4A4A44), rotated 45° on X-axis (Jan 2022 through Apr 2023), all readable. Caption "Max Drawdown: -47.3% | Max Duration: 489 days" at bottom right in small tertiary text, legible. Grid lines very subtle (alpha=0.10). Dashed zero reference line in mid-gray.
-      Data: Large red filled ribbon (alpha=0.30, #B71D27) from the drawdown line up to y=0. Red line traces the drawdown curve. White-filled circle with red stroke at max drawdown (~Sep 2022, -47.3%). Dark text annotation "Max Drawdown: -47.3%" to the right of the marker. No green recovery diamonds visible at y=0.
-      Legibility verdict: PASS — all text elements are dark and clearly readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 across plot and panel.
+      Chrome: title 'drawdown-basic · python · plotnine · anyplot.ai' in dark ink, about 50 % of the width; axis titles 'Date' and 'Drawdown (%)', ticks 0 to -45 every 5 and Jan 2022 to Apr 2023 every 3 months rotated 45°; L-shaped axis line; subtle major and minor grid; muted caption bottom right with the three statistics. All readable.
+      Data: Imprint red #AE3030 drawdown line over a translucent red ribbon to a dashed dark-grey zero line; a first ~31 % dip recovers to a green #009E73 diamond labelled 'New high' (June 2022), then a deep drawdown to a red circle at -45.2 % (late Sep 2022) labelled 'Max Drawdown: -45.2%' below-left, still open at about -23 % at the end. Headroom above zero carries the 'New high' label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) throughout — correct dark theme surface, no pure black.
-      Chrome: Title, axis labels, tick labels all rendered in light cream/off-white tones (INK = #F0EFE8 in dark theme). All text clearly readable against the dark background. Caption in lighter tertiary tone still legible. Dashed zero line in light gray.
-      Data: Same red ribbon but darker and more opaque (alpha=0.55 for dark mode), giving a deep crimson fill that remains clearly visible against the near-black background. Red drawdown line visible. White-outlined circle marker at max drawdown still identifiable. Annotation "Max Drawdown: -47.3%" in light cream text — readable against the dark background even over the ribbon area. Data colors (red ribbon/line) are identical to the light render; only chrome flips.
-      Legibility verdict: PASS — no dark-on-dark failures observed. All text is light-colored and readable. The adaptive higher ribbon alpha in dark mode is an effective design choice.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and annotation labels in light ink, ticks and caption in soft/muted light grey, dashed light-grey zero line; no dark-on-dark text.
+      Data: same #AE3030 line and #009E73 diamond as the light render (categorical colors identical); ribbon at a higher alpha reads deep red; marker halos switch to the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, tick
-          8pt, caption 7pt). All text clear in both themes. At 400px mobile the caption
-          text is small but present. Minor deduction for caption being at the lower
-          edge of readability at mobile scale.
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8, caption 7, annotations
+          9); all text readable in both themes, light text on the dark surface
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'No significant overlap. The max drawdown annotation sits above the
-          ribbon fill area and is readable in both themes. Minor concern: annotation
-          in light render has reduced contrast against the pink ribbon backdrop.'
+        comment: Max-drawdown label sits below-left of its marker clear of the curve;
+          'New high' label sits above the diamond in the headroom; caption clear of
+          the axis
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 500-point line at size=1.0 is appropriate for the density. Ribbon
-          clearly visible. Max drawdown marker (size=6) prominent. Recovery diamond
-          markers absent from output (empty recovery_df).
+        comment: 1.0 line over a 0.30/0.55 alpha ribbon; marker circle and diamond
+          prominent with page-colored halos in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Only red (#B71D27) is effectively used for data; green (#009E73)
-          recovery markers are absent. Single-color data avoids CVD pairing concern.
-          High contrast in both themes.
+        comment: Red loss and green recovery are also told apart by shape (circle
+          vs diamond) and by direct labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good margins, balanced layout. Nothing
-          cut off. Title ~65% of plot width (expected for long mandated title). Proportions
-          clean.
+        comment: 3200x1800 landscape, canvas gate passed; the panel fills the canvas,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Drawdown (%)'' with units. X-axis: ''Date''. Title in
-          correct format.'
+        comment: '''Date'' and ''Drawdown (%)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception applied correctly for finance domain (red=loss,
-          green=recovery). Both colors from Imprint palette. Backgrounds #FAF8F1 /
-          #1A1A17 correct. Chrome tokens correctly threaded.'
+        comment: 'Imprint red #AE3030 used semantically for losses, Imprint green
+          #009E73 for the new high; backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: semantic color choices, white-filled marker with
-          stroke, adaptive ribbon alpha for dark mode, clean caption statistics. Not
-          yet publication-level but clearly thoughtful.'
+        passed: false
+        comment: 'Above baseline: muted INK_MUTED caption sets the statistics a step
+          below the chart text; theme-dependent ribbon alpha keeps the fill''s weight
+          equal across themes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal() removes top/right spines. Grid at alpha=0.10 is subtle.
-          Axis lines in INK_SOFT. Rotated x-axis labels. Panel background matches
-          plot background. Good refinement above library defaults.
+        passed: false
+        comment: 'Above baseline: page-colored halos lift both markers off the line;
+          top expand gives the ''New high'' label its own headroom above the zero
+          line'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Red fill effectively communicates 'below water' state. Max drawdown
-          marker creates a clear focal point. Annotation + caption statistics contextualize
-          the risk. Missing recovery story (no green diamonds) limits the narrative
-          arc.
+        passed: false
+        comment: Red-loss / green-new-high semantic pairing chosen beyond the Notes;
+          otherwise the focal points are those the Notes prescribe
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -152,58 +133,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct drawdown chart: ribbon fill + line + zero reference + annotation
-          + statistics.'
+        comment: Drawdown area chart, single series, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Recovery point markers absent from both renders (recovery_df effectively
-          empty with seed=42 and current filter logic). Recovery time stat missing
-          from caption. Spec requires 'indicate recovery points where drawdown returns
-          to zero' and 'display recovery time' — neither is shown.
+        passed: true
+        comment: Drawdown formula, semi-transparent red fill, dashed zero line, max-drawdown
+          marker and label, labelled recovery diamond, all three statistics in the
+          caption (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on X, Drawdown (%) on Y. 500 daily points (within 250-1500 range).
-          Running maximum calculated correctly.
+        comment: Date on x, drawdown % on y with zero as the top tick and losses downward;
+          breaks every 5 points fitted to the depth; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'drawdown-basic · python · plotnine · anyplot.ai' exactly correct.
-          No legend needed (annotation serves the purpose for single semantic series).
+        comment: Title format correct; both markers directly labelled, single series
+          needs no legend
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Multiple drawdown periods visible (initial moderate ~-25%, major
-          ~-47%), varying depth and duration, running maximum tracking visible. No
-          complete recovery cycle shown in output.
+        comment: A full drawdown-and-recovery cycle, a deeper still-open drawdown,
+          sharp drops and slow climbs, shallow dips at zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic portfolio data with realistic drawdown patterns. Max drawdown
-          of -47.3% and 489-day duration are realistic for a volatile portfolio. Neutral
-          financial context.
+        comment: Synthetic daily portfolio NAV over ~16 months, neutral financial
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 500 days from 2022-01-01, price normalized at 100. Dynamic y-axis
-          range based on max drawdown. Values and proportions realistic for the domain.
+        comment: 'Checked: caption -45.2% matches the marker on the axis and is computed
+          via idxmin; 315-day duration matches the open episode Jul 2022 to May 2023;
+          ''not yet reached'' matches a curve that never returns to zero after the
+          trough. No Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -213,34 +192,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports→Tokens→Data→Plot→Save structure. No functions or classes.
+        comment: Linear script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. No unused imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean plotnine grammar composition. No over-engineering. No fake
-          UI elements.
+        comment: cummax and groupby/shift episode logic, no hand-rolled loops
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. Current plotnine 0.15.4 API.
+        comment: Saves plot-{THEME}.png, current plotnine 0.15 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -248,28 +226,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct ggplot grammar: ggplot + geom_* + labs + scale_* + theme.
-          aes() mappings, data parameter for subset layers, theme overrides with element_*
-          functions — all idiomatic.'
+        comment: 'Above default: per-layer data= for marker subsets, geom_ribbon ymin/ymax,
+          scale_x_datetime(date_breaks, date_labels), asymmetric scale expand'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_ribbon() for filled area (distinctive ggplot/plotnine feature),
-          scale_x_datetime(date_breaks, date_labels) for formatted date axis, annotate(geom='text')
-          for positioned text — plotnine-specific patterns used well.
+        passed: false
+        comment: labs(caption=) for the statistics and geom_text nudge_y for the direct
+          label
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-4bf8b8efdf
+  rendered_at: '2026-11-26T14:26:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - area-fill
+  - reference-line
   patterns:
   - data-generation
+  - columns-constants
   dataprep:
+  - cumulative
   - time-series
-  - cumulative-sum
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome

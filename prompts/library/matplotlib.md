@@ -64,7 +64,7 @@ ax.set_ylabel(SALES, fontsize=10, color=INK)
 ax.legend(title=REGION, fontsize=8)
 ```
 
-Ticks and limits come from the data too: `ax.set_xticks(x, table.index)` after a `pivot_table(..., sort=False)`, `ax.set_ylim(0, df[SALES].max() * 1.15)`, never a typed list or number.
+Ticks and limits come from the data too: `ax.set_xticks(x, table.index)` after a `pivot_table(..., sort=False)`, `ax.set_ylim(0, df[SALES].max() * 1.15)`, never a typed list or number. The `0` there is the baseline of a bar or area chart, where the length of the mark is the value; a line or point axis takes both limits from the data, a little outside its smallest and largest value, or stays automatic.
 
 ## Save
 
@@ -141,19 +141,36 @@ color = IMPRINT_PALETTE[0]  # '#009E73'
 # and don't slice the list to the sample's group count
 ax.set_prop_cycle(color=IMPRINT_PALETTE)
 
-# Continuous data — only the two Imprint palette-derived cmaps are allowed
-# (no viridis/cividis/BrBG/Reds/Blues/Greens/jet/hsv/rainbow):
+# Continuous data — only the two Imprint ramps are allowed
+# (no viridis/cividis/BrBG/Reds/Blues/Greens/jet/hsv/rainbow). Each is a list of
+# (position, hex) stops, low → high, with its own stops per theme (style guide,
+# "Continuous Data"). FIELDS: colored cells that fill the plot (heatmaps,
+# spectrograms, filled contours, maps, tiles). MARKS: colored points, lines,
+# outlines or bars on the page. Keep only the ramps the plot uses.
 from matplotlib.colors import LinearSegmentedColormap
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
-midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"  # theme-adaptive
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", midpoint, "#4467A3"])
-# Sequential / single-polarity heatmaps: cmap=imprint_seq
-# Diverging (signed deviations, residuals, correlations):  cmap=imprint_div
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+# imprint_div: the midpoint is the page for fields and a grey that keeps 3:1 for marks
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, "#FAF8F1" if THEME == "light" else "#1A1A17"), (1.0, "#4467A3")]
+DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#4467A3")]
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)  # SEQ_MARKS on marks
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_FIELDS)  # DIV_MARKS on marks
+# Sequential / single-polarity: cmap=imprint_seq
+# Diverging (signed deviations, residuals, correlations): cmap=imprint_div, with
+# norm=TwoSlopeNorm(vcenter=0) when the meaningful midpoint is not the data's middle
 ```
 
 ## Theme-adaptive Chrome (matplotlib mapping)
 
-The pipeline runs each implementation twice: `ANYPLOT_THEME=light` → `plot-light.png`, `ANYPLOT_THEME=dark` → `plot-dark.png`. Backgrounds, text, grid, spines, legend frames, and annotation boxes all flip; only the Imprint palette data colors stay constant.
+The pipeline runs each implementation twice: `ANYPLOT_THEME=light` → `plot-light.png`, `ANYPLOT_THEME=dark` → `plot-dark.png`. Backgrounds, text, grid, spines, legend frames, and annotation boxes all flip; only the Imprint categorical colors stay constant (the continuous ramps take their theme's stops).
 
 ```python
 import os

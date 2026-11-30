@@ -1,7 +1,7 @@
 """ anyplot.ai
 contour-map-geographic: Contour Lines on Geographic Map
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 84/100 | Updated: 2026-05-20
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-11-27
 """
 
 import os
@@ -17,10 +17,10 @@ import matplotlib
 
 
 matplotlib.use("Agg")
-import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -32,6 +32,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 LAND_COLOR = "#D8D3BB" if THEME == "light" else "#2A2A25"
 OCEAN_BG = "#C5D8E8" if THEME == "light" else "#19242E"
 COAST_COLOR = "#888880" if THEME == "light" else "#666660"
+
+# Imprint sequential ramp for filled fields (colored cells fill the plot)
+SEQ_FIELDS = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Data - Simulated North Atlantic SST
 np.random.seed(42)
@@ -45,39 +52,37 @@ variation = 2 * np.sin(lat_grid / 5) * np.cos(lon_grid / 8)
 temperature = base_temp + gulf_stream + variation
 
 T_MIN, T_MAX = 4, 24
+FILL_ALPHA = 0.6  # the spec asks for a basemap that stays legible beneath the bands
 levels = np.arange(T_MIN, T_MAX + 1, 2)
 
-# Viridis colormap — perceptually-uniform, spec-compliant for sequential temperature data
-norm = mcolors.Normalize(vmin=T_MIN, vmax=T_MAX)
-cmap = plt.get_cmap("viridis")
 
 # Compute contour paths using matplotlib off-screen (allsegs API, matplotlib 3.8+)
 _fig, _ax = plt.subplots()
-cs_fill = _ax.contourf(lon_range, lat_range, temperature, levels=levels, cmap=cmap, norm=norm)
+cs_fill = _ax.contourf(lon_range, lat_range, temperature, levels=levels)
 cs_line = _ax.contour(lon_range, lat_range, temperature, levels=levels)
 plt.close("all")
 
 fig = go.Figure()
 
 # Filled contour patches on the geographic map.
-# Plotly's fill='toself' fills the interior for polygons whose top edge touches
-# lat=60 (the data domain top), but fills the exterior for all other polygons.
-# Reversing the vertex order for non-top-touching polygons corrects the winding.
+# Plotly's geo fill='toself' picks the interior from the ring's winding order,
+# so every ring is normalised to clockwise (negative shoelace area).
 for i, segs in enumerate(cs_fill.allsegs):
     mid_val = (levels[i] + levels[i + 1]) / 2
-    r, g, b, _ = cmap(norm(mid_val))
-    fill_color = f"rgba({int(r * 255)},{int(g * 255)},{int(b * 255)},0.85)"
+    fill_color = sample_colorscale(SEQ_FIELDS, [(mid_val - T_MIN) / (T_MAX - T_MIN)])[0]
     for seg in segs:
         if len(seg) < 3:
             continue
-        seg = seg[::-1] if seg[:, 1].max() < 59.9 else seg
+        x, y = seg[:, 0], seg[:, 1]
+        signed_area = np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y) / 2
+        seg = seg[::-1] if signed_area > 0 else seg
         fig.add_trace(
             go.Scattergeo(
                 lon=seg[:, 0].tolist(),
                 lat=seg[:, 1].tolist(),
                 mode="lines",
                 fill="toself",
-                fillcolor=fill_color,
+                fillcolor=fill_color.replace("rgb(", "rgba(").replace(")", f", {FILL_ALPHA})"),
                 line=dict(width=0),
                 showlegend=False,
                 hoverinfo="skip",
@@ -95,7 +100,7 @@ for i, segs in enumerate(cs_line.allsegs):
                 lon=seg[:, 0].tolist(),
                 lat=seg[:, 1].tolist(),
                 mode="lines",
-                line=dict(width=1, color=INK_SOFT),
+                line=dict(width=1.5, color=INK),
                 showlegend=False,
                 hovertemplate=f"{level_val:.0f}°C<extra></extra>",
             )
@@ -116,12 +121,28 @@ for i, segs in enumerate(cs_line.allsegs):
                 lon=[float(seg[mid, 0])],
                 lat=[float(seg[mid, 1])],
                 mode="text",
+                textposition="top center",
                 text=[f"{level_val:.0f}°C"],
-                textfont=dict(size=9, color=INK),
+                textfont=dict(size=12, color=INK),
                 showlegend=False,
                 hoverinfo="skip",
             )
         )
+
+# Place names at their own latitude and longitude
+fig.add_trace(
+    go.Scattergeo(
+        lon=[-56.0, -8.0, -28.0],
+        lat=[48.5, 53.2, 38.5],
+        mode="markers+text",
+        text=["Newfoundland", "Ireland", "Azores"],
+        textposition=["middle right", "top center", "top center"],
+        textfont=dict(size=12, color=INK),
+        marker=dict(size=9, color=ELEVATED_BG, line=dict(width=2, color=INK)),
+        showlegend=False,
+        hoverinfo="skip",
+    )
+)
 
 # Dummy trace for standalone colorbar
 fig.add_trace(
@@ -131,13 +152,13 @@ fig.add_trace(
         mode="markers",
         marker=dict(
             color=[0],
-            colorscale="viridis",
+            colorscale=SEQ_FIELDS,
             cmin=T_MIN,
             cmax=T_MAX,
             showscale=True,
             colorbar=dict(
                 title=dict(text="Temperature (°C)", font=dict(size=12, color=INK)),
-                tickfont=dict(size=10, color=INK_SOFT),
+                tickfont=dict(size=12, color=INK_SOFT),
                 len=0.75,
                 thickness=20,
                 bgcolor=ELEVATED_BG,
@@ -153,8 +174,8 @@ fig.add_trace(
 # Native Plotly geographic basemap with Natural Earth coastlines and borders
 fig.update_geos(
     projection_type="mercator",
-    lataxis_range=[27, 63],
-    lonaxis_range=[-64, 4],
+    lataxis_range=[29, 61],
+    lonaxis_range=[-68, 8],
     showcoastlines=True,
     coastlinecolor=COAST_COLOR,
     coastlinewidth=1.5,
@@ -183,36 +204,7 @@ fig.update_layout(
         xanchor="center",
     ),
     font=dict(color=INK),
-    margin=dict(l=40, r=120, t=80, b=40),
-    annotations=[
-        dict(
-            x=0.12,
-            y=0.72,
-            text="Newfoundland",
-            showarrow=False,
-            font=dict(size=10, color=INK_SOFT),
-            xref="paper",
-            yref="paper",
-        ),
-        dict(
-            x=0.85,
-            y=0.68,
-            text="Ireland",
-            showarrow=False,
-            font=dict(size=10, color=INK_SOFT),
-            xref="paper",
-            yref="paper",
-        ),
-        dict(
-            x=0.60,
-            y=0.20,
-            text="Azores",
-            showarrow=False,
-            font=dict(size=10, color=INK_SOFT),
-            xref="paper",
-            yref="paper",
-        ),
-    ],
+    margin=dict(l=20, r=110, t=50, b=20),
 )
 
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)

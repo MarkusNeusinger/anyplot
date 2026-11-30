@@ -15,7 +15,6 @@ The workflow runs these checks before calling you:
 - AR-02: Runtime error
 - AR-03: No output
 - AR-04: Empty plot
-- AR-05: Library not used
 - AR-07: Wrong format
 
 If any fail: Score = 0, no AI review needed.
@@ -23,7 +22,7 @@ If any fail: Score = 0, no AI review needed.
 ### Stage 1b: AI Auto-Reject (your responsibility)
 
 Before scoring, check for:
-- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec
+- **AR-06: NOT_FEASIBLE** — Library cannot implement the spec, and the file shows something else in its place. A file that draws the chart the spec asks for itself is never this one: "The drawing route" scores it (`quality-criteria.md` → Library Mastery)
 - **AR-08: FAKE_FUNCTIONALITY** — Static library simulates interactive features
 - **AR-09: EDGE_CLIPPING** — Title, axis label, legend, or other text is clipped at the canvas border
 
@@ -181,17 +180,17 @@ Not AR-09 (handle via VQ-05 instead): text overflowing its axis but staying on t
 
 ### Step 1: Visual Quality (30 pts)
 
-**Inspect BOTH `plot-light.png` AND `plot-dark.png`.** The data colors (Imprint palette positions 1–8) must be identical across themes; only chrome (background, text, grid, legend frame) flips. If only one render is provided, that is a pipeline failure — flag in `weaknesses`, score VQ-07 accordingly. Always refer to the palette as **Imprint** (capitalised) in your review notes — never "anyplot palette".
+**Inspect BOTH `plot-light.png` AND `plot-dark.png`.** The categorical data colors (Imprint palette positions 1–8) must be identical across themes; only chrome (background, text, grid, legend frame) flips, and the continuous ramps and ordered-category steps, which have their own stops per theme. If only one render is provided, that is a pipeline failure — flag in `weaknesses`, score VQ-07 accordingly. Always refer to the palette as **Imprint** (capitalised) in your review notes — never "anyplot palette".
 
 | ID | Criterion | Max | Key Question |
 |----|-----------|-----|--------------|
-| VQ-01 | Text Legibility | 8 | All text readable in the full-size render, none below its style-guide reference that reads small (a reduced view is never the test)? Font sizes explicitly set (regardless of whether at style-guide defaults or AI-adjusted)? Readable in BOTH themes? |
+| VQ-01 | Text Legibility | 8 | All text readable in the full-size render, none below its style-guide reference that reads small (a reduced view is never the test)? Font sizes explicitly set (regardless of whether at style-guide defaults or AI-adjusted)? Readable in BOTH themes? A label on a colored fill readable on that fill (`quality-criteria.md` → VQ-01)? |
 | VQ-02 | No Overlap | 6 | Any overlapping text? Tick labels? Legend on data? Data marks overlapping each other count only when the overlap hides information — for overlap-native types (bubble, dense scatter, strip, network), overlap handled with translucency or a thin outline (page- or ink-colored) is expected and not a deduction. |
 | VQ-03 | Element Visibility | 6 | Markers/lines adapted to data density? Legend glyphs (size circles, color swatches, line samples) visible in BOTH themes and matching the marks they explain? An invisible glyph deducts VQ-03 (+ SC-04 when the encoding becomes unreadable); name the likely fix (e.g. ggplot2 `guide_legend(override.aes = list(fill = ...))`). |
 | VQ-04 | Color Accessibility | 2 | Adequate contrast + CVD-safe (beyond palette choice)? No red-green as sole distinguishing signal? |
-| VQ-05 | Layout & Canvas | 4 | Good proportions? Nothing cut off? Title ≤ ~90% width, balanced axis labels, no overflow? |
+| VQ-05 | Layout & Canvas | 4 | Does the drawing use the canvas, judged by eye without a percentage? Nothing cut off? Title proportion, balanced axis labels and no overflow are separate checks (the proportional sizing notes below)? |
 | VQ-06 | Axis Labels & Title | 2 | Descriptive with units? |
-| VQ-07 | Palette Compliance | 2 | First categorical series = `#009E73`? Multi-series uses Imprint palette (canonical order, or semantic-exception order when category labels imply real-world colors)? Continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging) — no other colormaps allowed? Plot background is `#FAF8F1` (light) / `#1A1A17` (dark) — never pure white/black? Both renders theme-correct? |
+| VQ-07 | Palette Compliance | 2 | First categorical series = `#009E73`? Multi-series uses Imprint palette (canonical order, or semantic-exception order when category labels imply real-world colors)? Continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging), with the render's theme's stops for fields or for marks — no other colormaps allowed? Plot background is `#FAF8F1` (light) / `#1A1A17` (dark) — never pure white/black? Both renders theme-correct? |
 
 **Proportional sizing notes (apply to VQ-01 / VQ-02 / VQ-05 holistically — no separate item):**
 - Title comfortably ~50–70% of plot width. The mandated `{spec-id} · {lang} · {lib} · anyplot.ai` title is ~67 chars and naturally fills 70–85% at the style-guide default fontsize — **expected, not a deduction**. Only deduct if title overflows past ~90% / clips edges, or fontsize is too generous for the title length.
@@ -218,10 +217,10 @@ Not AR-09 (handle via VQ-05 instead): text overflowing its axis but staying on t
 
 | ID | Criterion | Max | Key Question |
 |----|-----------|-----|--------------|
-| SC-01 | Plot Type | 5 | Correct chart type? On a `-basic` id: no encodings or elements the spec neither requires nor offers as optional (a Data column or a Notes bullet that allows color by category is asked for; a channel driven by a derived fourth variable is not)? Unasked additions (derived color channel, per-group fits, highlight bands, annotation layers) are the wrong variant (partial SC-01) and earn no DE-03/LM-02 credit. A related but different form (a donut for a pie) is partial SC-01 on any spec. |
+| SC-01 | Plot Type | 5 | Correct chart type? On a `-basic` id: no encodings or elements the spec neither requires nor offers as optional (a Data column or a Notes bullet that allows color by category is asked for; a channel driven by a derived fourth variable is not)? Unasked additions (derived color channel, per-group fits, highlight bands, annotation layers) are the wrong variant (partial SC-01) and earn no DE-03, LM-01 or LM-02 credit. A related but different form (a donut for a pie) is partial SC-01 on any spec. |
 | SC-02 | Required Features | 4 | All spec features present? Check each Notes bullet and each `A good version shows:` bullet against the render, and name any missed one in the note. (Its `Expected, not a defect:` bullets are permissions, not features.) |
-| SC-03 | Data Mapping | 3 | X/Y correctly assigned? All data visible? Marks sit at their data values — no force/collision layout, nudge or declutter pass moving data marks? Displacement deducts in proportion to how far marks move relative to the axis range, and is never a strength. Changing the generated data, marker size or alpha is fine. A smoothed curve that swings past the values it connects (spline overshoot) shows values the data does not have — deduct in proportion. Exempt: categorical strip/swarm jitter, layout-positioned types (networks, treemaps, word clouds, packed circles), and any jitter, dodge or offset the spec's Data or Notes ask for. |
-| SC-04 | Title & Legend | 3 | Title is `{spec-id} · {language} · {library} · anyplot.ai`, optionally prefixed with `{Descriptive Title} · ` (language ∈ {python, r, julia, javascript}). Legend labels correct? |
+| SC-03 | Data Mapping | 3 | X/Y correctly assigned? All data visible? Marks sit at their data values — no force/collision layout, nudge or declutter pass moving data marks? Displacement deducts in proportion to how far marks move relative to the axis range, and is never a strength. Changing the generated data, marker size or alpha is fine. A smoothed curve that swings past the values it connects (spline overshoot) shows values the data does not have — deduct in proportion. Exempt: categorical strip/swarm jitter, layout-positioned types (networks, treemaps, word clouds, packed circles), and any jitter, dodge or offset the spec's Data or Notes ask for. Axes fitted to the data, with zero where the mark's length is the value (bars, areas) or a needed reference, and ticks a reader can read a value off, color bars included (`quality-criteria.md` → SC-03)? |
+| SC-04 | Title & Legend | 3 | Title is `{spec-id} · {language} · {library} · anyplot.ai`, optionally prefixed with `{Descriptive Title} · ` (language ∈ {python, r, julia, javascript}). Legend labels correct? Every color, line style, marker or shading a reader must tell apart has a key or a direct label (`quality-criteria.md` → SC-04)? |
 
 ### Step 4: Data Quality (15 pts)
 
@@ -247,7 +246,7 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 
 | ID | Criterion | Max | Key Question |
 |----|-----------|-----|--------------|
-| CQ-01 | KISS Structure | 3 | No functions/classes? |
+| CQ-01 | KISS Structure | 3 | Reads top to bottom, cell by cell? No `main()`, Python class, function or callback that holds the plot or the save, or function inside a function outside the Data block? (A short helper above its first use costs nothing, and CQ-01 does not score what the library or the harness asks for: score by the 3/2/1/0 rows of `quality-criteria.md` → CQ-01.) |
 | CQ-02 | Reproducibility | 2 | Fixed seed or deterministic? |
 | CQ-03 | Clean Imports | 2 | Only used imports? (data utilities count as used) |
 | CQ-04 | Code Elegance | 2 | Appropriate complexity? No fake UI elements? No over-engineering? No algorithm written out that an available call computes (`quality-criteria.md` → CQ-04 → Available to compute with)? |
@@ -265,6 +264,8 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 **Scoring defaults (start here, adjust up only with evidence beyond what the spec's Notes require and the library prompt mandates):**
 - LM-01 = 3 (correct usage). Raise to 5 only if expertly using high-level API.
 - LM-02 = 1 (generic usage). Raise only if using distinctive features.
+- First the route (`quality-criteria.md` → "The drawing route", with its table per library): who draws the data, the library or the file itself? A file that draws its data itself (a plugin, a renderer or a layer of its own beside an empty, hidden or placeholder series, internals, the finished output, another library that draws the main content, or no use of the library) has LM-01 and LM-02 at 0, and nothing else is lowered for it; the caps of Step 7 hold as on any file. The question is asked of the file, never of the plot: a chessboard the library is handed as data is drawn by the library. A small extra the file draws raises neither item and costs none.
+- A feature that is itself an addition the spec's variant excludes, such as range selector buttons or a range slider on a `-basic` spec that does not ask for them, raises neither (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### Step 7: Apply Score Caps
 
@@ -311,7 +312,7 @@ Both have ~5.76M pixels, so font size recommendations apply equally.
 - Crossfiltering
 - Animations
 
-These features **add significant value** in the HTML output. The PNG is just a static preview.
+These features **add significant value** in the HTML output. The PNG is just a static preview. The exception is a control that changes what the chart shows (range selector buttons, range sliders, dropdown or button menus) on a `-basic` spec that does not ask for it: it is an excluded addition, in the PNG or only in the HTML, and earns no LM credit (`quality-criteria.md` → LM-02); hover, tooltips, spike lines, zoom, interactive legends and the default toolbar stay strengths.
 
 **Only criticize** if:
 - Interactive features break the static rendering

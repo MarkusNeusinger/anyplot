@@ -7,7 +7,7 @@ import pytest
 from agents.anyplot.code import readiness
 from agents.anyplot.code.normalise import normalise
 from agents.anyplot.code.readiness import Readiness, scan
-from agents.anyplot.code.validate import Finding, validate_security
+from agents.anyplot.code.validate import Finding, validate_original
 from agents.anyplot.schemas import MAX_NOTE_CHARS
 from core.spec_roles import MAP_SPECS
 
@@ -33,14 +33,14 @@ SAVE = 'plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)\n'
 
 @pytest.fixture
 def validator_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Wrap the real `validate_security` and record the library of every call."""
+    """Wrap the real `validate_original`, the scan's entry into the validator, and record the library of every call."""
     calls: list[str] = []
 
     def spy(code: str, *, library: str) -> list[Finding]:
         calls.append(library)
-        return validate_security(code, library=library)
+        return validate_original(code, library=library)
 
-    monkeypatch.setattr(readiness, "validate_security", spy)
+    monkeypatch.setattr(readiness, "validate_original", spy)
     return calls
 
 
@@ -443,11 +443,13 @@ def test_every_literal_of_a_line_reaches_the_hint_once() -> None:
     assert norm.count("vmin=10") == 1 and "Normalize(vmin=10, vmax=90)" in norm
 
 
-@pytest.mark.skipif(not CATALOGUE_FILES, reason="plots/ is not checked out")
 def test_the_seaborn_heatmap_names_its_color_scale_and_colorbar_place() -> None:
     """Live test round 8 of 2026-10-16: the adapter kept `vmin=0, vmax=100, center=50` and the colorbar ticks for
-    data of 32 to 93, and the top-left `cbar_pos` after it dropped the dendrogram; the scan named neither."""
-    path = next(path for path in CATALOGUE_FILES if path.parts[-4] == "heatmap-basic" and path.stem == "seaborn")
+    data of 32 to 93, and the top-left `cbar_pos` after it dropped the dendrogram; the scan named neither.
+
+    The file is the catalogue's heatmap-basic seaborn of that round (#7906), kept as a fixture: a regeneration
+    replaces the live one, and its successor may hold neither setting."""
+    path = Path(__file__).parent / "fixtures" / "heatmap_basic_seaborn_7906.py.txt"
     code = normalise(path.read_text(encoding="utf-8"), library="seaborn")
 
     result = scan(code, spec_id="heatmap-basic", library="seaborn", enabled_libraries=ENABLED)
@@ -528,7 +530,7 @@ def test_security_reasons_are_capped(monkeypatch: pytest.MonkeyPatch) -> None:
         Finding("size", "code is 70,000 characters; the limit is 65,536", None),
         *(Finding("dunder", f"dunder {i}", i) for i in range(5)),
     ]
-    monkeypatch.setattr(readiness, "validate_security", lambda code, *, library: findings)
+    monkeypatch.setattr(readiness, "validate_original", lambda code, *, library: findings)
     result = check("")
 
     assert result.status == "blocked"
@@ -549,7 +551,7 @@ def test_crashing_validator_fails_closed(monkeypatch: pytest.MonkeyPatch) -> Non
     def explode(code: str, *, library: str) -> list[Finding]:
         raise RuntimeError("boom")
 
-    monkeypatch.setattr(readiness, "validate_security", explode)
+    monkeypatch.setattr(readiness, "validate_original", explode)
     assert check("").reasons == ["security: the validator failed (RuntimeError)"]
 
 

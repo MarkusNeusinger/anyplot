@@ -2,136 +2,135 @@ library: altair
 language: python
 specification_id: scatter-complex-plane
 created: '2026-03-04T20:22:49Z'
-updated: '2026-06-02T02:08:17Z'
+updated: '2026-11-28T02:11:30Z'
 generated_by: claude-sonnet
-workflow_run: 26791723871
+workflow_run: 46095945198
 issue: 4427
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-complex-plane/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Fully compliant with all spec requirements: axes through origin, dashed unit
-    circle, origin vectors with correct arrowheads, equal aspect ratio, per-category
-    colors, rectangular-form annotations'
-  - Sophisticated interactive legend selection (click to isolate category) — distinctive
-    and useful Altair feature
-  - Rotation arc with π/4 label directly illustrates the complex multiplication transformation
-    — excellent data storytelling
-  - Per-point label offset tuning prevents the worst overlaps in a naturally dense
-    diagram
-  - 'Complete theme-adaptive chrome: all tokens correctly applied to both renders'
-  - Correct Imprint palette canonical order and palette-compliant backgrounds in both
-    themes
+  - 'Complete Argand diagram: dashed unit circle with the three roots of unity exactly
+    on it, arrows from the origin ending at each point, equal ±3 domain on a square
+    view'
+  - Axes through the origin carry tick marks and whole-number labels, plus italic
+    Re/Im axis-end labels
+  - Full triangle arrowheads pulled back by the marker radius in screen pixels, so
+    each head is visible and ends at its point
+  - Rotation arc with a computed π/4 label (Fraction.limit_denominator) shows multiplication
+    by e^(iπ/4) geometrically
+  - 'Altair-native interactivity: legend-bound selection_point highlights a category,
+    tooltips with real/imaginary values, .interactive() zoom/pan'
+  - Theme tokens threaded through every chrome element; both renders fully legible
   weaknesses:
-  - Annotation density in upper-right quadrant (z·e^(iπ/4), z, z₁) is close to the
-    legend box — consider increasing z₁ label offset or reducing annotation fontSize
-    to 9 in crowded areas
-  - No redundant marker-shape encoding across categories — adding distinct shapes
-    (circle/square/diamond) per category would improve CVD discrimination at small
-    sizes
-  - Spec optionally requested polar form annotations (r∠θ) — could add as tooltip
-    fields for completeness
+  - 'VQ-02 (both): the dashed unit circle runs through the origin-axis tick labels
+    ''1'' and ''-1'' on both axes (it passes through (±1, 0) and (0, ±1), and the
+    labels sit only 0.17 units off the axis), and the real-axis ''1'' sits half under
+    the ω0 marker → tick labels clear of the circle and the markers by a few px. Likely
+    cause: the fixed -0.17 offset of tick_labels, which ignores the unit circle and
+    any point on an axis.'
+  - 'VQ-02 (both): the z₁ vector grazes the tail ''0.8i'' of the ''z = 1.5+0.8i''
+    label → the label clear of the vector by a few px. Likely cause: the placement
+    cost counts sampled line points inside the label box with a small margin, so a
+    box edge on a vector still wins at low cost.'
+  - 'Suggestion: the polar form (r∠θ), which the Notes offer as optional, could go
+    beside the rectangular labels or in the tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "scatter-complex-plane · python · altair · anyplot.ai" at fontsize 16 in dark ink (#1A1A17), centered, ~70% plot width. Subtitle in INK_SOFT. Axis titles "Real Axis" / "Imaginary Axis" at 12px in INK. Tick labels at 10px in INK_SOFT. "Re" / "Im" italic endpoint labels in INK_MUTED. Legend in top-right with ELEVATED_BG (#FFFDF6) fill and INK_SOFT border. All chrome readable.
-      Data: Three categories — Roots of Unity in #009E73 (brand green, first series ✓), Arbitrary in #C475FD (lavender), Transformation in #4467A3 (blue). Vectors from origin, triangular arrowheads, dashed unit circle, dashed rotation arc with π/4 italic label. Point annotations (label + rectangular form) at fontsize 10. Minor annotation crowding in Q1 (z·e^(iπ/4)/z/z₁ near legend).
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: bold dark title 'scatter-complex-plane · python · altair · anyplot.ai' centred (~63 % width), INK_SOFT subtitle; axis titles 'Real axis' / 'Imaginary axis'; frame ticks -3.0..3.0 at 0.5 steps; axes through the origin with tick marks every 0.5 and whole-number labels (-2, -1, 1, 2); italic 'Re'/'Im' at the axis ends; very faint dashed grid; 'Category' legend on an elevated panel in the lower-left corner. All readable.
+      Data: Roots of Unity #009E73 (ω0, ω1, ω2 on the dashed grey unit circle), Arbitrary #C475FD (z₁-z₅ in all quadrants), Transformation #4467A3 (z and z·e^(iπ/4), joined by a dashed blue π/4 arc). Vectors from the origin with full triangle heads ending just before each page-outlined point; bold a+bi labels beside each point. The unit circle crosses the origin-axis '1'/'-1' tick labels, the real-axis '1' sits partly under ω0, and the z₁ vector grazes '0.8i'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title and subtitle flip to light INK (#F0EFE8) and INK_SOFT (#B8B7B0) — clearly readable against dark surface. Tick labels in INK_SOFT (#B8B7B0). Legend uses ELEVATED_BG (#242420) fill. No dark-on-dark failures detected. All annotations, axis labels, and tick labels are legible.
-      Data: Colors are IDENTICAL to light render — #009E73 (green), #C475FD (lavender), #4467A3 (blue). Data appearance unchanged; only chrome flips.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and annotations in light ink, ticks and subtitle in light grey, dashed grid more visible, legend on a #242420 panel with a light border. No dark-on-dark text.
+      Data: categorical colors identical to the light render (#009E73, #C475FD, #4467A3); points outlined in the page color; same label positions and the same small collisions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Explicit font sizes throughout (title 16, axis 12, ticks 10, annotations
-          10). Readable in both themes. Minor concern: annotation text at 10px may
-          be slightly tight at 400px mobile scale.'
+        comment: Explicit sizes (title 16, subtitle/axis titles 12, ticks/annotations/legend
+          10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Per-point offset tuning does well. Slight crowding in upper-right
-          quadrant where z·e^(iπ/4), z, and z₁ annotations cluster near the legend
-          box — readable but dense.
+        passed: false
+        comment: The dashed unit circle runs through the origin-axis tick labels '1'/'-1'
+          on both axes, the real-axis '1' sits under the ω0 marker, and the z₁ vector
+          grazes the tail '0.8i' of the 'z = 1.5+0.8i' label (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Points at size=250 and arrowheads at size=400 appropriate for 10
-          sparse data points. Unit circle and rotation arc clearly visible. Minor:
-          vector lines could be slightly thicker.'
+        comment: Full triangle arrowheads end just before each point; 11 sparse points
+          at a prominent size; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-3 (green/lavender/blue) are CVD-safe
-          and distinct.
+        comment: Imprint positions 1-3 (green, lavender, blue) are CVD-distinct, backed
+          by direct labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for equal aspect ratio. No overflow.
-          Slight annotation density in upper-right costs a point.
+        comment: Square 2400x2400, the view fills the canvas, legend in the empty
+          lower-left corner, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real Axis / Imaginary Axis titles with Re/Im endpoint italic labels
-          — thorough and correct.
+        comment: '''Real axis'' / ''Imaginary axis'' plus italic Re/Im axis-end labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 ✓. Multi-series uses Imprint canonical order
-          ✓. Backgrounds #FAF8F1/#1A1A17 ✓. Both renders theme-correct ✓.'
+        comment: 'First series #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          backgrounds, chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Sophisticated: interactive click-to-highlight, rotated arrowheads
-          with correct Vega angle mapping, dashed rotation arc with π/4 label, theme-adaptive
-          elevated legend. Annotation crowding slightly reduces polish.'
+        comment: 'Beyond baseline: italic Re/Im axis-end labels, title/subtitle hierarchy,
+          elevated legend panel inside the view'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No spines, grid opacity 0.12 very subtle, custom axis lines through
-          origin, elevated legend fill. Room to improve axis padding and inner whitespace.
+        comment: Legend tucked into the empty lower-left quadrant to keep the view
+          square; labels placed in free space around their points
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Three conceptual groups well differentiated. Rotation arc directly
-          illustrates π/4 transformation. Interactive category highlighting. Could
-          add redundant marker shape encoding.
+        comment: Rotation arc with a computed π/4 label shows z·e^(iπ/4) as a rotation,
+          a focal point the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -141,54 +140,52 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Argand diagram with all structural features.
+        comment: 'Argand diagram: points, vectors from the origin, dashed unit circle'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axes through origin, dashed unit circle, origin vectors with arrowheads,
-          equal aspect ratio, rectangular-form annotations, distinct category colors
-          — all present.
+        comment: Axes through the origin with tick marks and whole-number labels,
+          dashed unit circle, arrows ending at each point, a+bi labels, category colors,
+          equal aspect
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real part on x-axis, imaginary on y-axis, all 10 points in view.
+        comment: Points at their exact coordinates on a symmetric ±3 domain; only
+          labels are placed, marks are never moved
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is scatter-complex-plane · python · altair · anyplot.ai ✓.
-          Legend labels match category names ✓.
+        comment: Mandated title format; legend 'Category' with readable entries
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 3rd roots of unity, arbitrary points in all four quadrants, complex
-          rotation transformation, unit circle reference, annotated vectors. Spec
-          optional polar form not included.
+        comment: Roots of unity on the circle, points in all four quadrants, a rotation
+          pair
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mathematically rigorous (e^(2πik/3) roots, rotation by e^(iπ/4)),
-          neutral educational context.
+        comment: Textbook complex-analysis example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Axis range ±2.75 accommodates all data including z₁=(2.5+1.5i) with
-          room. Unit circle at r=1 correctly inscribed.
+        comment: 'Checked: ω1 = -0.5+0.87i and ω2 = -0.5-0.87i lie on the unit circle;
+          (1.5+0.8i)·e^(iπ/4) = 0.49+1.63i computed in code, matching label and position'
     code_quality:
       score: 10
       max: 10
@@ -198,65 +195,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear flat structure.
+        comment: Reads top to bottom, no functions or classes; the label-placement
+          loop is inline
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) present.
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (numpy, pandas, PIL, importlib/sys/os for path hack,
-          altair via importlib).
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for the richness of the spec. No fake UI elements.
+        comment: Vectorized geometry; the label placement has no available Altair
+          call to replace it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Pads to exact 2400×2400.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current Altair 6 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: alt.layer composition, selection_point with bind=legend, alt.condition
-          for opacity, alt.Angle encoding, alt.Title with subtitle — all idiomatic
-          Altair patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Interactive click-to-highlight via selection_point is a distinctive
-          Altair feature. Angle encoding for mark rotation is library-specific. Tooltip
-          integration. Could additionally use transform_calculate for tighter data-binding.
+        comment: Layered alt.layer composition, alt.Angle encoding for rotated arrowheads,
+          mark_rule with y2/x2 for tick marks, fit autosize
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: selection_point bound to the legend for click-to-highlight in the
+          HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-28T02:07:56Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - layer-composition
   - annotations
+  - manual-ticks
+  - custom-legend
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
+  - grid-styling

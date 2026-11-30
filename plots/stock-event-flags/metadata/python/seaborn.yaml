@@ -2,141 +2,125 @@ library: seaborn
 language: python
 specification_id: stock-event-flags
 created: '2026-01-21T13:14:35Z'
-updated: '2026-05-27T23:13:32Z'
+updated: '2026-11-26T16:41:58Z'
 generated_by: claude-sonnet
-workflow_run: 26542890403
+workflow_run: 45860236462
 issue: 3749
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stock-event-flags/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - 'Proper seaborn API usage: sns.lineplot for price, sns.regplot with ci=95 for
-    confidence-interval trend bands — genuinely seaborn-distinctive statistical visualization'
-  - 'Excellent spec compliance: all four event types (earnings, dividend, split, news)
-    with distinct marker shapes plus Imprint palette colors, vertical dashed connector
-    lines, and alternating flag heights'
-  - 'Correct theme adaptation in both renders: theme tokens wired to every chrome
-    element (background, spines, tick colors, legend, annotation boxes), data colors
-    identical across themes'
-  - 'Strong data storytelling: 2:1 split creates a clear narrative inflection point,
-    two separate regression segments reveal pre/post-split trend phases'
-  - Clean KISS code structure with seed set, explicit font sizes throughout, and no
-    bbox_inches=tight violation
+  - Event types encoded redundantly by Imprint color (positions 2-5) and marker shape
+    (square, diamond, triangle, circle), CVD-safe in both themes
+  - Flags alternate above and below the price with dashed connectors in the type color
+    from the price marker, so each event's date reads exactly
+  - Flag label text in INK on the elevated box with the type color on the border keeps
+    every label legible in both themes
+  - Theme tokens threaded through all chrome via sns.set_theme rc; data colors identical
+    across themes
+  - Realistic tech-equity story with a 2:1 split that really halves the price
+  - Price drawn with sns.lineplot(data=df, x=DATE, y=CLOSE) from the tidy frame and
+    the column constants
   weaknesses:
-  - 'DE-01 not at 6/8: the busy annotation area (8 colorful flag boxes) reduces overall
-    aesthetic cohesion — consider reducing annotation box opacity or using a single
-    unified annotation style to let the price line breathe more'
-  - 'DE-02 at 4/6: the implementation is well-refined but could reach 6/6 with tighter
-    margins (fig.subplots_adjust) and slightly smaller event marker sizes (s=50 instead
-    of s=70) to reduce visual density in the crowded pre-split segment'
-  - 'VQ-02 minor: flags in the Jan–Apr 2025 window (Q4 Earnings, Div $0.50, Product
-    Launch, Q1 Earnings) are closely spaced; though no actual overlap, the visual
-    density makes the left half of the chart harder to read at mobile widths — stagger
-    offsets more aggressively or use longer alternating pct multipliers'
+  - 'VQ-02 (both): the 2:1 Split flag box sits on the price line''s vertical split
+    drop at about $75-87, so the drop runs behind the label → place the split flag
+    clear of the drop, e.g. below the post-split price or with a larger offset above
+    the pre-split level. Likely cause: flag_y = price_at_event + flag_pct * 1.7 computed
+    from the post-split close puts the box inside the drop''s span.'
+  - 'Suggestion: highlighted background spans for earnings blackout periods, which
+    the Notes allow, would add context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct surface color, no pure white
-      Chrome: Title "stock-event-flags · python · seaborn · anyplot.ai" at fontsize=12 is fully visible in dark ink; x-axis label "Date" and y-axis label "Stock Price ($)" at fontsize=10 both readable; tick labels at fontsize=8 readable; all text dark against light background
-      Data: Primary stock price line in brand green #009E73 with matching semi-transparent area fill (alpha=0.12); 8 event flags in Imprint palette colors — earnings=lavender #C475FD, dividend=blue #4467A3, split=ochre #BD8233, news=red #AE3030; two dotted trend-line segments with 95% CI bands in muted gray; legend in lower right with elevated background box
-      Legibility verdict: PASS — all text readable; flags in the pre-split Jan–Apr window are closely spaced but no actual overlap; flag boxes use colored borders with elevated background fill
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'stock-event-flags · python · seaborn · anyplot.ai' dark and centered; 'Date' and 'Stock Price ($)' axis titles; rotated monthly ticks 2025-01..2025-09 and y ticks 60-160 in soft ink; y-only subtle grid; top/right spines removed; untitled legend (Stock Price, Earnings, Dividend, Split, News) on an elevated box in the upper right
+      Data: price line in #009E73 from ~$150 to ~$132, halving to ~$66 at the May 2:1 split, ending ~$74; 8 flags with dashed connectors in type color - Earnings lavender squares, Dividend blue diamonds, Split ochre triangle, News red circles - label boxes alternating above and below with dark bold text and type-colored borders; the 2:1 Split box sits on the vertical split drop of the price line
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black
-      Chrome: Title and all axis/tick labels render in light ink (#F0EFE8 / #B8B7B0) clearly visible against the dark background; no dark-on-dark failures observed; legend box uses elevated dark background #242420 with light text; annotation boxes use same elevated background ensuring readability
-      Data: Stock price line and all event markers use identical colors to the light render — brand green #009E73, lavender, blue, ochre, red — as required (data colors theme-invariant); trend segments with CI bands in muted light-gray, area fill in brand green at alpha=0.12
-      Legibility verdict: PASS — all chrome correctly adapted; data colors identical to light render; no legibility failures in dark mode
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and ticks in light ink, all readable; legend and flag boxes on elevated #242420; no dark-on-dark text
+      Data: same categorical colors as the light render; flag label text in light ink on the dark boxes, all readable; same split-box overlap with the drop
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title=12, axes=10, ticks=8, legend=8);
-          both themes fully readable; minor deduction for tight flag label spacing
-          in the pre-split period reducing mobile readability slightly
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend/flags 8) at
+          the library prompt's reference; flag text in INK readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Alternating above/below flag placement prevents overlap effectively;
-          Jan–Apr window has four flags in close proximity — no actual pixel overlap
-          but visual density is noticeable
+        passed: false
+        comment: The 2:1 Split box sits on the vertical split drop of the price line
+          (defect line); all other flags clear of the line and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Price line at linewidth=2.0 appropriate for 180 trading days; event
-          markers at s=70 clearly visible; area fill alpha=0.12 subtle and correct;
-          trend bands legible
+        comment: 2 pt price line suits 180 days; event markers s=70 with page-colored
+          edge; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four event types use distinct Imprint palette colors AND distinct
-          marker shapes — redundant encoding is CVD-safe
+        comment: Event types carry color and marker shape; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); balanced margins; legend lower-right
-          well-positioned; no clipping
+        comment: 3200x1800; tight_layout fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Stock Price ($)'' with units; X-axis: ''Date''; title
-          in correct anyplot format'
+        comment: '''Stock Price ($)'' with unit, ''Date'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Primary line #009E73; event colors from palette positions 2–5; backgrounds
-          #FAF8F1 light / #1A1A17 dark; all chrome theme-adaptive; data colors identical
-          across themes'
+        comment: 'Price #009E73; event types on Imprint positions 2-5; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above well-configured default: CI trend bands, area fill, rounded
-          annotation boxes, alternating flag layout all show design intent; not quite
-          6/8 due to the dense multi-colored annotation area reducing overall aesthetic
-          cohesion'
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint, explicit sizes; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed; y-axis only grid at alpha=0.15; polished
-          legend with elevated background; annotation boxes with rounded corners;
-          good whitespace — solid refinement but not every detail polished
+        passed: false
+        comment: Rounded elevated flag boxes with type-colored borders and matching
+          connector colors; legend placed in the empty area above the post-split price
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 2:1 split creates dramatic visual focal point; two regression segments
-          reveal pre/post-split market phases; alternating flag heights guide reading;
-          area fill gives price range visual weight — good hierarchy guiding the viewer
+        passed: false
+        comment: Events displayed as the Notes ask; no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -146,31 +130,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stock price line chart with flag-style event markers — correct type
-          fully implemented
+        comment: Price line with event flags; no unrequested layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: 4 event types, distinct colors+shapes,
-          vertical dashed connector lines, alternating height placement, annotation
-          labels, legend'
+        comment: Alternating flag heights, distinct icons and colors, dashed connectors
+          to the price level, short labels; C1-C4 shown, C5 optional and not drawn
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=dates, Y=stock price; events correctly aligned to nearest trading
-          dates; all 180 data points visible
+        comment: Price at its data values; events on the nearest trading day; y axis
+          fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'stock-event-flags · python · seaborn · anyplot.ai';
-          legend shows Stock Price, Trend (95% CI), Earnings, Dividend, Split, News
-          with correct labels
+        comment: Title in the mandated format; untitled legend with readable entries
+          for the price and each event type
     data_quality:
       score: 15
       max: 15
@@ -180,24 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all spec features: 4 event types over 180 trading days; includes
-          a 2:1 stock split with real price adjustment; both upward and downward price
-          movements; earnings-cadence pattern'
+        comment: Four event types, 8 events over 180 trading days, a split with real
+          price adjustment, rises and falls
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic tech company scenario — quarterly earnings, dividends ($0.50/$0.55),
-          product launches, partnership news, 2:1 stock split; neutral and plausible
+        comment: 'Plausible tech equity: quarterly earnings, dividends, product launch,
+          partnership, 2:1 split; neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price range ~$60–160 realistic for mid-cap tech; 2:1 split correctly
-          halves post-split prices; dividend amounts plausible; 9-month timeframe
-          appropriate
+        comment: 'Prices $60-165 plausible; checked the split: post-split level is
+          half the pre-split level (~$132 -> ~$66); dividends $0.50/$0.55 plausible'
     code_quality:
       score: 10
       max: 10
@@ -207,69 +186,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → plot → events → style → save;
-          no functions or classes'
+        comment: Linear script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: matplotlib.dates, plt, Line2D, numpy, pandas,
-          seaborn, os, pathlib, sys'
+        comment: All imports used (os, plt, np, pd, sns, Line2D)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity; percentage-based flag offset is well-reasoned;
-          no over-engineering; no fake interactivity
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400; no bbox_inches='tight'; current
-          seaborn API
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: sns.lineplot for price, sns.regplot with ci=95 for statistical trend,
-          sns.set_theme for styling, axes-level API throughout — idiomatic; slight
-          deduction for the x_mpl workaround needed to feed dates into regplot
+        passed: false
+        comment: sns.set_theme with rc, sns.lineplot(data=df, ...); baseline idiom
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: sns.regplot with ci=95 confidence interval bands is genuinely distinctive
-          to seaborn's statistical plotting capabilities; two-segment approach (pre/post
-          split) leverages this in a non-trivial way that couldn't easily be replicated
-          in matplotlib without calling statsmodels directly
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
+  rendered_at: '2026-11-26T16:38:38Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - time-series
-  - regression
   styling:
-  - alpha-blending
-  - grid-styling
   - edge-highlighting
+  - publication-ready

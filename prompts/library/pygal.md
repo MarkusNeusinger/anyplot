@@ -30,15 +30,39 @@ chart = pygal.Bar(
 
 ## Chart Types
 
+pygal draws the data, through one of these types. The list is complete for pygal 3.1; the map packages (`pygal_maps_*`) are not installed.
+
 ```python
-pygal.Bar()          # Vertical bars
-pygal.HorizontalBar()# Horizontal bars
-pygal.Line()         # Lines
-pygal.XY()           # Scatter (XY coordinates)
-pygal.Pie()          # Pie chart
-pygal.Box()          # Boxplot
-pygal.Histogram()    # Histogram
+pygal.Bar()                   # vertical bars; pygal.HorizontalBar() lying down
+pygal.StackedBar()            # stacked bars; pygal.HorizontalStackedBar() lying down
+pygal.Histogram()             # bars of any width: (height, start, end)
+pygal.Line()                  # lines; pygal.HorizontalLine() on its side
+pygal.StackedLine(fill=True)  # stacked areas; pygal.HorizontalStackedLine() on its side
+pygal.XY()                    # scatter and curves: (x, y); stroke=False for points only
+pygal.DateLine()              # XY with dates on x; also DateTimeLine, TimeLine, TimeDeltaLine
+pygal.Pie()                   # pie; inner_radius for a donut, half_pie=True
+pygal.Box()                   # box plots; box_mode="tukey" | "1.5IQR" | "stdev" | "pstdev" | "extremes"
+pygal.Dot()                   # a grid of dots sized by value, one row per series
+pygal.Radar()                 # radar
+pygal.Funnel()                # funnel
+pygal.Gauge()                 # gauge with needles; pygal.SolidGauge() one ring per series
+pygal.Pyramid()               # population pyramid; pygal.VerticalPyramid() upright
+pygal.Treemap()               # treemap, two levels: series, then values
 ```
+
+A value can be a dict with a style of its own: `{"value": 3, "color": "#009E73", "label": "…", "formatter": f}`. With it, some charts pygal has no type for are still pygal's own drawing:
+
+- **Heatmap, matrix, calendar grid:** `StackedBar` with one series per row, every value 1 and colored by the datum, `{"value": 1, "color": ramp_color(SEQ_FIELDS, t), "formatter": lambda _, v=v: f"{v:.2f}"}`, `print_values=True` for numbers in the cells, `Style(opacity="1")`, and `y_labels=[{"value": i + 0.5, "label": row} for i, row in enumerate(rows)]` for the row names.
+- **Gantt, waterfall, floating or range bars:** a stacked bar whose first series is the offset, `{"value": start, "color": "transparent"}`.
+- **Bars of unequal width:** `Histogram` with `(height, start, end)`.
+
+## What pygal does not draw
+
+**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart the file draws around pygal gets no Library Mastery points (`prompts/quality-criteria.md` → "The drawing route"): an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. That holds for every plot, and a plot without a pygal type needs no drawing for it: a maze is line runs in an `XY`, a chessboard equal stacked bars.
+
+A small extra is fine (a reference line, a label, a circle or a frame added to the SVG) while pygal draws the data. It earns no Library Mastery point and costs none.
+
+Draw the chart yourself only when no type above and no form of it can carry the data (a sankey, a network, a filled contour).
 
 ## Add Data
 
@@ -133,17 +157,41 @@ ANYPLOT_AMBER = '#DDCC77'  # warning / caution (outside the categorical pool)
 # Single-series: IMPRINT_PALETTE[0] is still the first color pygal cycles through
 custom_style = Style(..., colors=IMPRINT_PALETTE)
 
-# Continuous data: pygal doesn't have built-in cmaps. Interpolate manually
-# between the Imprint palette-derived endpoints — never substitute viridis
-# or any other named cmap.
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i:i+2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i:i+2], 16) for i in (1, 3, 5))
-    r, g, b = (int(round(a + (b - a) * t)) for a, b in ((r0, r1), (g0, g1), (b0, b1)))
-    return f"#{r:02X}{g:02X}{b:02X}"
-# Sequential (single-polarity): #009E73 → #4467A3
-seq_stops = tuple(_lerp_hex("#009E73", "#4467A3", i / (n - 1)) for i in range(n))
-# Diverging (around a meaningful midpoint): #AE3030 ↔ #FAF8F1 ↔ #4467A3
+# Continuous data: pygal doesn't have built-in cmaps. Interpolate manually along
+# the Imprint ramps — never substitute viridis or any other named cmap. Each ramp
+# is a list of (position, hex) stops, low → high, with its own stops per theme
+# (style guide, "Continuous Data"). FIELDS: colored cells that fill the plot
+# (treemap tiles, map regions). MARKS: colored points, lines or bars on the page,
+# most pygal charts. Keep only the ramps the plot uses.
+import math
+from itertools import pairwise
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+# Diverging (around a meaningful midpoint): the midpoint is the page for fields
+# and a grey that keeps 3:1 for marks
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, "#FAF8F1" if THEME == "light" else "#1A1A17"), (1.0, "#4467A3")]
+DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#4467A3")]
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i:i + 2], 16) * (1 - share) + int(c1[i:i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+# One color per value: ramp_color(SEQ_MARKS, (value - lo) / (hi - lo))
 ```
 
 ## Grid Opacity

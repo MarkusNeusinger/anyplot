@@ -2,12 +2,12 @@ library: letsplot
 language: python
 specification_id: flowmap-origin-destination
 created: '2026-01-16T08:06:07Z'
-updated: '2026-05-20T09:56:28Z'
+updated: '2026-11-27T16:28:32Z'
 generated_by: claude-sonnet
-workflow_run: 26154196698
+workflow_run: 46033087760
 issue: 3765
-language_version: 3.13.13
-library_version: 4.9.0
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flowmap-origin-destination/python/letsplot/plot-light.html
@@ -15,112 +15,114 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flowmap-o
 quality_score: 82
 review:
   strengths:
-  - 'Perfect spec compliance: all required flow map features present and correctly
-    implemented'
-  - Dual encoding (viridis color + arc thickness) creates effective visual hierarchy
-    for trade volume
-  - 'Excellent theme adaptation: continent fills, legend, text all flip correctly
-    between light and dark'
-  - 'Perfect data and code quality: realistic trade port data, clean KISS structure'
-  - Correct viridis colormap for continuous flow data
+  - geom_curve with curvature=-0.3 and alpha=0.6 draws one translucent arc per flow
+    whose ends sit exactly on the hub points
+  - Arc width and color both encode volume with the Imprint SEQ_MARKS stops per theme,
+    so the Shanghai-Los Angeles and Shanghai-Rotterdam corridors stand out
+  - layer_tooltips() on the arcs gives origin → destination titles and formatted volumes
+    in the HTML
+  - Quiet continent fill and border tokens per theme keep the basemap behind the flows
   weaknesses:
-  - London and Rotterdam city labels overlap in the European hub cluster — increase
-    label_offsets for London (e.g., (-25, 6)) and Rotterdam (e.g., (5, 4)) to create
-    separation
-  - City label font size (size=8) is slightly small for the hub cluster density —
-    consider increasing to size=9 or 10
-  - HTML output does not leverage lets-plot interactive tooltip capability for hover
-    flow details
+  - 'VQ-02 (both): the thin Singapore→Sydney arc runs through the ''ga'' of the ''Singapore''
+    label and the thick Sydney→Singapore arc touches its ''re'' → place the label
+    clear of both arcs, e.g. left of the hub (about −10° lon, −3° lat). Likely cause:
+    label_offsets[''Singapore''] = (4, -5).'
+  - 'VQ-03 (dark): the width key''s line samples are drawn in a fixed dark grey (about
+    #4A4A4A) on the #242420 legend box and read faint → draw them in INK_SOFT so they
+    stand out like the arcs. Likely cause: the size legend''s glyph color is not set;
+    guides(size=guide_legend(override_aes={''color'': INK_SOFT})).'
+  - 'Suggestion: merge the color bar and the width key into one ''Trade Volume (M
+    TEU)'' legend so the identical titles do not repeat.'
+  - 'Suggestion: the continent polygons are very coarse; a finer coastline outline
+    would give more geographic context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white approximately #FAF8F1 — correct light theme surface
-      Chrome: Title "flowmap-origin-destination · python · letsplot · anyplot.ai" in dark text, clearly readable. No axis labels (theme_void, appropriate for geographic map). City labels in dark gray (INK_SOFT). Legend title and text in dark INK colors.
-      Data: Curved arcs colored with viridis (purple=low volume → yellow-green=high volume), thickness proportional to flow (range 1–6). Blue (#0072B2) hub points at all 10 trade cities. Continent polygons in light gray (#E0DDD6) with subtle borders.
-      Legibility verdict: PASS overall — but FAIL for London/Rotterdam label overlap (both labels collide in the European hub cluster region)
+      Background: warm off-white #FAF8F1 page and panel with a thin dark frame.
+      Chrome: title "flowmap-origin-destination · python · letsplot · anyplot.ai" centered in dark ink (~56% width); ten city labels in INK_SOFT at ~11 pt; two right-hand legends on the elevated off-white box, both titled "Trade Volume (M TEU)": a color bar 1-5 and a width key 1-5. All text readable; the 'Singapore' label is crossed by the Singapore-Sydney arcs, the 'Dubai' label now sits left of its hub clear of the arcs.
+      Data: 18 curved translucent arcs over coarse light-grey continent polygons, colored with the Imprint marks ramp (#009E73 green for low flows through deep blue to dark violet for the Shanghai-Los Angeles corridor) and widened by flow; ten near-black hub points.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black approximately #1A1A17 — correct dark theme surface
-      Chrome: Title in light text, clearly readable against dark background. City labels in light gray (#B8B7B0 INK_SOFT). Legend uses elevated dark background (#242420). No dark-on-dark failures detected.
-      Data: Arc colors (viridis) are identical to light render — only chrome flips. Hub point color (#0072B2) unchanged. Continent polygons shift to dark gray (#2E2E2B) with appropriate dark borders.
-      Legibility verdict: PASS — all text readable against dark background; London/Rotterdam label overlap persists but both labels are still legible
+      Background: warm near-black #1A1A17 page and panel, thin grey frame.
+      Chrome: title in light ink, city labels in light grey #B8B7B0, legends on the #242420 box with light text; no dark-on-dark text. The width key's line samples are a faint dark grey on the legend box.
+      Data: same arcs, widths and hubs; the continuous ramp uses its dark stops (olive #6F7E20 for low flows through #009E73 to pale blue #CDD9FF for high); hub points flip to light ink; dark-grey land stays quieter than the arcs.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Sizes explicitly set (title=16, legend=12/10, labels=8). Readable
-          in both themes. Labels slightly small in dense hub cluster.
+        comment: Title 16 pt, legend 12/10 pt, city labels geom_text size=4 (~11 pt);
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 5
         max: 6
         passed: false
-        comment: London and Rotterdam city labels visibly overlap in the European
-          hub cluster in both renders.
+        comment: The two Singapore-Sydney arcs run through the 'Singapore' label (defect
+          line); the Dubai label now sits clear in a gap between arcs
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Arcs sized 1-6 are well-adapted. Hub points size=7 are prominent.
-          Thinnest arcs marginally visible.
+        passed: false
+        comment: Arcs 1-6 px all visible, hubs prominent; the width key's line samples
+          are faint dark grey on the dark legend box (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is perceptually uniform and CVD-safe. Blue hub points contrast
-          well.
+        comment: Imprint sequential ramp doubled by width; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Good canvas utilization. Map fills plot area. Legend column integrated.
+        comment: Map fills the landscape canvas with legends at the right; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels appropriate for geographic map (theme_void). Mandated
-          title format correct.
+        comment: Map without axes; legend titles carry the unit 'Trade Volume (M TEU)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Viridis for continuous flow data correct. Backgrounds #FAF8F1/#1A1A17.
-          Theme-adaptive chrome correct in both renders.'
+        comment: 'Flow color uses the Imprint SEQ_MARKS stops per theme; backgrounds
+          #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Dual encoding (viridis color + thickness) intentional. Theme-adaptive
-          continent fills. Well-configured defaults territory.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, quiet land fill; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: theme_void appropriate for map. Legend has elevated dark/light backgrounds.
-          Continent colors adapt per theme.
+        passed: false
+        comment: theme_void with a frame; no refinement beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dual encoding makes high-volume corridors pop as thick and yellow-green.
-          Asia-Europe trade axis visually dominant. Good visual hierarchy.
+        passed: false
+        comment: Width and color both follow the Notes; no hierarchy chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct origin-destination flow map with curved arcs (geom_curve,
-          curvature=-0.3).
+        comment: 'Origin-destination flow map: curved arcs over a basemap'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Curved arcs, proportional line width, alpha=0.6 transparency, viridis
-          color gradient, basemap, location labels — all present.
+        comment: Curved arcs (C1), width by flow with key (C2), alpha 0.6 (C3), color
+          gradient with legend (C4), quiet basemap (C5), hover tooltips
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: origin_lon/lat → x/y, dest_lon/lat → xend/yend. flow → size + color.
-          All correct.
+        comment: Arc ends sit exactly on the hub coordinates; lon/lat mapped to x/y
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format. Legend labeled Trade Volume matches
-          context.
+        comment: Mandated title; both legends titled with the unit and matching their
+          encodings
     data_quality:
       score: 15
       max: 15
@@ -162,21 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 18 flows between 10 hubs across 5 continents, varied volumes 15-85,
-          bidirectional routes shown.
+        comment: 18 flows over 10 hubs show dominant corridors, hubs and directional
+          pairs (Shanghai-LA vs LA-Shanghai)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world major trade ports. Neutral global trade framing.
+        comment: Real container ports and plausible trade lanes; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Relative volumes plausible for inter-port shipping. Geographic coordinates
-          accurate.
+        comment: Lane volumes 0.9-5.0 M TEU, plausible beside Shanghai's ~47 M TEU
+          total; checked in the flows list and on the 1-5 legends
     code_quality:
       score: 10
       max: 10
@@ -186,61 +186,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean imports → tokens → data → plot → save structure, no functions
-          or classes.
+        comment: Imports -> tokens -> data -> plot -> save; ramp_color is a short
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Hard-coded data, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI. Polygon parsing loop appropriate. label_offsets dict
-          is clean.
+        comment: No fake UI; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses geom_curve, scale_size, scale_color_viridis, theme_void + custom
-          theme overlay — idiomatic lets-plot grammar. HTML output doesn't use interactive
-          tooltip configuration.
+        passed: false
+        comment: Grammar layering of geom_polygon/geom_curve/geom_point/geom_text
+          with native geom_curve curvature and scale_size/scale_color_gradientn
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_curve with curvature is ggplot-native, HTML export is lets-plot
-          distinctive, theme_void + overlay pattern is idiomatic.
+        passed: false
+        comment: lets-plot-specific layer_tooltips().title().line().format() chain
+          on the arcs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-27T16:24:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - colorbar
+  - annotations
+  - hover-tooltips
   - html-export
-  - bezier-curves
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:

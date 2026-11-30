@@ -11,16 +11,62 @@ import { colors, semanticColors, typography } from 'src/theme';
 interface QualityTabProps {
   qualityScore: number | null;
   criteriaChecklist?: Record<string, unknown>;
+  libraryName?: string;
   expandedCategories: Record<string, boolean>;
   onToggleCategory: (category: string) => void;
+}
+
+interface Category {
+  score?: number;
+  max?: number;
+  items?: Array<{
+    id: string;
+    name: string;
+    score: number;
+    max: number;
+    passed: boolean;
+    comment?: string;
+  }>;
+}
+
+// The key beside the six categories that says why there are no points for library mastery
+// (sync_to_postgres.py, stored_checklist). Its value is a string, so it is no category.
+const DRAWN_BY_FILE_KEY = 'drawn_by_file';
+const MASTERY_KEY = 'library_mastery';
+
+/**
+ * Why library mastery has no points, or null when that is not the reason: the code draws the
+ * data itself instead of handing it to the library. Only said beside the 0 it explains.
+ */
+function noMasteryText(
+  reason: unknown,
+  categories: Array<[string, Category]>,
+  libraryName: string
+): string | null {
+  const mastery = categories.find(([name]) => name === MASTERY_KEY)?.[1];
+  if (typeof reason !== 'string' || !reason || mastery?.score !== 0) return null;
+  const points = `Library mastery 0 of ${mastery.max ?? 10}`;
+  if (reason === 'unused') {
+    return `${points}: the code doesn't use ${libraryName} to draw the data.`;
+  }
+  // 'file' is the review's word, and it may mean that another library draws the main content.
+  return reason === 'no_data'
+    ? `${points}: the code paints the data itself instead of handing it to ${libraryName}.`
+    : `${points}: the code draws the data past ${libraryName}, by itself or with another library.`;
 }
 
 export function QualityTab({
   qualityScore,
   criteriaChecklist,
+  libraryName = 'the library',
   expandedCategories,
   onToggleCategory,
 }: QualityTabProps) {
+  const categories = Object.entries(criteriaChecklist ?? {}).filter(
+    (entry): entry is [string, Category] => typeof entry[1] === 'object' && entry[1] !== null
+  );
+  const noMastery = noMasteryText(criteriaChecklist?.[DRAWN_BY_FILE_KEY], categories, libraryName);
+
   return (
     <Box
       sx={{
@@ -47,25 +93,25 @@ export function QualityTab({
       >
         {qualityScore !== null ? `${Math.round(qualityScore)}/100` : 'N/A'}
       </Typography>
+      {noMastery && (
+        <Typography
+          sx={{
+            fontFamily: typography.fontFamily,
+            fontSize: '0.95rem',
+            color: semanticColors.labelText,
+            maxWidth: '60ch',
+          }}
+        >
+          {noMastery}
+        </Typography>
+      )}
 
       {/* Criteria Checklist */}
-      {criteriaChecklist && Object.keys(criteriaChecklist).length > 0 && (
+      {categories.length > 0 && (
         <>
           <MdHeading level={2}>Breakdown</MdHeading>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {Object.entries(criteriaChecklist).map(([category, data]) => {
-              const catData = data as {
-                score?: number;
-                max?: number;
-                items?: Array<{
-                  id: string;
-                  name: string;
-                  score: number;
-                  max: number;
-                  passed: boolean;
-                  comment?: string;
-                }>;
-              };
+            {categories.map(([category, catData]) => {
               const score = catData.score ?? 0;
               const max = catData.max ?? 0;
               const pct = max > 0 ? (score / max) * 100 : 0;
@@ -219,18 +265,17 @@ export function QualityTab({
       )}
 
       {/* No data message */}
-      {qualityScore === null &&
-        (!criteriaChecklist || Object.keys(criteriaChecklist).length === 0) && (
-          <Typography
-            sx={{
-              fontFamily: typography.fontFamily,
-              fontSize: '0.85rem',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            No quality data available.
-          </Typography>
-        )}
+      {qualityScore === null && categories.length === 0 && (
+        <Typography
+          sx={{
+            fontFamily: typography.fontFamily,
+            fontSize: '0.85rem',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          No quality data available.
+        </Typography>
+      )}
     </Box>
   );
 }

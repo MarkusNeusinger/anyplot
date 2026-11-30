@@ -2,131 +2,136 @@ library: letsplot
 language: python
 specification_id: heatmap-geographic
 created: '2026-01-10T08:17:01Z'
-updated: '2026-05-19T00:02:01Z'
+updated: '2026-11-27T16:28:54Z'
 generated_by: claude-sonnet
-workflow_run: 26066885663
+workflow_run: 46032876886
 issue: 3638
-language_version: 3.13.13
-library_version: 4.9.0
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-geographic/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 82
 review:
   strengths:
-  - 'Excellent multi-layer geographic composition: geom_contourf + geom_path + geom_point
-    + geom_text integrate cleanly'
-  - Correct viridis colorscale for continuous density data with fully adaptive chrome
-    in both themes
-  - Interactive tooltips via layer_tooltips() and HTML output leverage letsplot's
-    distinctive capabilities
-  - coord_fixed() preserves correct geographic proportions
-  - Synthetic California seismic data with realistic fault-zone clustering is compelling
-    and neutral
+  - Uses the current Imprint sequential fields ramp with each theme's stops, sampled
+    with ramp_color for scale_fill_gradientn
+  - geom_contourf on a gaussian_kde grid gives a smooth density layer whose two hot
+    spots stay separate at bandwidth 0.15
+  - Theme tokens threaded through every chrome element; both renders fully readable
+  - Formatted layer_tooltips (lat, lon, magnitude) and the ggtb toolbar add per-event
+    inspection and zoom in the HTML output
+  - 'Canvas fitted per the library prompt: one-panel gggrid at 600x600, scale 4, page
+    color, legends below the fixed-aspect panel'
   weaknesses:
-  - 'Scatter overlay uses #0072B2 (stroke) and #E69F00 (fill) — single-series categorical
-    should start with #009E73 (Okabe-Ito position 1)'
-  - Simplified 11-point California coastline produces a jagged diagonal shape rather
-    than a recognizable coastline; even a slightly more detailed polygon (30-50 points)
-    would significantly improve geographic realism
-  - 'DE-01 headroom: the focal hierarchy could be sharpened (e.g., increase alpha
-    on the density layer in high-density zones or add a subtle annotation callout
-    at the peak hotspot)'
+  - 'VQ-03 (both): the Magnitude legend glyphs are drawn opaque (solid #AE3030 fill,
+    #4467A3 ring) while the map markers are at alpha 0.25, so the key does not match
+    the marks it explains → draw the legend glyphs at the marks'' alpha. Likely cause:
+    scale_size guide without guide_legend(override_aes={''alpha'': 0.25}).'
+  - 'VQ-05 (both): widening the latitude span to the longitude span leaves the panel
+    at about 72 % of the canvas width, with empty strips on both sides and an empty
+    band south of lat 32.5 → fill more of the square, e.g. a shorter MAP_PAD or one
+    combined horizontal legend row so the panel gets more height. Likely cause: span
+    = max(...) with MAP_PAD = 1.0 plus two stacked bottom legends.'
+  - 'SC-02 (both): the ''San Francisco'' label sits at lat 39.0 (city at 37.77, +1.2
+    degrees) and ''Los Angeles'' at lat 36.3 (city at 34.05, +2.25 degrees), so the
+    reference geography does not locate the hot spots → anchor each label at its city''s
+    latitude, offset to the offshore side where no events lie. Likely cause: CITIES
+    lat = [39.0, 36.3].'
+  - 'Suggestion: a state border alongside the coastline would give the basemap more
+    geographic context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "Seismic Activity Density · heatmap-geographic · python · letsplot · anyplot.ai" in dark bold ink, fully readable. Axis labels "Longitude" and "Latitude" in dark ink, readable. Tick labels in secondary dark ink (#4A4A44), readable. City labels "San Francisco" and "Los Angeles" in bold dark ink, readable. Legend text (Event Density, Magnitude) readable against off-white legend background.
-      Data: Viridis colorscale density heatmap — deep purple at low density transitioning through cyan to yellow-green at peak hotspots. Two distinct hotspot blobs: SF cluster (upper-left, higher peak) and LA cluster (lower-right). Individual scatter points with orange/yellow (#E69F00) fill and blue (#0072B2) stroke, sized by magnitude. Simplified California coastline as thin dark diagonal line. First categorical series color is NOT #009E73 — scatter uses #0072B2 stroke + #E69F00 fill.
+      Background: warm off-white #FAF8F1 across the whole 2400x2400 canvas
+      Chrome: bold title 'Seismic Activity Density · heatmap-geographic · python · letsplot · anyplot.ai' in dark ink at about 80 % of the width; Longitude/Latitude axis titles and ticks in dark ink; bold 'San Francisco' and 'Los Angeles' labels; 'Event Density' color bar (0-0.25) and 'Magnitude' size legend (2-7) stacked below the map in framed elevated boxes. All readable.
+      Data: filled KDE contours in the imprint_seq fields ramp (pale mint -> brand green -> deep blue -> dark violet) at alpha 0.85: SF hot spot darkest, LA second, joined by a diffuse Central Valley band; dark-grey coastline polyline; 600 event markers (#4467A3 ring, #AE3030 fill) at alpha 0.25 sized by magnitude; peak colors stay visible beneath them.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in light ink (#F0EFE8), readable. Axis labels in light ink, readable. Tick labels in secondary light ink (#B8B7B0), readable. City labels rendered in white/light text, clearly readable against dark background. Legend frames use dark elevated background (#242420) with light legend text. Coastline switches from dark to white/light (INK_SOFT token applied correctly). No dark-on-dark failures observed.
-      Data: Viridis density colors are IDENTICAL to light render — purple/cyan/yellow-green unchanged. Scatter point colors (orange fill, blue stroke) also identical. Only chrome elements flip.
+      Background: warm near-black #1A1A17 across the whole canvas
+      Chrome: title, axis titles, ticks, city labels and legend text in light ink; legend boxes on #242420; coastline in light grey. No dark-on-dark text.
+      Data: density field uses the dark fields stops (dark olive -> brand green -> pale blue), the SF peak pale blue; marker colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes with explicit sizes. Minor deduction
-          for city labels at 13pt being slightly small relative to canvas density.
+        comment: Title 11 pt bold, axis titles 12 pt, ticks/legends 10 pt, city labels
+          bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: San Francisco label sits inside a dense scatter cluster, slightly
-          competing with points in the light render.
+        comment: City labels sit clear of the event markers and the coastline; no
+          text collisions
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Density contours, scatter points (alpha=0.5), coastline, and labels
-          all clearly distinguishable. Small scatter points at low magnitude can be
-          hard to spot.
+        comment: Markers at alpha 0.25 let the peak density bands show through, but
+          the Magnitude legend glyphs are drawn opaque and do not match the marks
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Viridis is perceptually uniform and CVD-safe; Okabe-Ito colors used
-          for scatter overlay.
+        comment: Ramp varies strongly in lightness in both themes; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square format (3600x3600 px at scale=3), coord_fixed maintains geographic
-          proportions, nothing cut off.
+        comment: Square canvas, nothing cut off, but the panel uses only about 72
+          % of the width with empty strips at both sides and an empty band south of
+          lat 32.5 (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude and Latitude labels with descriptive title.
+        comment: Latitude / Longitude axis titles and a descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Density correctly uses viridis. Backgrounds correct. Scatter points
-          use #0072B2 stroke + #E69F00 fill (positions 3 and 5), but single-series
-          scatter should start with #009E73 (position 1).'
+        passed: true
+        comment: 'Current imprint_seq fields stops per theme (mint-green-deep blue-violet
+          light; olive-green-pale blue dark) sampled with ramp_color; markers in Imprint
+          blue/red; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Multi-layer geographic composition shows clear design intent. Size
-          encoding for magnitude adds third data dimension. Above default (4) but
-          lacks additional polish.
+        comment: 'Style-guide baseline: theme tokens, Imprint ramp, framed legends;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: false
+        comment: Spine and grid rules met; nothing beyond
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: theme_minimal with subtle grid opacity, correct backgrounds, styled
-          legend frames. Simplified 11-point coastline produces rough jagged line.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: Dual hotspot regions (SF and LA) create natural focal points. City
-          labels provide narrative context. Magnitude size encoding supports multi-variate
-          storytelling.
+        comment: City labels name the two hot spots, a focal reference the Notes do
+          not prescribe
     spec_compliance:
       score: 14
       max: 15
@@ -136,53 +141,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Geographic heatmap with KDE-based continuous density.
+        comment: Geographic KDE heatmap (filled contours) with a point overlay of
+          the value column
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: KDE with gaussian_kde, viridis colormap, colorbar, bandwidth parameter,
-          transparency. Missing proper geographic boundary data — 11-point hardcoded
-          coastline is too simplified.
+        comment: KDE, sequential ramp at alpha 0.85, color bar, coastline basemap,
+          bandwidth and ggtb zoom present; the city labels sit 1.2 and 2.25 degrees
+          north of their cities (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Longitude on x, Latitude on y, density via color.
+        comment: Longitude on x, latitude on y, density as fill; axes cover all events;
+          readable color-bar ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format. Both Event Density colorbar and Magnitude size
-          legend present.
+        comment: Title in the required format with a descriptive prefix; 'Event Density'
+          color bar and 'Magnitude' size legend
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows density gradient, individual event overlay with size encoding,
-          city labels for geographic context.
+        comment: Two separate hot spots plus a diffuse central band show the density
+          structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic California seismic events clustered around fault-line regions.
-          Very plausible and neutral.
+        comment: 'California seismic events: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Latitude 32-40, Longitude -124 to -116; 600 events with exponential
-          magnitude distributions — realistic.
+        comment: 'Checked: coordinates within California; magnitudes 1.2-7.5 (legend
+          2-7) are realistic'
     code_quality:
       score: 10
       max: 10
@@ -192,62 +198,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; flat script.
+        comment: Flat script; ramp_color is the helper the library prompt prescribes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-structured with clear data → KDE → plot → save flow.
+        comment: Appropriate complexity; gradientn sampling and the gggrid wrapper
+          are the prescribed patterns
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=3) and plot-{THEME}.html.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper grammar of graphics with geom layers, scales, coord, theme.
-          coord_fixed() for geographic proportions.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: layer_tooltips() (letsplot-specific), geom_contourf, geom_path, HTML
-          output. Strong use of letsplot capabilities.
+        comment: geom_contourf with the computed ..level.. stat and formatted layer_tooltips
+          go beyond the prompt's mandates
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips with per-line number formatting is a lets-plot-specific
+          feature in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-27T16:24:36Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - colorbar
+  - annotations
   - layer-composition
   - hover-tooltips
   - html-export
-  - colorbar
   patterns:
   - data-generation
+  - matrix-construction
   dataprep:
   - kde
   styling:
-  - alpha-blending
   - custom-colormap
+  - alpha-blending
+  - edge-highlighting

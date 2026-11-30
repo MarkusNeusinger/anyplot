@@ -2,12 +2,12 @@ library: matplotlib
 language: python
 specification_id: mohr-circle
 created: '2026-02-27T22:10:18Z'
-updated: '2026-05-30T09:24:02Z'
+updated: '2026-11-28T00:23:47Z'
 generated_by: claude-sonnet
-workflow_run: 26679693024
+workflow_run: 46087092159
 issue: 4432
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/mohr-circle/python/matplotlib/plot-dark.png
 preview_html_light: null
@@ -15,98 +15,97 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - Semantic three-tier color role hierarchy (green=geometric construct, red=applied
-    inputs, blue=derived quantities) creates clear visual structure
-  - Diamond markers distinguish derived stress quantities from circle markers on input
-    points — shape redundancy reduces color-only reliance
-  - Path effects (withStroke) on all annotations ensure legibility across both light
-    and dark themes
-  - σ₁ emphasized as the critical engineering result via largest marker size and a
-    dedicated callout box
-  - Arc with arrowhead for 2θp angle communicates the stress-transformation geometry
-    intuitively
-  - Subtle circle fill (alpha=0.06) adds visual richness without cluttering the data
-    layer
-  - 'Perfect spec compliance: all required Mohr\u0027s circle elements present (circle,
-    σ₁/σ₂, τ_max, A/B points, 2θp arc, center, reference lines)'
+  - Three-tier semantic color roles in canonical Imprint order (green geometry, violet
+    inputs, blue derived values) with matching marker shapes give a clear reading
+    order
+  - Page-colored patheffects.withStroke halos keep every annotation legible over circle,
+    grid and fill in both themes
+  - σ₁ chosen as the focal engineering result with a larger diamond and an opaque
+    boxed callout
+  - 2θp drawn with patches.Arc at the center spanning exactly the computed 26.6°,
+    with an arrowhead showing the rotation sense
+  - All circle parameters derived from the three input stresses; values verified (C=20,
+    R=67.1, σ₁=87.1, σ₂=-47.1 MPa)
   weaknesses:
-  - 'Right side of the plot is slightly crowded: σ₁ callout box, 2θp label, and σ₁
-    diamond marker cluster near x=85-87 — consider shifting the 2θp label further
-    right or adjusting xytext to create more breathing room'
-  - 'DE-02: Grid rendered on both axes (ax.grid(True)) while the style guide prefers
-    y-axis-only grid for most plot types; for Mohr\u0027s circle a two-axis grid is
-    defensible but the horizontal gridlines at the circle\u0027s extremes slightly
-    clutter the arc interior'
-  - 'LM-02: patheffects.withStroke is used well but matplotlib.patches.FancyArrowPatch
-    or PathPatch could further leverage distinctive matplotlib capabilities for the
-    arc arrowhead instead of the annotate workaround'
+  - 'CQ-04 (code): the circle is drawn twice, a patches.Circle for the fill (line
+    61) and a hand-parametrised 360-point outline via np.linspace/cos/sin and ax.plot
+    (lines 45-48, 65) → one patches.Circle with facecolor alpha fill and edgecolor=CLR_GEOM,
+    linewidth=2.5. Likely cause: fill and outline written as separate passes.'
+  - 'Suggestion: render τ_max and 2θp with mathtext ($\tau_{max}$, $2\theta_p$) and
+    use the Unicode minus in the σ₂ and A/B labels to match ''−τ_max''.'
+  - 'Suggestion: the 2θp leader arrives almost parallel to the short arc and its arrowhead
+    sits next to the arc''s own tip arrowhead; a leader from the right would separate
+    them.'
+  - 'Suggestion: the σ₁ leader''s arrowhead is hidden under its diamond; ending it
+    at the diamond''s edge would read better.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "mohr-circle · python · matplotlib · anyplot.ai" at fontsize=12 clearly visible at top. Axis labels "Normal Stress σ (MPa)" (x) and "Shear Stress τ (MPa)" (y) at fontsize=10, fully legible. Tick labels at fontsize=8, readable (-100 to 100 on both axes). Top and right spines removed.
-      Data: Green (#009E73) Mohr's circle outline with very subtle green fill (alpha=0.06). Red (#AE3030) markers and dashed line for stress points A(80,30) and B(-40,-30). Blue (#4467A3) diamond markers for σ₁=87.1 MPa, σ₂=-47.1 MPa, τ_max=67.1 MPa, -τ_max=-67.1 MPa. Green center cross at C(20,0). Green arc with arrowhead showing 2θp=26.6°. σ₁ has a callout box with ELEVATED_BG fill.
-      Legibility verdict: PASS — all text, arrows, and annotations are clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: title 'mohr-circle · python · matplotlib · anyplot.ai' (~60 % of width), axis titles 'Normal Stress σ (MPa)' / 'Shear Stress τ (MPa)' in dark ink, ticks -50..100 / -100..100 in soft ink; top/right spines removed; light grid; solid τ=0 line and dashed vertical line through the center.
+      Data: #009E73 circle outline with faint green fill at C(20, 0), R=67.1; violet #C475FD points A(80, 30) and B(-40, -30) joined by a dashed diameter; blue #4467A3 diamonds at σ₁=87.1 (larger, opaque boxed callout below-right), σ₂=-47.1 and ±τ_max=67.1 (labels left of the center line); small green arc from the σ axis to the diameter labeled '2θp = 26.6°' from below-right. Labels all in clear space.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: Title, axis labels, and tick labels render in light text (INK=#F0EFE8 / INK_SOFT=#B8B7B0) — all fully visible against the dark background. No dark-on-dark failures observed. σ₁ callout box uses ELEVATED_BG (#242420) fill with blue border — readable.
-      Data: Identical Imprint palette data colors to light render — green circle (#009E73), red input points (#AE3030), blue derived quantities (#4467A3). Circle fill slightly less visible on dark surface but the outline is prominent. All markers, arrows, and annotation texts are clearly distinguishable.
-      Legibility verdict: PASS — no dark-on-dark issues; all chrome elements correctly adapted to dark theme.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink; grid subtle but visible; no dark-on-dark text; σ₁ box on the elevated dark fill.
+      Data: green, violet and blue identical to the light render; halos switch to the dark page color; circle outline prominent.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes at correct fontsizes (title 12pt,
-          labels 10pt, ticks 8pt, annotations 10-11pt). Minor: right side annotation
-          density creates slight visual busyness.'
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations 10-11 pt
+          bold with page-colored halos; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Right side cluster (σ₁ box, 2θp label, σ₁
-          marker) is crowded but arrows clearly separate each element.
+        comment: 'Every label sits in clear space: τ_max labels left of the center
+          line, C label above the diameter, σ₂ label outside the circle, σ₁ in an
+          opaque box below-right of the circle; the cluster at the arc is permitted
+          by the spec'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Circle outline, all markers, annotations, reference lines, and arc
-          all clearly visible in both themes.
+        comment: Circle, diamonds, A/B points, arc and reference lines clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three-color scheme uses CVD-safe Imprint members. Shape redundancy
-          (circle vs diamond markers) reduces reliance on color alone.
+        comment: Imprint hues plus shape redundancy (circles for inputs, diamonds
+          for derived values)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for equal-aspect Mohr's circle. No
-          clipping. Title fills ~60% of width.
+        comment: Square 2400x2400 canvas, circle centered, nothing clipped; margins
+          hold the labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format. Both axes labeled with correct units
-          (MPa).
+        comment: '''Normal Stress σ (MPa)'' and ''Shear Stress τ (MPa)'' as the Notes
+          ask'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green for geometric construct, semantic red for applied inputs,
-          blue for derived quantities. Both theme backgrounds correct.
+        comment: 'Canonical Imprint order for the three roles (#009E73, #C475FD, #4467A3);
+          backgrounds #FAF8F1 / #1A1A17; data colors identical in both themes'
     design_excellence:
       score: 12
       max: 20
@@ -115,24 +114,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Semantic color hierarchy, different marker shapes, callout box for
-          σ₁, path effects for cross-theme legibility. Above generic but not outstanding.
+        passed: false
+        comment: 'Three-tier semantic color roles (geometry / inputs / derived) matched
+          by marker shape, σ₁ boxed: decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, subtle grid (alpha=0.15), alpha fill on
-          circle (0.06), path effects on annotations. Solid refinement above default.
+        passed: false
+        comment: Page-colored patheffects halos on every annotation and an alpha-0.06
+          circle fill
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: σ₁ emphasized as critical result (largest marker + callout). Arc
-          with arrowhead communicates geometric rotation concept. Three-tier color
-          hierarchy guides viewer.
+        passed: false
+        comment: σ₁ chosen as focal result (larger diamond + boxed callout), a hierarchy
+          the Notes do not prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Mohr's circle implementation on σ-τ plane with equal aspect
-          ratio.
+        comment: Correct Mohr's circle on the σ-τ plane
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: circle, σ₁/σ₂, τ_max top/bottom, A/B
-          points, 2θp arc, reference lines, grid.'
+        comment: C1 circle at C=20 with R=67.1 on equal aspect; C2 σ₁/σ₂ and ±τ_max
+          at true positions; C3 A/B on a diameter; C4 2θp arc at the center spanning
+          exactly 26.6°; C5 axis labels, light grid, reference lines through the center
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: σ horizontal, τ vertical. All points correctly placed. Equal aspect
-          ratio preserves circle geometry.
+        comment: σ horizontal, τ vertical, equal aspect, all marks at computed coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'mohr-circle · python · matplotlib · anyplot.ai' correct. No
-          legend needed — annotations serve labeling.
+        comment: Title 'mohr-circle · python · matplotlib · anyplot.ai'; every element
+          directly labeled, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -174,24 +171,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: circle, A/B points, σ₁/σ₂, τ_max/-τ_max, center
-          C, diameter line, angle arc 2θp.'
+        comment: Circle, inputs, principal stresses, max shear, center, diameter,
+          angle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Steel beam under combined loading (σx=80, σy=-40, τxy=30 MPa) — realistic
-          engineering values, neutral subject.
+        comment: 'σx=80, σy=-40, τxy=30 MPa: plausible combined-loading state, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MPa values appropriate for structural steel. Resulting principal
-          stresses (-47.1 to 87.1 MPa) and τ_max=67.1 MPa are realistic.
+        comment: 'Checked: C=20, R=√(60²+30²)=67.1, σ₁=87.1, σ₂=-47.1, 2θp=atan2(30,60)=26.6°,
+          computed in code and read correctly off the axes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -199,52 +195,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear flat code structure.
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded deterministic data — fully reproducible.
+        comment: Deterministic hardcoded stress state
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, patches, patheffects, pyplot, numpy) are used.
+        comment: All five imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Shared arrow_kw dict and stroke_fx list reduce repetition. No fake
-          UI.
+        passed: false
+        comment: 'Circle drawn twice: a patches.Circle for the fill and a hand-parametrised
+          360-point ax.plot outline (lines 45-48, 65) that the same patch''s edgecolor/linewidth
+          replaces (defect line)'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with dpi=400, no bbox_inches='tight'.
+        comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses ax.* methods throughout, patches.Circle/Arc, patheffects, ax.annotate
-          with arrowprops — all idiomatic matplotlib.
+        passed: false
+        comment: Axes API throughout, patches.Circle/Arc, ax.annotate with arrowprops
+          and bbox
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: matplotlib.patches.Arc for angle arc, patheffects.withStroke for
-          cross-theme text legibility, bbox callout box for σ₁ — distinctive matplotlib
-          capabilities used appropriately.
+        passed: false
+        comment: patheffects.withStroke halos and patches.Arc for the angle are matplotlib-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-28T00:20:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,3 +254,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - minimal-chrome

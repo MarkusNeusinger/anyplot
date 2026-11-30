@@ -2,50 +2,47 @@ library: pygal
 language: python
 specification_id: violin-basic
 created: '2025-12-23T00:37:04Z'
-updated: '2026-05-29T11:44:17Z'
+updated: '2026-11-27T20:29:00Z'
 generated_by: claude-sonnet
-workflow_run: 26634302391
+workflow_run: 46063106003
 issue: 722
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/violin-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/violin-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/violin-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/violin-basic/python/pygal/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'Perfect spec compliance: all three required features (mirrored KDE, IQR box with
-    quartiles, median line) correctly implemented'
-  - Imprint palette positions 1-4 used with thoughtful darker IQR box variants that
-    create intentional color depth within each violin
-  - Both light and dark themes fully readable — correct background tokens, properly
-    flipped chrome, no dark-on-dark failures
-  - Interactive HTML export leverages pygal's primary capability; custom tooltip lambdas
-    provide meaningful statistical summaries (median, Q1, Q3, bimodal note) on hover
-  - Advanced violin's extra width (0.46 vs 0.38) is a purposeful design decision to
-    visually flag the bimodal distribution — good data storytelling without needing
-    annotations
-  - np.random.seed(42) and fully deterministic data generation
+  - Mirrored Silverman KDE via scipy.stats.gaussian_kde, IQR box and warm-white median
+    bar cover every required feature in both themes
+  - Per-hue darker IQR shades derived from each Imprint color keep each violin's box
+    cohesive with its fill
+  - Fill-only polygons with zero stroke opacity draw clean violin, box and median
+    shapes without pygal's closing edges
+  - 'Chrome fully themed: #FAF8F1/#1A1A17 surfaces, INK/INK_MUTED text and grid; dark
+    render fully readable'
+  - Per-series formatter tooltips show median, Q1 and Q3 in the interactive HTML
   weaknesses:
-  - 'DE-02 could be improved: default pygal SVG chrome (transition animations, tooltip_fancy_mode)
-    adds unused complexity; removing these would clean up the style definition'
-  - The bimodal waist in the Advanced violin is visible but subtle; a slightly more
-    pronounced width differential (e.g., 0.52 vs 0.38) would make the two sub-populations
-    clearer at thumbnail scale
-  - 'DE-01 falls short of publication-ready: no explicit typographic hierarchy treatment
-    (e.g., title weight differentiation) beyond font size differences'
+  - 'SC-03 (both): the density grid runs 2.5 bandwidths past each group''s data range,
+    so the tails of scores clipped at 100 reach about 105% (Honors), 107% (Standard)
+    and 109% (Advanced) and Remedial''s lower tail about 33% → tails that end near
+    the data range (at most about 1 bandwidth past it, or cut at the data min/max).
+    Likely cause: TAIL_BANDWIDTHS = 2.5 in the grid reach.'
+  - 'Suggestion: a thin page-colored outline on each violin would sharpen the silhouettes
+    where the Advanced box meets its fill on the dark surface.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "violin-basic · python · pygal · anyplot.ai" in dark ink at top (~65% width), readable. Y-axis label "Test Score (%)" and X-axis label "Class Group" in dark ink, clearly readable. Tick labels (40%–100% on Y; category names on X) in dark muted ink, readable at full size.
-      Data: Four violin shapes — Honors (#009E73 green), Standard (#C475FD lavender), Remedial (#4467A3 blue), Advanced (#BD8233 ochre). Each violin has a matching darker-variant IQR box and a warm-white median line. Subtle y-only horizontal grid lines. No legend. 0.78 opacity blending.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'violin-basic · python · pygal · anyplot.ai' (~52% width), 'Test Score (%)' and 'Class Group' axis titles, ticks 40%-100% and Honors/Standard/Remedial/Advanced, all dark and readable; subtle dashed y-grid.
+      Data: four mirrored violins Honors #009E73 (first), Standard #C475FD (right-skewed), Remedial #4467A3, Advanced #BD8233 (bimodal) at 0.78 opacity, each with a darker IQR box and a thick warm-white median bar; no stray lines outside the shapes; upper tails run past 100% to about 105-109%.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title in light warm-cream text, clearly readable against dark background. Axis labels and tick labels rendered in light text — no dark-on-dark failures observed. Grid lines faintly visible.
-      Data: All four violin data colors (#009E73, #C475FD, #4467A3, #BD8233) are identical to the light render — only chrome flips. IQR boxes and median lines remain visible. Brand green #009E73 is clearly visible on dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, all readable, no dark-on-dark; muted dashed grid visible.
+      Data: categorical colors identical to the light render; IQR boxes lower contrast on Remedial and Advanced but visible; median bars clearly visible; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,78 +54,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=66, label=56, major_label=44).
-          Readable in both themes at full resolution.
+        comment: Title 66, axis titles and ticks 44 px set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Four well-spaced violins, no text collisions, IQR boxes fit within
-          violin bodies.
+        comment: No text collisions; violins well separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Violin shapes prominent at opacity=0.78, IQR boxes clearly visible,
-          median lines crisp.
+        comment: 'Fill-only polygons with invisible strokes: no closing artifact lines;
+          median bar clearly visible on every IQR box in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1-4 used. Four distinct perceptual hue
-          families. CVD-safe.
+        comment: Four distinct Imprint hues, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800. Canvas gate passed. Good proportions, balanced
-          margins, nothing cut off.
+        comment: 3200x1800, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: Test Score (%) with units. X-axis: Class Group. Title correct
-          canonical format.'
+        comment: '''Test Score (%)'' with unit, ''Class Group'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First violin #009E73. Imprint positions 1-4 canonical order. Backgrounds
-          #FAF8F1 / #1A1A17. Chrome correctly flips.'
+        comment: '#009E73 first, Imprint order, #FAF8F1/#1A1A17 surfaces, themed chrome'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: darker IQR variants create color hierarchy, warm-white
-          median line, opacity blending, Advanced violin extra width for bimodal signal.
-          Clearly above defaults.'
+        passed: false
+        comment: Per-hue darker IQR box shade and a warm-white median bar give each
+          violin an internal hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis guides only, no legend, borderless chart area (background=plot_background).
-          Some default pygal chrome remains.
+        passed: false
+        comment: 'Style-guide baseline: y-guides only, no x-guides, no legend; nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Four distinct distribution shapes tell clear educational story. Advanced
-          bimodal width adds visual emphasis. Interactive statistical tooltips.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -136,29 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Violin plot correctly implemented via manual KDE with Silverman's
-          rule on pygal.XY canvas.
+        comment: Basic violin plot, one color per category, one width rule for all
+          violins
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All three required features: mirrored KDE density, IQR box with
-          quartile markers, median line.'
+        comment: Mirrored density (C1), IQR box as quartile markers and median bar
+          (C3) in every violin
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'X: class groups; Y: test scores 40-100%. Full data range shown with
-          correct labels.'
+        passed: false
+        comment: Shared value axis not forced to zero, but the KDE tails run 2.5 bandwidths
+          past the data and reach about 105-109% on a 0-100 score (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exact 'violin-basic · python · pygal · anyplot.ai'. No legend
-          needed — categories on x-axis.
+        comment: Canonical title; categories on x-axis, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -168,22 +157,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All distribution aspects: symmetric normal (Honors), right-skewed
-          gamma (Standard), narrow normal (Remedial), bimodal mixture (Advanced).'
+        comment: Symmetric, right-skewed, wide and bimodal shapes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Test scores across class groups is a real, neutral, comprehensible
-          educational scenario.
+        comment: 'Test scores by class group: plausible, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Test scores 40-100% correct scale. 200 data points per group appropriate
-          for KDE. Distribution parameters realistic.
+        comment: Scores 30-100, 200 per group; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,56 +179,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: tokens -> data -> chart construction -> save. No
-          functions or classes.'
+        comment: Flat top-to-bottom script; short darken() helper costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pygal, pygal.style.Style — all used, none redundant.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Interleaved palette via zip is elegant. No fake
-          functionality.
+        comment: KDE from scipy.stats.gaussian_kde(bw_method='silverman')
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Correct dual output
-          for interactive pygal.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: pygal.XY with fill+stroke, Style object with all token derivations,
-          x_value_formatter/value_formatter for custom display. Idiomatic pygal.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Interactive HTML export (pygal's primary feature), custom formatter
-          lambdas on chart.add(), fill/stroke per-series overrides. Dual HTML+PNG
-          output.
+        passed: false
+        comment: 'pygal.XY polygons with a Style object: default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-series formatter tooltips carrying median, Q1 and Q3 in the HTML
+          output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
+  rendered_at: '2026-11-27T20:25:53Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - scipy
   techniques:
   - hover-tooltips
   - html-export

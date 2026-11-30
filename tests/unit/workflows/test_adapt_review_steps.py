@@ -464,8 +464,9 @@ class TestAdaptStepWiring:
     def test_order_canvas_gate_then_mirror_then_the_review(self):
         names = [s.get("name") for s in _steps("impl-review.yml")]
         canvas = names.index("Canvas dimension gate")
-        assert names[canvas + 1 : canvas + 5] == [
+        assert names[canvas + 1 : canvas + 6] == [
             "Contract check (record-only)",
+            "Drawing route",
             ADAPT,
             "Readiness check",  # reads adapt/readiness.json, which the mirror's step downloaded
             "React with eyes emoji",
@@ -501,7 +502,11 @@ class TestAdaptStepWiring:
         for step in steps:
             for line in _code_only(str(step.get("run", ""))).splitlines():
                 if re.search(r"regen-tools/\w+\.py", line) and "cp " not in line:
-                    assert re.search(r"python3 \S*regen-tools/", line) or "TOOL" in line, (step.get("name"), line)
+                    # Isolated mode (-I) is still the job's python3.
+                    assert re.search(r"python3 (?:-I )?\S*regen-tools/", line) or "TOOL" in line, (
+                        step.get("name"),
+                        line,
+                    )
 
     def test_the_regen_tools_run_from_the_workflow_ref(self):
         script = _step("impl-review.yml", ADAPT)["run"]
@@ -900,6 +905,14 @@ class TestCarriedMetadata:
         assert result.returncode != 0
         assert "carried review:" in result.stderr
         assert data == BRANCH_META  # nothing written
+
+    def test_a_kept_attempts_note_does_not_carry_over(self, tmp_path):
+        """The note was about the file this merge replaces, as on every other merge."""
+        last_kept = {"pr": 13000, "code": "regression", "note": "#13000 was kept because the legend moved."}
+        prev = {**PREV_META, "review": {**PREV_REVIEW, "last_kept": last_kept}}
+        result, data, _ = self._write(tmp_path, "94", {"REVIEW_CARRIED": "true"}, prev=prev)
+        assert result.returncode == 0, result.stderr
+        assert data["review"] == {**PREV_REVIEW, "carried": True}
 
     def test_a_predecessor_without_tags_or_review(self, tmp_path):
         prev = {k: v for k, v in PREV_META.items() if k not in ("impl_tags", "review")}

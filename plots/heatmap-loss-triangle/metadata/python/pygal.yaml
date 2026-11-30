@@ -2,98 +2,114 @@ library: pygal
 language: python
 specification_id: heatmap-loss-triangle
 created: '2026-03-09T11:54:48Z'
-updated: '2026-06-03T10:23:08Z'
+updated: '2026-11-28T12:18:38Z'
 generated_by: claude-sonnet
-workflow_run: 26877222614
+workflow_run: 46143445438
 issue: 4581
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'Complete spec compliance: all 8 required features implemented in both themes'
-  - Imprint sequential colormap correctly implemented with manual interpolation for
-    a library without native cmap support
-  - Color-adaptive per-cell text (luminance-based) prevents unreadable text on any
-    cell in either theme
-  - SVG-native features (linearGradient colorbar, pattern hatching) are distinctive
-    to pygal and well-executed
-  - Realistic insurance data with authentic development patterns and seed-controlled
-    noise
+  - Observed and projected regions separated three ways - hatching, a dashed inner
+    border and light italic values against bold upright ones - so the IBNR region
+    reads at a glance in both themes
+  - Evaluation-date boundary drawn as a stepped dashed line along the cell edges,
+    in INK so it flips with the theme
+  - Age-to-age factors computed volume-weighted from the observed cells and centered
+    on the column boundaries they link, under a thin rule
+  - Per-cell text ink chosen by WCAG contrast against the imprint_seq field color,
+    keeping every value legible from mint to aubergine and olive to periwinkle
+  - Extends pygal's Graph with _compute/_plot and uses SVG <pattern> and <linearGradient>
+    defs plus _tooltip_data for per-cell hover tooltips in the HTML
   weaknesses:
-  - 'CQ-01: Class with multiple helper methods (_lerp_color, _value_to_color, _ink_for_bg,
-    _plot, _compute) departs from KISS flat structure — could be partially flattened'
-  - 'VQ-02/legend: Three-part bottom legend cramped within fixed 610px width; Evaluation
-    Date text may clip on smaller renders — increase lgw_total or reduce lgf'
-  - 'DE-02: Dev factor labels placed at column position j (0-indexed) rather than
-    between columns j and j+1 — offset by cw/2 + gap/2 for correct alignment'
+  - 'VQ-01 (both): the cell values are clamped at 32 px, below pygal''s 36 px value
+    reference, and read small beside the 44 px row and column labels in cells about
+    175 px wide → about 36-40 px (+4 to +8 px). Likely cause: vf = max(20, min(32,
+    ...)) in _plot.'
+  - 'DQ-03 (both): the projected cells are independent random draws, not chain-ladder
+    projections, so projected cumulative amounts fall below the cell before them (2016:
+    4,334 observed -> 4,309 projected at period 10 against a 1.041 factor; 2019: 5,401
+    -> 5,114; 2022: 6,254 -> 5,924) → every projected cell equals the previous cell
+    times the age-to-age factor of that step, so each projected row rises monotonically.
+    Likely cause: the Data loop draws amount = expected + noise for every cell, observed
+    or projected.'
+  - 'Suggestion: the band between the title and the ''Development Period (Years)''
+    header is still about 180 px tall; the grid could grow into it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light theme surface.
-      Chrome: Title 'heatmap-loss-triangle · python · pygal · anyplot.ai' in dark ink — fully readable. Column header 'Development Period (Years)' and rotated row title 'Accident Year' both clear. Row labels (2015-2024) and column labels (1-10) in dark INK — readable. Colorbar label 'Cumulative ($k)' and tick values (6,951 / 5,173 / 3,795 / 2,217 / ~639) readable. Dev factor values (2.345, 1.464, 1.256, etc.) legible. Legend items 'Actual (Observed)', 'Projected (IBNR)', 'Evaluation Date' compact but readable.
-      Data: Imprint sequential colormap (#009E73 green → #4467A3 blue) used for continuous cumulative amounts. Actual cells opaque; projected cells 52% opacity with diagonal hatching and dashed border. Dashed evaluation-date diagonal clearly marks the boundary. Cell value annotations in comma-formatted integers, color-adaptive (dark text on light cells, light text on dark cells). Colorbar gradient matches cell colors.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'heatmap-loss-triangle · python · pygal · anyplot.ai' at ~70% width; 'Development Period (Years)' axis title (56 px) over bold column headers 1-10; rotated 'Accident Year' with bold row labels 2015-2024; 'Dev Factor' band below a thin rule (2.345 ... 1.041 centered between columns); colorbar 'Cumulative ($k)' wrapped onto two lines, left-aligned with the bar and clear of the grid, ticks 639-6,951 at 40 px; legend Actual (Observed) / Projected (IBNR) / Evaluation Date centered under the grid. All dark text, readable.
+      Data: 10x10 cells on the imprint_seq light field ramp (mint -> #009E73 -> navy -> aubergine); observed cells with bold dark or light values, projected lower-right cells hatched with a dashed inner border and italic values; stepped dashed black evaluation line. Cell values at 32 px are readable but small beside the 44 px labels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface.
-      Chrome: Title in near-white (#F0EFE8) — readable against dark background. Axis headers, row/column labels, colorbar labels, dev factor labels all light-colored — no dark-on-dark failures. Legend text and swatch borders use INK_SOFT (#B8B7B0) — visible.
-      Data: Colors identical to light render (imprint_seq green→blue unchanged). Hatch pattern uses INK_MUTED (#A8A79F) strokes at 40% opacity — visible. Dashed diagonal in INK (#F0EFE8) — clearly visible. Brand green #009E73 reads well against near-black. Per-cell luminance-based text adaptation ensures correct light text on dark blended cells throughout.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, labels, factors, colorbar ticks and legend in light ink (#F0EFE8 / #B8B7B0) - no dark-on-dark text.
+      Data: the same grid on the dark field stops (olive -> #009E73 -> periwinkle), as a continuous ramp should; per-cell ink flips by contrast; the evaluation line is drawn in light ink and stays visible; hatching visible on every projected cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; all text readable in both themes;
-          legend slightly compact
+        passed: false
+        comment: Chrome now at the pygal references (axis titles 56 px, row/column
+          labels 44 px, factors and colorbar ticks 40 px, legend 40 px), readable
+          in both themes; the cell values stay clamped at 32 px, below the 36 px value
+          reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No significant collisions; three-part bottom legend slightly snug
+        comment: No collisions; the colorbar title is wrapped and left-aligned with
+          the bar, clear of the grid
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Cells, gradient, hatching, diagonal all clearly visible
+        comment: Cells, hatching, the stepped evaluation line, the colorbar and the
+          three legend glyphs are all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint seq cmap; luminance-based text adaptation; no red-green sole
-          signal
+        comment: Single-hue-family Imprint ramp with per-cell ink picked by WCAG contrast;
+          actual vs projected told apart by hatching, dashed border and italics, not
+          by color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 appropriate; well-balanced margins; no canvas gate
-          failure
+        comment: Square canvas filled by the grid, factor band, colorbar and legend;
+          axis titles larger than the labels they title; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (Cumulative $k)
+        comment: Development Period (Years), Accident Year, Cumulative ($k) - descriptive
+          with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq correctly used; correct backgrounds; data colors identical
-          across themes
+        comment: 'Continuous amounts on the imprint_seq field stops of each theme
+          (mint to aubergine light, olive to periwinkle dark); backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 14
       max: 20
@@ -103,21 +119,24 @@ review:
         score: 6
         max: 8
         passed: true
-        comment: 'Strong design: SVG gradient colorbar, pattern hatching, per-cell
-          luminance text, rounded corners, font scaling'
+        comment: 'Typographic hierarchy chosen for the data: bold upright observed
+          values vs light italic projected values, per-cell ink picked by WCAG contrast,
+          rounded cells'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: 'Good: rounded cells, subtle separator, gradient colorbar; dev factor
-          alignment slightly off'
+        comment: Evaluation line stepped along the cell edges, factors centered on
+          the column boundaries they link, a thin rule separating the factor band,
+          legend widths derived from the text
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Evaluation diagonal and hatching tell the chain-ladder story clearly
+        comment: Weight and italic contrast puts the observed triangle in front and
+          the projected IBNR region behind, beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -127,27 +146,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular heatmap
+        comment: Loss development triangle heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All 8 required features present
+        comment: 'All Notes and C1-C5 met: actual/projected styling with legend, stepped
+          evaluation diagonal, every cell annotated with thousands separators, color
+          by magnitude readable under hatching, factors between the periods they link'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct row/column/color mapping
+        comment: Every cell at its year and period; colorbar ticks 639-6,951 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format and legend labels
+        comment: Mandated title; legend names Actual (Observed), Projected (IBNR),
+          Evaluation Date
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -155,84 +177,99 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects: actual, projected, diagonal, dev factors, colorbar'
+        comment: 55 observed + 45 projected cells, a single observed cell for 2024,
+          factors that flatten out
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Authentic actuarial loss development triangle context
+        comment: Cumulative paid claims in $k for accident years 2015-2024 - neutral
+          insurance reserving context
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Realistic base ultimates and development patterns
+        passed: false
+        comment: 'No Check values in the Notes. Factors computed volume-weighted from
+          the observed cells (2.345 down to ~1.0), but the projected cells are independent
+          random draws rather than chain-ladder projections: several fall below the
+          cell before them (defect line)'
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Class with 5 methods violates flat KISS structure; necessary for
-          pygal but could be flattened
+        passed: true
+        comment: 'Imports -> tokens -> data -> derived tables -> Graph subclass (what
+          pygal asks for a custom chart: _compute, _plot plus a one-line text helper)
+          -> save; the color helpers are short top-level formulas'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, numpy, pandas, Graph, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: sys.path fix justified; complexity appropriate; no fake UI
+        comment: Pivot tables and a vectorized factor computation; ramp_color is the
+          library prompt's helper; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: Uses pygal Graph extension correctly; heavy SVG manipulation is low-level
+        comment: Extends pygal's Graph with _compute/_plot, draws through self.svg.node/self.svg.line
+          and uses value_formatter for every number
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: SVG linearGradient, pattern hatching, _tooltip_data, dual PNG+HTML
-          output — SVG-native features
+        comment: SVG <pattern> hatching and a <linearGradient> colorbar in pygal's
+          defs, _tooltip_data for per-cell hover tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
+  rendered_at: '2026-11-28T12:14:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - matrix-construction
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - pivot-table
+  - cumulative-sum
   styling:
+  - publication-ready
   - custom-colormap
-  - alpha-blending
-  - gradient-fill
+  - hatching

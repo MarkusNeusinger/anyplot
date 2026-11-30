@@ -2,56 +2,53 @@ library: bokeh
 language: python
 specification_id: bar-diverging-likert
 created: '2026-03-04T06:07:40Z'
-updated: '2026-06-01T23:22:08Z'
+updated: '2026-11-28T01:21:48Z'
 generated_by: claude-sonnet
-workflow_run: 26786987044
+workflow_run: 46092062777
 issue: 4429
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-diverging-likert/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - Semantic diverging Imprint palette — red→ochre→muted→cyan→green maps perfectly
-    to the negative→neutral→positive Likert polarity, with palette-doc justification
-    in the code comments
-  - Sorted by net agreement with +/- percentage annotations on the right margin, delivering
-    immediate insight without needing to read every bar
-  - 'Excellent visual refinement: axis lines removed, tick marks removed, x-only dashed
-    12%-alpha grid, elevated legend box — minimal chrome that keeps focus on the data'
-  - 'Fully theme-adaptive: all chrome tokens (PAGE_BG, INK, INK_SOFT, INK_MUTED, ELEVATED_BG)
-    flow correctly in both light and dark renders with no dark-on-dark failures'
-  - 'Rich Bokeh-native features: per-renderer HoverTool with descriptive tooltips,
-    LabelSet for categorical-axis annotations, Span for the zero-line, Legend click_policy=''hide'',
-    and interactive HTML alongside the static PNG'
+  - Neutral segment split evenly across one shared zero line, with segment edges computed
+    once in vectorised left/right arrays
+  - Ordered Likert levels sampled as five steps of the imprint_div marks ramp per
+    theme, red pole for disagree and brand green for agree
+  - Rows sorted by net agreement, with a signed green/red net-agreement column as
+    a focal read-out
+  - In-segment percentage labels at 30pt with fill-dependent ink, readable on the
+    neutral fill in both themes
+  - 'Bokeh-native interactivity: per-renderer HoverTool tooltips and a click-to-hide
+    legend in the HTML'
+  - Theme tokens threaded through title, ticks, grid and legend; both renders theme-correct
   weaknesses:
-  - 'Title is missing the language token — current: ''bar-diverging-likert · bokeh
-    · anyplot.ai''; required format: ''bar-diverging-likert · python · bokeh · anyplot.ai''.
-    Fix both the figure title= and the save() title= arguments.'
-  - Y-axis tick labels set at 28pt instead of the recommended 34pt for bokeh 3200×1800
-    canvas — question labels are readable at full resolution but will be marginally
-    small when the image is scaled to 400px mobile width. Increase yaxis.major_label_text_font_size
-    to '34pt'.
-  - Implementation uses bokeh.io.export_png directly; the library guide explicitly
-    forbids this (snap-shim conflict on dev boxes) and specifies the Selenium screenshot
-    approach instead. Since images were generated successfully in CI this attempt
-    is not penalised heavily, but future repairs should switch to the Selenium pattern
-    from prompts/library/bokeh.md.
+  - 'VQ-01 (both): the dark #1A1A17 percentage labels on the Disagree fill (about
+    #8D4D4A) read at about 2.7:1 contrast → light ink #F0EFE8 there (about 5.5:1).
+    Likely cause: label_ink computes luminance from gamma-encoded sRGB channels without
+    linearizing them, so the 0.3 threshold picks dark ink for that mid-tone fill.'
+  - 'SC-03 (both): the x ticks −60, −40, −20 label disagree shares as negative percentages,
+    which no response has → absolute tick labels (60, 40, 20, 0, 20, …). Likely cause:
+    the default tick formatter on the signed segment edges; a CustomJSTickFormatter
+    returning Math.abs(tick) fixes it.'
+  - 'Suggestion: the net-agreement column at 24pt could match the 30pt in-segment
+    labels so the two numeric layers read as one hierarchy.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface, not pure white.
-      Chrome: Title "bar-diverging-likert · bokeh · anyplot.ai" in bold dark ink, clearly readable. X-axis label "← Disagree  Percentage  Agree →" in dark ink, readable. Y-axis question labels in dark-secondary (INK_SOFT) at 28pt — readable but slightly below the 34pt recommendation. X-axis tick labels (-60 to 100) in secondary dark, readable. Legend below chart with elevated #FFFDF6 background and subtle border — all 5 category labels clearly visible.
-      Data: 10 horizontal bars sorted by net agreement (top = most positive). Colors: Strongly Disagree (#AE3030 red), Disagree (#BD8233 ochre), Neutral (INK_MUTED gray), Agree (#2ABCCD cyan), Strongly Agree (#009E73 brand green). Percentage labels inside segments ≥10% in contrasting white or dark ink. Net agreement annotations in green (+) or red (-) on the right margin. Center vertical line at 0.
-      Legibility verdict: PASS — all text readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'bar-diverging-likert · python · bokeh · anyplot.ai' at top; ten question labels in INK_SOFT on the left; x ticks −60…100 and the directional axis title '← Disagree  Percentage of responses  Agree →' in dark ink; horizontal legend on an elevated box below. All readable.
+      Data: ten horizontal bars sorted by net agreement (top 'I understand company goals' +66%, bottom 'Meetings are productive' −14%); five ramp steps red #AE3030, muted red-grey, grey #6B6A63, muted green-grey, green #009E73; neutral split across a zero line in the underlay; bold 30pt percentage labels in segments ≥10% (light ink on strong red, dark elsewhere; dark on the Disagree fill is weak); signed net values in green/red at the right.
+      Legibility verdict: PASS (Disagree-segment labels low contrast, see weaknesses)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title in light #F0EFE8 text, clearly readable against dark background. X-axis label and tick labels in light secondary (#B8B7B0), readable. Y-axis question labels in light secondary, readable. Legend with elevated #242420 background and subtle border — all labels in light secondary text, clearly visible.
-      Data: Colors are identical to the light render — #AE3030, #BD8233, INK_MUTED, #2ABCCD, #009E73 all unchanged. Inside-bar percentage labels use the same contrasting colors. Net agreement annotations (+green/-red) remain distinct and visible.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures detected. Brand green #009E73 remains clearly visible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, question labels, ticks, axis title and legend labels in light ink; no dark-on-dark text.
+      Data: poles red #AE3030 and green #009E73 identical to light; the ordered steps take the dark midpoint #686762, so intermediate steps are slightly darker; dark percentage labels on neutral, agree and strong-agree fills read clearly, Disagree fill labels weaker. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -61,86 +58,79 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; title (50pt), x-axis label (38pt),
-          x-tick (30pt), y-tick (28pt), inside labels (18pt), legend (28pt). Y-axis
-          tick labels at 28pt are below the recommended 34pt — readable at full res
-          but borderline at 400px mobile width.
+        passed: false
+        comment: All sizes set explicitly (title 50pt, axis title 38pt, ticks 32/34pt,
+          in-segment labels 30pt, legend 30pt); all chrome readable in both themes.
+          Dark ink on the Disagree fill reads at about 2.7:1 (defect line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap detected — inside-bar labels, net-agreement annotations,
-          and question labels are all well-separated.
+        comment: No text collisions; zero line sits in the underlay below the neutral
+          labels.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar height 0.72, alpha 0.92 — all five categories clearly visible.
-          Inside labels appropriately sized at 18pt for segment widths.
+        comment: Bars at 0.72 height with page-colored separators; legend swatches
+          match fills in both themes; segments under 10% unlabeled (permitted).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diverging warm-to-cool palette (red→ochre→gray→cyan→green) provides
-          CVD-safe discrimination. Not relying on red-green alone — ochre, gray, and
-          cyan provide redundant hue separation.
+        comment: Steps differ in lightness as well as hue; segment order and labels
+          carry the scale, not red-green alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 canvas gate passed. Generous min_border_left=720 accommodates
-          long question labels. Plot fills ~65% of canvas with balanced margins. Nothing
-          clipped or overflowing.
+        comment: 3200x1800, plot fills the canvas, question labels fit the left margin,
+          legend below, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label '← Disagree  Percentage  Agree →' is descriptive with
-          directional context. Y-axis categorical labels (question text) are self-explanatory.
+        comment: Directional axis title '← Disagree  Percentage of responses  Agree
+          →' with unit.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Legitimate semantic exception: #AE3030 (SD), #BD8233 (D), INK_MUTED
-          (N), #2ABCCD (A), #009E73 (SA) — all Imprint palette members. Brand green
-          anchors ''Strongly Agree'' (most positive). Backgrounds #FAF8F1/#1A1A17
-          correct. Chrome fully theme-adaptive.'
+        comment: 'Five ordered steps of the imprint_div marks ramp per theme: #AE3030
+          red pole (disagree), grey midpoint #6B6A63 / #686762, brand green #009E73
+          pole (agree); backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: intentional semantic diverging palette, net-agreement
-          annotations, center reference line, professional typography hierarchy. Clearly
-          above configured-default level.'
+        comment: Deliberate type hierarchy (bold title, bold in-bar figures, colored
+          bold net column) and fill-dependent label ink.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: 'Axis lines removed, tick marks removed, x-only dashed grid at 12%
-          alpha, elevated legend with subtle border, outline removed. Nearly perfect
-          — minor note: style guide prefers solid (not dashed) grid.'
+        comment: Page-colored segment separators, zero line in the underlay, x-only
+          faint grid, axis lines and ticks removed, legend on the elevated surface.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: 'Excellent: sorted by net agreement, +/- percentage annotations give
-          immediate read on each question, semantic red/green encoding reinforces
-          polarity. Viewer immediately identifies ''Meetings are productive'' as the
-          only negative-net question.'
+        comment: Signed green/red net-agreement column gives the ranking a focal read-out
+          the Notes do not ask for; 'Meetings are productive' stands out as the only
+          negative row.
     spec_compliance:
       score: 14
       max: 15
@@ -150,32 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal diverging stacked bar chart for Likert scale —
-          bars diverge from centered neutral midpoint.
+        comment: Horizontal diverging stacked Likert bar chart centered on neutral.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: neutral centered at midpoint, diverging
-          color scheme, sorted by net agreement, percentage labels inside segments,
-          horizontal orientation.'
+        comment: 'C1 scale order, C2 neutral split across zero, C3 diverging scheme
+          with muted neutral and legend, C4 sorted by net agreement, C5 in-segment
+          labels where room: all present.'
       - id: SC-03
         name: Data Mapping
-        score: 3
-        max: 3
-        passed: true
-        comment: Questions on Y-axis, percentage on X-axis, all 5 Likert categories
-          shown, all 10 questions visible.
-      - id: SC-04
-        name: Title & Legend
         score: 2
         max: 3
         passed: false
-        comment: 'Title missing ''python'' language token. Current: ''bar-diverging-likert
-          · bokeh · anyplot.ai''. Required: ''bar-diverging-likert · python · bokeh
-          · anyplot.ai''. Legend labels (Strongly Disagree, Disagree, Neutral, Agree,
-          Strongly Agree) are correct.'
+        comment: Segments at exact cumulative positions around zero, but the disagree
+          side's ticks read as negative percentages (defect line).
+      - id: SC-04
+        name: Title & Legend
+        score: 3
+        max: 3
+        passed: true
+        comment: Title 'bar-diverging-likert · python · bokeh · anyplot.ai'; legend
+          names the five levels in scale order.
     data_quality:
       score: 15
       max: 15
@@ -185,23 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full Likert range represented. One negative-net question (Meetings
-          are productive, -14%), one borderline (I have growth opportunities, +2%),
-          range up to +66%. Strong variation across questions.
+        comment: Ten questions from +66% to -14% net, a near-zero and a negative row,
+          varying neutral shares.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Employee engagement survey with 10 realistic, neutral business questions.
-          Not controversial. Plausible real-world scenario.
+        comment: Employee engagement survey with plausible, neutral items.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Percentages sum to 100% per question. Net agreement range -14% to
-          +66% is plausible for an engaged-but-imperfect workplace. Factually coherent.
+        comment: 'Checked: every row sums to 100%; net column computed from the data
+          (Meetings 33-47 = -14, goals 77-11 = +66).'
     code_quality:
       score: 10
       max: 10
@@ -211,37 +196,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: sys.path fix → imports → data → figure → bars loop
-          → labels → net annotations → legend → styling → save. No functions or classes.'
+        comment: Top-level Imports → tokens → data → plot → save; ramp_color (library-prompt
+          helper) and label_ink are short helpers above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded survey data, no random elements.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys (path workaround), numpy, bokeh.io, bokeh.models,
-          bokeh.plotting.'
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized, Pythonic. The bar-building loop, separate positive/negative
-          label sets, and label_text_colors dict are appropriately complex for the
-          task.
+        comment: Segment edges computed once in arrays; one LabelSet with a color
+          column for the net values.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via the Selenium pattern.
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -249,31 +232,35 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Excellent Bokeh patterns throughout: ColumnDataSource, hbar, HoverTool
-          per renderer, LabelSet, Span, Legend with LegendItem construction. Minor:
-          uses export_png against the library guideline which mandates the Selenium
-          screenshot approach (bokeh.md).'
+        comment: ColumnDataSource per level, hbar with left/right on a categorical
+          y_range, LabelSet sources, LegendItem from renderers, Span in the underlay.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Strong Bokeh-specific usage: per-renderer HoverTool (5 separate
-          tooltip instances), LabelSet on categorical y-axis, Span for reference line,
-          click_policy=''hide'' for legend interactivity, interactive HTML artifact
-          alongside PNG. These features are native to Bokeh''s web-first model.'
+        comment: Per-renderer HoverTool tooltips, legend click_policy='hide', LabelSet
+          with a data-driven text_color column.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-28T01:17:52Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - selenium
   techniques:
-  - hover-tooltips
   - annotations
-  - html-export
+  - hover-tooltips
   - custom-legend
+  - html-export
+  - reference-line
   patterns:
-  - columndatasource
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - cumulative-sum
+  - sorting
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - minimal-chrome

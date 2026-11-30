@@ -438,6 +438,7 @@ review:
 - Review feedback persisted for AI to improve on regeneration
 - A kept regeneration replaces `quality_score` and the review with its re-score of the live implementation, through a `review-writeback` PR that `impl-merge.yml` merges; `updated`, `review.rendered_at`, and `impl_tags` stay, because the code didn't change (see [Stored review on a keep](../workflows/overview.md#stored-review-on-a-keep))
 - Extended review data includes `image_description`, `criteria_checklist`, and `verdict` for targeted fixes
+- `review.drawn_by_file` (`unused`, `no_data`, or `file`) says why library mastery has no points: the file draws its data itself, or doesn't use its library (see [The drawing route](../workflows/overview.md#the-drawing-route)). It's absent otherwise, and it reaches the database as a key of `review_criteria_checklist`
 - `review.model`, `review.criteria_version` (git blob IDs of `prompts/quality-criteria.md`, `ai-quality-review.md`, `default-style-guide.md`, and the library prompt), and `review.rendered_at` record which model and rules produced the review; they aren't synced to the database. A value the review run can't determine is left out (removed if an earlier review wrote it), never filled with the model alias
 
 ### GCS storage
@@ -506,8 +507,12 @@ Library: matplotlib 3.10.0 | Python 3.14
 Quality: 92/100 | Created: 2025-01-10
 """
 
+import os
+
 import matplotlib.pyplot as plt
 import numpy as np
+
+THEME = os.getenv("ANYPLOT_THEME", "light")
 
 # Data
 np.random.seed(42)
@@ -520,7 +525,7 @@ ax.scatter(x, y, alpha=0.7, s=50)
 ax.set_title('Basic Scatter Plot')
 
 plt.tight_layout()
-plt.savefig('plot.png', dpi=300)
+plt.savefig(f'plot-{THEME}.png', dpi=200)
 ```
 
 **Header Format** (4 lines):
@@ -530,7 +535,7 @@ plt.savefig('plot.png', dpi=300)
 4. `Quality: {score}/100 | Created: {date}` - Quality + date
 
 **Rules**:
-- No functions, no classes
+- No `main()`, no class, no function that wraps the plot or the save, no function inside a function; a short helper above its first use is fine (CQ-01 in `prompts/quality-criteria.md`)
 - No `if __name__ == '__main__':`
 - Only imports → data → plot → save
 

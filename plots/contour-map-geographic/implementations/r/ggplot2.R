@@ -1,12 +1,10 @@
 #' anyplot.ai
 #' contour-map-geographic: Contour Lines on Geographic Map
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 92/100 | Created: 2026-05-20
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 84/100 | Updated: 2026-11-27
 
 library(ggplot2)
 library(ragg)
-
-set.seed(42)
 
 # Theme tokens
 THEME       <- Sys.getenv("ANYPLOT_THEME", "light")
@@ -14,7 +12,13 @@ PAGE_BG     <- if (THEME == "light") "#FAF8F1" else "#1A1A17"
 ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
-OCEAN_COL   <- if (THEME == "light") "#C8DFF0" else "#1E2E3B"
+
+# Imprint sequential ramp for filled fields, sampled once per pressure band
+SEQ_FIELDS <- if (THEME == "light") {
+  list(colours = c("#66E2B2", "#009E73", "#024582", "#351E45"), values = c(0, 0.369, 0.803, 1))
+} else {
+  list(colours = c("#404C02", "#009E73", "#CDD9FF"), values = c(0, 0.487, 1))
+}
 
 # Synthetic atmospheric pressure field (North Atlantic / Europe)
 # Classic pattern: Azores High (SW), Icelandic Low (NW), European ridge (E)
@@ -26,12 +30,11 @@ grid$pressure <- with(grid,
   1013 +
   12 * exp(-((lon + 28)^2 + (lat - 32)^2) / 250) +     # Azores High centre
   (-15) * exp(-((lon + 22)^2 + (lat - 65)^2) / 200) +  # Icelandic Low centre
-  5 * exp(-((lon - 12)^2 + (lat - 51)^2) / 280) +       # European High ridge
-  rnorm(nrow(grid), 0, 0.4)
+  5 * exp(-((lon - 12)^2 + (lat - 51)^2) / 280)         # European High ridge
 )
 
 # 4 hPa isobar intervals — standard for synoptic weather maps
-isobar_breaks <- seq(994, 1032, by = 4)
+isobar_breaks <- seq(998, 1026, by = 4)
 
 # Compute isobar label positions — midpoint of the longest segment per level
 pressure_matrix <- matrix(grid$pressure, nrow = length(lon_seq), ncol = length(lat_seq))
@@ -42,6 +45,10 @@ label_df <- do.call(rbind, lapply(isobar_breaks, function(level) {
   mid  <- ceiling(length(main$x) / 2)
   data.frame(lon = main$x[mid], lat = main$y[mid], label = as.character(level))
 }))
+
+band_fill <- scales::gradient_n_pal(SEQ_FIELDS$colours, SEQ_FIELDS$values)(
+  seq(0, 1, length.out = length(isobar_breaks) - 1)
+)
 
 # World coastlines and political borders
 world <- map_data("world")
@@ -73,28 +80,30 @@ p <- ggplot() +
     aes(x = lon, y = lat, label = label),
     color         = INK,
     fill          = PAGE_BG,
-    size          = 2.2,
+    size          = 3,
     label.size    = 0.15,
     label.padding = unit(0.1, "lines"),
     fontface      = "bold"
   ) +
   coord_fixed(xlim = c(-30, 45), ylim = c(35, 72), expand = FALSE) +
-  scale_fill_viridis_d(option = "viridis", name = "Pressure\n(hPa)") +
+  scale_fill_manual(values = band_fill, drop = FALSE, name = "Pressure\n(hPa)") +
   labs(
     title = "N. Atlantic Isobars · contour-map-geographic · r · ggplot2 · anyplot.ai",
-    x     = "Longitude",
-    y     = "Latitude"
+    x     = "Longitude (°E)",
+    y     = "Latitude (°N)"
   ) +
+  scale_x_continuous(labels = function(x) paste0(x, "°")) +
+  scale_y_continuous(labels = function(x) paste0(x, "°")) +
   theme_minimal(base_size = 8) +
   theme(
     plot.background   = element_rect(fill = PAGE_BG,     color = PAGE_BG),
-    panel.background  = element_rect(fill = OCEAN_COL,   color = NA),
+    panel.background  = element_rect(fill = PAGE_BG,     color = NA),
     panel.grid.major  = element_line(color = INK_SOFT,   linewidth = 0.15, linetype = "dotted"),
     panel.grid.minor  = element_blank(),
     panel.border      = element_rect(color = INK_SOFT,   fill = NA, linewidth = 0.4),
     axis.title        = element_text(color = INK,        size = 10),
     axis.text         = element_text(color = INK_SOFT,   size = 8),
-    plot.title        = element_text(color = INK,        size = 11, face = "bold"),
+    plot.title        = element_text(color = INK,        size = 12, face = "bold"),
     legend.background = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
     legend.text       = element_text(color = INK_SOFT,   size = 8),
     legend.title      = element_text(color = INK,        size = 9),

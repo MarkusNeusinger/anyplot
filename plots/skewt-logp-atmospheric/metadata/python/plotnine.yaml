@@ -2,130 +2,128 @@ library: plotnine
 language: python
 specification_id: skewt-logp-atmospheric
 created: '2026-01-17T09:35:09Z'
-updated: '2026-05-21T00:18:42Z'
+updated: '2026-11-26T11:16:17Z'
 generated_by: claude-sonnet
-workflow_run: 26196391897
+workflow_run: 45807198513
 issue: 3802
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/skewt-logp-atmospheric/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 85
 review:
   strengths:
-  - Complete Skew-T with all required reference line types (6 categories) using canonical
-    Okabe-Ito palette in canonical order
-  - 'Excellent visual hierarchy: thick profiles (size=2.5) clearly dominate thin reference
-    lines (size=0.6), guiding the viewer to the sounding data'
-  - Dual encoding (color + linetype) provides strong accessibility for colorblind
-    readers
-  - Physically realistic synthetic radiosonde sounding with proper lapse rate and
-    tropopause modeling
-  - Clean theme-adaptive implementation with INK/INK_SOFT/PAGE_BG tokens correctly
-    applied in both renders
+  - coord_fixed(ratio=SKEW) couples the isotherm skew to the panel aspect, so the
+    isotherms sit at exactly 45° in the render
+  - Inverted log-pressure axis via log10(p) on scale_y_reverse with relabelled breaks;
+    isobars drawn at the same levels
+  - 'Physically computed reference families: dry adiabats from Poisson''s equation,
+    moist adiabats by integrating the saturated lapse rate, mixing ratio lines from
+    the Magnus inversion'
+  - Shared scale_color_manual + scale_linetype_manual with common breaks merge into
+    one legend telling all six line families apart by color and style
+  - Theme tokens threaded through title, ticks, border and legend; both renders read
+    cleanly
   weaknesses:
-  - Plot title is 9pt, below the recommended 12pt for a 2400x2400 canvas; at DPI=400
-    this renders at ~50 source pixels vs the recommended ~67; increase plot_title
-    fontsize to 11-12pt
-  - Chart is visually dense with overlapping reference lines making it difficult to
-    trace individual mixing ratio or moist adiabat lines — slightly wider spacing
-    or reduced line count could improve readability
-  - Base text at 7pt is borderline small; consider 8pt for consistent readability
-    at mobile widths
+  - 'Suggestion: wind barbs along the right edge would add the optional wind information.'
+  - 'Suggestion: labelling a few isotherm, dry-adiabat and mixing-ratio values inside
+    the panel would let a reader read temperatures off the skewed lines away from
+    the bottom edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: title "skewt-logp-atmospheric · python · plotnine · anyplot.ai" visible at top (9pt, slightly small); Y-axis tick labels in INK_SOFT (#4A4A44) clearly readable; axis titles in INK (#1A1A17); "T" and "Td" annotations visible at 600 hPa level; legend on right with "Lines" header
-      Data: Temperature profile in #009E73 (Okabe-Ito #1, thick solid, size=2.5); Dewpoint in #D55E00 (dashed); Isotherms in #0072B2 (thin solid); Dry Adiabats in #CC79A7 (thin dashed); Moist Adiabats in #E69F00 (thin dotted); Mixing Ratios in #56B4E9 (thin dash-dot); all reference lines thin (size=0.6) against thick profiles (size=2.5)
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues
+      Background: warm off-white #FAF8F1 page and panel, panel framed in INK_SOFT
+      Chrome: title 'skewt-logp-atmospheric · python · plotnine · anyplot.ai' centred above the panel; y title 'Pressure (hPa)' with ticks 100-1000 (1000 at the bottom) and grey isobars at each tick; x title 'Temperature at 1000 hPa (°C), isotherms skewed 45°' with ticks -60..40; legend 'Line' below in two rows of three on an elevated box; all text dark and readable
+      Data: thick green #009E73 solid temperature and lavender #C475FD dashed dewpoint; blue solid isotherms at 45°, ochre dashed dry adiabats curving up-left, red dotted moist adiabats near vertical low and bending left aloft, cyan dash-dot mixing ratio lines from 1000 to 600 hPa; dewpoint left of temperature at every level, tropopause kink at 200 hPa
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: title visible in light text (INK = #F0EFE8 in dark mode); Y-axis tick labels in INK_SOFT (#B8B7B0) readable against dark background; legend background uses ELEVATED_BG (#242420) providing subtle distinction; "T" and "Td" annotations rendered in their data colors (#009E73 and #D55E00) which remain readable
-      Data: Colors identical to light render — Temperature #009E73, Dewpoint #D55E00, Isotherms #0072B2, Dry Adiabats #CC79A7, Moist Adiabats #E69F00, Mixing Ratios #56B4E9; only chrome flips
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles in light ink, ticks and legend text light grey, border light grey, legend box #242420; no dark-on-dark text
+      Data: identical categorical colors and linetypes to the light render; reference lines dimmer against the dark page but all visible, profiles prominent
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title at 9pt is below the recommended
-          12pt for 2400x2400 canvas (~50 vs ~67 source-px); both renders readable
+        comment: Title 11 pt, axis titles 10 pt, ticks and legend 8 pt, all explicitly
+          set; every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Text elements clean; reference line density inherent to Skew-T makes
-          individual adiabat/mixing ratio lines hard to trace
+        comment: No text collides with text or data; profiles crossing reference lines
+          is the permitted dense web
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Strong thickness hierarchy (profiles 2.5 vs reference lines 0.6);
-          mixing ratio and moist adiabat lines marginally hard to distinguish in dense
-          chart
+        comment: Profiles at size 1.6 dominate, reference families at 0.55/alpha 0.7
+          stay visible in both themes; legend glyphs override alpha and show each
+          color and linetype
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Full Okabe-Ito palette CVD-safe; redundant encoding via both color
-          and linetype
+        comment: Families separated by both color and linetype; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 2400x2400 correct (gate passed); good canvas utilization; title slightly
-          compact
+        comment: Square canvas, panel fitted edge to edge with expand=0, legend below;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (C, skewed 45) and Pressure (hPa) — descriptive with
-          units
+        comment: '''Pressure (hPa)'' and ''Temperature at 1000 hPa (°C), isotherms
+          skewed 45°'' carry units and explain the skew'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Temperature=#009E73 (first series correct); full canonical Okabe-Ito
-          order across 6 series; backgrounds #FAF8F1/#1A1A17 correct in both renders'
+        comment: 'Imprint in canonical order, temperature #009E73; backgrounds #FAF8F1
+          / #1A1A17; identical data colors in both renders'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Above default (4); intentional dual encoding, clear visual hierarchy
-          via thickness, systematic 6-color assignment; not yet publication-ready
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint; nothing
+          beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Grid completely removed (appropriate); panel border retained (correct
-          for enclosed Skew-T); legend sizing and axis margins customized
+        comment: Isobars drawn exactly at the pressure ticks replace the generic grid,
+          and the panel is fitted to the sounding with zero expansion so the reference
+          web fills the frame
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point via thick profiles above reference line background;
-          T/Td annotations guide viewer directly to sounding data
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the profiles-over-reference
+          contrast the spec asks for
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Skew-T Log-P with logarithmic inverted pressure axis and
-          45-degree skewed isotherms
+        comment: Correct Skew-T log-P diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Isotherms, dry adiabats, moist adiabats, mixing ratio lines, temperature
-          profile, dewpoint profile all present; wind barbs optional per spec
+        comment: Inverted log-pressure axis, 45° isotherms, dry and moist adiabats,
+          mixing ratio lines, solid temperature and dashed dewpoint all present (C1-C4);
+          wind barbs optional
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature and dewpoint correctly mapped to skewed coordinate space
-          vs log pressure
+        comment: Every level at its pressure and skewed temperature, dewpoint left
+          of temperature throughout, temperature ticks along the bottom edge, pressure
+          ticks 100-1000
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: skewt-logp-atmospheric · python · plotnine · anyplot.ai exact match;
-          legend labels match all 6 line types
+        comment: Title in the mandated format; one combined color+linetype legend
+          with readable family names
     data_quality:
       score: 15
       max: 15
@@ -167,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all Skew-T features: 6 reference line categories, full
-          surface-to-stratosphere coverage, tropopause captured'
+        comment: Shows tropopause inversion, moist lower layer, dry upper troposphere
+          and all four reference families
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Physically realistic radiosonde sounding with standard atmosphere
-          lapse rate, tropospheric moisture profile, isothermal stratosphere around
-          -55C
+        comment: Plausible mid-latitude summer radiosonde sounding
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Pressure range 1000-100 hPa, surface temperature 25C, 26 levels,
-          dewpoint depression increasing with altitude — meteorologically correct
+        comment: 'Checked: surface 24 °C, about 6.5 °C/km lapse rate, tropopause near
+          200 hPa at about −55 °C; dry adiabats follow theta*(p/1000)^0.286, moist
+          adiabats integrate the saturated lapse rate and bend toward the dry adiabats
+          aloft; spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -193,35 +192,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports→Data→Plot→Save; skew_transform is a simple necessary
-          mathematical utility
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) present
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no dead imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for Skew-T; no fake UI elements; clean separation
-          of reference line types
+        comment: Long-format frames with a curve id drawn by one geom_path per layer;
+          no avoidable hand-roll
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', ...) correct; current plotnine API
+        comment: Saves plot-{THEME}.png via plot.save, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -229,26 +227,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper ggplot+geom grammar; scale_color_manual+scale_linetype_manual
-          with shared breaks for unified legend; theme() token threading
+        comment: Grammar-of-graphics long format with group/color/linetype mapped
+          once in the base aes, scale_y_reverse with relabelled log breaks, shared
+          manual scales merging into one legend
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_segment() for all diagonal reference line segments; combined
-          geom_segment+geom_line on different datasets with inherit_aes=False; scale_linetype_manual()
-          with 6 distinct linetypes
+        passed: false
+        comment: coord_fixed(ratio=SKEW) ties the skew constant to the aspect so the
+          isotherms are exactly 45°; guide_legend(override_aes) restores full-alpha
+          legend glyphs
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-4bf8b8efdf
+  rendered_at: '2026-11-26T11:12:31Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
   - manual-ticks
   patterns:
   - data-generation
-  - iteration-over-groups
+  - matrix-construction
   dataprep: []
   styling:
   - publication-ready
+  - alpha-blending

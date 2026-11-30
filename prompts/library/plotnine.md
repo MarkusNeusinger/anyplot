@@ -34,7 +34,7 @@ from plotnine import (
     labs, theme, theme_minimal,
     element_text, element_rect, element_line,
     scale_color_manual, scale_fill_manual,
-    scale_color_gradient, scale_fill_gradient,
+    scale_color_gradientn, scale_fill_gradientn,
     scale_color_gradient2, scale_fill_gradient2,
 )
 ```
@@ -66,7 +66,7 @@ plot = (
 )
 ```
 
-Continuous limits come from the data (`scale_y_continuous(limits=(0, df[SALES].max() * 1.15))`) or stay automatic, never typed numbers.
+Continuous limits come from the data (`scale_y_continuous(limits=(0, df[SALES].max() * 1.15))`) or stay automatic, never typed numbers. The `0` there is the baseline of a bar or area chart, where the length of the mark is the value; a line or point axis takes both limits from the data, a little outside its smallest and largest value, or stays automatic.
 
 ## Canvas — hard rule, no deviation
 
@@ -133,14 +133,30 @@ ANYPLOT_AMBER = '#DDCC77'  # warning / caution (outside the categorical pool)
 + scale_color_manual(values=IMPRINT_PALETTE, limits=df[GROUP].unique().tolist())
 + scale_fill_manual(values=IMPRINT_PALETTE, limits=df[GROUP].unique().tolist())
 
-# Continuous — only the two Imprint palette-derived cmaps are allowed:
-from plotnine import scale_color_gradient, scale_color_gradient2, scale_fill_gradient, scale_fill_gradient2
-# Sequential (single-polarity)
-+ scale_color_gradient(low='#009E73', high='#4467A3')
-+ scale_fill_gradient(low='#009E73',  high='#4467A3')
-# Diverging (around a meaningful midpoint, often 0)
-+ scale_color_gradient2(low='#AE3030', mid='#FAF8F1', high='#4467A3', midpoint=0)
-+ scale_fill_gradient2(low='#AE3030',  mid='#FAF8F1', high='#4467A3', midpoint=0)
+# Continuous — only the two Imprint ramps are allowed, as (position, hex) stops, low → high,
+# with their own stops per theme (style guide, "Continuous Data"). FIELDS: colored cells that
+# fill the plot (geom_tile, geom_raster, filled contours, map polygons). MARKS: colored points,
+# lines, outlines or bars on the page. Keep only the ramps the plot uses.
+from plotnine import scale_color_gradient2, scale_color_gradientn, scale_fill_gradient2, scale_fill_gradientn
+SEQ_FIELDS = (
+    [(0.0, '#66E2B2'), (0.369, '#009E73'), (0.803, '#024582'), (1.0, '#351E45')]
+    if THEME == 'light'
+    else [(0.0, '#404C02'), (0.487, '#009E73'), (1.0, '#CDD9FF')]
+)
+SEQ_MARKS = (
+    [(0.0, '#009E73'), (0.687, '#024582'), (1.0, '#351E45')]
+    if THEME == 'light'
+    else [(0.0, '#6F7E20'), (0.21, '#009E73'), (1.0, '#CDD9FF')]
+)
+# Sequential (single-polarity): gradientn takes the stop positions as `values`
++ scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS])
++ scale_color_gradientn(colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS])
+# Diverging (around a meaningful midpoint, often 0): mid is the page for fields
+# and a grey that keeps 3:1 for marks
+DIV_MID_FIELDS = '#FAF8F1' if THEME == 'light' else '#1A1A17'
+DIV_MID_MARKS = '#6B6A63' if THEME == 'light' else '#686762'
++ scale_fill_gradient2(low='#AE3030', mid=DIV_MID_FIELDS, high='#4467A3', midpoint=0)
++ scale_color_gradient2(low='#AE3030', mid=DIV_MID_MARKS, high='#4467A3', midpoint=0)
 # Forbidden: scale_color_cmap / scale_fill_cmap with viridis/cividis/BrBG/Reds/Blues/Greens — only anyplot stops.
 ```
 

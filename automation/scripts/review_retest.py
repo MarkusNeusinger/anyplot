@@ -72,7 +72,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from automation.scripts import review_provenance
+from automation.scripts import draw_route, review_provenance
 from automation.scripts import review_retest_metrics as metrics
 from automation.scripts.regen_gate import (
     WRITEBACK_CODES,
@@ -86,6 +86,7 @@ from automation.scripts.regen_gate import (
     parse_record_markers,
     permission_refs,
     reset_header_score,
+    route_word,
 )
 
 
@@ -97,7 +98,9 @@ from automation.scripts.regen_gate import (
 # metadata, which holds the stored score, no longer sits beside them. The
 # version is one number for the whole harness, so a fresh cell recorded on
 # "1" isn't reused either.
-HARNESS_VERSION = "2"
+# "3": every cell's session finds the drawing-route note impl-review writes
+# (/tmp/anyplot-draw-route.txt), on rules that name it or not.
+HARNESS_VERSION = "3"
 MAX_SESSIONS = 240
 # First commit whose regen_gate.py has `context --omit-scores` (the blind
 # re-score the harness reproduces); regen cells need rules at least this new.
@@ -877,6 +880,10 @@ class TmpPaths:
         return self.base / "anyplot-change-request.txt"
 
     @property
+    def draw_route(self) -> Path:
+        return self.base / "anyplot-draw-route.txt"
+
+    @property
     def regen_gate(self) -> Path:
         """The gate copy the review prompt's step-10 self-check runs (impl-review "Checkout PR code")."""
         return self.base / "anyplot-regen-gate.py"
@@ -931,9 +938,10 @@ def materialize(
     The file under review gets ``Quality: pending`` in every arm (the state
     impl-generate leaves since M3), and every cell gets the rules-under-test
     gate script at ``tmp.regen_gate`` for the review's self-check (an older
-    arm's prompt never calls it). A regen cell also gets the predecessor's
-    renders, stored review (``context --omit-scores``) and sanitized source
-    under /tmp, produced by the same gate script.
+    arm's prompt never calls it). So does the drawing-route note, written by
+    the harness's own copy of ``draw_route.py``. A regen cell also gets the
+    predecessor's renders, stored review (``context --omit-scores``) and
+    sanitized source under /tmp, produced by the same gate script.
     """
     tmp = tmp or TmpPaths(Path("/tmp"))
     info = json.loads((bundle_dir / "item.json").read_text(encoding="utf-8"))
@@ -967,6 +975,9 @@ def materialize(
     impl.parent.mkdir(parents=True, exist_ok=True)
     source = (bundle_dir / subject / f"{library}{ext}").read_text(encoding="utf-8")
     impl.write_text(reset_header_score(source), encoding="utf-8")
+    prev_source = (bundle_dir / predecessor / f"{library}{ext}").read_text(encoding="utf-8") if regen else None
+    route = draw_route.build_record(source, prev_source, language=lang, library=library)
+    tmp.draw_route.write_text(draw_route.note(route), encoding="utf-8")
 
     meta = workspace / metadata_path(spec_id, library)
     meta.parent.mkdir(parents=True, exist_ok=True)
@@ -1185,6 +1196,7 @@ def collect(
     flat = flatten_checklist(checklist_raw)
     weaknesses_raw, _ = _read_json(workspace / "review_weaknesses.json")
     strengths_raw, _ = _read_json(workspace / "review_strengths.json")
+    route_raw, _ = _read_json(workspace / "review_route.json")
     regen, regen_error = (None, None)
     gate = None
     counts = None
@@ -1285,6 +1297,8 @@ def collect(
         "regen_counts": counts,
         "spec_characteristics": spec_characteristics,
         "gate": gate,
+        # Who draws the data, by the review's own word: cells of one item should agree on it.
+        "route": {side: route_word(route_raw, side) for side in ("new", "prev")},
         "prev_stored": int(prev_stored) if (prev_stored or "").isdigit() else None,
         "comment_written": (workspace / "review_comment.md").is_file(),
         "collected_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -1670,6 +1684,33 @@ def gh_gate_records(limit: int) -> list[dict[str, Any]]:
     return records
 
 
+def _follow_up_lines(follow_ups: Any) -> list[str]:
+    """The follow-up regenerations of a gate report; none for a report built before them."""
+    if not isinstance(follow_ups, dict):
+        return []
+    lines = [
+        f"- Follow-up triggers (n={follow_ups.get('trigger_n', 0)} records with the key): "
+        + (", ".join(f"{k} {v}" for k, v in (follow_ups.get("triggers") or {}).items()) or "none")
+    ]
+    for kind, label in (("repair", "Repair rounds"), ("retry", "Retries")):
+        block = follow_ups.get(kind) or {}
+        lines.append(
+            f"- {label}: triggered {block.get('triggered', 0)}, decided {block.get('n', 0)}, "
+            f"merged {block.get('merges', 0)} ({_pct(block.get('merge_rate'))})"
+        )
+    pairs = follow_ups.get("pairs") or []
+    if pairs:
+        lines.append(
+            "- Follow-up pairs (predecessor → follow-up): "
+            + "; ".join(
+                f"#{p['follow_up_of']} {p.get('of_verdict') or '?'} {_fmt(p.get('of_new'))} → "
+                f"#{p.get('pr')} {p.get('kind')} {p.get('verdict')} {_fmt(p.get('new'))}"
+                for p in pairs
+            )
+        )
+    return lines
+
+
 def render_gate_report(result: dict[str, Any]) -> str:
     def drift(summary: dict[str, Any]) -> str:
         return (
@@ -1683,7 +1724,12 @@ def render_gate_report(result: dict[str, Any]) -> str:
     lines = [
         "# Regen gate report",
         "",
-        f"- Decisions: {result['n']}; merge rate {_pct(result['merge_rate'])}",
+        f"- Decisions: {result['n']}; merge rate {_pct(result['merge_rate'])}"
+        + (
+            f" (without the {result['follow_up_n']} follow-ups, which stay out of merge rate, drift and margin)"
+            if result.get("follow_up_n")
+            else ""
+        ),
         f"- Reason codes: {', '.join(f'{k} {v}' for k, v in result['codes'].items()) or 'none'}",
         f"- Counted visible improvements (never a permission or an obsolete weakness): mean "
         f"{_fmt(imp['visible_mean'])} per decision, at least one in {_pct(imp['with_visible'])} (n={imp['n']})",
@@ -1706,6 +1752,7 @@ def render_gate_report(result: dict[str, Any]) -> str:
         f"(n={imp.get('code_path_n', 0)} decisions)",
         f"- Stored review on a keep (writeback, n={writeback['n']} keeps): "
         + ", ".join(f"{code} {writeback['counts'].get(code, 0)}" for code in WRITEBACK_CODES),
+        *_follow_up_lines(result.get("follow_ups")),
         f"- prev_rescored − prev_stored, comparable: {drift(result['drift_comparable'])}",
         f"- prev_rescored − prev_stored, all: {drift(result['drift_all'])}",
         f"- new − prev_rescored: {drift(result['margin'])}; inside [−1, 0]: {_pct(result['margin_within_tolerance'])}",

@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-connection-lines: Connection Lines Map (Origin-Destination)
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 85/100 | Updated: 2026-05-28
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-11-28
 """
 
 import os
@@ -26,7 +26,8 @@ from plotnine import (
     geom_polygon,
     ggplot,
     labs,
-    scale_color_gradient,
+    scale_alpha_continuous,
+    scale_color_gradientn,
     scale_size_continuous,
     theme,
     theme_minimal,
@@ -42,6 +43,13 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # Imprint palette position 1
 LAND_FILL = "#E0DED4" if THEME == "light" else "#282824"
 LAND_BORDER = "#BCBBB1" if THEME == "light" else "#3A3A30"
+
+# Imprint sequential ramp for colored lines (marks stops), low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 TITLE = "Global Flight Routes · map-connection-lines · python · plotnine · anyplot.ai"
 _n = len(TITLE)
@@ -123,8 +131,12 @@ for route_i, (origin, dest, volume) in enumerate(routes):
         arc_lats = np.degrees(np.arctan2(z, np.sqrt(x**2 + y**2)))
         arc_lons = np.degrees(np.arctan2(y, x))
 
+    # Start a new path piece wherever the arc crosses the antimeridian, so no line spans the map
+    piece = np.concatenate([[0], np.cumsum(np.abs(np.diff(arc_lons)) > 180)])
     for step, (lon, lat) in enumerate(zip(arc_lons, arc_lats, strict=True)):
-        flight_paths.append({"route_id": route_i, "step": step, "lon": lon, "lat": lat, "volume": volume})
+        flight_paths.append(
+            {"route_id": f"{route_i}-{piece[step]}", "step": step, "lon": lon, "lat": lat, "volume": volume}
+        )
 
 df_flights = pd.DataFrame(flight_paths)
 
@@ -137,29 +149,85 @@ continents = []
 for i, (lo, la) in enumerate(
     zip(
         [
-            -170,
             -168,
-            -140,
+            -156,
             -125,
-            -124,
-            -117,
-            -105,
-            -97,
-            -82,
-            -77,
-            -68,
-            -55,
-            -52,
+            -95,
+            -85,
+            -95,
             -80,
-            -87,
+            -78,
+            -65,
+            -60,
+            -66,
+            -70,
+            -76,
+            -81,
+            -80,
+            -83,
+            -90,
             -97,
+            -97,
+            -90,
+            -87,
+            -88,
+            -83,
+            -78,
+            -86,
+            -92,
+            -98,
             -105,
-            -125,
-            -145,
+            -110,
+            -115,
+            -117,
+            -124,
+            -124,
+            -130,
+            -140,
+            -150,
             -165,
-            -170,
+            -158,
         ],
-        [60, 65, 70, 55, 48, 33, 25, 26, 25, 35, 45, 48, 45, 27, 30, 20, 22, 50, 60, 55, 60],
+        [
+            66,
+            71,
+            70,
+            70,
+            66,
+            60,
+            52,
+            60,
+            60,
+            50,
+            45,
+            42,
+            35,
+            31,
+            25,
+            29,
+            30,
+            27,
+            22,
+            21,
+            21,
+            16,
+            10,
+            8,
+            12,
+            14,
+            16,
+            20,
+            24,
+            30,
+            33,
+            40,
+            48,
+            54,
+            60,
+            60,
+            55,
+            58,
+        ],
         strict=True,
     )
 ):
@@ -224,16 +292,18 @@ plot = (
         alpha=0.95,
     )
     + geom_path(
-        aes(x="lon", y="lat", group="route_id", color="volume", size="volume"),
+        aes(x="lon", y="lat", group="route_id", color="volume", size="volume", alpha="volume"),
         data=df_flights,
-        alpha=0.55,
         lineend="round",
     )
     + geom_point(
         aes(x="lon", y="lat"), data=df_airports, color=INK_SOFT, fill=BRAND, size=3.5, shape="o", stroke=0.8, alpha=0.95
     )
-    + scale_color_gradient(low="#009E73", high="#4467A3", name="Passengers\n(thousands/yr)")
-    + scale_size_continuous(range=(0.5, 2.0), guide=None)
+    + scale_color_gradientn(
+        colors=[c for _, c in SEQ_MARKS], values=[p for p, _ in SEQ_MARKS], name="Passengers\n(thousands/yr)"
+    )
+    + scale_size_continuous(range=(0.8, 2.2), guide=None)
+    + scale_alpha_continuous(range=(1.0, 0.55), guide=None)
     + coord_cartesian(xlim=(-180, 180), ylim=(-60, 80))
     + labs(title=TITLE, x="Longitude (°)", y="Latitude (°)")
     + theme_minimal()
@@ -247,7 +317,8 @@ plot = (
         plot_title=element_text(size=TITLE_SIZE, color=INK, weight="bold"),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=8, color=INK),
         legend_position="right",

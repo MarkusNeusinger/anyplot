@@ -2,149 +2,131 @@ library: matplotlib
 language: python
 specification_id: contour-map-geographic
 created: '2026-01-17T11:53:33Z'
-updated: '2026-05-20T23:06:59Z'
+updated: '2026-11-28T08:56:04Z'
 generated_by: claude-sonnet
-workflow_run: 26193839168
+workflow_run: 46127679509
 issue: 3772
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/contour-map-geographic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - European Alps elevation data is realistic, domain-appropriate, and factually grounded
-    (real peak heights for Mont Blanc, Matterhorn, Großglockner)
-  - Two-layer contour approach (contourf filled + contour lines + clabel) demonstrates
-    the full spec feature set elegantly
-  - Theme-adaptive chrome is thorough throughout — title, axis labels, tick labels,
-    spines, colorbar outline, annotation boxes all flip correctly between light and
-    dark
-  - Peak annotations with styled rounded boxes create clear geographic focal points
-    and contextual depth
-  - 'Perfect code quality: flat KISS structure, np.random.seed(42), explicit font
-    sizes, idiomatic Axes methods, no bbox_inches=''tight'''
-  - Canvas gate passed (figsize=(8,4.5), dpi=400 → 3200×1800 px, subplots_adjust for
-    padding)
+  - Filled field on the Imprint imprint_seq fields stops of each theme, with a colorbar
+    'Elevation (m)' 0-4500 in 500 m steps and an extend arrow for the summits above
+    4500 m
+  - Smooth isolines on the same 500 m levels as the filled bands, labelled every 1000
+    m via clabel(levels=line_levels[1::2]) on page-colored halo boxes readable in
+    both themes
+  - Peak bumps raised to the real summit heights, so the Mont Blanc 4808 m, Matterhorn
+    4478 m and Großglockner 3798 m callouts agree with the bands they sit in
+  - Idiomatic contourf + contour + clabel layering with inline_spacing and the returned
+    Text objects styled via set_bbox; fig.colorbar with extend='max'
   weaknesses:
-  - 'VQ-07: ''terrain'' colormap is domain-appropriate (spec explicitly calls for
-    terrain colors for elevation) but deviates from the style-guide approved list
-    (viridis/cividis/BrBG). Consider using viridis or cividis if a style-guide-compliant
-    sequential cmap can convey elevation effectively.'
-  - 'VQ-01/mobile: Peak annotation text at fontsize=7 is technically explicit but
-    will be effectively unreadable when the 3200px image is scaled to ~400px mobile
-    width. Increase to fontsize=8 or 9 to improve mobile legibility.'
-  - 'VQ-02: Mont Blanc and Matterhorn annotation boxes are very close together (peaks
-    only ~0.8° apart in longitude with fixed offset logic). At small render scales
-    the boxes may appear to merge. Consider adjusting annotation offsets to stagger
-    them more (e.g., place Matterhorn annotation above its marker instead of below-right).'
+  - 'VQ-02 (both): the dashed northern border starts at about 8.0°E, 47.7°N on the
+    ''m'' of the ''1000 m'' contour label and is drawn over it → label text unobstructed
+    by the border. Likely cause: the border''s first vertex (8.0, 47.7) and zorder=4
+    above the clabel text.'
+  - 'SC-02 (both): the basemap is four hand-placed dashed polylines that only roughly
+    follow the real borders, with no coastline: the Adriatic at about 12-14°E, 44-45.5°N
+    is drawn as 0-500 m land, so C1''s geographic basemap is thin → a coastline and
+    border outline that trace the real geography. Likely cause: the hard-coded borders
+    list and no coastline layer (cartopy is not installed; a denser lon/lat outline
+    does it).'
+  - 'Suggestion: a slightly lighter contour-line alpha in the dark render would let
+    the pale-blue summit bands read more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "contour-map-geographic · python · matplotlib · anyplot.ai" in dark near-black INK (#1A1A17) clearly readable. "Longitude" (x-axis) and "Latitude" (y-axis) labels dark and legible. Tick labels in INK_SOFT gray (°E / °N format) readable. Colorbar label "Elevation (m)" and tick labels clearly visible in dark tones.
-      Data: Filled contours use the "terrain" colormap — blues at low elevation (sea-level, Po Valley ~44°N), greens through yellows and browns across mid-elevation, gray/white at high peaks. Contour lines at 500m intervals in dark semi-transparent ink with inline labels (e.g., "500 m", "1000 m", "1500 m") in INK_MUTED gray. Three peak annotation boxes with triangle markers: "Mont Blanc 4808 m", "Matterhorn 4478 m" (close together in western Alps ~46°N, 7-8°E), "Großglockner 3798 m" (eastern Alps ~47°N, 13°E). Dashed country border lines in INK_SOFT. Colorbar on right side 0-4800 m. Subtle dashed grid alpha=0.15.
-      Legibility verdict: PASS — all primary text readable; annotation fontsize=7 may be marginal at mobile scale
+      Background: warm off-white #FAF8F1 page; the map frame is filled with the contour field
+      Chrome: mandated title 'contour-map-geographic · python · matplotlib · anyplot.ai', 'Longitude'/'Latitude' axis titles, °E/°N ticks, colorbar 'Elevation (m)' 0-4500 every 500 m with an extend arrow; all dark ink, readable
+      Data: filled 500 m bands on the imprint_seq fields ramp (mint lowlands -> brand green #009E73 -> deep blue -> dark violet summit around Mont Blanc); dark isolines at alpha 0.45 on the same levels; labels 1000/2000/3000/4000 m on light halo boxes; dashed grey borders keyed 'Country border' lower right; three bold peak callouts with triangle markers, the Matterhorn callout now to the lower right with a long leader that crosses no label. The northern border passes above '2000 m' but still runs over the 'm' of '1000 m'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title visible in light INK (#F0EFE8), axis labels light-colored, tick labels in INK_SOFT (#B8B7B0) readable against dark background. Colorbar label and ticks in light tones. Spines in INK_SOFT color. No dark-on-dark failures observed — all text uses appropriate light tokens.
-      Data: Terrain colormap colors appear identical to light render (continuous data, no categorical color change expected). Contour lines in near-white INK, inline labels in INK_MUTED (#A8A79F). Annotation boxes use ELEVATED_BG (#242420) fill with INK_SOFT edges — dark boxes with light text. Peak markers (triangles) in near-white INK.
-      Legibility verdict: PASS — all chrome adapts correctly to dark theme; no dark-on-dark failures
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks, colorbar label and ticks in light ink; no dark-on-dark text
+      Data: same bands on the dark fields stops (dark olive #404C02 -> brand green -> pale blue #CDD9FF summits); light isolines; contour labels and callouts on dark halo boxes in light ink; light dashed borders and legend on the elevated surface; same layout as light
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12, axes=10, ticks=8, clabel=9,
-          colorbar=8/10). Minor deduction: annotation fontsize=7 will be effectively
-          unreadable at 400px mobile scale.'
+        comment: Title 12 pt, axis titles 10 pt, ticks and labels 8-9 pt, all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Mont Blanc and Matterhorn annotation boxes are close (peaks 0.8deg
-          apart) but distinct. No severe overlap. Minor proximity concern at small
-          scales.
+        passed: false
+        comment: The dashed northern border is drawn over the 'm' of the '1000 m'
+          label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All contour fills, lines, colorbar, border lines, and peak markers
-          clearly visible. Alpha values well-chosen (0.85 fills, 0.45 lines).
+        comment: Isolines, bands, dashed borders, peak markers and the legend glyph
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Terrain colormap provides luminance gradient distinguishable without
-          hue alone. Contour labels add text channel. Peak markers use triangle shape
-          as additional channel.
+        comment: Lightness-monotonic ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good proportions with subplots_adjust(left=0.08,
-          right=0.88, top=0.93, bottom=0.12). No overflow.
+        comment: Map and colorbar fill the 3200x1800 canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Longitude and Latitude as axis labels. Colorbar labeled 'Elevation
-          (m)'. Tick labels formatted with degree symbols (6degE etc). Title in correct
-          format.
+        comment: Longitude/Latitude with °E/°N ticks; colorbar 'Elevation (m)'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds correct: #FAF8F1 light / #1A1A17 dark. Chrome fully
-          theme-adaptive. Terrain colormap used for continuous data — spec-justified
-          (spec says terrain colors for elevation) but deviates from style guide approved
-          list (viridis/cividis/BrBG). Partial credit.'
+        comment: 'imprint_seq fields stops per theme; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: two-layer contour approach (filled+lines+labels),
-          domain-appropriate terrain colormap, styled annotation boxes with rounded
-          corners, dashed country borders. Clearly above defaults but not FiveThirtyEight/Nature
-          publication level.'
+        passed: false
+        comment: Bold peak callouts on elevated boxes over lighter contour labels
+          give a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: true
-        comment: All 4 spines kept (appropriate for geographic map) with theme-adaptive
-          colors. Subtle grid (alpha=0.15, dashed). Colorbar with styled outline and
-          theme-adaptive label colors. Contour lines at reduced alpha (0.45) for layering
-          depth.
+        passed: false
+        comment: Contour labels on page-colored halos with inline spacing, translucent
+          isolines that let the bands show
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Peak annotations create clear geographic focal points at the highest
-          elevations. Elevation color gradient tells the terrain story immediately.
-          Po Valley lowlands (south) contrast with high Alps (center/north). Dual
-          contour approach adds visual depth.
+        passed: false
+        comment: Three named summits with real heights give the map focal points the
+          Notes do not prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -152,29 +134,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: filled geographic contour map with labeled isoline overlay.'
+        comment: Filled and line contours over a lon/lat map
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec requirements met: basemap context (border lines), contour
-          line labels (clabel), both filled and line contours, terrain colormap, colorbar,
-          meaningful intervals (200m filled / 500m labeled).'
+        passed: false
+        comment: C2-C5 met; C1's basemap is only four rough dashed border polylines,
+          with no coastline (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lat/lon coordinates correctly mapped to geographic axes. Elevation
-          as continuous fill variable. Full range displayed.
+        comment: Lon/lat on x/y; colorbar ticks every 500 m readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'contour-map-geographic · python · matplotlib · anyplot.ai'.
-          Colorbar serves as legend for continuous elevation data.
+        comment: Mandated title; borders keyed as 'Country border'
     data_quality:
       score: 15
       max: 15
@@ -184,24 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: filled contours, labeled isolines, geographic
-          context (borders), peak annotations, colorbar, terrain variation (high peaks
-          + lowland valleys + intermediate terrain).'
+        comment: Filled and line contours, labels, closed loops around highs, steep
+          and flat zones, extend arrow
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: European Alps elevation data — scientifically neutral, real-world
-          domain, highly plausible scenario for this plot type.
+        comment: European Alps elevation with real peak names and heights; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Factually correct: Mont Blanc 4808m, Matterhorn 4478m, Grossglockner
-          3798m all accurate. Lat/lon range 43.5-48.5N, 5-17E correctly covers the
-          Alps region. Elevation range 0-5000m appropriate.'
+        comment: 'Checked: Mont Blanc 4808 m sits in the >4500 band, Matterhorn 4478
+          m in 4000-4500, Großglockner 3798 m in 3500-4000; 500 m interval'
     code_quality:
       score: 10
       max: 10
@@ -211,68 +187,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean flat structure: imports -> data -> plot -> save. No functions
-          or classes.'
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, matplotlib.pyplot, numpy — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, appropriate complexity for geographic visualization.
-          No fake functionality.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400. No bbox_inches='tight'. No
-          deprecated APIs.
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses ax.contourf, ax.contour, ax.clabel (high-level API),
-          fig.colorbar with ax parameter, fig.subplots_adjust, Axes methods throughout
-          (not pyplot functions).
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: ax.clabel for inline contour labeling is a distinctive matplotlib
-          feature. Two-layer contourf+contour with independent alpha. cbar.outline.set_edgecolor
-          for matplotlib-specific colorbar styling. Could push further with e.g. geographic
-          transform or contour fill hatching.
+        passed: false
+        comment: contourf + contour + clabel(levels=subset, inline_spacing) with returned
+          Text objects styled via set_bbox; fig.colorbar with extend='max'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: clabel inline contour labelling is a distinctive matplotlib feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-28T08:52:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
   - alpha-blending
-  - grid-styling

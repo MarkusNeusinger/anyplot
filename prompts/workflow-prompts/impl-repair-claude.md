@@ -22,6 +22,8 @@ Read both sources to understand what needs to be fixed:
 
 **Important:** If the review triggered AR-08 (FAKE_FUNCTIONALITY), this is NOT repairable via repair. The implementation must either be regenerated as a genuine static visualization or marked NOT_FEASIBLE. Do NOT fix by "improving" the fake elements.
 
+**An LM-01 line that says the file draws its data itself** asks for another route, not for a better drawing: the values go into the library as data, and the library draws the marks. Never fix it by giving the chart a hidden or placeholder series next to the drawing, which is the same route. Where nothing of the library can carry the data, leave the drawing as it is and say so in the commit body; such a file gets no Library Mastery points and is still welcome.
+
 ### Which weaknesses to fix
 
 Read the closing `## What a good version looks like` section of `plots/{SPEC_ID}/specification.md` (without one, use Description, Data and Notes) and decide per weakness:
@@ -62,6 +64,7 @@ Adjust the canvas-controlling knobs of the relevant library family:
 - Legacy `#306998` still in code → replace with `#009E73` (Imprint palette position 1).
 - First series not brand green → rewrite so the primary category renders in `#009E73`.
 - Any non-Imprint cmap (jet/hsv/rainbow/viridis/cividis/BrBG/Reds/Blues/Greens) → switch to `imprint_seq` (single-polarity) or `imprint_div` (diverging) — see `prompts/default-style-guide.md` "Continuous Data".
+- An Imprint ramp with the wrong stops (the other theme's, the fields stops on marks or the marks stops on a field) → take the render's theme's stops for the use from `prompts/default-style-guide.md` "Continuous Data".
 - Pure `#FFFFFF` / `#000000` background → use `#FAF8F1` / `#1A1A17` via the `ANYPLOT_THEME` token block.
 - Chrome wrong-theme (dark text on dark bg) → wire up all title/axis/tick/grid/legend colors to the `INK`/`INK_SOFT` tokens.
 
@@ -86,7 +89,7 @@ Based on the AI feedback, fix the defects you kept in "Which weaknesses to fix" 
 - Code quality issues
 - Spec compliance issues
 
-Keep the data scenario and variant, add no code without a visible effect (for Python, a self-check line from Step 5b is the exception), and never move marks off their data values beyond the SC-03 exemptions. Keep the file's Data block intact: a fix below the block reads `df` and the column constants, never a typed sample value.
+Keep the data scenario and variant, add no code without a visible effect (for Python, a self-check line from Step 5b is the exception), and never move marks off their data values beyond the SC-03 exemptions. The file stays a top-down script (CQ-01): a fix may add a short helper above its first use (`prompts/adaptable-code.md` → "Short helpers"), and never a `main()` or other entry-point function, a class, a function that holds the plot or the save, or a function inside a function below the Data block. Keep the file's Data block intact: a fix below the block reads `df` and the column constants, never a typed sample value.
 
 ## Step 5: Test the fix (BOTH themes)
 
@@ -147,17 +150,17 @@ cd "$GITHUB_WORKSPACE"
     plots/{SPEC_ID}/implementations/python/{LIBRARY}.py --spec-id {SPEC_ID} --library {LIBRARY}
 ```
 
-It prints one line per refusal in the validator's own words, with the line of your file and, where the validator has one, a hint after `→`, then a verdict line (`readiness: accepted`, `refused (<keys>)`, `excluded (…)` or `not run (…)`). It exits 0 when there is nothing to fix, 1 when there is, and 2 when the check itself cannot run (its copy is missing or broken, or the path names no file). When the chat's own tools fail on your file, or cannot read it, that is a refusal of the file like any other (exit 1). Run it, and don't read the validator's code. Its output is the whole rule, with one exception below (the built-in datasets).
+It prints one line per refusal in the validator's own words, with the line of your file and, where the validator has one, a hint after `→`, then a verdict line (`readiness: accepted`, `refused (<keys>)`, `excluded (…)` or `not run (…)`). It exits 0 when there is nothing to fix, 1 when there is, and 2 when the check itself cannot run (its copy is missing or broken, or the path names no file). When the chat's own tools fail on your file, or cannot read it, that is a refusal of the file like any other (exit 1). Run it, and don't read the validator's code. Its output is the whole rule.
 
 - Fix every line and every failed perturbation that is not tagged `(advisory)`, then re-render both themes (Step 5) and run this step again. Lines tagged `(advisory)` never fail the check.
 - Remove every refusal of the readiness check that you can remove without making the plot worse; the same picture almost always has a plainer way to be written. Such a fix is a named code-quality item, like a line of the self-check: keep the render the same.
-- Never remove an element the spec asks for to get rid of a refusal: when the spec needs the construct (a 3D trace in plotly draws with WebGL, which the chat's renderer lacks), leave the refusal and say so in the commit body. A refusal line that names `sns.load_dataset` or a `sklearn.datasets` name stays as well, because the prompts allow those built-in example datasets: name it in the commit body, and never "fix" it by swapping the data scenario or writing the dataset out inline. This covers only those lines; every other refusal, also one with the same hint (a file read, another import), is removed as above. A map spec is excluded (`readiness: excluded`): there is nothing to fix.
+- Never remove an element the spec asks for to get rid of a refusal: when the spec needs the construct (a 3D trace in plotly draws with WebGL, which the chat's renderer lacks), leave the refusal and say so in the commit body. An example dataset (a `sklearn.datasets` toy loader or generator, or `sns.load_dataset`, which downloads its CSV) is no refusal: the check accepts these files when the rest of the file passes, because the chat never runs your file and replaces the data before anything runs, so never swap the data scenario or write the dataset out inline because of the check. A map spec is excluded (`readiness: excluded`): there is nothing to fix.
 - At most three attempts in total, the first run included, each running both commands. The self-check never blocks the repair, and neither does readiness: if a check still fails after the third attempt, keep the version that best fixes the review's defects and renders correctly in both themes, and go on to Step 6. Never trade a defect in the render for a clean check.
 - If a command cannot run (exit 2), say so in the commit body and don't run it again. One check that cannot run doesn't end the other: keep fixing what the other reports within the three attempts.
 
 ## Step 6: Visual self-check
 
-View `plot-light.png` AND `plot-dark.png`. Verify the failed criteria are now fixed in both renders — and confirm the data colors are identical across themes (only chrome should flip).
+View `plot-light.png` AND `plot-dark.png`. Verify the failed criteria are now fixed in both renders — and confirm the categorical data colors are identical across themes (only chrome should flip, and a continuous ramp takes its theme's stops).
 
 ## Step 7: Format the code
 

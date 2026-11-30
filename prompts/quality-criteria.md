@@ -12,7 +12,7 @@ Implementation
      ▼
 ┌─────────────────────┐
 │  Stage 1: Auto-Reject  │  ──► FAIL → Score = 0
-│  (9 checks)            │       AR-01..AR-05, AR-07: checked by the workflow
+│  (8 checks)            │       AR-01..AR-04, AR-07: checked by the workflow
 │                        │       AR-06, AR-08, AR-09: decided in the review (AI)
 └─────────────────────┘
      │ PASS
@@ -27,7 +27,7 @@ Implementation
 
 ## Stage 1: Auto-Reject
 
-Checks that gate quality scoring. On fail: Score=0. The workflow runs AR-01..AR-05 and AR-07 before a review. The AI sets score 0 inside the review for AR-06, AR-08 and AR-09.
+Checks that gate quality scoring. On fail: Score=0. The workflow runs AR-01..AR-04 and AR-07 before a review. The AI sets score 0 inside the review for AR-06, AR-08 and AR-09.
 
 | ID | Check | Description | Verification |
 |----|-------|-------------|--------------|
@@ -35,38 +35,23 @@ Checks that gate quality scoring. On fail: Score=0. The workflow runs AR-01..AR-
 | AR-02 | RUNTIME_ERROR | Code throws exception | Execution with timeout |
 | AR-03 | NO_OUTPUT | No `plot.png` created | File exists? |
 | AR-04 | EMPTY_PLOT | Image empty | < 10KB or > 95% white |
-| AR-05 | NO_LIBRARY | Library not used | 0 plot functions from library |
+| AR-05 | NO_LIBRARY | Library not used | No rejection: no Library Mastery points ("The drawing route" under Library Mastery) |
 | AR-06 | NOT_FEASIBLE | Library cannot implement spec | AI decision |
 | AR-07 | WRONG_FORMAT | Wrong output type | Not .png for static libraries |
 | AR-08 | FAKE_FUNCTIONALITY | Static library simulates interactive features | AI decision |
 | AR-09 | EDGE_CLIPPING | Title / axis label / legend clipped at canvas border | AI decision (visual) |
 
-**Check order:** AR-01 → AR-02 → AR-03 → AR-04 → AR-05 → AR-06 → AR-07 → AR-08 → AR-09
+**Check order:** AR-01 → AR-02 → AR-03 → AR-04 → AR-06 → AR-07 → AR-08 → AR-09
 
 ### AR-05: Library Usage
 
-Implementation must use **plot functions** from the library, not just styling.
+A file that does not use its library is not rejected: it draws its data itself and gets no Library Mastery points ("The drawing route" under Library Mastery, with a table of what counts per library).
 
-| Library | Must use | NOT sufficient |
-|---------|----------|----------------|
-| seaborn | `sns.scatterplot`, `sns.barplot`, `sns.heatmap`, etc. | Only `sns.set_style()` or `sns.load_dataset()` |
-| plotly | `px.*` or `go.*` plot functions | Only `update_layout()` |
-| bokeh | `figure.scatter()`, `figure.line()`, etc. | Only styling |
-| altair | `alt.Chart().mark_*()` | Only `configure_*()` |
-| plotnine | `ggplot() + geom_*()` | Only `theme()` |
-| pygal | Chart classes with data | Only config |
-| highcharts | `Highcharts.chart()` with series | Only options objects |
-| letsplot | `ggplot() + geom_*()` | Only `ggsize()` |
-| chartjs | `new Chart(...)` with datasets | Only options/plugin config |
-| d3 | Data joins + scales rendering marks (`selection.data(...).join(...)`) | Only selections/styling |
-| echarts | `chart.setOption(...)` with series | Only `echarts.init()`/theme config |
-| muix | MUI X chart components (`<LineChart>`, `<ScatterChart>`, …) with series | Only `ThemeProvider`/styling |
-
-**Note:** Using data loading utilities (e.g., `sns.load_dataset()`, `sklearn.datasets`) from other libraries is allowed and does not count as library usage. This check only evaluates whether the implementation uses the library's **plotting functions**.
+**Note:** Using data loading utilities (e.g., `sns.load_dataset()`, `sklearn.datasets`) from other libraries is allowed and does not count as library usage. Only the library's **plotting functions** do.
 
 ### AR-06: Not Feasible
 
-When a library cannot technically implement a spec (e.g., pygal cannot do 3D), this is an Auto-Reject.
+When a library cannot technically implement a spec and the file shows something else in its place (e.g., a flat chart where the spec asks for a 3D surface), this is an Auto-Reject. A file that draws the chart the spec asks for itself is never this one, whatever its library can do: "The drawing route" under Library Mastery scores it.
 
 ### AR-08: Fake Functionality
 
@@ -163,13 +148,13 @@ So a remark such as "larger tick labels would help" is one of two things, never 
 | VQ-04 | Color Accessibility | 2 | 2=colorblind-safe contrast, 1=ok, 0=red-green only |
 | VQ-05 | Layout & Canvas | 4 | 4=perfect, 2=ok, 0=cut-off |
 | VQ-06 | Axis Labels & Title | 2 | 2=with units, 1=descriptive, 0=x/y |
-| VQ-07 | Palette Compliance | 2 | 2=correct Imprint palette / `imprint_seq` or `imprint_div` cmap + theme-correct chrome, 1=partial, 0=non-compliant |
+| VQ-07 | Palette Compliance | 2 | 2=correct Imprint palette / `imprint_seq` or `imprint_div` cmap with the theme's stops + theme-correct chrome, 1=partial, 0=non-compliant |
 
 ### VQ-01: Text Legibility (8 Points)
 
 All text must be clearly readable in the full-size render (3200×1800 or 2400×2400 px), in both themes. Judge it there and nowhere else. The site also shows a plot as a thumbnail about 400 px wide, where no plot's tick labels can be read, so a reduced view is never the test: "blurs in the thumbnail" is not a defect and not the reason for one.
 
-**What is too small.** The reference is the size that `prompts/default-style-guide.md` → "Text Sizes" and the library's own prompt give that kind of text: title, axis title, tick label, legend. Text without a row of its own (an annotation, a value label, a caption) is measured against the tick-label size. Text at or above its reference is never too small, and neither is a title shrunk to fit a long text. That settles its size only: such text still fails when its color makes it faint or lost against the background in a theme (step 5c of the review), when it overlaps (VQ-02) or when it is cut off (VQ-05). Text below its reference is a defect when it reads small in the full-size render, beside the plot's other text or for what it carries: labels that are the plot's main content weigh more than a caption. Its defect line names the observed size, the reference and the signed delta. "Proportional Sizing" in the style guide holds the proportional checks.
+**What is too small.** The reference is the size that `prompts/default-style-guide.md` → "Text Sizes" and the library's own prompt give that kind of text: title, axis title, tick label, legend. Text without a row of its own (an annotation, a value label, a caption) is measured against the tick-label size. Text at or above its reference is never too small, and neither is a title shrunk to fit a long text. That settles its size only: such text still fails when its color makes it faint or lost against the background in a theme (step 5c of the review), when it overlaps (VQ-02) or when it is cut off (VQ-05). A label printed on a colored fill stays readable on that fill in both themes: its color follows the fill (light on dark, dark on light), or a halo or box carries it. Deduct VQ-01 in proportion to the labels that are hard to read. Text below its reference is a defect when it reads small in the full-size render, beside the plot's other text or for what it carries: labels that are the plot's main content weigh more than a caption. Its defect line names the observed size, the reference and the signed delta. "Proportional Sizing" in the style guide holds the proportional checks.
 
 **Source-of-values is irrelevant** for the visual checks of VQ-01: a size tuned by hand and a size left at the style-guide default score the same when the result is the same — what matters is the visual result. If the AI deviates from the style-guide defaults because the plot looks better that way (e.g. shrinking the title to fit a long mandated string, or growing tick labels for a sparse plot), that is **not** a deduction. Only sizes set nowhere in the code (the row for 5 below) are a defect, and that defect line names the elements and the size they inherit.
 
@@ -238,15 +223,17 @@ This check covers **contrast and CVD safety beyond palette choice** — e.g., ad
 
 | Points | Criterion |
 |--------|-----------|
-| 4 | Perfect layout: plot fills 50-80% of canvas, balanced margins |
-| 2 | Minor issues: plot fills 30-50% of canvas, some wasted space |
-| 0 | **Severe**: plot fills <30% of canvas, OR content cut-off, OR legend isolated |
+| 4 | The drawing uses the canvas: the margins hold the title, the tick labels and the legend and little else, and they are balanced |
+| 2 | Visible waste: the drawing sits small in the canvas, with an empty band on one side, between the title and the plot, or all around a centred chart |
+| 0 | **Severe**: a small drawing lost in a mostly empty canvas, OR content cut-off, OR legend isolated |
 
 **Canvas Utilization Rules:**
-- Plot elements (chart, axes, labels) should use **at least 40%** of the canvas area
+- Judge by eye in the full-size render, without a percentage: would the same drawing, enlarged, still fit with its title, labels and legend? If clearly yes, the canvas is under-used; deduct in proportion to how much larger it could be.
 - Whitespace should be **balanced** around the plot (not all on one side)
-- Legend should be **near** the plot, not floating isolated in empty space
-- Tiny plot in center of huge canvas = **automatic 0 points**
+- Legend should be **near** the plot, not floating isolated in empty space, and its frame no larger than its content
+- A drawing with equal axes or a round shape belongs on a canvas of its own shape: a square drawing in the middle of the landscape canvas, with empty quarters left and right, is under-used
+- Negative example: a chart centred in the canvas with an empty frame on all four sides several times as wide as its title is tall, and a title set in from the top. Positive example: the same chart with its title near the top edge and its axes reaching toward the sides.
+- Not a deduction: the corner an UpSet or marginal layout leaves free, the corners around a circle on the square canvas, and margins that keep text clear of the canvas edge (AR-09).
 
 ### VQ-06: Axis Labels & Title (2 Points)
 
@@ -260,21 +247,23 @@ An axis title is text for a reader (style guide, "Axis and Legend Titles"): a ra
 
 ### VQ-07: Palette Compliance (2 Points)
 
-The implementation must use the **Imprint categorical palette** (defined in `prompts/default-style-guide.md` "Categorical Palette") for categorical data and one of the **Imprint continuous colormaps** (`imprint_seq` or `imprint_div`) for continuous data — no other cmaps. Both light and dark renders are inspected — the data colors (positions 1–8) must be identical across themes; only the theme-adaptive chrome (background, text, grid, legend box) may flip. Three semantic anchors (`#DDCC77` amber, theme-adaptive `neutral` and `muted`) sit outside the categorical pool and are only used intentionally for their semantic role. Always refer to the palette as **Imprint** (capitalised) in your review notes — never "anyplot palette".
+The implementation must use the **Imprint categorical palette** (defined in `prompts/default-style-guide.md` "Categorical Palette") for categorical data and one of the **Imprint continuous colormaps** (`imprint_seq` or `imprint_div`) for continuous data — no other cmaps. Both light and dark renders are inspected — the categorical colors (positions 1–8) must be identical across themes; besides the theme-adaptive chrome (background, text, grid, legend box), only the continuous ramps and the steps of ordered categories flip, because each theme has its own stops (style guide, "Continuous Data"). Three semantic anchors (`#DDCC77` amber, theme-adaptive `neutral` and `muted`) sit outside the categorical pool and are only used intentionally for their semantic role. Always refer to the palette as **Imprint** (capitalised) in your review notes — never "anyplot palette".
 
 | Points | Criterion |
 |--------|-----------|
-| 2 | Perfect palette + perfect theme chrome: first categorical series is `#009E73` (ordered categories excepted, below); if multi-series, colors come from the Imprint palette — canonical order (`#C475FD`, `#4467A3`, `#BD8233`, `#AE3030`, `#2ABCCD`, `#954477`, `#99B314`) by default, or reassigned to palette members that match strong semantic cues (grass→green, wood→ochre, blood→red, sky→blue); ordered categories (Likert levels, grades, sizes) in ordered steps of an Imprint ramp in their natural order (style guide, "Ordered Categories"); continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging) — no other cmaps; plot background is `#FAF8F1` (light) or `#1A1A17` (dark) — never pure white/black; text, grid, and legend-box colors are theme-correct in both renders |
-| 1 | Partial compliance: palette is the Imprint palette but first series is not `#009E73` on unordered categories; OR continuous data uses an Imprint cmap but the wrong polarity (e.g. `imprint_seq` on diverging-polarity data); OR ordered categories drawn in the categorical palette as if they were unrelated groups, or in an order that is not theirs; OR chrome is mostly theme-correct with one or two off elements (e.g., dark render has one black label) |
+| 2 | Perfect palette + perfect theme chrome: first categorical series is `#009E73` (ordered categories excepted, below); if multi-series, colors come from the Imprint palette — canonical order (`#C475FD`, `#4467A3`, `#BD8233`, `#AE3030`, `#2ABCCD`, `#954477`, `#99B314`) by default, or reassigned to palette members that match strong semantic cues (grass→green, wood→ochre, blood→red, sky→blue); ordered categories (Likert levels, grades, sizes) in ordered steps of an Imprint ramp in their natural order (style guide, "Ordered Categories"); continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging) with the stops of the render's theme, the fields stops where colored cells fill the plot and the marks stops where colored marks sit on the page — no other cmaps; plot background is `#FAF8F1` (light) or `#1A1A17` (dark) — never pure white/black; text, grid, and legend-box colors are theme-correct in both renders |
+| 1 | Partial compliance: palette is the Imprint palette but first series is not `#009E73` on unordered categories; OR continuous data uses an Imprint cmap but the wrong polarity (e.g. `imprint_seq` on diverging-polarity data), the other theme's stops, or the fields stops on marks (or the marks stops on a field); OR ordered categories drawn in the categorical palette as if they were unrelated groups, or in an order that is not theirs; OR chrome is mostly theme-correct with one or two off elements (e.g., dark render has one black label) |
 | 0 | Non-compliant: legacy `#306998` (Python Blue) or legacy variant-D hexes (`#9418DB`, `#B71D27`, `#16B8F3`, `#D359A7`, `#BA843E`) still present; categorical palette is arbitrary custom hexes, `Set2`, `tab10`, or `colorblind`; continuous data uses `jet`/`hsv`/`rainbow`; categorical palette applied to continuous data (banding); semantic poles inverted (the good or agree side on the red anchor, the bad or disagree side on green); plot background is pure `#FFFFFF`/`#000000`; or chrome is wrong-theme (e.g., dark page with dark text) |
 
-**Ordered categories** (style guide, "Ordered Categories") — Likert levels, grades, small / medium / large, age bands — are colored by discrete steps of one Imprint ramp in their natural order, and the first-series and canonical-order checks do not apply to them: steps of `imprint_seq` for one direction (low → high); steps of `imprint_div` around a neutral midpoint (disagree ↔ agree), with a middle level in the `muted` anchor rather than the page-colored midpoint. When the poles mean bad and good, matte red `#AE3030` may anchor the bad side and brand green `#009E73` the good side instead of red ↔ blue. Steps stay distinguishable from their neighbours and the background in both themes.
+The earlier two-stop `imprint_seq` (`#009E73` to `#4467A3`, the same in both themes, also the JavaScript token `t.seq`) counts as partial (1): an Imprint ramp with stops the style guide no longer lists.
+
+**Ordered categories** (style guide, "Ordered Categories") — Likert levels, grades, small / medium / large, age bands — are colored by discrete steps of one Imprint ramp in their natural order, and the first-series and canonical-order checks do not apply to them: steps of the marks ramp of `imprint_seq` for one direction (low → high); steps of the marks ramp of `imprint_div` around a neutral midpoint (disagree ↔ agree), whose middle level is the grey midpoint of the marks ramp (`#6B6A63` light, `#686762` dark) rather than the page-colored midpoint of the fields ramp. The steps take the stops of the render's theme. When the poles mean bad and good, matte red `#AE3030` may anchor the bad side and brand green `#009E73` the good side instead of red ↔ blue. Steps stay distinguishable from their neighbours and the background in both themes.
 
 **Evaluation steps for VQ-07:**
 1. Look at `plot-light.png`: does the primary data series render in `#009E73` (unless the categories are ordered, step 3)? Does the background look like `#FAF8F1`?
-2. Look at `plot-dark.png`: are the fixed palette colors identical to light? Theme-adaptive anchors (`neutral`, `muted`) and the steps of an ordered ramp take their dark-theme values. Is the background `#1A1A17`? Is all text light-colored?
+2. Look at `plot-dark.png`: are the categorical palette colors identical to light? Theme-adaptive anchors (`neutral`, `muted`), continuous ramps and the steps of an ordered ramp take their dark-theme values. Is the background `#1A1A17`? Is all text light-colored?
 3. If multi-series, confirm the next colors in order match Imprint palette positions 2–N (or the semantic-exception assignment when category labels imply real-world colors). If the categories have a natural order (Likert levels, grades, sizes), confirm instead that they run through the steps of one ramp in that order and that a red or green pole sits on the matching side.
-4. If continuous: check the source code for `cmap=` / `scheme=` / `color_continuous_scale=`. Reject anything other than `imprint_seq` (single-polarity) or `imprint_div` (diverging). Common rejections: `jet`/`hsv`/`rainbow`/`viridis`/`cividis`/`BrBG`/`Reds`/`Blues`/`Greens` — all forbidden.
+4. If continuous: check the source code for `cmap=` / `scheme=` / `color_continuous_scale=` / the gradient scale. Reject anything other than `imprint_seq` (single-polarity) or `imprint_div` (diverging). Confirm the stops are the ones the style guide lists for the render's theme: the fields stops where colored cells fill the plot (heatmaps, filled contours, maps, tiles), the marks stops where colored points, lines, outlines or bars sit on the page; for `imprint_div` the midpoint is then the page color (fields) or the grey `#6B6A63` (light) / `#686762` (dark) (marks). A spec that asks for "light to dark" means low to high, and a dark render that runs dark to bright fulfils it. Common rejections: `jet`/`hsv`/`rainbow`/`viridis`/`cividis`/`BrBG`/`Reds`/`Blues`/`Greens` — all forbidden.
 5. If either render fails theme-chrome (unreadable text, wrong background), score drops accordingly.
 
 ---
@@ -346,7 +335,7 @@ This category evaluates aesthetic sophistication beyond mere correctness. A plot
 
 **Related but different form.** A related chart type that is not the one the spec names — a donut for a pie, split-violin halves that do not meet — scores SC-01 partially (typically 3) on any spec, not only on `-basic` ones.
 
-**Variant creep on `-basic` specs.** When the spec id ends in `-basic`, encodings or elements the spec neither requires nor offers as optional (a Data column or a Notes bullet that allows color by category is asked for; a channel driven by a derived fourth variable is not) — a color channel driven by a derived fourth variable, per-group fits or trend lines, reference or mean lines, highlighted marks or bands, callouts or other annotation layers; one such addition is enough — make it the wrong variant: score SC-01 partially (typically 3) and give that addition **no** DE-03 or LM-02 credit. When the spec's characteristic section lists what its variant excludes, the list names the likeliest additions, not all of them: anything the spec neither requires nor offers as optional is still creep. A basic chart earns storytelling through its data and design, not through extra channels (see `prompts/plot-generator.md` → "Respect the spec variant").
+**Variant creep on `-basic` specs.** When the spec id ends in `-basic`, encodings or elements the spec neither requires nor offers as optional (a Data column or a Notes bullet that allows color by category is asked for; a channel driven by a derived fourth variable is not) — a color channel driven by a derived fourth variable, per-group fits or trend lines, reference or mean lines, highlighted marks or bands, callouts or other annotation layers; one such addition is enough — make it the wrong variant: score SC-01 partially (typically 3) and give that addition **no** DE-03, LM-01 or LM-02 credit (see LM-02 → "No credit for what the variant excludes"). When the spec's characteristic section lists what its variant excludes, the list names the likeliest additions, not all of them: anything the spec neither requires nor offers as optional is still creep. A basic chart earns storytelling through its data and design, not through extra channels (see `prompts/plot-generator.md` → "Respect the spec variant").
 
 ### SC-02: Required Features (4 Points)
 
@@ -366,6 +355,10 @@ This category evaluates aesthetic sophistication beyond mere correctness. A plot
 
 **Data-value integrity: marks sit at their data values.** Changing the generated data (a different seed, a spread-out scenario, rejection sampling) is allowed — the spec does not pin the data. Displacing marks **after** the data exists is not: force or collision layouts applied to data marks, nudge or declutter passes that rewrite plotted x/y values, or offsets that move a mark away from the value its tooltip or axis reports. Deduct SC-03 in proportion to how far marks move relative to the axis range (a few marks shifted by a hair is a small deduction; a cloud rearranged by a simulation loses most of SC-03), and never list such displacement as a strength. A smoothed curve that swings past the values it connects (spline overshoot) also shows values the data does not have; deduct SC-03 in proportion to the overshoot. **Exempt:** jitter in categorical strip and swarm plots (the categorical axis carries no value), and layout-positioned types where position is not data — networks, treemaps, word clouds, packed circles — and any jitter, dodge or offset the spec's Data or Notes ask for (then it is a required feature, not displacement). Moving **labels** to avoid collisions is fine; moving the **marks** is not.
 
+**Axes fitted to the data.** An axis shows all the data and not much besides. It starts at zero where the length of the mark is the value (bars, filled areas) or where zero is a reference the reader needs; otherwise it follows the data with a little room. An axis that runs far past the data, so that part of the plot area stays empty and the data is squeezed, deducts SC-03 in proportion to the area lost. Negative example: both axes of a scatter start at 0 while the points lie between 19 and 98, and the lower part of the plot is empty. Positive example: the same scatter with limits a little outside its smallest and largest point. Not a deduction: a zero baseline for bars, one shared axis across panels that a comparison needs, a range the spec's Notes give, and a probability or share axis kept at its whole scale where the plot type's convention shows it (survival, ROC, calibration).
+
+**Ticks a reader can use.** An axis carries enough labelled ticks to read a value off, at round values, through the whole range the data covers, and large numbers carry separators or a unit suffix. Deduct SC-03 in proportion when values cannot be read off. Negative example: a log axis labelled only at 1 and 2 under curves that end near 0.3; ticks at 403, 806 and 1194; `3000000` as a tick label. Positive example: 0.2, 0.5, 1 and 2 on that log axis; 400, 800 and 1200; `3M`. A color bar is an axis too: labelled round ticks span its range, so a value can be read off any color.
+
 ### SC-04: Title & Legend (3 Points)
 
 | Points | Criterion |
@@ -376,6 +369,8 @@ This category evaluates aesthetic sophistication beyond mere correctness. A plot
 | 0 | Missing or wrong |
 
 **Legend labels are text for a reader** (style guide, "Axis and Legend Titles"). A legend title that is a raw column identifier (`Reaktionszeit_ms`) is a legend issue, and so are entries for series reshaped from wide columns that repeat each full original header (`Umsatz Q1 (CHF)`, `Umsatz Q2 (CHF)`) where the level that tells them apart (`Q1`, `Q2`) would do. A full header that is itself readable and is the only distinguishing text ("Temperature (°C)" beside "Rainfall (mm)") is correct.
+
+**Every encoding has a key.** A color, line style, marker shape or shading that a reader must tell apart to read the plot has a legend entry or a direct label. So does a reference or threshold line, and so does the no-data color of a map. Deduct SC-04 in proportion to what stays unexplained. Negative example: volume bars in green and purple with nothing saying which is an up day. Positive example: the same bars with a two-entry legend, or with "green: close at or above open" in the axis title. Not a deduction: a color that only repeats what an axis or direct labels already say, and the one series of a single-series plot.
 
 ---
 
@@ -452,11 +447,36 @@ A clearly fictional parliament (invented party names that carry no real-world id
 
 | ID | Criterion | Max | Description |
 |----|-----------|-----|-------------|
-| CQ-01 | KISS Structure | 3 | Imports → Data → Plot → Save (no functions/classes) |
+| CQ-01 | KISS Structure | 3 | Reads top to bottom, cell by cell: Imports → Data → Plot → Save; no `main()`, class, wrapper or nesting (a short helper is fine) |
 | CQ-02 | Reproducibility | 2 | `np.random.seed(42)` or deterministic data |
 | CQ-03 | Clean Imports | 2 | Only used imports (including data utilities like `sns.load_dataset()`) |
 | CQ-04 | Code Elegance | 2 | Appropriate complexity, no algorithm written out that an available call computes, no over-engineering, no fake functionality |
-| CQ-05 | Output & API | 1 | Saves as `plot.png`, no deprecated functions |
+| CQ-05 | Output & API | 1 | Saves as `plot-{THEME}.png` (plus `plot-{THEME}.html` for interactive libraries), no deprecated functions |
+
+### CQ-01: KISS Structure (3 Points)
+
+The file reads like a notebook: top to bottom, one cell after the other (Imports → Data → Plot → Save), with every step of the plot at the top level, where the reader meets it.
+
+| Points | Criterion |
+|--------|-----------|
+| 3 | Top to bottom, cell by cell; only short helpers, each above its first use |
+| 2 | One function hides a large part of the drawing (a panel builder, a stack of layers), a helper has grown well past a few lines, or a small Python class or a small nested `def` is a small part of the file |
+| 1 | Several such functions together hold most of the drawing |
+| 0 | The whole plot or the save sits inside a `main()` or other entry point, a builder function, a class or a callback (a whole chart drawn inside Highcharts' `chart.events.load`), or functions are nested inside nested functions |
+
+**A short helper costs nothing.** A function defined at the top level above its first use, a few lines long so the reader takes it in at a glance, for a formula or a step the code uses more than once: `def skew_x(t, p): ...` for the skew-T transform that the isotherms, the adiabats and both profiles use, `def sat_vapour_pressure(t): ...`, or `def rgba(hex_color, alpha): ...`. It may draw when it is one small step repeated for several elements, such as `add_ref(ax, value, label)` for each reference line or a haloed text call for each label. A short helper that calls a small pure formula is not nesting: an `add_ref` that places its line with `skew_x` costs nothing. A chain of helpers that together hide a drawing step still counts toward the drawing inside functions in total (see "How to score it"). A short helper called only once is no deduction either; inlining it is at most a `Suggestion:`. A one-line docstring or comment on a helper costs nothing.
+
+**The measure is the drawing inside functions in total.** Helpers that together hold a panel's drawing are a panel builder in parts and score like one: three helpers of 15 lines that draw each panel's grid, trace and labels are row 2, not three short helpers. A pure math or layout helper that CQ-04 allows writing out (a Durbin-Levinson PACF, a circle packing) is not deducted for its length: it computes and hides none of the drawing. The number of helpers is not the test, and there is no line threshold.
+
+**Asked for by the library or the harness.** CQ-01 does not score these, at any length: the default-exported muix component and a layer component that reads the chart's hooks (`useXScale`, `useDrawingArea`), a Chart.js plugin object, an ECharts `renderItem`, a ggplot2 `ggproto` object, a seeded random generator where the language has none (in JavaScript a top-level `lcg()`, a factory that returns a closure such as `makeLcg(seed)`, or an IIFE in the Data block), and a lambda or arrow function passed to an iterator or an API (`lapply`, `sapply`, `.map`, a sort key, a formatter). A function the library calls is the library's callback whether it is written inline or named and passed in (`renderItem: renderTaskBar`). What they draw is judged as top-level code would be (SC-01, CQ-04). A named function the file itself calls is a helper and is scored as one (a `drawPanel` the file calls for each panel). A callback that holds the whole chart instead of a part the library hands it is row 0.
+
+**What CQ-01 deducts.** A `main()` or any other entry-point function, with the `if __name__ == "__main__":` guard that calls it; a function that wraps the plot creation or the save, such as a `build_chart()` that holds the whole figure, a `make_panel()` that holds each panel's whole drawing, or a `save_plot()`; nesting, which is a function defined inside another function, or helpers stacked on helpers so that one step of the plot takes several jumps to follow; and any Python class, a three-line pygal subclass included, because the agent chat's validator refuses every class definition, so a file with one cannot be adapted to a user's data. Nesting inside the Data block costs nothing: it invents the example and goes when the block is replaced. A loop over the panel values, with the drawing written out in its body, is the top-down form of a panel builder.
+
+How to score it:
+
+- Deduct in proportion to how much of the plot the reader can no longer follow from top to bottom, by the rows above.
+- The defect line names the function and its line: ``CQ-01 (code): line N `def main()` holds the figure and the save → move its body to the top level, cell by cell. Likely cause: an entry-point function.``
+- The `CQ-01 (code)` lines of the adaptability check (`prompts/adaptable-code.md`) are a record the workflow keeps for the regen gate, not a deduction: score CQ-01 by the structure above.
 
 ### CQ-04: Code Elegance (2 Points)
 
@@ -507,7 +527,7 @@ How to score it:
 - A leanness deduction is a defect line only when it names the replacement and the lines: ``CQ-04 (code): lines A–B <what is written out, with the saving in lines> → `<call>` (<package>). Likely cause: ….``, or `→ remove` for dead or duplicated code. The call names the arguments that reproduce the output (a bandwidth, `ddof`, a `method`, a window): a library default that gives different numbers is not the same computation. Without a concrete replacement it is a `Suggestion:` line.
 - "Clearly shorter" is proportional: a block that shrinks to a fraction of its length is a defect, and a few lines of taste is a suggestion. A block of a handful of lines (a closed-form slope and intercept, a four-line loop) is a suggestion whatever the ratio. There is no line threshold.
 - Not deducted: the mandated header, theme and palette token blocks, the `sys.path` self-shadowing guard, and a hand-roll whose output no available call reproduces.
-- A replacement is a call or a removal, never a new helper function (CQ-01), and never code golf: a shorter version that reads worse is not leaner.
+- A CQ-04 defect's target is an existing library call or a removal, never extracting a custom helper: a helper is at most a `Suggestion:`. A function that wraps the plot or the save is never a replacement, and neither is code golf: a shorter version that reads worse is not leaner.
 - Installed packages are not dependencies to avoid: never credit a hand-roll for avoiding one.
 - Leanness costs 1 point at most, however many blocks it names, and never takes CQ-04 to 0. CQ-04 = 0 stays reserved for fake functionality and gross over-engineering.
 
@@ -540,7 +560,55 @@ How to score it:
 
 **Compliance is not mastery.** Evidence that raises an LM item above its default is use of the library **beyond** what the spec's Notes require and what `prompts/library/{library}.md` and the style guide mandate (the theme and palette token blocks, the canvas contract, the save call). Name the feature or the idiom in the item's comment; a feature the Notes ask for by name, drawn with the call every implementation of that library would use, raises nothing.
 
-**Note:** Basic library usage is checked by AR-05. Library Mastery evaluates *quality* of usage.
+**No credit for what the variant excludes.** A feature that is itself an addition the spec's variant excludes earns no LM-01 or LM-02 credit, however distinctive the library makes it. On a `-basic` spec, that is anything the spec neither requires nor offers as optional, by the test of "Variant creep on `-basic` specs" under SC-01, and also a control the spec does not ask for that changes what the chart shows (its range, its series or its view: range selector buttons, range sliders, dropdown or button menus), whether it is drawn in the PNG or appears only in the HTML. A read-out of what is shown (hover, tooltips, spike lines), wheel or drag zoom, an interactive legend and the library's default toolbar are not such additions. On other specs, what the spec's characteristic section excludes earns none either, and this paragraph grants nothing else: an addition the spec does not ask for, and how the library draws what the spec asks for, are judged by "Compliance is not mastery" above, as on any spec. Negative example: on `area-basic`, range selector buttons above the chart, a range slider switched on for the HTML, and a dotted trend line raise neither LM item. Positive example: a gradient fill of the required area, or a hover template written for the values the chart shows, can raise LM-02. The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does. This paragraph withholds LM credit only; what an addition costs SC-01 stays with the variant-creep paragraph.
+
+**The drawing route.** Every file answers one question: **who draws its data, the library or the file itself?** The library draws it when both hold:
+
+1. The file hands the values to the library as data: a series, a dataset, a trace, a mark, glyph or geom with data, a data join, or an artist of the kind its own plotting calls make (a matplotlib patch, collection, line or text on the Axes).
+2. The marks that show the values (bars, cells, points, lines, arcs, areas, the words of a word cloud) are the ones the library makes of them.
+
+A layer made to annotate a chart holds no data, also when it takes data coordinates: plotly's layout shapes, annotations and images, ECharts' `graphic`, bokeh's annotations, MUI X's reference lines. What is drawn only with it is the file's drawing. That is the difference between a plotly shape and a matplotlib patch: `bar()` makes patches, and no trace makes shapes.
+
+Otherwise the file draws its data itself: it paints or places the marks, through a plugin, a renderer, a layer of its own, the library's internals or the finished output, documented or not, or it lets another library draw them, and its own library supplies the frame, the axes, the scales or nothing at all. The picture can still be very good, and 90 points say how good. It shows nothing of the library, so **a file that draws its data itself gets no Library Mastery points**: LM-01 and LM-02 are 0. Nothing else is lowered for it, and the route brings no cap of its own; the caps under "Score Caps" hold as on any file.
+
+The question is asked of the file, never of the plot. Whether the library has a chart type for the plot does not matter: a maze handed over as line series, a chessboard as heatmap cells or a sudoku as text marks is drawn by the library and can have every point. No plot is exempt, and none is ruled out.
+
+| Library | The library draws the data | The file draws it itself |
+|---|---|---|
+| matplotlib | A plotting call (an array of values in `imshow` included), or a patch, collection, line or text on the Axes | A picture painted elsewhere (PIL, a canvas) and only shown |
+| seaborn | A seaborn plotting call shows the data; matplotlib may add to it | Only `sns.set_theme()`, palettes or `sns.load_dataset()`: matplotlib draws the data |
+| plotly | Traces that hold the data (`go.*`, `px.*`, `ff.*`) | Only `layout.shapes`, `layout.annotations` or `layout.images` |
+| bokeh | Glyphs with data | Only annotations, or HTML and SVG written by the file |
+| altair | Marks of a chart that holds the data | Only `configure_*()` |
+| plotnine, letsplot, ggplot2 | Geoms with data, an own `ggproto` geom, stat or coord included | matplotlib artists, grid grobs, rasters or markup beside geoms that show none of it |
+| pygal | `chart.add(...)` with the data | `svg.node(...)`, a replaced `_plot`, elements written into the SVG (`add_xml_filter` included), an SVG built by hand |
+| highcharts | `series` that hold the data | `chart.renderer` beside an empty or hidden series |
+| chartjs | Datasets that hold the data | A plugin or a canvas call beside an empty, placeholder or hidden dataset |
+| echarts | Series that hold the data, `custom` ones included: ECharts calls `renderItem` for each datum | `graphic` elements |
+| d3 | d3 scales, shapes, layouts, projections or selections place the marks, with or without a data join, on SVG or canvas | Marks whose places no d3 call computes |
+| muix | Series that MUI X plots, or a slot it calls for each datum | A component of the file's own that draws the marks from its own data, also with the chart's scales (`useXScale()`), beside an empty or hidden series |
+| makie | Plotting calls with the data | A picture painted elsewhere and only shown |
+
+The table names the usual forms. For any other form, the two conditions decide, and in doubt the library draws the data.
+
+| What the file does | What follows |
+|---|---|
+| **The library draws the data.** | Library Mastery is scored as on any file. |
+| **A small extra around it.** The library draws the data, and the file adds something itself: a median line, a label, a frame, a hand-drawn circle. | The extra earns no LM-01 and no LM-02 credit, however much it shows, and it costs none. What it adds for the reader can raise Design Excellence, like any other choice. |
+| **The file draws the data.** | LM-01 and LM-02 are 0, carried by one defect line that names LM-01, the lines that draw the marks, and the call of the library that would take the data, or says that it has none. |
+
+- When the library draws some of the data marks and the file draws others, the plot's main content decides: a maze whose walls a plugin or the renderer draws while the series hold only start and goal is drawn by the file, and so is a windbarb chart whose points are the library's and whose barbs are not, and a seaborn figure whose main panel is matplotlib's while one small panel beside it is seaborn's. A title, a legend, a color bar, value labels or a background panel are no data marks.
+- A series the chart holds but hides (no stroke, no dots, no fill), or fills with placeholders, while the file draws the values beside it, hands nothing over: the file draws the data, whatever the series holds.
+- The answer goes into `review_route.json`, for the new file and for the live one. The workflow reads it and takes the points off the checklist and the score, whatever the review gave.
+- The workflow's note `/tmp/anyplot-draw-route.txt`, where it is there, lists what the source shows: the series with and without data, the marks the file draws itself, its derived classes and its private attributes. Use it to find the place. The counts decide nothing by themselves. Its line `signal THE FILE DRAWS THE DATA: yes` does: it is the answer for that side, and no reviewer overrules it. `no` leaves the question to the review.
+- The route says nothing about the picture. Score VQ, SC, DQ and DE by what the renders show, whoever drew them.
+- The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does.
+
+Examples: a pygal `Bar` whose bars are pygal's and whose median line is one `<line>` appended to the SVG has a small extra. A pygal `XY` with one invisible point and 400 `<rect>` cells written into the SVG is drawn by the file. A pygal heatmap of equal `StackedBar` segments, each colored by its value, is drawn by pygal: the datum goes in with the value (`"color"`, `"formatter"`), and the segments are pygal's. A Highcharts chessboard of `renderer.rect(...)` squares beside `series: []` is drawn by the file, and so is a MUI X heatmap of `<rect>` cells in a layer component. A matplotlib heatmap of `ax.add_patch(Rectangle(...))` cells is drawn by matplotlib.
+
+**No credit for a class, or for what only internals reach.** A Python class earns no LM-01 or LM-02 credit, however far into the library it reaches: a pygal `Graph` or `Radar` subclass that overrides `_plot()`, or a subclass of a matplotlib artist. Nor does any call the class makes that the library does not document: `self.svg.node(...)` inside it earns nothing, and the same call outside a class (`chart.svg.node(...)`) earns nothing either, because the route decides and not the class. CQ-01 deducts every class, because the agent chat's validator refuses every class definition, so the item that deducts it and the item that would credit it would otherwise pull against each other. Score the drawing the class does by what it shows (SC-01, CQ-04) and by its route (above), and the documented library use around it as on any file. The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does, so a regeneration that removes the class loses no LM point against it.
+
+**Note:** Whether the library is used at all is the drawing route's question. The two items evaluate the *quality* of its use.
 
 ---
 
@@ -573,6 +641,7 @@ Every library of a spec is reviewed on its own, without seeing the others. The s
 | A conditional requirement ("for d⁴–d⁷", "if drawn", "where marks overlap") whose condition the chosen data does not meet | Nothing: not SC-02, not DQ-01. At most a `Suggestion:` |
 | The example data does not exhibit an aspect that a Notes bullet or an `A good version shows:` bullet names unconditionally, and the fix is in the data generation or the computation (a candlestick spec that asks for bullish and bearish candles, drawn with rising days only; a matrix block of which only the lowest root becomes a curve) | DQ-01 defect |
 | The example data does not exhibit an aspect nothing in the spec names | At most a `Suggestion:` |
+| An axis that runs far past its data, ticks a value cannot be read off, or a color, line style, marker or shading without a key (the rules under SC-03 and SC-04); the data itself is right | SC-03 defect (axis, ticks) or SC-04 defect (key) |
 | A value, limit, intercept or relation that is wrong for the domain, or a check value missed (DQ-03) | DQ-03 defect |
 | A comment or label that contradicts the code or the data it describes | DQ-03 defect when it misstates the data (a wrong comment above correct data costs a point, not the ladder's whole step), else CQ-04 defect |
 
@@ -621,7 +690,7 @@ VISUAL QUALITY (23/30)
   VQ-02: 6/6   (no overlap)
   VQ-03: 5/6   (32 sparse points at 4 px; defect line)
   VQ-04: 2/2   (good contrast, CVD-safe)
-  VQ-05: 2/4   (plot fills about 40% of the canvas, margin all on the right; defect line)
+  VQ-05: 2/4   (the drawing sits in the left of the canvas, an empty band on the right; defect line)
   VQ-06: 2/2   (labels with units)
   VQ-07: 1/2   (Imprint palette, but the first series is #AE3030 instead of #009E73; defect line)
 
@@ -642,7 +711,7 @@ DATA QUALITY (13/15)
   DQ-03: 4/4   (good values)
 
 CODE QUALITY (9/10)
-  CQ-01: 3/3   (KISS)
+  CQ-01: 3/3   (top to bottom; one short helper above its first use)
   CQ-02: 2/2   (seed set)
   CQ-03: 2/2   (clean imports)
   CQ-04: 1/2   (lines 39–60 write out ACF/PACF → `statsmodels.tsa.stattools.acf`/`pacf`)

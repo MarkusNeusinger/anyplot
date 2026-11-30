@@ -2,49 +2,43 @@ library: seaborn
 language: python
 specification_id: bar-basic
 created: '2025-12-23T00:22:51Z'
-updated: '2026-05-28T09:38:52Z'
+updated: '2026-11-29T02:39:11Z'
 generated_by: claude-sonnet
-workflow_run: 26565954049
+workflow_run: 46216354952
 issue: 612
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 87
 review:
   strengths:
-  - 'Perfect visual quality across all 7 sub-criteria: explicit sizing, no overlap,
-    theme-adaptive chrome works correctly in both renders'
-  - Factually accurate, neutral, real-world data (US city sunshine hours with Phoenix
-    3872 to Seattle 2170) with meaningful range and correct relative proportions
-  - 'Correct seaborn 0.13+ idioms throughout: hue+dict palette for per-bar colors,
-    sns.set_theme rc dict, sns.despine, bbox_inches omitted from savefig'
-  - Clean KISS code structure with explicit margin control via subplots_adjust and
-    deterministic hardcoded data
+  - 'Correct seaborn 0.13 idiom: sns.barplot with hue=x, a dict palette and legend=False,
+    with saturation=1 so the bars carry the exact #009E73 hex'
+  - Accent derived from the data (idxmax) rather than hard-coded, so it follows the
+    table when the data changes
+  - Bars sorted by value from a zero baseline with direct value labels, readable in
+    both themes
+  - Real, neutral data (US city sunshine hours) with clean column constants and a
+    linear top-to-bottom script
   weaknesses:
-  - The amber (#DDCC77) highlight for Phoenix does not appear in either rendered image
-    — both renders show all 7 bars as uniform brand green (#009E73). The code is syntactically
-    correct (hue+dict palette), but the amber is not visible in the renders. This
-    removes the intended focal point and reduces storytelling effectiveness.
-  - 'LM-02 limited: after sns.barplot, all customization falls back to matplotlib
-    ax API (bar_label, tick_params, grid, spine colors). No seaborn-specific post-processing
-    features used beyond the initial plot call.'
-  - 'DE-03 lacks effective focal point: sorted ranking is the only storytelling element;
-    without the amber Phoenix outlier rendering, there is no visual emphasis or hierarchy
-    beyond bar height variation.'
+  - 'Suggestion: the ''City'' x-axis title restates what the city tick labels already
+    show and could be dropped for a cleaner baseline'
+  - 'Suggestion: the amber bar sits close to the light page in lightness; a thin INK_SOFT
+    edge on the bars would lift it on the light render'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "Annual Sunshine Hours · bar-basic · python · seaborn · anyplot.ai" fully visible in dark ink, spans ~80% width (expected for long mandated title). Y-axis label "Sunshine Hours per Year" and X-axis label "City" both readable in dark ink. Tick labels (city names and numeric values 0-4000) in soft dark gray — all clear.
-      Data: All 7 bars in brand teal-green (#009E73). Bar value labels (3872, 3154, 3110, 2634, 2508, 2341, 2170) in soft gray above bars. Bars sorted highest-to-lowest. NOTE: Code intends Phoenix bar to be amber (#DDCC77) but renders as same teal as others.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'Annual Sunshine Hours · bar-basic · python · seaborn · anyplot.ai' centered in dark ink (~68% of width); axis titles 'Sunshine Hours per Year' and 'City' in dark ink; ticks (0-4000 step 500, seven city names) in soft gray; L-shaped spines; faint horizontal grid
+      Data: seven bars sorted descending, Phoenix 3872 in amber #DDCC77, the other six in brand green #009E73 at full saturation, thin white edges; integer value labels above each bar
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, axis labels, tick labels all switch to light-colored text — fully readable against dark background. No dark-on-dark failure. Grid lines subtle and visible.
-      Data: All 7 bars remain identical teal-green (#009E73) — data colors unchanged between themes, confirming correct theme handling. Bar value labels in light gray. Phoenix bar appears same teal as others (amber highlight not visible).
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and axis titles in light ink, ticks and value labels in light gray; grid faint but visible; no dark-on-dark text
+      Data: identical bar colors to the light render (amber Phoenix, #009E73 for the rest), white bar edges more visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,78 +50,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, ticks
-          8pt, bar labels 10pt); proportions correct; readable in both themes
+        comment: All font sizes explicit (title 12, axis titles 10, ticks 8, value
+          labels 10); every text element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; bar labels sit cleanly above bars; city
-          tick labels do not overlap
+        comment: 'No collisions: value labels sit 3 pt above their bars, city tick
+          labels well spaced'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible with width=0.65; value labels clearly readable;
-          appropriate sizing for 7 categories
+        comment: Seven wide bars (width 0.65) clearly visible on both surfaces; value
+          labels legible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 has good contrast on both backgrounds; anyplot
-          palette is CVD-safe'
+        comment: Green vs. amber accent differs in hue and lightness, CVD-safe; value
+          labels carry the numbers so no reading depends on hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); subplots_adjust provides balanced
-          margins; plot fills canvas appropriately
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: Sunshine Hours per Year (descriptive with implied units);
-          X-axis: City; title has correct format with descriptive prefix'
+        comment: '''Sunshine Hours per Year'' (unit in the label) and ''City'' are
+          reader text'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'All bars #009E73; backgrounds #FAF8F1/#1A1A17; theme-adaptive chrome
-          correct; data colors identical between renders'
+        comment: 'Bars exactly #009E73 (saturation=1), amber #DDCC77 accent on the
+          sunniest city as a semantic sun cue; backgrounds #FAF8F1 / #1A1A17, chrome
+          theme-correct'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: false
-        comment: Well-configured clean design with correct palette and L-shaped spines.
-          Intended amber Phoenix highlight does not render — all bars appear uniform
-          brand green, limiting design sophistication to well-configured default level
+        comment: 'Beyond baseline: the accent is the sun-yellow amber anchor on the
+          sunniest city, a color choice that matches the subject; value labels in
+          INK_SOFT so they recede behind the bars'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: false
+        comment: 'Beyond baseline: y-limit headroom (1.12x) reserved so the tallest
+          value label clears the title area; white bar edges separate bars cleanly;
+          otherwise the spine and grid baseline'
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Good refinement: top/right spines removed, subtle horizontal grid
-          (alpha=0.15), axisbelow=True, explicit subplots_adjust margins, bar labels.
-          Solid above library defaults.'
-      - id: DE-03
-        name: Data Storytelling
-        score: 2
-        max: 6
-        passed: false
-        comment: Sorted highest-to-lowest shows ranking but no effective focal point.
-          Intended amber Phoenix outlier emphasis absent in renders. No annotations
-          or additional storytelling elements.
+        comment: 'Self-chosen focal point: the amber Phoenix bar leads the descending
+          ranking and draws the eye first'
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar chart
+        comment: Vertical bar chart, single series, one optional accent as the Notes
+          allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar widths, 7 categories (within 3-15 spec range), value
-          labels on bars as recommended
+        comment: Consistent widths, even gaps, value labels, zero baseline, sorted
+          by value (C1-C4 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Categories on x-axis, numeric values on y-axis, all data visible
+        comment: Cities on x, hours on y; y-axis starts at 0 and is not truncated;
+          readable 500-hour ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title Annual Sunshine Hours · bar-basic · python · seaborn · anyplot.ai
-          matches required format; no legend correctly omitted for single-series
+        comment: Title 'Annual Sunshine Hours · bar-basic · python · seaborn · anyplot.ai'
+          in the required format; no legend needed (single series, values direct-labelled)
+          - N/A
     data_quality:
       score: 15
       max: 15
@@ -167,22 +164,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates core bar chart use case: comparing discrete categories,
-          showing rankings, value labels for precise reading'
+        comment: Shows ranking, comparison and a dominant bar, the full purpose of
+          a basic bar chart
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real US cities with genuine distinct sunshine profiles; neutral geography/climate
-          domain; not abstract
+        comment: Real US cities and their annual sunshine hours; neutral climate topic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'All values factually accurate: Phoenix ~3872 hrs verified, Seattle
-          ~2170 hrs verified; relative proportions match established climatology data'
+        comment: Values in the plausible range for annual sunshine (2170-3872 h);
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,61 +188,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> tokens -> data -> plot -> style -> save; no functions
-          or classes'
+        comment: Imports -> tokens -> column constants -> Data -> Plot -> Style ->
+          Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded DataFrame; no random elements
+        comment: Deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All four imports (os, matplotlib.pyplot, pandas, seaborn) are used
+        comment: os, matplotlib.pyplot, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Dict comprehension for palette, clean seaborn + matplotlib integration;
-          no over-engineering
+        comment: Accent derived from df via idxmax; no redundant algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves to plot-{THEME}.png with correct dpi=400; no bbox_inches=tight
-          per seaborn guide
+        comment: Saves plot-{THEME}.png at dpi=400; current seaborn 0.13 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Correct seaborn 0.13+ pattern: sns.barplot with hue+dict palette,
-          sns.set_theme rc dict, sns.despine. Minor deduction: amber dict palette
-          does not appear to render.'
+        passed: false
+        comment: sns.barplot with hue=x + dict palette + legend=False (0.13 idiom),
+          saturation=1 to keep exact palette hexes, sns.set_theme rc, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses seaborn hue+dict palette for per-bar colors (seaborn-specific),
-          but most post-plot customization uses matplotlib ax API directly. Could
-          largely be replicated in matplotlib.
+        comment: Nothing beyond what the library prompt mandates; post-plot styling
+          is matplotlib
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-29T02:36:01Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
+  techniques: []
   patterns:
   - explicit-figure
   dataprep: []
   styling:
+  - edge-highlighting
   - grid-styling

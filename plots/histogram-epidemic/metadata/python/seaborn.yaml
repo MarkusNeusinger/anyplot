@@ -2,141 +2,124 @@ library: seaborn
 language: python
 specification_id: histogram-epidemic
 created: '2026-03-05T18:39:19Z'
-updated: '2026-06-02T03:39:50Z'
+updated: '2026-11-28T02:16:29Z'
 generated_by: claude-sonnet
-workflow_run: 26796128179
+workflow_run: 46096701665
 issue: 4426
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Correct stacked histogram (epi curve) with Imprint palette in canonical order
-    — Confirmed=#009E73 first
-  - Secondary y-axis with cumulative case line provides total burden context as specified
-  - Intervention markers (Travel Restrictions, Vaccination Campaign) with annotation
-    boxes contextualize the epidemic story
-  - Amber peak-period shading creates effective focal point without adding label clutter
-  - 'Excellent theme adaptation: warm off-white (#FAF8F1) light background, warm near-black
-    (#1A1A17) dark background, chrome flips correctly'
-  - All main text explicitly sized (title 12pt, labels 10pt, ticks 8pt) with good
-    proportions
-  - Perfect spec compliance — weekly bins for 120-day outbreak, stacked by case type,
-    all required features present
-  - Clean KISS code structure with reproducible seed; no functions, no fake UI elements
+  - sns.histplot with weights=CASE_COUNT, hue_order and explicit weekly date bin edges
+    draws the stacked epi curve straight from the tidy table
+  - Intervention labels are placed in axes coordinates in a reserved headroom band,
+    so they never collide with bars or the cumulative line
+  - Cumulative line on a secondary axis that starts at 0 on the bar baseline, in a
+    muted ink tone that keeps it subordinate to the counts
+  - Data-derived peak period shading is keyed in the single combined legend
+  - Theme tokens threaded through every chrome element; both renders read cleanly
   weaknesses:
-  - 'Travel Restrictions annotation box partially overlaps with the legend — the ''R''
-    in ''Restrictions'' is cut off by the legend''s right edge. Fix: move annotation
-    to the right by increasing day_offset from 4 to 7, or shrink the legend fontsize
-    slightly to reduce its footprint.'
-  - Annotation fontsize 7pt is borderline small for mobile viewport (~400px scaled).
-    Consider raising to 8pt for better legibility when the plot is scaled down.
-  - 'DE-02: Legend position (upper-left) and annotation (Feb 24) compete for the same
-    area. Consider relocating legend to ''upper right'' or ''center right'' to prevent
-    overlap with early-epidemic annotation.'
-  - 'LM-02: The implementation leans on matplotlib for secondary axis, annotations,
-    and styling — the distinctively seaborn contribution is limited to sns.histplot+multiple=''stack''
-    and sns.set_theme/despine. Consider using more seaborn-specific patterns such
-    as sns.move_legend or figure-level plot features.'
+  - 'Suggestion: the 120-day series ends on May 13, so the last weekly bin holds 1
+    of 7 days and its ~30-case bar reads as a sharp drop; a series that ends on a
+    week boundary (119 or 126 days) avoids the partial bin.'
+  - 'Suggestion: anchoring the two y-axes to a shared gridline step would let the
+    right-hand ticks line up with the left grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme chrome.
-      Chrome: Title "histogram-epidemic · python · seaborn · anyplot.ai" at 12pt — clearly readable dark text spanning ~75% of width. X-axis label "Date of Symptom Onset" and Y-axis label "New Cases (Weekly)" both 10pt dark text, clearly readable. Tick labels at 8pt, readable. Right Y-axis label "Cumulative Cases" readable in muted dark tone.
-      Data: Stacked bars in correct Imprint palette order — Confirmed (#009E73 brand green), Probable (#C475FD lavender), Suspect (#4467A3 blue). Cumulative line in muted dark gray. Amber shading visible in peak period (Feb 25–Mar 25). Dashed vertical lines for interventions. Two annotation boxes for "Travel Restrictions" and "Vaccination Campaign" — the Travel Restrictions box partially overlaps with the legend box (right edge of legend clips the leading 'R' from 'Restrictions').
-      Legibility verdict: PASS with minor issue — main text and all key elements readable; annotation overlap with legend is cosmetic.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'histogram-epidemic · python · seaborn · anyplot.ai' centered in dark ink; axis titles 'Date of Symptom Onset', 'New Cases (Weekly)' and right 'Cumulative Cases'; rotated bi-weekly date ticks Jan 15 – May 20; all readable.
+      Data: 18 adjacent weekly stacked bars, Confirmed #009E73, Probable #C475FD, Suspect #4467A3, peaking at ~1180 in the week of Mar 4 with a second hump around Apr 22; dark-gray cumulative line rising to ~8700 on the right axis (0 to ~10900, zero on the baseline); amber peak band Mar 4 – Mar 25; dashed intervention lines at Feb 20 and Mar 25 with 'Travel Restrictions' and 'Vaccination Campaign' boxes at the top of the axes, clear of bars and line; legend upper left with five entries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme chrome.
-      Chrome: Title, axis labels, tick labels all rendered in light (#F0EFE8 / #B8B7B0) tones — clearly readable against the dark background. No dark-on-dark failures. Legend box uses dark elevated background (#242420) with light text — readable. Right Y-axis label in light muted tone.
-      Data: Bar colors identical to light render — Confirmed (#009E73), Probable (#C475FD), Suspect (#4467A3) all clearly distinguishable on dark background. Cumulative line in light gray (#B8B7B0) readable. Amber shading very subtle but present. Annotation boxes use elevated dark background (#242420) with light text — readable.
-      Legibility verdict: PASS — same legend/annotation overlap as light render, but all text is readable in dark theme. No dark-on-dark failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, legend and label boxes on the elevated dark surface; no dark-on-dark text.
+      Data: identical categorical colors to the light render; cumulative line in light gray; amber band reads as a muted olive zone; dashed lines visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All main text explicitly set (title 12pt, labels 10pt, ticks 8pt).
-          Annotation at 7pt is borderline small for mobile scaling.
+        comment: Title 12 pt, axis titles 10 pt, ticks and labels 8 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: Travel Restrictions annotation box partially overlaps with legend
-          — leading 'R' of 'Restrictions' clipped by legend right edge.
+        passed: true
+        comment: Intervention labels sit in a reserved band above the bars and the
+          cumulative line; legend clear of data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked bars clearly visible with distinct colors. Cumulative line
-          well-sized. All elements appropriately sized.
+        comment: Weekly bars, stack segments separated by page-colored edges; 2 pt
+          cumulative line; all legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast between green, lavender, and blue. CVD-safe palette.
-          No red-green as sole signal.
+        comment: Green/purple/blue stack is CVD-distinguishable; cumulative line in
+          neutral ink
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Excellent layout. Plot fills canvas well. subplots_adjust provides
-          good room for rotated x-tick labels and secondary axis. No content cut off.
+        comment: Plot fills the 3200x1800 canvas with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive labels: ''Date of Symptom Onset'', ''New Cases (Weekly)'',
-          ''Cumulative Cases''. All informative.'
+        comment: '''Date of Symptom Onset'', ''New Cases (Weekly)'', ''Cumulative
+          Cases'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order (green, lavender, blue). Light
-          background #FAF8F1, dark background #1A1A17. Chrome flips correctly between
-          themes.'
+        comment: 'Imprint canonical order with #009E73 first; #FAF8F1 / #1A1A17 backgrounds;
+          chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: Imprint palette correctly applied, amber peak shading
-          adds purposeful accent, intervention markers with styled annotation boxes,
-          secondary axis cumulative overlay. Clearly above defaults.'
+        comment: Elevated-surface intervention boxes in semibold, cumulative line
+          in muted INK_SOFT that subordinates it to the bars
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: sns.despine removes top/right spines. Subtle y-axis-only grid (alpha=0.15).
-          Clean legend (fancybox=False). Good whitespace with subplots_adjust. Legend/annotation
-          overlap reduces polish slightly.
+        comment: Page-colored bar edges separate stack segments; one combined legend
+          for bars, line and band
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Good visual hierarchy: peak shading creates focal point, intervention
-          markers provide epidemiological context, multi-type stacking shows severity
-          distribution, cumulative line shows burden. Story is clear.'
+        comment: Peak period computed from the data (weeks >= 75 % of the busiest
+          week) and shaded as a focal zone between the two interventions
     spec_compliance:
       score: 15
       max: 15
@@ -146,31 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stacked histogram (epi curve) with weekly bins for 120-day
-          outbreak.
+        comment: Stacked epi-curve histogram with weekly bins
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacked bars by case classification, intervention markers with vertical
-          lines, secondary y-axis with cumulative line, weekly bins, date x-axis all
-          present.
+        comment: C1 adjacent equal bins from zero; C2 weekly bins with 2-week ticks;
+          C3 stacked by classification with legend; C4 annotated dashed lines; C5
+          cumulative line on labeled secondary axis
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=onset_date, Y=case_count, correctly mapped. All 120 days of data
-          visible.
+        comment: Both y axes start at 0 on the shared baseline; bars span the full
+          date range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''histogram-epidemic · python · seaborn · anyplot.ai'' —
-          exact correct format. Legend: Confirmed, Probable, Suspect, Cumulative Cases
-          — all correct.'
+        comment: Title correct; legend keys the three classes, the cumulative line
+          and the peak band
     data_quality:
       score: 15
       max: 15
@@ -180,24 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all epi curve features: rise, peak, decline, secondary wave.
-          Multiple case types. Intervention events. Cumulative burden.'
+        comment: Rise, peak, decline, second wave, tail; three classifications; two
+          interventions; cumulative burden
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world epidemiological scenario. Disease outbreak with confirmed/probable/suspect
-          classification mirrors actual public health reporting. No controversial
-          content.
+        comment: Outbreak with confirmed/probable/suspect classification, travel restrictions
+          and vaccination campaign; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak weekly cases ~1200, cumulative ~8000 over 4 months. Probable
-          ~35% and suspect ~20% of confirmed are plausible proportions for a regional
-          outbreak.
+        comment: Peak ~1180 weekly cases, ~8700 cumulative over 120 days; no Check
+          values in the spec; final cumulative read off the right axis matches the
+          sum of the bars
     code_quality:
       score: 10
       max: 10
@@ -207,36 +187,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions or classes. Clean linear flow: imports → tokens → data
-          → plot → save.'
+        comment: Linear Imports -> tokens -> columns -> data -> plot -> save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at the top.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, matplotlib.dates, matplotlib.lines, matplotlib.pyplot,
-          numpy, pandas, seaborn.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. Appropriate complexity for the visualization.
-          No fake UI elements.
+        comment: Tidy table with weights=; bins and peak computed from the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. Current seaborn 0.13.2 API. No bbox_inches='tight'.
+        comment: plot-{THEME}.png, no bbox_inches, seaborn 0.13 API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -244,31 +221,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses sns.histplot with multiple='stack' and hue_order. sns.set_theme
-          for theming. sns.despine for cleanup. Idiomatic but heavy reliance on matplotlib
-          for secondary axis and annotations.
+        comment: sns.histplot reads the tidy df with weights=CASE_COUNT, hue/hue_order
+          and explicit date bin edges instead of expanding rows
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: sns.histplot with multiple='stack' is distinctively seaborn. hue_order
-          parameter for controlled stacking order. Integration with matplotlib's twinx
-          is common but effective.
+        comment: multiple='stack' is how seaborn draws what the spec asks; nothing
+          beyond
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-28T02:13:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
   - custom-legend
+  - stacked-bars
   patterns:
   - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep:
+  - binning
   - cumulative-sum
   - time-series
   styling:
   - alpha-blending
-  - grid-styling
   - edge-highlighting

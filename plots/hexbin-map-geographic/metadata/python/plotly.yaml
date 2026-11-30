@@ -2,52 +2,43 @@ library: plotly
 language: python
 specification_id: hexbin-map-geographic
 created: '2026-01-20T21:16:12Z'
-updated: '2026-05-27T13:28:27Z'
+updated: '2026-11-27T16:53:59Z'
 generated_by: claude-sonnet
-workflow_run: 26513295545
+workflow_run: 46036302799
 issue: 3767
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/hexbin-map-geographic/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Custom GeoJSON hexagonal binning without external geo libraries — vectorized numpy
-    construction is elegant
-  - Theme-adaptive CARTO basemap (carto-positron light / carto-darkmatter dark) looks
-    polished in both renders
-  - 'Full spec compliance: count + sum + mean aggregation, configurable hex size,
-    transparency, hover tooltips, colorbar with units'
-  - Uses imprint_seq correctly for continuous fare data; all chrome (colorbar bgcolor,
-    border, text) is fully theme-adaptive
-  - Interactive HTML output with properly formatted hover tooltips ($-prefixed fares,
-    comma-separated counts)
+  - Hexagonal binning computed with vectorized axial/cube rounding and drawn as a
+    GeoJSON choropleth on the current MapLibre choropleth_map API
+  - imprint_seq fields ramp with the exact per-theme stops and a colorbar that names
+    the statistic (Avg Fare, $ ticks)
+  - Theme-matched base map (carto-positron / carto-darkmatter) with theme-adapted
+    hexagon outlines; map view fitted to the hexagon extent
+  - Pickup hotspots placed on real NYC neighbourhoods give a clear fare pattern at
+    a balanced ~0.3 km cell size
+  - Hover shows trips, mean and total fare with d3 formats and the hex id suppressed
   weaknesses:
-  - 'DE-03 moderate: data storytelling is passive — no annotation or color emphasis
-    highlights the high-fare zones (e.g. Manhattan CBD vs outer areas); adding a brief
-    annotation to the hottest hexbin cluster would immediately guide the viewer to
-    the main insight'
-  - 'DE-02 refinement gap: margins are somewhat tight (l=20 is narrow) and the colorbar
-    placement is close to the canvas edge; increasing l to 40 and checking colorbar
-    xpad would improve breathing room'
-  - 'LM-02 gap: the custom GeoJSON hex construction is impressive but the hover_data
-    format strings could leverage Plotly''s customdata + hovertemplate for richer,
-    more distinctly Plotly-style tooltip formatting'
+  - 'Suggestion: the MapLibre attribution box keeps its light-grey default in the
+    dark render; a theme-matched attribution would sit more quietly on the dark page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) paper_bgcolor wraps the carto-positron base map showing NYC streets and borough labels in muted grays.
-      Chrome: Title "NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai" at top center in dark ink — clearly readable. Colorbar on the right labeled "Avg Fare ($)" with tick labels $20/$40/$60 in dark ink on an elevated warm-white box with a subtle border.
-      Data: Hexagonal cells cover the NYC metropolitan area in the imprint_seq palette (green #009E73 → blue #4467A3). Most hexbins show mid-range teal/green, with a few darker (higher fare) cells in the core and lighter (lower) on periphery. Opacity 0.75 lets basemap place names show through. Cell borders in dark rgba provide definition.
-      Legibility verdict: PASS — all text readable, no clipping, no dark-on-light failure.
+      Background: warm off-white #FAF8F1 page; carto-positron base map of NYC/Hudson County fills the area below the title
+      Chrome: title 'NYC Taxi Fares · hexbin-map-geographic · python · plotly · anyplot.ai' dark ink, centered; colorbar 'Avg Fare ($)' with $15-$40 ticks in an elevated box at right; OSM/CARTO attribution bottom right — all readable
+      Data: ~190 equal pointy-top hexagons over Manhattan, Long Island City/Williamsburg and Downtown Brooklyn, opacity 0.75 with dark outlines; imprint_seq light fields ramp pale mint → brand green #009E73 → deep blue → dark violet; high-fare clusters (Upper West Side/Midtown west, Williamsburg/East Village) dark blue-violet, low-fare north and Queens side pale mint
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) paper_bgcolor with the carto-darkmatter base map showing white/light road labels and outlines on a dark surface.
-      Chrome: Same title in light (#F0EFE8) ink at top — clearly visible against the dark surface. Colorbar uses elevated-dark (#242420) background with INK_SOFT (#B8B7B0) tick text, properly readable.
-      Data: Hexagonal cells display identical imprint_seq colors to the light render — the green-to-blue gradient is consistent. Borders changed to lighter rgba to maintain definition on dark background.
-      Legibility verdict: PASS — no dark-on-dark failures found; all chrome tokens flip correctly between themes.
+      Background: warm near-black #1A1A17 page; carto-darkmatter base map
+      Chrome: title and colorbar title in light ink, ticks in soft light grey, colorbar box on #242420 with light border — all readable, no dark-on-dark
+      Data: same hexagons and values with light outlines; dark fields ramp dark olive → brand green → pale blue, so high-fare cells are pale blue and low-fare cells dark olive, standing out against the dark map; attribution box keeps a light-grey background
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -58,72 +49,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title fontsize explicitly scaled (15px for 70-char title), colorbar
-          title 12px, ticks 10px — all readable in both themes
+        comment: Title 16 px, colorbar title 12 px and ticks 10 px set explicitly;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with data or other text elements
+        comment: No text collisions; base-map place labels sit under translucent cells
+          by design
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hexbins clearly visible at opacity=0.75; imprint_seq provides strong
-          contrast against basemap
+        comment: Hexagons with 1.5 px theme-adapted outlines clearly visible in both
+          themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe; no red-green confusion
+        comment: Lightness-ordered sequential ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Map fills canvas well; 3200×1800 confirmed; colorbar positioned correctly
+        comment: Map fills the canvas below the title, view fitted to the hexagon
+          extent, colorbar at right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (appropriate for map); colorbar labeled 'Avg
-          Fare ($)' with units; title descriptive
+        comment: Colorbar titled 'Avg Fare ($)' with unit; no axes on a map
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq used for continuous fare data; paper_bgcolor and all
-          chrome correctly theme-adaptive; no forbidden colormaps
+        comment: 'imprint_seq fields stops exactly per theme (light #66E2B2→#009E73→#024582→#351E45,
+          dark #404C02→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Theme-adaptive CARTO basemaps, styled colorbar with elevated-bg,
-          hex borders — clearly above library defaults
+        passed: false
+        comment: 'Style-guide baseline: Imprint ramp, theme tokens, clean typography;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Colorbar styled with bgcolor/border, theme-adaptive hex borders,
-          explicit margins — good refinement
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Spatial pattern is visible but passive — no annotation highlights
-          the high-fare concentration zone
+        comment: Theme-matched base map (carto-positron / carto-darkmatter) with theme-adapted
+          hex outlines and an elevated colorbar box, chosen for this map beyond the
+          style-guide chrome rules
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed; the fare contrast between clusters comes from the
+          data, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +126,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct hexagonal binning map using choropleth_map with custom GeoJSON
-          hexagons over CARTO basemap
+        comment: 'Hexagonal binning over a geographic base map: correct type'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: configurable hex_size, count+sum+mean aggregation,
-          basemap, transparency (0.75), hover tooltips, colorbar'
+        comment: Configurable HEX_SIZE, count/sum/mean aggregated and shown in hover,
+          sequential colormap with legend, base map, opacity 0.75, hover tooltips;
+          C1-C4 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lat/lon correctly mapped, mean_fare drives color, all data visible
+        comment: Cells computed by axial binning sit over their points; view fitted
+          to all hexagon corners; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'NYC Taxi Fares · hexbin-map-geographic · python · plotly ·
-          anyplot.ai' matches required format with descriptive prefix
+          anyplot.ai' matches the format; colorbar names the statistic (Avg Fare)
     data_quality:
       score: 15
       max: 15
@@ -164,21 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows spatial clustering, fare variation, hexbin aggregation with
-          count/sum/mean — comprehensive coverage
+        comment: Per-cluster fare levels give a visible spatial pattern at a balanced
+          cell size (C2), with gaps and dark/pale cells
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NYC taxi fare data — real-world, neutral, comprehensible scenario
+        comment: NYC taxi fares, neutral; pickup hotspots placed on Manhattan, Brooklyn
+          and Long Island City, only edge cells spill over the shoreline (permitted)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: NYC coordinates (~40.76°N, -73.99°W), fare range $5–50+ (realistic
-          for NYC taxis), 5000 data points
+        comment: NYC coordinates (~40.75N, -73.97W), fares $12-45 per cluster with
+          lognormal spread; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -188,66 +183,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; follows imports → data → hex binning → GeoJSON
-          → plot → save
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: Seeded RNG (default_rng(42))
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.express — all used
+        comment: os, numpy, pandas, plotly.express all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized numpy hex construction without function definitions; complexity
-          is appropriate to the task
+        comment: Vectorized axial hex binning and polygon construction; plotly's hexbin
+          helper only targets the deprecated mapbox traces, so the hand-roll keeps
+          the current map API
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (write_image) and plot-{THEME}.html (write_html);
-          autosize=False with explicit width/height
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current choropleth_map
+          (MapLibre) API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: px.choropleth_map with GeoJSON is the idiomatic plotly pattern for
-          geographic choropleth; update_traces and update_layout used correctly
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Choropleth map with custom GeoJSON, carto basemaps, hover_data with
-          $ format strings, HTML export — distinctive plotly features; hovertemplate
-          customization could push to 5/5
+        passed: false
+        comment: 'px.choropleth_map over a custom GeoJSON FeatureCollection keyed
+          by feature id from a tidy aggregated frame, map_style tiles per theme: idiomatic
+          plotly express'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: hover_data with d3 format strings ($.2f, $,.0f, comma counts) and
+          the hex id suppressed — plotly-native hover formatting
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-27T16:50:15Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - hover-tooltips
   - html-export
+  - custom-colormap
   patterns:
   - data-generation
-  - groupby-aggregation
+  - matrix-construction
   dataprep:
   - binning
+  - groupby-aggregation
   styling:
-  - custom-colormap
   - alpha-blending
   - edge-highlighting

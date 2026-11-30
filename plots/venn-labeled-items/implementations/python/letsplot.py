@@ -1,7 +1,7 @@
 """ anyplot.ai
 venn-labeled-items: Chartgeist-Style Venn Diagram with Labeled Items
-Library: letsplot 4.11.0 | Python 3.14.9
-Quality: 81/100 | Updated: 2026-10-31
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-11-26
 """
 
 import os
@@ -37,10 +37,11 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants: the standard symmetric three-circle layout
 RADIUS = 1.5
 CENTERS = [(-0.85, 0.50), (0.85, 0.50), (0.00, -1.00)]  # circles A, B, C
-NAME_OFFSETS = [(-1.55, 1.45), (1.55, 1.45), (0.00, -1.85)]  # category name, from each circle's center
+NAME_OFFSETS = [(-1.3, 1.45), (1.3, 1.45), (0.00, -1.85)]  # category name, from each circle's center
 NAME_HJUST = [1.0, 0.0, 0.5]  # aligned away from the diagram's center
 OUTSIDE = "outside"
-MARGIN_X = 1.95  # empty space left and right of the circles
+MARGIN_X = 1.55  # empty space left and right of the circles
+HEADROOM = 1.3  # height above the circles for the kicker and title line
 NAME_ZONE = "name "  # zone prefix of a row that holds a circle's category name
 
 # Columns: set these to your table's column names
@@ -56,20 +57,20 @@ df = pd.DataFrame(
         ("Overhyped", NAME_ZONE + "A", np.nan, np.nan),
         ("Actually Useful", NAME_ZONE + "B", np.nan, np.nan),
         ("Secretly Loved", NAME_ZONE + "C", np.nan, np.nan),
-        ("NFTs", "A", -1.75, 1.05),
-        ("Metaverse", "A", -1.80, 0.55),
-        ("Smart Fridges", "A", -1.70, 0.05),
-        ("Google Maps", "B", 1.75, 1.05),
-        ("Spreadsheets", "B", 1.80, 0.55),
-        ("Calendar Apps", "B", 1.70, 0.05),
-        ("Roller Skating", "C", -0.75, -2.05),
-        ("Soap Operas", "C", 0.75, -2.05),
+        ("NFTs", "A", -1.60, 1.15),
+        ("Metaverse", "A", -1.60, 0.65),
+        ("Smart Fridges", "A", -1.60, 0.25),
+        ("Google Maps", "B", 1.60, 1.15),
+        ("Spreadsheets", "B", 1.60, 0.65),
+        ("Calendar Apps", "B", 1.60, 0.25),
+        ("Roller Skating", "C", 0.00, -1.65),
+        ("Soap Operas", "C", 0.00, -2.10),
         ("ChatGPT", "AB", 0.00, 1.20),
         ("Smartwatches", "AB", 0.00, 0.85),
-        ("Crocs", "AC", -1.05, -0.20),
-        ("Vinyl Records", "AC", -1.00, -0.60),
-        ("Dolly Parton", "BC", 1.05, -0.20),
-        ("Spotify", "BC", 1.00, -0.60),
+        ("Crocs", "AC", -0.95, -0.25),
+        ("Vinyl Records", "AC", -0.80, -0.65),
+        ("Podcasts", "BC", 0.90, -0.25),
+        ("Spotify", "BC", 0.95, -0.65),
         ("Sourdough", "ABC", 0.00, 0.15),
         ("TikTok", "ABC", 0.00, -0.30),
         ("Beige Walls", OUTSIDE, -3.10, -2.50),
@@ -81,7 +82,9 @@ df = pd.DataFrame(
 theta = np.linspace(0, 2 * np.pi, 240)
 centers = np.array(CENTERS)
 half = centers[:, 0].max() + RADIUS + MARGIN_X
-mid_y = (centers[:, 1].min() - RADIUS + centers[:, 1].max() + RADIUS) / 2
+content_top = centers[:, 1].max() + RADIUS + HEADROOM
+content_bottom = min(cy + dy for (_, cy), (_, dy) in zip(CENTERS, NAME_OFFSETS, strict=True)) - 0.2
+mid_y = (content_top + content_bottom) / 2  # centre the whole block, titles included
 xlim = [-half, half]
 ylim = [mid_y - half, mid_y + half]  # square panel: fills the square canvas
 
@@ -99,10 +102,10 @@ for i, (cx, cy) in enumerate(CENTERS):
     )
 
 # Item labels (serif, INK)
-plot += geom_text(aes(x=X, y=Y, label=LABEL), data=items, size=4.5, family="serif", color=INK)
+plot += geom_text(aes(x=X, y=Y, label=LABEL), data=items, size=5.5, family="serif", color=INK)
 
 # Category names outside each circle, in the circle's color
-for i, name in enumerate(names[LABEL]):
+for i, name in enumerate(names[LABEL].head(len(CENTERS))):
     dx, dy = NAME_OFFSETS[i]
     plot += geom_text(
         x=CENTERS[i][0] + dx,
@@ -132,10 +135,15 @@ if len(outside):
 # Editorial kicker + canonical anyplot.ai title line
 mid = sum(xlim) / 2
 plot += geom_text(
-    x=mid, y=ylim[1] - 0.30, label="Chartgeist 2026", size=9, family="serif", fontface="bold_italic", color=INK
+    x=mid, y=content_top - 0.30, label="Chartgeist 2026", size=9, family="serif", fontface="bold_italic", color=INK
 )
 plot += geom_text(
-    x=mid, y=ylim[1] - 0.80, label="venn-labeled-items · letsplot · anyplot.ai", size=4, family="serif", color=INK_MUTED
+    x=mid,
+    y=content_top - 0.80,
+    label="venn-labeled-items · python · letsplot · anyplot.ai",
+    size=5,
+    family="serif",
+    color=INK_MUTED,
 )
 
 # Style: gridless editorial background

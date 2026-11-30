@@ -505,11 +505,20 @@ jobs:
           # request counts, one from a fork included: this listing only holds
           # the polish back and never acts on a pull request, and an outside
           # contributor's open edit is one the polish could race.
-          OPEN=$(gh pr list \
-            --repo "${{ github.repository }}" \
-            --search "plots/${SPEC_ID}/ in:files is:open" \
-            --json number --jq 'length' 2>/dev/null || echo 0)
-          if [ "${OPEN:-0}" -gt 0 ]; then
+          #
+          # The files decide, not a search: GitHub's search has no qualifier for
+          # a path, so it matched any PR that names the spec in its text and
+          # missed one that edits the spec without naming it. A PR whose file
+          # list came back cut off counts as touching the spec, and a listing
+          # that fails skips the polish, because the polish is optional.
+          if ! OPEN=$(gh pr list \
+            --repo "${{ github.repository }}" --state open --limit 1000 \
+            --json changedFiles,files \
+            --jq '[.[] | select((.changedFiles > (.files | length)) or any(.files[]; .path | startswith("plots/" + env.SPEC_ID + "/")))] | length') \
+            || ! [[ "$OPEN" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Could not list the open PRs — skipping spec polish for ${SPEC_ID}"
+            echo "skip_polish=1" >> "$GITHUB_OUTPUT"
+          elif [ "$OPEN" -gt 0 ]; then
             echo "::notice::Open PR(s) touch plots/${SPEC_ID}/ — skipping spec polish"
             echo "skip_polish=1" >> "$GITHUB_OUTPUT"
           else
@@ -523,7 +532,7 @@ jobs:
         # block the main regeneration pipeline. Skip cleanly and continue.
         continue-on-error: true
         timeout-minutes: 15
-        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8  # v1
+        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
@@ -602,7 +611,7 @@ jobs:
         # rather than aborting the dispatch.
         continue-on-error: true
         timeout-minutes: 15
-        uses: anthropics/claude-code-action@4d75e5f390ee76b2e09c1980ecc99ff3a2e088c8  # v1
+        uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}

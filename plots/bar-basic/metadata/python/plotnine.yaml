@@ -2,118 +2,98 @@ library: plotnine
 language: python
 specification_id: bar-basic
 created: '2025-12-23T00:23:09Z'
-updated: '2026-05-28T09:38:14Z'
+updated: '2026-11-29T02:36:44Z'
 generated_by: claude-sonnet
-workflow_run: 26566339776
+workflow_run: 46216107324
 issue: 612
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Brand green highlight on leading Electronics bar creates an immediately effective
-    visual hierarchy — the data story is visible at a glance
-  - Descending category sort order (highest to lowest) makes rankings intuitive and
-    effortless to scan
-  - 'Theme-adaptive chrome implemented correctly: INK_MUTED shifts from #6B6A63 (light)
-    to #A8A79F (dark) so non-highlighted bars remain legible in both themes'
-  - Quantified insight annotation ('44% ahead of 2nd place') inside the leading bar
-    adds real interpretive value beyond just displaying the data
-  - 'Excellent visual refinement: all four spines removed, y-axis-only grid at alpha=0.15,
-    tick marks eliminated — clean minimal chrome'
-  - 'Perfect spec compliance: consistent bar widths, dollar-formatted value labels,
-    single-color highlighting pattern, adequate bar spacing'
-  - Code is clean, idiomatic plotnine grammar-of-graphics with correct stat='identity',
-    scale_fill_manual for highlight aesthetic, pd.Categorical for ordered bars
-  - Canvas sizing correct (8×4.5 in at 400 dpi = 3200×1800) and output path 'plot-{THEME}.png'
-    correct
+  - 'Bars sorted by value (descending) with a single brand-green #009E73 accent on
+    the leader and the remaining bars in the theme-adaptive muted anchor, as the Notes
+    allow — the ranking reads at a glance in both themes'
+  - Value labels formatted as dollars at 9 pt sit just above each bar end, larger
+    than the 8 pt tick labels, readable in both themes and never colliding
+  - Zero-based value axis with limits derived from df (0 to 1.1 × max) and a compact
+    $K tick formatter; category order kept through scale_x_discrete(limits=df[...].tolist())
+  - 'Idiomatic plotnine grammar: a boolean column mapped to fill and resolved through
+    scale_fill_manual, axis titles taken from readable column names (''Product Category'',
+    ''Sales (USD)'')'
+  - Clean six-zone layout with column constants and role comments; deterministic data,
+    all imports used, canonical 3200×1800 save to plot-{THEME}.png
   weaknesses:
-  - Annotation text inside Electronics bar (size=3.0mm ≈ 8.5pt) is small — at 400px
-    mobile width it renders at ~6px and becomes barely readable; increase to size=3.5–4.0mm
-    to match value label size
-  - Value labels (geom_text size=3.5mm ≈ 10pt) are at the lower bound of mobile readability
-    — consider size=4.0mm for better legibility when scaled down
-  - DE-01 Aesthetic Sophistication is above defaults but not FiveThirtyEight level
-    — the highlighting approach is smart but the overall layout has significant empty
-    space on the right half of the canvas (6 bars don't fill the full width) which
-    could be addressed with tighter bar spacing or a narrower figure
-  - 'LM-02 Distinctive Features: while grammar-of-graphics aesthetic mapping for highlight
-    is idiomatic, no feature is truly unique to plotnine vs. ggplot2; pd.Categorical
-    ordering could be replaced with a plotnine stat_summary or reorder aes for a more
-    plotnine-native pattern'
+  - 'Suggestion: the $0K baseline tick could read $0 to avoid the redundant K suffix
+    on zero.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white.
-      Chrome: Title "bar-basic · python · plotnine · anyplot.ai" in bold dark (#1A1A17) text, spans ~75% of canvas width. Y-axis label "Sales (USD)" and X-axis label "Product Category" in dark ink at 10pt. Tick labels at 8pt in INK_SOFT (#4A4A44). All text clearly readable. Subtle y-axis-only horizontal grid lines at alpha=0.15. All spines removed; no tick marks.
-      Data: Six vertical bars sorted descending. Electronics bar in brand green (#009E73) — first/highlighted series correct. Remaining bars (Clothing, Home & Garden, Sports, Books, Toys) in INK_MUTED (#6B6A63) muted gray for de-emphasis. Dollar-formatted value labels ($45,200, $31,400, etc.) above each bar in INK (#1A1A17). Italic annotation "▲ 44% ahead of 2nd place" inside Electronics bar at ~82% height in INK (#1A1A17), size=3.0mm (small but readable at full resolution).
-      Legibility verdict: PASS — all text readable against the warm off-white background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "bar-basic · python · plotnine · anyplot.ai" centred at the top (~47 % of width); y-axis title "Sales (USD)" and x-axis title "Product Category" in dark ink; tick labels ($0K–$50K, category names) in soft dark grey, all clearly readable. Subtle horizontal grid only, no spines, no tick marks.
+      Data: six vertical bars of equal width with even gaps, sorted descending: Electronics in brand green #009E73, Clothing, Home & Garden, Sports, Books, Toys in muted grey #6B6A63. Dollar value labels ($45,200 … $12,400) above each bar end in dark ink, ~9 pt, no collisions. Axis starts at zero.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black.
-      Chrome: Title in light off-white (#F0EFE8) text, clearly readable. Axis labels and tick labels in light tones (INK_SOFT #B8B7B0 for ticks). All chrome correctly flipped for dark theme. Subtle y-axis grid lines visible. No dark-on-dark failures observed.
-      Data: Electronics bar remains brand green (#009E73) — identical to light render, confirming palette position 1 is theme-independent. Non-highlighted bars render in #A8A79F (INK_MUTED dark-mode) — a lighter silver-gray providing good contrast against the dark background. Value labels above bars in light #F0EFE8 (INK dark), clearly readable against dark background. Annotation inside Electronics bar in light text on green bar — legible.
-      Legibility verdict: PASS — all text readable against the near-black background; data colors identical to light render; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink #F0EFE8; tick labels in light grey; grid subtle but visible. No dark-on-dark text anywhere.
+      Data: Electronics bar identical brand green #009E73; the other bars switch to the dark-theme muted anchor (light grey #A8A79F) and stay clearly visible. Value labels in light ink above every bar, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (12pt title, 10pt axis, 8pt ticks).
-          Annotation at size=3.0mm is small at mobile scale; minor deduction.
+        comment: All sizes set explicitly (title 12, axis titles 10, ticks 8, value
+          labels 9 pt); everything readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements. Value labels well-positioned above
-          bars. Category labels well-spaced.
+        comment: No text collisions; value labels clear of bar ends and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars clearly visible in both themes. Electronics in green stands
-          out; muted bars clearly distinguishable from background.
+        comment: Bars well sized (width 0.7); six value labels fit their bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. gray is CVD-safe and not a red-green pairing. Adequate
-          contrast in both themes.
+        comment: Green vs neutral grey differ in luminance; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions, balanced margins. Plot fills
-          adequate canvas area. No clipping.
+        comment: Canvas gate passed (3200×1800); bars span the plot width, balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Sales (USD)'' with units. X-axis: ''Product Category''.
-          Title in correct format.'
+        comment: '''Sales (USD)'' with units, ''Product Category'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'BRAND green #009E73 on highlighted bar (position 1). INK_MUTED semantic
-          anchor for rest is legitimate. Backgrounds #FAF8F1/#1A1A17 correct. Chrome
-          theme-adaptive.'
+        comment: 'Accent #009E73 identical in both themes; other bars in the theme-adaptive
+          muted anchor; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -121,25 +101,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful BRAND highlight + muted rest + quantified annotation clearly
-          above defaults. Not FiveThirtyEight level but solidly between well-configured
-          default and strong design.
+        comment: 'Beyond baseline: one green accent against a muted neutral for the
+          rest, dollar-formatted value labels sized one step above the ticks, compact
+          $K axis formatter'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines removed, y-only grid at alpha=0.15, tick marks eliminated.
-          Near-perfect refinement. Slight deduction for significant right-side whitespace
-          with 6 bars.
+        comment: 'Beyond baseline: x-grid, tick marks and axis lines removed so the
+          value labels carry the precision; labels nudged a fixed fraction above bar
+          ends'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Descending sort + green highlight + quantified annotation together
-          create clear visual story. Annotation is small which reduces impact, but
-          hierarchy is good.
+        comment: The implementation chose to accent the leader against muted bars,
+          creating a clear focal point on top of the descending sort
     spec_compliance:
       score: 15
       max: 15
@@ -149,27 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar chart.
+        comment: Basic vertical bar chart; single accent as Notes allow; no reference
+          lines or callouts
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent bar widths (0.7), value labels, color highlighting, adequate
-          spacing all present.
+        comment: Consistent widths, even gaps, ordered by value, value labels clear
+          of bar ends (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on X, Sales on Y. All data visible.
+        comment: Category on x, value on y, zero baseline, ticks every $10K to $50K
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-basic · python · plotnine · anyplot.ai' correct. No legend
-          needed (show_legend=False correct for boolean highlight).
+        comment: Title format correct; no legend needed — the accent only repeats
+          what the value labels and axis show
     data_quality:
       score: 15
       max: 15
@@ -179,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows 6 categories with varied heights including a clear leader,
-          close rivals (Clothing vs Home & Garden), and tail.
+        comment: Six categories with a clear leader, close rivals and a tail
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Product sales by retail category is a real, neutral business scenario
-          with recognizable category names.
+        comment: Retail sales by product category — real, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: USD sales values in $12K-$45K range are plausible retail department
-          figures. Proportions realistic.
+        comment: 'Checked: bar heights read off the axis match the labels (e.g. $45,200
+          just above $45K, $12,400 just above $10K); plausible department sales; no
+          check values in spec'
     code_quality:
       score: 10
       max: 10
@@ -204,61 +183,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → tokens → data → calculations → plot
-          → save. No functions or classes.'
+        comment: Imports → tokens → constants → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no random seed needed.
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols used. sys.path manipulation necessary workaround
-          for filename collision.
+        comment: All imported symbols used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean idiomatic plotnine code. No over-engineering or fake UI.
+        comment: Lean, 93 lines, nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with correct dpi=400, width=8, height=4.5
-          units='in'.
+        comment: plot.save to plot-{THEME}.png, dpi=400, 8×4.5 in
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert use of ggplot grammar: aes highlight aesthetic, scale_fill_manual,
-          coord_cartesian, scale_x_discrete expand, pd.Categorical for ordered x-axis.'
+        comment: Boolean column mapped to fill and resolved with a dict in scale_fill_manual;
+          scale label formatter as a lambda; axis titles derived from column names
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Using aesthetic mapping (fill='highlight') for selective coloring
-          is idiomatic ggplot2/plotnine. Not a feature unreplicable elsewhere but
-          distinctively grammar-of-graphics in approach.
+        passed: false
+        comment: 'Default: nothing beyond what the library prompt mandates'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-29T02:33:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - manual-ticks
-  patterns: []
+  patterns:
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome

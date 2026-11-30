@@ -32,14 +32,14 @@ Evaluate if the **${LIBRARY}** implementation matches the specification for `${S
 You MUST use the Read tool to open **both** `plot_images/plot-light.png` AND `plot_images/plot-dark.png` and visually analyze each image.
 
 - Compare both renders with the spec requirements.
-- The Imprint palette data colors (positions 1–7) must be **identical** between light and dark — only chrome (background, text, grid, legend frames) flips.
+- The Imprint categorical colors (positions 1–8) must be **identical** between light and dark — only chrome (background, text, grid, legend frames) flips, and the continuous ramps and the steps of ordered categories, which have their own stops per theme.
 - A review without seeing both images is **invalid**.
 - If one or both images cannot be read, STOP and report the error (pipeline failure — flag in `weaknesses`).
 - Your review MUST include an "Image Description" section that describes **both** renders, proving you looked at them.
 
 ### 5b. Consult the Style Guide for Palette + Theme Rules
 
-Read `prompts/default-style-guide.md` — the "Categorical Palette" (Imprint palette), "Continuous Data" (`imprint_seq` / `imprint_div` only), "Ordered Categories", and "Theme-adaptive Chrome" sections are the authoritative reference for VQ-07 scoring. Always refer to the palette as **Imprint** (capitalised) in review notes — never "anyplot palette".
+Read `prompts/default-style-guide.md` — the "Categorical Palette" (Imprint palette), "Continuous Data" (`imprint_seq` / `imprint_div` only, with the theme's stops for fields or for marks), "Ordered Categories", and "Theme-adaptive Chrome" sections are the authoritative reference for VQ-07 scoring. Always refer to the palette as **Imprint** (capitalised) in review notes — never "anyplot palette".
 
 ### 5c. MANDATORY: Theme-Readability Check (both renders)
 
@@ -114,7 +114,7 @@ Visually estimate from each PNG — no pixel measurement needed. These are soft 
 
 **Interactive libraries** (produce `plot-{theme}.html` alongside the PNG): altair, bokeh, chartjs, d3, echarts, highcharts, letsplot, muix, plotly, pygal.
 
-- **DO NOT penalize** interactive features that aren't visible in the PNG — tooltips/hover info, zoom/pan/selection tools, interactive legends, crossfiltering. The PNG is a static preview; these features add real value in the HTML detail view. Treat well-configured interactivity as a strength (e.g. "Uses HoverTool for detailed data inspection in HTML output").
+- **DO NOT penalize** interactive features that aren't visible in the PNG — tooltips/hover info, zoom/pan/selection tools, interactive legends, crossfiltering. The PNG is a static preview; these features add real value in the HTML detail view. Treat well-configured interactivity as a strength (e.g. "Uses HoverTool for detailed data inspection in HTML output"). The exception is a control that changes what the chart shows (range selector buttons, range sliders, dropdown or button menus) on a `-basic` spec that does not ask for it: it is an excluded addition, in the PNG or only in the HTML, and earns no LM credit (`quality-criteria.md` → LM-02); hover, tooltips, spike lines, wheel or drag zoom, interactive legends and the default toolbar stay strengths.
 - **Only criticize** interactivity when it hurts the static render: hover-only labels that leave the PNG unreadable, misconfigured features, or errors.
 
 **JavaScript libraries** (chartjs, d3, echarts, highcharts as `.js`; muix as `.tsx`): the snippet renders into the browser harness's pre-sized `#container` mount node and never saves files itself — the harness (`automation/js-render/render.mjs`) captures `plot-{theme}.png` and `plot-{theme}.html`. For CQ-05, check the mount-node contract and current library API instead of `savefig`-style calls; animations must be disabled (`animation: false` or the library's equivalent) so the harness doesn't screenshot mid-animation.
@@ -148,7 +148,7 @@ Trigger AR-09 if you see ANY of:
 - **Legend entries hidden behind / merged into the canvas edge** with letters chopped off.
 - **Any annotation, label, or category text whose bounding box is partially outside the saved PNG** so part of the text is gone.
 
-If found: **Score = 0, note the AR-09 violation** and identify which element(s) were clipped and on which edge (e.g. "title clipped at top edge of light render — top ~10 px of letters missing"), so the next generation can shrink the inner-chart dims and vl-convert / matplotlib / etc. don't push content off the canvas.
+If found: **Score = 0, note the AR-09 violation** and identify which element(s) were clipped and on which edge (e.g. "title clipped at top edge of light render — top ~10 px of letters missing"), so the next generation can fit the chart to the canvas (the library prompt names how) and nothing is pushed off it.
 
 **False-positive guard — do NOT trigger AR-09 for:**
 - Text that extends past the plot/axis bounds but stays *within* the canvas (VQ-05 deduction at most).
@@ -170,13 +170,13 @@ Score so that the reviews of the other libraries of this spec, written without s
 #### Visual Quality (30 pts)
 | ID | Criterion | Max | Check |
 |----|-----------|-----|-------|
-| VQ-01 | Text Legibility | 8 | Font sizes explicitly set? Readable in the full-size render in BOTH themes? No text below its style-guide reference that reads small (a reduced view is never the test)? Apply Proportional Sizing Check (5d). |
+| VQ-01 | Text Legibility | 8 | Font sizes explicitly set? Readable in the full-size render in BOTH themes? No text below its style-guide reference that reads small (a reduced view is never the test)? A label on a colored fill readable on that fill (`quality-criteria.md` → VQ-01)? Apply Proportional Sizing Check (5d). |
 | VQ-02 | No Overlap | 6 | All text readable? No collisions with other text or with data? Data-mark overlap only counts when it hides information — expected overlap handled with alpha/outline is not a deduction. See 5d. |
 | VQ-03 | Element Visibility | 6 | Markers/lines adapted to density? Legend glyphs (size circles, swatches, line samples) visible in BOTH themes and matching the marks? See 5d. |
 | VQ-04 | Color Accessibility | 2 | Adequate contrast + CVD-safe (beyond palette)? No red-green as sole signal? |
-| VQ-05 | Layout & Canvas | 4 | Good proportions? Nothing cut off? Title 50–70% width, balanced axis labels, no overflow — see 5d. |
+| VQ-05 | Layout & Canvas | 4 | Does the drawing use the canvas, judged by eye without a percentage (would it, enlarged, still fit with its title, labels and legend)? Nothing cut off? Title proportion, balanced axis labels and no overflow are the separate checks of 5d. |
 | VQ-06 | Axis Labels & Title | 2 | Descriptive with units? Text for a reader, not a raw column identifier (`Reaktionszeit_ms` → "Reaktionszeit (ms)")? |
-| VQ-07 | Palette Compliance | 2 | First categorical series = `#009E73` (ordered categories excepted)? Multi-series uses Imprint palette (canonical order, or semantic-exception order when category labels imply real-world colors)? Ordered categories (Likert levels, grades, sizes) in ordered steps of one Imprint ramp, in their natural order, with a red or green pole on the matching side? Continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging) — no other colormaps allowed? Plot backgrounds are `#FAF8F1` (light) / `#1A1A17` (dark)? Both renders theme-correct? |
+| VQ-07 | Palette Compliance | 2 | First categorical series = `#009E73` (ordered categories excepted)? Multi-series uses Imprint palette (canonical order, or semantic-exception order when category labels imply real-world colors)? Ordered categories (Likert levels, grades, sizes) in ordered steps of one Imprint ramp, in their natural order, with a red or green pole on the matching side? Continuous data uses `imprint_seq` (single-polarity) or `imprint_div` (diverging), with the render's theme's stops for fields or for marks — no other colormaps allowed? Plot backgrounds are `#FAF8F1` (light) / `#1A1A17` (dark)? Both renders theme-correct? |
 
 #### Design Excellence (20 pts)
 | ID | Criterion | Max | Check |
@@ -192,10 +192,10 @@ Score so that the reviews of the other libraries of this spec, written without s
 #### Spec Compliance (15 pts)
 | ID | Criterion | Max | Check |
 |----|-----------|-----|-------|
-| SC-01 | Plot Type | 5 | Correct chart type? On a `-basic` id: no encodings or elements the spec neither requires nor offers as optional (a Data column or a Notes bullet that allows color by category is asked for; a channel driven by a derived fourth variable is not)? Unasked additions (derived color channel, per-group fits, reference lines, highlights, callouts, annotation layers; one is enough, listed in the variant bullet or not) are the wrong variant (partial SC-01) and earn no DE-03/LM-02 credit. A related but different form (a donut for a pie) is partial SC-01 on any spec. |
+| SC-01 | Plot Type | 5 | Correct chart type? On a `-basic` id: no encodings or elements the spec neither requires nor offers as optional (a Data column or a Notes bullet that allows color by category is asked for; a channel driven by a derived fourth variable is not)? Unasked additions (derived color channel, per-group fits, reference lines, highlights, callouts, annotation layers; one is enough, listed in the variant bullet or not) are the wrong variant (partial SC-01) and earn no DE-03, LM-01 or LM-02 credit. A related but different form (a donut for a pie) is partial SC-01 on any spec. |
 | SC-02 | Required Features | 4 | All features from spec? Check each Notes bullet and each `A good version shows:` bullet against the render, and name any missed one in the comment. (Its `Expected, not a defect:` bullets are permissions, not features.) |
-| SC-03 | Data Mapping | 3 | X/Y correct? Axes show all data? Marks sit at their data values — no force/collision layout, nudge or declutter pass moving data marks (exempt: categorical jitter, layout-positioned types, and any jitter, dodge or offset the spec's Data or Notes ask for)? A smoothed curve that swings past the values it connects (spline overshoot) shows values the data does not have — deduct in proportion. |
-| SC-04 | Title & Legend | 3 | Title is `{spec-id} · {language} · {library} · anyplot.ai`, optionally prefixed with `{Descriptive Title} · ` (language ∈ {python, r, julia, javascript}). Legend labels match? Legend title and entries text for a reader: no raw identifiers, and after a reshape the level that tells the series apart ("Q1"), not each full header repeating what they share? |
+| SC-03 | Data Mapping | 3 | X/Y correct? Axes show all data? Marks sit at their data values — no force/collision layout, nudge or declutter pass moving data marks (exempt: categorical jitter, layout-positioned types, and any jitter, dodge or offset the spec's Data or Notes ask for)? A smoothed curve that swings past the values it connects (spline overshoot) shows values the data does not have — deduct in proportion. Axes fitted to the data, with zero where the mark's length is the value (bars, areas) or a needed reference, and ticks a reader can read a value off, color bars included (`quality-criteria.md` → SC-03)? |
+| SC-04 | Title & Legend | 3 | Title is `{spec-id} · {language} · {library} · anyplot.ai`, optionally prefixed with `{Descriptive Title} · ` (language ∈ {python, r, julia, javascript}). Legend labels match? Legend title and entries text for a reader: no raw identifiers, and after a reshape the level that tells the series apart ("Q1"), not each full header repeating what they share? Every color, line style, marker or shading a reader must tell apart has a key or a direct label (`quality-criteria.md` → SC-04)? |
 
 #### Data Quality (15 pts)
 | ID | Criterion | Max | Check |
@@ -207,7 +207,7 @@ Score so that the reviews of the other libraries of this spec, written without s
 #### Code Quality (10 pts)
 | ID | Criterion | Max | Check |
 |----|-----------|-----|-------|
-| CQ-01 | KISS Structure | 3 | No functions/classes? |
+| CQ-01 | KISS Structure | 3 | Reads top to bottom, cell by cell (Imports → Data → Plot → Save)? No `main()` or other entry-point function, no Python class, no function or callback that holds the plot or the save (a `build_chart()`, a `make_panel()` holding each panel's drawing), no function inside a function outside the Data block? The drawing inside functions counts in total. A short helper above its first use (`skew_x`, `add_ref`) costs nothing, and CQ-01 does not score what the library or the harness asks for (muix components, a Chart.js plugin, an ECharts `renderItem` inline or named, a `ggproto`, a JavaScript seeded generator such as `lcg()` or `makeLcg(seed)`, a lambda passed to an iterator or an API). Score by the 3/2/1/0 rows of `quality-criteria.md` → CQ-01; its adaptability-check lines are no CQ-01 deduction. |
 | CQ-02 | Reproducibility | 2 | Seed or deterministic? |
 | CQ-03 | Clean Imports | 2 | Only used imports? |
 | CQ-04 | Code Elegance | 2 | Appropriate complexity? No fake UI? No algorithm written out that an available call computes (`quality-criteria.md` → CQ-04 → Available to compute with, and the library prompt's Computation line)? Nothing a named shorter form replaces? Name the call and the line range. |
@@ -219,7 +219,16 @@ Score so that the reviews of the other libraries of this spec, written without s
 | LM-01 | Idiomatic Usage | 5 | Library's recommended patterns? High-level API? |
 | LM-02 | Distinctive Features | 5 | Features unique to this library? |
 
-**Defaults:** LM-01=3, LM-02=1. Raise only with evidence: use of the library **beyond** what the spec's Notes require and what the library prompt and the style guide mandate. Name the feature or the idiom in the item's comment.
+**First the route** (`quality-criteria.md` → "The drawing route", with its table per library): **who draws the data, ${LIBRARY} or the file itself?** Answer it before you score the two items, from the code:
+
+1. Read `/tmp/anyplot-draw-route.txt` when it is there: what the workflow read from both sources, as counts and line numbers. `signal THE FILE DRAWS THE DATA: yes` is the answer for that side, and you do not overrule it. `no` and `not judged` leave the question to you.
+2. The library draws the data when the file hands it the values as data (a series, a dataset, a trace, a mark, glyph or geom with data, a data join, an artist of the kind its plotting calls make, such as a matplotlib patch) and the marks you see are the ones it makes of them. Otherwise the file draws it: a plugin, a renderer or a layer of its own beside an empty, hidden or placeholder series, an annotation layer alone (plotly shapes, ECharts `graphic`), the library's internals, the finished output, another library that draws the main content, or no use of the library at all. A documented way changes nothing about that. Whether the library has a chart type for the plot does not matter either: the question is asked of the file, on a chessboard as on a bar chart.
+3. A small extra the file draws beside marks of the library earns no LM point and costs none. When both draw data marks, the plot's main content decides: a maze whose walls a plugin draws while the dataset holds only start and goal is drawn by the file. In doubt, the library draws the data.
+4. **The file draws the data:** LM-01 and LM-02 are 0, and one defect line names LM-01 (the lines that draw the marks, and the call of ${LIBRARY} that would take the data, or that it has none). Everything else is scored by what the renders show. The route brings no cap of its own, and the caps of step 8 hold as on any file.
+
+Write the answer to `review_route.json` in step 10. It is final once you score the items.
+
+**Defaults:** LM-01=3, LM-02=1. Raise only with evidence: use of the library **beyond** what the spec's Notes require and what the library prompt and the style guide mandate. Name the feature or the idiom in the item's comment. A feature that is itself an addition the spec's variant excludes earns no LM-01 or LM-02 credit: on a `-basic` id, anything the SC-01 row calls an unasked addition, and an unasked control that changes what the chart shows (range selector buttons, range sliders, dropdown or button menus), in the PNG or only in the HTML; hover, tooltips, spike lines, zoom, interactive legends and the default toolbar are no such addition. On other specs, what the characteristic section excludes earns none either, and nothing else changes there: an addition the spec does not ask for, and how the library draws what the spec asks for, are judged by these defaults as on any spec. The same holds in the re-score of the predecessor (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### 8. Apply Score Caps
 
@@ -274,7 +283,7 @@ A regeneration replaces an implementation that is already live on main. It gets 
 
 Your job is an honest comparison; the gate does the arithmetic. Workflow variables for this step: `PREV_RENDERS` (`available` / `missing`), `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (paths of the predecessor's renders), `PREV_LINES` and `NEW_LINES` (line counts of the previous and the new source).
 
-1. **Re-score the predecessor.** If `PREV_RENDERS` is `missing`, skip steps 1–5, do not write `review_regen.json` or `review_prev.json`, and say so in the comment (the gate keeps the live implementation). Otherwise open `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (the production renders currently on the website) and `/tmp/anyplot-prev-impl${EXT}` (their source — its header reads `Quality: hidden/100` on purpose; do not look the stored score up elsewhere, for example in main's metadata or git history), and score them against the **same** criteria — steps 5c–8, same score caps, same calibration. The result is `prev_rescored`, and its 24 item scores are `prev_checklist` (`{"VQ-01": 7, "VQ-02": 4, …}`: every criterion, each an integer from 0 to its maximum). Number the predecessor's *defects* you find (8a) `P1`, `P2`, … and name the rule each one violates: the criterion, or the `C` id of an `A good version shows:` bullet. They become the defect lines of `review_prev.json` (step 5), except the ones step 3 lists as an `addition` or `polish`. The rule of 8a holds here too: every technical item `prev_checklist` scores below its maximum is carried by a `P` defect that names it.
+1. **Re-score the predecessor.** If `PREV_RENDERS` is `missing`, skip steps 1–5, do not write `review_regen.json` or `review_prev.json`, and say so in the comment (the gate keeps the live implementation). Otherwise open `PREV_RENDER_LIGHT` and `PREV_RENDER_DARK` (the production renders currently on the website) and `/tmp/anyplot-prev-impl${EXT}` (their source — its header reads `Quality: hidden/100` on purpose; do not look the stored score up elsewhere, for example in main's metadata or git history), and score them against the **same** criteria — steps 5c–8, same score caps, same calibration. The variant rules apply to the predecessor exactly as to the new file: an addition its variant excludes earns it no DE-03, LM-01 or LM-02 credit, however distinctive. A function the new file carries over unchanged scores the same on CQ-01 in both checklists, and a drawing route it carries over gets the same answer ("First the route" in step 7), for the predecessor under the note's `Predecessor` heading: when the predecessor draws its data itself, its LM items are 0 as on any file. The result is `prev_rescored`, and its 24 item scores are `prev_checklist` (`{"VQ-01": 7, "VQ-02": 4, …}`: every criterion, each an integer from 0 to its maximum). Number the predecessor's *defects* you find (8a) `P1`, `P2`, … and name the rule each one violates: the criterion, or the `C` id of an `A good version shows:` bullet. They become the defect lines of `review_prev.json` (step 5), except the ones step 3 lists as an `addition` or `polish`. The rule of 8a holds here too: every technical item `prev_checklist` scores below its maximum is carried by a `P` defect that names it.
 2. **Read the previous review** `/tmp/anyplot-prev-review.md`. Its weaknesses carry stable ids `W1`..`Wn`, each tagged `(defect)`, `(suggestion)` or `(older review)`. When it has a "Characteristic bullets" list (`C1`..`Cn`, taken from the spec's "What a good version looks like" section), its `A good version shows:` bullets are properties a good version must show; its `Expected, not a defect:` bullets are permissions and can never be an improvement `ref`. When the list is absent, there are no `C` ids — never invent one.
 
    Then **classify every `W`**, looking at the predecessor's renders only (or its source, `/tmp/anyplot-prev-impl${EXT}`, for CQ items; not the new ones), as one of:
@@ -282,7 +291,7 @@ Your job is an honest comparison; the gate does the arithmetic. Workflow variabl
    - `suggestion` — it names no violated rule (8a), or the predecessor does not show it.
    - `obsolete` — an `Expected, not a defect:` bullet covers it: it asks for less of something that bullet permits. `rule` is that bullet's `C` id.
 
-   A `W` tagged `(suggestion)` becomes `suggestion` or `obsolete`, never `defect`: if the predecessor really shows a defect there, number it as a `P` finding instead. An `(older review)` note predates the current rubric and gets whatever class the current criteria give it. Apply the counter-examples of 8a: a weakness asking for less overlap between bubbles that stay distinguishable by their outline, on a spec that permits overlap, is `obsolete`; a weakness asking to restyle a mean line that a `-basic` spec's scope excludes is a `suggestion` (the line itself is the defect, and the fix is removing it).
+   A `W` tagged `(suggestion)` becomes `suggestion` or `obsolete`, never `defect`: if the predecessor really shows a defect there, number it as a `P` finding instead. An `(older review)` note predates the current rubric and gets whatever class the current criteria give it. Whatever its tag, a `W` that only asks to inline or remove something the current CQ-01 does not deduct (a short helper, a pure math or layout helper of any length, nesting inside the Data block, or what the library or the harness asks for: `quality-criteria.md` → CQ-01) predates the current CQ-01 and is a `suggestion`, never a `defect`. Apply the counter-examples of 8a: a weakness asking for less overlap between bubbles that stay distinguishable by their outline, on a spec that permits overlap, is `obsolete`; a weakness asking to restyle a mean line that a `-basic` spec's scope excludes is a `suggestion` (the line itself is the defect, and the fix is removing it).
 3. **Judge the pair side by side** (light against light, dark against dark):
    - **Improvement** — something a viewer can see in the new renders that fixes something visibly wrong or missing in the predecessor, or, for an `addition` or `polish` (see **Kind**), changes something no rule required. `ref` is the `W` id it resolves, your `P` id, a `C` id of an `A good version shows:` bullet the predecessor missed, or `"new"` for a predecessor defect you did not number. A `P` or `"new"` item of kind `fix` or `removal` also names its `rule`: the criterion, or the `C` id of the `A good version shows:` bullet, it fixes (a `W` carries the rule you gave it in step 2). An encoding or layer the spec does not ask for — a derived color channel, a trend, fit or reference line, a band, an annotation layer, facets or marginals — is never an improvement, on any spec: list it under `encodings_added`. Chrome the criteria require (title format, legend, axis labels, color bar) is not an addition. `where_visible` names the element and the render(s), for example "size legend, both renders: the circles are now visible on the dark background". Code-only changes (refactors, comments, extra code without a visible effect) are **not** improvements. If you cannot point to it in a render, leave `where_visible` empty — it then does not count.
    - **Kind** — every improvement names one `kind`, by the same test for a `W`, `P`, `C` or `"new"` item:
@@ -354,7 +363,8 @@ Use this EXACT format:
 > Explicitly state whether all text is readable against the light background.
 >
 > **Dark render (`plot-dark.png`):** Describe the same elements on the `#1A1A17` surface.
-> Confirm the data colors are identical to the light render (only chrome should flip).
+> Confirm the categorical data colors are identical to the light render (only chrome, continuous ramps
+> and ordered-category steps should flip).
 > Explicitly state whether all text is readable against the dark background — call out
 > any "dark-on-dark" failures (e.g. black tick labels on near-black background).
 >
@@ -411,6 +421,9 @@ Use this EXACT format:
 ### Score Caps Applied
 - [ ] None / [describe cap if applied]
 
+### Who draws the data
+- [the library: call, lines] / [the file: lines] (step 7)
+
 ### Strengths
 <!-- What the current criteria credit: a native library idiom, library-native interactivity (5e). Never an unrequested addition, a hand-built stand-in for a native feature, an annotation layer or displaced marks (8a). -->
 - Strength 1
@@ -464,7 +477,7 @@ Light render (plot-light.png):
 Dark render (plot-dark.png):
   Background: [describe — must be warm near-black around #1A1A17]
   Chrome: [title, axis labels, ticks — confirm all readable; FLAG any dark-on-dark]
-  Data: [confirm colors are identical to light render]
+  Data: [confirm categorical colors are identical to light render; a continuous ramp uses the dark stops]
   Legibility verdict: PASS | FAIL (explain if FAIL)
 EOF
 
@@ -528,13 +541,22 @@ cat > review_prev.json << 'EOF'
 EOF
 python3 -c "import json; json.load(open('review_prev.json'))"
 
+# Who draws the data (step 7, "First the route"): "draws" is "library" or
+# "file", "why" names the call or the lines in one sentence (at most 300
+# characters). "prev" is the predecessor (step 8b): leave it out on a first
+# generation and when PREV_RENDERS = missing. A review that gives LM points
+# without this answer is incomplete and runs again.
+cat > review_route.json << 'EOF'
+{"new": {"draws": "<library or file>", "why": "<the call or the lines>"}, "prev": {"draws": "<library or file>", "why": "<the call or the lines>"}}
+EOF
+
 # Self-check, last: the weakness lines against your checklist and, on a
 # regeneration that wrote review_regen.json, the classes and claims of step 8b
 # and review_prev.json against prev_checklist.
 # /tmp/anyplot-regen-gate.py is the workflow's own copy of the regen gate; skip
 # the check when it is missing.
 if [ -f /tmp/anyplot-regen-gate.py ]; then
-  FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json)
+  FLAGS=(--weaknesses review_weaknesses.json --checklist review_checklist.json --route review_route.json --score-file quality_score.txt --draw-note /tmp/anyplot-draw-route.txt)
   if [ -f review_regen.json ]; then
     FLAGS+=(--regen review_regen.json --prev-weaknesses /tmp/anyplot-prev-weaknesses.json --spec-file plots/${SPEC_ID}/specification.md --prev-review review_prev.json)
   fi
@@ -544,7 +566,7 @@ fi
 
 All scores and review files above (`quality_score.txt`, `review_checklist.json`, …) describe the **new** implementation, except `review_regen.json` and `review_prev.json`, which describe your re-score of the predecessor.
 
-Fix what `check-feedback` lists by changing the claim — a weakness line, a class or `rule` in `prev_weaknesses`, a `rule` or `kind` on an improvement, or an entry in `improvements` — never `prev_checklist` or `review_checklist.json`, which are final. A `review_prev.json` problem is fixed in `review_prev.json`: its checklist copies `prev_checklist`, never the other way round. A technical item below its maximum that no defect line names is fixed by writing the defect line the deduction rests on (8a); it is the one problem you settle at the end of 8a, so it should not appear here. Then run the check once more.
+Fix what `check-feedback` lists by changing the claim — a weakness line, a class or `rule` in `prev_weaknesses`, a `rule` or `kind` on an improvement, or an entry in `improvements` — never `prev_checklist` or `review_checklist.json`, which are final. A `review_prev.json` problem is fixed in `review_prev.json`: its checklist copies `prev_checklist`, never the other way round. A technical item below its maximum that no defect line names is fixed by writing the defect line the deduction rests on (8a); it is the one problem you settle at the end of 8a, so it should not appear here. `review_route.json` is the one exception to the final checklists: who draws the data is never changed to fit the scores, only to follow the note's signal, with the LM-01 line it then needs. Where a side draws its data itself and an LM item is above 0, or the score is above the sum, lower that item (with its category and the score) or that score. Then run the check once more.
 
 ### 11. Generate impl_tags
 

@@ -40,7 +40,8 @@ Regen gate (stdlib, plus PyYAML for `context`): `context` writes the previous
 review with stable weakness ids `W1..Wn` (used by `impl-generate.yml` and
 `impl-review.yml`), `decide` turns the review's `review_regen.json` into
 `merge` or `keep` with a reason code and, with `--record-out`, a gate record
-(scores, counts, codes, provenance — no model-written text); `marker` turns
+(scores, counts, codes, provenance — no model-written text except a keep
+record's `keep_note`, below); `marker` turns
 that record into the `<!-- regen-gate-record:v1 … -->` line both PR comments
 carry, and `parse_record_markers` reads back only records that pass
 `validate_record` (version 1, a known verdict, a code from `REASON_CODES`).
@@ -51,7 +52,24 @@ first 15 lines, never a line that merely mentions a score. `impl-review.yml`
 runs a copy taken from its own ref. `parse_characteristics` reads the spec's
 characteristic bullets as `C1..Cn` (wrapped lines joined),
 `characteristic_kind` reads each bullet's kind, and an improvement that cites
-an `Expected, not a defect:` bullet is not counted.
+an `Expected, not a defect:` bullet is not counted. `decide` also counts the
+new review's defect lines (`review_weaknesses.json` beside `review_regen.json`)
+and records `defect_lines` and `follow_up_trigger`, plus `follow_up_of` and
+`follow_up_kind` with `--follow-up-of`/`--follow-up-kind`; `retry-note` prints
+a retry follow-up's regression note (see `regen_follow_up.py`).
+
+Every keep record also carries `keep_note`: why the gate kept the live
+implementation, one plain line from the record, the gate's regressions and the
+new review's checklist comments (`keep_note`, a pure function, so a stored pair
+artifact gives the same note again), and empty for a code outside
+`KEEP_NOTE_CODES`. It is the one string in the record that is no plain token;
+`note_problem` checks it, and `decide` drops a note that would fail rather than
+lose the record. `regen_writeback.py apply --gate-record` stores it as
+`review.last_kept` (`last_kept_entry`), and `context --last-kept`, which
+`impl-generate.yml` alone passes and argparse refuses next to `--omit-scores`,
+renders it as a fenced `## Last kept attempt` section (`render_last_kept`; a
+malformed entry gives none). See
+[The keep note](../../docs/workflows/overview.md#the-keep-note).
 
 `weakness_class` reads a stored weakness as a `defect` line
 (`<ID>[, <ID>] (<light|dark|both|code>): …`), a `suggestion`
@@ -69,7 +87,12 @@ or without a valid kind (`no_kind`), becomes a suggestion. An `addition` or
 it is never counted as `unverified`. `decide` merges
 only with a carrier (reason code `no_defect_improvement` otherwise) and reads
 the new review's `review_checklist.json` from the directory of
-`--regen-json`. The record stays `v1`; its `improvements` carry `carriers`,
+`--regen-json`. A merge also needs every one of the 24 items of that checklist
+at or above its `prev_checklist` value (`criterion_floor`, reason code
+`criterion_below` otherwise), so a carrier's gain never pays for a loss on
+another criterion. A missing or malformed item on either side keeps too; a
+change request the review confirms applied lifts the floor for a criterion
+that fell, never for a missing score. The record stays `v1`; its `improvements` carry `carriers`,
 `suggestion`, `obsolete`, `unverified`, `de_lm`, `addition`, `polish`,
 `no_kind`, `carriers_pn` (carriers with a `P` or `new` ref), and the `by_kind`
 histogram, with `visible == carriers + suggestion`
@@ -123,18 +146,29 @@ record's `why`:
 - The new source keeps `within_line_bound`: max(1.25 × prev, prev + 15) lines.
 - The canvas gate passed.
 - When a review ran, its score is above 0, it names no regression, the
-  scenario is unchanged, no encoding was added, and no VQ, SC, DQ, or CQ item
-  of `prev_checklist` scores lower in the new checklist.
+  scenario is unchanged, no encoding was added, `prev_checklist` scores every
+  VQ, SC, DQ, and CQ item (`no_prev_checklist` otherwise), and none of them
+  scores lower, or is missing or malformed, in the new checklist.
 
-`decide` turns the keeps `no_visible_improvement`, `no_defect_improvement` and
-`below_tolerance` into a merge with code `adapt_identity` when the route counts.
+`decide` turns the keeps `no_visible_improvement`, `no_defect_improvement`,
+`below_tolerance` and `criterion_below` into a merge with code `adapt_identity`
+when the route counts.
 With `--review-skipped` and no score, it merges on the route before the score
 checks. A merge whose predecessor passes and whose new source fails becomes keep
 with `adapt_regression`, and so does one whose predecessor passes the static
 check with an unknown smoke run while the new source fails the static check.
 With `--readiness`, the verdict file of `readiness_record.py`, a merge also
 becomes keep with `readiness_regression` when that verdict is `regression`;
-every other status changes nothing. With `--render-mismatch` it keeps with
+every other status changes nothing. Two sources say who draws each side's data:
+`--draw-route`, the record of `draw_route.py`, and the review's answer in
+`review_route.json`, next to `--regen-json`. A `prev_rescored` of a live file
+that draws its data itself loses its library-mastery points, and a chart the
+library draws replaces such a file without a carrier and without the criterion
+floor (the native route). The other way round a merge becomes keep with
+`route_regression`. `route-score` takes the same points off the review's score
+and off `review_checklist.json`, before the workflow reads them, writes why
+(`--reason-out`), and with `--answer-required` names a review that gives those
+points and in which nobody says who drew the data. With `--render-mismatch` it keeps with
 `render_mismatch` before anything else is read, and with `--render-unverified`
 with `render_unverified`: impl-review's render-hash check stopped the review
 (the renders were made from other code, the hash is missing or couldn't be
@@ -150,6 +184,29 @@ review's floor turned it off, which impl-review labels `regen:adapt-overruled`),
 and with an adapt flag the notice line gains them too, before `reason=`. Without the adapt flags, the route and the
 regression are off, so older argument sets decide as before.
 
+### `regen_follow_up.py`
+Follow-up regenerations (stdlib; imports `regen_gate` from its own directory
+when it runs as a script). After a gated regeneration one more regeneration of
+the pair may follow: a repair round after a merge whose review still names a
+defect line (dispatched by `impl-merge.yml`), or a retry after a keep for a
+regression (dispatched by `impl-review.yml`); see
+[Follow-up regenerations](../../docs/workflows/overview.md#follow-up-regenerations).
+
+- `plan` — whether a follow-up of a kind may be dispatched for a PR: its gate
+  record by the workflow must carry `follow_up_trigger` with that kind, and
+  `regen_gate.follow_up_trigger` must say the same; the PR must not be a
+  follow-up itself or carry a marker; no other PR of the pair may be open; and
+  no PR of the pair updated in the last 7 days may carry the body line or a
+  marker posted in them. Prints `dispatch=` and `reason=`; any failed read
+  means no dispatch.
+- `dispatch` — posts the marker comment, then dispatches `impl-generate.yml`
+  once (before a repeated call it checks the run list for the pair's run, so
+  an accepted call is never sent twice) and comments when the dispatch didn't
+  go through. Prints `dispatched=` and `reason=`.
+- `marker` — the comment, with the `<!-- regen-follow-up:v1 {...} -->` marker,
+  that `dispatch` posts first.
+- `parse-body` — the predecessor a PR body's `**Follow-up of:**` line names.
+
 ### `regen_writeback.py`
 Review write-back on a kept regeneration (stdlib and PyYAML; imports
 `regen_gate` from its own directory when it runs as a script, so a workflow's
@@ -164,17 +221,25 @@ implementation, written by the review as `review_prev.json` (step 8b of
 - `apply` — writes the score, the five review fields, `review.model`, and
   `review.criteria_version` into the metadata with the metadata writer's YAML
   settings (an empty provenance value removes the key), and with `--impl` the
-  score into the `Quality: N/100` header, and removes `review.carried`.
-  Nothing else changes.
+  score into the `Quality: N/100` header, and removes `review.carried`. With
+  `--gate-record` (the kept PR's record) it sets `review.last_kept` to the
+  record's keep note, or removes an older one when the record has none, and
+  `review.drawn_by_file` in the same way from the record's `draw_route`, with
+  the library-mastery items of the stored checklist at 0; a missing or invalid
+  record fails the write-back. Nothing else changes.
 - `verify-diff` — against the merge base: only the pair's metadata (as parsed
   YAML, `quality_score` and those review keys) and its header number change;
-  `review.carried` may only be removed.
+  `review.carried` may only be removed, and `review.last_kept` and
+  `review.drawn_by_file` may come, change, or go, in the shape `apply` writes.
 - `check-pr` — the PR is an open `review-writeback/{spec}/{library}/{kept PR}`
   PR with the `review-writeback` label by `app/github-actions` (otherwise a
   no-op), and its score equals the `prev_rescored` of the first gate record
   `github-actions[bot]` posted on the kept PR after the write-back PR opened
   (keep, same pair, `writeback: opened`, the same number in the header, and
-  the record's `model` and `criteria_version` in the metadata's `review`). It
+  the record's `model` and `criteria_version` in the metadata's `review`; for a
+  record with a `keep_note`, the `review.last_kept` it gives, or none for an
+  empty note; a record written before the key existed fixes none; the same
+  holds for `draw_route` and `review.drawn_by_file`). It
   waits up to `--wait` seconds for that record, because `impl-review.yml`
   dispatches the merge before it closes the kept PR.
 - `check-fresh` — `main` still holds the merge base's blobs of the pair's two
@@ -233,15 +298,64 @@ the hash couldn't be downloaded. The script itself never fails the review; the
 step "Stop on the render hash" acts on those outputs. See
 [Renders tied to their code](../../docs/workflows/overview.md#renders-tied-to-their-code).
 
+### `draw_route.py`
+Reads by which route one implementation file draws its chart (stdlib only).
+It lists the series that hold data, the placeholder series, and the marks the
+file draws itself, for Python also the classes derived from another class and
+the private attributes. It also decides the signal, that the file draws its
+data itself: no series holds data while the file draws marks of its own
+(`no_data`: pygal, plotly, Chart.js, Highcharts, ECharts, MUI X), or the file
+never loads its library or uses nothing of it that draws (`unused`, every
+library). It reads the file and never runs it, and it knows nothing of the spec.
+
+`impl-review.yml` ("Drawing route") runs the workflow-ref copy on the file at
+the PR head and on `main`'s. `--note` writes the reviewer's text, `--out` the
+record that `regen_gate.py decide` and `route-score` read (`--draw-route`). Both
+hold counts, line numbers, and fixed words, never text from the file. It prints
+a `draw_route` notice and always exits 0. See
+[The drawing route](../../docs/workflows/overview.md#the-drawing-route).
+
 ### `contract_check.py`
 Checks the static contract of one implementation file (stdlib only): the
 mandated title tail, the theme read, the themed save target, no legacy brand
-colour, no named library colormap, and no hex outside the style guide's
-palette. `check` compares the file at the PR
-head with its predecessor from `main`, prints a `contract_check` notice, and
-writes a job-summary line (`impl-review.yml`, "Contract check (record-only)",
-from a copy at the workflow's ref). It always exits 0. See
+colour, no stop of a replaced continuous ramp, no named library colormap,
+and no hex outside the style guide's palette. It also checks the settings a library prompt states as mandatory,
+as a hard rule or as forbidden, where the source shows them (`MANDATES`): the
+bokeh page paint and toolbar, equal pygal tick sizes and both pygal guide
+colours, altair's `autosize` fit, no plotly `autosize=True`, the lets-plot
+canvas wrap for a fixed aspect, no `bbox_inches="tight"` in matplotlib and
+seaborn, and the entrance animation off in Chart.js, ECharts, Highcharts and
+MUI X. Each rule carries the prompt's own words, and a unit test keeps them
+in the prompt.
+
+The last rule, `data-block`, checks the layout of the "Data block" section
+in the R, Julia and JavaScript library prompts: the `# Data` and `# Plot`
+markers (`//` in JavaScript), the column constants with `# role:` comments
+above the block, and the `df` or `const data` that the block binds. It asks
+only for what the spec's data shape needs, and it doesn't judge a map spec.
+The shape comes from `plots/{spec}/specification.md` under the working
+directory, through the adaptability checker's mirror `adaptability_check.py`
+next to the script. Without the spec or the mirror, the rule isn't judged:
+the notice ends in `shape=unknown`, and the record's `shape` field is `null`.
+
+`check` compares the file at the PR head with its predecessor from `main`,
+prints a `contract_check` notice, and writes a job-summary line
+(`impl-review.yml`, "Contract check (record-only)", from a copy at the
+workflow's ref). It always exits 0. See
 [Contract check](../../docs/workflows/overview.md#contract-check-record-only).
+
+`selfcheck FILE --spec-id S --language L --library B --regeneration true|false`
+is the generator's own run on the file it wrote (Step 2b of the generate
+prompt), from the workspace. It prints one line per broken rule with what it
+found and the prompt's words, marks `palette` as advisory, and ends in a
+verdict line (`contract: pass`, `pass (advisory: <keys>)`, `fix (<keys>)`, or
+`not run`). The required `--regeneration` is the session's `IS_REGENERATION`.
+On a regeneration `data-block` is advisory too, because a regeneration in R,
+Julia and JavaScript keeps its working data code: the layout is enforced on
+first generations only, and `check` records it on every file.
+It writes no record and no job summary, and exits 0 when nothing must be
+fixed, 1 when something must, and 2 when it can't read the file. See
+[Contract self-check](../../docs/workflows/overview.md#contract-self-check).
 
 ### `readiness_scan.py`
 Scans a Python implementation and its predecessor with the agent chat's
@@ -271,11 +385,14 @@ that isn't UTF-8 text), and 2 when the check itself can't run. See
 [Readiness self-check](../../docs/workflows/overview.md#readiness-self-check).
 
 ### `readiness_record.py`
-Reads the staged `adapt/readiness.json` against the code under review
-(`impl-review.yml`, "Readiness check"). The record must be the scanner's and
-name the code hash (the source without its header docstring) of the
-implementation at the PR head and of the one on `origin/main`; the regression
-is recomputed from its refusal keys. The script
+Reads a readiness record against the code under review (`impl-review.yml`,
+"Readiness check"): the record of the step's own scan, or, when that scan
+can't run, the staged `adapt/readiness.json` with `--keep-only` (only a
+regression is written). `--scan-failed` writes a regression for
+`error:scan-failed` when the own scan started and didn't finish. The record
+must be the scanner's and name the code hash (the source without its header
+docstring) of the implementation at the PR head and of the one on
+`origin/main`; the regression is recomputed from its refusal keys. The script
 reports `regression`, `none`, `first_generation`, `excluded`, `unreadable`,
 `stale`, `invalid`, or `missing`, prints a `readiness_check` line, and writes
 the verdict file that `regen_gate.py decide --readiness` reads. Stdlib only,
@@ -335,7 +452,8 @@ Closes a spec issue once every supported library is `impl:<lib>:done` or
 The pick of `daily-regen.yml`'s pair mode (`REGEN_PAIRS_PER_DAY`, or the
 `pairs` input). First the resumes: open implementation PRs whose review or
 repair Claude stopped (`ai-review-paused`, `ai-repair-paused`), oldest first,
-counted against N. Then the oldest (spec, library) pairs across the catalogue,
+counted against N; a paused follow-up regeneration (its body's
+`**Follow-up of:**` line) is resumed on top of N. Then the oldest (spec, library) pairs across the catalogue,
 aged by the newer of their metadata `updated` and their last real attempt (a
 merged or closed implementation PR, `regen:kept` included, or a failed
 generation's `impl-fail` comment; infrastructure failures and generations
@@ -377,6 +495,15 @@ python3 pr_guard.py check --repo OWNER/NAME --libraries "altair bokeh ..." --num
 # exit 0 = allowed (number=, spec_id=, library=, branch=, head_sha=), 1 = refused (reason=<code>), 2 = could not run
 python3 pr_guard.py filter --repo OWNER/NAME --libraries "altair bokeh ..." < prs.json > own.json
 python3 pr_guard.py spec-id scatter-basic   # prints it and exits 0, or exits 1
+```
+
+### `pr_tree_check.py`
+
+Fail-closed check that an implementation pull request's head changes only its pair's implementation and metadata file, as regular files, against the merge base with `main`. `impl-review.yml` runs it from the workflow's own ref in "Checkout PR code", before the head is checked out into the workspace, and stops the job on anything else. Exits 0, 1 (refused, with a `::error::` line), or 2 (a usage error, or git can't compare the two).
+
+```bash
+python3 -I automation/scripts/pr_tree_check.py --base origin/main --head <sha> \
+  --spec-id scatter-basic --language python --library matplotlib
 ```
 
 ### `spec_pr_guard.py`

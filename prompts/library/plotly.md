@@ -40,7 +40,7 @@ for i, (line, rows) in enumerate(df.groupby(PRODUCT_LINE, sort=False)):
 fig.update_layout(xaxis_title=QUARTER, yaxis_title=SALES, legend_title_text=PRODUCT_LINE)
 ```
 
-Axis ranges come from the data (`yaxis_range=[0, df[SALES].max() * 1.15]`) or stay automatic, never typed numbers.
+Axis ranges come from the data (`yaxis_range=[0, df[SALES].max() * 1.15]`) or stay automatic, never typed numbers. The `0` there is the baseline of a bar or area chart, where the length of the mark is the value; a line or point axis takes both limits from the data, a little outside its smallest and largest value, or stays automatic.
 
 ## Canvas — hard rule, no deviation
 
@@ -117,12 +117,25 @@ fig = go.Figure(go.Scatter(x=df[STUDY_HOURS], y=df[EXAM_SCORE], mode='markers',
 fig = px.scatter(df, x=STUDY_HOURS, y=EXAM_SCORE, color=SCHOOL,
                  color_discrete_sequence=IMPRINT_PALETTE)
 
-# Continuous — only the two Imprint palette-derived cmaps are allowed:
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]                                            # sequential / single-polarity
-midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"                                       # theme-adaptive
-imprint_div = [[0.0, "#AE3030"], [0.5, midpoint], [1.0, "#4467A3"]]                           # diverging
-# Sequential: color_continuous_scale=imprint_seq
-# Diverging:  color_continuous_scale=imprint_div
+# Continuous — only the two Imprint ramps are allowed, as [position, hex] stops, low → high,
+# with their own stops per theme (style guide, "Continuous Data"). FIELDS: colored cells that
+# fill the plot (heatmaps, filled contours, choropleths, tiles). MARKS: colored points, lines
+# (contour lines too), outlines or bars on the page. Keep only the ramps the plot uses.
+SEQ_FIELDS = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
+# Diverging: the midpoint is the page for fields and a grey that keeps 3:1 for marks
+DIV_FIELDS = [[0.0, "#AE3030"], [0.5, "#FAF8F1" if THEME == "light" else "#1A1A17"], [1.0, "#4467A3"]]
+DIV_MARKS = [[0.0, "#AE3030"], [0.5, "#6B6A63" if THEME == "light" else "#686762"], [1.0, "#4467A3"]]
+# Sequential: color_continuous_scale=SEQ_FIELDS (or colorscale=SEQ_MARKS on markers)
+# Diverging:  color_continuous_scale=DIV_FIELDS, with color_continuous_midpoint=0 (or cmid=0)
 # Forbidden: any other scale ('viridis'/'cividis'/'BrBG'/'Reds'/'Blues'/'Greens'/'jet'/'hsv'/'rainbow').
 ```
 

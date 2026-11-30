@@ -36,17 +36,25 @@ fig, ax = plt.subplots(figsize=(6, 6), dpi=400)     # → 2400 × 2400 px
 
 **Do not use `bbox_inches="tight"` on `savefig`.** It silently trims the canvas (~30–50 px per axis → 3200×1800 becomes ~3160×1760) and was the documented cause of every seaborn drift in the May 2026 fan-out. Use `bbox_inches=None` (the explicit default) and let `figsize × dpi` produce the exact target. If you need to control padding, use `fig.subplots_adjust(...)` inside the figure or `sns.despine(...)` for spine layout.
 
-For figure-level seaborn plots (`relplot`, `catplot`, `displot`), pass the **same** canvas size via `height=` / `aspect=`:
+**Call `plt.tight_layout()` right before `savefig`** (a figure-level grid: its one `g.tight_layout(...)` call from the recipe below instead, never `plt.tight_layout()`). It is the layout call the canvas allows: it moves the axes inside the fixed canvas until the title, labels and legend fit, and leaves the PNG size alone. Without it the axes keep matplotlib's default margins (12.5 % left, 10 % right, 11 % bottom, 12 % top), which leaves an empty frame around the chart. Skip it in three cases: a figure that sets its own margins with `fig.subplots_adjust(...)`, which a later `tight_layout()` overrides; a `clustermap`, whose own grid `tight_layout()` squeezes; and a `jointplot` / `JointGrid`, which lays itself out: it calls neither `g.tight_layout()` (a `JointGrid` has none) nor `plt.tight_layout()`, and makes room for a title with `g.figure.subplots_adjust(top=...)`.
+
+For figure-level seaborn plots (`relplot`, `catplot`, `displot`), pass the canvas size via `height=` / `aspect=`, then set the figure size once more: a `hue` legend is added outside the axes and widens the figure (`height=4.5, aspect=16/9` with a legend saves at about 3900×1800). With `col=` or `row=`, `height` and `aspect` size each facet, so divide the canvas among them (`height=4.5 / nrows, aspect=16 / 9 * nrows / ncols`). Every figure-level grid then reserves the legend's measured width in its one layout call: seaborn keeps the legend's share of the widened figure, which is too small after the resize, so a plain `g.tight_layout()` puts a wide legend on the data. Without a legend the same lines change nothing.
 
 ```python
-# Landscape: aspect=16/9 ≈ 1.778, height controls the figure's height in inches; pick height=4.5 → width=8
-g = sns.relplot(..., height=4.5, aspect=16/9)
-g.figure.set_dpi(400)
+# Create the grid on the canvas (height in inches, aspect = width / height):
+g = sns.relplot(..., height=4.5, aspect=16 / 9)                # landscape → 8 × 4.5 in
+g = sns.relplot(..., height=6, aspect=1)                       # square → 6 × 6 in
+g = sns.relplot(..., col=YEAR, height=4.5, aspect=16 / 9 / 3)  # three facets in a row, each 8/3 in wide
 
-# Square: aspect=1, height=6 → 2400×2400
-g = sns.relplot(..., height=6, aspect=1)
+# Then the same lines for every figure-level grid, right before savefig:
 g.figure.set_dpi(400)
+g.figure.set_size_inches(8, 4.5)  # square: (6, 6); back to the canvas after the legend widened it
+g.figure.canvas.draw()  # lays out the legend so its width can be measured
+legend_share = g.legend.get_window_extent().width / g.figure.bbox.width + 0.01 if g.legend else 0
+g.tight_layout(rect=(0, 0, 1 - legend_share, 1))  # the grid's one layout call
 ```
+
+A later bare `g.tight_layout()` or `plt.tight_layout()` undoes the reserved width, so the grid calls neither.
 
 ## Plot Methods
 
@@ -74,6 +82,9 @@ A long table needs no reshaping. A `sns.load_dataset(...)` call belongs inside t
 ## Save
 
 ```python
+# Fill the canvas; leave it out after fig.subplots_adjust(...), for clustermap and for jointplot.
+# A figure-level grid makes its one g.tight_layout(...) call instead, never plt.tight_layout() ("Canvas" above).
+plt.tight_layout()
 plt.savefig(f'plot-{THEME}.png', dpi=400)  # bbox_inches MUST stay default (None) — see "Canvas" above
 ```
 
@@ -145,18 +156,36 @@ sns.set_palette(IMPRINT_PALETTE)
 ```python
 from matplotlib.colors import LinearSegmentedColormap
 
-# Sequential / single-polarity (intensity, magnitude, density)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Each ramp is a list of (position, hex) stops, low → high, with its own stops per
+# theme (style guide, "Continuous Data"). FIELDS: colored cells that fill the plot
+# (heatmap, filled kdeplot, filled contours, tiles). MARKS: colored points, lines,
+# outlines or bars on the page. Keep only the ramps the plot uses.
 
-# Diverging (signed deviations, residuals, correlations) — midpoint theme-adaptive
-midpoint = "#FAF8F1" if THEME == "light" else "#1A1A17"
-imprint_div = LinearSegmentedColormap.from_list("imprint_div", ["#AE3030", midpoint, "#4467A3"])
+# Sequential / single-polarity (intensity, magnitude, density)
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)  # SEQ_MARKS on marks
+
+# Diverging (signed deviations, residuals, correlations): the midpoint is the page
+# for fields and a grey that keeps 3:1 for marks
+DIV_FIELDS = [(0.0, "#AE3030"), (0.5, "#FAF8F1" if THEME == "light" else "#1A1A17"), (1.0, "#4467A3")]
+DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#4467A3")]
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_FIELDS)  # DIV_MARKS on marks
 
 # Use via cmap=imprint_seq / cmap=imprint_div on heatmap, kdeplot, etc.
+# (sns.heatmap(..., center=0) puts the diverging midpoint on 0).
 # Forbidden: any other cmap (viridis/cividis/BrBG/Reds/Blues/Greens/jet/hsv/rainbow).
 ```
 
-Never use seaborn's `palette='Set2'`/`'tab10'`/`'colorblind'` for categorical data — they override the Imprint brand identity. The only continuous cmaps allowed are the two Imprint palette-derived cmaps above.
+Never use seaborn's `palette='Set2'`/`'tab10'`/`'colorblind'` for categorical data — they override the Imprint brand identity. The only continuous cmaps allowed are the two Imprint ramps above, with the theme's stops for fields or for marks.
 
 ## Theme-adaptive Chrome (seaborn mapping)
 
@@ -185,7 +214,9 @@ sns.set_theme(
     },
 )
 
-# After plotting
+# After plotting; a figure-level grid makes its one g.tight_layout(...) call instead,
+# never plt.tight_layout(), and the exceptions in "Canvas" above still apply
+plt.tight_layout()
 plt.savefig(f'plot-{THEME}.png', dpi=400, facecolor=PAGE_BG)  # do NOT add bbox_inches='tight'
 ```
 

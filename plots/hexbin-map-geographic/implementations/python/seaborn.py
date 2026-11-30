@@ -1,7 +1,7 @@
 """ anyplot.ai
 hexbin-map-geographic: Hexagonal Binning Map
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-05-27
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-27
 """
 
 import os
@@ -38,7 +38,54 @@ sns.set_theme(
     },
 )
 
-# Data: Simulated bird species observation locations in Pacific Northwest
+# imprint_seq: Imprint sequential ramp (fields stops) for colored cells
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
+
+# Constants
+# Pacific coastline (south to north) and the sound, island and border lines of the base map
+coast = np.array(
+    [
+        (-124.4, 43.0),
+        (-124.1, 44.6),
+        (-123.95, 46.0),
+        (-124.05, 46.7),
+        (-124.15, 46.95),
+        (-124.4, 47.5),
+        (-124.7, 48.0),
+        (-124.73, 48.38),
+    ]
+)
+strait = np.array([(-124.73, 48.38), (-123.4, 48.12), (-122.75, 48.12)])
+puget = np.array([(-122.75, 48.12), (-122.45, 47.85), (-122.4, 47.55), (-122.45, 47.25), (-122.9, 47.05)])
+island_south = np.array([(-123.4, 48.4), (-124.4, 48.55), (-125.2, 48.9), (-126.0, 49.5), (-126.5, 50.0)])
+island_east = np.array([(-123.4, 48.4), (-123.5, 48.75), (-124.2, 49.3), (-125.0, 50.0), (-125.5, 50.5)])
+border_us_ca = np.array([(-123.0, 49.0), (-116.5, 49.0)])
+border_wa_or = np.array(
+    [
+        (-124.0, 46.25),
+        (-123.5, 46.1),
+        (-122.9, 45.65),
+        (-122.3, 45.55),
+        (-121.5, 45.65),
+        (-120.5, 45.75),
+        (-119.7, 45.95),
+        (-118.5, 46.0),
+        (-116.9, 46.1),
+    ]
+)
+
+# Columns
+LONGITUDE = "Longitude"  # role: lon
+LATITUDE = "Latitude"  # role: lat
+RICHNESS = "Species Richness"  # role: value
+
+# Data
+# Simulated bird species observation locations in Pacific Northwest
 np.random.seed(42)
 n_points = 7000
 center_lon, center_lat = -121.5, 46.8
@@ -72,69 +119,63 @@ richness[idx1] += np.random.uniform(1.5, 2.0, len(idx1))  # Seattle: high richne
 richness[idx2] += np.random.uniform(1.0, 1.5, len(idx2))  # Portland: moderate-high
 richness = np.clip(richness, 1.0, 5.0)
 
-df = pd.DataFrame({"Longitude": lon, "Latitude": lat, "Richness": richness})
+df = pd.DataFrame({LONGITUDE: lon, LATITUDE: lat, RICHNESS: richness})
 
-# imprint_seq: green (low richness) → blue (high richness) — anyplot sequential colormap
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Keep observations on land: east of the coastline at their latitude
+df = df[df[LONGITUDE] > np.interp(df[LATITUDE], coast[:, 1], coast[:, 0]) + 0.05]
 
-# Plot — seaborn jointplot; square canvas: height=6, dpi=400 → 2400×2400 px
-# Mean aggregation per hexbin cell (count: omit C/reduce_C_function; sum: np.sum)
-g = sns.jointplot(
-    data=df,
-    x="Longitude",
-    y="Latitude",
-    kind="hex",
-    cmap=imprint_seq,
-    mincnt=1,
-    gridsize=28,
-    marginal_kws={"bins": 30, "color": "#009E73", "edgecolor": PAGE_BG, "alpha": 0.75},
-    joint_kws={
-        "C": df["Richness"].values,
-        "reduce_C_function": np.mean,
-        "alpha": 0.88,
-        "edgecolors": PAGE_BG,
-        "linewidths": 0.15,
-    },
-    height=6,
-    ratio=8,
-)
-g.figure.set_dpi(400)
-
-# Theme backgrounds
-g.figure.patch.set_facecolor(PAGE_BG)
-ax = g.ax_joint
+# Plot
+# Square canvas: 6 in x 6 in at 400 dpi = 2400 x 2400 px
+fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
+fig.patch.set_facecolor(PAGE_BG)
 ax.set_facecolor(PAGE_BG)
-g.ax_marg_x.set_facecolor(PAGE_BG)
-g.ax_marg_y.set_facecolor(PAGE_BG)
 
-# Explicit geographic bounds covering Pacific Northwest
-ax.set_xlim(-126.5, -116.5)
-ax.set_ylim(43.0, 51.0)
+x_min, x_max = -126.5, -116.5
+y_min, y_max = 43.0, 51.0
+ax.set_xlim(x_min, x_max)
+ax.set_ylim(y_min, y_max)
+# Longitude degrees shrink with latitude: scale y so the map is not stretched
+aspect = 1 / np.cos(np.radians(df[LATITUDE].mean()))
+ax.set_aspect(aspect)
 
-# --- Simplified Pacific NW geographic reference layer ---
-geo_kw = {"color": INK_SOFT, "alpha": 0.55, "lw": 1.0, "zorder": 3, "solid_capstyle": "round"}
+# Regular hexagons on screen: rows follow from the aspect-corrected extent
+grid_x = 28
+grid_y = round(grid_x * (y_max - y_min) * aspect / (x_max - x_min) / np.sqrt(3))
 
-# Pacific Coastline (approximate, south to north)
-coast_lon = [-124.5, -124.4, -124.2, -124.1, -124.1, -124.3, -124.6, -124.7, -124.7]
-coast_lat = [43.0, 44.5, 45.5, 46.2, 46.5, 47.0, 47.8, 48.2, 48.5]
-ax.plot(coast_lon, coast_lat, **geo_kw)
+# Mean aggregation per hexbin cell (count: omit C/reduce_C_function; sum: np.sum)
+hb = ax.hexbin(
+    df[LONGITUDE],
+    df[LATITUDE],
+    C=df[RICHNESS],
+    reduce_C_function=np.mean,
+    gridsize=(grid_x, grid_y),
+    extent=(x_min, x_max, y_min, y_max),
+    mincnt=1,
+    cmap=imprint_seq,
+    alpha=0.85,
+    edgecolors=PAGE_BG,
+    linewidths=0.15,
+    zorder=2,
+)
 
-# US-Canada border (49°N)
-ax.plot([-126.5, -124.6], [49.0, 49.0], linestyle="--", **geo_kw)
-ax.text(-125.2, 49.2, "Canada", fontsize=7, color=INK_MUTED, ha="center", va="bottom")
+# Base map drawn over the translucent cells
+geo_kw = {"color": INK_SOFT, "lw": 1.1, "zorder": 3, "solid_capstyle": "round"}
+for line in (coast, strait, puget, island_south, island_east):
+    ax.plot(line[:, 0], line[:, 1], **geo_kw)
+for line in (border_us_ca, border_wa_or):
+    ax.plot(line[:, 0], line[:, 1], linestyle="--", **geo_kw)
 
-# WA-OR border (Columbia River, simplified west to east)
-wa_or_lon = [-124.1, -123.5, -122.9, -122.3, -121.5, -120.5, -119.7, -118.5, -116.9]
-wa_or_lat = [46.2, 46.0, 45.6, 45.5, 45.6, 45.7, 45.9, 46.0, 46.1]
-ax.plot(wa_or_lon, wa_or_lat, linestyle="--", **geo_kw)
-
-# State labels (in sparse-data areas east of main cluster)
-ax.text(-119.0, 48.5, "WA", fontsize=9, color=INK_MUTED, ha="center", fontweight="medium")
-ax.text(-119.0, 44.5, "OR", fontsize=9, color=INK_MUTED, ha="center", fontweight="medium")
+# Labels sit on empty ground, cities with a leader to their hotspot
+ax.text(-118.0, 50.4, "Canada", fontsize=9, color=INK_SOFT, ha="center", va="bottom")
+ax.text(-116.7, 48.3, "WA", fontsize=9, color=INK_SOFT, ha="right", fontweight="medium")
+ax.text(-116.7, 44.3, "OR", fontsize=9, color=INK_SOFT, ha="right", fontweight="medium")
+leader = {"arrowstyle": "-", "color": INK_SOFT, "lw": 0.8, "shrinkA": 1, "shrinkB": 2}
+city_kw = {"fontsize": 8, "color": INK, "fontstyle": "italic", "ha": "left", "va": "center", "arrowprops": leader}
+ax.annotate("Seattle", xy=(-122.33, 47.61), xytext=(-126.2, 47.2), **city_kw)
+ax.annotate("Portland", xy=(-122.68, 45.52), xytext=(-126.2, 44.9), **city_kw)
 
 # Spines
-ax.spines["top"].set_visible(False)
-ax.spines["right"].set_visible(False)
+sns.despine(ax=ax)
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
 
@@ -144,21 +185,16 @@ ax.set_ylabel("Latitude (°N)", fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 # Colorbar
-cbar = plt.colorbar(ax.collections[0], ax=ax, shrink=0.65, pad=0.02, aspect=22)
-cbar.set_label("Mean Species Richness", fontsize=9, color=INK, labelpad=8)
-cbar.ax.tick_params(labelsize=7, colors=INK_SOFT)
+cbar = fig.colorbar(hb, ax=ax, shrink=0.6, pad=0.03, aspect=18)
+cbar.set_label("Mean Species Richness", fontsize=9, color=INK, labelpad=6)
+cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
 cbar.outline.set_edgecolor(INK_SOFT)
-
-# City labels with ELEVATED_BG background for readability over hexbins
-bbox_props = {"boxstyle": "round,pad=0.2", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.80}
-ax.text(-122.33, 47.83, "Seattle", fontsize=8, color=INK, ha="center", fontstyle="italic", bbox=bbox_props, zorder=10)
-ax.text(-122.68, 45.27, "Portland", fontsize=8, color=INK, ha="center", fontstyle="italic", bbox=bbox_props, zorder=10)
 
 # Title
 title = "hexbin-map-geographic · python · seaborn · anyplot.ai"
 n = len(title)
 title_fontsize = max(8, round(12 * (67 / n if n > 67 else 1.0)))
-g.figure.suptitle(title, fontsize=title_fontsize, color=INK, fontweight="medium")
-g.figure.subplots_adjust(top=0.91)
+ax.set_title(title, fontsize=title_fontsize, color=INK, fontweight="medium")
 
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)

@@ -1,7 +1,7 @@
 """ anyplot.ai
 map-tile-background: Map with Tile Background
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-05-27
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-27
 """
 
 import io
@@ -23,8 +23,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Continuous colormap (imprint_seq: brand green → blue) for visitor density
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Continuous colormap (Imprint marks stops) for visitor density
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Data: Rome tourist attractions with daily visitor counts (realistic scale)
 locations = {
@@ -44,18 +49,18 @@ locations = {
 
 # Per-attraction label offsets (directional spread to reduce crowding)
 label_offsets = {
-    "Colosseum": (8, -8),
-    "Vatican Museums": (-5, 8),
-    "St. Peter's Basilica": (-5, -12),
-    "Trevi Fountain": (8, 5),
-    "Pantheon": (8, -10),
-    "Roman Forum": (8, -8),
-    "Spanish Steps": (8, 5),
-    "Piazza Navona": (-5, 8),
-    "Castel Sant'Angelo": (8, 8),
-    "Villa Borghese": (8, 4),
-    "Trastevere": (-5, -10),
-    "Campo de' Fiori": (-5, 8),
+    "Colosseum": (12, -14, "left"),
+    "Vatican Museums": (-18, 10, "right"),
+    "St. Peter's Basilica": (-16, -8, "right"),
+    "Trevi Fountain": (18, -8, "left"),
+    "Pantheon": (10, 20, "left"),
+    "Roman Forum": (-14, -12, "right"),
+    "Spanish Steps": (14, 6, "left"),
+    "Piazza Navona": (-18, 38, "left"),
+    "Castel Sant'Angelo": (0, 46, "center"),
+    "Villa Borghese": (14, 6, "left"),
+    "Trastevere": (0, -16, "center"),
+    "Campo de' Fiori": (-12, -14, "right"),
 }
 
 names = list(locations.keys())
@@ -66,8 +71,8 @@ visitors = np.array([v[2] for v in locations.values()])
 # Bounding box with padding
 lat_min = lats.min() - 0.015
 lat_max = lats.max() + 0.015
-lon_min = lons.min() - 0.025
-lon_max = lons.max() + 0.025
+lon_min = lons.min() - 0.04
+lon_max = lons.max() + 0.04
 
 # Theme-adaptive tile provider
 zoom = 14
@@ -76,8 +81,10 @@ if THEME == "light":
     tile_url = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     attribution = "© OpenStreetMap contributors"
 else:
-    tile_url = "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
-    attribution = "© OpenStreetMap contributors, © CARTO"
+    tile_url = (
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    )
+    attribution = "Tiles © Esri — Esri, DeLorme, NAVTEQ"
 
 # Tile index range for the bounding box
 tx_min = int((lon_min + 180) / 360 * n_tiles)
@@ -109,7 +116,7 @@ title_fontsize = max(8, round(12 * 67 / len(title)))
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-ax.imshow(np.array(stitched), extent=[nw_lon, se_lon, se_lat, nw_lat], aspect="auto", zorder=0)
+ax.imshow(np.array(stitched), extent=[nw_lon, se_lon, se_lat, nw_lat], zorder=0)
 
 # Scatter: size and color both encode daily visitor count
 sizes = 60 + (visitors - visitors.min()) / (visitors.max() - visitors.min()) * 290
@@ -130,15 +137,17 @@ scatter = ax.scatter(
 
 # Attraction name labels with per-attraction directional offsets
 for name, lon, lat in zip(names, lons, lats, strict=False):
-    dx, dy = label_offsets.get(name, (6, 4))
+    dx, dy, ha = label_offsets[name]
     ax.annotate(
         name,
         (lon, lat),
         xytext=(dx, dy),
         textcoords="offset points",
-        fontsize=6,
+        fontsize=7,
+        ha=ha,
         color=INK,
-        bbox={"boxstyle": "round,pad=0.15", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.75},
+        bbox={"boxstyle": "round,pad=0.15", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.85},
+        arrowprops={"arrowstyle": "-", "color": INK_SOFT, "linewidth": 0.6, "shrinkA": 0, "shrinkB": 4},
         zorder=8,
     )
 
@@ -151,6 +160,8 @@ cbar.outline.set_edgecolor(INK_SOFT)
 # Axis limits and labels
 ax.set_xlim(lon_min, lon_max)
 ax.set_ylim(lat_min, lat_max)
+# Equal ground scale: one degree of longitude is cos(latitude) as long as one of latitude
+ax.set_aspect(1 / math.cos(math.radians(lats.mean())))
 ax.set_xlabel("Longitude", fontsize=10, color=INK)
 ax.set_ylabel("Latitude", fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)

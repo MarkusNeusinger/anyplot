@@ -2,55 +2,55 @@ library: plotly
 language: python
 specification_id: map-tile-background
 created: '2026-01-20T22:38:31Z'
-updated: '2026-05-27T15:40:24Z'
+updated: '2026-11-28T09:11:43Z'
 generated_by: claude-sonnet
-workflow_run: 26520049241
+workflow_run: 46128769596
 issue: 3756
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/map-tile-background/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - Theme-adaptive map tile providers (OpenStreetMap for light, Carto Dark Matter
-    for dark) is a distinctly sophisticated choice that ensures both renders feel
-    native to their theme
-  - Double encoding of visitor count via marker size AND continuous imprint_seq colorscale
-    creates strong visual hierarchy — the largest/darkest circles immediately draw
-    the eye to top attractions
-  - 'The ''★ Top attraction'' annotation callout with themed border specifically highlights
-    the Colosseum as #1, excellent data storytelling'
-  - Real European landmarks with accurate GPS coordinates and plausible visitor counts
-    demonstrate careful domain knowledge
-  - 'Full spec compliance: tile background, size/color encoding, attribution, interactive
-    hover tooltips, HTML export, and auto-fit zoom level'
+  - 'Theme-adaptive tile styles: OpenStreetMap on light, CARTO dark matter on dark,
+    each with its native attribution in the bottom-right corner'
+  - View fitted to the data bounds with a zoom computed from the Mercator latitude
+    span, every point inside the frame
+  - Markers sized and colored by annual hikers with a page-color halo, readable against
+    both tile styles
+  - Colorbar on an elevated surface names the variable and stays clear of the attribution
+  - Native hovertemplate and zoom/pan in the HTML output
   weaknesses:
-  - Label font size (11px at scale=4 = 44 source px) is slightly small — the NW Europe
-    cluster (Big Ben, Manneken Pis, Anne Frank House) shows minor crowding; increasing
-    to 12-13px and/or reducing the zoom area to show more spacing would improve legibility
-  - The _select() helper function slightly violates KISS structure — inline list comprehensions
-    or direct array slicing would keep the code flat
-  - Two-trace approach (top_idx / bottom_idx) creates duplicated marker dict definitions
-    — a single trace with a mixed textposition list would be cleaner and more idiomatic
-    Plotly
-  - 'DE-02: map-type plots still benefit from styling the colorbar more prominently
-    and potentially adding a subtle outline/stroke to markers for better contrast
-    against busy map tile areas'
+  - 'VQ-02 (both): the ''Mount Washburn'' label sits on the Jenny Lake marker, and
+    the ''Bright Angel'', ''Bear Lake'', ''Delicate Arch'' and ''Angels Landing''
+    labels are crossed by their own 26-28 px markers → every label clear of every
+    marker. Likely cause: label side chosen only by west-east rank (rank % 2), and
+    the fixed text offset does not grow with marker size.'
+  - 'VQ-03 (both): the Jenny Lake and Mount Whitney labels are not drawn, so 2 of
+    13 points cannot be identified and the ''Half Dome'' label between two markers
+    is ambiguous → every point labelled. Likely cause: MapLibre''s symbol collision
+    drops labels that collide with neighbouring labels.'
+  - 'VQ-01 (both): the point labels render blurred, with soft edges unlike the crisp
+    title and colorbar text → crisp label text. Likely cause: the labels are drawn
+    by the map''s symbol layer, rasterised at the 800x450 layout size and upscaled
+    with the tiles.'
+  - 'Suggestion: Scattermap''s native cluster option could show the marker clustering
+    the Notes mention for lower zoom levels in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) paper_bgcolor surrounds the OpenStreetMap tile area; map tiles show street-level Europe detail in muted beige/green/grey.
-      Chrome: Two-line title "European Landmarks by Visitor Count" (16px, dark ink) + subtitle "map-tile-background · python · plotly · anyplot.ai" (12px) both clearly readable at top. Colorbar right-side with "Annual Visitors" label and tick labels in INK/INK_SOFT (dark) — fully readable. Annotation box "★ Top attraction / Colosseum · 7.4M visitors/yr" with green (#009E73) border and ELEVATED_BG (#FFFDF6) fill sits cleanly in lower-center.
-      Data: 15 circular markers sized 15–50px proportional to visitor count, colored via imprint_seq (#009E73 green for low-visitor to #4467A3 blue for high-visitor). Landmark text labels in dark INK at 11px; alternating top/bottom positioning mitigates crowding. Colosseum and Eiffel Tower show largest/darkest markers. Attribution "© OpenStreetMap contributors" visible bottom-right.
-      Legibility verdict: PASS — all text readable; mild label density in NW Europe cluster but no actual occlusion of critical information.
+      Background: warm off-white #FAF8F1 page around an OpenStreetMap tile map of the western US (ocean, state borders, city names, green park areas) covering the whole map area.
+      Chrome: title 'Western US Trailheads by Annual Hikers · map-tile-background · python · plotly · anyplot.ai' centred in dark ink, about 60% of the width; colorbar 'Annual hikers (thousands)' with ticks 200/400/600 on an elevated surface at the top right; callout 'Busiest trailhead · Bright Angel · 650k hikers/yr' with a green border at the bottom left; '© OpenStreetMap contributors' at the bottom right. All readable; point labels are dark but blurred.
+      Data: 13 trailhead markers, 12-28 px, colored on the Imprint sequential marks ramp from #009E73 (low) through deep blue to aubergine #351E45 (Bright Angel), with a page-color halo. Labels alternate above/below; Mount Washburn label sits on the Jenny Lake marker, Bright Angel and Bear Lake labels are crossed by their markers, Jenny Lake and Mount Whitney labels are missing.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) paper_bgcolor surrounding Carto Dark Matter map tiles; dark grey/black tile aesthetic with light geographic labels.
-      Chrome: Title and subtitle in light (#F0EFE8) INK — clearly readable against dark background. Colorbar title "Annual Visitors" and tick labels in light INK_SOFT (#B8B7B0) — fully readable. Annotation box with green border and ELEVATED_BG (#242420) fill — good contrast. Landmark text labels in light INK (#F0EFE8) at 11px — readable against dark map.
-      Data: Identical marker colors to light render — imprint_seq green-to-blue gradient unchanged across themes. Marker sizes identical. Attribution "© CARTO, © OpenStreetMap contributors" visible bottom-right.
-      Legibility verdict: PASS — no dark-on-dark failures; all chrome correctly adapts to dark theme; data colors identical to light render as required.
+      Background: warm near-black #1A1A17 page around CARTO dark matter tiles (near-black land, slate ocean, a few light place names).
+      Chrome: title, colorbar title and ticks, and callout text in light ink, all readable; no dark-on-dark text. Attribution '© OpenStreetMap contributors © CARTO' in dark text on its own light-grey box at the bottom right, readable.
+      Data: same markers on the dark marks stops of the ramp, olive #6F7E20 (low) through brand green #009E73 to lavender #CDD9FF (Bright Angel), as the continuous ramp's dark stops should; the same label overlaps and the same two missing labels as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 26
@@ -58,87 +58,80 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title 16px, subtitle 12px, labels
-          11px, colorbar 10-12px). Readable in both themes. Minor: label text at 11px
-          is slightly small for NW Europe cluster density.'
+        comment: Title, colorbar and callout crisp in both themes; the point labels
+          render blurred by the map symbol layer (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Clever two-trace approach alternates textposition top/bottom to mitigate
-          NW Europe cluster crowding. Minor residual crowding near Big Ben/Manneken
-          Pis but labels remain distinguishable.
+        comment: Mount Washburn label sits on the Jenny Lake marker; Bright Angel,
+          Bear Lake, Delicate Arch and Angels Landing labels are crossed by their
+          own markers (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 'Markers sized 15-50px at 0.85 opacity, well visible against both
-          map styles. Size range appropriately reflects visitor count variation. Minor:
-          some smaller markers blend slightly with map tiles.'
+        comment: Markers sized 12-28 px with a page-color halo read well on both tile
+          styles; the Jenny Lake and Mount Whitney labels are dropped by MapLibre
+          collision (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green-to-blue is CVD-safe. Size as redundant encoding
-          adds second channel. No red-green-only encoding.
+        comment: Sequential ramp varies in lightness, redundant size encoding, no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Map fills canvas well with appropriate margins
-          (t=80, l/r=20, b=20). Colorbar properly positioned right. No content cut
-          off.
+        comment: Map fills the 3200x1800 canvas; colorbar, callout and attribution
+          in corners; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Map has no traditional axes. Colorbar labeled 'Annual Visitors'.
-          Title 'European Landmarks by Visitor Count' is descriptive. Appropriate
-          for map chart type.
+        comment: Colorbar titled 'Annual hikers (thousands)'; descriptive title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq [[0.0,''#009E73''],[1.0,''#4467A3'']] is the correct
-          sequential cmap. Backgrounds #FAF8F1 (light) and #1A1A17 (dark) are correct.
-          Theme chrome fully adaptive.'
+        comment: 'Imprint sequential marks stops for each theme (light 0 #009E73,
+          0.687 #024582, 1 #351E45; dark 0 #6F7E20, 0.21 #009E73, 1 #CDD9FF); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: theme-adaptive map tile providers, double encoding
-          (size+color), styled annotation callout, refined colorbar. Clearly above
-          library defaults.'
+        comment: Theme-matched tile styles (OSM / CARTO dark matter), elevated colorbar
+          and callout surfaces with a brand-green callout border
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: colorbar styled with border/bgcolor/len, marker
-          opacity 0.85, annotation with themed border. Could improve with thin marker
-          outline strokes for contrast on busy tiles.'
+        comment: Page-color halo separates markers from busy tiles; alternating label
+          sides by west-east rank
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 'Excellent: size+color dual encoding creates immediate visual hierarchy,
-          annotation callout highlights top attraction, geographic positioning itself
-          narrates the tourism distribution story.'
+        comment: Double encoding by size and color makes the busiest trailheads the
+          focal points; callout names the busiest one
     spec_compliance:
       score: 15
       max: 15
@@ -148,30 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: scatter map with tile background (OpenStreetMap light,
-          Carto Dark Matter dark). Multiple providers demonstrated.'
+        comment: Markers on a tile background (Scattermap)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: tile background, markers on tiles, zoom/center
-          set, tile attribution, interactive hover, color+size encoding.'
+        comment: Tiles cover the map, view fitted to the data bounds, attribution
+          in the corner, colorbar for value, zoom/pan in HTML; all C bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lat/lon correctly mapped. Visitor count correctly encoded in both
-          size and color channels.
+        comment: Every marker at its lat/lon; zoom computed from the Mercator span
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title has descriptive prefix 'European Landmarks by Visitor Count'
-          with mandated 'map-tile-background · python · plotly · anyplot.ai' subtitle.
-          Format accepted.
+        comment: Title format correct with descriptive prefix; colorbar names the
+          variable
     data_quality:
       score: 15
       max: 15
@@ -181,66 +171,57 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full range of visitor magnitudes (500K–7.4M), geographic spread
-          across Europe, tile context at continental zoom, size and color encoding.
+        comment: Value via color and size, labels, tile context, fitted view
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real European landmarks with accurate names. Neutral, non-controversial
-          tourism topic.
+        comment: Real western-US trailheads with plausible hiker counts; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: GPS coordinates are geographically accurate. Visitor counts align
-          with known real-world figures (Eiffel Tower ~7M, Colosseum ~7.4M, Sagrada
-          Familia ~4.5M).
+        comment: Coordinates match the named trailheads; 30-650 thousand hikers per
+          year plausible; no Check values in the spec
     code_quality:
-      score: 8
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly flat but includes _select() helper function and sys.path manipulation.
-          Core flow is Import→Data→Plot→Save but the helper introduces a non-flat
-          element.
+        comment: Top to bottom; mercator_y is a short formula helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set. Data is effectively deterministic (static
-          arrays).
+        comment: Static data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os (THEME, sys.path), sys (path fix), numpy (data),
-          plotly.graph_objects (plotting).'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Acceptable but slightly verbose: two-trace approach duplicates the
-          marker dict definition. A single trace with per-point textposition list
-          would be cleaner.'
+        comment: Zoom fit in a few lines (Scattermap has no fitbounds); native text
+          mode for labels
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses go.Scattermap
-          (current API).
+        comment: plot-{THEME}.png and .html; current go.Scattermap API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -248,18 +229,18 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Strong idiomatic usage: go.Scattermap, update_layout map config,
-          colorbar dict, hovertemplate, HTML export. Minor deduction for not using
-          a single trace with textposition array.'
+        comment: go.Scattermap with layout.map style/center/zoom, marker colorscale
+          with embedded colorbar, hovertemplate %{marker.color}
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: 'Distinctly Plotly: tile-based map with go.Scattermap, theme-adaptive
-          map styles (open-street-map vs carto-darkmatter), interactive hover, HTML
-          export — features not replicable in other libraries without major effort.'
+        passed: false
+        comment: Theme-adaptive MapLibre tile styles with their native attribution
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-afd6306355.aqr-24218df306.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-28T09:08:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -268,9 +249,8 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
-  - data-generation
-  dataprep:
-  - normalization
+  - explicit-figure
+  dataprep: []
   styling:
   - alpha-blending
-  - custom-colormap
+  - edge-highlighting

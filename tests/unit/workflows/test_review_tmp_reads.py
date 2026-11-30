@@ -63,6 +63,7 @@ BEFORE_THE_REVIEW = {
     "/tmp/anyplot-prev-impl.py": "the same file, as the adaptability check names it",
     "/tmp/anyplot-change-request.txt": "the change request from the PR body",
     "/tmp/anyplot-canvas-gate.txt": "the canvas gate's message",
+    "/tmp/anyplot-draw-route.txt": "the drawing route of both sources: counts and line numbers, no score",
     "/tmp/anyplot-adapt-new.json": "the adaptability record of the new file: statuses, no score",
     "/tmp/anyplot-adapt-prev.json": "the adaptability record of the predecessor: statuses, no score",
     "/tmp/anyplot-regen-gate.py": "the gate script the prompt's self-check calls",

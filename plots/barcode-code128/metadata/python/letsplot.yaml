@@ -2,50 +2,44 @@ library: letsplot
 language: python
 specification_id: barcode-code128
 created: '2026-01-19T10:58:41Z'
-updated: '2026-05-21T01:13:17Z'
+updated: '2026-11-26T11:33:57Z'
 generated_by: claude-sonnet
-workflow_run: 26198713909
+workflow_run: 45810891162
 issue: 3809
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/barcode-code128/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Correct and complete Code 128B encoding: character mapping, weighted modulo-103
-    checksum, proper symbol sequence (start -> data -> check -> stop), quiet zones'
-  - White barcode background rectangle correctly isolates the barcode from both light
-    and dark page backgrounds — scannable in both themes
-  - Interactive tooltips expose symbol-level detail (character, position, code value)
-    on hover — excellent use of lets-plot's distinctive layer_tooltips() capability
-  - All text elements use theme-adaptive color tokens; perfect light/dark theme handling
-    throughout
-  - Fully deterministic, clean, flat code — easy to audit and verify
+  - 'Correct Code 128B encoding: weighted mod-103 checksum (31), Start B → data →
+    check → stop, 10-module quiet zones, all widths whole modules from the pattern
+    table'
+  - White tile behind the symbol keeps black-on-white bars in the dark theme while
+    all chrome uses theme tokens
+  - layer_tooltips() exposes the character, position and code value of every symbol
+    in the HTML output
+  - Flat, deterministic, readable code
+  - Solid, sharp-edged black bars (outline matched to fill) on a frameless canvas
   weaknesses:
-  - 'Design Excellence is functional but modest: the composition is technically correct
-    but there is no creative visual emphasis beyond the barcode itself. Consider adding
-    a subtle rounded border or shadow to the white barcode rectangle, or slightly
-    larger quiet-zone padding for more visual breathing room.'
-  - 'Title rendered with INK_SOFT (#4A4A44 light / #B8B7B0 dark) instead of INK (#1A1A17
-    light / #F0EFE8 dark) — the title should use primary ink for stronger typographic
-    hierarchy over the human-readable text below.'
-  - No visual differentiation between start/stop patterns and data bars — an annotation
-    or subtle bracket marking these structural zones would improve educational value.
+  - 'Suggestion: move the title and subtitle into labs(title=..., subtitle=...) with
+    theme plot_title/plot_subtitle styling instead of geom_text at fixed data coordinates.'
+  - 'Suggestion: the weighted checksum loop could be one sum(...) expression.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "barcode-code128 · python · letsplot · anyplot.ai" in dark ink at top; subtitle "Shipping label · Code 128B · 16 characters" in muted gray below title. Human-readable text "SHIP-2024-ABC123" in large dark ink below barcode; annotation "16 chars · Code 128B · check digit: 31" in small muted gray below that. All text clearly readable against light background.
-      Data: Barcode occupies center of canvas in a white (#FFFFFF) background rectangle with black (#000000) bars of varying widths. Quiet zones visible on both sides. Bar pattern corresponds to Code 128B encoding of SHIP-2024-ABC123 with start code, data, check digit, and stop.
-      Legibility verdict: PASS — all text elements readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1, frameless; a white tile holds the barcode with wide quiet zones left and right.
+      Chrome: title 'barcode-code128 · python · letsplot · anyplot.ai' in dark ink at top, subtitle 'Shipping label · Code 128B · 16 characters' in secondary grey; large 'SHIP-2024-ABC123' below the tile and caption '16 chars · Code 128B · check digit: 31'. All readable.
+      Data: solid, sharp-edged black Code 128 bars of whole-module widths on white, no outline stroke. No categorical palette (black on white per spec).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black.
-      Chrome: Title and subtitle rendered in light cream/off-white tones (#F0EFE8-ish) against the dark background — fully legible. Human-readable text "SHIP-2024-ABC123" in light tone, clearly visible. Annotation in muted light gray. NO dark-on-dark failures detected.
-      Data: White barcode background rectangle (#FFFFFF) preserved exactly as in light render — black bars on white ensures barcode scannability regardless of page theme. Data colors (black bars on white) identical between light and dark renders; only chrome elements flip.
-      Legibility verdict: PASS — all text elements readable, no dark-on-dark issues.
+      Background: warm near-black #1A1A17, frameless; the white barcode tile is unchanged.
+      Chrome: title and human-readable text in light ink #F0EFE8, subtitle and caption in light secondary grey; no dark-on-dark text.
+      Data: identical solid black bars on the white tile; bar pattern identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,71 +50,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text clearly readable in both light and dark renders at appropriate
-          sizes
+        comment: Explicit geom_text sizes (11/9/14/9); title, subtitle, human-readable
+          text and caption readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: All elements well-spaced with no collisions
+        comment: No text collides with text or bars; human-readable text sits clear
+          below the white tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Barcode bars clearly visible; white background rectangle ensures
-          contrast in both themes
+        comment: Bars at full tile height; 1-module bars and spaces clearly distinguishable
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Black bars on white provide maximum contrast; chrome uses theme-adaptive
-          tokens
+        comment: Black on white, maximum contrast; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Clean centered layout, nothing clipped, good proportional whitespace
+        comment: Label-card composition fills the 3200x1800 canvas; nothing clipped;
+          title ~65 % of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title follows correct format; descriptive subtitle present
+        comment: N/A — no axes; title and subtitle descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; chrome adaptive; Okabe-Ito
-          N/A (barcode bars must be #000000 per spec)'
+        comment: 'Backgrounds #FAF8F1 / #1A1A17 correct; INK/INK_SOFT chrome; black-on-white
+          bars are the spec''s requirement (white tile permitted in dark)'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Professional, purposeful composition with intentional white barcode
-          bg; not exceptional artistry
+        comment: 'Style-guide baseline: title/subtitle/content/caption hierarchy,
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: theme_void() clean canvas; good whitespace; limited additional refinement
+        comment: Frameless canvas; even white-tile margins frame the quiet zones and
+          balanced whitespace between title block, symbol and caption
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear four-level hierarchy: title -> barcode -> readable text ->
-          metadata'
+        passed: false
+        comment: 'Default: barcode and its readable text displayed; no focal choice
+          beyond the Notes'
     spec_compliance:
       score: 15
       max: 15
@@ -130,27 +125,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Code 128 barcode using geom_rect for bars
+        comment: Correct Code 128 linear barcode built from geom_rect bars
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Quiet zones, Start Code B, data symbols, modulo-103 check digit,
-          stop pattern, human-readable text all present
+        comment: Quiet zones, Start B, data, mod-103 check, stop, human-readable text
+          (C1, C3, C4) and solid sharp-edged black bars (C5) all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: SHIP-2024-ABC123 correctly encoded; bar widths follow Code 128 proportions
+        comment: Bar and space widths come from the Code 128 pattern table as whole
+          modules (C2); marks at constructed positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'barcode-code128 · python · letsplot · anyplot.ai';
-          no legend needed
+        comment: Title 'barcode-code128 · python · letsplot · anyplot.ai' correct;
+          no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -160,21 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full Code 128B implementation: char mapping, checksum, symbol sequence,
-          quiet zones, rasterized bars, readable text, interactive tooltips'
+        comment: Start, data, check, stop, quiet zones and readable text all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: SHIP-2024-ABC123 is a realistic shipping label barcode; neutral content
+        comment: SHIP-2024-ABC123 shipping-label content, realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Barcode fills canvas width; bar proportions respect Code 128 standard
-          widths
+        comment: 'Checked: weighted mod-103 checksum of SHIP-2024-ABC123 = 31 (recomputed),
+          computed in code and shown in caption; Start B 211214, stop 2331112; 10-module
+          quiet zones'
     code_quality:
       score: 10
       max: 10
@@ -184,60 +180,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural code; no unnecessary functions or classes
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: fixed input string, algorithm-derived output'
+        comment: 'Deterministic: fixed content, algorithmic encoding'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names are used; no dead imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean loop for rasterizing symbols; well-structured DataFrames
+        comment: Pattern table and encoding loop are the encoding itself; no installed
+          package (python-barcode is not available) computes it
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4 -> 3200x1800) and plot-{THEME}.html
+        comment: Saves plot-{THEME}.png (scale=4 → 3200x1800) and plot-{THEME}.html
+          with current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Proper lets-plot grammar: ggplot + geom_rect + geom_text + scale_fill_identity
-          + theme_void + ggsize'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses layer_tooltips().line() for per-symbol interactive hover; HTML
-          export alongside PNG
+        comment: geom_rect + scale_fill_identity + theme_void idiomatic; title/subtitle
+          drawn as geom_text at typed coordinates rather than labs/ggtitle
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips().line() gives a per-symbol hover (character, position,
+          Code 128B value) in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
+  rendered_at: '2026-11-26T11:31:15Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
-  - html-export
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

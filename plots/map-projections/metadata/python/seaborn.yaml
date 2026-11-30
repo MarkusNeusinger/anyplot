@@ -2,52 +2,58 @@ library: seaborn
 language: python
 specification_id: map-projections
 created: '2026-01-20T02:49:37Z'
-updated: '2026-05-23T08:26:01Z'
+updated: '2026-11-26T13:15:47Z'
 generated_by: claude-sonnet
-workflow_run: 26327396014
+workflow_run: 45826223207
 issue: 3771
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/map-projections/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 82
 review:
   strengths:
-  - Theme-adaptive geographic color tokens (OCEAN/LAND/LAND_EDGE differ between light
-    and dark) produce a polished, publication-aware map in both themes
-  - Four-projection 2x2 comparison with consistent city reference dots is a genuine
-    data storytelling choice that communicates projection distortion visually
-  - Custom projection math (orthographic, aitoff, hammer, lambert cylindrical) implemented
-    correctly in pure numpy; real Natural Earth boundary data fetched and rendered
-    at 177 countries
-  - Orthographic horizon circle is a clean detail that distinguishes the globe-view
-    panel from the flat-world panels
-  - 'Palette compliance is strong: #009E73 city dots, correct backgrounds, fully theme-adaptive
-    chrome'
+  - Four projections side by side (orthographic globe, Aitoff, Hammer, Lambert cylindrical
+    equal-area), each with a two-line title naming the projection and the property
+    it preserves, over the same Natural Earth world and styling so only the projection
+    differs
+  - Aitoff and Hammer panels use matplotlib's native projection axes with set_longitude_grid
+    / set_latitude_grid, so the 30° graticule and the elliptical outline come from
+    the projection itself
+  - Country rings densified to 1° per edge, so coastlines and borders follow each
+    projection's curvature, and the orthographic panel clips back-side vertices onto
+    the horizon so no spurious land wedges appear
+  - Theme-specific ocean, land and border tokens keep land clearly set apart from
+    sea in both renders, with the graticule lighter than the coastlines
   weaknesses:
-  - Panel subtitle fontsize=8pt is slightly small for a 3200x1800 canvas — consider
-    9pt or 10pt to improve mobile readability
-  - Seaborn's role is minimal (scatter layer + theme setup); the map rendering is
-    entirely matplotlib. The implementation reads more as a matplotlib map with seaborn
-    styling than a seaborn visualization
-  - 'DE-03: No visual hierarchy between projections — consider making one panel slightly
-    larger or adding a brief caption explaining what each projection preserves (area,
-    shape, etc.)'
-  - 'CQ-01: The project() function, while pragmatic, technically violates the KISS
-    no-functions structure'
+  - 'VQ-05 (both): the orthographic globe sits in a square axis inside a one-third-width
+    cell, leaving an empty gap of about 18 % of the canvas width between it and the
+    Aitoff panel in the top row → let the top-row panels fill the row (cell widths
+    that match the globe''s square and the ellipse''s 2:1 aspect). Likely cause: gs[0,
+    0:2] for the equal-aspect globe next to gs[0, 2:6] in a 6-column gridspec.'
+  - 'CQ-01 (code): an ortho() helper function is defined (lines 87–97) → inline the
+    orthographic formulas in the panel loop. Likely cause: the def ortho block.'
+  - 'LM-01 (code): no seaborn plotting call draws anything; every mark is ax.fill,
+    ax.plot or ax.grid, and seaborn only sets the theme → draw the graticule and outline
+    lines through sns.lineplot(data=..., x=..., y=..., units=..., estimator=None,
+    sort=False). Likely cause: plain matplotlib loops for every layer.'
+  - 'Suggestion: a conformal panel such as Mercator would contrast more with the equal-area
+    ones than Aitoff, which looks nearly identical to Hammer.'
+  - 'Suggestion: the orthographic axis corners outside the globe could take the page
+    color instead of the ocean color, so only the globe reads as sea.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Suptitle "map-projections · python · seaborn · anyplot.ai" dark text, clearly readable. Panel titles bold 8pt dark text on figure background — readable. No tick labels (map-appropriate).
-      Data: Land in soft sage green (#C4D5B0), ocean in pale blue (#D4E8F7). Graticule gray at 0.5 linewidth/0.6 alpha — subtle. City dots in #009E73 teal — 6 sparse points visible. Orthographic horizon circle present.
+      Background: warm off-white #FAF8F1 page; map interiors in pale blue ocean.
+      Chrome: suptitle 'map-projections · python · seaborn · anyplot.ai' in dark ink at the top; four bold two-line panel titles (Orthographic / globe perspective, 20°N 20°E; Aitoff / compromise, elliptical; Hammer / equal-area, elliptical; Lambert Cylindrical / equal-area, squashed poles) in dark ink; no ticks; grey spines follow the globe circle, the two ellipses and the Lambert rectangle. All text readable.
+      Data: Natural Earth 110m countries in sage land with dark-green borders through four projections; grey 30° graticule curved per projection, meridians converging at the poles; orthographic globe centered on north Africa with clean horizon clipping. Layout: bottom row fills the width; top row leaves an empty gap between the small globe and the Aitoff ellipse.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct
-      Chrome: Suptitle and panel titles in cream/off-white (#F0EFE8) — clearly legible against dark background. No dark-on-dark failures detected.
-      Data: Land in dark olive-green (#2A3D26), ocean in deep navy (#192837) — lower contrast than light but distinguishable. City dots remain #009E73 teal — identical to light render, most prominent visual element. Orthographic horizon circle white/light, visible.
+      Background: warm near-black #1A1A17 page; map interiors in deep navy ocean.
+      Chrome: suptitle and panel titles in light ink, clearly readable; light grey outlines; no dark-on-dark text.
+      Data: land in mid green #4F6B47 with light-green borders, clearly set apart from the navy sea; graticule mid grey and visible; same geometry as the light render (no categorical series; only theme tokens flip).
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,53 +62,53 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set; suptitle=12pt correct, panel titles=8pt
-          slightly small for 3200x1800 but readable in both themes
+        comment: Suptitle 12 pt and bold 10 pt panel titles explicitly set; all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data overlaps in either render
+        comment: No text collides with text or data in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Land, ocean, graticule, city dots all well-sized and visible
+        comment: 'Land, borders and graticule clearly visible in both themes; dark
+          land #4F6B47 with light borders separates from the navy sea'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Good contrast; #009E73 city dots pop against both land and ocean;
-          CVD-safe'
+        comment: Land/sea contrast by lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 2x2 grid fills canvas well; balanced margins; tight_layout with rect
-          applied
+        passed: false
+        comment: Top row leaves an empty gap of about 18 % of the width beside the
+          small globe (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Panel titles describe each projection clearly; suptitle in required
-          format
+        comment: Panel titles name each projection and its property; maps need no
+          axis titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'City dots are #009E73; semantic geographic colors for land/ocean;
-          correct backgrounds #FAF8F1/#1A1A17; theme-adaptive chrome in both renders'
+        comment: 'Page #FAF8F1 / #1A1A17, chrome theme-correct; land and ocean are
+          neutral geographic tokens as the spec asks; no categorical series'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,24 +116,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Theme-adaptive geographic tokens elevate above defaults; professional
-          multi-panel comparison layout; between well-configured default and strong
-          design
+        comment: Per-theme land/sea/border tokens tuned so land separates in both
+          themes, outlines that follow each projection's boundary
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle graticule; tick marks cleared; panel borders kept appropriately
-          for map extent; some refinement visible but not maximally polished
+        comment: Gridspec cells spanning columns sized to the panel aspects in the
+          bottom row, graticule over land kept light, horizon outline on the globe
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Consistent city reference dots enable cross-projection comparison;
-          four-panel layout communicates distortion differences; missing per-panel
-          property captions
+        comment: Subtitles state what each projection preserves (equal-area, compromise,
+          perspective), guiding the comparison beyond the required names
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: World map with multiple projections; 4 distinct projection families
+        comment: Multi-projection world map, no unrequested layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Multiple projections, graticule at 30deg, coastlines, country borders,
-          neutral color scheme, side-by-side layout all present
+        comment: C1 coastlines and borders with neutral land, C2 30° graticule transformed
+          per projection and lighter than coastlines, C3 every map named; Tissot and
+          choropleth optional and not used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Natural Earth 110m boundaries correct; city coordinates accurate
+        comment: Countries project correctly in every panel; orthographic clipping
+          leaves no spurious wedges
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'map-projections · python · seaborn · anyplot.ai' in exact
-          format; no legend needed
+        comment: Title in exact format; no encoding needing a key
     data_quality:
       score: 15
       max: 15
@@ -167,22 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Orthographic (globe), Aitoff (compromise), Hammer (equal-area), Lambert
-          Cylindrical (cylindrical) — covers main projection property types
+        comment: Azimuthal globe, compromise, and two equal-area projections; distortion
+          differences visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Natural Earth boundaries; real cities with correct coordinates;
-          educational cartography context
+        comment: Real Natural Earth 110m boundaries
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Geographic coordinates factually correct; projection math verified
-          by visual output
+        comment: No Check values in the Notes; checked the globe is centered at 20°N
+          20°E (north Africa) and Lambert y = sin(lat) spans ±1
     code_quality:
       score: 9
       max: 10
@@ -191,59 +195,68 @@ review:
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Defines project() helper function (deviates from no-functions rule),
-          but mathematically justified
+        passed: false
+        comment: Defines an ortho() helper function (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: No random data; stable Natural Earth URL; fixed city constants
+        comment: 'Deterministic: fixed URL, no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 7 imports used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and readable; no fake UI; concise projection loop
+        comment: Aitoff and Hammer use matplotlib's built-in projections; only orthographic
+          and Lambert are written out, which nothing available provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; no bbox_inches=tight; current
-          API
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches='tight'
     library_mastery:
-      score: 4
+      score: 3
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: sns.scatterplot() as axes-level layer correct; sns.set_theme() with
-          rc dict is canonical; bulk of rendering is matplotlib
+        passed: false
+        comment: seaborn only sets the theme; every mark is plain matplotlib (defect
+          line)
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
-        comment: Seaborn limited to scatter layer and theme; could be replicated with
-          matplotlib alone; no seaborn-distinctive features exploited
+        passed: true
+        comment: Nothing seaborn-distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-daeae5c713
+  rendered_at: '2026-11-26T13:11:29Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - layer-composition
+  - patches
   patterns:
+  - dataset-loading
   - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  - matrix-construction
+  dataprep:
+  - interpolation
   styling:
-  - alpha-blending
+  - minimal-chrome
+  - grid-styling
+  - dark-theme

@@ -16,11 +16,18 @@ from pathlib import Path
 
 import pytest
 
+from automation.scripts import contract_check, regen_gate
 from automation.scripts.regen_gate import DEFECT_RE, SUGGESTION_RE
 from automation.scripts.spec_characteristics_lint import check_contract
 from core.adaptability import LIBRARIES as PYTHON_LIBRARIES
 from core.adaptability import check_source, spec_context
-from core.constants import INTERACTIVE_LIBRARIES, LANGUAGE_FILE_EXTENSIONS, LIBRARIES_METADATA, SUPPORTED_LANGUAGES
+from core.constants import (
+    INTERACTIVE_LIBRARIES,
+    LANGUAGE_FILE_EXTENSIONS,
+    LIBRARIES_METADATA,
+    SUPPORTED_LANGUAGES,
+    SUPPORTED_LIBRARIES,
+)
 
 
 # Base paths
@@ -114,7 +121,7 @@ class TestPromptStructure:
     def test_plot_generator_has_code_template(self, plot_generator_content: str) -> None:
         """Plot generator should include a code template."""
         assert "```python" in plot_generator_content, "Missing Python code template"
-        # KISS style: simple scripts with comments, not functions
+        # KISS style: a top-down script with comments, not a main() function
         assert "plt.savefig" in plot_generator_content, "Missing plot save example"
 
     def test_plot_generator_has_fake_functionality_section(self, plot_generator_content: str) -> None:
@@ -172,6 +179,45 @@ class TestPromptStructure:
         """Quality criteria should have anti-inflation calibration anchors."""
         assert "## Anti-Inflation" in quality_criteria_content
         assert "72-78" in quality_criteria_content
+
+    def test_vq05_judges_canvas_use_without_percentages(self, quality_criteria_content: str) -> None:
+        """VQ-05 rates canvas use by eye: review rules hold no hard thresholds."""
+        section = quality_criteria_content.split("### VQ-05:", 1)[1].split("### VQ-06:", 1)[0]
+        assert "%" not in section
+        assert "Judge by eye in the full-size render, without a percentage" in section
+
+    def test_the_rules_the_judges_applied_are_stated(self, quality_criteria_content: str) -> None:
+        """Axis fit, readable ticks, a key for every encoding and labels readable on fills are rules, not taste."""
+        sc03 = quality_criteria_content.split("### SC-03:", 1)[1].split("### SC-04:", 1)[0]
+        sc04 = quality_criteria_content.split("### SC-04:", 1)[1].split("## Data Quality", 1)[0]
+        vq01 = quality_criteria_content.split("### VQ-01:", 1)[1].split("### VQ-02:", 1)[0]
+        assert "**Axes fitted to the data.**" in sc03
+        assert "**Ticks a reader can use.**" in sc03
+        assert "**Every encoding has a key.**" in sc04
+        assert "A label printed on a colored fill stays readable on that fill in both themes" in vq01
+        assert "Deduct VQ-01 in proportion to the labels that are hard to read." in vq01
+        # The generator prompts' zero-start limit example says it is the bar baseline, not the rule.
+        sentence = (
+            "a line or point axis takes both limits from the data, a little outside its smallest and largest value"
+        )
+        # Every library prompt that carries the example, so a prompt the edit missed fails here.
+        with_example = [path for path in sorted((PROMPTS_DIR / "library").glob("*.md")) if "* 1.15" in path.read_text()]
+        assert with_example, "no library prompt carries the `* 1.15` axis-limit example"
+        for path in with_example:
+            assert sentence in path.read_text(), path.name
+        assert sentence in (PROMPTS_DIR / "adaptable-code.md").read_text()
+        # ECharts keeps zero on a value axis by default, so its prompt says how a line or point axis leaves it.
+        assert "`scale: true`" in (PROMPTS_DIR / "library" / "echarts.md").read_text()
+        # Both review prompts point their checklist rows at the new rules, and the routing table names them.
+        for prompt in (WORKFLOW_PROMPTS_DIR / "ai-quality-review.md", PROMPTS_DIR / "quality-evaluator.md"):
+            text = prompt.read_text()
+            assert "(`quality-criteria.md` → VQ-01)?" in text, prompt.name
+            assert "(`quality-criteria.md` → SC-03)?" in text, prompt.name
+            assert "(`quality-criteria.md` → SC-04)?" in text, prompt.name
+        routing = quality_criteria_content.split("### Which criterion a gap belongs to", 1)[1].split(
+            "## Score Caps", 1
+        )[0]
+        assert "| SC-03 defect (axis, ticks) or SC-04 defect (key) |" in routing
 
     def test_quality_criteria_points_sum_to_100(self, quality_criteria_content: str) -> None:
         """Quality criteria point distribution should sum to 100."""
@@ -972,7 +1018,12 @@ class TestLeanCode:
         assert "``CQ-04 (code): lines A–B" in cq04 and "→ `<call>` (<package>)" in cq04
         assert "Without a concrete replacement it is a `Suggestion:` line" in cq04
         assert "never takes CQ-04 to 0" in cq04
-        assert "never a new helper function" in cq04
+        # The defect line's target stays checkable (a call or a removal): a helper the review asks for is a suggestion.
+        assert (
+            "A CQ-04 defect's target is an existing library call or a removal, never extracting a custom helper" in cq04
+        )
+        assert "A function that wraps the plot or the save is never a replacement" in cq04
+        assert "never a new helper function" not in criteria
         assert "never credit a hand-roll for avoiding one" in cq04
         assert "ok but slightly verbose" not in criteria
 
@@ -990,7 +1041,9 @@ class TestLeanCode:
         content = (PROMPTS_DIR / "plot-generator.md").read_text()
         section = content[content.index("### Lean code") : content.index("## Visual Quality")]
         assert "never by hand" in section
-        assert "never a new helper function" in section
+        assert "a short helper above its first use (CQ-01)" in section
+        assert "A function that wraps the plot or the save is never a replacement" in section
+        assert "never a new helper function" not in content
         assert "no code golf" in section
         assert 'Installed packages are not "dependencies" to avoid' in section
         assert "(CQ-04 includes the lean-code rule below)" in content
@@ -1164,13 +1217,14 @@ class TestFirstReviewScoring:
         criteria = CRITERIA_PROMPT.read_text()
         table = self._section(criteria, "### Which criterion a gap belongs to", "## Score Caps")
         rows = [line for line in table.splitlines() if line.startswith("| ") and not line.startswith("| Gap")]
-        assert len(rows) == 7
+        assert len(rows) == 8
         for gap, verdict in (
             ("A Notes bullet or an `A good version shows:` property that the render misses or breaks", "SC-02 defect"),
             ("A range, size or example of the Data section that the implementation departs from", "Nothing, unless"),
             ("A conditional requirement", "Nothing: not SC-02, not DQ-01"),
             ("names unconditionally", "DQ-01 defect"),
             ("an aspect nothing in the spec names", "At most a `Suggestion:`"),
+            ("An axis that runs far past its data", "SC-03 defect (axis, ticks) or SC-04 defect (key)"),
             ("or a check value missed", "DQ-03 defect"),
             ("A comment or label that contradicts the code or the data it describes", "else CQ-04 defect"),
         ):
@@ -1257,7 +1311,11 @@ class TestFirstReviewScoring:
         caps = self._section(criteria, "## Score Caps", "## Anti-Inflation")
         assert "this cap never fires on a compliant implementation" in caps
         assert "A hierarchy the spec's Notes prescribe" in self._section(criteria, "### DE-03", "## Spec Compliance")
-        assert "Compliance is not mastery" in self._section(criteria, "## Library Mastery", "## Plot-Type")
+        mastery = self._section(criteria, "## Library Mastery", "## Plot-Type")
+        assert "Compliance is not mastery" in mastery
+        # An addition the variant excludes earns no LM credit, in the re-score of the live file too.
+        assert "No credit for what the variant excludes" in mastery
+        assert "range selector buttons" in mastery and "(`prev_checklist`)" in mastery
 
     def test_a_gap_that_fits_two_rows_follows_its_fix(self) -> None:
         criteria = CRITERIA_PROMPT.read_text()
@@ -1444,13 +1502,14 @@ class TestAdaptableCode:
             "When the spec needs the construct, leave the refusal and say so in the commit body: a 3D trace in "
             "plotly draws with WebGL, which the chat's renderer lacks, and a 3D spec still needs it.",
             "**A map spec is excluded** (`readiness: excluded`)",
-            "**A refusal line that names `sns.load_dataset` or a `sklearn.datasets` name stays as it is:**",
-            'Name it in the `Readiness self-check:` line, and never "fix" it by swapping the data scenario or '
-            "writing the dataset out inline.",
-            "This covers only those lines; every other refusal, also one with the same hint (a file read, another "
-            "import), is removed as above.",
-            "this prompt names no refused construct of its own and makes one exception below (the built-in "
-            "datasets), so don't guess at others.",
+            "**The check accepts these files when the rest of the file passes:** an example dataset (a "
+            "`sklearn.datasets` toy loader such as `load_iris()` or a generator such as `make_moons()`, or "
+            "`sns.load_dataset`, which downloads its CSV) is no refusal, because the chat never runs your file and "
+            "replaces the data before anything runs.",
+            "Never swap the data scenario or write the dataset out inline because of the check.",
+            "A refusal the check prints is removed as above, also one about a dataset (a `fetch_*` download, a "
+            "loader that reads a path).",
+            "this prompt names no refused construct of its own, so don't guess at any.",
             "Never trade a defect in the render for a clean check.",
             "2 when the check itself cannot run (its copy is missing or broken, or the path names no file).",
             "When the chat's own tools fail on your file, or cannot read it, that is a refusal of the file like any "
@@ -1468,6 +1527,36 @@ class TestAdaptableCode:
             line for line in content.splitlines() if "**Don't add code for changes that don't show.**" in line
         )
         assert "a refusal of its readiness check, also one the previous file already had" in mindset
+
+    def test_step_4_asks_the_reviews_questions_without_values(self) -> None:
+        """The visual self-check asks what the review deducts for, and fixes without deleting elements."""
+        content = GENERATE_PROMPT.read_text()
+        step = content[content.index("## Step 4:") : content.index("## Step 5:")]
+        assert "`A good version shows:`" in step
+        for criterion in ("SC-02", "VQ-07", "VQ-04", "VQ-01", "VQ-05", "AR-09", "VQ-02", "VQ-03", "SC-04", "VQ-06"):
+            assert f"{criterion}" in step, criterion
+        assert "Use the Read tool to open" in step
+        assert 'and a "yes" means that part is clean.' in step
+        assert "None of them names a value: judge by eye, as the review does." in step
+        # The spec question keeps the review's qualifiers and never invites variant creep on a -basic spec.
+        assert "Keep the spec's qualifiers, as the review does" in step
+        assert "On a `-basic` spec, never add an element to answer yes." in step
+        # The palette question keeps the review's exceptions, so a fix never recolors a correct ramp.
+        assert "Ordered categories (Likert levels, grades, sizes) run through the steps of one Imprint ramp" in step
+        assert "a semantic reassignment of Step 2 counts as yes." in step
+        assert 'Never answer a "no" by deleting the element' in step
+        assert "This step has one fix round of its own, apart from the three attempts of Step 3." in step
+        # The trailing Step 3c run only records, in a log of its own that the attempt count never reads.
+        assert "This run only records: it is not a new attempt, and nothing in the file changes after it" in step
+        assert "--log /tmp/anyplot-selfcheck-final.jsonl" in step
+        assert "keeps the attempt number Step 3c reached, not the one this run prints." in step
+        # No percentage or pixel threshold leaks into the questions (soft, proportional rules).
+        assert "%" not in step
+        assert " px" not in step
+        # The result is recorded for every language, and the final check asks for it.
+        assert 'git commit -m "feat({LIBRARY}): implement {SPEC_ID}" -m "Visual self-check: fixed' in content
+        assert "Visual self-check: pass\nAdaptability self-check: pass, attempt 1" in content
+        assert "the commit body carries its `Visual self-check:` line" in content
 
     def test_regeneration_keeps_its_data_source(self) -> None:
         """A regeneration brings in no built-in dataset its previous file did not load (#13305 was kept for it)."""
@@ -1496,12 +1585,11 @@ class TestAdaptableCode:
             "Such a fix is a named code-quality item, like a line of the self-check: keep the render the same.",
             "Never remove an element the spec asks for to get rid of a refusal: when the spec needs the construct",
             "leave the refusal and say so in the commit body.",
-            "A refusal line that names `sns.load_dataset` or a `sklearn.datasets` name stays as well",
-            'name it in the commit body, and never "fix" it by swapping the data scenario or writing the dataset '
-            "out inline.",
-            "This covers only those lines; every other refusal, also one with the same hint (a file read, another "
-            "import), is removed as above.",
-            "Its output is the whole rule, with one exception below (the built-in datasets).",
+            "An example dataset (a `sklearn.datasets` toy loader or generator, or `sns.load_dataset`, which downloads "
+            "its CSV) is no refusal: the check accepts these files when the rest of the file passes, because the chat "
+            "never runs your file and replaces the data before anything runs, so never swap the data scenario or "
+            "write the dataset out inline because of the check.",
+            "Its output is the whole rule.",
             "A map spec is excluded (`readiness: excluded`): there is nothing to fix.",
             "Never trade a defect in the render for a clean check.",
             "2 when the check itself cannot run (its copy is missing or broken, or the path names no file).",
@@ -1568,6 +1656,140 @@ class TestAdaptableCode:
             content.index("### Step 5b: Adaptability self-check (Python only)") : content.index("## Step 6:")
         ]
         assert "python -m core.smoke_run selfcheck" in step and "At most three attempts" in step
+
+
+class TestTheDrawingRoute:
+    """Who draws a file's data: the rubric, the review, the generator and the library prompts say the same."""
+
+    CRITERIA = PROMPTS_DIR / "quality-criteria.md"
+    REVIEW = PROMPTS_DIR / "workflow-prompts" / "ai-quality-review.md"
+    EVALUATOR = PROMPTS_DIR / "quality-evaluator.md"
+    GENERATOR = PROMPTS_DIR / "plot-generator.md"
+    REPAIR = PROMPTS_DIR / "workflow-prompts" / "impl-repair-claude.md"
+    PYGAL = PROMPTS_DIR / "library" / "pygal.md"
+
+    def _route(self) -> str:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        return rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
+
+    def test_the_rubric_asks_one_question_and_names_three_outcomes(self) -> None:
+        route = self._route()
+        assert "**who draws its data, the library or the file itself?**" in route
+        assert "1. The file hands the values to the library as data" in route
+        assert "2. The marks that show the values" in route
+        for outcome in (
+            "**The library draws the data.**",
+            "**A small extra around it.**",
+            "**The file draws the data.**",
+        ):
+            assert outcome in route, outcome
+        assert "**a file that draws its data itself gets no Library Mastery points**: LM-01 and LM-02 are 0" in route
+        # The other 90 points are the picture's; the rubric's other caps hold for it as for any file.
+        assert "Nothing else is lowered for it, and the route brings no cap of its own" in route
+        assert 'the caps under "Score Caps" hold as on any file' in route
+        assert "the caps of step 8 hold as on any file" in self.REVIEW.read_text(encoding="utf-8")
+        assert "the caps of Step 7 hold as on any file" in self.EVALUATOR.read_text(encoding="utf-8")
+        # A figure whose main content another library draws is the file's, and a library that adds to it is not.
+        assert "or it lets another library draw them" in route
+        assert "A seaborn plotting call shows the data; matplotlib may add to it" in route
+        # A small extra is design, never library mastery, and it costs nothing.
+        assert "earns no LM-01 and no LM-02 credit, however much it shows, and it costs none" in route
+
+    def test_the_question_is_asked_of_the_file_and_no_plot_is_exempt(self) -> None:
+        """A chessboard or a maze needs no exception: a library that is handed its squares or walls draws it."""
+        route = self._route()
+        assert "The question is asked of the file, never of the plot." in route
+        assert "No plot is exempt, and none is ruled out." in route
+        for text in (self.REVIEW, self.EVALUATOR):
+            assert "the question is asked of the file" in text.read_text(encoding="utf-8").lower(), text.name
+        # No list of specs anywhere, and nothing left of the question that was asked of the plot.
+        for path in (self.CRITERIA, self.REVIEW, self.EVALUATOR, self.GENERATOR, self.REPAIR, self.PYGAL):
+            text = path.read_text(encoding="utf-8")
+            assert not re.search(r"\b(maze-printable|chessboard-basic|sudoku-basic)\b", text), path.name
+            assert not re.search(r"built plot|built one|5g|chart_types|NO DATA PASSES", text), path.name
+
+    def test_the_table_names_every_library_once(self) -> None:
+        rows = [line for line in self._route().splitlines() if line.startswith("| ") and "|" in line[2:]]
+        table = rows[rows.index("| Library | The library draws the data | The file draws it itself |") + 1 :]
+        table = table[: next(i for i, row in enumerate(table) if row.startswith("| What the file does"))]
+        named = [name for row in table for name in row.split("|")[1].strip().split(", ")]
+        assert sorted(named) == sorted(SUPPORTED_LIBRARIES)
+        assert all(len(row.split("|")) == 5 for row in table)
+
+    def test_the_review_asks_before_it_scores_and_the_source_is_never_overruled(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        mastery = review[review.index("#### Library Mastery (10 pts)") : review.index("### 8. Apply Score Caps")]
+        assert mastery.index("**First the route**") < mastery.index("**Defaults:** LM-01=3, LM-02=1.")
+        assert (
+            "`signal THE FILE DRAWS THE DATA: yes` is the answer for that side, and you do not overrule it" in mastery
+        )
+        assert "In doubt, the library draws the data." in mastery
+        # The predecessor is asked the same, or a painted live file keeps its old score against every successor.
+        assert "when the predecessor draws its data itself, its LM items are 0 as on any file" in review
+
+    def test_the_route_rejects_nothing(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert "### 6. Check for Auto-Reject (AR-08, AR-09)" in review
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        assert "A file that draws the chart the spec asks for itself is never this one" in rubric
+        assert "A file that does not use its library is not rejected" in rubric
+        assert "AR-05 → " not in rubric and "AR-05: Library not used" not in self.EVALUATOR.read_text(encoding="utf-8")
+
+    def test_the_answer_file_is_the_one_the_gate_reads(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert f"Write the answer to `{regen_gate.ROUTE_FILE}`" in review
+        assert f"--route {regen_gate.ROUTE_FILE} --score-file quality_score.txt" in review
+        # The form in step 10 answers nothing, so a session that copies it unchanged takes no point and is told so.
+        form = re.search(r"cat > review_route\.json << 'EOF'\n(.*)\nEOF", review)
+        assert form
+        payload = json.loads(form.group(1))
+        assert set(payload) == {"new", "prev"} and all(set(side) == {"draws", "why"} for side in payload.values())
+        assert regen_gate.route_word(payload, "new") == "" and regen_gate.route_problems(payload, {})
+        answered = {side: {"draws": "library", "why": "ax.imshow in line 40"} for side in payload}
+        assert regen_gate.route_problems(answered, {}) == []
+
+    def test_the_answer_is_never_changed_to_fit_the_scores(self) -> None:
+        """The self-check names an item above its limit; the way out must not be the other answer."""
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert "who draws the data is never changed to fit the scores" in review
+        assert "lower that item (with its category and the score) or that score" in review
+
+    def test_the_generator_lets_the_library_draw(self) -> None:
+        generator = self.GENERATOR.read_text(encoding="utf-8")
+        rule = generator[generator.index("**Let the library draw the data**") :].split("\n>\n")[0]
+        assert "gets no Library Mastery points, documented way or not" in rule
+        assert "a hidden or placeholder series beside the drawing changes nothing" in rule
+        assert "A small extra the file draws beside the library's marks costs nothing." in rule
+        repair = self.REPAIR.read_text(encoding="utf-8")
+        assert "Never fix it by giving the chart a hidden or placeholder series next to the drawing" in repair
+
+    @pytest.mark.parametrize("library", ["chartjs", "highcharts", "muix", "pygal"])
+    def test_the_libraries_that_paint_most_name_the_price(self, library) -> None:
+        text = (PROMPTS_DIR / "library" / f"{library}.md").read_text(encoding="utf-8")
+        assert "gets no Library Mastery points" in " ".join(text.split())
+
+    def test_the_class_rule_names_the_route(self) -> None:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        rule = rubric[rubric.index("**No credit for a class, or for what only internals reach.**") :]
+        assert "`self.svg.node(...)` inside it earns nothing" in rule
+        assert "(`chart.svg.node(...)`) earns nothing either, because the route decides and not the class" in rule
+
+    def test_the_pygal_prompt_lists_every_chart_type(self) -> None:
+        pygal = pytest.importorskip("pygal")
+        base = {"Graph", "BaseMap"}
+        types = {
+            name for name, value in vars(pygal).items() if isinstance(value, type) and issubclass(value, pygal.Graph)
+        }
+        text = self.PYGAL.read_text(encoding="utf-8")
+        section = text[text.index("## Chart Types") : text.index("## What pygal does not draw")]
+        missing = [name for name in sorted(types - base) if not re.search(rf"\b{name}\b", section)]
+        assert types and missing == []
+
+    def test_the_pygal_prompt_names_the_drawing_as_the_last_resort(self) -> None:
+        text = self.PYGAL.read_text(encoding="utf-8")
+        section = text[text.index("## What pygal does not draw") : text.index("## Add Data")]
+        assert "**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.**" in section
+        assert "Draw the chart yourself only when no type above and no form of it can carry the data" in section
 
 
 class TestTextSizeIsJudgedAtFullSize:
@@ -1661,3 +1883,150 @@ class TestTextSizeIsJudgedAtFullSize:
             library["id"] for library in LIBRARIES_METADATA if spelled.get(library["id"], library["id"]) not in sizes
         ]
         assert not missing, missing
+
+
+class TestGeneratorSelfChecks:
+    """What the generator checks on its own file before it commits, beyond the picture.
+
+    Three gaps the review does not close: a lets-plot figure with a fixed aspect that the canvas
+    wrap paints but leaves small, library-prompt lines that a regeneration carries over only when
+    something checks them, and labels, legends or structures that contradict the plot's own data,
+    which a review of the picture cannot recompute.
+    """
+
+    LETSPLOT = LIBRARY_PROMPTS_DIR / "letsplot.md"
+
+    def test_letsplot_lets_a_fixed_aspect_panel_fill_the_canvas(self) -> None:
+        """The wrap paints the strips; the legend's side, the canvas and a map's span make the panel fill them."""
+        canvas = self.LETSPLOT.read_text()
+        canvas = canvas[canvas.index("## Canvas") : canvas.index("## Figure Size")]
+        assert (
+            "Wrap the finished plot in a one-panel `gggrid` of the canvas size that carries the page color." in canvas
+        )
+        fill = canvas[canvas.index("**Then let a fixed-aspect panel fill the canvas.**") :]
+        # The legend's side follows the bands: below for bands above and below, beside for bands at the sides.
+        legend = next(line for line in fill.splitlines() if "**The legend goes where the blank bands are.**" in line)
+        assert "put the legend below (`theme(legend_position='bottom')`)" in legend
+        assert "Bands at the left and right mean that its height limits it: keep the legend beside it" in legend
+        assert "**The canvas suits the figure with its title and legend below it**, not only its equal axes." in fill
+        assert "**A map fills the panel through its span.**" in fill
+        assert "never a typed number" in fill
+        assert "theme(legend_position='bottom')  # only when the bands are above and below the panel" in fill
+        # The old sentence kept whatever canvas Step 0 picked, whatever the figure's shape.
+        assert "Keep the canvas Step 0 picks for the plot" not in canvas
+
+    def test_step_2b_runs_the_contract_check_before_the_first_render(self, tmp_path: Path) -> None:
+        """Every language, right after the file is written; the command's output is the rule."""
+        content = GENERATE_PROMPT.read_text()
+        assert content.index("## Step 2:") < content.index("### Step 2b:") < content.index("## Step 3:")
+        step = content[content.index("### Step 2b: Contract self-check (every language)") : content.index("## Step 3:")]
+        command = (
+            ".venv/bin/python -I automation/scripts/contract_check.py selfcheck \\\n"
+            "    plots/{SPEC_ID}/implementations/{LANGUAGE}/{LIBRARY}{EXT} --spec-id {SPEC_ID} --language {LANGUAGE} "
+            "--library {LIBRARY} \\\n"
+            "    --regeneration {IS_REGENERATION}"
+        )
+        assert command in step
+        # The one exception the step names: a regeneration keeps its working data code.
+        exception = (
+            "**On a regeneration, a `data-block` line is not fixed** (R, Julia and JavaScript): the check marks it "
+            "`(advisory on a regeneration)`, and the working data code stays"
+        )
+        assert exception in step
+        assert step.count("data-block") == 1
+        # The final check says the same, so it never asks a regeneration to convert its data code.
+        final_check = next(line for line in content.splitlines() if line.startswith("9. ✅"))
+        assert final_check.endswith(
+            "for every language, the file follows the zones of `prompts/adaptable-code.md`, except that a "
+            "regeneration in R, Julia and JavaScript keeps its working data code"
+        )
+        for sentence in (
+            "It exits 0 when nothing must be fixed, 1 when something must, and 2 when it cannot read the file.",
+            "**Fix every line that is not marked `(advisory)`,** then run the check again.",
+            "The output is the whole rule: don't read the script for its patterns.",
+            "**On a regeneration, also fix the lines the previous file already broke.**",
+            "Keep one only for a reason that holds, such as a semantic exception of the style guide or a colour the "
+            "spec names, and name the colour and the reason in the commit line",
+            "**Never trade a defect in the render for a clean check,** and never remove an element the spec asks for",
+            "it never blocks the implementation. `impl-review.yml` runs the same check on the committed file again, "
+            "record-only.",
+        ):
+            assert sentence in step, sentence
+        # The step names no rule key or pattern of its own: they live in the script and its output.
+        for mandate in contract_check.MANDATES:
+            assert mandate.key not in step, mandate.key
+        # The command the step names exists, with these arguments, in the workspace copy of the script.
+        source = tmp_path / "plot.py"
+        source.write_text('import os\nTHEME = os.getenv("ANYPLOT_THEME", "light")\n', encoding="utf-8")
+        argv = ["selfcheck", str(source), "--spec-id", "scatter-basic", "--language", "python", "--library", "bokeh"]
+        # No title, no save target, the toolbar kept.
+        assert contract_check.main([*argv, "--regeneration", "false"]) == 1
+        # The session passes its IS_REGENERATION: the regeneration exception touches only data-block.
+        assert contract_check.main([*argv, "--regeneration", "true"]) == 1
+
+    def test_step_4_checks_the_plots_claims_by_computation(self) -> None:
+        """The review reads the picture; the generator recomputes what the picture states, outside the file."""
+        content = GENERATE_PROMPT.read_text()
+        step = content[content.index("## Step 4:") : content.index("## Step 5:")]
+        start = step.index("**What the plot claims (computed, not by eye)**")
+        claims = step[start : step.index("**When an answer is no**")]
+        for sentence in (
+            "These are answered by a computation, because the review reads the picture and cannot recompute it",
+            "**Check each one with a short computation in the session, never in the file.**",
+            "(for example `/tmp/anyplot-claims.py`)",
+            "The scratch files are never staged, and the implementation never carries checking code.",
+            "**Check what is drawn, not only what produced it.**",
+            "a check of the generator alone passes that maze.",
+            '**A failed claim is a "no" like the others,** fixed in the round below',
+            "Never shape the data only to make a claim come true.",
+        ):
+            assert sentence in claims, sentence
+        # The kinds of claim the blind check found wrong, each named once, none of them for one language only.
+        for kind in (
+            "a change indicator",
+            "the legend:",
+            "an axis title against its tick values",
+            "a projection named in the title",
+            "a maze with exactly one route from the entry to the goal",
+            "a legal position in a game",
+            "check digit",
+        ):
+            assert kind in claims, kind
+        assert "In Python, R and Julia one way is a copy of your file" in claims
+        assert "in JavaScript, copy the data and the computation into a short script" in claims
+        # The claims share Step 4's one fix round, and the record-only runs stay the last ones.
+        assert start < step.index("This step has one fix round of its own")
+        contract = step.index("run the contract self-check of Step 2b once more")
+        assert step.index("This step has one fix round of its own") < contract < step.index("run Step 3c once more")
+        assert "before the run of the next bullet" in step
+
+    def test_the_commit_body_carries_both_lines_in_every_language(self) -> None:
+        content = GENERATE_PROMPT.read_text()
+        commit = content[content.index("## Step 7:") : content.index("## Final Check")]
+        assert "Two more lines follow it in every language, as the last lines of the body:" in commit
+        assert (
+            '-m "Visual self-check: fixed (canvas, legend)\nContract self-check: pass\nClaims self-check: pass (3 checked)"'
+        ) in commit
+        assert (
+            "Readiness self-check: accepted\nContract self-check: fixed (bokeh-page-paint)\n"
+            "Claims self-check: fixed (peak label), 4 checked"
+        ) in commit
+        for form in (
+            "Contract self-check: pass; palette kept: #C0C0C0, the silver medal the spec names",
+            "Contract self-check: open (pygal-tick-sizes)",
+            "Contract self-check: not run (exit 2, the file is not UTF-8 text)",
+            "Claims self-check: fixed (maze route, legend entry), 5 checked",
+            "Claims self-check: open (change indicator), 6 checked",
+            "Claims self-check: none",
+        ):
+            assert form in commit, form
+        # The regeneration example carries them too, after the Python lines.
+        assert (
+            "Readiness self-check: accepted\nContract self-check: fixed (bbox-tight)\nClaims self-check: pass" in commit
+        )
+        final = content[content.index("## Final Check") :]
+        assert "11. ✅ Step 2b ran on the file" in final and "its `Contract self-check:` line" in final
+        assert "12. ✅ Every claim the plot states" in final and "its `Claims self-check:` line" in final
+        # Every key the examples name is one the script knows.
+        named = set(re.findall(r"Contract self-check: (?:fixed|open) \(([a-z-]+)\)", content))
+        assert named and named <= set(contract_check.RULES)

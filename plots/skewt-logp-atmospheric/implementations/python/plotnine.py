@@ -1,7 +1,7 @@
 """ anyplot.ai
 skewt-logp-atmospheric: Skew-T Log-P Atmospheric Diagram
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 84/100 | Updated: 2026-05-21
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-26
 """
 
 import os
@@ -10,19 +10,21 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
+    coord_fixed,
     element_blank,
     element_line,
     element_rect,
     element_text,
-    geom_line,
-    geom_segment,
+    geom_hline,
+    geom_path,
     ggplot,
+    guide_legend,
+    guides,
     labs,
     scale_color_manual,
     scale_linetype_manual,
     scale_x_continuous,
-    scale_y_continuous,
+    scale_y_reverse,
     theme,
 )
 
@@ -34,65 +36,33 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Skew-T transformation parameters
-SKEW_FACTOR = np.tan(np.radians(45))  # ~1.0 for 45-degree isotherms
-P_SURFACE = 1000  # Reference pressure (hPa)
-P_MIN = 100
-P_MAX = 1050
-T_MIN = -80
-T_MAX = 50
+# Imprint palette (canonical order)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants: Skew-T geometry (isotherm shift per pressure decade, in degrees C; coord_fixed makes it 45 degrees)
+SKEW = 80
 
-def skew_transform(temp, pressure):
-    log_p = np.log10(pressure / P_SURFACE)
-    return temp + SKEW_FACTOR * log_p * 40
+# Column constants
+PRESSURE = "Pressure (hPa)"  # role: pressure
+TEMPERATURE = "Temperature (°C)"  # role: temperature
+DEWPOINT = "Dewpoint (°C)"  # role: dewpoint
 
-
-# Generate synthetic atmospheric sounding data
+# Data: replace this block with your own sounding, for example df = pd.read_csv("sounding.csv")
 np.random.seed(42)
-
 pressure_levels = np.array(
-    [
-        1000,
-        975,
-        950,
-        925,
-        900,
-        875,
-        850,
-        825,
-        800,
-        775,
-        750,
-        700,
-        650,
-        600,
-        550,
-        500,
-        450,
-        400,
-        350,
-        300,
-        250,
-        200,
-        175,
-        150,
-        125,
-        100,
-    ]
+    [1000, 975, 950, 925, 900, 875, 850, 825, 800, 775, 750, 700, 650]
+    + [600, 550, 500, 450, 400, 350, 300, 250, 200, 175, 150, 125, 100]
 )
 
 # Temperature profile (realistic lapse rate with tropopause)
-base_temp = 25
 temp_profile = []
 for p in pressure_levels:
     altitude_km = 44.3308 * (1 - (p / 1013.25) ** 0.190284)
     if p > 200:  # Troposphere
-        t = base_temp - 6.5 * altitude_km + np.random.normal(0, 1)
+        t = 25 - 6.5 * altitude_km + np.random.normal(0, 1)
     else:  # Stratosphere (isothermal/slight warming)
         t = -55 + (200 - p) * 0.02 + np.random.normal(0, 0.5)
     temp_profile.append(t)
-temp_profile = np.array(temp_profile)
 
 # Dewpoint profile (moisture decreases with altitude)
 dewpoint_profile = []
@@ -103,159 +73,116 @@ for p, t in zip(pressure_levels, temp_profile, strict=True):
         depression = 15 + np.random.uniform(0, 10)
     else:
         depression = 30 + np.random.uniform(0, 15)
-    dewpoint_profile.append(min(t - depression, t))
-dewpoint_profile = np.array(dewpoint_profile)
+    dewpoint_profile.append(t - depression)
 
-# Reference lines
+df = pd.DataFrame({PRESSURE: pressure_levels, TEMPERATURE: temp_profile, DEWPOINT: dewpoint_profile})
 
-# Isotherms (skewed 45°)
-isotherm_data = []
-for t_ref in np.arange(-100, 60, 10):
-    p_range = np.array([P_MIN, P_MAX])
-    xs = skew_transform(np.array([t_ref, t_ref]), p_range)
-    isotherm_data.append({"x": xs[0], "xend": xs[1], "y": P_MIN, "yend": P_MAX, "line_type": "Isotherms (10°C)"})
-isotherm_df = pd.DataFrame(isotherm_data)
+# Plot: vertical coordinate is log10(pressure), drawn reversed so the surface sits at the bottom
+y_bottom = np.log10(df[PRESSURE].max())
+y_top = np.log10(df[PRESSURE].min())
 
-# Isobars (horizontal reference lines — structural, no legend entry)
-isobar_data = []
-for p in [1000, 850, 700, 500, 300, 200, 100]:
-    isobar_data.append({"x": skew_transform(T_MIN - 20, p), "xend": skew_transform(T_MAX + 20, p), "y": p, "yend": p})
-isobar_df = pd.DataFrame(isobar_data)
-
-# Dry adiabats (constant potential temperature)
-dry_adiabat_data = []
-for theta in np.arange(-40, 100, 10):
-    pts_x, pts_y = [], []
-    for p in np.arange(P_MIN, P_MAX + 1, 25):
-        t = (theta + 273.15) * (p / 1000) ** 0.286 - 273.15
-        pts_x.append(skew_transform(t, p))
-        pts_y.append(p)
-    for i in range(len(pts_x) - 1):
-        dry_adiabat_data.append(
-            {"x": pts_x[i], "xend": pts_x[i + 1], "y": pts_y[i], "yend": pts_y[i + 1], "line_type": "Dry Adiabats"}
-        )
-dry_adiabat_df = pd.DataFrame(dry_adiabat_data)
-
-# Moist adiabats (saturated adiabatic lapse rate)
-moist_adiabat_data = []
-for theta_e in np.arange(-30, 50, 10):
-    pts_x, pts_y = [], []
-    t_cur = theta_e + 5
-    for p in np.arange(P_MAX, P_MIN - 1, -25):
-        pts_x.append(skew_transform(t_cur, p))
-        pts_y.append(p)
-        t_cur -= (5.5 if t_cur > 0 else 6.0) * 0.05
-    for i in range(len(pts_x) - 1):
-        moist_adiabat_data.append(
-            {"x": pts_x[i], "xend": pts_x[i + 1], "y": pts_y[i], "yend": pts_y[i + 1], "line_type": "Moist Adiabats"}
-        )
-moist_adiabat_df = pd.DataFrame(moist_adiabat_data)
-
-# Mixing ratio lines (constant saturation mixing ratio)
-mixing_ratio_data = []
-for w in [1, 2, 4, 7, 10, 15, 20]:
-    pts_x, pts_y = [], []
-    for p in np.arange(P_MIN + 50, P_MAX + 1, 25):
-        e = w * p / (622 + w)
-        if e > 0:
-            td = (243.5 * np.log(e / 6.112)) / (17.67 - np.log(e / 6.112))
-            if T_MIN - 20 < td < T_MAX + 20:
-                pts_x.append(skew_transform(td, p))
-                pts_y.append(p)
-    if len(pts_x) > 1:
-        for i in range(len(pts_x) - 1):
-            mixing_ratio_data.append(
-                {"x": pts_x[i], "xend": pts_x[i + 1], "y": pts_y[i], "yend": pts_y[i + 1], "line_type": "Mixing Ratios"}
-            )
-mixing_ratio_df = pd.DataFrame(mixing_ratio_data)
-
-all_ref_lines = pd.concat([isotherm_df, dry_adiabat_df, moist_adiabat_df, mixing_ratio_df])
-
-# Profile data — use "line_type" column (matches ref lines, enables unified legend)
-temp_skewed = skew_transform(temp_profile, pressure_levels)
-dewpoint_skewed = skew_transform(dewpoint_profile, pressure_levels)
-profile_df = pd.DataFrame(
+# Isotherms: straight lines, skewed by SKEW degrees per pressure decade
+iso_t = np.arange(-120, 60, 10)
+isotherms = pd.DataFrame(
     {
-        "pressure": np.concatenate([pressure_levels, pressure_levels]),
-        "x": np.concatenate([temp_skewed, dewpoint_skewed]),
-        "line_type": ["Temperature"] * len(pressure_levels) + ["Dewpoint"] * len(pressure_levels),
+        "curve": np.repeat([f"iso{t}" for t in iso_t], 2),
+        "y": np.tile([y_bottom, y_top], len(iso_t)),
+        "t": np.repeat(iso_t, 2),
+        "family": "Isotherms (10 °C)",
     }
 )
 
-x_min = skew_transform(T_MIN - 10, P_MAX)
-x_max = skew_transform(T_MAX + 10, P_MIN)
+# Dry adiabats: constant potential temperature, T = theta * (p / 1000)^0.286
+dry_theta = np.arange(-40, 180, 20)
+dry_y = np.linspace(y_bottom, y_top, 40)
+dry = pd.DataFrame(
+    {
+        "curve": np.repeat([f"dry{th}" for th in dry_theta], len(dry_y)),
+        "y": np.tile(dry_y, len(dry_theta)),
+        "t": ((np.repeat(dry_theta, len(dry_y)) + 273.15) * (10 ** np.tile(dry_y, len(dry_theta)) / 1000) ** 0.286)
+        - 273.15,
+        "family": "Dry adiabats",
+    }
+)
 
-pressure_breaks = [1000, 850, 700, 500, 400, 300, 200, 150, 100]
-pressure_labels = [str(p) for p in pressure_breaks]
+# Moist adiabats: integrate the saturated lapse rate upward from 1000 hPa
+moist_start = np.arange(-10, 41, 10).astype(float)
+moist_y = np.linspace(y_bottom, y_top, 150)
+t_moist = np.empty((len(moist_y), len(moist_start)))
+t_moist[0] = moist_start + 273.15
+for k in range(len(moist_y) - 1):
+    p_k = 10 ** moist_y[k]
+    p_next = 10 ** moist_y[k + 1]
+    t_k = t_moist[k]
+    e_sat = 6.112 * np.exp(17.67 * (t_k - 273.15) / (t_k - 273.15 + 243.5))
+    r_sat = 0.622 * e_sat / (p_k - e_sat)
+    dt_dp = (287 * t_k + 2.5e6 * r_sat) / (p_k * (1005 + 2.5e6**2 * r_sat * 0.622 / (287 * t_k**2)))
+    t_moist[k + 1] = t_k + dt_dp * (p_next - p_k)
+moist = pd.DataFrame(
+    {
+        "curve": np.tile([f"moist{int(t0)}" for t0 in moist_start], len(moist_y)),
+        "y": np.repeat(moist_y, len(moist_start)),
+        "t": (t_moist - 273.15).ravel(),
+        "family": "Moist adiabats",
+    }
+)
 
-LEGEND_ORDER = ["Temperature", "Dewpoint", "Isotherms (10°C)", "Dry Adiabats", "Moist Adiabats", "Mixing Ratios"]
-LINE_COLORS = {
-    "Temperature": "#009E73",
-    "Dewpoint": "#C475FD",
-    "Isotherms (10°C)": "#4467A3",
-    "Dry Adiabats": "#BD8233",
-    "Moist Adiabats": "#AE3030",
-    "Mixing Ratios": "#2ABCCD",
-}
-LINE_STYLES = {
-    "Temperature": "solid",
-    "Dewpoint": "dashed",
-    "Isotherms (10°C)": "solid",
-    "Dry Adiabats": "dashed",
-    "Moist Adiabats": "dotted",
-    "Mixing Ratios": "dashdot",
-}
+# Mixing ratio lines: dewpoint of air holding w g/kg at each pressure, from the surface to 600 hPa
+mix_w = np.array([1, 2, 4, 8, 12, 16, 20]) / 1000
+mix_y = np.linspace(y_bottom, np.log10(600), 20)
+vapor = np.outer(10**mix_y, mix_w / (0.622 + mix_w)).ravel(order="F")
+ln_e = np.log(vapor / 6.112)
+mixing = pd.DataFrame(
+    {
+        "curve": np.repeat([f"mix{int(w * 1000)}" for w in mix_w], len(mix_y)),
+        "y": np.tile(mix_y, len(mix_w)),
+        "t": 243.5 * ln_e / (17.67 - ln_e),
+        "family": "Mixing ratios",
+    }
+)
+
+# Sounding profiles in the same long format
+profile = pd.DataFrame(
+    {
+        "curve": np.repeat(["Temperature", "Dewpoint"], len(df)),
+        "y": np.tile(np.log10(df[PRESSURE]), 2),
+        "t": np.concatenate([df[TEMPERATURE], df[DEWPOINT]]),
+        "family": np.repeat(["Temperature", "Dewpoint"], len(df)),
+    }
+)
+
+# Skew the temperature axis: lines at lower pressure shift to the right
+FAMILIES = ["Temperature", "Dewpoint", "Isotherms (10 °C)", "Dry adiabats", "Moist adiabats", "Mixing ratios"]
+LINE_COLORS = dict(zip(FAMILIES, IMPRINT_PALETTE, strict=False))
+LINE_STYLES = dict(zip(FAMILIES, ["solid", "dashed", "solid", "dashed", "dotted", "dashdot"], strict=True))
+reference = pd.concat([isotherms, dry, moist, mixing], ignore_index=True)
+sounding = profile
+for frame in (reference, sounding):
+    frame["x"] = frame["t"] + SKEW * (y_bottom - frame["y"])
+    frame["family"] = pd.Categorical(frame["family"], categories=FAMILIES)
+x_lo = np.floor(sounding["x"].min() / 10) * 10 - 10
+x_hi = np.ceil(sounding["x"].max() / 10) * 10 + 20
+
+# Isobars and pressure ticks at one tenth of the surface pressure's order of magnitude
+isobar_step = 10 ** (np.floor(np.log10(df[PRESSURE].max())) - 1)
+isobar_levels = np.arange(np.ceil(df[PRESSURE].min() / isobar_step) * isobar_step, df[PRESSURE].max() + 1, isobar_step)
+tick_step = 10 ** np.floor(np.log10((x_hi - x_lo) / 5))
+temperature_ticks = np.arange(np.ceil(x_lo / tick_step) * tick_step, x_hi, tick_step)
 
 plot = (
-    ggplot(profile_df, aes(x="x", y="pressure"))
-    # Isobars first (background structural lines, no legend entry)
-    + geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend"),
-        data=isobar_df,
-        color=INK_SOFT,
-        size=0.7,
-        linetype="solid",
-        inherit_aes=False,
-    )
-    # Reference lines with color/linetype aesthetic for legend
-    + geom_segment(
-        aes(x="x", xend="xend", y="y", yend="yend", color="line_type", linetype="line_type"),
-        data=all_ref_lines,
-        size=0.6,
-        inherit_aes=False,
-    )
-    # Temperature and dewpoint profiles (drawn on top)
-    + geom_line(
-        aes(x="x", y="pressure", color="line_type", linetype="line_type", group="line_type"),
-        data=profile_df,
-        size=2.5,
-        inherit_aes=False,
-    )
-    + scale_color_manual(values=LINE_COLORS, name="Lines", breaks=LEGEND_ORDER)
-    + scale_linetype_manual(values=LINE_STYLES, name="Lines", breaks=LEGEND_ORDER)
-    + scale_y_continuous(trans="log10", limits=(1100, 90), breaks=pressure_breaks, labels=pressure_labels)
-    + scale_x_continuous(breaks=[], labels=[], limits=(x_min - 10, x_max + 20))
-    + annotate(
-        "text",
-        x=skew_transform(temp_profile[np.argmin(np.abs(pressure_levels - 600))], 600) + 6,
-        y=600,
-        label="T",
-        color="#009E73",
-        size=12,
-        fontweight="bold",
-    )
-    + annotate(
-        "text",
-        x=skew_transform(dewpoint_profile[np.argmin(np.abs(pressure_levels - 600))], 600) - 6,
-        y=600,
-        label="Td",
-        color="#C475FD",
-        size=12,
-        fontweight="bold",
-    )
+    ggplot(mapping=aes(x="x", y="y", group="curve", color="family", linetype="family"))
+    + geom_hline(yintercept=np.log10(isobar_levels), color=INK_SOFT, size=0.3, alpha=0.5)
+    + geom_path(data=reference, size=0.55, alpha=0.7)
+    + geom_path(data=sounding, size=1.6)
+    + scale_color_manual(values=LINE_COLORS, breaks=FAMILIES, name="Line")
+    + scale_linetype_manual(values=LINE_STYLES, breaks=FAMILIES, name="Line")
+    + scale_x_continuous(breaks=temperature_ticks, expand=(0, 0))
+    + scale_y_reverse(breaks=np.log10(isobar_levels), labels=[f"{p:g}" for p in isobar_levels], expand=(0, 0))
+    + coord_fixed(ratio=SKEW, xlim=(x_lo, x_hi), ylim=(y_bottom, y_top), expand=False)
+    + guides(color=guide_legend(override_aes={"size": 1.2, "alpha": 1}))
     + labs(
-        x="Temperature (°C, skewed 45°)",
-        y="Pressure (hPa)",
+        x="Temperature at 1000 hPa (°C), isotherms skewed 45°",
+        y=PRESSURE,
         title="skewt-logp-atmospheric · python · plotnine · anyplot.ai",
     )
     + theme(
@@ -266,21 +193,17 @@ plot = (
         panel_grid_minor=element_blank(),
         panel_border=element_rect(color=INK_SOFT, fill=None),
         axis_line=element_line(color=INK_SOFT, size=0.8),
-        text=element_text(size=7),
+        text=element_text(size=8),
         axis_title=element_text(size=10, color=INK),
-        axis_title_x=element_text(margin={"t": 8}),
-        axis_title_y=element_text(margin={"r": 8}),
-        axis_text_x=element_blank(),
-        axis_ticks_major_x=element_blank(),
-        axis_text_y=element_text(size=8, color=INK_SOFT),
-        plot_title=element_text(size=9, ha="center", color=INK),
-        legend_position="right",
+        axis_text=element_text(size=8, color=INK_SOFT),
+        axis_ticks_major=element_line(color=INK_SOFT, size=0.8),
+        plot_title=element_text(size=11, ha="center", color=INK),
+        legend_position="bottom",
         legend_title=element_text(size=9, fontweight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key_width=20,
-        legend_key_height=12,
-        axis_ticks_major_y=element_line(color=INK_SOFT, size=0.8),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key_width=26,
     )
 )
 

@@ -758,6 +758,9 @@ class TestMaterialize:
         # The review's step-10 self-check runs the rules-under-test gate, as impl-review's copy.
         assert tmp.regen_gate == tmp.base / "anyplot-regen-gate.py"
         assert tmp.regen_gate.read_bytes() == GATE_SCRIPT.read_bytes()
+        # And the drawing-route note, at the path impl-review writes it to.
+        assert tmp.draw_route == tmp.base / "anyplot-draw-route.txt"
+        assert "Predecessor: no file" in tmp.draw_route.read_text(encoding="utf-8")
 
     @pytest.mark.parametrize(
         ("order", "subject_marker", "prev_marker"),
@@ -796,6 +799,23 @@ class TestMaterialize:
         ).read_bytes()
         assert tmp.prev_dark.read_bytes() == (bundle / other / "plot-dark.png").read_bytes()
 
+    @pytest.mark.parametrize("order", ["forward", "reversed"])
+    def test_the_drawing_route_note_follows_the_order(self, bundles, workspace, tmp_path, order):
+        tmp = rt.TmpPaths(tmp_path / "tmp")
+        bundle = bundles["out"] / "r-bubble-basic-matplotlib-v1-v0"
+        drawn = bundle / "new" / "matplotlib.py"
+        before = drawn.read_text(encoding="utf-8")
+        drawn.write_text(before + "\nclass Own(Base):\n    pass\n", encoding="utf-8")
+        try:
+            cell = _cell("r-bubble-basic-matplotlib-v1-v0", "regen", order)
+            rt.materialize(bundle, workspace, cell, GATE_SCRIPT, tmp=tmp)
+        finally:
+            drawn.write_text(before, encoding="utf-8")
+        new, prev = tmp.draw_route.read_text(encoding="utf-8").split("Predecessor:")
+        own = new if order == "forward" else prev
+        assert "classes derived from another class: 1 (line " in own
+        assert "classes derived from another class: none" in (prev if order == "forward" else new)
+
     def test_the_stored_score_does_not_stay_beside_the_predecessors_files(self, bundles, workspace, tmp_path):
         """The reviewer's Read tool covers these files, and the metadata copy holds the stored score."""
         tmp = rt.TmpPaths(tmp_path / "tmp")
@@ -812,6 +832,7 @@ class TestMaterialize:
             tmp.prev_weaknesses.name,
             tmp.prev_impl(".py").name,
             tmp.regen_gate.name,
+            tmp.draw_route.name,
         }
         for path in tmp.base.iterdir():
             if path.name in (tmp.regen_gate.name, tmp.prev_light.name, tmp.prev_dark.name):
@@ -941,6 +962,7 @@ class TestCollect:
         assert record["checklist_sum"] == 11  # canonical items only
         assert record["weaknesses"] == ["Legend circles invisible", "Add a subtitle"]
         assert record["gate"] is None and record["order"] is None
+        assert record["route"] == {"new": "", "prev": ""}  # rules that write no review_route.json
         assert record["spec_characteristics"] is None  # regen cells only
         assert record["comment_written"] is True
         assert record["rules_sha"] == B and record["criteria_version"] == "qc-a"
@@ -953,6 +975,32 @@ class TestCollect:
             "review_strengths.json",
             "review_weaknesses.json",
         ]
+
+    @pytest.mark.parametrize(
+        ("answer", "route"),
+        [
+            ('{"new": {"draws": "file", "why": "lines 3 to 9"}}', {"new": "file", "prev": ""}),
+            ('{"new": {"draws": "library"}, "prev": {"draws": "file"}}', {"new": "library", "prev": "file"}),
+            ("not json", {"new": "", "prev": ""}),
+        ],
+    )
+    def test_the_record_holds_who_draws_the_data(self, workspace, tmp_path, answer, route):
+        """So that an arm shows whether the cells of one item agree on it; the score stays what was typed."""
+        _write_review(workspace, score=88)
+        (workspace / "review_route.json").write_text(answer, encoding="utf-8")
+        cell = _cell("f-bubble-basic-matplotlib", "fresh")
+        record = rt.collect(
+            workspace,
+            cell,
+            tmp_path / "cell",
+            execution_file=str(_execution(tmp_path, OK_RESULT)),
+            review_outcome="success",
+            materialize_ok=True,
+            gate_script=GATE_SCRIPT,
+            prev_stored="n/a",
+        )
+        assert record["route"] == route and record["score_typed"] == 88
+        assert (tmp_path / "cell" / "files" / "review_route.json").is_file()
 
     @pytest.mark.parametrize("init", [None, {"type": "system", "subtype": "init", "model": "not a model id!"}])
     def test_unresolved_model_is_none_never_the_alias(self, workspace, tmp_path, capsys, init):
@@ -1012,10 +1060,13 @@ class TestCollect:
         tmp = rt.TmpPaths(tmp_path / "tmp")
         cell = _cell("r-bubble-basic-matplotlib-v1-v0", "regen", "forward")
         out = rt.materialize(bundles["out"] / cell["item"], workspace, cell, GATE_SCRIPT, tmp=tmp)
+        from automation.scripts.regen_gate import CRITERIA
+
         regen = {
             "prev_rescored": 87,
-            # The workspace checklist scores VQ-03 4 of 6, so a re-score of 2 verifies.
-            "prev_checklist": {"VQ-03": 2},
+            # The new checklist below scores VQ-03 4 of 6, so a re-score of 2 verifies;
+            # every other item sits at its maximum in both, so the criterion floor holds.
+            "prev_checklist": {**CRITERIA, "VQ-03": 2},
             "prev_weaknesses": [{"ref": "W1", "class": "defect", "rule": "VQ-03"}],
             "improvements": [{"ref": "W1", "kind": "fix", "what": "legend larger", "where_visible": "legend"}],
             "regressions": [],
@@ -1024,6 +1075,8 @@ class TestCollect:
             "change_request_applied": None,
         }
         _write_review(workspace, score=88, regen=regen)
+        items = [{"id": cid, "score": 4 if cid == "VQ-03" else top, "max": top} for cid, top in CRITERIA.items()]
+        (workspace / "review_checklist.json").write_text(json.dumps({"all": {"items": items}}), encoding="utf-8")
         record = rt.collect(
             workspace,
             cell,
@@ -1525,9 +1578,104 @@ class TestGateReport:
         line = next(line for line in text.splitlines() if line.startswith("- Stored review on a keep"))
         assert line == (
             "- Stored review on a keep (writeback, n=4 keeps): "
-            "opened 2, unchanged 0, no_rescore 1, invalid 1, stale 0, failed 0"
+            "opened 2, unchanged 0, no_rescore 1, invalid 1, stale 0, failed 0, follow_up 0"
         )
         assert all(code in line for code in WRITEBACK_CODES)
+
+    def test_follow_ups_are_counted_and_paired_with_their_predecessor(self):
+        """Follow-ups: triggers per kind, follow-ups decided and merged, and each pair for a later read."""
+        base = {"v": 1, "spec": "s", "lib": "altair"}
+        records = [
+            {
+                **base,
+                "pr": 10,
+                "verdict": "merge",
+                "code": "merge",
+                "new": 86,
+                "defect_lines": 2,
+                "follow_up_trigger": "repair",
+            },
+            {
+                **base,
+                "pr": 11,
+                "verdict": "merge",
+                "code": "merge",
+                "new": 88,
+                "defect_lines": 0,
+                "follow_up_trigger": "none",
+                "follow_up_of": 10,
+                "follow_up_kind": "repair",
+            },
+            {**base, "pr": 12, "verdict": "keep", "code": "regression", "new": 80, "follow_up_trigger": "retry"},
+            {**base, "pr": 13, "verdict": "keep", "code": "merge", "new": 79},  # an older record: no keys
+        ]
+        result = rt.metrics.gate_monitor(records, rt.comparable_record)
+        follow_ups = result["follow_ups"]
+        assert follow_ups["trigger_n"] == 3
+        assert follow_ups["repair"] == {"triggered": 1, "n": 1, "merges": 1, "merge_rate": 1.0}
+        assert follow_ups["retry"] == {"triggered": 1, "n": 0, "merges": 0, "merge_rate": None}
+        assert follow_ups["pairs"] == [
+            {
+                "pr": 11,
+                "kind": "repair",
+                "verdict": "merge",
+                "code": "merge",
+                "new": 88,
+                "follow_up_of": 10,
+                "of_verdict": "merge",
+                "of_code": "merge",
+                "of_new": 86,
+            }
+        ]
+        text = rt.render_gate_report(result)
+        assert "- Repair rounds: triggered 1, decided 1, merged 1 (100%)" in text
+        assert "- Follow-up pairs (predecessor → follow-up): #10 merge 86 → #11 repair merge 88" in text
+
+    def test_a_report_from_before_the_follow_ups_still_renders(self):
+        result = rt.metrics.gate_monitor(
+            [{"v": 1, "spec": "s", "lib": "a", "verdict": "keep", "code": "regression"}], rt.comparable_record
+        )
+        del result["follow_ups"]
+        assert "Follow-up" not in rt.render_gate_report(result)
+
+    def test_follow_ups_stay_out_of_merge_rate_drift_and_margin(self):
+        """A follow-up re-scores a file reviewed hours before; it is counted in its own rows instead."""
+        base = {"v": 1, "spec": "s", "lib": "altair", "model": "m", "prev_model": "m"}
+        primary = [
+            {**base, "pr": 1, "verdict": "merge", "code": "merge", "prev_stored": 88, "prev_rescored": 84, "new": 85},
+            {
+                **base,
+                "pr": 2,
+                "verdict": "keep",
+                "code": "regression",
+                "prev_stored": 90,
+                "prev_rescored": 86,
+                "new": 80,
+            },
+        ]
+        follow_ups = [
+            {
+                **base,
+                "pr": 3,
+                "verdict": "merge",
+                "code": "merge",
+                "prev_stored": 85,
+                "prev_rescored": 85,
+                "new": 90,
+                "follow_up_of": 1,
+                "follow_up_kind": "repair",
+                "follow_up_trigger": "none",
+            }
+        ]
+        alone = rt.metrics.gate_monitor(primary, rt.comparable_record)
+        both = rt.metrics.gate_monitor(primary + follow_ups, rt.comparable_record)
+        assert (both["n"], both["follow_up_n"]) == (3, 1)
+        for key in ("merge_rate", "drift_all", "margin", "margin_within_tolerance", "drift_by_library"):
+            assert both[key] == alone[key], key
+        assert both["follow_ups"]["repair"]["n"] == 1
+        assert "(without the 1 follow-ups, which stay out of merge rate, drift and margin)" in rt.render_gate_report(
+            both
+        )
 
     def test_a_report_without_the_writeback_block_still_renders(self):
         result = rt.metrics.gate_monitor([], rt.comparable_record)
@@ -1538,6 +1686,7 @@ class TestGateReport:
         """Records as regen_gate.py writes them since #11948: `visible` counts only
         what the gate counted, `permission` the cited "Expected, not a defect" bullets."""
         from automation.scripts.regen_gate import (
+            CRITERIA,
             GateInput,
             build_record,
             decide,
@@ -1548,7 +1697,7 @@ class TestGateReport:
         def record(improvements: list[dict[str, str]], permissions: frozenset[str]) -> dict[str, Any]:
             regen = {
                 "prev_rescored": 90,
-                "prev_checklist": {"VQ-03": 4},
+                "prev_checklist": {**CRITERIA, "VQ-03": 4},
                 "prev_weaknesses": [{"ref": "W1", "class": "defect", "rule": "VQ-03"}],
                 "improvements": improvements,
                 "regressions": [],
@@ -1564,7 +1713,7 @@ class TestGateReport:
                     known_weakness_ids=frozenset({"W1"}),
                     characteristic_count=3,
                     permission_refs=permissions,
-                    new_checklist={"VQ-03": 6},
+                    new_checklist=dict(CRITERIA),
                 )
             )
             built = build_record(result, spec_id="bubble-basic", library="altair", score=91, prev_stored=92)

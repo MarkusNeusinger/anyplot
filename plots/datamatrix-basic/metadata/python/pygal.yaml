@@ -2,126 +2,123 @@ library: pygal
 language: python
 specification_id: datamatrix-basic
 created: '2026-01-16T06:56:19Z'
-updated: '2026-05-20T06:11:28Z'
+updated: '2026-11-28T11:57:32Z'
 generated_by: claude-sonnet
-workflow_run: 26143874442
+workflow_run: 46141875725
 issue: 3811
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/datamatrix-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - Complete and technically correct Data Matrix barcode with proper Reed-Solomon
-    ECC 200, L-shaped finder, and alternating timing patterns generated from scratch
-  - 'Excellent theme adaptation: both light and dark renders pass readability checks
-    with correct background tokens and theme-adaptive text colors'
-  - 'Strong real-world context: pharmaceutical NDC code with regulatory citation creates
-    genuine data storytelling'
-  - 'Perfect spec compliance: all required features (quiet zone, ECC 200, finder pattern,
-    timing patterns) are present'
-  - Three-tier typographic hierarchy (bold → regular → italic) adds visual refinement
-    below the barcode
+  - 'Complete ECC 200 pipeline at module level: ASCII codewords, ISO pseudo-random
+    padding, GF(256) Reed-Solomon with roots alpha^1..alpha^n, and the ISO/IEC 16022
+    Annex F placement with its corner cases'
+  - 'Finder and clock exactly as the symbology defines them: solid left column and
+    bottom row meeting in the lower-left, top row and right column alternating with
+    the top-right white and bottom-right black'
+  - 'Seamless crisp modules: whole-pixel cell size, all dark modules in one SVG path,
+    shape-rendering crispEdges'
+  - 'Theme handling correct in both renders: page and text tokens flip, the symbol
+    stays black on a light tile for scan contrast'
+  - Caption derived from the symbol itself (matrix size and EC codeword count), outside
+    the quiet zone
   weaknesses:
-  - 'LM-01/LM-02: Pygal used only as an SVG canvas via low-level Graph extension;
-    no idiomatic chart API or library-distinctive features leveraged'
-  - 'CQ-01: Multiple helper functions (gf_mul, rs_encode, generate_datamatrix) and
-    a class (DataMatrixChart) deviate significantly from KISS structure'
-  - 'CQ-04: The chart.add empty dummy series hack signals mismatch between pygal chart
-    model and this visualization type'
-  - 'VQ-01 minor: The 30px italic story annotation is slightly small at mobile-scaled
-    widths'
+  - 'Suggestion: the pygal Line chart with an invisible series only supplies title
+    and background; a lighter carrier (e.g. pygal.Bar with no data and no axes) would
+    read more plainly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "datamatrix-basic · python · pygal · anyplot.ai" in dark ink, clearly readable. Three annotation text lines below barcode in dark INK and INK_SOFT colors — all readable.
-      Data: 18×18 Data Matrix barcode with black (#1A1A17) modules on cream (#FFFDF6) elevated surface, inside a bordered box. L-shaped finder (solid left column + bottom row) and alternating timing (top row + right column) clearly identifiable.
+      Background: warm off-white #FAF8F1 page; symbol on a cream tile (#FFFDF6) with a thin soft-ink frame, tile about 78% of the canvas width, just below the title
+      Chrome: title 'datamatrix-basic · python · pygal · anyplot.ai' in dark ink at the top; below the tile 'Encoded: NDC:0069-0069-20' (bold) and 'Matrix: 18 × 18 | ECC 200 | 14 of 32 codewords for error correction' (soft ink) — all readable
+      Data: 18x18 Data Matrix in near-black #1A1A17; solid left column and bottom row meeting lower-left; top row and right column alternating (top-right white, bottom-right black); data region of square seamless modules; 2-module quiet zone
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in light cream (#F0EFE8), clearly readable against dark background. Annotation text below barcode in light INK and INK_SOFT dark-mode tokens (#F0EFE8 / #B8B7B0) — all readable. No dark-on-dark text failures detected.
-      Data: Barcode area maintains cream/light surface (intentional for scan contrast). Identical black module pattern to light render — only outer canvas chrome flips.
+      Background: warm near-black #1A1A17 page; the same cream tile behind the symbol (permitted by the spec)
+      Chrome: title and captions in light ink (#F0EFE8 / #B8B7B0), clearly readable; no dark-on-dark text
+      Data: module pattern identical to the light render; only page and text chrome flip
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=66, label=56, major_label=44,
-          inline annotations 44/36/30px). Readable in both themes. Minor deduction
-          for 30px italic story annotation at mobile widths.
+        comment: Title 66 px, captions 44/36 px set explicitly; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render.
+        comment: Captions below the tile, title clear; no collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Barcode modules clearly visible with high-contrast black on cream.
+        comment: 'Whole-pixel module size, one path, crispEdges: modules merge into
+          solid edges without seams'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Black/cream barcode gives maximum contrast; no CVD issues.
+        comment: Near-black on cream, maximum contrast, no hue-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Barcode fills ~55% of 2400x2400 canvas, well-centered, balanced margins.
+        comment: Tile fills about 78% of the canvas width, sits just below the title
+          with captions beneath; balanced column, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title follows required format; no axes needed for barcode visualization.
+        comment: N/A for axes (a barcode has no data axes); title in the mandated
+          format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Theme backgrounds correct (#FAF8F1 light / #1A1A17 dark); Okabe-Ito
-          in Style; module color uses INK tokens (appropriate for binary barcode).
-          Both renders theme-correct.'
+        comment: 'Page #FAF8F1 / #1A1A17 correct; symbol black on a light tile in
+          both themes, which the spec permits; no categorical series'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above default. Deliberate three-tier typographic hierarchy, clean
-          theme adaptation. Barcode format limits design space.
+        passed: false
+        comment: Style-guide baseline with a bold content caption over a soft-ink
+          detail line
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clean minimalist: no grid, no spines, generous quiet zone, refined
-          bordered barcode area.'
+        passed: false
+        comment: Thin soft-ink tile frame and captions centred on the symbol axis,
+          a little beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Real NDC pharmaceutical context plus FDA regulatory citation creates
-          meaningful story about Data Matrix's real-world importance.
+        passed: false
+        comment: The code is shown; no hierarchy chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Data Matrix barcode: L-shaped finder, alternating timing,
-          quiet zone, binary modules.'
+        comment: Single Data Matrix symbol; caption outside the quiet zone, no layers
+          on the code
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: L-shaped finder, timing patterns, ECC 200
-          via Reed-Solomon, quiet zone, high-contrast modules.'
+        comment: C1 solid left/bottom finder meeting lower-left; C2 clock on top and
+          right (top-right white, bottom-right black); C3 square crisp modules; C4
+          2-module quiet zone free of text; C5 single symbol
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Matrix correctly encodes NDC content through ASCII codeword generation.
+        comment: 'Module positions follow ECC 200 symbology: ASCII codewords, ISO
+          padding, RS over GF(256)/0x12D, Annex F placement with corner cases'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format. Legend omitted (correct for
-          barcode).
+        comment: Title exactly datamatrix-basic · python · pygal · anyplot.ai; no
+          legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,89 +161,88 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Data Matrix aspects: finder, timing, ECC 200, quiet zone,
-          data modules, spec info.'
+        comment: Finder, clock, data region and quiet zone all present in an 18x18
+          symbol
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real FDA National Drug Code format, neutral pharmaceutical supply
-          chain use case with regulatory grounding.
+        comment: Pharmaceutical NDC serial, a real application listed in the spec;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 18x18 correct for 16-char content; ECC 200 standard; 2-module quiet
-          zone meets spec minimum.
+        comment: 16 ASCII codewords -> 18x18 symbol (18 data + 14 EC codewords), the
+          correct smallest ECC 200 size; caption values match the code
     code_quality:
-      score: 7
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: Defines gf_mul(), rs_encode(), generate_datamatrix() functions and
-          DataMatrixChart(Graph) class. Significant structural complexity; departs
-          from Imports→Data→Plot→Save ideal.
+        passed: true
+        comment: Top to bottom; only the short place() helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; hardcoded dm_content.
+        comment: Deterministic encoding
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path manipulation necessary and documented.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Well-implemented but dummy series hack and class complexity add overhead.
-          No fake functionality.
+        comment: Encoder written out because no Data Matrix package is installed;
+          no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.svg, converts to plot-{THEME}.png, creates plot-{THEME}.html.
-          Correct API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 3
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: Extends pygal.graph.graph.Graph at internal module level; manually
-          constructs SVG nodes; forces rendering via dummy series. Bypasses pygal
-          chart API — not idiomatic.
+        comment: pygal Style tokens and a chart rendered for title/background; the
+          symbol is appended SVG
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: No pygal-distinctive features. Barcode rendered via manual SVG node
-          construction; could be done with any SVG library.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-1bbe539cd1
+  rendered_at: '2026-11-28T11:54:20Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - html-export
+  - layer-composition
   - annotations
   patterns:
+  - data-generation
   - matrix-construction
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

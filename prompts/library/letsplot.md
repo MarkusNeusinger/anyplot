@@ -34,7 +34,7 @@ plot = (
 )
 ```
 
-Continuous limits come from the data (`scale_y_continuous(limits=[0, df[SALES].max() * 1.15])`) or stay automatic, never typed numbers.
+Continuous limits come from the data (`scale_y_continuous(limits=[0, df[SALES].max() * 1.15])`) or stay automatic, never typed numbers. The `0` there is the baseline of a bar or area chart, where the length of the mark is the value; a line or point axis takes both limits from the data, a little outside its smallest and largest value, or stays automatic.
 
 ## Canvas — hard rule, no deviation
 
@@ -46,6 +46,33 @@ The saved PNG must be **exactly** one of these two sizes (post-render gate in `i
 | Square      | `(600, 600)` | `scale=4` | 2400 × 2400   |
 
 Don't deviate from these pairs (e.g. `ggsize(900, 500)` lands at 3600×2000, well outside the ±16 px gate). Pick the orientation that suits the spec.
+
+**Paint the whole canvas.** lets-plot paints `plot_background` only behind the plot box it draws, so two kinds of figure leave strips at the canvas edges:
+
+- **A fixed aspect** (`coord_fixed`, `coord_polar`, `coord_map`) narrows the plot box to that aspect and leaves the rest of the canvas **transparent**: strips at the left and right (polar: also top and bottom), 15 to 230 px wide on the square canvas and over 700 px on the landscape one. Wrap the finished plot in a one-panel `gggrid` of the canvas size that carries the page color.
+- **A composite** (`gggrid`, `ggbunch`) fills the space around its panels with opaque **white**, about 24 px at each edge in both themes. Give the composite itself the page color.
+
+**Then let a fixed-aspect panel fill the canvas.** The wrap paints the strips but leaves them empty: a panel that keeps its aspect is only as large as the narrower side of the space left for it allows, and the rest of the canvas becomes blank bands. Three choices decide how large it gets:
+
+- **The legend goes where the blank bands are.** Bands above and below a fixed-aspect panel mean that its width limits it, and a legend beside it takes width the panel needs: put the legend below (`theme(legend_position='bottom')`), or inside the panel where the figure leaves an empty corner. Bands at the left and right mean that its height limits it: keep the legend beside it, because a legend below takes height the panel needs. On the square canvas the title already takes height, so a figure about as tall as wide usually has its bands above and below, and its legend goes below. When moving the legend only moves the bands to the other two sides, leave it and widen a map's span instead.
+- **The canvas suits the figure with its title and legend below it**, not only its equal axes. A figure about as tall as wide (a chord, radar or polar chart, a tile grid, a map of a region about as tall as wide) fills the square canvas once its legend is below. A figure that stays clearly wider than tall with all of that (a world map, a hemicycle) suits Step 0's landscape pair.
+- **A map fills the panel through its span.** Widen the shorter of the two coordinate ranges in `coord_fixed(xlim=..., ylim=...)` or `coord_map(xlim=..., ylim=...)` until the panel's shape matches the space the canvas leaves for it: the map shows more of its surroundings instead of empty bands. Both ranges come from the data, as above: the widened one is the data's range with a margin, never a typed number.
+
+Step 4's canvas question checks the result: blank bands on two opposite sides of a fixed-aspect figure mean that one of these three choices is still open.
+
+```python
+# Fixed aspect: the one-panel grid paints the canvas and the plot keeps its aspect.
+# ggsize is the canvas Step 0 picks, never a third size:
+plot = plot + theme(legend_position='bottom')  # only when the bands are above and below the panel
+plot = gggrid([plot]) + ggsize(600, 600) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))  # square
+plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))  # landscape
+
+# Composite: the page color on the composite, besides each panel's own anyplot_theme;
+# a ggtitle on the composite stays dark grey without its own plot_title color
+plot = gggrid([p1, p2], ncol=2) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG), plot_title=element_text(color=INK))
+```
+
+`ggbunch([...], [...]) + ggsize(800, 450)` takes the same `theme(...)`.
 
 ## Figure Size & Sizing for 3200×1800 px (starting values — review-loop tunes)
 
@@ -117,11 +144,43 @@ geom_density()     # Density
 + scale_color_manual(values=IMPRINT_PALETTE)
 + scale_fill_manual(values=IMPRINT_PALETTE)
 
-# Continuous — only the two Imprint palette-derived cmaps are allowed:
-+ scale_color_gradient(low='#009E73', high='#4467A3')                              # sequential
-+ scale_fill_gradient(low='#009E73',  high='#4467A3')
-+ scale_color_gradient2(low='#AE3030', mid='#FAF8F1', high='#4467A3', midpoint=0)  # diverging
-+ scale_fill_gradient2(low='#AE3030',  mid='#FAF8F1', high='#4467A3', midpoint=0)
+# Continuous — only the two Imprint ramps are allowed, as (position, hex) stops, low → high,
+# with their own stops per theme (style guide, "Continuous Data"). FIELDS: colored cells that
+# fill the plot (geom_tile, geom_raster, filled contours, map polygons). MARKS: colored points,
+# lines, outlines or bars on the page. Keep only the ramps the plot uses.
+import math
+from itertools import pairwise
+SEQ_FIELDS = (
+    [(0.0, '#66E2B2'), (0.369, '#009E73'), (0.803, '#024582'), (1.0, '#351E45')]
+    if THEME == 'light'
+    else [(0.0, '#404C02'), (0.487, '#009E73'), (1.0, '#CDD9FF')]
+)
+SEQ_MARKS = (
+    [(0.0, '#009E73'), (0.687, '#024582'), (1.0, '#351E45')]
+    if THEME == 'light'
+    else [(0.0, '#6F7E20'), (0.21, '#009E73'), (1.0, '#CDD9FF')]
+)
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return 'none'  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return '#' + ''.join(
+        f'{round(int(c0[i:i + 2], 16) * (1 - share) + int(c1[i:i + 2], 16) * share):02X}' for i in (1, 3, 5)
+    )
+
+# Sequential: lets-plot's gradientn takes evenly spaced colors only (no stop positions),
+# so sample the stops at 256 even steps
++ scale_fill_gradientn(colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)])
++ scale_color_gradientn(colors=[ramp_color(SEQ_MARKS, k / 255) for k in range(256)])
+# Diverging: mid is the page for fields and a grey that keeps 3:1 for marks
+DIV_MID_FIELDS = '#FAF8F1' if THEME == 'light' else '#1A1A17'
+DIV_MID_MARKS = '#6B6A63' if THEME == 'light' else '#686762'
++ scale_fill_gradient2(low='#AE3030', mid=DIV_MID_FIELDS, high='#4467A3', midpoint=0)
++ scale_color_gradient2(low='#AE3030', mid=DIV_MID_MARKS, high='#4467A3', midpoint=0)
 # Forbidden: scale_color_viridis / scale_fill_viridis or any non-anyplot stops.
 
 # Axis scales
@@ -195,6 +254,7 @@ anyplot_theme = theme(
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_text=element_text(color=INK_SOFT),
     legend_title=element_text(color=INK),
+    strip_text=element_text(color=INK),  # facet labels; dark grey on the dark page without it
 )
 
 plot = (ggplot(df, aes(x=STUDY_HOURS, y=EXAM_SCORE)) + geom_point(color=IMPRINT_PALETTE[0]) + anyplot_theme)

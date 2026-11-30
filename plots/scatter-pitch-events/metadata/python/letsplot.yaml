@@ -2,121 +2,111 @@ library: letsplot
 language: python
 specification_id: scatter-pitch-events
 created: '2026-03-20T12:36:54Z'
-updated: '2026-06-21T06:21:21Z'
+updated: '2026-11-26T10:51:15Z'
 generated_by: claude-sonnet
-workflow_run: 27895286582
+workflow_run: 45803996578
 issue: 4417
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - Correct Imprint palette in canonical order (Pass=#009E73, Shot=#C475FD, Tackle=#4467A3,
-    Interception=#BD8233)
-  - 'Accurate FIFA-spec pitch geometry: penalty areas, goal areas, center circle,
-    halfway line, corner arcs, goal posts'
-  - Directional arrows via geom_segment + arrow() for passes and shots — tactically
-    meaningful
-  - Dual-outcome encoding using fill (colored vs white) and alpha (1.0 vs 0.42) is
-    clear and spec-compliant
-  - 'Correct canvas: ggsize(800, 450) + scale=4 = 3200×1800, both themes render correctly'
-  - Interactive HTML tooltips via layer_tooltips() leverage letsplot-specific feature
-  - coord_fixed(ratio=1) maintains the 105:68 pitch aspect ratio precisely
-  - Custom legend below the pitch with markers + labels + outcome key is well-organised
-  - Dual-zone highlights (attacking/defensive thirds) add tactical context without
-    dominating
-  - Flat, KISS code structure with np.random.seed(42) for reproducibility
+  - 'Accurate FIFA pitch geometry from named constants: penalty and goal areas, 9.15
+    m centre circle, penalty arcs clipped at the box, 1 m corner arcs curving into
+    the pitch, goal posts'
+  - Outcome double-encoded through white fill and 0.42 alpha, keeping unsuccessful
+    events visible on the green pitch; arrows fade with them
+  - Four Imprint colours in canonical order paired with four distinct shapes; open
+    arrowheads give the direction of every pass and shot
+  - Event and outcome key placed right of the pitch so the fixed-aspect panel uses
+    the 16:9 canvas
+  - Idiomatic identity scales with coord_fixed and theme_void, and layer_tooltips
+    for event inspection in the HTML output
   weaknesses:
-  - Shot marker shape is a diamond (shape=23) instead of a star/asterisk — spec suggests
-    stars for shots; while spec says "e.g.", a star would be more distinctive from
-    other polygon shapes
-  - Clustering of shot arrows in the attacking third creates a dense visual tangle
-    in the right side of the pitch — minor overplotting is not avoidable but could
-    use a slightly higher alpha contrast between series
-  - Zone label geom_text at size=5 (≈14pt pre-scale) is on the small end when the
-    pitch occupies ~60% of the canvas area — at mobile scale (~400px) the zone annotations
-    may be slightly hard to read
-  - The pitch green (#1A5C2A) is outside the Imprint palette — justified by the spec
-    requirement for a green pitch surface, but worth noting as a deviation from the
-    strict palette rule
-  - 'DE-02 refinement: the zone highlights use pure white and pure black overlays
-    at low alpha; a warmer tint (e.g., a very faint Imprint green/blue) would feel
-    more on-brand than pure #FFFFFF/#000000 overlays'
+  - 'VQ-03 (both): the outcome key draws its symbols as grey text glyphs ''●'' and
+    ''○'' in INK_MUTED, which match neither the colored filled markers nor the white-filled,
+    semi-transparent markers with colored outlines they explain → draw the key with
+    real markers (one filled, one white-filled at alpha 0.42 with a colored outline).
+    Likely cause: df_outcome_text labels carry the glyphs instead of a geom_point
+    key layer.'
+  - 'Suggestion: a star shape for shots, as the Notes'' example names, would separate
+    shots from interceptions further.'
+  - 'Suggestion: tie the size of the shot markers into the key, since shots are drawn
+    larger than the other events.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surrounding the pitch — correct theme surface.
-      Chrome: Title "scatter-pitch-events · python · letsplot · anyplot.ai" in bold dark ink (#1A1A17), clearly readable. Subtitle in INK_SOFT gray, readable. Custom legend below the pitch uses INK_SOFT for event labels and INK_MUTED for the outcome key — all readable against the warm off-white background.
-      Pitch: Dark forest green (#1A5C2A) with white markings (pitch outline, penalty areas, goal areas, center circle, halfway line, corner arcs, goal posts). Zone highlights (attacking third: faint white overlay; defensive third: faint dark overlay) are subtle and legible. "Defensive Third" and "Attacking Third" labels in italic white are visible against the green pitch surface.
-      Data: Pass events in brand green #009E73 (circles), Shot events in lavender #C475FD (diamonds), Tackle events in blue #4467A3 (triangles), Interception events in ochre #BD8233 (squares). Directional arrows for passes and shots clearly visible. Successful events filled (opaque, alpha=1.0), unsuccessful events have white fill with lower alpha (0.42) — distinction is clear.
-      Legibility verdict: PASS — all chrome text readable against light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title 'scatter-pitch-events · python · letsplot · anyplot.ai' and grey subtitle '100 match events — passes, shots, tackles & interceptions with outcome encoding' centred and readable; custom key right of the pitch (Pass, Shot, Tackle, Interception in bold INK_SOFT with matching markers, then the outcome key in INK_MUTED), all readable. No axes (theme_void).
+      Data: dark forest-green pitch with a darker surround band and white markings (outline, halfway line, centre circle, penalty and goal areas, penalty arcs, spots, corner arcs, light-grey goal posts); darker defensive third and lighter attacking third with italic white labels. Passes #009E73 circles, shots #C475FD larger diamonds, tackles #4467A3 triangles, interceptions #BD8233 squares; successful filled, unsuccessful white-filled at reduced opacity; open-headed arrows for passes and shots, shots fanning into the right goal. Pitch plus key spans about 80 % of the canvas width.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface.
-      Chrome: Title and subtitle in light ink (#F0EFE8 / #B8B7B0) clearly visible against the near-black background. Legend event labels in INK_SOFT (#B8B7B0), outcome labels in INK_MUTED (#A8A79F) — both readable. No dark-on-dark failures detected.
-      Pitch: Same dark green pitch with white markings — pitch colors are data context (constant across themes). Zone labels remain white italic on green, clearly readable. Data marker colors identical to light render: same #009E73, #C475FD, #4467A3, #BD8233 per event type — Imprint palette is theme-independent as required.
-      Data: Data colors visually identical to light render. Arrows and markers maintain the same visual clarity. Shot cluster in attacking third has the same dense-but-readable pattern as in light mode.
-      Legibility verdict: PASS — all chrome adapts correctly to dark theme; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17 across the full canvas.
+      Chrome: title in light ink, subtitle and keys in light greys; all readable, no dark-on-dark text.
+      Data: identical pitch and identical categorical colours as the light render; only page and text colours flip.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, legend text all readable in both themes. Zone labels
-          at size=5 (geom_text mm) are visible but slightly small at mobile scale.
+        comment: Title 16, subtitle 10, legend and zone labels at size 5 set explicitly;
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor clustering in attacking third where shot arrows converge at
-          goal. Managed well via alpha encoding but not fully eliminated.
+        comment: No text collisions; marker and arrow crowding in front of goal and
+          in midfield is permitted by C6
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: All marker shapes visible. Unsuccessful events at alpha=0.42 with
-          white fill are distinguishable but slightly faint on green pitch surface.
+        comment: 100 markers (size 3, shots 4.5) clearly visible, unsuccessful white-filled
+          markers stay visible on the green; but the outcome key uses grey text glyphs
+          that match neither mark (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Redundant shape encoding adds an extra
-          discrimination layer beyond color.
+        comment: Four distinct hues paired with four distinct shapes; no red-green-only
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas correct at 3200x1800. Pitch well-proportioned within frame.
-          Custom legend below pitch fits within canvas. No overflow or clipping.
+        comment: Pitch plus right-side key spans about 80 % of the canvas width, balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format. theme_void() removes axes appropriately
-          for pitch map. Subtitle is descriptive and informative.
+        comment: N/A for axes (theme_void, permitted by C6); descriptive subtitle
+          with the event count
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order. Backgrounds #FAF8F1/#1A1A17
-          correct. Pitch green is domain-justified non-palette color (spec requires
-          green pitch). Chrome tokens adapt correctly between themes.'
+        comment: 'Imprint canonical order (Pass #009E73 first, then #C475FD, #4467A3,
+          #BD8233); page #FAF8F1 / #1A1A17 fills the whole canvas; pitch green is
+          spec-requested data context'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -124,25 +114,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Zone highlights, tactical zone annotations, directional arrows, and
-          fill+alpha dual-outcome encoding show design thought above baseline. Not
-          exceptional but deliberately crafted.
+        comment: 'Beyond baseline: bold event names in a custom key with a muted outcome
+          key, italic zone labels, a subtitle carrying the event count'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'theme_void() eliminates unnecessary chrome. Clean pitch markings.
-          Custom legend layout. Zone highlight overlays use pure #FFFFFF/#000000 rather
-          than warmer palette-aligned tints — minor refinement gap.'
+        comment: 'Beyond baseline: a darker surround band framing the pitch and tonal
+          shading of the defensive and attacking thirds give the pitch depth'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Tactical thirds labelled. Shot trajectories toward goal visible.
-          Outcome encoding adds analytical layer. Subtitle explains context. Adequate
-          storytelling but not compelling focal point design.
+        comment: Shots drawn larger and the attacking third lightened, so the attack
+          into the right goal reads as the focal layer
     spec_compliance:
       score: 15
       max: 15
@@ -152,29 +139,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: soccer pitch event map with markers on accurately scaled
-          pitch diagram.'
+        comment: Correct soccer pitch event map
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: pitch markings, 4 event types, distinct
-          shapes+colors, outcome encoding, directional arrows.'
+        comment: 'All Notes bullets and C1-C5 met: full FIFA markings incl. corner
+          arcs curving inward and goal posts, 105:68 via coord_fixed, shape+color
+          per event type, fill+opacity outcome encoding, arrows with visible heads
+          for passes and shots'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y coordinates on 0-105/0-68m range. coord_fixed maintains aspect
-          ratio. Shots correctly concentrated in attacking zone.
+        comment: Markers at their event coordinates, arrows to end positions, whole
+          pitch in view
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-pitch-events · python · letsplot · anyplot.ai''
-          correct. Custom legend clearly labels all 4 event types and both outcomes.'
+        comment: Title in the mandated format; key entries match the four event types
+          and the outcome encoding
     data_quality:
       score: 15
       max: 15
@@ -184,23 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 event types, outcome encoding, directional arrows, zone annotations,
-          and pitch markings are present and functional.
+        comment: All four event types, both outcomes, passes in both directions, shots
+          fanning into the goal mouth
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Realistic match distributions: 45% passes, 15% shots, 22% tackles,
-          18% interceptions. Success rates per event type reflect real football (78%
-          pass, 30% shot conversion, 60% tackle).'
+        comment: Plausible match-segment event mix with realistic success rates
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 100 events for a match segment is realistic. Standard FIFA 105x68m
-          dimensions. Pitch coordinate system correctly respected.
+        comment: Pitch 105 x 68 m, centre circle 9.15 m, penalty area 16.5 x 40.32
+          m, goal area 5.5 x 18.32 m, spot 11 m, goal 7.32 m checked in code; pass
+          lengths 5-25 m and shot ends around the goal mouth are sensible
     code_quality:
       score: 10
       max: 10
@@ -210,66 +197,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes. Linear execution flow.
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported symbols are used. No unused imports.
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Identity scale pattern (scale_color_identity, scale_fill_identity,
-          etc.) is the correct approach for pre-computed aesthetics in lets_plot.
-          No fake UI.
+        comment: Corner arcs drawn by one grouped geom_path; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html. Correct output
-          filenames and paths.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
+          API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ggplot grammar used correctly. coord_fixed for aspect ratio. theme_void()
-          appropriate. Identity scales for manual aesthetic mapping. Proper ggsize
-          + ggsave with scale=4.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: layer_tooltips() for interactive HTML. arrow() function for segment
-          arrowheads. geom_path() for circles/arcs. Multiple identity scales for complex
-          pre-mapped aesthetics — all letsplot-specific strengths.
+        comment: 'Identity scales for pre-computed aesthetics, coord_fixed for the
+          aspect ratio, theme_void, arrow() on geom_segment, gggrid to paint the full
+          canvas: idiomatic lets-plot'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: layer_tooltips with event type, outcome and coordinates in the HTML
+          output, a lets-plot-specific feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-05363de124.aqr-9b09b6afa2.sg-52df7d232a.lib-b1ddd71c61
+  rendered_at: '2026-11-26T10:47:44Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - custom-legend
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
+  - patches
   patterns:
   - data-generation
   dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
