@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-08
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import importlib
@@ -17,178 +17,198 @@ from PIL import Image
 sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
 alt = importlib.import_module("altair")
 
-# Theme tokens — Imprint palette
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
 
-# Data — Water phase diagram (representative thermodynamic values)
-T_triple = 273.16  # K
-P_triple = 611.73  # Pa
-T_critical = 647.1  # K
-P_critical = 2.2064e7  # Pa
-L_sub = 51059  # J/mol sublimation enthalpy (ice)
-L_vap = 40700  # J/mol vaporization enthalpy (water)
-R = 8.314
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Solid-gas boundary (sublimation) — Clausius-Clapeyron approximation
+# Constants
+PHASES = ["Solid", "Gas", "Liquid"]  # phase regions, colored by Imprint positions 1-3
+POINT_SHAPES = ["diamond", "square", "triangle-up", "circle"]  # one distinct marker per special point
+
+# Columns (the two point columns hold True on their own row): set these to your table's column names
+TEMPERATURE = "Temperature (K)"  # role: temperature
+PRESSURE = "Pressure (Pa)"  # role: pressure
+PHASE_BOUNDARY = "Phase boundary"  # role: phase_boundary
+TRIPLE_POINT = "Triple point"  # role: triple_point
+CRITICAL_POINT = "Critical point"  # role: critical_point
+
+# Data: replace this block with your own table, for example df = pd.read_csv("water.csv")
+# Rows with a Phase boundary are curve points; rows flagged in the point columns are the two special points.
+T_triple, P_triple = 273.16, 611.73  # K, Pa
+T_critical, P_critical = 647.1, 2.2064e7  # K, Pa
+L_sub, L_vap, R = 51059, 40700, 8.314  # J/mol sublimation, J/mol vaporization, gas constant
+
+# Solid-gas boundary (sublimation), Clausius-Clapeyron approximation
 T_sg = np.linspace(210, T_triple, 80)
 P_sg = P_triple * np.exp((L_sub / R) * (1 / T_triple - 1 / T_sg))
-mask_sg = P_sg >= 1
-T_sg, P_sg = T_sg[mask_sg], P_sg[mask_sg]
-
-# Liquid-gas boundary (vaporization) — triple point to critical point
+# Liquid-gas boundary (vaporization), triple point to critical point
 T_lg = np.linspace(T_triple, T_critical, 100)
 P_lg = P_triple * np.exp((L_vap / R) * (1 / T_triple - 1 / T_lg))
-
-# Solid-liquid boundary (melting) — negative slope is water's anomaly
+# Solid-liquid boundary (melting), negative slope is water's anomaly
 P_sl = np.linspace(P_triple, 1e9, 80)
 T_sl = T_triple - (P_sl - P_triple) * 7.5e-9
 
-df_sg = pd.DataFrame({"temperature": T_sg, "pressure": P_sg, "boundary": "Solid–Gas"})
-df_lg = pd.DataFrame({"temperature": T_lg, "pressure": P_lg, "boundary": "Liquid–Gas"})
-df_sl = pd.DataFrame({"temperature": T_sl, "pressure": P_sl, "boundary": "Solid–Liquid"})
-df_boundaries = pd.concat([df_sg, df_lg, df_sl], ignore_index=True)
-
-# Phase region shading (approximate rectangular extents)
-df_regions = pd.DataFrame(
+curves = pd.DataFrame(
     {
-        "t1": [200, T_triple, T_triple],
-        "t2": [T_triple, 700, 700],
-        "p1": [1, 1, P_triple],
-        "p2": [2e9, P_critical, 2e9],
-        "phase": ["Solid", "Gas", "Liquid"],
+        TEMPERATURE: np.concatenate([T_sg, T_lg, T_sl]),
+        PRESSURE: np.concatenate([P_sg, P_lg, P_sl]),
+        PHASE_BOUNDARY: ["Solid–Gas"] * len(T_sg) + ["Liquid–Gas"] * len(T_lg) + ["Solid–Liquid"] * len(T_sl),
+        TRIPLE_POINT: False,
+        CRITICAL_POINT: False,
     }
 )
-
-# Triple and critical points
-df_points = pd.DataFrame(
+points = pd.DataFrame(
     {
-        "temperature": [T_triple, T_critical],
-        "pressure": [P_triple, P_critical],
-        "label": ["Triple Point\n273.16 K, 611.7 Pa", "Critical Point\n647.1 K, 22.06 MPa"],
-        "point_type": ["Triple Point", "Critical Point"],
+        TEMPERATURE: [T_triple, T_critical],
+        PRESSURE: [P_triple, P_critical],
+        PHASE_BOUNDARY: None,
+        TRIPLE_POINT: [True, False],
+        CRITICAL_POINT: [False, True],
     }
 )
+df = pd.concat([curves, points], ignore_index=True)
 
-# Phase region text labels
-df_labels = pd.DataFrame(
-    {"temperature": [232, 480, 480], "pressure": [1e6, 1e8, 25], "phase": ["SOLID", "LIQUID", "GAS"]}
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+T_F, P_F = TEMPERATURE.translate(ESCAPE), PRESSURE.translate(ESCAPE)
+B_F = PHASE_BOUNDARY.translate(ESCAPE)
+
+boundaries = df[df[PHASE_BOUNDARY].notna()]
+flagged_triple, flagged_critical = df[df[TRIPLE_POINT].eq(True)], df[df[CRITICAL_POINT].eq(True)]
+# Fall back to the curves' extremes when a table carries no flagged row
+triple = flagged_triple.iloc[0] if len(flagged_triple) else boundaries.loc[boundaries[PRESSURE].idxmin()]
+critical = flagged_critical.iloc[0] if len(flagged_critical) else boundaries.loc[boundaries[TEMPERATURE].idxmax()]
+specials = pd.DataFrame([triple, critical]).reset_index(drop=True)
+specials["name"] = [TRIPLE_POINT, CRITICAL_POINT]
+specials["label"] = [
+    f"{name}\n{t:.2f} K, {p / 1e6:.2f} MPa" if p >= 1e6 else f"{name}\n{t:.2f} K, {p:.1f} Pa"
+    for name, t, p in zip(specials["name"], specials[TEMPERATURE], specials[PRESSURE], strict=True)
+]
+
+# Axis limits from the data: temperature a little outside the curves, pressure to whole decades
+t_lo = boundaries[TEMPERATURE].min() * 0.95
+t_hi = critical[TEMPERATURE] * 1.08
+p_lo = 10 ** np.floor(np.log10(boundaries[PRESSURE].min()))
+p_hi = boundaries[PRESSURE].max() * 2
+x_scale = alt.Scale(domain=[float(t_lo), float(t_hi)])
+y_scale = alt.Scale(type="log", domain=[float(p_lo), float(p_hi)])
+x_enc = alt.X(T_F, type="quantitative", title=TEMPERATURE, scale=x_scale)
+y_enc = alt.Y(P_F, type="quantitative", title=PRESSURE, scale=y_scale)
+
+# Phase regions: solid left of the triple point, gas below the critical pressure, liquid between
+regions = pd.DataFrame(
+    {
+        "t1": [t_lo, triple[TEMPERATURE], triple[TEMPERATURE]],
+        "t2": [triple[TEMPERATURE], t_hi, t_hi],
+        "p1": [p_lo, p_lo, triple[PRESSURE]],
+        "p2": [p_hi, critical[PRESSURE], p_hi],
+        "phase": PHASES,
+    }
 )
-
-# Shared axis scales and encodings
-x_scale = alt.Scale(domain=[200, 700])
-y_scale = alt.Scale(type="log", domain=[1, 2e9])
-x_enc = alt.X("temperature:Q", title="Temperature (K)", scale=x_scale)
-y_enc = alt.Y("pressure:Q", title="Pressure (Pa)", scale=y_scale)
-
-# Imprint palette positions 1–3 for the three phase boundaries
-boundary_scale = alt.Scale(
-    domain=["Solid–Gas", "Liquid–Gas", "Solid–Liquid"], range=[IMPRINT[0], IMPRINT[1], IMPRINT[2]]
+# Region labels at the geometric center of each region's open area
+labels = pd.DataFrame(
+    {
+        "t": [
+            (t_lo + triple[TEMPERATURE]) / 2,
+            (triple[TEMPERATURE] + critical[TEMPERATURE]) / 2,
+            (triple[TEMPERATURE] + critical[TEMPERATURE]) / 2,
+        ],
+        "p": [np.sqrt(p_lo * p_hi), np.sqrt(p_lo * triple[PRESSURE]), np.sqrt(critical[PRESSURE] * p_hi)],
+        "phase": [p.upper() for p in PHASES],  # solid, gas, liquid
+    }
 )
+phase_scale = alt.Scale(domain=[p.upper() for p in PHASES], range=IMPRINT_PALETTE)
+region_scale = alt.Scale(domain=PHASES, range=IMPRINT_PALETTE)
 
-hover = alt.selection_point(fields=["boundary"], on="pointerover", empty="all")
+boundary_names = list(boundaries[PHASE_BOUNDARY].unique())
+boundary_scale = alt.Scale(domain=boundary_names, range=IMPRINT_PALETTE)
+point_names = list(specials["name"])
+point_colors = [IMPRINT_PALETTE[(len(boundary_names) + i) % len(IMPRINT_PALETTE)] for i in range(len(point_names))]
 
-# Phase region fills (same Imprint colors at low opacity for coherence)
-regions = (
-    alt.Chart(df_regions)
+hover = alt.selection_point(fields=[PHASE_BOUNDARY], on="pointerover", empty="all")
+
+region_layer = (
+    alt.Chart(regions)
     .mark_rect(opacity=0.10)
     .encode(
         x=alt.X("t1:Q", scale=x_scale),
         x2="t2:Q",
         y=alt.Y("p1:Q", scale=y_scale),
         y2="p2:Q",
-        color=alt.Color(
-            "phase:N",
-            scale=alt.Scale(domain=["Solid", "Gas", "Liquid"], range=[IMPRINT[0], IMPRINT[1], IMPRINT[2]]),
-            legend=None,
-        ),
+        color=alt.Color("phase:N", scale=region_scale, legend=None),
     )
 )
 
-# Phase region text (large bold labels at low opacity)
 phase_text = (
-    alt.Chart(df_labels)
-    .mark_text(fontSize=18, fontWeight="bold", opacity=0.35)
+    alt.Chart(labels)
+    .mark_text(fontSize=16, fontWeight="bold", opacity=0.35)
     .encode(
-        x=alt.X("temperature:Q", scale=x_scale),
-        y=alt.Y("pressure:Q", scale=y_scale),
+        x=alt.X("t:Q", scale=x_scale),
+        y=alt.Y("p:Q", scale=y_scale),
         text="phase:N",
-        color=alt.Color(
-            "phase:N",
-            scale=alt.Scale(domain=["SOLID", "LIQUID", "GAS"], range=[IMPRINT[0], IMPRINT[1], IMPRINT[2]]),
-            legend=None,
-        ),
+        color=alt.Color("phase:N", scale=phase_scale, legend=None),
     )
 )
 
-# Phase boundary lines with hover highlight
 lines = (
-    alt.Chart(df_boundaries)
+    alt.Chart(boundaries)
     .mark_line()
     .encode(
         x=x_enc,
         y=y_enc,
-        color=alt.Color("boundary:N", scale=boundary_scale, legend=alt.Legend(title="Phase Boundary")),
+        color=alt.Color(B_F, type="nominal", title=PHASE_BOUNDARY, scale=boundary_scale),
         opacity=alt.condition(hover, alt.value(1.0), alt.value(0.5)),
         strokeWidth=alt.condition(hover, alt.value(5.0), alt.value(3.5)),
         tooltip=[
-            alt.Tooltip("temperature:Q", title="Temperature (K)", format=".1f"),
-            alt.Tooltip("pressure:Q", title="Pressure (Pa)", format=".2e"),
-            alt.Tooltip("boundary:N", title="Boundary"),
+            alt.Tooltip(T_F, type="quantitative", title=TEMPERATURE, format=".1f"),
+            alt.Tooltip(P_F, type="quantitative", title=PRESSURE, format=".2e"),
+            alt.Tooltip(B_F, type="nominal", title=PHASE_BOUNDARY),
         ],
     )
     .add_params(hover)
 )
 
-# Triple and critical points — distinct shapes, Imprint positions 4–5
-points = (
-    alt.Chart(df_points)
+point_layer = (
+    alt.Chart(specials)
     .mark_point(size=300, filled=True, stroke=PAGE_BG, strokeWidth=2)
     .encode(
         x=x_enc,
         y=y_enc,
-        shape=alt.Shape(
-            "point_type:N",
-            scale=alt.Scale(domain=["Triple Point", "Critical Point"], range=["diamond", "square"]),
-            legend=None,
-        ),
-        color=alt.Color(
-            "point_type:N",
-            scale=alt.Scale(domain=["Triple Point", "Critical Point"], range=[IMPRINT[3], IMPRINT[4]]),
-            legend=None,
-        ),
+        shape=alt.Shape("name:N", type="nominal", scale=alt.Scale(domain=point_names, range=POINT_SHAPES), legend=None),
+        color=alt.Color("name:N", scale=alt.Scale(domain=point_names, range=point_colors), legend=None),
         tooltip=[alt.Tooltip("label:N", title="Point")],
     )
 )
 
-df_tp = df_points[df_points["point_type"] == "Triple Point"]
-df_cp = df_points[df_points["point_type"] == "Critical Point"]
-
-tp_label = (
-    alt.Chart(df_tp)
-    .mark_text(fontSize=11, fontWeight="bold", align="left", dx=16, dy=-8, lineBreak="\n")
+# Triple point label to the right, critical point label to the left of its marker
+label_style = {"fontSize": 12, "fontWeight": "bold", "dy": -8, "lineBreak": "\n"}
+triple_label = (
+    alt.Chart(specials.iloc[[0]])
+    .mark_text(align="left", dx=16, **label_style)
+    .encode(x=x_enc, y=y_enc, text="label:N", color=alt.value(INK))
+)
+critical_label = (
+    alt.Chart(specials.iloc[[-1]])
+    .mark_text(align="right", dx=-16, **{**label_style, "dy": -26})
     .encode(x=x_enc, y=y_enc, text="label:N", color=alt.value(INK))
 )
 
-cp_label = (
-    alt.Chart(df_cp)
-    .mark_text(fontSize=11, fontWeight="bold", align="right", dx=-16, dy=-8, lineBreak="\n")
-    .encode(x=x_enc, y=y_enc, text="label:N", color=alt.value(INK))
-)
-
-# Title — len("phase-diagram-pt · python · altair · anyplot.ai") = 47 < 67, use default 16px
 title_str = "phase-diagram-pt · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(regions, phase_text, lines, points, tp_label, cp_label)
+    alt.layer(region_layer, phase_text, lines, point_layer, triple_label, critical_label)
     .resolve_scale(color="independent", shape="independent")
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title_str,
@@ -200,7 +220,7 @@ chart = (
             subtitleColor=INK_SOFT,
         ),
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         labelFontSize=10,
         titleFontSize=12,
@@ -227,20 +247,16 @@ chart = (
     )
 )
 
-# Save PNG and pad to exact 3200×1800 canvas with PAGE_BG fill
+# Save PNG at the 3200x1800 canvas
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 # Save interactive HTML
