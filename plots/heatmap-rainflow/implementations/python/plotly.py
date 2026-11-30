@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -17,7 +17,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint sequential ramp (fields: colored cells fill the plot), single-polarity cycle count
@@ -56,12 +55,12 @@ counts[counts < 2] = 0
 df = pd.DataFrame({AMPLITUDE: amp_grid.ravel().round(1), MEAN: mean_grid.ravel().round(1), COUNT: counts.ravel()})
 
 # Plot
-# Zero-count bins become NaN so the page shows through; sqrt spreads the 2-600 span so
-# moderate bins stay distinguishable, and the colorbar ticks carry the original counts.
+# Zero-count bins become NaN so the page shows through; a log10 color scale spreads the 2-600
+# span so moderate bins stay distinguishable, and the colorbar ticks carry the original counts.
 table = df.pivot(index=AMPLITUDE, columns=MEAN, values=COUNT).astype(float)
 table = table.where(table > 0)
 z_max = int(np.nanmax(table.values))
-raw_ticks = [v for v in [2, 25, 100, 200, 400, z_max] if v <= z_max]
+raw_ticks = [v for v in [2, 10, 100, z_max] if v <= z_max]
 
 title_text = "heatmap-rainflow · python · plotly · anyplot.ai"
 n_chars = len(title_text)
@@ -70,14 +69,14 @@ title_size = max(11, round(16 * ratio))
 
 fig = go.Figure(
     data=go.Heatmap(
-        z=np.sqrt(table.values),
+        z=np.log10(table.values),
         x=table.columns,
         y=table.index,
         colorscale=SEQ_FIELDS,
         colorbar={
             "title": {"text": COUNT, "font": {"size": 12, "family": font_family, "color": INK}},
             "tickfont": {"size": 10, "family": font_family, "color": INK_SOFT},
-            "tickvals": [np.sqrt(v) for v in raw_ticks],
+            "tickvals": [np.log10(v) for v in raw_ticks],
             "ticktext": [str(v) for v in raw_ticks],
             "thickness": 18,
             "len": 0.75,
@@ -90,51 +89,6 @@ fig = go.Figure(
         ygap=1,
         connectgaps=False,
     )
-)
-
-# Annotations — absolute data-coordinate placement (axref/ayref="x"/"y") keeps
-# text boxes inside the plot regardless of pixel scaling.
-fig.add_annotation(
-    xref="x",
-    yref="y",
-    axref="x",
-    ayref="y",
-    x=100,
-    y=25,
-    ax=5,
-    ay=148,
-    text="<b>Primary service loads</b><br>Low-amplitude cycles<br>dominate count",
-    showarrow=True,
-    arrowhead=2,
-    arrowsize=1.2,
-    arrowwidth=2,
-    arrowcolor=INK_SOFT,
-    font={"size": 13, "family": font_family, "color": INK},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderpad=5,
-    borderwidth=1,
-)
-fig.add_annotation(
-    xref="x",
-    yref="y",
-    axref="x",
-    ayref="y",
-    x=175,
-    y=20,
-    ax=110,
-    ay=120,
-    text="<b>Tensile-dominated</b><br>loading regime",
-    showarrow=True,
-    arrowhead=2,
-    arrowsize=1.2,
-    arrowwidth=2,
-    arrowcolor=INK_MUTED,
-    font={"size": 13, "family": font_family, "color": INK_MUTED},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderpad=4,
-    borderwidth=1,
 )
 
 fig.update_layout(
@@ -158,7 +112,6 @@ fig.update_layout(
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
-        "range": [5, 205],
     },
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
