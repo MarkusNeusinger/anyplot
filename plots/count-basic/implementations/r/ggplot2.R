@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' count-basic: Basic Count Plot
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 88/100 | Updated: 2026-11-30
+#' Quality: 87/100 | Updated: 2026-11-30
 
 library(ggplot2)
 library(dplyr)
@@ -74,7 +74,7 @@ p <- ggplot(df, aes(x = response)) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
   labs(
     title    = title_text,
-    subtitle = sprintf("Likert-scale survey responses, n = %d", n_total),
+    subtitle = sprintf("Employee survey: \"I would recommend this workplace\", n = %d", n_total),
     x = "Survey Response",
     y = "Count"
   ) +
