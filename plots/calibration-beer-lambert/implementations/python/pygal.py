@@ -1,21 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-03
 """
 
 import os
-import sys
 
-
-# Remove this script's directory from sys.path so the installed pygal package
-# is found instead of this file (both share the name "pygal.py" / "pygal")
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir and p != ""]
-os.chdir(_script_dir)  # ensure output files land in the implementation directory
-
-import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 from scipy import stats
@@ -35,37 +27,59 @@ BLUE = IMPRINT_PALETTE[2]  # #4467A3 — regression fit line
 OCHRE = IMPRINT_PALETTE[3]  # #BD8233 — 95% prediction interval band
 RED = IMPRINT_PALETTE[4]  # #AE3030 — unknown sample (semantic: determination result)
 
-# Data: copper sulfate calibration standards at 810 nm
+# Constants
+UNKNOWN_SHARE = 0.65  # the unknown sample reads at this share of the top standard's absorbance
+CONFIDENCE = 0.975  # two-sided 95% prediction interval
+
+# Columns: set these to your table's column names
+CONCENTRATION = "Concentration (mg/L)"  # role: concentration
+ABSORBANCE = "Absorbance"  # role: absorbance
+
+# Data: copper sulfate calibration standards at 810 nm; replace with your own table
 np.random.seed(42)
-concentration = np.array([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
-true_absorbance = 0.045 * concentration + 0.003
-noise = np.random.normal(0, 0.010, len(concentration))
-absorbance = true_absorbance + noise
-absorbance[0] = 0.002
+conc_standards = np.array([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+abs_standards = 0.045 * conc_standards + 0.003 + np.random.normal(0, 0.010, len(conc_standards))
+abs_standards[0] = 0.002
+df = pd.DataFrame({CONCENTRATION: conc_standards, ABSORBANCE: abs_standards})
+
+# Plot
+table = df.dropna(subset=[CONCENTRATION, ABSORBANCE])
+concentration = table[CONCENTRATION].to_numpy()
+absorbance = table[ABSORBANCE].to_numpy()
 
 # Linear regression
 slope, intercept, r_value, p_value, std_err = stats.linregress(concentration, absorbance)
 r_squared = r_value**2
 
+# Axis limits derived from the data
+x_pad = 0.025 * np.ptp(concentration)
+x_lo, x_hi = concentration.min() - x_pad, concentration.max() + 1.0
+y_lo, y_hi = min(absorbance.min(), 0) - 0.02, absorbance.max() * 1.12
+
 # Regression line
-conc_fit = np.linspace(-0.3, 12.8, 100)
+conc_fit = np.linspace(x_lo, x_hi - 0.2, 100)
 abs_fit = slope * conc_fit + intercept
 
 # 95% prediction interval
 n = len(concentration)
+dof = max(n - 2, 1)  # residual degrees of freedom of a line fit
 conc_mean = np.mean(concentration)
-se_fit = std_err * np.sqrt(1 + 1 / n + (conc_fit - conc_mean) ** 2 / np.sum((concentration - conc_mean) ** 2))
-t_crit = stats.t.ppf(0.975, n - 2)
+resid_sd = np.sqrt(np.sum((absorbance - (slope * concentration + intercept)) ** 2) / dof)
+se_fit = resid_sd * np.sqrt(1 + 1 / n + (conc_fit - conc_mean) ** 2 / np.sum((concentration - conc_mean) ** 2))
+t_crit = stats.t.ppf(CONFIDENCE, dof)
 upper_band = abs_fit + t_crit * se_fit
 lower_band = abs_fit - t_crit * se_fit
 
 # Unknown sample determination
-unknown_absorbance = 0.350
+unknown_absorbance = absorbance.max() * UNKNOWN_SHARE
 unknown_concentration = (unknown_absorbance - intercept) / slope
 
 # Title with dynamic font size scaling (shrink only when longer than 67-char baseline)
 title = "calibration-beer-lambert · python · pygal · anyplot.ai"
 title_font_size = max(44, round(66 * (67 / len(title)))) if len(title) > 67 else 66
+
+# The band is the ochre of the Imprint palette at 30% opacity, so the fit line and standards show through
+BAND_FILL = f"rgba({int(OCHRE[1:3], 16)}, {int(OCHRE[3:5], 16)}, {int(OCHRE[5:7], 16)}, 0.3)"
 
 # Custom Style with Imprint palette and theme-adaptive chrome
 custom_style = Style(
@@ -74,39 +88,34 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(BRAND, BLUE, OCHRE, RED),
+    colors=(BAND_FILL, BRAND, BLUE, RED),
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     legend_font_size=44,
-    value_font_size=36,
+    value_font_size=52,
     stroke_width=2.5,
     opacity=0.95,
     opacity_hover=1.0,
 )
 
-# Remove chart border box and axis lines for cleaner look
-border_css = (
-    "inline:"
-    ".chart-background { stroke: none !important; fill: none !important; }"
-    " .axis > .line { stroke: transparent !important; }"
-    " .plot > .background { stroke: none !important; }"
-)
+# Chart: the css list removes the border box and axis lines, and sizes the equation label
 
-# Chart
 chart = pygal.XY(
     style=custom_style,
     width=3200,
     height=1800,
     title=title,
-    x_title="Concentration (mg/L)",
-    y_title="Absorbance",
+    x_title=CONCENTRATION,
+    y_title=ABSORBANCE,
     show_dots=True,
     dots_size=16,
     show_x_guides=False,
     show_y_guides=True,
-    xrange=(-0.3, 13.0),
-    range=(-0.02, 0.62),
+    xrange=(float(x_lo), float(x_hi)),
+    range=(float(y_lo), float(y_hi)),
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
     legend_box_size=30,
@@ -116,83 +125,63 @@ chart = pygal.XY(
     margin_bottom=240,
     tooltip_fancy_mode=True,
     tooltip_border_radius=8,
-    print_labels=False,
+    print_labels=True,
     x_value_formatter=lambda x: f"{x:.1f}",
     y_value_formatter=lambda y: f"{y:.3f}",
-    css=["file://style.css", "file://graph.css", border_css],
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.chart-background { stroke: none !important; fill: none !important; }",
+        "inline:.axis > .line { stroke: transparent !important; }",
+        "inline:.plot > .background { stroke: none !important; }",
+        f"inline:.text-overlay text.label {{ font-size: 52px !important; font-style: italic; fill: {INK_SOFT} !important; }}",
+    ],
 )
 
-# Calibration standards with interactive tooltips
-std_points = [
-    {"value": (float(c), float(a)), "label": f"Standard {i + 1}: {c:.1f} mg/L, A = {a:.4f}"}
-    for i, (c, a) in enumerate(zip(concentration, absorbance, strict=False))
+# 95% prediction interval as a filled band: upper bound out, lower bound back (a closed polygon).
+# Added first so it is drawn behind the fit line, the standards and the crosshair.
+band_edge = [(float(x), float(y)) for x, y in zip(conc_fit, upper_band, strict=False)] + [
+    (float(x), float(y)) for x, y in zip(conc_fit[::-1], lower_band[::-1], strict=False)
 ]
+chart.add("95% Prediction Interval", band_edge, fill=True, show_dots=False, stroke_style={"width": 3})
+
+# Calibration standards
+std_points = [(float(c), float(a)) for c, a in zip(concentration, absorbance, strict=False)]
 chart.add("Calibration Standards", std_points, stroke=False, dots_size=16)
 
 # Regression fit line
+# The regression equation is the one printed label of the chart, on a fit point in the upper left
+eq_label = f"A = {slope:.4f}·C + {intercept:.4f}   R² = {r_squared:.4f}"
+eq_index = len(conc_fit) // 5
 fit_points = [
-    {"value": (float(x), float(y)), "label": f"Fit: A = {slope:.4f} × {x:.1f} + {intercept:.4f} = {y:.4f}"}
-    for x, y in zip(conc_fit, abs_fit, strict=False)
+    {"value": (float(x), float(y)), "label": eq_label} if i == eq_index else (float(x), float(y))
+    for i, (x, y) in enumerate(zip(conc_fit, abs_fit, strict=False))
 ]
 chart.add(
     f"Fit: A = {slope:.4f}·C + {intercept:.4f} (R² = {r_squared:.4f})",
     fit_points,
-    show_dots=False,
-    stroke_style={"width": 5},
+    show_dots=True,
+    dots_size=1,
+    stroke_style={"width": 8},
 )
-
-# 95% prediction interval — thicker strokes for clear visual band
-pi_points = [
-    {"value": (float(x), float(y)), "label": f"Upper 95% PI: {y:.4f} at C = {x:.1f}"}
-    for x, y in zip(conc_fit, upper_band, strict=False)
-]
-pi_points.append(None)
-pi_points.extend(
-    {"value": (float(x), float(y)), "label": f"Lower 95% PI: {y:.4f} at C = {x:.1f}"}
-    for x, y in zip(conc_fit, lower_band, strict=False)
-)
-chart.add("95% Prediction Interval", pi_points, show_dots=False, stroke_style={"width": 9}, stroke_dasharray="8,4")
 
 # Unknown sample crosshair — horizontal then vertical dashed lines with None gap
 unknown_points = [
-    {"value": (-0.3, unknown_absorbance), "label": f"Unknown: A = {unknown_absorbance:.3f}"},
-    {
-        "value": (float(unknown_concentration), unknown_absorbance),
-        "label": f"Intersection: C = {unknown_concentration:.2f} mg/L",
-    },
+    (float(x_lo), unknown_absorbance),
+    (float(unknown_concentration), unknown_absorbance),
     None,
-    {"value": (float(unknown_concentration), unknown_absorbance), "label": f"C = {unknown_concentration:.2f} mg/L"},
-    {"value": (float(unknown_concentration), 0.0), "label": f"Determined: {unknown_concentration:.2f} mg/L"},
+    (float(unknown_concentration), unknown_absorbance),
+    (float(unknown_concentration), float(y_lo)),
 ]
 chart.add(
     f"Unknown → {unknown_concentration:.2f} mg/L",
     unknown_points,
-    stroke_dasharray="14,7",
     dots_size=14,
-    stroke_style={"width": 4},
+    stroke_style={"width": 6, "dasharray": "18,10"},
 )
 
-# Render to SVG, inject regression equation as in-plot text annotation, then convert to PNG
-chart.render_to_file(f"plot-{THEME}-tmp.svg")
-with open(f"plot-{THEME}-tmp.svg", encoding="utf-8") as f:
-    svg_str = f.read()
-os.remove(f"plot-{THEME}-tmp.svg")
+# Save PNG
+chart.render_to_png(f"plot-{THEME}.png")
 
-# Inject equation annotation into the upper-left plot area (above the calibration trend)
-# SVG position tuned for 3200×1800 with margins: data coords (x≈0.4, y≈0.54) map here
-eq_label = f"A = {slope:.4f}·C + {intercept:.4f}   R² = {r_squared:.4f}"
-annotation_svg = (
-    f'<text x="530" y="340" '
-    f'font-size="48" font-family="sans-serif" font-style="italic" '
-    f'fill="{INK_SOFT}">{eq_label}</text>'
-)
-svg_annotated = svg_str.replace("</svg>", f"{annotation_svg}\n</svg>")
-
-# Save PNG with injected annotation
-cairosvg.svg2png(
-    bytestring=svg_annotated.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=3200, output_height=1800
-)
-
-# Save interactive HTML (original SVG + pygal JS interactivity)
-with open(f"plot-{THEME}.html", "wb") as f:
-    f.write(chart.render())
+# Save interactive HTML
+chart.render_to_file(f"plot-{THEME}.html")
