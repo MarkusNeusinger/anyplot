@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 86/100 | Updated: 2026-06-08
@@ -47,6 +47,17 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BULL_COLOR = "#2E7D32"
 BEAR_COLOR = "#C62828"
 
+# Columns
+DATE = "date"  # role: date
+OPEN = "open"  # role: open
+HIGH = "high"  # role: high
+LOW = "low"  # role: low
+CLOSE = "close"  # role: close
+
+# Constants
+TENKAN_PERIOD, KIJUN_PERIOD, SENKOU_B_PERIOD = 9, 26, 52  # standard Ichimoku parameters
+SHIFT = 26  # displacement of Senkou spans (ahead) and Chikou span (back)
+
 # Data: 200 trading days of simulated ACME Corp stock prices
 np.random.seed(42)
 n_days = 200
@@ -71,39 +82,43 @@ for i in range(n_days):
 
     price = close_price + np.random.randn() * 0.3
 
-df = pd.DataFrame({"date": dates, "open": opens, "high": highs, "low": lows, "close": closes})
+df = pd.DataFrame({DATE: dates, OPEN: opens, HIGH: highs, LOW: lows, CLOSE: closes})
 
-# Compute Ichimoku components (standard 9, 26, 52 parameters)
-high_9 = df["high"].rolling(window=9).max()
-low_9 = df["low"].rolling(window=9).min()
+# Plot
+n_days = len(df)
+dates = df[DATE]
+
+# Ichimoku components (standard 9, 26, 52 parameters)
+high_9 = df[HIGH].rolling(window=TENKAN_PERIOD).max()
+low_9 = df[LOW].rolling(window=TENKAN_PERIOD).min()
 df["tenkan_sen"] = (high_9 + low_9) / 2
 
-high_26 = df["high"].rolling(window=26).max()
-low_26 = df["low"].rolling(window=26).min()
+high_26 = df[HIGH].rolling(window=KIJUN_PERIOD).max()
+low_26 = df[LOW].rolling(window=KIJUN_PERIOD).min()
 df["kijun_sen"] = (high_26 + low_26) / 2
 
 senkou_a = (df["tenkan_sen"] + df["kijun_sen"]) / 2
-senkou_b_raw = (df["high"].rolling(window=52).max() + df["low"].rolling(window=52).min()) / 2
+senkou_b_raw = (df[HIGH].rolling(window=SENKOU_B_PERIOD).max() + df[LOW].rolling(window=SENKOU_B_PERIOD).min()) / 2
 
 # Chikou Span: close shifted 26 periods back
-df["chikou_span"] = df["close"].shift(-26)
+df["chikou_span"] = df[CLOSE].shift(-SHIFT)
 
 # Integer day index for plotting
 df["day"] = np.arange(n_days)
 
-df["body_top"] = df[["open", "close"]].max(axis=1)
-df["body_bottom"] = df[["open", "close"]].min(axis=1)
-df["candle_fill"] = np.where(df["close"] >= df["open"], BULL_COLOR, BEAR_COLOR)
+df["body_top"] = df[[OPEN, CLOSE]].max(axis=1)
+df["body_bottom"] = df[[OPEN, CLOSE]].min(axis=1)
+df["candle_fill"] = np.where(df[CLOSE] >= df[OPEN], BULL_COLOR, BEAR_COLOR)
 
 # Cloud DataFrame shifted 26 periods ahead
 cloud_df = pd.DataFrame(
-    {"day": np.arange(n_days) + 26, "span_a": senkou_a.values, "span_b": senkou_b_raw.values}
+    {"day": np.arange(n_days) + SHIFT, "span_a": senkou_a.values, "span_b": senkou_b_raw.values}
 ).dropna()
 
 cloud_df["cloud_top"] = np.maximum(cloud_df["span_a"], cloud_df["span_b"])
 cloud_df["cloud_bottom"] = np.minimum(cloud_df["span_a"], cloud_df["span_b"])
 
-visible_start = 52
+visible_start = SENKOU_B_PERIOD
 df_vis = df[df["day"] >= visible_start].copy()
 
 # Indicator lines in long format — Imprint palette assignments
@@ -121,36 +136,36 @@ lines_long = pd.concat(
     [
         df[["day", "tenkan_sen"]]
         .dropna()
-        .query("day >= @visible_start")
+        .loc[lambda d: d["day"] >= visible_start]
         .rename(columns={"tenkan_sen": "value"})
         .assign(indicator="Tenkan-sen"),
         df[["day", "kijun_sen"]]
         .dropna()
-        .query("day >= @visible_start")
+        .loc[lambda d: d["day"] >= visible_start]
         .rename(columns={"kijun_sen": "value"})
         .assign(indicator="Kijun-sen"),
         df[["day", "chikou_span"]]
         .dropna()
-        .query("day >= @visible_start")
+        .loc[lambda d: d["day"] >= visible_start]
         .rename(columns={"chikou_span": "value"})
         .assign(indicator="Chikou Span"),
         cloud_df[["day", "span_a"]]
-        .query("day >= @visible_start")
+        .loc[lambda d: d["day"] >= visible_start]
         .rename(columns={"span_a": "value"})
         .assign(indicator="Senkou Span A"),
         cloud_df[["day", "span_b"]]
-        .query("day >= @visible_start")
+        .loc[lambda d: d["day"] >= visible_start]
         .rename(columns={"span_b": "value"})
         .assign(indicator="Senkou Span B"),
     ],
     ignore_index=True,
 )
 
-visible_end = n_days + 26
+visible_end = n_days + SHIFT
 cloud_vis = cloud_df[(cloud_df["day"] >= visible_start) & (cloud_df["day"] <= visible_end)].copy()
 
 # TK crossover markers for data storytelling
-tk_data = df[["day", "tenkan_sen", "kijun_sen"]].dropna().query("day >= @visible_start").copy()
+tk_data = df[["day", "tenkan_sen", "kijun_sen"]].dropna().loc[lambda d: d["day"] >= visible_start].copy()
 tk_data["tk_diff"] = tk_data["tenkan_sen"] - tk_data["kijun_sen"]
 tk_data["prev_diff"] = tk_data["tk_diff"].shift(1)
 crossovers = tk_data[(tk_data["tk_diff"] * tk_data["prev_diff"]) < 0].copy()
@@ -158,7 +173,7 @@ crossovers["cross_price"] = (crossovers["tenkan_sen"] + crossovers["kijun_sen"])
 
 # X-axis ticks every ~20 trading days
 tick_indices = list(range(visible_start, n_days, 20))
-tick_labels = [dates[i].strftime("%b '%y") for i in tick_indices]
+tick_labels = [dates[i].strftime("%b %d") for i in tick_indices]
 
 plot = (
     ggplot()
@@ -178,27 +193,24 @@ plot = (
     )
     # Candlestick wicks
     + geom_segment(
-        aes(x="day", xend="day", y="low", yend="high"),
-        data=df_vis[df_vis["close"] >= df_vis["open"]],
+        aes(x="day", xend="day", y=LOW, yend=HIGH),
+        data=df_vis[df_vis[CLOSE] >= df_vis[OPEN]],
         color="#1B5E20",
         size=0.6,
     )
     + geom_segment(
-        aes(x="day", xend="day", y="low", yend="high"),
-        data=df_vis[df_vis["close"] < df_vis["open"]],
-        color="#8E0000",
-        size=0.6,
+        aes(x="day", xend="day", y=LOW, yend=HIGH), data=df_vis[df_vis[CLOSE] < df_vis[OPEN]], color="#8E0000", size=0.6
     )
     # Candlestick bodies
     + geom_rect(
         aes(xmin="day - 0.42", xmax="day + 0.42", ymin="body_bottom", ymax="body_top", fill="candle_fill"),
-        data=df_vis[df_vis["close"] >= df_vis["open"]],
+        data=df_vis[df_vis[CLOSE] >= df_vis[OPEN]],
         color="#1B5E20",
         size=0.25,
     )
     + geom_rect(
         aes(xmin="day - 0.42", xmax="day + 0.42", ymin="body_bottom", ymax="body_top", fill="candle_fill"),
-        data=df_vis[df_vis["close"] < df_vis["open"]],
+        data=df_vis[df_vis[CLOSE] < df_vis[OPEN]],
         color="#8E0000",
         size=0.25,
     )
@@ -230,7 +242,7 @@ plot = (
         axis_text_x=element_text(margin={"t": 4}),
         plot_title=element_text(size=12, weight="bold", color=INK, margin={"b": 8}),
         legend_title=element_text(size=8, weight="bold", color=INK),
-        legend_text=element_text(size=7, color=INK_SOFT),
+        legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
         legend_key_size=12,
