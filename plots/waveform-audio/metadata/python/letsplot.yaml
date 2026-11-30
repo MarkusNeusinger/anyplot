@@ -12,43 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - DAW-style vertical segment rendering with Imprint sequential colormap (#009E73→#4467A3)
-    adds meaningful amplitude-range encoding beyond basic waveform display
-  - ASR phase annotations (Attack/Sustain/Dip/Release) with dotted boundary lines
-    create clear data storytelling — viewer immediately understands the envelope dynamics
-  - Correct min/max envelope binning (22050 samples → 800 bins) prevents aliasing
-    artifacts at display resolution, matching spec guidance
-  - 'Perfect theme-adaptive chrome in both renders: #FAF8F1 light background and #1A1A17
-    dark background with all text tokens properly switched'
-  - Clean KISS code structure with np.random.seed(42), all sizes explicitly set, and
-    both PNG + HTML output files saved correctly
+  - Min/max envelope binning keeps every true peak at display resolution, so the outline
+    follows attack, sustain, dip and release exactly
+  - Section boundaries placed exactly where the envelope changes (0.05, 0.4, 0.7,
+    1.2 s)
+  - 'Theme-adaptive chrome threaded through every element: all text, grid, zero line
+    and colorbar panel readable in both themes'
+  - layer_tooltips() with formatted Time/Max/Min lines gives per-bin inspection in
+    the HTML output
   weaknesses:
-  - 'Design excellence is good but not publication-ready: section annotation labels
-    (Attack/Sustain/Dip/Release) all share the same thin italic style with no visual
-    weight hierarchy — a bolder or larger label for the primary phase transitions
-    would add polish'
-  - 'LM-02 could be higher: the implementation uses layer_tooltips() but misses an
-    opportunity to use geom_ribbon() as the more idiomatic lets-plot ''filled area''
-    geom for waveform rendering, which would better match the spec''s ''filled area
-    mirrored above and below zero'' description'
+  - 'VQ-07 (both): the amplitude-range colour uses a two-stop #009E73 -> #4467A3 ramp,
+    the same in both themes, so the high values do not stand out on the dark page
+    → imprint_seq marks stops per theme sampled with ramp_color into scale_color_gradientn.
+    Likely cause: scale_color_gradient(low=''#009E73'', high=''#4467A3'').'
+  - 'VQ-02 (both): the ''k'' of the ''Attack'' label touches the dotted boundary at
+    0.05 s → the label clear of the line by a few px. Likely cause: the label x of
+    0.025 s centres a 4 mm label on a 0.05 s-wide run.'
+  - 'Suggestion: geom_ribbon(ymin=ymin, ymax=ymax) is the lets-plot filled-area form
+    of the same envelope.'
+  - 'Suggestion: a stronger weight on the section labels would give them their own
+    tier against the subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "waveform-audio · python · letsplot · anyplot.ai" in dark ink, clearly readable. Subtitle in INK_SOFT gray. X-axis label "Time (seconds)" and Y-axis label "Amplitude" in dark ink at size 12. Tick labels at size 10 in INK_SOFT, all visible. Section annotations (Attack, Sustain, Dip, Sustain, Release) in dark italic text above the waveform.
-      Data: Dense vertical segment bars rendered with Imprint sequential gradient from #009E73 (green, low amplitude range) to #4467A3 (blue, high amplitude range). Waveform clearly shows ASR envelope: tall sustain sections (±1.0), reduced dip section (±0.5), smooth release taper. Dotted vertical boundary lines in INK_MUTED at section transitions. Dashed zero reference line across full width. Colorbar legend "Amplitude Range" on right with values 0.5, 1, 1.5, 2.
-      Legibility verdict: PASS — all text readable against warm off-white background
+      Background: warm off-white #FAF8F1, panel framed by a thin INK_SOFT border.
+      Chrome: title "waveform-audio · python · letsplot · anyplot.ai" in dark ink, grey subtitle "220 Hz fundamental + harmonics · ASR envelope with amplitude dip at 0.4–0.7 s", axis titles "Time (seconds)" and "Amplitude", ticks in INK_SOFT, subtle horizontal grid; all readable. Italic labels Attack/Sustain/Dip/Sustain/Release above the waveform with dotted boundaries at 0.05, 0.4, 0.7, 1.2 s; the 'k' of 'Attack' touches the 0.05 s line.
+      Data: 800 vertical min/max bars forming a mirrored envelope (attack ramp, full-scale sustain, half-level dip, sustain, linear release to 0). Colour by amplitude range on a two-stop ramp #009E73 -> #4467A3; dashed grey zero line visible through the waveform. Colorbar "Amplitude Range" 0.5-2.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in #F0EFE8 (INK dark token), clearly readable against dark background. Subtitle in #B8B7B0 (INK_SOFT dark). Axis labels and tick labels in light tones, all readable. Section annotations in light INK color — no dark-on-dark failures detected.
-      Data: Waveform segment colors identical to light render — same #009E73→#4467A3 gradient. Envelope shape identical. Zero dashed line visible in theme-adaptive INK_MUTED. Section dotted lines visible. Colorbar legend readable with light text.
-      Legibility verdict: PASS — all text readable against near-black background, no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and section labels in light ink, ticks and subtitle light grey, colorbar on a #242420 panel; no dark-on-dark text.
+      Data: identical geometry and the same green -> blue ramp as the light render; the high values (#4467A3) are mid-dark and do not stand out from the dark page. Dashed zero line visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -56,50 +57,48 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis=12, tick=10, annotations=4mm).
-          Readable in both themes.
+        comment: Title 16, axis titles 12, ticks/legend 10, section labels 4 mm, readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Section annotations at y=1.07 clear of waveform. No overlapping text.
+        comment: The 'k' of the 'Attack' label touches the dotted boundary at 0.05
+          s (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 800-bin envelope with alpha=0.85, size=1.5 — ideal density for waveform
-          rendering.
+        comment: 800 min/max bars at size 1.5 form a solid envelope; zero line visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential gradient is CVD-safe. Reference lines in neutral
-          INK_MUTED.
+        comment: Green-to-blue ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (gate passed). Legend well placed. Margins generous
-          with plot_margin=[40,20,20,20].
+        comment: 3200x1800, plot fills the canvas, colorbar at right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (seconds)'', Y: ''Amplitude'' — descriptive with units.'
+        comment: '''Time (seconds)'' and ''Amplitude'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'scale_color_gradient(low=''#009E73'', high=''#4467A3'') = imprint_seq.
-          Correct backgrounds #FAF8F1/#1A1A17.'
+        passed: false
+        comment: 'Continuous colour uses the legacy two-stop #009E73 -> #4467A3 ramp
+          in both themes instead of imprint_seq marks stops (defect line)'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,22 +106,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful multi-layer design with color encoding of amplitude range.
-          Above defaults but not FiveThirtyEight-level.
+        comment: Title/subtitle hierarchy, italic section labels as a quieter tier,
+          colorbar on an elevated panel
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: X-grid removed, Y-grid with rgba(26,26,23,0.15) opacity, theme_minimal
-          + custom chrome, clean legend.
+        comment: Y headroom reserved for the section labels, x grid dropped in favour
+          of the dotted boundaries
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: ASR phase labels with boundary lines create clear narrative. Color
-          encoding reinforces amplitude story.
+        comment: Attack/Sustain/Dip/Sustain/Release sections with boundaries exactly
+          where the envelope changes guide the eye through the note's dynamics
     spec_compliance:
       score: 15
       max: 15
@@ -132,27 +131,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct audio waveform visualization.
+        comment: DAW-style mirrored waveform
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Zero reference line, time x-axis, amplitude -1 to +1, min/max envelope
-          rendering, synthetic data — all present.
+        comment: Zero line (C3), -1..+1 ticks (C2), semi-transparent bars (C4), min/max
+          envelope (C5), synthetic signal
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time seconds, Y=amplitude ±1.0. Full 1.5s duration shown.
+        comment: x = time, y = amplitude; bars at true bin min/max
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''waveform-audio · python · letsplot · anyplot.ai''. Colorbar
-          legend ''Amplitude Range'' correct.'
+        comment: Mandated title; colorbar titled 'Amplitude Range'
     data_quality:
       score: 15
       max: 15
@@ -162,21 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows attack ramp, full sustain, dip section, second sustain, release
-          taper — all envelope phases visible.
+        comment: Attack, sustain, dip, release to silence
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 220 Hz musical note with harmonics, ASR envelope — realistic audio
-          engineering context.
+        comment: 220 Hz tone with harmonics at 22.05 kHz
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22050 Hz sample rate, normalized -1 to +1, 1.5s duration — all domain-appropriate.
+        comment: 33,075 samples, normalized to peak 1.0 (read off the y axis); no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -186,33 +183,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: imports → tokens → data → plot → save.'
+        comment: Flat imports -> tokens -> data -> plot -> save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Deterministic signal, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot, ggsave — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -220,16 +217,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper ggplot grammar, scale_color_gradient, theme layering, layer_tooltips
-          — idiomatic letsplot.
+        comment: Grammar layering with per-layer data= for vline and text layers,
+          geom_segment with aes mapping, theme_minimal + theme override
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: layer_tooltips() with format() configuration is distinctive to letsplot.
-          HTML export native. Could use geom_ribbon for more idiomatic filled area.
+        comment: layer_tooltips() builder with .format()/.line() for per-bin inspection
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15380
+    code: regression
+    note: '#15380 was kept because the review found it worse than the live version
+      here: Section boundaries and labels no longer sit where the envelope changes:
+      the Release line moved from 1.2 s (start of the taper) to about 1.28 s, the
+      Attack line from 0.05 s (top of the ramp) to about 0. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
