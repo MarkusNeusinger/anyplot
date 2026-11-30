@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 93/100 | Updated: 2026-06-08
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-11-30
 """
 
 import os
@@ -40,6 +40,18 @@ COLOR_CHIKOU = "#BD8233"  # Imprint ochre — Chikou Span (lagging)
 COLOR_CLOUD_BULL = "#009E73"  # Imprint green — bullish cloud (Span A >= Span B)
 COLOR_CLOUD_BEAR = "#AE3030"  # Imprint matte red — bearish cloud (Span B > Span A)
 
+# Columns
+DATE = "date"  # role: date
+OPEN = "open"  # role: open
+HIGH = "high"  # role: high
+LOW = "low"  # role: low
+CLOSE = "close"  # role: close
+TENKAN = "tenkan"  # role: tenkan_sen
+KIJUN = "kijun"  # role: kijun_sen
+CHIKOU = "chikou"  # role: chikou_span
+SPAN_A = "span_a"  # role: senkou_span_a
+SPAN_B = "span_b"  # role: senkou_span_b
+
 # Data — 200 trading days of OHLC with trending phases for Ichimoku analysis
 np.random.seed(42)
 n_days = 200
@@ -51,30 +63,19 @@ returns[:50] += 0.002
 returns[50:100] -= 0.003
 returns[100:150] += 0.004
 returns[150:] -= 0.001
-prices = start_price * np.cumprod(1 + returns)
+close_prices = start_price * np.cumprod(1 + returns)
+open_prices = np.concatenate([[start_price], close_prices[:-1]])
 
-open_prices = np.empty(n_days)
-high_prices = np.empty(n_days)
-low_prices = np.empty(n_days)
-close_prices = prices.copy()
-
-open_prices[0] = start_price
-for i in range(1, n_days):
-    open_prices[i] = close_prices[i - 1]
-
-for i in range(n_days):
-    daily_range = abs(np.random.randn()) * 0.01 * close_prices[i]
-    high_prices[i] = max(open_prices[i], close_prices[i]) + daily_range
-    low_prices[i] = min(open_prices[i], close_prices[i]) - daily_range
+daily_range = np.abs(np.random.randn(n_days)) * 0.01 * close_prices
+high_prices = np.maximum(open_prices, close_prices) + daily_range
+low_prices = np.minimum(open_prices, close_prices) - daily_range
 
 # Ichimoku components using standard parameters (9, 26, 52)
-ohlc_df = pd.DataFrame({"high": high_prices, "low": low_prices, "close": close_prices})
-
-tenkan_sen = ((ohlc_df["high"].rolling(9).max() + ohlc_df["low"].rolling(9).min()) / 2).values
-kijun_sen = ((ohlc_df["high"].rolling(26).max() + ohlc_df["low"].rolling(26).min()) / 2).values
-
+high_s, low_s = pd.Series(high_prices), pd.Series(low_prices)
+tenkan_sen = ((high_s.rolling(9).max() + low_s.rolling(9).min()) / 2).values
+kijun_sen = ((high_s.rolling(26).max() + low_s.rolling(26).min()) / 2).values
 senkou_a_unshifted = (tenkan_sen + kijun_sen) / 2
-senkou_b_unshifted = ((ohlc_df["high"].rolling(52).max() + ohlc_df["low"].rolling(52).min()) / 2).values
+senkou_b_unshifted = ((high_s.rolling(52).max() + low_s.rolling(52).min()) / 2).values
 
 # Senkou Spans shifted 26 periods into the future
 future_dates = pd.date_range(start=dates[-1] + pd.tseries.offsets.BDay(1), periods=26, freq="B")
@@ -82,36 +83,39 @@ all_dates = dates.union(future_dates)
 
 senkou_span_a = np.full(n_days + 26, np.nan)
 senkou_span_b = np.full(n_days + 26, np.nan)
-senkou_span_a[26 : n_days + 26] = senkou_a_unshifted
-senkou_span_b[26 : n_days + 26] = senkou_b_unshifted
+senkou_span_a[26:] = senkou_a_unshifted
+senkou_span_b[26:] = senkou_b_unshifted
 
 # Chikou Span: close shifted 26 periods into the past
 chikou_span = np.full(n_days, np.nan)
 chikou_span[: n_days - 26] = close_prices[26:]
 
+pad = np.full(len(all_dates) - n_days, np.nan)
 df = pd.DataFrame(
     {
-        "date": dates,
-        "open": open_prices,
-        "high": high_prices,
-        "low": low_prices,
-        "close": close_prices,
-        "tenkan": tenkan_sen,
-        "kijun": kijun_sen,
-        "chikou": chikou_span,
+        DATE: all_dates,
+        OPEN: np.concatenate([open_prices, pad]),
+        HIGH: np.concatenate([high_prices, pad]),
+        LOW: np.concatenate([low_prices, pad]),
+        CLOSE: np.concatenate([close_prices, pad]),
+        TENKAN: np.concatenate([tenkan_sen, pad]),
+        KIJUN: np.concatenate([kijun_sen, pad]),
+        CHIKOU: np.concatenate([chikou_span, pad]),
+        SPAN_A: senkou_span_a,
+        SPAN_B: senkou_span_b,
     }
 )
-df["bullish"] = df["close"] >= df["open"]
-df["date_str"] = df["date"].dt.strftime("%b %d, %Y")
 
-cloud_df = pd.DataFrame({"date": all_dates, "span_a": senkou_span_a, "span_b": senkou_span_b})
-cloud_df = cloud_df.dropna().reset_index(drop=True)
-cloud_df["bullish_cloud"] = cloud_df["span_a"] >= cloud_df["span_b"]
+# Plot
+hist = df[df[OPEN].notna()].copy()
+hist["date_str"] = hist[DATE].dt.strftime("%b %d, %Y")
+hist["bullish"] = hist[CLOSE] >= hist[OPEN]
+source_bull = ColumnDataSource(hist[hist["bullish"]])
+source_bear = ColumnDataSource(hist[~hist["bullish"]])
 
-bullish_df = df[df["bullish"]].copy()
-bearish_df = df[~df["bullish"]].copy()
-source_bull = ColumnDataSource(bullish_df)
-source_bear = ColumnDataSource(bearish_df)
+cloud = df.dropna(subset=[SPAN_A, SPAN_B])
+bull_cloud = cloud[cloud[SPAN_A] >= cloud[SPAN_B]]
+bear_cloud = cloud[cloud[SPAN_A] < cloud[SPAN_B]]
 
 # Figure — 3200×1800, toolbar off for PNG, min_border reserves room for large labels
 p = figure(
@@ -129,68 +133,39 @@ p = figure(
 )
 
 x_pad = pd.Timedelta(days=3)
-p.x_range = Range1d(start=dates[51] - x_pad, end=all_dates[-1] + x_pad)
+p.x_range = Range1d(start=hist[DATE].iloc[min(51, len(hist) - 1)] - x_pad, end=df[DATE].iloc[-1] + x_pad)
 
 # Kumo (cloud) — filled area between Senkou Span A and B, alpha raised for thin regions
-bull_cloud = cloud_df[cloud_df["bullish_cloud"]].copy()
-bear_cloud = cloud_df[~cloud_df["bullish_cloud"]].copy()
-
-if len(bull_cloud) > 0:
-    r_cloud_bull = p.varea(
-        x="date",
-        y1="span_a",
-        y2="span_b",
-        source=ColumnDataSource(bull_cloud),
-        fill_color=COLOR_CLOUD_BULL,
-        fill_alpha=0.28,
-    )
-
-if len(bear_cloud) > 0:
-    r_cloud_bear = p.varea(
-        x="date",
-        y1="span_a",
-        y2="span_b",
-        source=ColumnDataSource(bear_cloud),
-        fill_color=COLOR_CLOUD_BEAR,
-        fill_alpha=0.28,
-    )
+r_cloud_bull = p.varea(
+    x=DATE, y1=SPAN_A, y2=SPAN_B, source=ColumnDataSource(bull_cloud), fill_color=COLOR_CLOUD_BULL, fill_alpha=0.28
+)
+r_cloud_bear = p.varea(
+    x=DATE, y1=SPAN_A, y2=SPAN_B, source=ColumnDataSource(bear_cloud), fill_color=COLOR_CLOUD_BEAR, fill_alpha=0.28
+)
 
 # Cloud boundary lines
-r_span_a = p.line(
-    x="date",
-    y="value",
-    source=ColumnDataSource(cloud_df[["date", "span_a"]].rename(columns={"span_a": "value"})),
-    line_color=COLOR_CLOUD_BULL,
-    line_width=2.5,
-    line_alpha=0.85,
-)
-r_span_b = p.line(
-    x="date",
-    y="value",
-    source=ColumnDataSource(cloud_df[["date", "span_b"]].rename(columns={"span_b": "value"})),
-    line_color=COLOR_CLOUD_BEAR,
-    line_width=2.5,
-    line_alpha=0.85,
-)
+cloud_source = ColumnDataSource(cloud)
+r_span_a = p.line(x=DATE, y=SPAN_A, source=cloud_source, line_color=COLOR_CLOUD_BULL, line_width=2.5, line_alpha=0.85)
+r_span_b = p.line(x=DATE, y=SPAN_B, source=cloud_source, line_color=COLOR_CLOUD_BEAR, line_width=2.5, line_alpha=0.85)
 
 # Candlestick wicks and bodies
 candle_width = 0.6 * 24 * 60 * 60 * 1000
-p.segment(x0="date", y0="high", x1="date", y1="low", source=source_bull, color=COLOR_BULL_CANDLE, line_width=2)
-p.segment(x0="date", y0="high", x1="date", y1="low", source=source_bear, color=COLOR_BEAR_CANDLE, line_width=2)
+p.segment(x0=DATE, y0=HIGH, x1=DATE, y1=LOW, source=source_bull, color=COLOR_BULL_CANDLE, line_width=2)
+p.segment(x0=DATE, y0=HIGH, x1=DATE, y1=LOW, source=source_bear, color=COLOR_BEAR_CANDLE, line_width=2)
 
 bull_bars = p.vbar(
-    x="date",
-    top="close",
-    bottom="open",
+    x=DATE,
+    top=CLOSE,
+    bottom=OPEN,
     width=candle_width,
     source=source_bull,
     fill_color=COLOR_BULL_CANDLE,
     line_color=COLOR_BULL_CANDLE,
 )
 bear_bars = p.vbar(
-    x="date",
-    top="open",
-    bottom="close",
+    x=DATE,
+    top=OPEN,
+    bottom=CLOSE,
     width=candle_width,
     source=source_bear,
     fill_color=COLOR_BEAR_CANDLE,
@@ -198,33 +173,29 @@ bear_bars = p.vbar(
 )
 
 # Ichimoku lines — Tenkan and Kijun with strong visual weight
-line_df = df.dropna(subset=["tenkan", "kijun"]).copy()
+line_df = hist.dropna(subset=[TENKAN, KIJUN])
 line_source = ColumnDataSource(line_df)
 
-r_tenkan = p.line(x="date", y="tenkan", source=line_source, line_color=COLOR_TENKAN, line_width=3.5)
-r_kijun = p.line(x="date", y="kijun", source=line_source, line_color=COLOR_KIJUN, line_width=3.5)
+r_tenkan = p.line(x=DATE, y=TENKAN, source=line_source, line_color=COLOR_TENKAN, line_width=3.5)
+r_kijun = p.line(x=DATE, y=KIJUN, source=line_source, line_color=COLOR_KIJUN, line_width=3.5)
 
 # Chikou Span — wider line improves visibility in dense candlestick areas
-chikou_df = df.dropna(subset=["chikou"]).copy()
 r_chikou = p.line(
-    x="date",
-    y="chikou",
-    source=ColumnDataSource(chikou_df),
+    x=DATE,
+    y=CHIKOU,
+    source=ColumnDataSource(hist.dropna(subset=[CHIKOU])),
     line_color=COLOR_CHIKOU,
     line_width=3.5,
     line_dash="dashed",
 )
 
 # TK Cross BoxAnnotation — highlights first bullish Tenkan/Kijun crossover
-valid = line_df.dropna(subset=["tenkan", "kijun"]).copy()
-valid["tk_diff"] = valid["tenkan"] - valid["kijun"]
-valid["cross"] = np.sign(valid["tk_diff"]).diff()
-bullish_crosses = valid[valid["cross"] == 2.0]
+cross = np.sign(line_df[TENKAN] - line_df[KIJUN]).diff()
+bullish_crosses = line_df[cross > 0]
 
 if len(bullish_crosses) > 0:
-    cross_idx = bullish_crosses.index[0]
-    cross_date = valid.loc[cross_idx, "date"]
-    cross_price = valid.loc[cross_idx, "tenkan"]
+    cross_date = bullish_crosses[DATE].iloc[0]
+    cross_price = bullish_crosses[TENKAN].iloc[0]
     p.add_layout(
         BoxAnnotation(
             left=cross_date - pd.Timedelta(days=8),
@@ -275,15 +246,13 @@ p.add_layout(legend, "right")
 p.add_tools(
     HoverTool(
         renderers=[bull_bars, bear_bars],
-        tooltips="""
-        <div style="font-size:16px; padding:8px;">
-            <strong>@date_str</strong><br/>
-            Open: @open{$0.00}<br/>
-            High: @high{$0.00}<br/>
-            Low: @low{$0.00}<br/>
-            Close: @close{$0.00}
-        </div>
-        """,
+        tooltips=[
+            ("Date", "@date_str"),
+            ("Open", f"@{{{OPEN}}}{{$0.00}}"),
+            ("High", f"@{{{HIGH}}}{{$0.00}}"),
+            ("Low", f"@{{{LOW}}}{{$0.00}}"),
+            ("Close", f"@{{{CLOSE}}}{{$0.00}}"),
+        ],
         mode="vline",
     )
 )
@@ -350,6 +319,10 @@ if vh != H:
     driver.set_window_size(W, H + (H - vh))
 
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the browser page in the page colour so the canvas edge shows no light line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()

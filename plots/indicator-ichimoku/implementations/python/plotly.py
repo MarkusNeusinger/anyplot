@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-08
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -28,7 +28,23 @@ CHIKOU_COLOR = "#BD8233"  # Imprint ochre    (pos 4)
 CLOUD_BULL = "rgba(0,158,115,0.20)"  # BULL at 20% opacity
 CLOUD_BEAR = "rgba(174,48,48,0.25)"  # BEAR at 25% opacity — improved dark-theme visibility
 
-# Data — 200 trading days of simulated stock prices
+# Constants
+TENKAN_PERIOD, KIJUN_PERIOD, SENKOU_B_PERIOD = 9, 26, 52  # standard Ichimoku parameters
+SHIFT = KIJUN_PERIOD  # Senkou spans lead and the Chikou span lags by one Kijun period
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+OPEN = "Open"  # role: open
+HIGH = "High"  # role: high
+LOW = "Low"  # role: low
+CLOSE = "Close"  # role: close
+TENKAN = "Tenkan-sen"  # role: tenkan_sen
+KIJUN = "Kijun-sen"  # role: kijun_sen
+SPAN_A = "Senkou Span A"  # role: senkou_span_a
+SPAN_B = "Senkou Span B"  # role: senkou_span_b
+CHIKOU = "Chikou Span"  # role: chikou_span
+
+# Data: replace this block with your own OHLC table, for example df = pd.read_csv("prices.csv", parse_dates=[DATE])
 np.random.seed(42)
 n_days = 200
 dates = pd.date_range(start="2023-06-01", periods=n_days, freq="B")
@@ -51,41 +67,40 @@ for i in range(n_days):
     closes.append(close_price)
     price = close_price
 
-df = pd.DataFrame({"date": dates, "open": opens, "high": highs, "low": lows, "close": closes})
+df = pd.DataFrame({DATE: dates, OPEN: opens, HIGH: highs, LOW: lows, CLOSE: closes})
 
-# Compute Ichimoku components (9, 26, 52 periods)
-period_9_high = df["high"].rolling(window=9).max()
-period_9_low = df["low"].rolling(window=9).min()
-period_26_high = df["high"].rolling(window=26).max()
-period_26_low = df["low"].rolling(window=26).min()
-period_52_high = df["high"].rolling(window=52).max()
-period_52_low = df["low"].rolling(window=52).min()
+# Plot: Ichimoku components (9, 26, 52) derived from df
+df = df.sort_values(DATE).reset_index(drop=True)
+mid_9 = (df[HIGH].rolling(TENKAN_PERIOD).max() + df[LOW].rolling(TENKAN_PERIOD).min()) / 2
+mid_26 = (df[HIGH].rolling(KIJUN_PERIOD).max() + df[LOW].rolling(KIJUN_PERIOD).min()) / 2
+mid_52 = (df[HIGH].rolling(SENKOU_B_PERIOD).max() + df[LOW].rolling(SENKOU_B_PERIOD).min()) / 2
 
-tenkan_sen = (period_9_high + period_9_low) / 2
-kijun_sen = (period_26_high + period_26_low) / 2
-senkou_span_a = ((tenkan_sen + kijun_sen) / 2).shift(26)
-senkou_span_b = ((period_52_high + period_52_low) / 2).shift(26)
-chikou_span = df["close"].shift(-26)
+# Extend the time axis by SHIFT business days so the leading spans run past the last candle
+future_dates = pd.bdate_range(df[DATE].iloc[-1], periods=SHIFT + 1)[1:]
+ich = pd.DataFrame({DATE: pd.concat([df[DATE], pd.Series(future_dates)], ignore_index=True)})
+for col in (OPEN, HIGH, LOW, CLOSE):
+    ich[col] = df[col]
+ich[TENKAN] = mid_9
+ich[KIJUN] = mid_26
+ich[SPAN_A] = ((mid_9 + mid_26) / 2).reindex(ich.index).shift(SHIFT)
+ich[SPAN_B] = mid_52.reindex(ich.index).shift(SHIFT)
+ich[CHIKOU] = df[CLOSE].shift(-SHIFT)
 
-# Trim to valid data range (after 52-period lookback + 26-period shift); extra row removes isolated start dot
-start_idx = 79
-df = df.iloc[start_idx:].reset_index(drop=True)
-tenkan_sen = tenkan_sen.iloc[start_idx:].reset_index(drop=True)
-kijun_sen = kijun_sen.iloc[start_idx:].reset_index(drop=True)
-senkou_span_a = senkou_span_a.iloc[start_idx:].reset_index(drop=True)
-senkou_span_b = senkou_span_b.iloc[start_idx:].reset_index(drop=True)
-chikou_span = chikou_span.iloc[start_idx:].reset_index(drop=True)
+# Trim to where both spans exist; one extra row removes the isolated start dot of the cloud
+spans_valid = ich[SPAN_A].notna() & ich[SPAN_B].notna()
+start_idx = min(spans_valid.idxmax() + 1, len(df) - 1) if spans_valid.any() else 0
+ich = ich.iloc[start_idx:].reset_index(drop=True)
+tenkan_sen, kijun_sen = ich[TENKAN], ich[KIJUN]
 
 # Convert dates to strings — kaleido cannot JSON-serialize pandas Timestamps
-df["date"] = df["date"].dt.strftime("%Y-%m-%d")
+ich[DATE] = ich[DATE].dt.strftime("%Y-%m-%d")
 
-# Plot
 fig = go.Figure()
 
 # Kumo (cloud) — fill between Senkou Span A and B, colored by trend direction
-span_a_vals = senkou_span_a.values
-span_b_vals = senkou_span_b.values
-date_vals = df["date"].values
+span_a_vals = ich[SPAN_A].values
+span_b_vals = ich[SPAN_B].values
+date_vals = ich[DATE].values
 
 valid_mask = ~(np.isnan(span_a_vals) | np.isnan(span_b_vals))
 valid_dates = date_vals[valid_mask]
@@ -107,6 +122,7 @@ while i < len(valid_dates):
         go.Scatter(
             x=np.concatenate([seg_dates, seg_dates[::-1]]),
             y=np.concatenate([seg_a, seg_b[::-1]]),
+            mode="lines",
             fill="toself",
             fillcolor=CLOUD_BULL if bullish else CLOUD_BEAR,
             line={"width": 0},
@@ -119,11 +135,11 @@ while i < len(valid_dates):
 # Senkou Span A line
 fig.add_trace(
     go.Scatter(
-        x=df["date"],
-        y=senkou_span_a,
+        x=ich[DATE],
+        y=ich[SPAN_A],
         mode="lines",
         line={"color": BULL_COLOR, "width": 1.5, "dash": "dot"},
-        name="Senkou Span A",
+        name=SPAN_A,
         hovertemplate="Span A: $%{y:.2f}<extra></extra>",
     )
 )
@@ -131,11 +147,11 @@ fig.add_trace(
 # Senkou Span B line
 fig.add_trace(
     go.Scatter(
-        x=df["date"],
-        y=senkou_span_b,
+        x=ich[DATE],
+        y=ich[SPAN_B],
         mode="lines",
         line={"color": BEAR_COLOR, "width": 1.5, "dash": "dot"},
-        name="Senkou Span B",
+        name=SPAN_B,
         hovertemplate="Span B: $%{y:.2f}<extra></extra>",
     )
 )
@@ -143,11 +159,11 @@ fig.add_trace(
 # Candlestick chart
 fig.add_trace(
     go.Candlestick(
-        x=df["date"],
-        open=df["open"],
-        high=df["high"],
-        low=df["low"],
-        close=df["close"],
+        x=ich[DATE],
+        open=ich[OPEN],
+        high=ich[HIGH],
+        low=ich[LOW],
+        close=ich[CLOSE],
         increasing={"line": {"color": BULL_COLOR, "width": 1.5}, "fillcolor": BULL_COLOR},
         decreasing={"line": {"color": BEAR_COLOR, "width": 1.5}, "fillcolor": BEAR_COLOR},
         name="OHLC",
@@ -160,11 +176,11 @@ fig.add_trace(
 # Tenkan-sen (conversion line)
 fig.add_trace(
     go.Scatter(
-        x=df["date"],
-        y=tenkan_sen,
+        x=ich[DATE],
+        y=ich[TENKAN],
         mode="lines",
         line={"color": TENKAN_COLOR, "width": 2},
-        name="Tenkan-sen (9)",
+        name=f"{TENKAN} ({TENKAN_PERIOD})",
         hovertemplate="Tenkan: $%{y:.2f}<extra></extra>",
     )
 )
@@ -172,11 +188,11 @@ fig.add_trace(
 # Kijun-sen (base line)
 fig.add_trace(
     go.Scatter(
-        x=df["date"],
-        y=kijun_sen,
+        x=ich[DATE],
+        y=ich[KIJUN],
         mode="lines",
         line={"color": KIJUN_COLOR, "width": 2},
-        name="Kijun-sen (26)",
+        name=f"{KIJUN} ({KIJUN_PERIOD})",
         hovertemplate="Kijun: $%{y:.2f}<extra></extra>",
     )
 )
@@ -184,11 +200,11 @@ fig.add_trace(
 # Chikou Span (lagging line, shifted 26 periods into the past)
 fig.add_trace(
     go.Scatter(
-        x=df["date"],
-        y=chikou_span,
+        x=ich[DATE],
+        y=ich[CHIKOU],
         mode="lines",
         line={"color": CHIKOU_COLOR, "width": 1.5, "dash": "dash"},
-        name="Chikou Span",
+        name=CHIKOU,
         hovertemplate="Chikou: $%{y:.2f}<extra></extra>",
     )
 )
@@ -204,7 +220,7 @@ fig.update_layout(
     font={"color": INK},
     title={"text": title_text, "font": {"size": title_fontsize, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Date", "font": {"size": 12, "color": INK}},
+        "title": {"text": DATE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickformat": "%b %Y",
         "rangeslider": {"visible": False},
@@ -231,13 +247,13 @@ fig.update_layout(
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "x": 0.01,
-        "y": 0.99,
-        "xanchor": "left",
-        "yanchor": "top",
+        "x": 0.5,
+        "y": 1.02,
+        "xanchor": "center",
+        "yanchor": "bottom",
         "orientation": "h",
     },
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 110, "b": 60},
     hoverlabel={"bgcolor": ELEVATED_BG, "font_size": 10, "bordercolor": INK_SOFT},
 )
 
@@ -247,8 +263,8 @@ for idx in range(1, len(tk_diff)):
     if pd.notna(tk_diff.iloc[idx]) and pd.notna(tk_diff.iloc[idx - 1]):
         if tk_diff.iloc[idx - 1] < 0 and tk_diff.iloc[idx] >= 0:
             fig.add_annotation(
-                x=df["date"].iloc[idx],
-                y=tenkan_sen.iloc[idx],
+                x=ich[DATE].iloc[idx],
+                y=ich[TENKAN].iloc[idx],
                 text="<b>Bullish TK Cross</b>",
                 showarrow=True,
                 arrowhead=2,

@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: indicator-ichimoku
 created: '2026-03-12T14:16:26Z'
-updated: '2026-11-30T21:44:46Z'
+updated: '2026-11-30T21:52:03Z'
 generated_by: claude-sonnet
-workflow_run: 46518732448
+workflow_run: 46520145730
 issue: 4669
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - All five Ichimoku components computed from the standard (9, 26, 52) parameters,
@@ -28,32 +28,28 @@ review:
     Senkou boundary lines'
   - Theme tokens go through sns.set_theme rc, so chrome flips cleanly while data colors
     stay identical in both renders
+  - A five-column legend below the axes keys every mark, the TK-cross triangles included,
+    and leaves the data area free
   weaknesses:
-  - 'VQ-02 (both): the opaque legend box (framealpha 0.95) in the lower left covers
-    the start of the bullish cloud between about 153 and 165 $ for its first ~25 periods
-    → keep the legend off the data, e.g. place it outside the axes or in the empty
-    upper area. Likely cause: ax.legend(loc="lower left", framealpha=0.95).'
-  - 'SC-04 (both): the green ▲ and red ▼ triangle markers on the Tenkan-sen (TK crossover
-    signals) have no legend entry, so a reader cannot tell what they mark → add ''Bullish
-    TK cross'' / ''Bearish TK cross'' marker handles to the legend. Likely cause:
-    sns.scatterplot(..., legend=False) with no matching Line2D handle in legend_handles.'
   - 'Suggestion: a ticker-like name in the title prefix or y label would make the
     scenario more concrete.'
+  - 'Suggestion: at this candle width the 1.0 pt outline of the bearish bodies nearly
+    fills them; a slightly wider body would make the ''hollow'' cue read more clearly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: the title "indicator-ichimoku · python · seaborn · anyplot.ai" in dark ink, about 50 % of the width; "Price ($)" and "Date" axis titles; y ticks 150–200 and rotated date ticks Apr 23 … Dec 05 in soft ink; subtle horizontal grid; left and bottom spines only. Two-column legend box in the lower left (7 entries). All text readable.
-      Data: green #009E73 filled bullish candles and hollow red #AE3030 bearish candles with matching wicks; lavender Tenkan-sen, thicker blue Kijun-sen, thin ochre Chikou Span that stops ~26 periods before the last candle; translucent green/red cloud between faint Senkou A/B lines that flips tint at the crossings and runs on past the last candle to Dec. One red ▼ near Jun 12 and one green ▲ near Sep 07 mark TK crosses (not in the legend). The legend box covers the lower start of the bullish cloud (about 153–165 $).
+      Chrome: title "indicator-ichimoku · python · seaborn · anyplot.ai" in dark ink at about 50 % of the width; "Price ($)" and "Date" axis titles; y ticks 150-200 and rotated date ticks Apr 23 … Dec 05 in soft ink; subtle horizontal grid; left and bottom spines only. A framed five-column legend (9 entries) sits below the axes, clear of the data. All text readable.
+      Data: green #009E73 filled bullish and red #AE3030 bearish candles with matching wicks; lavender Tenkan-sen, thicker blue Kijun-sen, thin ochre Chikou Span stopping ~26 periods before the last candle; translucent green/red cloud between faint Senkou A/B edges that flips tint at the crossings and runs past the last candle to Dec. A red ▼ near Jun 12 and a green ▲ near Sep 07 mark TK crosses, both keyed in the legend.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light ink (#F0EFE8 / #B8B7B0), all readable; no dark-on-dark text; the legend sits on the elevated #242420 with a light frame; the grid is subtle but visible.
-      Data: candle, line, cloud and marker colors identical to the light render; the cloud reads as dark green/dark red tints at the same alpha; brand green clearly visible. The same legend overlap of the cloud start.
+      Chrome: title, axis titles and ticks in light ink (#F0EFE8 / #B8B7B0), all readable; no dark-on-dark text; the legend sits on elevated #242420 with a light frame; subtle grid visible.
+      Data: candle, line, cloud and marker colors identical to the light render; cloud reads as dark green/dark red tints at the same alpha; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,32 +61,32 @@ review:
           sets; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The opaque lower-left legend covers the start of the bullish cloud
-          (defect line); no text collisions
+        comment: No text collisions; the legend sits below the axes, clear of all
+          data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Candles, five lines, cloud and markers all visible; legend glyphs
-          match the marks in both themes
+        comment: 140 thin candles, five lines, cloud and triangle markers all visible;
+          legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Filled/hollow bodies add a shape cue to green/red; lines are told
-          apart by hue and weight
+        comment: Filled bullish against hollow-outlined bearish bodies add a shape
+          cue to green/red; lines told apart by hue and weight
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Canvas gate passed (3200x1800); the drawing uses the canvas, nothing
-          cut off
+          cut off or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,8 +98,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint colors, green/red held for up/down per the spec; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes'
+        comment: 'Imprint colors, green #009E73 / red #AE3030 held for up/down per
+          the spec; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -112,25 +108,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: Line-weight hierarchy (Kijun 1.6 > Tenkan 1.4 > Chikou 1.0) and faint
-          Senkou edges under a tuned cloud alpha, beyond the baseline
+          alpha-0.4 Senkou edges under a tuned 0.18 cloud alpha, beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: The date axis extends into the future stretch with real business-day
+        passed: false
+        comment: The date axis runs on into the future stretch with real business-day
           labels; tick marks removed, square legend frame
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The data is built as a bull → reversal → bear → recovery cycle, so
-          both cloud states and the twist read in one glance
+        passed: false
+        comment: The data is built as a bull -> reversal -> bear -> recovery cycle,
+          so both cloud states and the twist read at one glance; TK crosses marked
+          as focal signals
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,23 +141,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: green/red candles, two-tint cloud flipping at crossings,
-          Senkou shifted +26 into an empty future stretch, Chikou shifted −26, distinct
-          Tenkan/Kijun'
+        comment: 'C1-C5 all met: green/red candles, two-tint cloud flipping at the
+          crossings, Senkou +26 into an empty future stretch, Chikou -26 ending before
+          the last candle, distinct Tenkan/Kijun'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Marks at their computed values; the y-limits include the cloud; dates
-          on x
+        comment: Marks at their computed values; y-limits take in the cloud; dates
+          on x including the 26 future business days
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title format correct; the TK-cross triangles have no key (defect
-          line)
+        comment: Title format correct; every mark has a key, including both TK-cross
+          triangles
     data_quality:
       score: 15
       max: 15
@@ -170,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both cloud tints, a twist, price inside/above/below the cloud, warm-up
-          NaNs trimmed
+        comment: Both cloud tints, twists, price inside/above/below the cloud, warm-up
+          NaNs trimmed from the window
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible daily equity series around $150–200 on business days
+        comment: Plausible daily equity series around $150-200 on business days
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 220 periods, inside 120–300; standard 9/26/52 periods computed by
-          rolling max/min, not placed
+        comment: '220 periods, inside 120-300; checked in code: 9/26/52 midpoints
+          via rolling max/min, Senkou reindexed +26, Chikou close.shift(-26), all
+          computed, not placed'
     code_quality:
       score: 10
       max: 10
@@ -213,13 +211,14 @@ review:
         max: 2
         passed: true
         comment: 'Vectorised: ax.bar with bottom for the bodies, reindex for the forward
-          shift, numpy masks for crosses'
+          shift, numpy masks for the crosses'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plt.savefig(f'plot-{THEME}.png', dpi=400) without bbox_inches='tight'
+        comment: plt.savefig(f'plot-{THEME}.png', dpi=400) without bbox_inches='tight';
+          current API
     library_mastery:
       score: 6
       max: 10
@@ -228,7 +227,7 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: Long-format DataFrames with hue/palette dicts for sns.lineplot and
           sns.scatterplot; sns.set_theme rc and sns.despine
       - id: LM-02
@@ -236,25 +235,22 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: hue+size mapped together in one lineplot for a weight hierarchy;
+        comment: hue+size mapped together in one lineplot for the weight hierarchy;
           style+markers dict in scatterplot
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-30T21:41:10Z'
+  rendered_at: '2026-11-30T21:48:44Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - custom-legend
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - rolling-window
   - time-series
   styling:
   - alpha-blending
-  - minimal-chrome
-  - grid-styling

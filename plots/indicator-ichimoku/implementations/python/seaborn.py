@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -239,15 +239,28 @@ legend_handles = [
     Line2D([0], [0], color=CHIKOU_COLOR, linewidth=1.0, alpha=0.85, label=names["chikou"]),
     Patch(facecolor=UP_COLOR, alpha=CLOUD_ALPHA, edgecolor="none", label="Bullish Cloud"),
     Patch(facecolor=DOWN_COLOR, alpha=CLOUD_ALPHA, edgecolor="none", label="Bearish Cloud"),
+    Line2D(
+        [0], [0], marker="^", color="none", markerfacecolor=UP_COLOR, markeredgecolor=INK_SOFT, label="Bullish TK cross"
+    ),
+    Line2D(
+        [0],
+        [0],
+        marker="v",
+        color="none",
+        markerfacecolor=DOWN_COLOR,
+        markeredgecolor=INK_SOFT,
+        label="Bearish TK cross",
+    ),
 ]
 ax.legend(
     handles=legend_handles,
     fontsize=8,
-    loc="lower left",
+    loc="upper center",
+    bbox_to_anchor=(0.5, -0.2),
     framealpha=0.95,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
-    ncol=2,
+    ncol=5,
     fancybox=False,
 )
 
