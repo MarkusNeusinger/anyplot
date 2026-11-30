@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-07
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -53,59 +53,50 @@ sns.set_theme(
     },
 )
 
-# Data — turbine blade fatigue-life (hours)
+# Constants
+CHARACTERISTIC_P = 0.632  # cumulative probability at the characteristic life eta
+B_LIFE_P = 0.10  # B10 life: time at which 10% of the units have failed
+PROB_TICKS = [0.01, 0.05, 0.10, 0.20, 0.40, CHARACTERISTIC_P, 0.80, 0.90, 0.95, 0.99]  # fixed probability paper grid
+
+# Columns: set these to your table's column names
+TIME = "Time to Failure (hours)"  # role: time_to_failure
+PROB = "Cumulative Failure Probability"  # role: cumulative_probability
+CENSORED = "Is suspended"  # role: is_censored
+
+# Data: replace this block with your own table, for example df = pd.read_csv("failures.csv")
+# Turbine blade fatigue-life: 25 failures plus 7 suspensions, plotted at Benard median ranks
 np.random.seed(42)
-shape_true = 2.5
-scale_true = 8000
-n_failures = 25
-n_censored = 7
-n_total = n_failures + n_censored
-
-failure_times = np.sort(stats.weibull_min.rvs(shape_true, scale=scale_true, size=n_failures))
+n_failures, n_censored = 25, 7
+failure_times = np.sort(stats.weibull_min.rvs(2.5, scale=8000, size=n_failures))
 censor_times = np.sort(np.random.uniform(2000, 10000, size=n_censored))
+times = np.concatenate([failure_times, censor_times])
+censored = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
+order = np.argsort(times)
+times, censored = times[order], censored[order]
+median_rank = (np.cumsum(~censored) - 0.3) / (len(times) + 0.4)
+df = pd.DataFrame({TIME: times, PROB: median_rank, CENSORED: censored})
 
-all_times = np.concatenate([failure_times, censor_times])
-is_censored = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
+# Plot: reads only df and the constants above
+log_t = np.log(df[TIME])
+weibull_y = np.log(-np.log(1 - df[PROB]))  # linearized Weibull scale: ln(-ln(1-F))
+failed = ~df[CENSORED]
 
-sort_idx = np.argsort(all_times)
-all_times = all_times[sort_idx]
-is_censored = is_censored[sort_idx]
-
-# Median rank plotting positions (Benard approximation) for all points
-failure_rank = np.cumsum(~is_censored)
-median_rank = (failure_rank - 0.3) / (n_total + 0.4)
-
-# Weibull linearized y-axis: ln(-ln(1-F)) — transforms Weibull CDF to straight line
-weibull_y = np.log(-np.log(1 - median_rank))
-log_times = np.log(all_times)
-
-# Fit line via linear regression on failure points only
-failure_mask = ~is_censored
-slope, intercept, r_value, _, _ = stats.linregress(log_times[failure_mask], weibull_y[failure_mask])
+# Fit on failures only: ln(-ln(1-F)) = beta * ln(t) - beta * ln(eta)
+slope, intercept, r_value, _, _ = stats.linregress(log_t[failed], weibull_y[failed])
 beta = slope
 eta = np.exp(-intercept / slope)
 
-# Fit line data
-x_fit = np.linspace(np.log(1000), np.log(20000), 200)
+# Fit line, extended beyond the data on both sides
+x_lo, x_hi = log_t.min() - np.log(2.5), log_t.max() + np.log(1.8)
+x_fit = np.linspace(x_lo + np.log(1.25), x_hi - np.log(1.1), 200)
 y_fit = slope * x_fit + intercept
-df_fit = pd.DataFrame({"log_time": x_fit, "weibull_y": y_fit})
 
-# DataFrame for scatter
-df = pd.DataFrame(
-    {"log_time": log_times, "weibull_y": weibull_y, "Status": np.where(is_censored, "Suspended", "Failure")}
-)
-
-# Plot — landscape canvas: figsize=(8, 4.5) × dpi=400 → 3200×1800 px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-df_failures = df[df["Status"] == "Failure"]
-df_suspended = df[df["Status"] == "Suspended"]
-
 sns.scatterplot(
-    data=df_failures,
-    x="log_time",
-    y="weibull_y",
+    x=log_t[failed],
+    y=weibull_y[failed],
     color=COLOR_FAILURE,
     s=110,
     marker="o",
@@ -117,9 +108,8 @@ sns.scatterplot(
 )
 
 sns.scatterplot(
-    data=df_suspended,
-    x="log_time",
-    y="weibull_y",
+    x=log_t[~failed],
+    y=weibull_y[~failed],
     color="none",
     s=110,
     marker="D",
@@ -130,40 +120,39 @@ sns.scatterplot(
     ax=ax,
 )
 
-sns.lineplot(
-    data=df_fit,
-    x="log_time",
-    y="weibull_y",
-    color=COLOR_FIT,
-    linewidth=2.0,
-    linestyle="--",
-    label="Weibull fit",
-    zorder=4,
-    ax=ax,
-)
+sns.lineplot(x=x_fit, y=y_fit, color=COLOR_FIT, linewidth=2.0, linestyle="--", label="Weibull fit", zorder=4, ax=ax)
 
-# Confidence band on fit line (±1σ prediction interval approximation)
-n_fit = failure_mask.sum()
-x_mean = log_times[failure_mask].mean()
-ss_xx = np.sum((log_times[failure_mask] - x_mean) ** 2)
-se_fit = np.sqrt(np.sum((weibull_y[failure_mask] - (slope * log_times[failure_mask] + intercept)) ** 2) / (n_fit - 2))
+# Confidence band on the fit line (±1 standard error of the regression mean)
+n_fit = failed.sum()
+x_mean = log_t[failed].mean()
+ss_xx = np.sum((log_t[failed] - x_mean) ** 2)
+se_fit = np.sqrt(np.sum((weibull_y[failed] - (slope * log_t[failed] + intercept)) ** 2) / (n_fit - 2))
 ci_half = se_fit * np.sqrt(1 / n_fit + (x_fit - x_mean) ** 2 / ss_xx)
 ax.fill_between(x_fit, y_fit - ci_half, y_fit + ci_half, color=COLOR_FIT, alpha=0.12, zorder=3)
 
 # Reference line at 63.2% characteristic life
-y_632 = np.log(-np.log(1 - 0.632))
+y_632 = np.log(-np.log(1 - CHARACTERISTIC_P))
 ax.axhline(y=y_632, color=INK_SOFT, linewidth=0.8, linestyle=":", alpha=0.6, zorder=3)
-ax.text(np.log(14000), y_632 - 0.18, "63.2% (characteristic life)", fontsize=7, color=INK_MUTED, ha="right")
+ax.annotate(
+    "63.2% (characteristic life)",
+    xy=(x_fit[-1], y_632),
+    xytext=(-4, -9),
+    textcoords="offset points",
+    fontsize=8,
+    color=INK_MUTED,
+    ha="right",
+)
 
-# B10 life — time at 10% cumulative failure probability
-b10_y = np.log(-np.log(1 - 0.10))
+# B10 life — time at 10% cumulative failure probability, read off the fit
+b10_y = np.log(-np.log(1 - B_LIFE_P))
 b10_x = (b10_y - intercept) / slope
 b10_time = np.exp(b10_x)
 ax.plot(b10_x, b10_y, "s", color=COLOR_FIT, markersize=5, zorder=6)
 ax.annotate(
     f"B10 ≈ {b10_time:,.0f} h",
     xy=(b10_x, b10_y),
-    xytext=(b10_x + 0.35, b10_y - 0.55),
+    xytext=(40, -26),
+    textcoords="offset points",
     fontsize=8,
     color=INK,
     arrowprops={"arrowstyle": "->", "color": INK_SOFT, "linewidth": 0.8},
@@ -185,21 +174,20 @@ ax.text(
 )
 
 # Rugplot for failure time density (distinctive seaborn feature)
-df_rug = pd.DataFrame({"log_time": log_times[failure_mask]})
-sns.rugplot(data=df_rug, x="log_time", color=COLOR_FAILURE, height=0.02, alpha=0.4, ax=ax)
+sns.rugplot(x=log_t[failed], color=COLOR_FAILURE, height=0.02, alpha=0.4, ax=ax)
 
-# Custom x-axis tick labels (real time values from log scale)
-time_ticks = [1000, 2000, 3000, 5000, 8000, 12000, 18000]
-ax.set_xticks([np.log(t) for t in time_ticks])
-ax.set_xticklabels([f"{t:,}" for t in time_ticks])
+# X ticks: 1-2-3-5-8 steps per decade that fall inside the axis, labelled in real hours
+lo_time, hi_time = np.exp(x_lo), np.exp(x_hi)
+decades = 10.0 ** np.arange(np.floor(np.log10(lo_time)), np.ceil(np.log10(hi_time)) + 1)
+time_ticks = [m * d for d in decades for m in (1, 2, 3, 5, 8) if lo_time <= m * d <= hi_time]
+ax.set_xticks(np.log(time_ticks))
+ax.set_xticklabels([f"{t:,.0f}" for t in time_ticks])
 
-# Custom y-axis tick labels (cumulative probability from linearized Weibull scale)
-prob_ticks = [0.01, 0.05, 0.10, 0.20, 0.40, 0.632, 0.80, 0.90, 0.95, 0.99]
-y_tick_vals = [np.log(-np.log(1 - p)) for p in prob_ticks]
-ax.set_yticks(y_tick_vals)
-ax.set_yticklabels([f"{p * 100:.1f}%" if p != 0.632 else "63.2%" for p in prob_ticks])
+# Y ticks: cumulative probability on the linearized Weibull scale
+ax.set_yticks([np.log(-np.log(1 - p)) for p in PROB_TICKS])
+ax.set_yticklabels([f"{p * 100:.1f}%" if p != CHARACTERISTIC_P else "63.2%" for p in PROB_TICKS])
 
-ax.set_xlim(np.log(800), np.log(22000))
+ax.set_xlim(x_lo, x_hi)
 ax.set_ylim(np.log(-np.log(1 - 0.005)), np.log(-np.log(1 - 0.995)))
 
 # Title fontsize scaled for length (style guide formula)
@@ -209,8 +197,8 @@ ratio = 67 / n if n > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
 
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
-ax.set_xlabel("Time to Failure (hours)", fontsize=10, color=INK)
-ax.set_ylabel("Cumulative Failure Probability", fontsize=10, color=INK)
+ax.set_xlabel(TIME, fontsize=10, color=INK)
+ax.set_ylabel(PROB, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 sns.despine(ax=ax)
