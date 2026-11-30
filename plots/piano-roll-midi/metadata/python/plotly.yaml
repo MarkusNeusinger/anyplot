@@ -12,41 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-rol
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - 'Perfect spec compliance: all piano roll features implemented correctly (note
-    rectangles, velocity coloring, keyboard row shading, beat/measure grid, note names
-    on Y-axis, auto-fit pitch range)'
-  - 'Multi-layered visual encoding: velocity->color, melody role->note height+opacity,
-    key type->background shading -- each channel adds non-redundant information'
-  - Authentic DAW-style aesthetics with measure labels, chord annotations, and keyboard
-    row context
-  - 'Expert Plotly pattern: invisible scatter trace used to attach both colorbar and
-    per-note hover tooltips to shape-based note rectangles'
-  - Complete theme adaptation in both renders -- no dark-on-dark or light-on-light
-    failures
+  - 'All spec properties drawn: note rectangles at their onset and duration, note-name
+    pitch axis fitted to the data, black-key row shading and beat/measure lines behind
+    the notes'
+  - Melody notes (highest per onset) taller, more opaque and outlined, so the tune
+    reads above the accompaniment
+  - Measure headers and chord names in muted ink give the roll its harmonic context
+  - Rich HTML hover per note (pitch name, beat, duration, velocity, role) in the interactive
+    output
+  - 'Complete theme adaptation: no dark-on-dark or light-on-light text in either render'
   weaknesses:
-  - 'Velocity colorscale uses custom 2-stop Imprint-color gradient (#4467A3->#AE3030)
-    instead of an approved imprint_seq or imprint_div scale. For full compliance,
-    use a reversed imprint_div with theme-adaptive midpoint: VEL_SCALE = [[0.0, "#4467A3"],
-    [0.5, ELEVATED_BG], [1.0, "#AE3030"]] -- maintains blue=soft->red=loud direction
-    while conforming to the Imprint diverging colormap structure.'
+  - 'VQ-07 (both): velocity uses a two-stop ramp #4467A3 -> #AE3030 that is not a
+    listed Imprint ramp -> the imprint_div marks stops with the theme''s grey midpoint
+    (#6B6A63 light, #686762 dark), blue soft to red loud. Likely cause: VEL_SCALE
+    = [[0.0, "#4467A3"], [1.0, "#AE3030"]].'
+  - 'SC-02 (both): the velocity colorbar reads ''Velocity (MIDI 0-127)'' with ticks
+    80/100/120 but does not say which end is soft and which is loud, as the spec''s
+    colorbar property asks -> mark the ends soft and loud. Likely cause: colorbar
+    ticktext not set.'
+  - 'VQ-05 (both): an empty band of about 110 px (of 1125) between the title and the
+    top of the roll and about 120 px below the x-axis title leave the roll smaller
+    than the canvas allows -> shrink both bands so the roll grows (about -40 px top,
+    -40 px bottom). Likely cause: margin t=80/b=90 plus the measure-label headroom
+    above pitch_max.'
+  - 'LM-01 (code): the notes are drawn as layout shapes in lines 205-222 (fig.add_shape
+    type="rect"), and the only trace (lines 231-261) is a go.Scatter at opacity 0
+    that only carries hover and the colorbar, so the file draws the data -> hand the
+    notes to a trace, e.g. go.Bar(base=start, x=duration, y=pitch, orientation="h",
+    marker.color=velocity, marker.colorscale) with the colorbar on that trace. Likely
+    cause: shape-based note rectangles.'
+  - 'Suggestion: sample_colorscale would replace the hand-written RGB interpolation
+    of lines 114-118.'
+  - 'Suggestion: thin the 2 px near-white outline of the melody notes in the dark
+    render so the velocity fill, not the outline, carries those notes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) -- correct theme surface
-      Chrome: Title "piano-roll-midi · python · plotly · anyplot.ai" in dark ink, clearly readable at ~70% canvas width. Y-axis label "Pitch (MIDI Note Name)" and X-axis label "Beat Position (Measure.Beat)" in dark text. Tick labels (A2 through G5 on Y; M1.1-M5.1 on X) in dark secondary text. Measure number annotations ("Measure 1"-"Measure 4") and chord labels ("C maj", "G maj", "A min", "F maj") in muted dark text. All text readable.
-      Data: Note rectangles colored blue (#4467A3) to red (#AE3030) by velocity. Melody notes are taller (height=0.42) and more opaque (0.95) than accompaniment notes (height=0.32, opacity=0.72). Background alternating row shading for black keys. Vertical measure boundary lines (stronger) and beat dotted lines (lighter). Velocity colorbar on right with elevated-background box.
+      Background: warm off-white #FAF8F1; black-key rows as slightly darker warm-grey bands.
+      Chrome: title 'piano-roll-midi · python · plotly · anyplot.ai' centred in dark ink; axis titles 'Pitch (MIDI Note Name)' and 'Beat Position (Measure.Beat)' dark; ticks A2..G5 and M1.1..M5.1 in soft ink; 'Measure 1-4' bold muted above, chord names italic below; colorbar 'Velocity (MIDI 0-127)' with ticks 80/100/120 on an elevated box. All readable.
+      Data: 56 note rectangles colored on a two-stop blue #4467A3 to red #AE3030 ramp, passing through purple; melody notes taller with white outline; solid measure lines and dotted beat lines behind the notes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) -- correct dark theme surface
-      Chrome: Title in light off-white (#F0EFE8), clearly readable against dark background. Axis labels in light text. Tick labels in light secondary text (#B8B7B0). Measure and chord annotations in light muted text. Colorbar shows light text. No dark-on-dark failures detected.
-      Data: Note rectangle colors identical to light render -- same blue-to-red velocity gradient. Background row shading visible as subtle dark-on-dark stripes. All data elements distinguishable against the dark background.
+      Background: warm near-black #1A1A17; black-key rows as slightly lighter bands.
+      Chrome: title, axis titles, ticks, measure and chord labels in light ink; colorbar box elevated with light text. No dark-on-dark text.
+      Data: same blue-purple-red note colors as light (the ramp has no theme stops); melody notes with a bright near-white outline.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -54,77 +70,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16px, axis labels 12px, tick
-          labels 10px). Well-proportioned in both themes.
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks, colorbar
+          and annotations 10); readable in both themes, balanced X/Y
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between note rectangles, labels, tick labels, measure
-          headers, or chord annotations.
+        comment: No text collides with other text or with notes; chords stack by design
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Notes clearly visible; melody notes taller and more opaque than accompaniment
-          notes.
+        comment: Notes clearly visible in both themes; melody notes taller with a
+          light outline, accompaniment thinner
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red gradient has luminance variation, not a red-green issue.
+        comment: Blue/red ends differ strongly in luminance and hue; not red-green
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 confirmed. ~75% canvas width used. Balanced margins. Colorbar
-          positioned well.
+        passed: false
+        comment: Empty band between title and plot top and another below the x-axis
+          title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: Pitch (MIDI Note Name), X: Beat Position (Measure.Beat), colorbar:
-          Velocity (MIDI 0-127). All descriptive with units.'
+        comment: 'Pitch (MIDI Note Name), Beat Position (Measure.Beat), Velocity:
+          descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Backgrounds correct (#FAF8F1/#1A1A17). Chrome theme-adaptive. But
-          velocity colorscale [[0, #4467A3], [1, #AE3030]] is custom -- neither imprint_seq
-          nor imprint_div. Should use reversed imprint_div with theme-adaptive midpoint.'
+        comment: 'Velocity on a two-stop #4467A3 to #AE3030 ramp without the Imprint
+          midpoint: Imprint colors but not a listed imprint ramp (defect line)'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Multi-layered encoding (color=velocity, height=melody role, row shading=key
-          type). DAW-authentic aesthetic. Above defaults.
+        comment: 'Beyond baseline: measure headers in bold muted ink and chord names
+          in italic muted ink form a deliberate typographic hierarchy; colorbar on
+          an elevated box'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Custom shape-based grid, differentiated measure vs. beat lines, styled
-          colorbar. Good refinement.
+        comment: 'Beyond baseline: three grid weights chosen for the roll (solid measure
+          lines, dotted beats, faint pitch separators) and padded row shading'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Melody/accompaniment visual hierarchy. Chord labels + measure numbers
-          guide viewer through harmonic structure.
+        comment: 'Self-chosen hierarchy: melody notes (highest per onset) drawn taller,
+          more opaque and outlined, so the tune reads above the chords'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,29 +147,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct piano roll: grid-based, horizontal note rectangles, pitch
-          Y-axis, time X-axis.'
+        comment: 'Correct piano roll: horizontal note rectangles by pitch and time'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features: note rectangles, velocity color, black-key row
-          shading, beat/measure grid, note names, auto-fit range.'
+        passed: false
+        comment: Colorbar labelled 80/100/120 and 'Velocity (MIDI 0-127)' but does
+          not say which end is soft and which loud (C5; defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: beat position, Y: MIDI pitch, color: velocity, width: note duration
-          -- all correct.'
+        comment: Mapping correct, pitch axis fitted, colorbar ticks at round 80/100/120
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: piano-roll-midi · python · plotly · anyplot.ai. Velocity
-          colorbar correctly labeled.'
+        comment: Title in the mandated format; colorbar titled Velocity; single-series
+          otherwise
     data_quality:
       score: 15
       max: 15
@@ -164,22 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Wide pitch range, varying durations, varying velocities, melodic
-          and chordal content, 4 chord qualities, 4 measures.
+        comment: Chords and melody, durations 0.25 to 2 beats, velocity 68-120, four
+          chord qualities over 4 measures
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real C major chord progression (I-V-vi-IV). Correct MIDI note numbers.
-          Musically plausible.
+        comment: Real I-V-vi-IV progression in C major with a melody; neutral music
+          context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Velocity 68-120 realistic. Note durations represent eighth to half
-          notes. MIDI pitch A2-G5 realistic for piano.
+        comment: 'Checked: chord pitches (C 48/55/60/64, G 47/55/59/62, Am 45/52/57/60,
+          F 53/57/60/65) match the named chords; MIDI 60 labelled C4; velocities in
+          the MIDI range'
     code_quality:
       score: 10
       max: 10
@@ -189,52 +203,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> theme tokens -> data -> shapes/layout -> save.
-          No functions or classes.'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded and deterministic.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, plotly.graph_objects -- all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. sys.path workaround necessary and commented. Shape
-          loops inherent to chart type.
+        comment: Shape loops are inherent; nothing a named call replaces at meaningful
+          scale
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Strong: go.Figure() + add_shape() for rectangles, invisible go.Scatter
-          for colorbar+hover, add_annotation() for labels, layer for z-ordering.'
+        passed: false
+        comment: 'The file draws the data: notes are layout shapes (add_shape rect),
+          the only trace is an opacity-0 scatter (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: HTML export with rich HTML hover tooltips. Invisible scatter + colorbar
-          pattern is Plotly-specific. layer parameter for shape z-ordering.
+        passed: false
+        comment: 'The file draws the data: no Library Mastery points'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15393
+    code: regression
+    note: '#15393 was kept because the review found it worse than the live version
+      here: Colorbar lost its round value ticks (80/100/120); only the two end values
+      remain, so mid-range velocities cannot be read off (velocity colorbar, both
+      renders). Keep these as the live version has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
