@@ -85,6 +85,8 @@ for i in range(n_years):
     triangle[i, 0] = initial_claims[i]
     for j in range(1, n_periods):
         noise = max(np.random.normal(1.0, 0.02), 1.0 / age_to_age_factors[j - 1])
+        if i + j >= n_years:
+            noise = 1.0  # projected cells follow the factor row exactly (chain ladder)
         triangle[i, j] = triangle[i, j - 1] * age_to_age_factors[j - 1] * noise
 
 df = pd.DataFrame(
@@ -216,14 +218,14 @@ if df_peak is not None:
         aes(x="x", y="y", label="text"),
         data=df_peak[df_peak["color"] == TEXT_LIGHT],
         color=TEXT_LIGHT,
-        size=3.4,
+        size=4.4,
         fontface="bold",
     )
     plot = plot + geom_text(
         aes(x="x", y="y", label="text"),
         data=df_peak[df_peak["color"] == TEXT_DARK],
         color=TEXT_DARK,
-        size=3.4,
+        size=4.4,
         fontface="bold",
     )
 
