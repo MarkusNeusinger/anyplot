@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-02
@@ -6,10 +6,10 @@ Quality: 91/100 | Updated: 2026-06-02
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+from matplotlib.lines import Line2D
 
 
 # Theme tokens — Imprint palette + theme-adaptive chrome
@@ -49,142 +49,90 @@ sns.set_theme(
     },
 )
 
-# Decision tree data — two-stage R&D investment decision (go / no-go)
-tree = [
-    {
-        "id": "D1",
-        "type": "decision",
-        "parent": None,
-        "label": "",
-        "prob": None,
-        "payoff": None,
-        "emv": 130,
-        "pruned": False,
-        "x": 1.5,
-        "y": 3.0,
-    },
-    {
-        "id": "C1",
-        "type": "chance",
-        "parent": "D1",
-        "label": "Invest",
-        "prob": None,
-        "payoff": None,
-        "emv": 130,
-        "pruned": False,
-        "x": 6.0,
-        "y": 4.8,
-    },
-    {
-        "id": "C2",
-        "type": "chance",
-        "parent": "D1",
-        "label": "Partner",
-        "prob": None,
-        "payoff": None,
-        "emv": 80,
-        "pruned": True,
-        "x": 6.0,
-        "y": 1.2,
-    },
-    {
-        "id": "T1",
-        "type": "terminal",
-        "parent": "C1",
-        "label": "High Demand",
-        "prob": 0.6,
-        "payoff": 300,
-        "emv": None,
-        "pruned": False,
-        "x": 11.5,
-        "y": 5.8,
-    },
-    {
-        "id": "T2",
-        "type": "terminal",
-        "parent": "C1",
-        "label": "Low Demand",
-        "prob": 0.4,
-        "payoff": -125,
-        "emv": None,
-        "pruned": False,
-        "x": 11.5,
-        "y": 3.8,
-    },
-    {
-        "id": "T3",
-        "type": "terminal",
-        "parent": "C2",
-        "label": "High Demand",
-        "prob": 0.6,
-        "payoff": 150,
-        "emv": None,
-        "pruned": True,
-        "x": 11.5,
-        "y": 2.0,
-    },
-    {
-        "id": "T4",
-        "type": "terminal",
-        "parent": "C2",
-        "label": "Low Demand",
-        "prob": 0.4,
-        "payoff": -25,
-        "emv": None,
-        "pruned": True,
-        "x": 11.5,
-        "y": 0.4,
-    },
+# Constants
+STATE_NAME = {False: "optimal", True: "pruned"}  # branch state by pruned flag
+BRANCH_LW = {"optimal": 2.5, "pruned": 1.8}
+BRANCH_DASH = {"optimal": (1, 0), "pruned": (4, 2)}
+BRANCH_COLOR = {"optimal": INK_SOFT, "pruned": INK_MUTED}
+# Non-terminal node kinds take these in order of first appearance: decision square, chance circle, ...
+KIND_STYLES = [
+    (IMPRINT_PALETTE[0], "s"),
+    (IMPRINT_PALETTE[1], "o"),
+    (IMPRINT_PALETTE[3], "D"),
+    (IMPRINT_PALETTE[5], "p"),
 ]
 
-node_map = {n["id"]: n for n in tree}
+# Column constants — one per spec role
+NODE_ID = "node_id"  # role: node_id
+NODE_TYPE = "node_type"  # role: node_type
+PARENT_ID = "parent_id"  # role: parent_id
+BRANCH_LABEL = "branch_label"  # role: branch_label
+PROBABILITY = "probability"  # role: probability
+PAYOFF = "payoff"  # role: payoff
+EMV = "emv"  # role: emv
+PRUNED = "pruned"  # role: pruned
+LAYOUT_X = "layout_x"  # role: extra
+LAYOUT_Y = "layout_y"  # role: extra
 
-# Branch DataFrame — sns.lineplot with units draws one polyline per segment (idiomatic seaborn)
+# Data: replace this block with your own table, for example df = pd.read_csv("tree.csv")
+# Two-stage R&D investment decision (go / no-go); payoffs and EMV in $K
+df = pd.DataFrame(
+    [
+        ("D1", "decision", None, "", None, None, 130, False, 1.5, 3.0),
+        ("C1", "chance", "D1", "Invest", None, None, 130, False, 6.0, 4.8),
+        ("C2", "chance", "D1", "Partner", None, None, 80, True, 6.0, 1.2),
+        ("T1", "terminal", "C1", "High Demand", 0.6, 300, None, False, 11.5, 5.8),
+        ("T2", "terminal", "C1", "Low Demand", 0.4, -125, None, False, 11.5, 3.8),
+        ("T3", "terminal", "C2", "High Demand", 0.6, 150, None, True, 11.5, 2.0),
+        ("T4", "terminal", "C2", "Low Demand", 0.4, -25, None, True, 11.5, 0.4),
+    ],
+    columns=[NODE_ID, NODE_TYPE, PARENT_ID, BRANCH_LABEL, PROBABILITY, PAYOFF, EMV, PRUNED, LAYOUT_X, LAYOUT_Y],
+)
+
+# Plot
+df[PRUNED] = df[PRUNED].fillna(False).astype(bool)
+tree = df.to_dict("records")
+node_map = {n[NODE_ID]: n for n in tree}
+
+# Branch table — sns.lineplot with units draws one polyline per segment (idiomatic seaborn)
+SEG, STYLE, LW = "seg", "style", "lw"
 branch_rows = []
 for node in tree:
-    if node["parent"] is None:
+    if node[PARENT_ID] not in node_map:
         continue
-    parent = node_map[node["parent"]]
-    px, py = parent["x"], parent["y"]
-    nx, ny = node["x"], node["y"]
+    parent = node_map[node[PARENT_ID]]
+    px, py = parent[LAYOUT_X], parent[LAYOUT_Y]
+    nx, ny = node[LAYOUT_X], node[LAYOUT_Y]
     mid_x = px + (nx - px) * 0.45
-    seg_id = f"{parent['id']}-{node['id']}"
-    style = "pruned" if node["pruned"] else "optimal"
-    branch_rows.append({"seg": seg_id, "x": px, "y": py, "style": style})
-    branch_rows.append({"seg": seg_id, "x": mid_x, "y": ny, "style": style})
-    branch_rows.append({"seg": seg_id, "x": nx, "y": ny, "style": style})
+    seg_id = f"{parent[NODE_ID]}-{node[NODE_ID]}"
+    style = STATE_NAME[node[PRUNED]]
+    branch_rows.append({SEG: seg_id, LAYOUT_X: px, LAYOUT_Y: py, STYLE: style})
+    branch_rows.append({SEG: seg_id, LAYOUT_X: mid_x, LAYOUT_Y: ny, STYLE: style})
+    branch_rows.append({SEG: seg_id, LAYOUT_X: nx, LAYOUT_Y: ny, STYLE: style})
 
 branch_df = pd.DataFrame(branch_rows)
 # seaborn size aesthetic maps to linewidth — encodes branch importance in single call
-branch_df["lw"] = branch_df["style"].map({"optimal": 2.5, "pruned": 1.8})
+branch_df[LW] = branch_df[STYLE].map(BRANCH_LW)
 
-# Node DataFrame — sns.scatterplot with hue/style gives categorical shape + color encoding
+# Node table — sns.scatterplot with hue/style gives categorical shape + color encoding
+CATEGORY = "category"
 node_rows = []
+parent_ids = set(df[PARENT_ID].dropna())
 for node in tree:
-    if node["type"] == "decision":
-        category = "Decision"
-    elif node["type"] == "chance":
-        category = "Chance"
+    if node[NODE_ID] in parent_ids:
+        category = str(node[NODE_TYPE]).capitalize()
     else:
-        category = "Positive Payoff" if node["payoff"] >= 0 else "Negative Payoff"
-    node_rows.append({"x": node["x"], "y": node["y"], "category": category, "pruned": node["pruned"]})
+        category = "Negative Payoff" if node[PAYOFF] < 0 else "Positive Payoff"
+    node_rows.append({LAYOUT_X: node[LAYOUT_X], LAYOUT_Y: node[LAYOUT_Y], CATEGORY: category, PRUNED: node[PRUNED]})
 
 node_df = pd.DataFrame(node_rows)
 
-marker_map = {
-    "Decision": "s",  # square — decision nodes
-    "Chance": "o",  # circle — chance nodes
-    "Positive Payoff": ">",  # right-pointing triangle — positive terminal
-    "Negative Payoff": ">",  # right-pointing triangle — negative terminal
-}
-color_map = {
-    "Decision": DECISION_COLOR,
-    "Chance": CHANCE_COLOR,
-    "Positive Payoff": TERMINAL_POS,
-    "Negative Payoff": TERMINAL_NEG,
-}
+kind_categories = [str(k).capitalize() for k in df.loc[df[NODE_ID].isin(parent_ids), NODE_TYPE].unique()]
+marker_map = {"Positive Payoff": ">", "Negative Payoff": ">"}  # right-pointing triangles — terminals
+color_map = {"Positive Payoff": TERMINAL_POS, "Negative Payoff": TERMINAL_NEG}
+for i, kind in enumerate(kind_categories):
+    color_map[kind], marker_map[kind] = KIND_STYLES[i % len(KIND_STYLES)]
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -193,35 +141,35 @@ ax.set_facecolor(PAGE_BG)
 n_lines_before = len(ax.lines)
 sns.lineplot(
     data=branch_df,
-    x="x",
-    y="y",
-    hue="style",
-    style="style",
-    size="lw",
-    dashes={"optimal": (1, 0), "pruned": (4, 2)},
-    palette={"optimal": INK_SOFT, "pruned": INK_MUTED},
+    x=LAYOUT_X,
+    y=LAYOUT_Y,
+    hue=STYLE,
+    style=STYLE,
+    size=LW,
+    dashes=BRANCH_DASH,
+    palette=BRANCH_COLOR,
     sizes=(1.8, 2.5),
-    units="seg",
+    units=SEG,
     estimator=None,
     sort=False,
     ax=ax,
     legend=False,
 )
 # Dim pruned lines — hue draws "optimal" before "pruned" (alphabetical), so pruned lines are last
-n_optimal_segs = branch_df[branch_df["style"] == "optimal"]["seg"].nunique()
+n_optimal_segs = branch_df[branch_df[STYLE] == "optimal"][SEG].nunique()
 for line in ax.lines[n_lines_before + n_optimal_segs :]:
     line.set_alpha(0.65)
 
 # Nodes — active at full opacity, pruned faded
-active_nodes = node_df[~node_df["pruned"]]
-pruned_nodes = node_df[node_df["pruned"]]
+active_nodes = node_df[~node_df[PRUNED]]
+pruned_nodes = node_df[node_df[PRUNED]]
 
 sns.scatterplot(
     data=active_nodes,
-    x="x",
-    y="y",
-    hue="category",
-    style="category",
+    x=LAYOUT_X,
+    y=LAYOUT_Y,
+    hue=CATEGORY,
+    style=CATEGORY,
     markers=marker_map,
     palette=color_map,
     s=1800,
@@ -233,10 +181,10 @@ sns.scatterplot(
 )
 sns.scatterplot(
     data=pruned_nodes,
-    x="x",
-    y="y",
-    hue="category",
-    style="category",
+    x=LAYOUT_X,
+    y=LAYOUT_Y,
+    hue=CATEGORY,
+    style=CATEGORY,
     markers=marker_map,
     palette=color_map,
     s=1800,
@@ -250,16 +198,16 @@ sns.scatterplot(
 
 # EMV labels inside active nodes; above pruned nodes
 for node in tree:
-    nx, ny = node["x"], node["y"]
-    al = PRUNED_ALPHA if node["pruned"] else 1.0
+    nx, ny = node[LAYOUT_X], node[LAYOUT_Y]
+    al = PRUNED_ALPHA if node[PRUNED] else 1.0
 
-    if node["type"] in ("decision", "chance"):
-        node_color = DECISION_COLOR if node["type"] == "decision" else CHANCE_COLOR
-        if node["pruned"]:
+    if node[NODE_ID] in parent_ids:
+        node_color = color_map[str(node[NODE_TYPE]).capitalize()]
+        if node[PRUNED]:
             ax.text(
                 nx,
                 ny + 0.58,
-                f"EMV ${node['emv']}K",
+                f"EMV ${node[EMV]:.0f}K",
                 fontsize=8,
                 fontweight="bold",
                 ha="center",
@@ -272,7 +220,7 @@ for node in tree:
             ax.text(
                 nx,
                 ny,
-                f"EMV\n${node['emv']}K",
+                f"EMV\n${node[EMV]:.0f}K",
                 fontsize=9,
                 fontweight="bold",
                 ha="center",
@@ -280,13 +228,13 @@ for node in tree:
                 color=NODE_TEXT,
                 zorder=4,
             )
-    elif node["type"] == "terminal":
-        tc = TERMINAL_POS if node["payoff"] >= 0 else TERMINAL_NEG
-        sign = "+" if node["payoff"] >= 0 else ""
+    else:
+        tc = TERMINAL_POS if node[PAYOFF] >= 0 else TERMINAL_NEG
+        sign = "+" if node[PAYOFF] >= 0 else ""
         ax.text(
             nx + 0.55,
             ny,
-            f"${sign}{node['payoff']}K",
+            f"${sign}{node[PAYOFF]:.0f}K",
             fontsize=10,
             fontweight="bold",
             ha="left",
@@ -298,17 +246,17 @@ for node in tree:
 
 # Branch labels + pruned X marks
 for node in tree:
-    if node["parent"] is None:
+    if node[PARENT_ID] not in node_map:
         continue
-    parent = node_map[node["parent"]]
-    px, py = parent["x"], parent["y"]
-    nx, ny = node["x"], node["y"]
-    al = PRUNED_ALPHA if node["pruned"] else 1.0
+    parent = node_map[node[PARENT_ID]]
+    px, py = parent[LAYOUT_X], parent[LAYOUT_Y]
+    nx, ny = node[LAYOUT_X], node[LAYOUT_Y]
+    al = PRUNED_ALPHA if node[PRUNED] else 1.0
     mid_x = px + (nx - px) * 0.45
 
-    label_text = node["label"]
-    if node["prob"] is not None:
-        label_text = f"{node['label']}\n(p={node['prob']:.1f})"
+    label_text = node[BRANCH_LABEL]
+    if pd.notna(node[PROBABILITY]):
+        label_text = f"{node[BRANCH_LABEL]}\n(p={node[PROBABILITY]:.1f})"
         # Place on horizontal segment past the elbow — avoids overlapping parent chance node
         label_x = mid_x + (nx - mid_x) * 0.4
         label_y = ny + (0.28 if ny >= py else -0.28)
@@ -324,12 +272,13 @@ for node in tree:
         ha="center",
         va="center",
         color=INK,
-        alpha=al,
-        bbox={"boxstyle": "round,pad=0.2", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.90 * al},
+        alpha=max(al, 0.5),
+        zorder=4,
+        bbox={"boxstyle": "round,pad=0.2", "facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.95},
     )
 
     # Double-strike X mark for pruned branches
-    if node["pruned"]:
+    if node[PRUNED]:
         mark_x = mid_x - 0.1
         mark_y = ny
         ax.plot(
@@ -351,15 +300,22 @@ for node in tree:
 
 # Style
 legend_elements = [
-    mpatches.Patch(facecolor=DECISION_COLOR, edgecolor=PAGE_BG, label="Decision Node"),
-    mpatches.Patch(facecolor=CHANCE_COLOR, edgecolor=PAGE_BG, label="Chance Node"),
-    mpatches.Patch(facecolor=TERMINAL_POS, edgecolor=PAGE_BG, label="Positive Payoff"),
-    mpatches.Patch(facecolor=TERMINAL_NEG, edgecolor=PAGE_BG, label="Negative Payoff"),
-    plt.Line2D([0], [0], color=INK_MUTED, linestyle="--", linewidth=2, alpha=0.7, label="Pruned Branch"),
+    Line2D(
+        [0],
+        [0],
+        marker=marker_map[cat],
+        color="none",
+        markerfacecolor=color_map[cat],
+        markeredgecolor=PAGE_BG,
+        markersize=12,
+        label=cat if "Payoff" in cat else f"{cat} Node",
+    )
+    for cat in color_map
 ]
+legend_elements.append(Line2D([0], [0], color=INK_MUTED, linestyle="--", linewidth=2, alpha=0.7, label="Pruned Branch"))
 ax.legend(
     handles=legend_elements,
-    loc="lower right",
+    loc="lower left",
     fontsize=8,
     framealpha=0.9,
     facecolor=ELEVATED_BG,
@@ -372,8 +328,10 @@ n = len(title)
 ratio = 67 / n if n > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=12, color=INK)
-ax.set_xlim(-0.5, 14.5)
-ax.set_ylim(-0.4, 6.8)
+x_span = df[LAYOUT_X].max() - df[LAYOUT_X].min()
+y_span = df[LAYOUT_Y].max() - df[LAYOUT_Y].min()
+ax.set_xlim(df[LAYOUT_X].min() - 0.2 * x_span, df[LAYOUT_X].max() + 0.3 * x_span)
+ax.set_ylim(df[LAYOUT_Y].min() - 0.148 * y_span, df[LAYOUT_Y].max() + 0.185 * y_span)
 ax.axis("off")
 
 # Save — no bbox_inches="tight" (seaborn canvas rule: figsize × dpi must land exactly)
