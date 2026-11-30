@@ -1,23 +1,18 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-08
 """
 
-import importlib
 import os
 import re
-import sys
 from collections import defaultdict
 
 import cairosvg
+import pandas as pd
+import pygal
+from pygal.style import Style
 
-
-# Import pygal package (avoid name collision with this filename)
-_saved = sys.path.pop(0)
-_pygal = importlib.import_module("pygal")
-_Style = importlib.import_module("pygal.style").Style
-sys.path.insert(0, _saved)
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -35,8 +30,14 @@ IMPRINT_AMBER = (0xDD, 0xCC, 0x77)
 IMPRINT_OCHRE = (0xBD, 0x82, 0x33)
 IMPRINT_RED = (0xAE, 0x30, 0x30)
 
-# Data — simulated CPU profile of a web service request handler (Brendan-Gregg
-# style stack-trace + sample-count format). 42 unique stacks across 6 depth levels.
+# Columns: set these to your table's column names
+FUNCTION = "Function"  # role: function
+STACK = "Call stack"  # role: stack
+SAMPLES = "Samples"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Simulated CPU profile of a web service request handler (Brendan-Gregg style
+# stack-trace + sample-count format). 42 unique stacks across 6 depth levels.
 stacks = [
     ("main", 1000),
     ("main;process_request", 780),
@@ -82,11 +83,15 @@ stacks = [
     ("main;idle_wait", 60),
 ]
 
-total_samples = 1000
+df = pd.DataFrame(stacks, columns=[STACK, SAMPLES])
+df[FUNCTION] = df[STACK].str.split(";").str[-1]
+
+# Plot: reads only df and the constants above
+total_samples = int(df.loc[~df[STACK].str.contains(";"), SAMPLES].sum())
 
 # Build call-stack tree
 tree = {}
-for stack_path, samples in stacks:
+for stack_path, samples in zip(df[STACK], df[SAMPLES], strict=True):
     node = tree
     for part in stack_path.split(";"):
         if part not in node:
@@ -162,10 +167,10 @@ for d in range(num_levels):
     b = round(c0[2] + (c1[2] - c0[2]) * u)
     depth_colors.append(f"#{r:02X}{g:02X}{b:02X}")
     perceived_lum = 0.299 * r + 0.587 * g + 0.114 * b
-    depth_label_inks.append(INK_DARK if perceived_lum >= 130 else INK_LIGHT)
+    depth_label_inks.append(INK_DARK if perceived_lum >= 115 else INK_LIGHT)
 
 # Style
-custom_style = _Style(
+custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
@@ -177,23 +182,25 @@ custom_style = _Style(
     major_guide_stroke_dasharray="0,0",
     colors=("#BD8233",),
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=36,
+    label_font_size=44,
+    major_label_font_size=44,
     legend_font_size=44,
     value_font_size=30,
     value_label_font_size=30,
     tooltip_font_size=28,
     font_family="DejaVu Sans Mono, Menlo, Consolas, monospace",
     stroke_width=1.5,
+    opacity="1",
+    opacity_hover="1",
 )
 
 # Chart — flame graph as a HorizontalStackedBar, one row per stack depth
-chart = _pygal.HorizontalStackedBar(
+chart = pygal.HorizontalStackedBar(
     width=3200,
     height=1800,
     style=custom_style,
     title="flamegraph-basic · python · pygal · anyplot.ai",
-    x_title="Samples",
+    x_title=SAMPLES,
     y_title="Call Stack Depth",
     show_legend=False,
     show_y_guides=False,
@@ -219,7 +226,7 @@ chart.x_labels = [f"Depth {d}" for d in range(num_levels)]
 # In-bar label gating: render label only if it fits inside its bar
 # (value_font_size=30 source-px in a monospace font ≈ 18 px-per-char at this canvas)
 chart_usable_width_px = 3200 - 220 - 60
-px_per_char = 18
+px_per_char = 30
 
 # Add one series per stack-column position; each value carries its own bar color + label
 for col in range(max_segs):
