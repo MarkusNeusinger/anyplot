@@ -1,21 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-07
 """
 
 import os
-import sys
 import time
 from pathlib import Path
 
-
-# bokeh.py is the script name — remove its directory from sys.path so that
-# `import bokeh` resolves to the installed package, not this file itself.
-_here = os.path.dirname(os.path.abspath(__file__))
-sys.path[:] = [p for p in sys.path if os.path.abspath(p) != _here]
-
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Band, ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
@@ -37,74 +31,81 @@ BRAND = "#009E73"  # position 1 — failures (primary data)
 LAVENDER = "#C475FD"  # position 2 — censored observations
 ANYPLOT_AMBER = "#DDCC77"  # reference / caution line
 
-# Data - Turbine blade fatigue-life data (hours to failure)
+# Constants
+FAILURE_PROBS = [0.01, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.99]  # y-axis probability ticks
+CHAR_LIFE_PROB = 0.632  # characteristic life: 63.2 % of units have failed at eta
+B_LIFE_PROB = 0.10  # B10 life: time by which 10 % of units fail
+X_TICK_STEPS = [1, 2, 3, 5, 7]  # tick mantissas per decade of the log time axis
+
+# Columns: set these to your table's column names
+TIME = "Time to Failure (hours)"  # role: time_to_failure
+CENSORED = "Censored"  # role: is_censored
+PROB = "Cumulative Failure Probability"  # role: cumulative_probability
+
+# Data: turbine blade fatigue-life test; replace with your own table, for example df = pd.read_csv("life.csv")
 np.random.seed(42)
-n_failures = 25
-n_censored = 5
-n_total = n_failures + n_censored
+failure_times = np.sort(stats.weibull_min.rvs(2.5, scale=5000, size=25))
+censored_times = np.sort(np.random.uniform(4000, 7000, size=5))  # suspended tests
+df = pd.DataFrame(
+    {
+        TIME: np.concatenate([failure_times, censored_times]),
+        CENSORED: [False] * len(failure_times) + [True] * len(censored_times),
+    }
+)
 
-# Generate Weibull-distributed failure times (shape=2.5, scale=5000)
-true_beta = 2.5
-true_eta = 5000
-failure_times = np.sort(stats.weibull_min.rvs(true_beta, scale=true_eta, size=n_failures))
+# Plot: reads only df and the constants above
+n_total = len(df)
+failures = df[~df[CENSORED]].sort_values(TIME).reset_index(drop=True)
+censored = df[df[CENSORED]].sort_values(TIME).reset_index(drop=True)
+n_failures = len(failures)
+failure_times = failures[TIME].to_numpy()
 
-# Censored observations (suspended tests, typically at higher times)
-censored_times = np.sort(np.random.uniform(4000, 7000, size=n_censored))
 
-# Combine and compute median rank plotting positions for failures only
-# Using Bernard's approximation: (i - 0.3) / (n + 0.4)
-ranks = np.arange(1, n_failures + 1)
-median_rank = (ranks - 0.3) / (n_total + 0.4)
+def weibull_scale(prob):
+    """Linearized Weibull axis: ln(-ln(1 - F))."""
+    return np.log(-np.log(1 - np.asarray(prob, dtype=float)))
 
-# Weibull linearized y-axis: ln(-ln(1 - F))
-weibull_y = np.log(-np.log(1 - median_rank))
+
+# Median rank plotting positions (Bernard): (i - 0.3) / (n + 0.4)
+failures[PROB] = (np.arange(1, n_failures + 1) - 0.3) / (n_total + 0.4)
+weibull_y = weibull_scale(failures[PROB])
 log_failure_times = np.log(failure_times)
 
-# Fit line in linearized space: weibull_y = beta * ln(t) - beta * ln(eta)
+# Fit in linearized space: weibull_y = beta * ln(t) - beta * ln(eta)
 slope_fit, intercept_fit, r_value, _, _ = stats.linregress(log_failure_times, weibull_y)
 beta_fit = slope_fit
 eta_fit = np.exp(-intercept_fit / beta_fit)
 r_squared = r_value**2
 
 # Fitted line data
-log_t_line = np.linspace(np.log(failure_times.min()) - 0.5, np.log(failure_times.max()) + 0.5, 200)
+log_t_line = np.linspace(np.log(np.nanmin(failure_times)) - 0.5, np.log(np.nanmax(failure_times)) + 0.5, 200)
 weibull_y_line = beta_fit * log_t_line - beta_fit * np.log(eta_fit)
 
 # Reference probability levels for y-axis labels
-prob_levels = np.array([0.01, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.99])
-weibull_y_levels = np.log(-np.log(1 - prob_levels))
+prob_levels = np.array(FAILURE_PROBS)
+weibull_y_levels = weibull_scale(prob_levels)
 
 # B10 life calculation (10% failure probability)
-b10_weibull_y = np.log(-np.log(1 - 0.10))
-b10_life = eta_fit * (-np.log(1 - 0.10)) ** (1 / beta_fit)
+b10_weibull_y = weibull_scale(B_LIFE_PROB)
+b10_life = eta_fit * (-np.log(1 - B_LIFE_PROB)) ** (1 / beta_fit)
 
 # 63.2% characteristic life reference
-char_life_y = np.log(-np.log(1 - 0.632))
+char_life_y = weibull_scale(CHAR_LIFE_PROB)
 
-# Compute censored plotting positions using adjusted ranks
-all_times = np.concatenate([failure_times, censored_times])
-all_censored = np.concatenate([np.zeros(n_failures), np.ones(n_censored)])
-sort_idx = np.argsort(all_times)
-all_times_sorted = all_times[sort_idx]
-all_censored_sorted = all_censored[sort_idx]
-
-reverse_ranks = np.arange(n_total, 0, -1)
+# Censored plotting positions from adjusted ranks (Johnson): suspensions shift the later failure ranks
+is_censored_sorted = df.sort_values(TIME)[CENSORED].to_numpy()
 adjusted_rank = np.zeros(n_total)
-prev_adj = 0
-for i in range(n_total):
-    if all_censored_sorted[i] == 0:
-        prev_adj += 1
-        adjusted_rank[i] = prev_adj
+prev_adj = 0.0
+for i, suspended in enumerate(is_censored_sorted):
+    if suspended:
+        prev_adj += (n_total + 1 - prev_adj) / (n_total - i + 1)
     else:
-        increment = (n_total + 1 - prev_adj) / (reverse_ranks[i] + 1)
-        prev_adj += increment
-        adjusted_rank[i] = prev_adj
+        prev_adj += 1
+    adjusted_rank[i] = prev_adj
 
-censored_mask = all_censored_sorted == 1
-censored_adjusted_ranks = adjusted_rank[censored_mask]
-censored_median_rank = (censored_adjusted_ranks - 0.3) / (n_total + 0.4)
-censored_median_rank = np.clip(censored_median_rank, 0.001, 0.999)
-censored_weibull_y = np.log(-np.log(1 - censored_median_rank))
+censored_median_rank = np.clip((adjusted_rank[is_censored_sorted] - 0.3) / (n_total + 0.4), 0.001, 0.999)
+censored_weibull_y = weibull_scale(censored_median_rank)
+censored_times = censored[TIME].to_numpy()
 
 # Data sources
 failure_source = ColumnDataSource(
@@ -112,7 +113,7 @@ failure_source = ColumnDataSource(
         "time": failure_times,
         "log_time": log_failure_times,
         "weibull_y": weibull_y,
-        "prob_pct": [f"{p * 100:.1f}%" for p in median_rank],
+        "prob_pct": [f"{q * 100:.1f}%" for q in failures[PROB]],
         "time_fmt": [f"{t:.0f}" for t in failure_times],
     }
 )
@@ -156,8 +157,8 @@ p = figure(
     width=W,
     height=H,
     title=TITLE,
-    x_axis_label="Time to Failure (hours)",
-    y_axis_label="Cumulative Failure Probability",
+    x_axis_label=TIME,
+    y_axis_label=PROB,
     x_range=(log_t_line.min() - 0.2, log_t_line.max() + 0.2),
     y_range=(weibull_y_levels[0] - 0.3, weibull_y_levels[-1] + 0.3),
     toolbar_location=None,
@@ -170,7 +171,7 @@ p = figure(
 # Theme-adaptive backgrounds
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 # 63.2% characteristic life reference line
 char_life_span = Span(
@@ -219,7 +220,7 @@ censored_renderer = p.scatter(
     alpha=0.95,
     line_color=LAVENDER,
     line_width=3,
-    legend_label="Censored",
+    legend_label=CENSORED,
 )
 
 # Hover tools
@@ -293,7 +294,10 @@ prob_labels = {float(y): f"{p * 100:.1f}%" for y, p in zip(weibull_y_levels, pro
 p.yaxis.major_label_overrides = prob_labels
 
 # Custom x-axis: show actual hours
-log_tick_values = np.log([1000, 2000, 3000, 5000, 7000, 10000])
+decades = range(int(np.floor(np.log10(np.nanmin(failure_times)))), int(np.ceil(np.log10(np.nanmax(failure_times)))) + 1)
+tick_hours = [m * 10**d for d in decades for m in X_TICK_STEPS]
+tick_hours = [h for h in tick_hours if np.exp(log_t_line.min()) <= h <= np.exp(log_t_line.max())]
+log_tick_values = np.log(tick_hours)
 p.xaxis.ticker = list(log_tick_values)
 time_labels = {float(lt): f"{np.exp(lt):.0f}" for lt in log_tick_values}
 p.xaxis.major_label_overrides = time_labels
@@ -370,6 +374,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
