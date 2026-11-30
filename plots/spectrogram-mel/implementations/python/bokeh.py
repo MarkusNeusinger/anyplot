@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -25,8 +25,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for fields (colored cells filling the plot), with its own stops per theme
 SEQ_FIELDS = (
@@ -199,7 +197,7 @@ p.add_layout(
         x=time_start + 0.02 * time_duration,
         y=n_mels * 0.85,
         text="C Major Arpeggio (C4 → E4 → G4 → C5)",
-        text_font_size="28pt",
+        text_font_size="32pt",
         text_color=INK,
         text_font_style="italic",
     )
@@ -209,7 +207,7 @@ p.add_layout(
         x=split_time + 0.02 * time_duration,
         y=n_mels * 0.85,
         text="Descending (A4 → F4 → D4)",
-        text_font_size="28pt",
+        text_font_size="32pt",
         text_color=INK,
         text_font_style="italic",
     )
@@ -223,9 +221,9 @@ for band, name in [(c4_band, "C4"), (c5_band, "C5")]:
     p.add_layout(
         Label(
             x=time_end - 0.04 * time_duration,
-            y=band + 2,
+            y=band - 4,
             text=name,
-            text_font_size="26pt",
+            text_font_size="32pt",
             text_color=INK,
             text_font_style="bold",
             text_align="right",
@@ -243,7 +241,7 @@ color_bar = ColorBar(
     title_text_font_size="30pt",
     title_text_font_style="italic",
     title_text_color=INK,
-    major_label_text_font_size="28pt",
+    major_label_text_font_size="34pt",
     major_label_text_color=INK_SOFT,
     background_fill_color=PAGE_BG,
     background_fill_alpha=1.0,
