@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 85/100 | Updated: 2026-06-02
@@ -16,318 +16,263 @@ LetsPlot.setup_html()
 # Theme-adaptive chrome — Imprint palette tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+BAND = "#EDECEA" if THEME == "light" else "#2C2C27"  # every second phase band
 
 # Imprint categorical palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Group colors: Imprint palette positions 1–4
-group_order = ["Requirements", "Design", "Development", "Testing"]
-group_colors = {
-    "Requirements": IMPRINT_PALETTE[0],  # brand green
-    "Design": IMPRINT_PALETTE[1],  # lavender
-    "Development": IMPRINT_PALETTE[2],  # blue
-    "Testing": IMPRINT_PALETTE[3],  # ochre
+# Constants
+# Dependency types of the plot type: code -> (legend label, Imprint palette position of its arrow,
+# arrow leaves the predecessor's start, arrow lands on the successor's end)
+DEPENDENCY_TYPES = {
+    "FS": ("Finish-to-Start", 4, False, False),
+    "SS": ("Start-to-Start", 5, True, False),
+    "FF": ("Finish-to-Finish", 6, False, True),
 }
+LEGEND_ROW_GAP = 0.7  # rows between legend lines
+LEGEND_SPAN_DAYS = 5  # length of a legend sample arrow
+SIDE_PAD_DAYS = 22  # room for the task labels left of the first bar
+END_PAD_DAYS = 12  # room right of the last bar
 
-# Dependency arrow colors: Imprint palette positions 5–7
-dep_colors = {
-    "finish-to-start": IMPRINT_PALETTE[4],  # matte red
-    "start-to-start": IMPRINT_PALETTE[5],  # cyan
-    "finish-to-finish": IMPRINT_PALETTE[6],  # rose
-}
+# Columns: set these to your table's column names
+TASK = "Task"  # role: task
+START = "Start"  # role: start
+END = "End"  # role: end
+GROUP = "Phase"  # role: group
+DEPENDS_ON = "Depends on"  # role: depends_on
+DEPENDENCY_TYPE = "Dependency type"  # role: dependency_types
 
-# Data — software development project with phases and dependencies
-tasks_data = [
-    # Requirements phase
+# Data: replace this block with your own table, for example df = pd.read_csv("schedule.csv")
+# (DEPENDS_ON holds predecessor names and DEPENDENCY_TYPE their types, FS / SS / FF, separated by ";")
+df = pd.DataFrame(
     {
-        "task": "Gather Requirements",
-        "start": "2024-01-01",
-        "end": "2024-01-08",
-        "group": "Requirements",
-        "depends_on": [],
-    },
-    {
-        "task": "Stakeholder Interviews",
-        "start": "2024-01-03",
-        "end": "2024-01-10",
-        "group": "Requirements",
-        "depends_on": [("Gather Requirements", "start-to-start")],
-    },
-    {
-        "task": "Document Specs",
-        "start": "2024-01-10",
-        "end": "2024-01-17",
-        "group": "Requirements",
-        "depends_on": [("Stakeholder Interviews", "finish-to-start")],
-    },
-    # Design phase
-    {
-        "task": "Architecture Design",
-        "start": "2024-01-17",
-        "end": "2024-01-27",
-        "group": "Design",
-        "depends_on": [("Document Specs", "finish-to-start")],
-    },
-    {
-        "task": "UI/UX Mockups",
-        "start": "2024-01-20",
-        "end": "2024-01-30",
-        "group": "Design",
-        "depends_on": [("Document Specs", "finish-to-start")],
-    },
-    {
-        "task": "Database Schema",
-        "start": "2024-01-22",
-        "end": "2024-01-31",
-        "group": "Design",
-        "depends_on": [("Architecture Design", "start-to-start")],
-    },
-    # Development phase
-    {
-        "task": "Backend API",
-        "start": "2024-01-31",
-        "end": "2024-02-21",
-        "group": "Development",
-        "depends_on": [("Database Schema", "finish-to-start"), ("Architecture Design", "finish-to-start")],
-    },
-    {
-        "task": "Frontend Components",
-        "start": "2024-01-30",
-        "end": "2024-02-18",
-        "group": "Development",
-        "depends_on": [("UI/UX Mockups", "finish-to-start")],
-    },
-    {
-        "task": "Integration",
-        "start": "2024-02-18",
-        "end": "2024-02-28",
-        "group": "Development",
-        "depends_on": [("Backend API", "finish-to-finish"), ("Frontend Components", "finish-to-start")],
-    },
-    # Testing phase
-    {
-        "task": "Unit Testing",
-        "start": "2024-02-10",
-        "end": "2024-02-24",
-        "group": "Testing",
-        "depends_on": [("Backend API", "start-to-start")],
-    },
-    {
-        "task": "Integration Testing",
-        "start": "2024-02-28",
-        "end": "2024-03-08",
-        "group": "Testing",
-        "depends_on": [("Integration", "finish-to-start")],
-    },
-    {
-        "task": "User Acceptance",
-        "start": "2024-03-08",
-        "end": "2024-03-15",
-        "group": "Testing",
-        "depends_on": [("Integration Testing", "finish-to-start")],
-    },
-]
-
-df = pd.DataFrame(tasks_data)
-df["start"] = pd.to_datetime(df["start"])
-df["end"] = pd.to_datetime(df["end"])
-
-# Build y positions — reading order top-to-bottom, then flipped for chart
-y_positions = {}
-task_info = {}
-reading_order = []
-
-for group in group_order:
-    group_tasks = df[df["group"] == group]
-    reading_order.append(group)
-    task_info[group] = {
-        "start": group_tasks["start"].min(),
-        "end": group_tasks["end"].max(),
-        "is_group": True,
-        "group": group,
+        TASK: [
+            "Gather Requirements",
+            "Stakeholder Interviews",
+            "Document Specs",
+            "Architecture Design",
+            "UI/UX Mockups",
+            "Database Schema",
+            "Backend API",
+            "Frontend Components",
+            "Integration",
+            "Unit Testing",
+            "Integration Testing",
+            "User Acceptance",
+        ],
+        START: pd.to_datetime(
+            [
+                "2024-01-01",
+                "2024-01-03",
+                "2024-01-10",
+                "2024-01-17",
+                "2024-01-20",
+                "2024-01-22",
+                "2024-01-31",
+                "2024-01-30",
+                "2024-02-18",
+                "2024-02-10",
+                "2024-02-28",
+                "2024-03-08",
+            ]
+        ),
+        END: pd.to_datetime(
+            [
+                "2024-01-08",
+                "2024-01-10",
+                "2024-01-17",
+                "2024-01-27",
+                "2024-01-30",
+                "2024-01-31",
+                "2024-02-21",
+                "2024-02-18",
+                "2024-02-28",
+                "2024-02-24",
+                "2024-03-08",
+                "2024-03-15",
+            ]
+        ),
+        GROUP: ["Requirements"] * 3 + ["Design"] * 3 + ["Development"] * 3 + ["Testing"] * 3,
+        DEPENDS_ON: [
+            "",
+            "Gather Requirements",
+            "Stakeholder Interviews",
+            "Document Specs",
+            "Document Specs",
+            "Architecture Design",
+            "Database Schema; Architecture Design",
+            "UI/UX Mockups",
+            "Backend API; Frontend Components",
+            "Backend API",
+            "Integration",
+            "Integration Testing",
+        ],
+        DEPENDENCY_TYPE: ["", "SS", "FS", "FS", "FS", "SS", "FS; FS", "FS", "FF; FS", "SS", "FS", "FS"],
     }
-    for _, row in group_tasks.sort_values("start").iterrows():
-        reading_order.append(row["task"])
-        task_info[row["task"]] = {
-            "start": row["start"],
-            "end": row["end"],
-            "is_group": False,
-            "group": row["group"],
-            "depends_on": row["depends_on"],
-        }
+)
 
-n = len(reading_order)
-for i, name in enumerate(reading_order):
-    y_positions[name] = n - 1 - i
+# Plot: reads only df and the constants above
+groups = list(dict.fromkeys(df[GROUP]))
+group_color = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
 
-# Prepare plot DataFrames
-plot_data = []
-for name, y in y_positions.items():
-    info = task_info[name]
-    plot_data.append(
-        {
-            "task": name,
-            "y": y,
-            "start": info["start"],
-            "end": info["end"],
-            "is_group": info["is_group"],
-            "group": info["group"],
-            "duration": (info["end"] - info["start"]).days,
-        }
+# One header row per phase, followed by its tasks (reading order, top to bottom)
+rows = []
+for group in groups:
+    members = df[df[GROUP] == group].sort_values(START)
+    rows.append(
+        {"name": group, "start": members[START].min(), "end": members[END].max(), "group": group, "header": True}
     )
+    for _, task in members.iterrows():
+        rows.append({"name": task[TASK], "start": task[START], "end": task[END], "group": group, "header": False})
+rows_df = pd.DataFrame(rows)
+rows_df["y"] = len(rows_df) - 1 - rows_df.index
+rows_df["duration"] = (rows_df["end"] - rows_df["start"]).dt.days
+groups_df = rows_df[rows_df["header"]]
+tasks_df = rows_df[~rows_df["header"]]
+row_y = dict(zip(rows_df["name"], rows_df["y"], strict=True))
+bounds = rows_df.set_index("name")[["start", "end"]]
 
-plot_df = pd.DataFrame(plot_data)
-groups_df = plot_df[plot_df["is_group"]]
-tasks_df = plot_df[~plot_df["is_group"]]
-
-# Build dependency arrows
-arrows_data = []
-for task_name, info in task_info.items():
-    if info["is_group"] or not info.get("depends_on"):
-        continue
-    for dep_name, dep_type in info["depends_on"]:
-        if dep_name not in task_info:
+# Dependency arrows: from the predecessor's bar edge to the successor's bar edge the type names
+arrows = []
+for _, task in df.iterrows():
+    preds = [p.strip() for p in str(task[DEPENDS_ON]).split(";") if p.strip()]
+    codes = [c.strip() for c in str(task[DEPENDENCY_TYPE]).split(";") if c.strip()]
+    for pred, code in zip(preds, codes, strict=False):
+        if pred not in row_y or code not in DEPENDENCY_TYPES:
             continue
-        dep_info = task_info[dep_name]
-        if dep_type == "start-to-start":
-            x_from, x_to = dep_info["start"], info["start"]
-        elif dep_type == "finish-to-finish":
-            x_from, x_to = dep_info["end"], info["end"]
-        else:
-            x_from, x_to = dep_info["end"], info["start"]
-        arrows_data.append(
+        _, _, from_start, to_end = DEPENDENCY_TYPES[code]
+        x_from = bounds.loc[pred, "start" if from_start else "end"]
+        x_to = bounds.loc[task[TASK], "end" if to_end else "start"]
+        arrows.append(
             {
                 "x": x_from,
-                "y": y_positions[dep_name],
+                "y": row_y[pred],
                 "xend": x_to,
-                "yend": y_positions[task_name],
-                "dep_type": dep_type,
-                "from_task": dep_name,
-                "to_task": task_name,
+                "yend": row_y[task[TASK]],
+                "code": code,
+                "link": f"{pred} → {task[TASK]}",
+                "kind": DEPENDENCY_TYPES[code][0],
             }
         )
+arrows_df = pd.DataFrame(arrows, columns=["x", "y", "xend", "yend", "code", "link", "kind"])
 
-arrows_df = pd.DataFrame(arrows_data) if arrows_data else None
+x_min = rows_df["start"].min()
+x_max = rows_df["end"].max()
+x_lo = x_min - pd.Timedelta(days=SIDE_PAD_DAYS)
+x_hi = x_max + pd.Timedelta(days=END_PAD_DAYS)
 
-# Build plot
-x_min = plot_df["start"].min()
-x_max = plot_df["end"].max()
+# Dependency legend sits under the last row, one line per type
+legend_y = {code: -2.2 - LEGEND_ROW_GAP * k for k, code in enumerate(DEPENDENCY_TYPES)}
+legend_x = x_max - pd.Timedelta(days=12)
+legend_xend = legend_x + pd.Timedelta(days=LEGEND_SPAN_DAYS)
 
 plot = ggplot()
 
-# Alternating background bands (theme-adaptive warm tones)
-band_even = "#EDECEA" if THEME == "light" else ELEVATED_BG
-band_odd = PAGE_BG
-
-for i, group in enumerate(group_order):
-    group_task_ys = [y_positions[t] for t, info in task_info.items() if info["group"] == group]
-    y_lo = min(group_task_ys) - 0.45
-    y_hi = max(group_task_ys) + 0.45
-    band_color = band_even if i % 2 == 0 else band_odd
-    band_df = pd.DataFrame(
-        [{"xmin": x_min - pd.Timedelta(days=22), "xmax": x_max + pd.Timedelta(days=5), "ymin": y_lo, "ymax": y_hi}]
+# Alternating phase bands
+for i, group in enumerate(groups):
+    ys = rows_df.loc[rows_df["group"] == group, "y"]
+    band_df = pd.DataFrame([{"xmin": x_lo, "xmax": x_hi, "ymin": ys.min() - 0.45, "ymax": ys.max() + 0.45}])
+    plot += geom_rect(
+        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
+        data=band_df,
+        fill=BAND if i % 2 == 0 else PAGE_BG,
+        size=0,
+        alpha=0.8,
     )
-    plot += geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), data=band_df, fill=band_color, alpha=0.8)
 
-# Group header bars (full phase span, ink color)
+# Phase header bars: the span from the earliest start to the latest end
 plot += geom_segment(
     aes(x="start", xend="end", y="y", yend="y"),
     data=groups_df,
     size=11,
     color=INK,
     alpha=0.92,
-    tooltips=layer_tooltips().title("@task").line("@start — @end").line("Duration: @duration days"),
+    tooltips=layer_tooltips().title("@name").line("@start — @end").line("Duration: @duration days"),
 )
 
-# Task bars — color mapped to group via Imprint palette
-task_tooltips = (
-    layer_tooltips().title("@task").line("@start — @end").line("Group: @group").line("Duration: @duration days")
-)
+# Task bars, colored by phase
 plot += geom_segment(
     aes(x="start", xend="end", y="y", yend="y", color="group"),
     data=tasks_df,
     size=7,
     alpha=0.85,
-    tooltips=task_tooltips,
+    tooltips=layer_tooltips()
+    .title("@name")
+    .line("@start — @end")
+    .line("Phase: @group")
+    .line("Duration: @duration days"),
     show_legend=False,
 )
-plot += scale_color_manual(values=[group_colors[g] for g in group_order], breaks=group_order)
+plot += scale_color_manual(values=[group_color[g] for g in groups], breaks=groups)
 
-# Dependency arrows — three types, each in a distinct Imprint hue
-if arrows_df is not None and not arrows_df.empty:
-    for dep_type, color in dep_colors.items():
-        type_df = arrows_df[arrows_df["dep_type"] == dep_type]
-        if not type_df.empty:
-            plot += geom_segment(
-                aes(x="x", xend="xend", y="y", yend="yend"),
-                data=type_df,
-                size=1.5,
-                color=color,
-                alpha=0.88,
-                arrow=arrow(angle=25, length=6, type="closed"),
-                tooltips=layer_tooltips().line("@from_task → @to_task").line("Type: @dep_type"),
-            )
+# Dependency arrows, one layer per type
+for code, (_, palette_position, *_) in DEPENDENCY_TYPES.items():
+    of_type = arrows_df[arrows_df["code"] == code]
+    if of_type.empty:
+        continue
+    plot += geom_segment(
+        aes(x="x", xend="xend", y="y", yend="yend"),
+        data=of_type,
+        size=1.5,
+        color=IMPRINT_PALETTE[palette_position],
+        alpha=0.88,
+        arrow=arrow(angle=25, length=6, type="closed"),
+        tooltips=layer_tooltips().line("@link").line("Type: @kind"),
+    )
 
-# Labels: group names right of bars (bold), task names left of bars
-label_offset = pd.Timedelta(days=1)
-group_labels = groups_df.assign(label_x=groups_df["end"] + label_offset)
-task_labels_df = tasks_df.assign(label_x=tasks_df["start"] - label_offset)
-
-plot += geom_text(aes(x="label_x", y="y", label="task"), data=group_labels, hjust=0, size=5, fontface="bold", color=INK)
-plot += geom_text(aes(x="label_x", y="y", label="task"), data=task_labels_df, hjust=1, size=4, color=INK_SOFT)
-
-# Dependency legend (consolidated DataFrames)
-legend_x = x_max - pd.Timedelta(days=12)
-legend_xend = legend_x + pd.Timedelta(days=5)
-legend_text_x = legend_xend + pd.Timedelta(days=1)
-legend_entries = [
-    ("Finish-to-Start", "finish-to-start", -1.5),
-    ("Start-to-Start", "start-to-start", -2.2),
-    ("Finish-to-Finish", "finish-to-finish", -2.9),
-]
-
+# Labels: phase names right of the header bars, task names left of the task bars
+label_gap = pd.Timedelta(days=1)
 plot += geom_text(
-    aes(x="x", y="y", label="label"),
-    data=pd.DataFrame([{"x": legend_x, "y": -0.7, "label": "Dependencies:"}]),
+    aes(x="label_x", y="y", label="name"),
+    data=groups_df.assign(label_x=groups_df["end"] + label_gap),
     hjust=0,
-    size=4,
+    size=5,
     fontface="bold",
     color=INK,
 )
-
-legend_seg_df = pd.DataFrame(
-    [{"x": legend_x, "xend": legend_xend, "y": y, "dep_type": dt} for _, dt, y in legend_entries]
-)
-for dep_type, color in dep_colors.items():
-    seg = legend_seg_df[legend_seg_df["dep_type"] == dep_type]
-    if not seg.empty:
-        plot += geom_segment(
-            aes(x="x", xend="xend", y="y", yend="y"),
-            data=seg,
-            size=1.5,
-            color=color,
-            arrow=arrow(angle=25, length=6, type="closed"),
-        )
-
 plot += geom_text(
-    aes(x="x", y="y", label="label"),
-    data=pd.DataFrame([{"x": legend_text_x, "y": y, "label": label} for label, _, y in legend_entries]),
-    hjust=0,
-    size=4,
+    aes(x="label_x", y="y", label="name"),
+    data=tasks_df.assign(label_x=tasks_df["start"] - label_gap),
+    hjust=1,
+    size=4.5,
     color=INK_SOFT,
 )
 
-# Scales
-x_breaks = pd.date_range(start=x_min, end=x_max + pd.Timedelta(days=10), freq="W-MON").tolist()
-plot += scale_x_datetime(
-    format="%b %d", limits=[x_min - pd.Timedelta(days=22), x_max + pd.Timedelta(days=12)], breaks=x_breaks
+# Legend for the dependency types
+plot += geom_text(
+    aes(x="x", y="y", label="label"),
+    data=pd.DataFrame([{"x": legend_x, "y": -1.5, "label": "Dependencies:"}]),
+    hjust=0,
+    size=4.5,
+    fontface="bold",
+    color=INK,
 )
-plot += scale_y_continuous(breaks=[], labels=[], limits=[-3.8, n + 0.5])
+for code, (label, palette_position, *_) in DEPENDENCY_TYPES.items():
+    sample = pd.DataFrame([{"x": legend_x, "xend": legend_xend, "y": legend_y[code], "label": label}])
+    plot += geom_segment(
+        aes(x="x", xend="xend", y="y", yend="y"),
+        data=sample,
+        size=1.5,
+        color=IMPRINT_PALETTE[palette_position],
+        arrow=arrow(angle=25, length=6, type="closed"),
+    )
+    plot += geom_text(
+        aes(x="xend", y="y", label="label"),
+        data=sample.assign(xend=legend_xend + label_gap),
+        hjust=0,
+        size=4.5,
+        color=INK_SOFT,
+    )
+
+# Scales and labels
+plot += scale_x_datetime(
+    format="%b %d", limits=[x_lo, x_hi], breaks=pd.date_range(start=x_min, end=x_hi, freq="W-MON").tolist()
+)
+plot += scale_y_continuous(breaks=[], labels=[], limits=[min(legend_y.values()) - 0.9, len(rows_df) + 0.5])
 plot += labs(
-    x="Project Timeline (2024)",
+    x="Project timeline (2024)",
     y="",
     title="gantt-dependencies · python · letsplot · anyplot.ai",
     subtitle="Software development lifecycle — task dependencies and critical path across phases",
