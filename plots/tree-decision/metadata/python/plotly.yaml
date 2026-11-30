@@ -2,131 +2,139 @@ library: plotly
 language: python
 specification_id: tree-decision
 created: '2026-03-06T21:34:38Z'
-updated: '2026-06-02T16:03:45Z'
+updated: '2026-11-30T18:04:38Z'
 generated_by: claude-sonnet
-workflow_run: 26830408671
+workflow_run: 46478598458
 issue: 4569
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 79
 review:
   strengths:
-  - EMV-scaled node sizes provide meaningful data encoding and visual sophistication
-    beyond basic tree diagrams
-  - Pruned branch treatment (dashed lines + 0.5 opacity + double-strike marks) is
-    fully spec-compliant and visually clear
-  - Rich interactive hover via plotly HTML export with distinct hoverlabel colors
-    per node type
-  - EMV rollback calculations are mathematically correct and prominently displayed
-    inside nodes
-  - Semantic color assignment for node types (green=decision/action, blue=chance/uncertainty,
-    ochre=terminal/value) is intuitive and palette-compliant
+  - EMV rollback values are correct and sit inside every decision and chance node,
+    payoffs beside every terminal
+  - Pruned branches combine dashed lines, reduced opacity and red // double-strike
+    marks, so the optimal path stands out as the solid green route
+  - Theme-correct chrome and EMV text contrast on the blue chance node in both renders
+  - 'Rich HTML hover: invisible scatter traces give the shape-drawn nodes hover text
+    with per-node hoverlabel colors'
   weaknesses:
-  - 'EMV label text color uses PAGE_BG (#1A1A17 in dark mode) on the blue chance node
-    (#4467A3), achieving only ~3.1:1 contrast. Fix: change emv_text_color = PAGE_BG
-    to emv_text_color = INK (white/cream in dark mode) for labels inside colored nodes.'
-  - 'Label crowding near C1: High Demand (p=0.6) and Low Demand (p=0.4) branch labels
-    are stacked very close at fontSize=14. Fix: reduce branch label font to 11-12px
-    or increase yshift separation.'
-  - 'Do Nothing terminal (T5) positioned at x=0.35 (same column as chance nodes) looks
-    like a sibling chance node. Fix: move T5 to x=0.60-0.65 to align it visually with
-    other terminal outcomes.'
+  - 'VQ-02, SC-02 (both): the ''Low Demand (p=0.4)'' label sits on the High Demand
+    branch, which strikes through it → place each chance-branch label on the outer
+    side of its own branch (above the upper, below the lower). Likely cause: the uniform
+    yshift=22 for every non-root label.'
+  - 'VQ-02, SC-02 (both): the dashed Do Nothing branch runs through ''License Tech''
+    and the end of ''Do Nothing'' → keep each label clear of all branch lines. Likely
+    cause: the t=0.42/0.6 midpoint with yshift=-18 lands both labels on the steeper
+    Do Nothing edge.'
+  - 'VQ-01 (both): the pruned chance node''s ''$170'' is wider than its circle and
+    reads at low contrast on the grey 0.65-opacity fill (white on grey in light, near-black
+    on grey in dark) → size the node to its label and use a text color with at least
+    4.5:1 on the fill. Likely cause: emv_scale shrinking C2 to 0.85x and emv_text_color
+    = PAGE_BG for pruned nodes.'
+  - 'VQ-06 (both): node values read ''$280'', ''$+500'', ''$-50'' while the subtitle
+    says ''$280K'' → one unit on every value, e.g. ''$280K'', ''−$50K''. Likely cause:
+    the f''${...:+,.0f}'' formats without a K suffix.'
+  - 'Suggestion: read the node shape from the node_type column instead of inferring
+    it from tree position, so a nested decision node would still be drawn as a square.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 - correct
-      Chrome: Title "Product Launch Decision · tree-decision · python · plotly · anyplot.ai" readable at top; subtitle "Optimal path: Launch Product · EMV $280K · Pruned branches marked with //" readable; branch labels (Launch Product, High Demand (p=0.6), Low Demand (p=0.4), License Tech, Accepted (p=0.7), Rejected (p=0.3), Do Nothing) all readable; EMV labels ($280, $280, $170) visible inside nodes; payoff labels ($+500, $-50, $+200, $+100, $+0) readable.
-      Data: Decision node D1 in #009E73 (brand green) square; chance node C1 in #4467A3 (blue) circle; terminal nodes T1/T2 in #BD8233 (ochre) right-pointing triangles; pruned elements in INK_MUTED (muted gray). Double-strike // marks on pruned branches. First series (decision nodes) correctly uses #009E73.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'Product Launch Decision · tree-decision · python · plotly · anyplot.ai' and a soft-ink subtitle readable; branch labels (Launch Product, High/Low Demand (p=0.6/0.4), License Tech, Accepted/Rejected (p=0.7/0.3), Do Nothing) bold dark or muted; boxed legend bottom-left on the elevated surface.
+      Data: green #009E73 square root ($280, dark text), blue #4467A3 circle C1 ($280, light text), ochre right triangles with payoffs $+500 and $-50; pruned subtree in muted grey dashed lines with red // marks; $170 in the small grey circle in white, low contrast and wider than the circle. Low Demand label struck by the High Demand branch; License Tech and Do Nothing labels crossed by the dashed Do Nothing branch.
+      Legibility verdict: PASS (with the $170 contrast and the struck labels noted)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 - correct
-      Chrome: Title and all branch labels appear in light text, readable. Legend entries readable. EMV labels inside nodes use PAGE_BG (#1A1A17) as text color — creates near-black text on the blue chance node (#4467A3), achieving only ~3.1:1 contrast ratio (marginal for bold text). Technically passes but suboptimal.
-      Data: Data colors are identical to light render — green decision node #009E73, blue chance node #4467A3, ochre terminals #BD8233, muted gray pruned elements. No color shift between themes.
-      Legibility verdict: PASS (marginal contrast on EMV label in blue node noted as weakness)
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, branch labels and legend text all light and readable; no dark-on-dark chrome.
+      Data: categorical colors identical to the light render (green, blue, ochre); $280 on the blue node now light text; pruned elements in a lighter grey; $170 near-black on the grey circle, low contrast. Same label strike-throughs as light.
+      Legibility verdict: PASS (with the $170 contrast noted)
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: 'Font sizes explicitly set throughout; readable in both themes; minor:
-          EMV text uses PAGE_BG on blue node in dark mode (~3.1:1 contrast, marginal)'
+        passed: false
+        comment: Font sizes set and nearly all text readable in both themes; the pruned
+          chance node's $170 spills past its small circle and has low contrast on
+          the grey fill (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No actual overlap; minor crowding near C1 with High Demand/Low Demand
-          labels stacked close
+        passed: false
+        comment: Low Demand label struck by the High Demand branch; License Tech and
+          Do Nothing labels crossed by the dashed Do Nothing branch (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Active nodes clearly visible; pruned terminals at 0.65 opacity intentionally
-          subdued but legible
+        comment: Nodes, branches and legend glyphs clearly visible in both themes;
+          pruned elements subdued but legible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe; shape redundancy aids accessibility
+        comment: Imprint colors plus shape redundancy (square/circle/triangle) and
+          dashed vs solid; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas; Do Nothing terminal (T5) at x=0.35 (same
-          column as chance nodes) slightly unconventional
+        comment: 3200x1800 canvas, tree spans the width; empty upper band is a permitted
+          empty corner (C6)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Descriptive title with spec-id format; no axis labels appropriate
-          for tree diagram
+        passed: false
+        comment: 'Node values written as $280 / $-50 while the subtitle says $280K:
+          the unit is inconsistent (defect line)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Decision nodes #009E73 first series; semantic exceptions for node
-          types justified; backgrounds correct; both renders theme-correct'
+        comment: 'Decision #009E73 first, chance #4467A3, terminal #BD8233 from Imprint;
+          backgrounds #FAF8F1 / #1A1A17 correct; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: EMV-scaled node sizes, dashed+opacity+double-strike
-          for pruned paths, semantic color assignment for node types'
+        comment: 'Above baseline: bold value typography on and beside nodes, a soft-ink
+          subtitle tier under the title, semantic node colors'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid removed, axes hidden, legend with ELEVATED_BG fill and border.
-          Clean and polished.
+        comment: Legend boxed on the elevated surface tucked into the empty lower-left
+          corner, axes fully removed
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Optimal path in solid brand green immediately visible; pruned paths
-          visually subordinated; EMV values prominently inside nodes
+        comment: 'Own choice beyond the Notes: subtitle names the optimal path and
+          its EMV, optimal path drawn thicker in brand green'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -134,27 +142,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct decision tree with squares/circles/triangles, left-to-right
-          layout
+        comment: 'Correct decision tree: squares, circles, right-pointing triangles,
+          left-to-right'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features: node shapes, pruned dashes and // marks, EMV rollback,
-          probabilities summing to 1.0, distinct node colors'
+        passed: false
+        comment: 'Shapes, distinct colors, EMV in nodes, payoffs, probabilities summing
+          to 1.0, pruned dashed + // marks present; C3 missed: several branch labels
+          are struck through by branches (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 8 nodes positioned correctly; EMV calculations verified correct
+        comment: Layout-positioned type; EMV, probability and payoff values all mapped
+          to the right nodes and branches
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend shows all four entries
+        comment: Title in the required format with descriptive prefix; legend keys
+          node types and pruned branches
     data_quality:
       score: 15
       max: 15
@@ -164,22 +175,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full coverage: decision/chance/terminal nodes, pruned branches,
-          EMV rollback, positive and negative payoffs, multi-stage'
+        comment: Decision, chance and terminal nodes, pruned and optimal paths, positive,
+          zero and negative payoffs, two stages
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Two-stage product launch investment decision — realistic, neutral
-          business scenario
+        comment: 'Product launch vs licensing vs do nothing: realistic and neutral
+          business scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: EMV values in $K range realistic; probabilities sum to 1.0 per node;
-          payoffs span positive/negative plausibly
+        comment: 'Checked rollback: C1 = 0.6*500 + 0.4*(-50) = 280, C2 = 0.7*200 +
+          0.3*100 = 170, D1 = max(280, 170, 0) = 280; probabilities sum to 1.0 at
+          both chance nodes'
     code_quality:
       score: 10
       max: 10
@@ -189,53 +201,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens -> data -> edges -> nodes -> legend -> layout
-          -> save'
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic static data, no randomness
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os and plotly.graph_objects imported, both used
+        comment: os, pandas and plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity; good iteration pattern over nodes
-          dict
+        comment: Appropriate complexity; no hand-written algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Good use of go.Scatter, add_shape(), add_annotation(), update_layout();
-          invisible scatter for hover on shapes is an advanced plotly pattern
+        comment: 'go.Scatter traces for edges and terminals, add_shape for node geometry,
+          add_annotation for labels: the default idiomatic level'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: 'Plotly-specific: interactive hover on nodes/edges, add_shape() for
-          node geometry, write_html() for interactive output, per-trace hoverlabel
-          styling'
+        passed: false
+        comment: 'Plotly-specific: invisible hover traces over shapes and per-node
+          hoverlabel colors in the HTML output'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T18:00:30Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,7 +255,9 @@ impl_tags:
   - hover-tooltips
   - html-export
   - custom-legend
+  - manual-layout
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
