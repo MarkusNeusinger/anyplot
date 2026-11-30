@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-03
@@ -12,6 +12,7 @@ import sys
 _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir]
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -25,20 +26,28 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — canonical order, first series always #009E73
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data — fruit production (thousands of tonnes), descending for visual hierarchy
-categories = ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"]
-values = [35, 22, 18, 15, 8]
-icon_unit = 5  # each dot represents 5 thousand tonnes
+# Constants
+ICON_UNIT = 5  # each dot represents 5 thousand tonnes
 
-# Build dot matrix: 1.0 = full icon, fraction = proportional partial, None = empty
-max_icons = max(v // icon_unit + (1 if v % icon_unit else 0) for v in values)
+# Columns: set these to your table's column names
+FRUIT = "Fruit"  # role: category
+PRODUCTION = "Production (thousand tonnes)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("fruit.csv")
+df = pd.DataFrame({FRUIT: ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"], PRODUCTION: [35, 22, 18, 15, 8]})
+
+# Plot: pygal takes plain lists, built from df
+# Dot matrix: 1.0 = full icon, fraction = proportional partial, None = empty
+categories = df[FRUIT].tolist()
+values = df[PRODUCTION].tolist()
+max_icons = max(int(-(-v // ICON_UNIT)) for v in values)
 dot_data = {}
 for cat, val in zip(categories, values, strict=True):
-    full = val // icon_unit
-    remainder = val % icon_unit
+    full = int(val // ICON_UNIT)
+    remainder = val % ICON_UNIT
     row = [1.0] * full
     if remainder:
-        row.append(remainder / icon_unit)  # proportional fraction for accurate partial
+        row.append(remainder / ICON_UNIT)  # proportional fraction for accurate partial
     row += [None] * (max_icons - len(row))
     dot_data[cat] = row
 
@@ -55,8 +64,8 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=title_fontsize,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -68,7 +77,7 @@ chart = pygal.Dot(
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Thousands of tonnes  ·  each dot = 5k t",
+    x_title=f"Thousands of tonnes  ·  each dot = {ICON_UNIT}k t",
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
@@ -88,11 +97,11 @@ chart = pygal.Dot(
     dot_size=46,
     print_values=False,
     stroke=False,
-    value_formatter=lambda v: f"{int(round(v * icon_unit))}k t" if v else "",
+    value_formatter=lambda v: f"{int(round(v * ICON_UNIT))}k t" if v else "",
 )
 
 # X-axis labels show cumulative scale in thousands
-chart.x_labels = [f"{(i + 1) * icon_unit}k" for i in range(max_icons)]
+chart.x_labels = [f"{(i + 1) * ICON_UNIT}k" for i in range(max_icons)]
 
 # Add each category as a series — Imprint palette cycles in canonical order
 for cat in categories:
