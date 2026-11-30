@@ -1,7 +1,7 @@
 """ anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -184,7 +184,7 @@ for i, tier in enumerate(PRECISION_TIERS):
             label=tier,
         )
     )
-ax.legend(handles=legend_elements, fontsize=8, frameon=False, loc="lower left")
+ax.legend(handles=legend_elements, fontsize=8, frameon=False, loc="upper left")
 
 # Size encoding note and summary-effect label at the funnel apex
 ax.text(
