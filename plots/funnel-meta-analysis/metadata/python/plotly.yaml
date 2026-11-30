@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: funnel-meta-analysis
 created: '2026-03-15T16:44:51Z'
-updated: '2026-11-30T23:28:44Z'
+updated: '2026-11-30T23:36:40Z'
 generated_by: claude-sonnet
-workflow_run: 46535858686
+workflow_run: 46537120675
 issue: 4590
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,14 +12,14 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Complete funnel plot: inverted SE axis, weight-sized studies, solid pooled line,
     dashed null line, straight pseudo-95% and 99% limits drawn as fill=''toself''
     regions'
-  - 'Outside-funnel studies encoded redundantly by red #AE3030 and diamond shape,
-    inside studies in brand #009E73 circles — CVD-safe classification'
+  - 'Outside-funnel study encoded redundantly by red #AE3030 and diamond shape, inside
+    studies in brand #009E73 circles — CVD-safe classification'
   - Legend placed in the empty upper-right corner, clear of every study, and keys
     every encoding
   - Rich per-study hovertemplate (name, log OR, OR, SE, % weight) with theme-matched
@@ -27,33 +27,28 @@ review:
   - Theme-adaptive chrome threaded through every element; page-colored marker outlines
     read on both backgrounds
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 11 % of the canvas height sits between the
-    title and the subtitle/plot top (title at y=0.98 with a top margin of 80 px plus
-    the subtitle pinned at paper y=1.0) → the top margin only as tall as title plus
-    subtitle need (about t=60, −20 px). Likely cause: margin t=80 together with title
-    y=0.98/yanchor=''top''.'
-  - 'DQ-03 (both): the 15 studies lie almost exactly on one straight line of log OR
-    against SE (from -0.80 at 0.11 to -0.10 at 0.35), a deterministic small-study
-    relation no real meta-analysis shows → scatter the effects around the trend (residual
-    spread of about ±0.1 at each SE) while keeping the asymmetry. Likely cause: hand-picked
-    EFFECT_SIZE values chosen as a linear function of STD_ERROR.'
+  - 'SC-03 (both): the x range is taken from the study effects only (min -0.35 → -1.15),
+    so the lower-left pseudo-95% and 99% limits run off the plot below SE ~0.29 (95%
+    limit reaches -1.34 at the funnel base) while the right side is shown whole →
+    extend the range to the funnel''s extent at se_max (pooled − 2.576·se_max, about
+    −0.19 more). Likely cause: xaxis range built from log_or.min() instead of lower_99.min().'
   - 'Suggestion: the subtitle''s ''• Red ◆ outside 95% CI, green ● inside'' repeats
     the legend and could be dropped to shorten the line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct
-      Chrome: title 'funnel-meta-analysis · python · plotly · anyplot.ai' in dark INK centered at top; muted subtitle above the plot; axis titles 'Log Odds Ratio' / 'Standard Error' dark, tick labels INK_SOFT; legend box (ELEVATED_BG) in the upper-right corner; all readable. Empty band between title and subtitle.
-      Data: 14 green #009E73 circles (14-34 px by weight) with page-colored outlines, one red #AE3030 diamond (Kim 2021) upper-left outside the 95% limit; blue #4467A3 solid pooled line at -0.57; dashed dark null line at 0; translucent blue 95% funnel and faint dotted 99% funnel; labels 'Pooled (-0.57)', 'Null (0)', '95% CI', '99% CI', '← Favors Treatment', 'Favors Control →'. Studies line up along a near-straight diagonal.
+      Chrome: title 'funnel-meta-analysis · python · plotly · anyplot.ai' in dark INK centered at top; muted subtitle just above the plot; axis titles 'Log Odds Ratio' / 'Standard Error' dark, tick labels INK_SOFT; legend box (ELEVATED_BG) upper right; all readable. Gap between title and subtitle is modest.
+      Data: 14 green #009E73 circles (14-34 px by weight) with page-colored outlines scattered around a small-study trend, one red #AE3030 diamond (Kim 2021) upper-left outside the 95% limit; blue #4467A3 solid pooled line at -0.58; dashed dark null line at 0; translucent blue 95% funnel and faint dotted 99% funnel, the lower-left limits running off the plot at x=-1.15; labels 'Pooled (-0.58)', 'Null (0)', '95% CI', '99% CI', '← Favors Treatment', 'Favors Control →'.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct
       Chrome: title, axis titles and ticks in light text; subtitle and direction labels muted light grey; legend box #242420 with light border; no dark-on-dark text.
-      Data: identical green/red/blue data colors to the light render; marker outlines flip to the dark page color; funnel fills slightly stronger for visibility; null line light grey dashed.
+      Data: identical green/red/blue data colors to the light render; marker outlines flip to the dark page color; funnel fills slightly stronger; null line light grey dashed.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,15 +57,15 @@ review:
         max: 8
         passed: true
         comment: Title 16 px, axis titles 12 px, ticks/legend/annotations 10-11 px,
-          all explicitly set at the style-guide reference; readable in both themes
+          all set explicitly at the style-guide reference; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty upper-right corner clear
-          of every study; the partly overlapping large circles at SE 0.14-0.15 stay
-          distinguishable by their page-colored outline
+        comment: No text collisions; legend in the empty upper-right corner; the two
+          touching circles at SE 0.25/0.26 stay distinguishable by their page-colored
+          outlines
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -87,25 +82,25 @@ review:
           as hue; good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Empty band of about 11 % of the canvas height between the title and
-          the subtitle/plot top (defect line); otherwise the plot fills the width
+        comment: Top margin t=60 holds title and subtitle with a modest gap; plot
+          fills the width and height
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log Odds Ratio'' and ''Standard Error'' — descriptive; both are
-          unitless measures'
+        comment: '''Log Odds Ratio'' and ''Standard Error'' are descriptive; both
+          are unitless measures'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: '#009E73 first series, #4467A3 pooled line and funnel, #AE3030 for
-          outside-funnel studies; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct
+          the outside-funnel study; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct
           in both renders'
     design_excellence:
       score: 13
@@ -116,27 +111,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: muted INK_MUTED hierarchy for secondary text, the
-          pooled label set in the pooled line''s blue, shape redundancy for the outlier
-          class, consistent PAGE_BG outlines that make markers sit on either theme'
+        comment: 'Beyond baseline: INK_MUTED hierarchy for secondary text, pooled
+          label set in the pooled line''s blue, shape redundancy for the outlier class,
+          PAGE_BG marker outlines that sit on either theme'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
         comment: 'Beyond baseline: direct labels at the top of the pooled and null
-          lines, 95%/99% CI labels on page-colored boxes placed on their boundaries,
-          legend tucked into the empty corner'
+          lines, 95%/99% CI labels on page-colored boxes at their boundaries, legend
+          tucked into the empty corner'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: The red diamond outlier is a focal point the implementation chose
-          (classification inside/outside the 95% funnel), directional 'Favors Treatment/Control'
-          cues orient the reader
+        comment: 'Focal point chosen by the implementation: the red diamond study
+          outside the 95% funnel, plus ''Favors Treatment/Control'' direction cues'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -155,20 +149,21 @@ review:
           0 distinct from the solid pooled line'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Effect on x, SE on y (reversed from 0); x range derived from the
-          data; every study visible at its value
+        comment: Effect on x, SE on y (reversed from 0), studies at their values;
+          but the x range comes from the study effects only, so the lower-left funnel
+          limit runs off the plot below SE ~0.29 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; legend keys every encoding (both CI regions,
-          pooled line, inside/outside studies)
+        comment: Title in mandated format; legend keys both CI regions, the pooled
+          line and inside/outside studies
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -186,13 +181,12 @@ review:
         comment: 15 drug-vs-placebo RCTs with plausible author-year labels
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked: pooled log OR -0.57 (OR 0.57) falls out of the inverse-variance
-          computation (line 94); but the studies lie almost exactly on one straight
-          line of effect vs SE, an implausibly deterministic small-study relation
-          (defect line)'
+        comment: 'Checked: pooled log OR -0.58 (OR 0.56) falls out of the inverse-variance
+          computation (line 94), only Kim 2021 lies outside the 95% limits by computation;
+          effects scatter around the small-study trend with realistic residual spread'
     code_quality:
       score: 10
       max: 10
@@ -244,19 +238,18 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: Rich hovertemplate per study (name, log OR, OR, SE, % weight, outside-CI
-          flag) with theme-matched hoverlabels — distinctly Plotly interactivity in
-          the HTML
+        comment: Per-study hovertemplate (name, log OR, OR, SE, % weight, outside-CI
+          flag) with theme-matched hoverlabels — Plotly interactivity in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-30T23:25:00Z'
+  rendered_at: '2026-11-30T23:33:08Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   - hover-tooltips
+  - layer-composition
   - html-export
   patterns:
   - explicit-figure
@@ -264,4 +257,4 @@ impl_tags:
   - normalization
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
