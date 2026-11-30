@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 recurrence-basic: Recurrence Plot for Nonlinear Time Series
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-10
@@ -6,87 +6,88 @@ Quality: 90/100 | Updated: 2026-06-10
 
 import io
 import os
-import sys
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
+from bokeh.io import output_file, save
+from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
+from bokeh.plotting import figure
+from bokeh.resources import CDN
 from PIL import Image
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options
 
-
-# Workaround: remove current directory from import path to avoid shadowing
-# the bokeh package with this file (bokeh.py) when run in-place
-original_path = sys.path.copy()
-sys.path = [p for p in sys.path if p != "" and not (os.path.isfile(os.path.join(p, "bokeh.py")) if p else False)]
-
-try:
-    from bokeh.io import output_file, save
-    from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, HoverTool, Label, LinearColorMapper
-    from bokeh.plotting import figure
-    from bokeh.resources import CDN
-    from selenium import webdriver
-    from selenium.webdriver.chrome.options import Options
-finally:
-    sys.path = original_path
 
 # Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap: brand green → blue (256 stops, single-polarity)
-_c0 = np.array([0x00, 0x9E, 0x73])  # #009E73
-_c1 = np.array([0x44, 0x67, 0xA3])  # #4467A3
-IMPRINT_SEQ256 = [
-    "#{:02X}{:02X}{:02X}".format(*(int(round(v)) for v in (_c0 + (_c1 - _c0) * t / 255.0))) for t in range(256)
-]
+# Imprint continuous ramp for filled cells (fields), as (position, hex) stops
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Data — Lorenz attractor x-component
-np.random.seed(42)
-dt = 0.01
-num_steps = 5000
-lx, ly, lz = 1.0, 1.0, 1.0
+# Constants
+EMBEDDING_DIM = 3  # Takens' time-delay embedding dimension
+EMBEDDING_DELAY = 5  # delay in samples
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# LinearColorMapper takes evenly spaced colors, so sample the stops at 256 even steps
+IMPRINT_SEQ256 = [ramp_color(SEQ_FIELDS, k / 255) for k in range(256)]
+
+TIME = "Time (s)"  # role: time
+VALUE = "Lorenz x-component"  # role: value
+THRESHOLD = "Threshold ε"  # role: threshold
+
+# Data: replace this block with your own table, for example df = pd.read_csv("signal.csv")
 sigma, rho, beta = 10.0, 28.0, 8.0 / 3.0
-
-trajectory = np.empty(num_steps)
-for step in range(num_steps):
+dt = 0.01
+lx, ly, lz = 1.0, 1.0, 1.0
+trajectory = []
+for _ in range(5000):
     dx = sigma * (ly - lx) * dt
     dy = (lx * (rho - lz) - ly) * dt
     dz = (lx * ly - beta * lz) * dt
     lx, ly, lz = lx + dx, ly + dy, lz + dz
-    trajectory[step] = lx
+    trajectory.append(lx)
+sampled = np.array(trajectory[::10])
+df = pd.DataFrame({TIME: np.arange(len(sampled)) * dt * 10, VALUE: sampled})
+df[THRESHOLD] = 0.1 * (sampled.max() - sampled.min())  # epsilon: 10 % of the signal range
 
-signal = trajectory[::10]
-n_points = len(signal)
-
-# Time-delay embedding (Takens' theorem): dim=3, delay=5
-tau = 5
-dim = 3
-n_embedded = n_points - (dim - 1) * tau
-embedded = np.empty((n_embedded, dim))
-for d in range(dim):
-    embedded[:, d] = signal[d * tau : d * tau + n_embedded]
-
-# Pairwise Euclidean distance matrix
+# Plot
+signal = df[VALUE].to_numpy()
+n = len(signal) - (EMBEDDING_DIM - 1) * EMBEDDING_DELAY
+embedded = np.column_stack([signal[d * EMBEDDING_DELAY : d * EMBEDDING_DELAY + n] for d in range(EMBEDDING_DIM)])
 diff = embedded[:, np.newaxis, :] - embedded[np.newaxis, :, :]
 dist_matrix = np.sqrt(np.sum(diff**2, axis=2))
-threshold = np.percentile(dist_matrix, 10)
-max_dist = dist_matrix.max()
-dist_normalized = dist_matrix / max_dist
-dist_flipped = dist_normalized[::-1, :]  # row 0 at top
+dist_normalized = dist_matrix / np.nanmax(dist_matrix)
+dist_flipped = dist_normalized[::-1, :]  # row 0 at the bottom, so the diagonal runs bottom-left to top-right
 
 color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0.0, high=1.0)
 
-# Plot — square 2400×2400 canonical
-n = n_embedded
 p = figure(
     width=2400,
     height=2400,
     title="recurrence-basic · python · bokeh · anyplot.ai",
-    x_axis_label="Time Index (Lorenz x-component, dt=0.01)",
-    y_axis_label="Time Index (Lorenz x-component, dt=0.01)",
+    x_axis_label="Time index i (sample)",
+    y_axis_label="Time index j (sample)",
     toolbar_location=None,
     tools="",
     x_range=(0, n),
@@ -96,7 +97,6 @@ p = figure(
     min_border_top=110,
     min_border_right=50,
 )
-
 p.image(image=[dist_flipped], x=0, y=0, dw=n, dh=n, color_mapper=color_mapper)
 
 color_bar = ColorBar(
@@ -106,79 +106,42 @@ color_bar = ColorBar(
     border_line_color=None,
     background_fill_color=PAGE_BG,
     location=(0, 0),
-    title="Normalized Distance",
-    title_text_font_size="28pt",
+    title="Normalized distance",
+    title_text_font_size="34pt",
     title_text_color=INK,
-    major_label_text_font_size="24pt",
+    major_label_text_font_size="30pt",
     major_label_text_color=INK_SOFT,
     width=40,
     padding=30,
 )
 p.add_layout(color_bar, "right")
 
-p.add_layout(
-    Label(
-        x=200,
-        y=260,
-        text="Laminar regime",
-        text_font_size="28pt",
-        text_color=INK,
-        text_font_style="bold",
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.88,
-    )
+# Hover through an invisible scatter overlay (the idiomatic way to make an image interactive)
+hover_step = max(n // 25, 1)
+grid = np.arange(0, n, hover_step)
+hover_i, hover_j = np.meshgrid(grid, grid, indexing="ij")
+hover_source = ColumnDataSource(
+    data={
+        "i": hover_i.ravel() + hover_step // 2,
+        "j": hover_j.ravel() + hover_step // 2,
+        "distance": np.round(dist_normalized[hover_i.ravel(), hover_j.ravel()], 2),
+        "recurrent": np.where(dist_matrix[hover_i.ravel(), hover_j.ravel()] <= df[THRESHOLD].iloc[0], "Yes", "No"),
+    }
 )
-p.add_layout(
-    Label(
-        x=120,
-        y=160,
-        text="Deterministic diagonals",
-        text_font_size="28pt",
-        text_color=INK,
-        text_font_style="bold",
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.88,
-        angle=0.78,
-    )
-)
-p.add_layout(
-    Label(
-        x=10,
-        y=n - 25,
-        text=f"Recurrence threshold ε = {threshold:.1f} (10th percentile)",
-        text_font_size="24pt",
-        text_color=INK,
-        background_fill_color=ELEVATED_BG,
-        background_fill_alpha=0.88,
-    )
-)
-
-# HoverTool via invisible scatter overlay (idiomatic Bokeh for image plots)
-hover_step = 20
-hover_xs, hover_ys, hover_dists, hover_recs = [], [], [], []
-for i in range(0, n, hover_step):
-    for j in range(0, n, hover_step):
-        hover_xs.append(i + hover_step // 2)
-        hover_ys.append(j + hover_step // 2)
-        dist_ij = dist_matrix[i, j]
-        hover_dists.append(round(float(dist_ij), 2))
-        hover_recs.append("Yes" if dist_ij <= threshold else "No")
-
-hover_source = ColumnDataSource(data={"x": hover_xs, "y": hover_ys, "distance": hover_dists, "recurrent": hover_recs})
-invisible_scatter = p.scatter(x="x", y="y", source=hover_source, size=hover_step, fill_alpha=0, line_alpha=0)
+overlay = p.scatter(x="i", y="j", source=hover_source, size=hover_step, fill_alpha=0, line_alpha=0)
 p.add_tools(
     HoverTool(
-        renderers=[invisible_scatter],
+        renderers=[overlay],
         tooltips=[
-            ("Time i", "@x"),
-            ("Time j", "@y"),
-            ("Distance", "@distance"),
-            ("Recurrent (d < {:.1f})".format(threshold), "@recurrent"),
+            ("Time i", "@i"),
+            ("Time j", "@j"),
+            ("Normalized distance", "@distance"),
+            ("Recurrent", "@recurrent"),
         ],
     )
 )
 
-# Style — theme-adaptive chrome
+# Style: theme-adaptive chrome
 p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.xaxis.axis_label_text_font_size = "42pt"
@@ -200,11 +163,10 @@ p.outline_line_color = INK_SOFT
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 
-# Save HTML then screenshot with headless Chrome (export_png not used — snap shim fails)
+# Save HTML, then screenshot it with headless Chrome (export_png fails with the snap chromedriver shim)
 output_file(f"plot-{THEME}.html")
 save(p, resources=CDN)
 
-# Window is H+200 tall so the full bokeh canvas renders; PIL crops to W×H.
 W, H = 2400, 2400
 opts = Options()
 for arg in (
@@ -220,6 +182,9 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H + 200)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 raw = driver.get_screenshot_as_png()
 driver.quit()
