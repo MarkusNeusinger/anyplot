@@ -12,119 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/maze-prin
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/maze-printable/javascript/chartjs/plot-dark.html
-quality_score: 92
+quality_score: 76
 review:
   strengths:
-  - 'Mathematically correct maze: recursive-backtracker DFS spanning tree guarantees
-    exactly one solution path, no loops or isolated pockets'
-  - 'Chart.js-idiomatic wall rendering: a custom plugin (beforeDatasetsDraw) draws
-    walls directly on the canvas 2D context, mapping data-space coordinates through
-    the chart''s own scale.getPixelForValue API instead of a portable point/line-dataset
-    trick'
-  - 'Print-friendly minimalist look: axes/grid fully hidden, thick consistent wall
-    strokes, generous canvas margins'
-  - Clear Start (green triangle) / Goal (lavender star) markers in canonical Imprint
-    order, matching the spec's top-left/bottom-right example
-  - Fully theme-adaptive chrome (walls use t.ink) with pixel-identical marker colors
-    across light and dark renders
-  - Deterministic, fixed-seed LCG generation appropriate for a browser runtime with
-    no native seeded RNG
-  - 'KISS-ified since attempt 1: cellIndex helper inlined, only the two functions
-    the algorithm truly needs (makeRng, shuffle) remain'
+  - DFS recursive backtracker builds a perfect maze with exactly one route
+  - Consistent 18 px walls including the outer boundary, black on the light page and
+    cream on the dark page
+  - Start and goal use Imprint positions 1-2 and differ in shape
   weaknesses:
-  - Walls use the theme-adaptive ink token, so they invert to white-on-black in the
-    dark render — correct for the website's theme system, but a slight departure from
-    the spec's literal 'black walls on white background for maximum contrast and ink
-    efficiency' (the light/printable render itself is unaffected)
-  - 'Goal marker (pointStyle: ''star'') renders as a thin multi-line asterisk, visually
-    lighter-weight than the solid filled Start triangle — a filled shape (e.g. pointStyle
-    ''rect'' or a custom glyph) would give the two markers more symmetric visual weight'
-  - Design Excellence held flat since attempt 1 (DE-01/02/03 still 6/5/4) — the requested
-    extra layer of visual polish on the Start/Goal markers wasn't added this round
+  - 'VQ-02 (both): the start triangle (pointRadius 26) is larger than its cell and
+    its apex runs into the top outer wall → keep it inside the cell (about radius
+    17, −9). Likely cause: Start pointRadius 26.'
+  - 'VQ-03 (both): the goal marker is a hairline lavender asterisk (pointStyle ''star'',
+    1 px strokes) that reads far weaker than the filled start triangle and the walls
+    → a filled marker such as rectRot. Likely cause: pointStyle ''star'' with the
+    default borderWidth.'
+  - 'LM-01 (code): the walls, the maze''s main content, are stroked by the inline
+    mazeWallsPlugin (beforeDatasetsDraw, lines 91-107) while the datasets hold only
+    start and goal → put the wall segments into a line dataset (null points between
+    segments, spanGaps: false) so Chart.js draws them. Likely cause: the custom plugin.'
+  - 'Suggestion: a slightly wider margin around the maze would leave more room for
+    printer edges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white.
-      Chrome: Bold dark title "maze-printable · javascript · chartjs · anyplot.ai" centered at top, clearly legible. A "Start / Goal" legend in dark text sits centered below the maze. No axes/ticks/grid shown (intentionally hidden — cell coordinates carry no measurement meaning).
-      Data: A dense 20x20 black-line maze fills nearly the whole square canvas — thick (9px), consistent wall strokes with a fully enclosed outer boundary and a single-solution internal corridor structure. A filled green triangle (#009E73, Imprint position 1) marks Start in the top-left cell; a lavender star (#C475FD, Imprint position 2) marks Goal in the bottom-right cell, exactly matching the spec's example layout.
-      Legibility verdict: PASS — title, legend, and all maze structure are crisp and readable; no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title centered on top, Start/Goal legend in dark text below; no axes or grid. All readable.
+      Data: 20x20 maze with 18 px near-black walls, outer boundary the same 18 px. Large filled green #009E73 triangle in the top-left cell whose apex runs into the top outer wall; goal is a thin hairline lavender #C475FD asterisk in the bottom-right cell.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black.
-      Chrome: Title and legend now render in light/off-white text, clearly legible — no dark-on-dark failures. Maze walls have inverted to off-white/cream lines (they use the theme-adaptive ink token, same as text), still crisp and uniformly thick.
-      Data: Start (green triangle) and Goal (lavender star) markers are pixel-identical in color, size, and position to the light render — only the chrome (including the wall color, since it's theme ink rather than a palette color) flipped, as expected.
-      Legibility verdict: PASS — all text and maze structure clearly readable in the dark theme; data marker colors confirmed identical across both renders.
+      Background: warm near-black #1A1A17.
+      Chrome: title and legend in cream text, readable; no dark-on-dark.
+      Data: same maze in cream walls; markers identical in color and position to the light render; the hairline goal asterisk is faint on the dark page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (22px) and legend (16px) explicitly sized, readable in both
-          themes
+        comment: Title 22px and legend 16px set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlap between title, legend, and maze
+        passed: false
+        comment: The start triangle (pointRadius 26) is bigger than its cell and its
+          apex runs into the top outer wall (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Wall strokes and Start/Goal markers well-sized for the 20x20 grid
+        passed: false
+        comment: The goal star is a hairline lavender asterisk, much weaker than the
+          filled walls and start triangle (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Distinct shape and color for Start/Goal, CVD-safe Imprint pair
+        comment: Start and goal differ in shape and hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Maze fills the canvas, balanced margins, nothing cut off
+        comment: Square canvas, maze fills it with a small even margin, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally hidden (spatial grid, no measured quantities),
-          title fully descriptive
+        comment: N/A for axes (construction position, no data axes); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Start/Goal use Imprint positions 1-2 in canonical order; theme-correct
-          chrome in both renders
+        comment: 'Start #009E73, goal #C475FD (Imprint 1-2); walls in theme ink; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful minimalist puzzle aesthetic, clearly above library defaults
+        passed: false
+        comment: 'Style-guide baseline: clean puzzle look, nothing decided beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: No axes/grid, generous whitespace, clean legend
+        passed: false
+        comment: Axes and grid hidden as the spec permits; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color-contrasted Start/Goal markers create clear focal points
+        passed: false
+        comment: Start/goal marking is what the spec prescribes; no own hierarchy
+          beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -134,29 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct rectangular printable maze
+        comment: Correct printable rectangular maze
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Single-solution DFS maze, marked Start/Goal, consistent print-friendly
-          wall thickness, adequate margins
+        comment: DFS perfect maze, start/goal marked, consistent 18 px walls including
+          the outer boundary, margin present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Full 20x20 grid visible, Start top-left / Goal bottom-right matching
+        comment: Full 20x20 grid shown; start top-left, goal bottom-right as in the
           spec example
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match Start/Goal
+        comment: Title format correct; legend Start/Goal matches the marks
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -164,20 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full maze structure: boundary, internal walls, unique path, Start/Goal'
+        comment: Closed boundary, interior walls, single solution route, dead ends,
+          marked ends
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Neutral, comprehensible puzzle scenario (inherently generative rather
-          than sampled real-world data)
+        comment: Neutral puzzle content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 20x20 grid within the spec's recommended 15-40 range
+        comment: 20x20 within the recommended 15-40; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,52 +182,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: cellIndex helper inlined since attempt 1; only makeRng/shuffle remain,
-          both required by the algorithm
+        comment: Top-to-bottom; makeRng and shuffle are short helpers the algorithm
+          needs
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG
+        comment: Fixed-seed LCG (seed 42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No unused imports; only globals used
+        comment: No imports; only harness globals
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Follows mount-node contract, animation:false, current API
+        comment: Mount-node contract, responsive, animation:false, Chart.js 4 API
     library_mastery:
-      score: 9
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 0
         max: 5
-        passed: true
-        comment: Clean use of datasets, pointStyle, linear scales, and the plugin
-          lifecycle API
+        passed: false
+        comment: The walls, the maze's main content, are drawn by an inline beforeDatasetsDraw
+          plugin on the canvas context; the datasets hold only start and goal (defect
+          line)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: 'Fixed since attempt 1: now a Chart.js-native plugin (beforeDatasetsDraw)
-          drawing walls via scales.getPixelForValue, instead of a portable null-point
-          line-dataset trick'
+        passed: false
+        comment: The file draws the data, so no LM credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a19fee942a
+  last_kept:
+    pr: 15225
+    code: regression
+    note: '#15225 was kept because the review found it worse than the live version
+      here: Outer boundary now renders at 9 px, half the 18 px interior walls (C4),
+      where the predecessor drew it at full thickness (outer frame of the maze, all
+      four sides, both renders). Keep these as the live version has them.'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
