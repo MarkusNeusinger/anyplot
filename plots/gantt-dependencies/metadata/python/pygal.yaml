@@ -2,136 +2,135 @@ library: pygal
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:04:11Z'
-updated: '2026-06-02T14:25:18Z'
+updated: '2026-11-30T18:08:32Z'
 generated_by: claude-sonnet
-workflow_run: 26823249198
+workflow_run: 46479860082
 issue: 3830
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Full spec compliance: all required Gantt features (dependencies, groups, aggregates,
-    critical path) implemented correctly'
-  - Semantic Imprint color assignments per phase with critical path using matte red
-    semantic anchor
-  - Two-tier dependency arrow styling (critical vs. non-critical) with distinct arrowhead
-    markers
-  - Phase outline-only aggregate bars vs. solid task bars create clear visual hierarchy
-  - Diamond milestone markers at phase aggregate start/end dates
-  - Correct dual-theme adaptation across both renders with no dark-on-dark failures
-  - Fully deterministic data with realistic software project lifecycle context
-  - Clean, flat KISS code structure with appropriate SVG post-processing
+  - 'pygal-native Gantt: HorizontalStackedBar with a transparent offset series and
+    one series per phase draws every task and aggregate bar at its dates'
+  - Per-value {'value', 'style'} dicts give critical tasks a solid fill with ink outline,
+    non-critical tasks a lighter dashed outline and phase aggregates a tinted fill
+    with phase-colored stroke, all inside pygal
+  - Overlay x scale read off pygal's own month guide lines, so every finish-to-start
+    arrow leaves the predecessor's right edge and lands on the successor's left edge
+  - Elbow routing checks the rows a vertical leg crosses and moves it into the free
+    column before the target, so UI/UX Design -> Frontend Development no longer cuts
+    through bars
+  - Critical path computed from the data and made the focal path in Imprint red; phase
+    colors in canonical Imprint order skipping the red
+  - 'Legend keys every style a reader must tell apart: phase colors, red critical
+    arrow, dashed non-critical bar with grey arrow'
+  - 'Both themes read cleanly: chrome flips through theme tokens, grid from INK_MUTED
+    stays visible on the dark page'
   weaknesses:
-  - label_font_size=38 is below the recommended 56 for pygal at 3200x1800; while justified
-    by 21 rows, the row labels appear slightly small and may be hard to read on mobile.
-    Consider increasing to ~44-48 and allowing pygal spacing/margin to compress rather
-    than reducing font size.
-  - Non-critical dependency arrows at opacity=0.55 are subtle; some arrows crossing
-    busy Development-phase rows may be hard to trace visually. Consider raising opacity
-    to 0.70 for non-critical arrows.
-  - Diamond milestone markers at ds=15 are small relative to the canvas; increasing
-    to ds=20 would improve visibility without crowding.
-  - Right-edge legend spacing is tight; 'Critical Path' legend entry is positioned
-    close to the right canvas boundary. Reduce sp spacing slightly or move critical
-    path indicator to a new legend row.
+  - 'Suggestion: the HTML is chart.render() without the injected arrows, diamonds
+    and legend; writing the post-processed svg_out into the HTML would keep the interactive
+    view in step with the PNG.'
+  - 'Suggestion: the legend''s fixed 370 px pitch leaves ''Requirements'' close to
+    the Design swatch and wide gaps after Design and Testing; spacing entries by their
+    label width would even it out.'
+  - 'Suggestion: the grey UI/UX Design -> Frontend Development leg and the red legs
+    into Backend/Frontend Development run a few pixels apart; a slightly larger offset
+    would make each easier to trace.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "gantt-dependencies · python · pygal · anyplot.ai" in dark #1A1A17 Consolas monospace at scaled ~66px, spanning ~60% canvas width. Row labels (task and phase names) in dark ink at 38px — readable but compact for 21 rows. Month tick labels (Jan–Jun 2025) in #6B6A63 muted ink at 44px. Bottom legend labels in #1A1A17 at 42px. All text clearly readable against warm off-white background.
-      Data: Requirements bars in #009E73 (brand green) ✓; Design in #C475FD (lavender); Development in #4467A3 (blue); Testing in #BD8233 (ochre); Deployment in #2ABCCD (cyan). Phase aggregate bars use matching colors at 22% fill opacity with colored strokes. Critical path arrows in #AE3030 (matte red) at 88% opacity; non-critical arrows in #4A4A44 at 55% opacity. Diamond milestone markers in phase colors at phase aggregate endpoints.
+      Background: warm off-white #FAF8F1 with faint ink-tinted row banding; the five phase header rows carry a slightly darker band.
+      Chrome: title "gantt-dependencies · python · pygal · anyplot.ai" in dark ink, centered; 21 row labels (phase headers prefixed with ▶) at 44 px; month ticks Jan–Jun 2025; bold axis title "Project Timeline (Jan – Jun 2025)"; dashed muted month grid; bottom legend with five phase swatches, a red "Critical Path" arrow and a dashed green swatch plus grey arrow "Non-critical", all inside the canvas. All text readable.
+      Data: Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233, Deployment #2ABCCD. Phase aggregate bars with diamond caps on their ends. Critical tasks solid with ink outline, non-critical tasks (UI/UX Design, Unit Testing, Deployment Prep) lighter with dashed outline. Elbow arrows from predecessor end to successor start: critical links thick #AE3030, non-critical grey 3 px with clearly visible heads. UI/UX Design -> Frontend Development now drops in the free column after Database Schema / API Specification end.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface
-      Chrome: Title and all row labels in light cream #F0EFE8, clearly readable against dark background. Month tick labels in #A8A79F muted light ink. Bottom legend text in #F0EFE8. No dark-on-dark failures — all chrome tokens correctly adapt from dark theme values. Alternating row backgrounds use INK at low opacity which correctly blends with the dark surface.
-      Data: All data colors identical to light render — Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233, Deployment #2ABCCD. Critical path arrows in #AE3030 remain clearly visible on dark background. Brand green #009E73 is visible and distinctive.
+      Background: warm near-black #1A1A17 with subtle light banding and lighter header rows.
+      Chrome: title, row labels, month ticks, axis title and legend text in light ink, all clearly readable; grid visible. No dark-on-dark text.
+      Data: same phase colors as the light render, same diamonds, same red critical arrows; non-critical arrows light grey and traceable; task bars outlined in light ink. Brand green #009E73 visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. label_font_size=38 below recommended
-          56 but justified by 21-row constraint. Both renders readable.
+        comment: Title ~66 px, row labels and month ticks 44 px, axis title and legend
+          42 px; all text reads clearly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap. Dependency arrows cross task bars intentionally;
-          semi-transparent styling mitigates visual conflict.
+        comment: No text collides with text or marks; legend entries stay clear of
+          each other; converging arrows at Frontend Development are expected (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Task bars clearly visible. Phase aggregate at 22% opacity intentionally
-          subtle. Non-critical arrows at 55% opacity are visible but could be stronger.
+        comment: Bars, diamonds, red critical arrows and the grey non-critical arrows
+          (3 px line, ~30x21 px heads) all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with semantic assignments; CVD-safe; critical path
-          uses redundant arrow encoding beyond color.
+        comment: Critical path encoded by red plus thicker stroke and solid bar outline;
+          phases also named by header rows
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed. Good canvas utilization. Right edge
-          slightly tight for Critical Path legend entry.
+        comment: 3200x1800, plot fills the canvas, legend fully inside
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct. X-axis label 'Project Timeline (Jan - Jun 2025)'
-          is descriptive with temporal context.
+        comment: Time axis titled 'Project Timeline (Jan – Jun 2025)', rows carry
+          task names
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Background correct for both themes. First series Requirements=#009E73.
-          Phases use Imprint positions 1-4,6 in semantic order. Critical path uses
-          pos 5 as semantic anchor. Chrome adapts correctly.
+        comment: 'First phase #009E73, phases in Imprint order skipping the red, red
+          reserved for the critical path; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Well above defaults: semantic phase colors, phase outline vs solid
-          task distinction, two-tier dependency styling, diamond milestones, alternating
-          rows, custom legend.'
+        comment: 'Three-tier bar hierarchy: tinted phase aggregates with diamond end
+          caps, solid ink-outlined critical tasks, lighter dashed non-critical tasks'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Monospace typography, subtle alternating row backgrounds, clean custom
-          legend, semantic month grid lines. Some residual default pygal chrome.
+        comment: Ink-tinted banding with darker header rows and elbow connectors routed
+          through free columns; the legend's fixed 370 px pitch leaves uneven gaps
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Critical path is clear focal point via red arrows. Phase hierarchy
-          guides the viewer. Could be stronger with milestone annotations.
+        comment: Critical path computed from the data and made the focal path in red;
+          non-critical links recede in grey
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart with dependencies using pygal HorizontalStackedBar
-          offset technique.
+        comment: Gantt chart with dependency arrows and group headers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dependency arrows, two visual styles, group headers with aggregate
-          bars, color coding, legend all present.
+        comment: C1, C2, C3, C4 met (UI/UX Design -> Frontend Development now runs
+          its vertical leg through the free column after Mar 14); C5 not triggered
+          (FS only)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Timeline on x-axis, task names on y-axis, finish-to-start dependencies
-          correctly modeled, all 16 tasks visible.
+        comment: Bars at their dates; overlay x scale read off pygal's month guide
+          lines so arrows and diamonds land on bar ends
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'gantt-dependencies · python · pygal · anyplot.ai'.
-          Legend covers all 5 phases plus critical path indicator.
+        comment: Title correct; legend keys the phases, the red critical arrow and
+          the dashed non-critical bar with its grey arrow
     data_quality:
       score: 15
       max: 15
@@ -173,22 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All Gantt aspects shown: sequential and parallel dependencies, phase
-          aggregates, critical path, realistic phase boundaries.'
+        comment: Chains, fan-out, converging multi-predecessor tasks, parallel tasks,
+          five groups with aggregates
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software development project lifecycle is widely understood, neutral,
-          and professionally authentic.
+        comment: Software project lifecycle with concrete task names, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 16 tasks in 5 phases within 10-50 range. 6-month timeline plausible.
-          1-4 week task durations realistic.
+        comment: '16 tasks; checked every FS link in the data: each successor starts
+          at or after its predecessor''s end'
     code_quality:
       score: 10
       max: 10
@@ -198,38 +196,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> theme tokens -> data -> chart -> SVG post-processing
-          -> save. No functions or classes.'
+        comment: 'Flat script: constants, data, plot, overlay, save; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data is hardcoded dates; fully deterministic, no random state
-          needed.
+        comment: Fixed dates, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 7 imports are used: os, re, sys, datetime, cairosvg, pygal,
-          pygal.style.Style.'
+        comment: os, re, timedelta, cairosvg, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for Gantt with custom SVG overlays. No fake
-          interactivity.
+        comment: Overlay geometry derived from the rendered SVG; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via cairosvg and plot-{THEME}.html via chart.render().
-          Both required outputs present.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -237,25 +231,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: HorizontalStackedBar offset-bar Gantt pattern is canonical pygal
-          approach. Style object carries all theme tokens. SVG regex parsing is somewhat
-          fragile but necessary given pygal API.
+        comment: HorizontalStackedBar with a transparent offset series is the pygal
+          Gantt idiom; value_formatter maps day offsets to dates
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Exploits pygal SVG text output as base layer for injecting custom
-          SVG defs (arrowhead markers), elbow connector paths, polygon diamonds, and
-          custom legend. HTML interactivity preserved.
+        comment: Per-value {'value', 'style'} dicts style each bar (fill-opacity,
+          dashed stroke) inside pygal
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-11-30T18:04:56Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
-  - html-export
   - custom-legend
   - annotations
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep:
