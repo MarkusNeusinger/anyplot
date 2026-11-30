@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -130,11 +130,10 @@ plot = (
         xmax=CLUSTER_MEAN + CLUSTER_HALF_WIDTH,
         ymin=CLUSTER_AMPLITUDE - CLUSTER_HALF_WIDTH,
         ymax=CLUSTER_AMPLITUDE + CLUSTER_HALF_WIDTH,
-        fill=ANYPLOT_AMBER,
+        fill="none",
         color=ANYPLOT_AMBER,
         size=0.8,
         linetype="dashed",
-        alpha=0.08,
     )
     + annotate(
         "text",
