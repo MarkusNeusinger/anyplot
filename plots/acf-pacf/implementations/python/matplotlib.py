@@ -1,13 +1,14 @@
 """ anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-10
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.collections import LineCollection
 from matplotlib.lines import Line2D
 from statsmodels.tsa.stattools import acf, pacf
@@ -22,16 +23,23 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint position 1 — significant lags
 
-# Data — synthetic monthly airline-style passenger counts with trend + seasonality
-np.random.seed(42)
-n_obs = 200
-t = np.arange(n_obs)
-passengers = 100 + 0.5 * t + 30 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 8, n_obs)
+# Constants
+N_LAGS = 36  # lags shown, the spec asks for 30-40
+SEASON = 12  # seasonal period of monthly data, annotated when it is among the lags
 
-# Compute ACF and PACF
-n_lags = 36
-acf_values, _ = acf(passengers, nlags=n_lags, alpha=0.05)
-pacf_values, _ = pacf(passengers, nlags=n_lags, alpha=0.05)
+# Columns: set these to your table's column names
+PASSENGERS = "Monthly passengers (thousands)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
+np.random.seed(42)
+t = np.arange(200)
+df = pd.DataFrame({PASSENGERS: 100 + 0.5 * t + 30 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 8, len(t))})
+
+# Plot: reads only df and the constants above
+n_obs = len(df)
+n_lags = min(N_LAGS, n_obs // 2 - 1)
+acf_values, _ = acf(df[PASSENGERS], nlags=n_lags, alpha=0.05)
+pacf_values, _ = pacf(df[PASSENGERS], nlags=n_lags, alpha=0.05)
 
 acf_lags = np.arange(len(acf_values))
 pacf_lags = np.arange(1, len(pacf_values))
@@ -43,11 +51,10 @@ confidence_bound = 1.96 / np.sqrt(n_obs)
 acf_sig = np.abs(acf_values) > confidence_bound
 pacf_sig = np.abs(pacf_values[1:]) > confidence_bound
 
-# Title — 43 chars < 67 baseline, no scaling needed
-title = "acf-pacf · python · matplotlib · anyplot.ai"
+title = "acf-pacf · python · matplotlib · anyplot.ai"  # 43 chars, no scaling needed
 title_fontsize = 12
 
-# Plot — landscape 3200 × 1800 px (figsize=(8, 4.5) × dpi=400)
+# Landscape 3200 × 1800 px (figsize=(8, 4.5) × dpi=400)
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 4.5), dpi=400, sharex=True, facecolor=PAGE_BG)
 ax1.set_facecolor(PAGE_BG)
 ax2.set_facecolor(PAGE_BG)
@@ -70,19 +77,21 @@ ax1.axhline(y=-confidence_bound, color=INK_SOFT, linestyle="--", linewidth=1.2, 
 x_fill = np.array([-1, n_lags + 1], dtype=float)
 ax1.fill_between(x_fill, -confidence_bound, confidence_bound, color=INK_SOFT, alpha=0.07, zorder=1)
 
-# Annotation — 12-month seasonal spike (genuine insight, not decorative)
-ax1.annotate(
-    "12-month\nseasonal cycle",
-    xy=(12, acf_values[12]),
-    xytext=(20, acf_values[12] + 0.20),
-    fontsize=8,
-    fontweight="medium",
-    color=BRAND,
-    arrowprops={"arrowstyle": "->", "color": BRAND, "lw": 1.2, "connectionstyle": "arc3,rad=-0.2"},
-    ha="center",
-    va="bottom",
-    zorder=6,
-)
+# Annotation — seasonal spike (genuine insight, not decorative)
+if n_lags >= SEASON:
+    ax1.annotate(
+        f"{SEASON}-month\nseasonal cycle",
+        xy=(SEASON, acf_values[SEASON]),
+        xytext=(110, 2),
+        textcoords="offset points",
+        fontsize=9,
+        fontweight="medium",
+        color=BRAND,
+        arrowprops={"arrowstyle": "->", "color": BRAND, "lw": 1.2, "connectionstyle": "arc3,rad=-0.2"},
+        ha="center",
+        va="bottom",
+        zorder=6,
+    )
 
 ax1.set_ylabel("ACF", fontsize=10, fontweight="medium", color=INK, labelpad=8)
 ax1.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
