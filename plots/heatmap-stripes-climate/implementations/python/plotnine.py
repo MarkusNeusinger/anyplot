@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-stripes-climate: Climate Warming Stripes
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-02
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    after_stat,
     element_rect,
     element_text,
     geom_tile,
@@ -30,31 +29,40 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-# Data
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint diverging ramp for fields: red (warm) and blue (cold) poles, the page as midpoint
+DIV_MID_FIELDS = PAGE_BG
+WARM, COLD = IMPRINT_PALETTE[4], IMPRINT_PALETTE[2]
+
+# Columns
+YEAR = "Year"  # role: year
+ANOMALY = "Temperature anomaly (°C)"  # role: anomaly
+
+# Data: replace this block with your own table, for example df = pd.read_csv("anomalies.csv")
 np.random.seed(42)
 years = np.arange(1850, 2025)
 n_years = len(years)
 
 base_trend = np.linspace(-0.3, 0.2, n_years)
-years_since_1980 = np.maximum(years - 1980, 0).astype(float)
-acceleration = years_since_1980**1.6 * 0.0008
-noise = np.random.normal(0, 0.08, n_years)
-anomaly = base_trend + acceleration + noise
+acceleration = np.maximum(years - 1980, 0).astype(float) ** 1.6 * 0.0008
+anomaly = base_trend + acceleration + np.random.normal(0, 0.08, n_years)
 anomaly -= np.mean(anomaly[(years >= 1961) & (years <= 1990)])
 
-df = pd.DataFrame({"year": years, "anomaly": anomaly})
+df = pd.DataFrame({YEAR: years, ANOMALY: anomaly})
 
 # Plot
-vmax = max(abs(anomaly.min()), abs(anomaly.max()))
+vmax = df[ANOMALY].abs().max()
 
 title = "heatmap-stripes-climate · python · plotnine · anyplot.ai"
 n = len(title)
 title_size = round(12 * (67 / n)) if n > 67 else 12
 
 plot = (
-    ggplot(df, aes(x="year", y=after_stat("1"), fill="anomaly"))
+    ggplot(df, aes(x=YEAR, y=1, fill=ANOMALY))
     + geom_tile(aes(width=1, height=1))
-    + scale_fill_gradient2(low="#4467A3", mid=PAGE_BG, high="#AE3030", midpoint=0, limits=(-vmax, vmax))
+    + scale_fill_gradient2(low=COLD, mid=DIV_MID_FIELDS, high=WARM, midpoint=0, limits=(-vmax, vmax))
     + scale_x_continuous(expand=(0, 0))
     + scale_y_continuous(expand=(0, 0))
     + guides(fill=False)
@@ -65,7 +73,10 @@ plot = (
         plot_title=element_text(size=title_size, ha="center", weight="bold", color=INK, margin={"b": 10}),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        plot_margin=0.01,
+        plot_margin_top=0.03,
+        plot_margin_right=0,
+        plot_margin_bottom=0,
+        plot_margin_left=0,
     )
 )
 
