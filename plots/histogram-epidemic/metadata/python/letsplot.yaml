@@ -2,55 +2,61 @@ library: letsplot
 language: python
 specification_id: histogram-epidemic
 created: '2026-03-05T18:39:54Z'
-updated: '2026-06-02T04:02:55Z'
+updated: '2026-11-30T16:59:09Z'
 generated_by: claude-sonnet
-workflow_run: 26796584817
+workflow_run: 46466321811
 issue: 4426
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-epidemic/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Complete spec compliance: stacked bars by case type (Confirmed/Probable/Suspect),
-    annotated intervention markers (Lockdown/Vaccination vertical lines), cumulative
-    overlay trend line, weekly datetime axis ticks — all features correctly implemented'
-  - 'Perfect theme adaptation in both renders: warm off-white (#FAF8F1) and warm near-black
-    (#1A1A17) backgrounds with all chrome tokens (title, axis labels, ticks, legend,
-    grid, caption) correctly adaptive in both light and dark modes'
-  - Epidemiologically realistic data using log-normal distribution to produce a natural
-    point-source outbreak shape; 45-day window with 2,650 total cases is plausible
-    for a foodborne outbreak scenario
-  - Dynamic title sizing formula (max(11, round(16 * 67/n_chars))) prevents overflow
-    for the mandated long title format — shows library-aware implementation
-  - 'Clean code quality: linear structure (imports → data → plot → save), seeded randomness
-    (np.random.seed(42)), clean imports, idiomatic ggplot grammar with dict-based
-    scale_fill_manual and ms-based datetime breaks'
+  - Adjacent daily bars (width 1.0) with hairline page-colored outlines form a continuous
+    epi curve while keeping the stacked classes separable in both themes
+  - 'Imprint palette in canonical order (Confirmed #009E73, Probable #C475FD, Suspect
+    #4467A3) identical across renders, with fully theme-adaptive chrome'
+  - Required intervention events drawn as dashed vertical lines with bold direct labels
+    in matching Imprint colors, legible on both backgrounds
+  - Daily binning for a 45-day outbreak with weekly date ticks, as the Notes ask
+  - lets-plot layer_tooltips() gives per-segment hover in the HTML output; clean top-to-bottom
+    code driven by column constants
   weaknesses:
-  - Caption font at 9pt is the smallest element in the hierarchy; minimum recommended
-    is 10pt for mobile-scale (~400px) legibility — change plot_caption=element_text(size=9)
-    to size=10
-  - Stacked bar layers lack edge definition — thin Suspect (blue) slivers at low case
-    counts can be hard to distinguish from the Probable (lavender) layer; add a subtle
-    white or neutral stroke on geom_bar (e.g., color='white', size=0.1) to visually
-    separate stacked layers
-  - 'LM-02: uses layer_tooltips and HTML export as lets-plot distinctive features
-    but leaves richer options unused; could leverage tooltip format strings, geom_ribbon
-    for confidence bands, or advanced sampling'
+  - 'SC-02 (both): the cumulative line is scaled into the daily-count axis (plateau
+    at about 157 on the ''Daily New Cases'' scale, explained only by the caption ''scaled
+    to axis'') instead of sitting on its own labeled secondary axis, so it reads as
+    daily counts → a cumulative line on its own labeled axis; lets-plot has no secondary
+    y axis, so drop the optional line or give it its own labeled panel (gggrid). Likely
+    cause: scale_factor = max_daily * 0.90 / cumulative.iloc[-1] and geom_line on
+    the primary y scale.'
+  - 'VQ-02 (both): the legend box at legend_position [0.82, 0.28] covers the cyan
+    Vaccination event line from about 10 to 60 cases → place the legend clear of every
+    event line, e.g. in the empty upper-left area above the early March bars. Likely
+    cause: legend_position=[0.82, 0.28].'
+  - 'DQ-02 (both): the subtitle names a foodborne outbreak, but the events ''Lockdown''
+    and ''Vaccination'' are pandemic interventions that do not fit one → interventions
+    that match the scenario (e.g. ''Restaurant closed'', ''Product recall''), or a
+    respiratory-outbreak scenario. Likely cause: event_labels against the subtitle
+    text.'
+  - 'DE-02 (both): the panel is enclosed by a four-sided frame, where the style guide
+    removes the top and right spines → an L-shaped frame or none. Likely cause: the
+    panel border is not set to element_blank() in theme().'
+  - 'Suggestion: a light emphasis on the peak day or a short note on the epidemic
+    shape (point source vs. propagated) would give the curve a focal point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "histogram-epidemic · python · letsplot · anyplot.ai" in bold dark ink (#1A1A17), clearly readable. Subtitle in INK_SOFT. X-axis label "Date of Symptom Onset" and Y-axis label "Daily New Cases" both in dark ink at size 12, balanced. Tick labels (weekly dates + case counts) in INK_SOFT at size 10, readable. Caption "Grey line = cumulative cases (scaled to axis) · 2,650 total cases" at 9pt — small but visible. Annotation labels "Lockdown" (matte red) and "Vaccination" (cyan) in bold at size 4mm (~11pt), readable against background.
-      Data: Stacked bars — brand green (#009E73) for Confirmed (largest layer, bottom), lavender (#C475FD) for Probable (middle), blue (#4467A3) for Suspect (top, thin at low counts). Classic point-source epidemic curve peaks around Mar 11–15 at ~170 total daily cases. Gray cumulative trend line arcs smoothly from lower-left to upper-right. Dashed matte-red vertical line at Mar 15 (Lockdown); dashed cyan vertical line at Apr 05 (Vaccination). Legend "Case Classification" in lower-right float position with elevated background.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold dark title 'histogram-epidemic · python · letsplot · anyplot.ai', grey subtitle, dark axis titles 'Date of Symptom Onset' / 'Daily New Cases', INK_SOFT tick labels (weekly dates Mar 01-Apr 12, counts 0-180), muted caption 'Grey line = cumulative cases (scaled to axis) · 2,650 total cases'; subtle horizontal grid; a four-sided panel frame. All readable.
+      Data: 45 adjacent daily stacked bars, Confirmed #009E73 bottom, Probable #C475FD middle, Suspect #4467A3 top, thin page-colored outlines; peak ~174 around Mar 11-12 then long tail. Dark grey cumulative line rising to ~157 on the count axis. Dashed red line at Mar 15 labelled 'Lockdown', dashed cyan line at Apr 05 labelled 'Vaccination'; legend 'Case Classification' in an elevated box at lower right covering part of the cyan line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title and all axis labels appear in light text (#F0EFE8 INK equivalent) against dark background — clearly readable. Tick labels in INK_SOFT dark-mode token (#B8B7B0). Caption visible. Annotation labels "Lockdown" (matte red) and "Vaccination" (cyan) remain readable. Grid lines subtle on dark surface. Legend box uses elevated dark fill (#242420). No dark-on-dark failures detected.
-      Data: Data colors identical to light render — green (#009E73), lavender (#C475FD), blue (#4467A3) bars all clearly visible. Cumulative line in dark-mode INK_SOFT (#B8B7B0) visible. Intervention dashed lines (red and cyan) clearly visible against dark background. First series (Confirmed) remains brand green #009E73 — same as light render.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, subtitle, axis titles, tick labels and caption in light tokens, all readable; no dark-on-dark text; subtle grid; legend box in elevated #242420 with light text.
+      Data: bar colors identical to light (#009E73, #C475FD, #4467A3) with dark hairline outlines; cumulative line light grey; red and cyan event lines and labels visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,81 +65,83 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set with dynamic title sizing; caption
-          at 9pt is smallest element and may strain at mobile widths
+        comment: All sizes set explicitly (title 16 scaled, subtitle 12, axis titles
+          12, ticks 10, legend 10, caption 10, event labels size 4 bold); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Bars stack cleanly; annotation labels and cumulative line coexist
-          without collision in both renders
+        passed: false
+        comment: Legend box covers the cyan Vaccination event line between ~10 and
+          ~60 cases (defect line); no text collisions otherwise
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stacked bars, cumulative line, and intervention markers all clearly
-          visible in both themes
+        comment: 45 stacked daily bars, cumulative line and dashed event lines all
+          clearly visible in both themes; legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; red/cyan intervention lines distinguishable
+        comment: Green/lavender/blue stack separated by bar outlines; red and cyan
+          event lines differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (ggsize 800x450 x scale=4); good margins, nothing
-          cut off
+        comment: Panel fills the 3200x1800 canvas; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date of Symptom Onset and Daily New Cases are descriptive
+        comment: '''Date of Symptom Onset'' and ''Daily New Cases'' descriptive; counts
+          are unitless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint positions 1/2/3 for case types; semantic
-          use of position 5 (lockdown) and 6 (vaccination); correct warm backgrounds
-          in both themes'
+        comment: 'Confirmed #009E73, Probable #C475FD, Suspect #4467A3 in canonical
+          Imprint order, identical in both renders; events in Imprint red/cyan; #FAF8F1
+          / #1A1A17 backgrounds, theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default 4: thoughtful semantic color choices for intervention
-          lines, float legend, dual-overlay design. Not publication-ready — bar edges
-          lack stroke definition for thin Suspect slivers.'
+        passed: false
+        comment: 'Above default: decided title/subtitle/caption typographic hierarchy
+          and semantic event colors (red for the restriction, cyan for the health
+          measure)'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: X-grid removed, minor grid removed, subtle horizontal y-grid only,
-          theme_minimal() base, legend with subtle border. Good refinement above default.
+        passed: false
+        comment: x-grid and minor grid removed and legend on an elevated box, but
+          a four-sided panel frame where the style guide removes top and right spines
+          (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Above default 2: epidemic curve shape immediately conveys point-source
-          outbreak; intervention markers add temporal context; cumulative line shows
-          disease burden; caption explains overlay encoding.'
+        passed: false
+        comment: 'Default: the curve and the required event lines are displayed, no
+          emphasis chosen beyond the Notes'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -141,29 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Stacked bar histogram (epi curve) — correct type and subtype
+        comment: Stacked epidemic curve histogram
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Stacked classification bars, annotated intervention vertical lines,
-          weekly x-axis ticks, cumulative overlay all present
+        passed: false
+        comment: the cumulative line shares the daily-count axis scaled, with no secondary
+          axis (C5) (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: onset_date->X, case_count->Y, case_type->fill, all correct
+        comment: Onset date on x, stacked counts on y from zero; y axis 0-180 fits
+          the 174 peak; weekly date ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is histogram-epidemic · python · letsplot · anyplot.ai; legend
-          Case Classification with correct labels
+        comment: Title in the mandated format; 'Case Classification' legend with readable
+          entries; event lines labelled directly; grey line explained in the caption
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,22 +180,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all three case classifications across full outbreak lifecycle;
-          intervention events; cumulative burden
+        comment: Three classifications with shifting mix, rise, peak, long tail, two
+          events, cumulative burden
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Epidemiologically realistic foodborne outbreak with log-normal distribution;
-          neutral scientific domain
+        passed: false
+        comment: Plausible outbreak, but 'Lockdown' and 'Vaccination' do not fit the
+          foodborne outbreak the subtitle names (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 45-day window for daily bins; peak ~170 cases/day realistic; 2,650
-          total cases plausible
+        comment: 'Checked: 45 daily bins (<3 months, daily per Notes), peak 174/day,
+          total 2,650 in caption matches the summed counts in code; cumulative curve
+          never falls'
     code_quality:
       score: 10
       max: 10
@@ -196,63 +206,68 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save; no functions or classes
+        comment: Imports -> data -> plot -> save at top level, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All lets_plot imports used; no unused imports
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and readable; dynamic title sizing is elegant; millisecond
-          datetime handling well-documented
+        comment: Appropriate complexity; cumsum and groupby from pandas
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly via ggsave
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Good ggplot grammar: scale_fill_manual with dict mapping, scale_x_datetime
-          with ms breaks, theme_minimal() + theme() override, multiple geom layers
-          composed correctly'
+        passed: false
+        comment: 'Grammar-of-graphics layering: stacked geom_bar with stat=''identity'',
+          scale_fill_manual dict, scale_x_datetime with explicit breaks and format,
+          theme_minimal()+theme() override'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses layer_tooltips() for interactive hover, HTML export, millisecond
-          DateTime axis — lets-plot specific features
+        passed: false
+        comment: lets-plot layer_tooltips() with a custom line template for the HTML
+          hover
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-30T16:55:20Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - time-series
   - cumulative-sum
+  - groupby-aggregation
+  - time-series
   styling:
-  - alpha-blending
+  - grid-styling
