@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 94/100 | Updated: 2026-06-10
@@ -9,6 +9,7 @@ import os
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme
@@ -20,39 +21,48 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — position 1 (inside funnel) and position 5 semantic anchor (outside = bias)
-BRAND = "#009E73"  # Imprint palette position 1
-RED = "#AE3030"  # Imprint palette position 5 — semantic anchor for bad/error
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
+RED = IMPRINT_PALETTE[4]  # semantic anchor for bad/error
 
-# Data - 15 RCTs comparing drug vs placebo (log odds ratios)
+# Constants
+NULL_EFFECT = 0  # log odds ratio of 0 is OR = 1, the null effect
+CI_Z = 1.96  # pseudo 95% confidence limits
+
+# Columns: set these to your table's column names
+EFFECT = "Log Odds Ratio"  # role: effect_size
+SE = "Standard Error"  # role: std_error
+
+# Data: replace this block with your own table, for example df = pd.read_csv("trials.csv")
+# 15 RCTs comparing drug vs placebo (log odds ratios)
 np.random.seed(42)
-n_studies = 15
 true_effect = -0.4
-
 std_errors = np.concatenate(
     [np.random.uniform(0.05, 0.15, 4), np.random.uniform(0.15, 0.30, 5), np.random.uniform(0.30, 0.55, 6)]
 )
 effect_sizes = true_effect + np.random.normal(0, std_errors)
-
-# Introduce mild asymmetry (publication bias): shift small studies toward significance
+# Mild asymmetry (publication bias): small studies shifted toward significance
 small_study_mask = std_errors > 0.35
 effect_sizes[small_study_mask] -= np.random.uniform(0.05, 0.20, small_study_mask.sum())
+df = pd.DataFrame({EFFECT: effect_sizes, SE: std_errors})
 
-summary_effect = np.average(effect_sizes, weights=1 / std_errors**2)
+# Plot: reads only df and the constants above
+table = df.dropna(subset=[EFFECT, SE])  # a study without both values cannot be placed
+effect = table[EFFECT].to_numpy()
+se = table[SE].to_numpy()
+weights = 1 / se**2
+summary_effect = np.average(effect, weights=weights)
 
 # Funnel boundaries
-se_range = np.linspace(0, 0.60, 200)
-upper_ci = summary_effect + 1.96 * se_range
-lower_ci = summary_effect - 1.96 * se_range
+se_range = np.linspace(0, se.max() * 1.106, 200)
+upper_ci = summary_effect + CI_Z * se_range
+lower_ci = summary_effect - CI_Z * se_range
 
 # Classify studies: inside or outside the pseudo 95% CI funnel
-study_upper = summary_effect + 1.96 * std_errors
-study_lower = summary_effect - 1.96 * std_errors
-inside_funnel = (effect_sizes >= study_lower) & (effect_sizes <= study_upper)
+inside_funnel = np.abs(effect - summary_effect) <= CI_Z * se
 
-# Weight-proportional marker sizing — standard meta-analysis convention (larger = more precise)
-weights = 1 / std_errors**2
-w_min, w_max = weights.min(), weights.max()
-marker_sizes = 80 + (weights - w_min) / (w_max - w_min) * 440  # range: 80–520
+# Weight-proportional marker sizing, larger = more precise
+marker_sizes = 80 + (weights - weights.min()) / (weights.max() - weights.min()) * 440
 
 # Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -66,12 +76,12 @@ ax.plot(lower_ci, se_range, color=BRAND, linewidth=1.8, alpha=0.5, linestyle="--
 # Reference lines
 summary_line = ax.axvline(x=summary_effect, color=INK, linewidth=2.0, alpha=0.85, label="Summary effect")
 summary_line.set_path_effects([pe.Stroke(linewidth=3.5, foreground=PAGE_BG, alpha=0.5), pe.Normal()])
-ax.axvline(x=0, color=INK_SOFT, linewidth=1.5, linestyle=":", alpha=0.6, label="Null effect (OR=1)")
+ax.axvline(x=NULL_EFFECT, color=INK_SOFT, linewidth=1.5, linestyle=":", alpha=0.6, label="Null effect (OR=1)")
 
 # Studies — color by funnel position, sized by inverse-variance weight
 ax.scatter(
-    effect_sizes[inside_funnel],
-    std_errors[inside_funnel],
+    effect[inside_funnel],
+    se[inside_funnel],
     s=marker_sizes[inside_funnel],
     color=BRAND,
     edgecolors=PAGE_BG,
@@ -81,8 +91,8 @@ ax.scatter(
     label="Inside funnel",
 )
 ax.scatter(
-    effect_sizes[~inside_funnel],
-    std_errors[~inside_funnel],
+    effect[~inside_funnel],
+    se[~inside_funnel],
     s=marker_sizes[~inside_funnel],
     color=RED,
     edgecolors=PAGE_BG,
@@ -96,15 +106,16 @@ ax.scatter(
 # Annotate the most prominent outlier suggesting publication bias
 if (~inside_funnel).any():
     outlier_idx = np.where(~inside_funnel)[0]
-    left_outliers = outlier_idx[effect_sizes[outlier_idx] < summary_effect]
+    left_outliers = outlier_idx[effect[outlier_idx] < summary_effect]
     if len(left_outliers) > 0:
-        target = left_outliers[np.argmax(std_errors[left_outliers])]
+        target = left_outliers[np.argmax(se[left_outliers])]
     else:
-        target = outlier_idx[np.argmax(np.abs(effect_sizes[outlier_idx] - summary_effect))]
+        target = outlier_idx[np.argmax(np.abs(effect[outlier_idx] - summary_effect))]
     ax.annotate(
         "Potential\npublication bias",
-        xy=(effect_sizes[target], std_errors[target]),
-        xytext=(effect_sizes[target] + 0.35, std_errors[target] + 0.06),
+        xy=(effect[target], se[target]),
+        xytext=(66, -30),
+        textcoords="offset points",
         fontsize=9,
         color=RED,
         fontweight="medium",
@@ -117,10 +128,10 @@ if (~inside_funnel).any():
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
 # Style
-ax.set_ylim(0.65, 0)  # inverted: SE=0 (precise studies) at top, larger SE at bottom
+ax.set_ylim(se.max() * 1.2, 0)  # inverted: SE=0 (precise studies) at top, larger SE at bottom
 
-ax.set_xlabel("Log Odds Ratio", fontsize=10, color=INK)
-ax.set_ylabel("Standard Error", fontsize=10, color=INK)
+ax.set_xlabel(EFFECT, fontsize=10, color=INK)
+ax.set_ylabel(SE, fontsize=10, color=INK)
 
 title = "funnel-meta-analysis · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
