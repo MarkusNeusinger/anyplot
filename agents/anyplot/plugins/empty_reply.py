@@ -33,8 +33,9 @@ translator sends no such error. This plugin checks it in code:
   tool results: the Claude Messages API combines consecutive user turns into one (Claude is the production root). The
   Gemini arm has not been tried live with this shape; a call it refuses is the `error` reason, so the turn ends as
   `no_reply` (or `empty_kept`), never silent.
-* A response that stays empty is still the event ADK builds and stores: its empty-response policy marks it with the
-  `MODEL_RETURNED_NO_CONTENT` error code after the callbacks. The event holds no text, so neither the root's next
+* A response that stays empty is still the event ADK builds and stores: its empty-response policy marks a `STOP` with
+  the `MODEL_RETURNED_NO_CONTENT` error code after the callbacks, and since ADK 2.15 its Claude class marks any other
+  finish (`MAX_TOKENS`, `SAFETY`) with that reason before them. The event holds no text, so neither the root's next
   request, nor the judge's context (`scope_guard.session_turns`), nor the stream translator reads anything from it;
   it is left as ADK stores it rather than edited against ADK's own policy.
 

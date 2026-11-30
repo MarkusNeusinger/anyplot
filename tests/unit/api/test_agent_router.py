@@ -1779,7 +1779,7 @@ class TestDatasetCsv:
 
         assert response.status_code == 200
         assert response.headers["Content-Encoding"] == "gzip"
-        assert response.headers["Vary"] == "Accept-Encoding"
+        assert response.headers["Vary"] == "Accept-Encoding, Origin"  # the route's, then the CORS middleware's
         assert gzip.decompress(wire) == raw
         assert in_thread == ["_gzipped"]
 
@@ -1860,7 +1860,7 @@ class TestBundle:
 
         assert response.status_code == 200
         assert response.headers["Content-Encoding"] == "gzip"
-        assert response.headers["Vary"] == "Accept-Encoding"
+        assert response.headers["Vary"] == "Accept-Encoding, Origin"  # the route's, then the CORS middleware's
         # Compressed once: the middleware passed the encoded response through.
         assert gzip.decompress(wire) == raw
         assert "_prepare_bundle" in in_thread

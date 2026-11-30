@@ -171,11 +171,13 @@ class FakeAnthropic:
         off at `max_tokens`, it is that text without its closing quotes and brackets, the
         truncated JSON constrained decoding leaves at the limit: `{"edits": [{"find": "a`
         for an edit, `{` for an empty object. `thought` puts a summarized thinking block
-        before the answer, as adaptive thinking returns one.
+        before the answer, as adaptive thinking returns one; without any answer beside it,
+        the message holds the thinking alone, as a call that thought up to its limit.
         """
         kind = self.kind(kwargs)
         queue = self.script.get(kind, [])
         item = queue.pop(0) if queue else {"text": "fallback"}
+        block: dict[str, Any] | None
         if "json" in item:
             output_format = (kwargs.get("output_config") or {}).get("format") or {}
             assert output_format.get("type") == "json_schema", "a structured answer must be constrained by a format"
@@ -194,7 +196,7 @@ class FakeAnthropic:
             }
             stop = "tool_use"
         else:
-            block = {"type": "text", "text": item["text"]}
+            block = {"type": "text", "text": item["text"]} if "text" in item or "thought" not in item else None
             stop = "end_turn"
         stop = item.get("stop", stop)
         thinking = [{"type": "thinking", "thinking": item["thought"], "signature": "c2ln"}] if "thought" in item else []
@@ -204,7 +206,7 @@ class FakeAnthropic:
                 "type": "message",
                 "role": "assistant",
                 "model": "claude-haiku-5-5",
-                "content": [*thinking, block],
+                "content": [*thinking, *([block] if block is not None else [])],
                 "stop_reason": stop,
                 "stop_sequence": None,
                 "usage": {"input_tokens": 100, "output_tokens": 20},

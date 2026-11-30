@@ -4,9 +4,10 @@ Each adapter has a constant static instruction (`policy.adapter_instruction`: th
 adapter prompt plus the verbatim catalogue sources for its library), so its prompt
 prefix stays cacheable, and it never sees the conversation: `include_contents='none'`
 and the `before_model_callback` keeps only the last content, the fenced
-`AdaptRequest` the pipeline passes as node input. (ADK 2.13 also prepends the
+`AdaptRequest` the pipeline passes as node input. (ADK 2.13 and 2.14 also prepended the
 invocation's user message to a single-turn agent that runs under its own isolation
-scope; the callback removes it, so the adapter reads nothing but the request.)
+scope. 2.15 sends the node input alone; the callback stays, so the adapter reads nothing
+but the request whatever ADK puts before it.)
 
 The answer is bound to `AdaptPlan` (`output_schema`); on Claude the model factory
 turns that into a structured-output format (`models.structured_output_format`), whose

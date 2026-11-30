@@ -27,9 +27,10 @@ measured headroom however much the thinking uses. The summary comes back as thou
 parts, which the answer guard, ADK's output parsing and the stream translator all skip.
 
 Two details keep the replayed thinking blocks harmless. Left unset, Haiku 5.5 would
-think with the display omitted, and ADK 2.13 sends such a signature-only block back as
-`redacted_thinking`, which breaks the root's call after a tool result; the summarized
-display avoids that. And the root replays its thinking block after a tool result while
+think with the display omitted, and ADK before 2.15 sent such a signature-only block back
+as `redacted_thinking`, which broke the root's call after a tool result; the summarized
+display avoids that (since 2.15 ADK sends an empty signed block back as the `thinking`
+block it was). And the root replays its thinking block after a tool result while
 the session block between the two calls changed (until 2026-10-15 ADK also moved it
 within the conversation; since then it stands in the system instruction and changes only
 when a tool changed the session), which fails the block's signature
