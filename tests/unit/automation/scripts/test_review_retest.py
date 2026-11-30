@@ -2452,6 +2452,15 @@ class TestCli:
         assert "--write-lock needs --execute" in capsys.readouterr().err
         assert not lock.exists()
 
+    def test_freeze_never_rewrites_a_lock(self, tmp_path, monkeypatch, capsys):
+        monkeypatch.setattr(rt, "freeze", lambda *args, **kwargs: pytest.fail("freeze must not start"))
+        lock = tmp_path / "set.lock.json"
+        lock.write_text("{}", encoding="utf-8")
+        argv = ["freeze", "--manifest", str(MANIFEST), "--lock", str(lock), "--staging", str(tmp_path / "staging")]
+        assert rt.main([*argv, "--execute", "--write-lock", "--skip-idle-check"]) == 1
+        assert "a frozen set is never rewritten" in capsys.readouterr().err
+        assert lock.read_text(encoding="utf-8") == "{}"
+
     def test_freeze_writes_the_lock_only_after_the_upload_verifies(self, tmp_path, monkeypatch):
         frozen = {
             "lock": {"version": 1, "set": "v1", "objects": {"o.png": {"sha256": "0" * 64}}, "sources": {}, "pairs": {}},

@@ -2379,6 +2379,9 @@ def cmd_first_reviews(args: argparse.Namespace) -> int:
 def cmd_freeze(args: argparse.Namespace) -> int:
     if args.write_lock and not args.execute:
         raise HarnessError("--write-lock needs --execute: the lock is written once the uploaded renders match it")
+    # An older lock would also outlive a failed upload, and the prep job would take it for this one's.
+    if args.write_lock and Path(args.lock).exists():
+        raise HarnessError(f"{args.lock} exists: a frozen set is never rewritten")
     manifest = load_manifest(Path(args.manifest))
     repo = Path(args.repo)
     staging = Path(args.staging)

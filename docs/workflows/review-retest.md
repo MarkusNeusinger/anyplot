@@ -196,7 +196,7 @@ Each upload is a one-time, owner-authorized write with no clobber and no deletes
    uv run python -m automation.scripts.review_retest freeze --staging /tmp/retest-set-v1 --execute --write-lock
    ```
 
-   `freeze` writes the lock only after every uploaded object matches it, so a failed or partial upload leaves no lock behind, and it refuses `--write-lock` without `--execute`.
+   `freeze` writes the lock only after every uploaded object matches it, so a failed or partial upload leaves no lock behind. It refuses `--write-lock` without `--execute`, and when the lock already exists.
 
 6. Commit the set's lock, for example `automation/retest/set-v1.lock.json`.
 7. Smoke-test one cell of the new set, and check that the run left no comment, label, or dispatch behind. The workflow is on the default branch since set v1, so a later set can be tested from its own branch before it merges:
