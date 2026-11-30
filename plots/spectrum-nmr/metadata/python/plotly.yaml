@@ -12,97 +12,96 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'Perfect spec compliance: reversed NMR x-axis, all splitting patterns (singlet/triplet/quartet),
-    TMS reference, and peak labels all correctly implemented'
-  - 'Color-coded design language: each functional group (TMS, CH3, OH, CH2) uses the
-    same Imprint palette color across annotation box border, arrowhead, and region
-    shading — highly coherent'
-  - Scientifically accurate ethanol 1H NMR data with correct ppm positions, relative
-    intensities, and splitting ratios matching literature values
-  - Theme-adaptive implementation is complete — INK, INK_SOFT, PAGE_BG, ELEVATED_BG
-    all correctly applied to annotations, axes, and backgrounds; no dark-on-dark failure
-  - 'Distinctive Plotly features used well: spike crosshair, minor ticks at 0.1 ppm,
-    tozeroy fill, and interactive HTML export'
+  - 'All five ''A good version shows'' properties met: reversed ppm axis, sharp resolved
+    lines, 1:2:1 and 1:3:3:1 splitting, labeled shifts, TMS line at 0 ppm'
+  - Two-line label boxes (bold group, italic δ value) on the elevated surface with
+    border and arrow in one Imprint color per group, threaded through theme tokens
+    so both renders read cleanly
+  - Minor ticks every 0.1 ppm with outside ticks and no x grid suit reading chemical
+    shifts
+  - 'Plotly-native interactivity in the HTML: unified x hover with a dotted spike
+    crosshair and a δ-formatted hovertemplate'
   weaknesses:
-  - hex_to_rgba helper function breaks the KISS no-functions rule; inline the rgba
-    strings or use plotly's native rgba format directly
-  - Annotation font (11px) is slightly small at mobile-scaled widths; consider 12px
-    to match axis label size and improve mobile readability
-  - Region shadings are noticeably more prominent in dark mode (13% opacity) vs light
-    mode (7%), creating slightly inconsistent visual weight between themes; unify
-    or reduce dark opacity to ~10%
-  - 'DE-01 ceiling: the plot is functionally correct and well-styled but lacks a differentiating
-    design moment (e.g., peak area integration values, a chemical structure inset)
-    that would push it toward publication quality'
+  - 'DQ-03 (both): the integrated signal areas (height x width) give CH3 : CH2 : OH
+    = 2.2 : 2.0 : 0.44, not ethanol''s 3 : 2 : 1 proton ratio, so the CH3 triplet
+    reads barely larger than the CH2 quartet and the OH singlet far too small → CH3
+    lines summing to 1.5x the CH2 area (heights 0.75 / 1.5 / 0.75) and the OH singlet
+    at half the CH2 area (height about 0.8 at width 0.015). Likely cause: the line
+    heights in the data list.'
+  - 'Suggestion: integral curves or relative-integration values over each multiplet
+    would let the reader check the proton count directly.'
+  - 'Suggestion: 12 px annotation text would match the axis titles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "Ethanol 1H NMR · spectrum-nmr · python · plotly · anyplot.ai" centered at 16px, fully readable. Axis labels "Chemical Shift delta (ppm)" and "Intensity (a.u.)" in dark INK (#1A1A17) at 12px. Tick labels in INK_SOFT (#4A4A44) at 10px with minor ticks at 0.1 ppm. Annotation text at 11px with colored borders (green/blue/lavender/ochre per Imprint palette). All text clearly readable against the warm off-white background.
-      Data: Main NMR spectrum line in brand green #009E73 with subtle 7% opacity tozeroy fill. Four peaks visible: CH2 quartet (~3.7 ppm, ochre region), OH singlet (~2.61 ppm, lavender region), CH3 triplet (~1.18 ppm, blue region), TMS reference (0.00 ppm, green region). First series correctly uses #009E73. Region shadings at 7% opacity subtle and non-intrusive.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Ethanol ¹H NMR · spectrum-nmr · python · plotly · anyplot.ai' centered, dark ink; x title 'Chemical Shift δ (ppm)' and y title 'Intensity (a.u.)' dark; tick labels dark grey with major ticks every 0.5 ppm and minor every 0.1 ppm; x axis reversed 5 → -0.5; dotted y grid only, subtle. Four label boxes with light elevated fill, dark text and colored borders: CH₂ quartet δ 3.69 (ochre), OH singlet δ 2.61 (lavender), CH₃ triplet δ 1.18 (blue), TMS δ 0.00 (green), each with a matching arrow down to its peak. All text readable.
+      Data: one #009E73 trace with a faint green fill to zero; quartet at 3.59-3.80 (outer 0.25, inner 0.75), singlet at 2.61 (0.35), triplet at 1.11-1.25 (0.55/1.10/0.55), TMS line at 0 (0.4); very faint per-group shaded columns behind each signal; flat baseline with minimal noise. The plot fills the canvas below a somewhat wider band under the title.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and axis labels rendered in light INK (#F0EFE8), clearly readable. Tick labels in INK_SOFT (#B8B7B0). Annotation boxes use ELEVATED_BG (#242420) backgrounds with light INK text and colored borders. No dark-on-dark failure — all chrome elements adapt correctly to dark surface. Dotted y-axis grid subtle at 0.15 opacity.
-      Data: Spectrum line remains identical brand green #009E73 — colors unchanged from light render as required. Region shadings at 13% opacity are slightly more prominent than light render (notably the ochre CH2 and lavender OH zones), but data colors are correctly unchanged across themes.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink; tick labels light grey; dotted grid subtle but visible; label boxes on the #242420 elevated surface with light text and the same colored borders. No dark-on-dark text anywhere.
+      Data: trace, fill, arrow and border colors identical to the light render; the shaded group columns are slightly stronger, as intended for the dark surface. Green trace reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16px, axis labels 12px, ticks
-          10px, annotations 11px). Readable in both themes. Annotation font 11px slightly
-          small at mobile-scaled widths.
+        comment: Title 16 px, axis titles 12 px, ticks 10 px, annotations 11 px, all
+          explicit; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collision between annotations, data, or tick labels.
+        comment: No text collides with text or data; every label box sits clear above
+          its peak
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6000-point line at width=2.5 with tozeroy fill; peaks sharp and well-resolved.
+        comment: 6000-point line at width 2.5 with a faint tozeroy fill; every multiplet
+          line resolved
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette throughout; CVD-safe by construction.
+        comment: Single green trace; label borders in Imprint positions 1-4, CVD-safe;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, canvas gate passed, margins l=80 r=40 t=80 b=60,
-          no clipping.
+        comment: Plot fills the 3200x1800 canvas with pinned margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift delta (ppm) and Intensity (a.u.) — both descriptive
-          with units.
+        comment: '''Chemical Shift δ (ppm)'' and ''Intensity (a.u.)'', descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Main spectrum in #009E73; region shadings and annotation borders
-          use Imprint positions 1-4; backgrounds #FAF8F1/#1A1A17; both renders theme-correct.'
+        comment: 'Trace #009E73; label colors Imprint positions; backgrounds #FAF8F1
+          / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,26 +109,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: color-coded annotation boxes with matching arrow
-          colors and region shadings, theme-adaptive fill opacity, minor tick marks,
-          spike crosshair, styled hover labels. Stops short of 6+ — functional rather
-          than editorial.'
+        comment: 'Above baseline: bold group name + italic δ in two-line label boxes
+          on the elevated surface, border and arrow in one color per group'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped axes (no top/right spines), dotted y-axis grid at 0.15 opacity,
-          no x-axis grid, spline smoothing, styled annotation boxes with elevated
-          backgrounds. Dotted grid technically deviates from solid-line style guide.
+        comment: Minor ticks every 0.1 ppm and outside ticks chosen for reading shifts;
+          x grid dropped, dotted y grid only
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color-coded peak labels with multiplicity type guide the viewer through
-          ethanol's molecular signature. Visual hierarchy present but the story is
-          expected rather than surprising.
+        comment: Labels name the multiplicity (triplet, quartet, singlet) beyond the
+          shift values the Notes ask for, guiding the reader to the splitting
     spec_compliance:
       score: 15
       max: 15
@@ -139,32 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct NMR spectrum: reversed x-axis, sharp Gaussian line shape,
-          peaks rising from near-zero baseline.'
+        comment: 'Correct NMR spectrum: one continuous trace, reversed ppm axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reversed x-axis, triplet (1:2:1), quartet (1:3:3:1), singlet, TMS
-          reference, labeled peaks, clean baseline with noise — all present.
+        comment: Reversed axis, singlet/triplet/quartet, labeled shifts, TMS at 0
+          ppm, clean baseline; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: chemical_shift (ppm), Y: intensity (a.u.); 6000 points; range
-          -0.5 to 5.0 ppm covers all ethanol proton signals.'
+        comment: x = chemical shift, y = intensity from zero; dense spline shows no
+          visible overshoot; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Ethanol 1H NMR · spectrum-nmr · python · plotly · anyplot.ai'
-          uses optional descriptive prefix correctly. No legend appropriate for single-trace
-          spectrum.
+        comment: Title 'Ethanol ¹H NMR · spectrum-nmr · python · plotly · anyplot.ai'
+          correct; single series, no legend needed; group colors directly labeled
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -172,62 +165,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All NMR features: singlet (OH), triplet (CH3, 1:2:1), quartet (CH2,
-          1:3:3:1), TMS reference, region shadings. Comprehensive coverage.'
+        comment: Singlet, triplet, quartet, reference peak and baseline noise all
+          shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ethanol 1H NMR is a canonical organic chemistry teaching example.
-          Neutral, universally recognized, factually grounded.
+        comment: Ethanol ¹H NMR, a neutral canonical teaching example
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Chemical shift positions match literature: CH3 ~1.17 ppm, CH2 ~3.69
-          ppm, OH ~2.6 ppm, TMS 0.00 ppm. Intensity ratios reflect proton count. Baseline
-          noise level realistic.'
+        passed: false
+        comment: 'Checked shifts (CH3 1.18, OH 2.61, CH2 3.69, TMS 0.00 ppm: literature-plausible)
+          and line ratios 1:2:1 / 1:3:3:1 (correct); relative integrals 2.2 : 2.0
+          : 0.44 do not follow the 3 : 2 : 1 proton count (defect line)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Mostly flat/procedural. One small hex_to_rgba helper function technically
-          breaks strict KISS, though genuinely needed for plotly rgba conversion.
+        comment: One short `hex_to_rgba` helper above its first use; flat top-to-bottom
+          otherwise
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic baseline noise.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean list comprehensions for shapes and annotations; no fake UI;
-          appropriate complexity.
+        comment: Appropriate complexity, no fake UI, nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; autosize=False with
-          explicit width/height; current Plotly API.
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html; autosize=False with
+          explicit size; current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -235,18 +226,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of go.Figure(), go.Scatter() with fill, shapes as layout
-          elements, annotations with arrow styling, update_layout() for complete theme
-          control. Above the default-3 level.
+        comment: go.Scatter with fill='tozeroy', layout shapes and arrow annotations,
+          one update_layout for theme control
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Uses plotly-exclusive features: fill=''tozeroy'', spikemode=''across''
-          crosshair, minor tick configuration API, hovertemplate with delta symbol
-          formatting, write_html() for interactive HTML alongside static PNG.'
+        comment: 'Plotly-specific: hovermode ''x unified'' with spikemode ''across''
+          crosshair, minor-tick API, hovertemplate with δ formatting'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15455
+    code: no_visible_improvement
+    note: '#15455 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

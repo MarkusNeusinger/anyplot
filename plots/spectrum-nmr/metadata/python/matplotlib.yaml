@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: spectrum-nmr
 created: '2026-03-09T12:51:54Z'
-updated: '2026-11-30T20:19:36Z'
+updated: '2026-11-30T20:28:55Z'
 generated_by: claude-sonnet
-workflow_run: 46503177246
+workflow_run: 46505113696
 issue: 4676
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 87
 review:
   strengths:
   - 'Physically faithful Lorentzian multiplets: triplet 1:2:1 and quartet 1:3:3:1
@@ -25,28 +25,23 @@ review:
   - Column constants and a Data block ending in df make the plot code read only the
     table
   weaknesses:
-  - 'VQ-02 (both): the integration labels 2H, 1H and 3H sit on the bottom spine, which
-    runs through the lower half of each label → place them fully between the integration
-    bars and the spine, clear of the axis line by about 4 px. Likely cause: ax.text
-    at bar_y - 0.028*top with va=''top'' while the y limit bottom is -0.12*top, leaving
-    too little room under the bars.'
   - 'Suggestion: the four peak-region bands at alpha 0.06 add little beyond the annotations
     and could be dropped for a cleaner field.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'Ethanol ¹H NMR · spectrum-nmr · python · matplotlib · anyplot.ai' in dark ink, about 68% of the width; x axis 'Chemical Shift (ppm)' reversed 5 to 0 (limits -0.5 to 5) with minor ticks every 0.2 ppm; vertical 'Intensity' label, no y ticks, bottom spine only, no grid. All text readable.
-      Data: one #009E73 trace with a 12% green fill; CH2 quartet near 3.69, OH singlet 2.61, CH3 triplet 1.18 (tallest), TMS singlet 0.00 at the right end; four faint green peak bands; dark annotations with arrows label each group and shift, TMS label now left of its peak; green integration bars with 2H, 1H, 3H labels below the baseline, the labels sitting on the bottom spine; faint italic CH3CH2OH watermark top right.
+      Chrome: title 'Ethanol ¹H NMR · spectrum-nmr · python · matplotlib · anyplot.ai' in dark ink at about 68% of the width; x axis 'Chemical Shift (ppm)' reversed 5 to 0 (limits -0.5 to 5) with minor ticks every 0.2 ppm; vertical 'Intensity' label, no y ticks, bottom spine only, no grid. All text readable.
+      Data: one #009E73 trace with a 12% green fill; CH2 quartet near 3.69, OH singlet 2.61, CH3 triplet 1.18 (tallest), TMS singlet 0.00 at the right end; four faint green peak bands; dark annotations with arrows name each group and shift; green integration bars with 2H, 1H, 3H labels below the baseline, now fully clear of the bottom spine; faint italic CH3CH2OH watermark top right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis labels and annotations in light ink, ticks in soft light grey; no dark-on-dark text.
-      Data: the same #009E73 trace, bars and labels as the light render; fill and bands read as dark green tints; the watermark is very faint but decorative.
+      Data: the same #009E73 trace, bars and labels as the light render; fill and bands read as dark green tints; integration labels clear of the spine; the watermark is very faint but decorative.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -55,14 +50,14 @@ review:
         max: 8
         passed: true
         comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations 9 pt semibold
-          with a page-colored stroke; all readable in both themes.
+          with an elevated-surface stroke; all readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 2H/1H/3H integration labels sit on the bottom spine, which runs
-          through them (defect line).
+        passed: true
+        comment: 'All text clear: integration labels 2H/1H/3H sit fully between the
+          bars and the bottom spine; annotations clear of the trace.'
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -75,15 +70,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Single brand-green series; strong contrast on both surfaces, no red-green
-          signal.
+        comment: Single brand-green series with strong contrast on both surfaces;
+          no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Fills the 3200x1800 canvas well; TMS label moved left of its peak,
-          nothing near the edges.
+        comment: Fills the 3200x1800 canvas; nothing near the edges; enlarged y range
+          leaves room for the integration row.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,10 +91,10 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Trace #009E73; backgrounds #FAF8F1 / #1A1A17; chrome tokens flip
-          correctly; data colors identical in both renders.'
+        comment: 'Trace #009E73; backgrounds #FAF8F1 / #1A1A17; chrome tokens flip;
+          data colors identical in both renders.'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -107,23 +102,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: annotation typography with withStroke outlines
-          and two-line group/shift labels, a restrained formula watermark at low alpha.'
+        comment: 'Beyond baseline: two-line group/shift annotation typography with
+          withStroke halos and a restrained formula watermark at low alpha.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: NMR-specific tick density (major 1 ppm, minor 0.2 ppm), left spine
-          and y ticks removed per NMR convention, rounded integration bars; peak bands
-          add mild clutter.
+          and y ticks removed per NMR convention, rounded integration bars; the faint
+          peak bands add mild clutter.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
         comment: Integration bars with 3H/1H/2H counts tie each multiplet to the molecule's
-          protons, a focal hierarchy beyond the Notes.
+          protons, a hierarchy beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -140,7 +135,7 @@ review:
         max: 4
         passed: true
         comment: 'Reversed x axis, singlet/triplet/quartet splitting, shift labels
-          on key peaks, TMS at 0 ppm, clean low-noise baseline: all present (C1-C5).'
+          on key peaks, TMS at 0 ppm, clean low-noise baseline: C1-C5 all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,7 +149,7 @@ review:
         max: 3
         passed: true
         comment: Title 'Ethanol ¹H NMR · spectrum-nmr · python · matplotlib · anyplot.ai'
-          correct; no legend needed (N/A).
+          correct; single series, legend N/A.
     data_quality:
       score: 15
       max: 15
@@ -164,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows singlet, triplet (1:2:1), quartet (1:3:3:1), TMS reference,
-          integration and the reversed-axis convention.
+        comment: Shows singlet, triplet (1:2:1), quartet (1:3:3:1), TMS reference
+          and the reversed-axis convention.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -178,7 +173,8 @@ review:
         max: 4
         passed: true
         comment: No Check values in the Notes; checked shifts CH3 1.18, OH 2.61, CH2
-          3.69, TMS 0.00 in code and on the axis; multiplet ratios correct.
+          3.69, TMS 0.00 in code and on the axis, and multiplet ratios 1:2:1 / 1:3:3:1
+          with even J spacing.
     code_quality:
       score: 10
       max: 10
@@ -216,7 +212,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png; current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,18 +221,18 @@ review:
         max: 5
         passed: true
         comment: 'Axes API throughout: ax.plot, fill_between, axvspan, annotate with
-          arrowprops, MultipleLocator.'
+          arrowprops and offset points, MultipleLocator major/minor.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: matplotlib.patheffects.withStroke for theme-matched text halos, annotate
+        comment: matplotlib.patheffects.withStroke for theme-matched text halos; annotate
           arrowstyle '-|>' with mutation_scale.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-30T20:16:19Z'
+  rendered_at: '2026-11-30T20:26:11Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,8 +241,7 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
+  - publication-ready
