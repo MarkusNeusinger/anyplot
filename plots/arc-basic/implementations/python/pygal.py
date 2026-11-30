@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 84/100 | Created: 2026-05-30
@@ -8,6 +8,7 @@ import math
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -17,60 +18,73 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
-NODE_FILL = "#DDCC77"
+# Imprint palette: one position per weight tier, strongest tier first
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+NODE_FILL = "#DDCC77"  # amber anchor, outside the categorical pool
 
-np.random.seed(42)
+# Columns: set these to your table's column names
+SOURCE = "Source word"  # role: edges
+TARGET = "Target word"  # role: extra
+WEIGHT = "Co-occurrence weight"  # role: weights
+TIER = "Co-occurrence tier"  # role: extra
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv")
+# The node order along the line is the order of the categories of SOURCE and TARGET.
 nodes = ["science", "data", "research", "study", "analysis", "result", "method", "evidence", "theory", "review"]
-n_nodes = len(nodes)
-
-# Edges: (source_idx, target_idx, weight) — weight 1=rare, 2=moderate, 3=frequent
-# "review" (index 9) has only one connection — demonstrates a peripheral node
-edges = [
-    (0, 2, 3),  # science–research (frequent)
-    (1, 4, 3),  # data–analysis (frequent)
-    (4, 5, 3),  # analysis–result (frequent)
-    (0, 4, 2),  # science–analysis (moderate)
-    (1, 5, 2),  # data–result (moderate)
-    (2, 6, 2),  # research–method (moderate)
-    (3, 6, 2),  # study–method (moderate)
-    (6, 7, 2),  # method–evidence (moderate)
-    (7, 8, 2),  # evidence–theory (moderate)
-    (2, 8, 1),  # research–theory (rare)
-    (3, 5, 1),  # study–result (rare)
-    (1, 8, 1),  # data–theory (rare)
-    (0, 9, 1),  # science–review (rare, long-range — "review" has only this edge)
+edge_rows = [
+    ("science", "research", 3),
+    ("data", "analysis", 3),
+    ("analysis", "result", 3),
+    ("science", "analysis", 2),
+    ("data", "result", 2),
+    ("research", "method", 2),
+    ("study", "method", 2),
+    ("method", "evidence", 2),
+    ("evidence", "theory", 2),
+    ("research", "theory", 1),
+    ("study", "result", 1),
+    ("data", "theory", 1),
+    ("science", "review", 1),  # long-range; "review" has only this edge
 ]
+tier_names = {3: "Frequent co-occurrence", 2: "Moderate co-occurrence", 1: "Rare co-occurrence"}
+df = pd.DataFrame(
+    {
+        SOURCE: pd.Categorical([s for s, _, _ in edge_rows], categories=nodes),
+        TARGET: pd.Categorical([t for _, t, _ in edge_rows], categories=nodes),
+        WEIGHT: [w for _, _, w in edge_rows],
+        TIER: [tier_names[w] for _, _, w in edge_rows],
+    }
+)
 
-arc_colors = {3: IMPRINT_PALETTE[0], 2: IMPRINT_PALETTE[1], 1: IMPRINT_PALETTE[2]}
-arc_widths = {1: 5, 2: 14, 3: 26}
-weight_labels = {1: "Rare", 2: "Moderate", 3: "Frequent"}
+# Plot: reads only df and the constants above
+nodes = list(df[SOURCE].cat.categories)
+n_nodes = len(nodes)
+x_positions = np.arange(1, n_nodes + 1, dtype=float)
+y_baseline = 0.3
+src_idx = df[SOURCE].cat.codes.to_numpy()
+tgt_idx = df[TARGET].cat.codes.to_numpy()
+degrees = np.bincount(np.concatenate([src_idx, tgt_idx]), minlength=n_nodes)
 
-x_positions = np.linspace(1, 9, n_nodes)
-y_baseline = 0.5
+# One palette position and one line width per weight tier, strongest first
+levels = sorted(df[WEIGHT].unique(), reverse=True)
+w_min, w_max = min(levels), max(levels)
+tier_color = {w: IMPRINT_PALETTE[i] for i, w in enumerate(levels)}
+tier_width = {w: round(5 + 21 * ((w - w_min) / (w_max - w_min) if w_max > w_min else 1)) for w in levels}
+tier_label = df.groupby(WEIGHT)[TIER].first()
 
-# Degree-based node sizing: hub nodes larger, peripheral nodes visually smaller
-degrees = [0] * n_nodes
-for s, t, _ in edges:
-    degrees[s] += 1
-    degrees[t] += 1
+height_per_node = 0.4  # arc height per node of distance
+max_distance = np.abs(src_idx - tgt_idx).max()
+y_top = y_baseline + height_per_node * max_distance + 0.15
 
-degree_levels = sorted(set(degrees))  # [1, 2, 3]
-degree_groups: dict[int, list[int]] = {}
-for i, d in enumerate(degrees):
-    degree_groups.setdefault(d, []).append(i)
-
-# (outline dots_size, fill dots_size) per degree — hub nodes clearly dominate visually
-node_sizes = {1: (30, 20), 2: (46, 34), 3: (62, 48)}
-
-# Colors: 3 legend + 13 arc edges + 2 series per degree level (outline, fill)
-node_colors: list[str] = []
-for _d in degree_levels:
-    node_colors.extend([INK, NODE_FILL])
-
-colors = tuple([arc_colors[3], arc_colors[2], arc_colors[1]] + [arc_colors[w] for _, _, w in edges] + node_colors)
+# Colors: legend entries, one per edge, then the node outline and fill
+colors = tuple([tier_color[w] for w in levels] + [tier_color[w] for w in df[WEIGHT]] + [INK, NODE_FILL])
 
 title = "Word Co-occurrences · arc-basic · python · pygal · anyplot.ai"
+
+edge_css = " ".join(
+    f".serie-{len(levels) + k} .reactive {{stroke-width: {tier_width[w]}px !important;}}"
+    for k, w in enumerate(df[WEIGHT])
+)
 
 custom_style = Style(
     background=PAGE_BG,
@@ -79,26 +93,26 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=colors,
-    title_font_size=54,
-    label_font_size=46,
-    major_label_font_size=36,
-    legend_font_size=36,
-    value_font_size=28,
+    title_font_size=66,
+    label_font_size=44,
+    major_label_font_size=44,
+    legend_font_size=44,
+    value_font_size=36,
     stroke_width=2.5,
     opacity=0.85,
     opacity_hover=1.0,
 )
 
 chart = pygal.XY(
-    width=2400,
-    height=2400,
+    width=3200,
+    height=1800,
     style=custom_style,
     fill=False,
     title=title,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=3,
-    legend_box_size=26,
+    legend_at_bottom_columns=len(levels),
+    legend_box_size=30,
     x_title="",
     y_title="",
     show_x_guides=False,
@@ -108,10 +122,11 @@ chart = pygal.XY(
     stroke=True,
     dots_size=0,
     stroke_style={"width": 5, "linecap": "round"},
-    range=(0, 5.0),
-    xrange=(0, 10),
+    range=(0, y_top),
+    xrange=(0, n_nodes + 1),
     x_labels=[{"value": float(x_positions[i]), "label": nodes[i]} for i in range(n_nodes)],
-    x_label_rotation=30,
+    x_label_rotation=0,
+    margin_bottom=40,
     truncate_label=-1,
     css=[
         "file://style.css",
@@ -121,59 +136,50 @@ chart = pygal.XY(
         "inline:.axis .guides .line {stroke: none !important;}",
         "inline:.plot .axis {stroke: none !important;}",
         "inline:.series .line {fill: none !important;}",
-        # Hide all legend entries after the 3 weight categories
-        "inline:.legends > g:nth-child(n+4) {display: none !important;}",
+        # Per-edge widths: pygal's generic .reactive width would otherwise win in the PNG
+        f"inline:{edge_css}",
+        # Hide every legend entry after the weight tiers
+        f"inline:.legends > g:nth-child(n+{len(levels) + 1}) {{display: none !important;}}",
     ],
     js=[],
 )
 
-# Legend entries (Frequent → Moderate → Rare, matching color assignment order)
-for w_val, w_label in [(3, "Frequent"), (2, "Moderate"), (1, "Rare")]:
+
+# Legend entries, strongest tier first (same order as the color assignment)
+for w in levels:
     chart.add(
-        f"{w_label} co-occurrence",
-        [None],
-        stroke=True,
-        show_dots=False,
-        stroke_style={"width": arc_widths[w_val], "linecap": "round"},
+        tier_label[w], [None], stroke=True, show_dots=False, stroke_style={"width": tier_width[w], "linecap": "round"}
     )
 
-# Arc series: semi-circle above baseline, height ∝ node distance
+# Arc series: semi-circle above the baseline, height proportional to node distance
 arc_resolution = 50
-
-for start_idx, end_idx, weight in edges:
-    x_start = x_positions[start_idx]
-    x_end = x_positions[end_idx]
+for start_idx, end_idx, weight in zip(src_idx, tgt_idx, df[WEIGHT], strict=True):
+    x_start, x_end = x_positions[start_idx], x_positions[end_idx]
     x_center = (x_start + x_end) / 2
     arc_radius = abs(x_end - x_start) / 2
-    distance = abs(end_idx - start_idx)
-    height_scale = 0.4 * distance
+    height = height_per_node * abs(end_idx - start_idx)
 
     arc_points = [
         {
             "value": (
                 x_center - arc_radius * math.cos(math.pi * i / arc_resolution),
-                y_baseline + height_scale * math.sin(math.pi * i / arc_resolution),
+                y_baseline + height * math.sin(math.pi * i / arc_resolution),
             ),
-            "label": f"{nodes[start_idx]} ↔ {nodes[end_idx]} | {weight_labels[weight]} ({weight}/3)",
+            "label": f"{nodes[start_idx]} ↔ {nodes[end_idx]} | {tier_label[weight]} ({weight})",
         }
         for i in range(arc_resolution + 1)
     ]
     chart.add(
-        "", arc_points, stroke=True, show_dots=False, stroke_style={"width": arc_widths[weight], "linecap": "round"}
+        "", arc_points, stroke=True, show_dots=False, stroke_style={"width": tier_width[weight], "linecap": "round"}
     )
 
-# Degree-based node series: hub nodes (degree 3) largest, peripheral (degree 1) smallest
-# Pygal tooltips in HTML expose per-node degree info — the library's interactive differentiator
-for d in degree_levels:
-    group_idx = degree_groups[d]
-    outline_sz, fill_sz = node_sizes[d]
-    conn_word = "connection" if d == 1 else "connections"
-
-    node_pts = [
-        {"value": (float(x_positions[i]), y_baseline), "label": f"{nodes[i]} | {d} {conn_word}"} for i in group_idx
-    ]
-    chart.add("", node_pts, stroke=False, dots_size=outline_sz)
-    chart.add("", node_pts, stroke=False, dots_size=fill_sz)
+# Nodes: a dark outline dot under an amber fill dot, equal size for every node
+node_pts = [
+    {"value": (float(x_positions[i]), y_baseline), "label": f"{nodes[i]} | {degrees[i]} connections"}
+    for i in range(n_nodes)
+]
+chart.add("", node_pts, stroke=False, dots_size=48)
+chart.add("", node_pts, stroke=False, dots_size=36)
 
 # Save PNG and interactive HTML (HTML exposes per-edge and per-node tooltips on hover)
 chart.render_to_png(f"plot-{THEME}.png")
