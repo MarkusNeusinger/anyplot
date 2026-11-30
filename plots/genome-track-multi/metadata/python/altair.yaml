@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:04:08Z'
-updated: '2026-11-30T17:15:30Z'
+updated: '2026-11-30T17:22:28Z'
 generated_by: claude-sonnet
-workflow_run: 46469622928
+workflow_run: 46471494892
 issue: 4422
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,13 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
   - Four tracks stacked with vconcat over one shared x scale; a fixed 70 px axis gutter
     (minExtent) lines every track up exactly
   - Gene track draws introns as rules, exons as bars and strand direction with angle-encoded
-    triangle points, all layered with +
+    triangle points, layered with +
   - Variant lollipops use a Y2 datum of 0 so every stick rises from the track baseline,
     colored by variant type
   - Both legends are placed in empty stretches of their own tracks and cover no data
@@ -26,25 +26,23 @@ review:
   - Theme tokens threaded through axes, legends, titles and elevated track shading;
     both renders read cleanly
   weaknesses:
-  - 'DQ-02 (both): the real gene names EGFR and VOPP1 carry invented structure: EGFR
-    is drawn as a 13 kb gene with 4 exons at chr7:55,142,000, while the real EGFR
-    spans about 190 kb with 28 exons, and VOPP1 sits about 0.3 Mb away from EGFR,
-    not 5 kb downstream → use clearly fictional gene identifiers (e.g. GENE-A/GENE-B)
-    or real coordinates and exon counts. Likely cause: the gene_spans / exon_spans
-    lists in the data block.'
+  - 'DQ-02 (both): the gene track labels its genes GENE-A and GENE-B, placeholder
+    identifiers that read like "Category A" in an otherwise concrete chr7 locus →
+    invented but gene-like symbols (for example ZNRF7 and TMBL2) that match no real
+    gene. Likely cause: the name strings in exon_spans / gene_spans.'
   - 'Suggestion: shade the gene track too, or drop the shading from tracks 2 and 4,
     so the alternation reads as deliberate across all four tracks.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1; coverage and regulatory tracks carry the slightly lighter #FFFDF6 elevated shading.
       Chrome: centered bold title 'genome-track-multi · python · altair · anyplot.ai'; rotated left track titles Genes, Coverage (read depth), Variants (quality), Regulatory; bottom axis 'Genomic position (chr7)' with ticks 55,140,000 to 55,190,000; all dark text, all readable.
-      Data: EGFR (+, upper row) and VOPP1 (-, lower row) as blue #4467A3 exon bars joined by intron lines with cyan #2ABCCD strand triangles pointing right/left; green #009E73 filled coverage area with peaks over exons; 18 lollipops (Indel #009E73, SNP #C475FD) with sticks from 0; regulatory rounded bars Promoter #AE3030 and Enhancer #BD8233. Legends inside the variant (top-left) and regulatory tracks cover no data.
+      Data: GENE-A (+, upper row) and GENE-B (-, lower row) as blue #4467A3 exon bars joined by intron lines with cyan #2ABCCD strand triangles pointing right/left; green #009E73 filled coverage area peaking over the exons; 18 lollipops (Indel #009E73, SNP #C475FD) with sticks from 0; rounded regulatory bars Promoter #AE3030 and Enhancer #BD8233. Legends inside the variant (top-left) and regulatory tracks cover no data.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; coverage and regulatory tracks on #242420 shading.
-      Chrome: title, track titles, tick labels and axis title in light ink; legend frames and labels light; no dark-on-dark text.
-      Data: identical categorical colors to the light render (blue exons, cyan chevrons, green coverage and Indel, purple SNP, red/ochre regulatory); green reads well on both surfaces.
+      Chrome: title, track titles, gene names, tick labels and axis title in light ink; legend frames and labels light; no dark-on-dark text.
+      Data: categorical colors identical to the light render (blue exons, cyan chevrons, green coverage and Indel, purple SNP, red/ochre regulatory); green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -64,15 +62,14 @@ review:
         max: 6
         passed: true
         comment: No text collisions; both legends sit in empty stretches of their
-          tracks and cover no variant or regulatory element
+          tracks and cover no data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '18 lollipops at size 170 with sticks, exon bars 22 px, coverage
-          line 1.5 px: all clearly visible; legend glyphs match the marks in both
-          themes'
+        comment: 18 lollipops at size 170 with sticks, 22 px exon bars, 1.5 px coverage
+          line; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -85,7 +82,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The stacked tracks fill the 3200x1800 canvas; shared gutter aligns
+        comment: Stacked tracks fill the 3200x1800 canvas; shared 70 px gutter aligns
           every track; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -93,16 +90,16 @@ review:
         max: 2
         passed: true
         comment: 'Coverage (read depth), Variants (quality), Genomic position (chr7):
-          descriptive with units/context'
+          descriptive, with context'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical series #009E73 (Indel, coverage), Imprint positions
-          throughout, #FAF8F1/#1A1A17 backgrounds, data colors identical across themes'
+        comment: 'Imprint positions throughout, #009E73 first (coverage, Indel); #FAF8F1/#1A1A17
+          backgrounds; data colors identical across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,23 +107,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Rotated track titles in a fixed 70 px gutter give a clear left label
-          column; bold gene names above each gene set a hierarchy beyond the baseline
+        comment: Rotated track titles in a fixed left gutter form a clear label column;
+          bold gene names above each gene add a hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Alternating elevated shading on tracks 2 and 4, a single shared bottom
-          axis, legends placed into empty stretches of their own tracks, rounded regulatory
-          bars
+        comment: Rounded regulatory bars, a single shared bottom axis, legends tucked
+          into empty stretches of their own tracks
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Coverage peaks sit on the exons and lollipop sticks connect variants
-          to their positions, so the eye reads expression over gene structure
+        comment: Coverage peaks generated over the exons and lollipop sticks tie variants
+          to positions, so the eye reads expression against gene structure
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +138,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and A-good-version bullets met: exon rectangles + intron
-          lines + strand chevrons, filled coverage from zero, lollipops from baseline,
-          colored regulatory rectangles with legend, left track labels, shared position
-          axis, subtle shading'
+        comment: 'Exon rectangles + intron lines + strand chevrons, filled coverage
+          from zero, lollipops from baseline, colored regulatory rectangles with legend,
+          left track labels, shared position axis, subtle shading: all Notes and C1-C5
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared x scale domain across all tracks; features drawn start to
-          end; monotone interpolation does not overshoot; zero baselines for coverage
-          and variant sticks
+        comment: One shared x scale; features drawn start to end; monotone interpolation
+          without overshoot; zero baselines for coverage and variant sticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; Variant and Regulatory legends label their
+        comment: Title in mandated format; Variant and Regulatory legends name their
           encodings
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -170,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two genes on both strands, exon/intron structure, coverage peaks,
+        comment: Two genes on opposite strands, exon/intron structure, coverage peaks,
           SNP and Indel, promoter and enhancer
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: Neutral genomics context, but real gene names carry invented structure
-          (defect line)
+        comment: Neutral genomics scenario, but the gene labels GENE-A / GENE-B are
+          placeholder identifiers (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Read depth 0-100 and quality 20-100 are plausible; no Check values
-          in the spec
+        comment: Read depth 0-100 and quality 20-100 plausible; spec has no Check
+          values
     code_quality:
       score: 10
       max: 10
@@ -213,16 +208,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Shared x_scale and axis dicts; no hand-rolled computation
+        comment: Shared x_scale and axis dicts; canvas block from the library prompt;
+          no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the library prompt's
-          canvas block
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -231,18 +226,18 @@ review:
         max: 5
         passed: true
         comment: Layer composition with +, vconcat with resolve_scale(color='independent'),
-          Y2 datum for lollipop baseline, typed encodings
+          Y2 datum for the lollipop baseline, typed encodings
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Angle channel rotates triangle points to show strand direction; tooltips
-          per track in the HTML
+        comment: Angle channel rotates triangle points to encode strand direction;
+          per-track tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T17:11:35Z'
+  rendered_at: '2026-11-30T17:19:13Z'
 impl_tags:
   dependencies:
   - pillow
@@ -250,6 +245,7 @@ impl_tags:
   - layer-composition
   - subplots
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -257,4 +253,3 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
