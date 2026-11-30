@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-07
@@ -13,6 +13,7 @@ _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy import stats
 
@@ -28,39 +29,42 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 GRID_MINOR = "rgba(26,26,23,0.07)" if THEME == "light" else "rgba(240,239,232,0.07)"
 
 # Imprint palette — positions 1 & 2
-FAILURE_COLOR = "#009E73"  # brand green — failures / fit line
-CENSORED_COLOR = "#C475FD"  # lavender — censored/suspended
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+FAILURE_COLOR = IMPRINT_PALETTE[0]  # brand green — failures / fit line
+CENSORED_COLOR = IMPRINT_PALETTE[1]  # lavender — censored/suspended
 
 font_family = "Helvetica Neue, Helvetica, Arial, sans-serif"
 
-# Data — turbine blade fatigue life (hours)
+# Constants
+PROB_TICKS = [0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.95, 0.99]  # probability paper ticks
+CHAR_LIFE_PROB = 0.632  # cumulative probability at the characteristic life eta
+B10_PROB = 0.10  # B10 life: time by which 10% of units have failed
+
+# Columns: set these to your table's column names
+TIME = "Time to Failure (hours)"  # role: time_to_failure
+PROB = "Cumulative Failure Probability"  # role: cumulative_probability
+CENSORED = "Censored (suspended)"  # role: is_censored
+
+# Data: replace this block with your own table, for example df = pd.read_csv("blades.csv")
 np.random.seed(42)
 n_failures = 25
 n_censored = 5
-n_total = n_failures + n_censored
-
-shape_true = 2.5
-scale_true = 5000
-failure_times = np.sort(stats.weibull_min.rvs(shape_true, scale=scale_true, size=n_failures))
+failure_times = np.sort(stats.weibull_min.rvs(2.5, scale=5000, size=n_failures))
 censored_times = np.sort(np.random.uniform(1000, 4500, size=n_censored))
+times = np.concatenate([failure_times, censored_times])
+flags = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
+order = np.argsort(times)
+times, flags = times[order], flags[order]
+# Median rank (i - 0.3) / (n + 0.4) for failures only; suspensions get no plotting position
+failure_rank = np.cumsum(~flags)
+median_rank = (failure_rank - 0.3) / (n_failures + 0.4)
+df = pd.DataFrame({TIME: times, PROB: np.where(flags, np.nan, median_rank), CENSORED: flags})
 
-all_times = np.concatenate([failure_times, censored_times])
-is_censored = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
-sort_idx = np.argsort(all_times)
-all_times = all_times[sort_idx]
-is_censored = is_censored[sort_idx]
-
-# Median rank plotting positions for failures only
-failure_ranks = np.zeros(n_total)
-rank = 0
-for i in range(n_total):
-    if not is_censored[i]:
-        rank += 1
-        failure_ranks[i] = (rank - 0.3) / (n_failures + 0.4)
-
-failure_mask = ~is_censored
-failure_t = all_times[failure_mask]
-failure_prob = failure_ranks[failure_mask]
+# Plot
+failures = df[~df[CENSORED]].dropna(subset=[PROB])
+n_failures = len(failures)
+failure_t = failures[TIME].to_numpy()
+failure_prob = failures[PROB].to_numpy()
 
 # Weibull linearization: y = ln(-ln(1-F))
 weibull_y_failures = np.log(-np.log(1 - failure_prob))
@@ -70,10 +74,8 @@ slope, intercept, r_value, _, _ = stats.linregress(np.log(failure_t), weibull_y_
 beta_fit = slope
 eta_fit = np.exp(-intercept / beta_fit)
 
-# Probability axis ticks (Weibull paper y-axis)
-prob_ticks = [0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.95, 0.99]
-prob_labels = ["1%", "2%", "5%", "10%", "20%", "50%", "63.2%", "90%", "95%", "99%"]
-weibull_tick_vals = [np.log(-np.log(1 - p)) for p in prob_ticks]
+prob_labels = [f"{p * 100:g}%" for p in PROB_TICKS]
+weibull_tick_vals = [np.log(-np.log(1 - p)) for p in PROB_TICKS]
 
 # Confidence band (90% bounds for fitted line)
 t_range = np.logspace(np.log10(failure_t.min() * 0.5), np.log10(failure_t.max() * 1.5), 200)
@@ -132,7 +134,7 @@ fig.add_trace(
 )
 
 # Censored data points (trace 3)
-censored_t = all_times[is_censored]
+censored_t = df.loc[df[CENSORED], TIME].to_numpy()
 censored_weibull_y = beta_fit * np.log(censored_t) - beta_fit * np.log(eta_fit)
 censored_prob_est = 1 - np.exp(-np.exp(censored_weibull_y))
 fig.add_trace(
@@ -140,7 +142,7 @@ fig.add_trace(
         x=censored_t,
         y=censored_weibull_y,
         mode="markers",
-        name="Censored (suspended)",
+        name=CENSORED,
         marker={
             "size": 14,
             "color": "rgba(196,117,253,0.15)",
@@ -155,14 +157,14 @@ fig.add_trace(
 )
 
 # 63.2% characteristic life reference line
-weibull_632 = np.log(-np.log(1 - 0.632))
+weibull_632 = np.log(-np.log(1 - CHAR_LIFE_PROB))
 fig.add_hline(
     y=weibull_632,
     line_dash="dot",
     line_color=INK_MUTED,
     line_width=1.5,
     annotation_text=f"63.2% — η ≈ {eta_fit:.0f}h",
-    annotation_position="bottom left",
+    annotation_position="top right",
     annotation_font={"size": 10, "color": INK_MUTED, "family": font_family},
 )
 fig.add_vline(x=eta_fit, line_dash="dot", line_color=INK_MUTED, line_width=1, opacity=0.5)
@@ -193,8 +195,8 @@ fig.add_annotation(
 )
 
 # B10 life annotation — points to actual data coordinate
-b10_life = eta_fit * (-np.log(1 - 0.10)) ** (1 / beta_fit)
-weibull_10 = np.log(-np.log(1 - 0.10))
+b10_life = eta_fit * (-np.log(1 - B10_PROB)) ** (1 / beta_fit)
+weibull_10 = np.log(-np.log(1 - B10_PROB))
 fig.add_annotation(
     x=b10_life,
     y=weibull_10,
@@ -220,16 +222,20 @@ fig.update_layout(
         {
             "type": "buttons",
             "showactive": True,
-            "x": 0.99,
-            "y": 0.99,
-            "xanchor": "right",
+            "x": 0.02,
+            "y": 0.58,
+            "xanchor": "left",
             "yanchor": "top",
             "bgcolor": ELEVATED_BG,
             "bordercolor": INK_SOFT,
             "font": {"color": INK_SOFT, "size": 10, "family": font_family},
             "buttons": [
-                {"label": "Show Band", "method": "update", "args": [{"visible": [True, True, True, True]}]},
-                {"label": "Hide Band", "method": "update", "args": [{"visible": [False, True, True, True]}]},
+                {"label": "Show Band", "method": "update", "args": [{"visible": [True] * len(fig.data)}]},
+                {
+                    "label": "Hide Band",
+                    "method": "update",
+                    "args": [{"visible": [False] + [True] * (len(fig.data) - 1)}],
+                },
             ],
         }
     ]
@@ -253,11 +259,7 @@ fig.update_layout(
         "yanchor": "top",
     },
     xaxis={
-        "title": {
-            "text": "Time to Failure (hours)",
-            "font": {"size": 12, "family": font_family, "color": INK},
-            "standoff": 15,
-        },
+        "title": {"text": TIME, "font": {"size": 12, "family": font_family, "color": INK}, "standoff": 15},
         "tickfont": {"size": 10, "family": font_family, "color": INK_SOFT},
         "type": "log",
         "showgrid": True,
@@ -269,7 +271,7 @@ fig.update_layout(
     },
     yaxis={
         "title": {
-            "text": "Cumulative Failure Probability (Weibull Scale)",
+            "text": f"{PROB} (Weibull Scale)",
             "font": {"size": 12, "family": font_family, "color": INK},
             "standoff": 10,
         },
