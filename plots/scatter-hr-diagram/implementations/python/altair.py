@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -176,16 +176,14 @@ stars = (
     .add_params(selection)
 )
 
-SUN_COLOR = "#FFD700"
-SUN_LABEL_COLOR = "#b07c00" if THEME == "light" else SUN_COLOR
 sun_point = (
     alt.Chart(sun)
-    .mark_point(shape="cross", size=400, color=SUN_COLOR, strokeWidth=3, filled=True)
+    .mark_point(shape="cross", size=400, color=INK, stroke=PAGE_BG, strokeWidth=1.5, opacity=1, filled=True)
     .encode(x=x_enc, y=y_enc, tooltip=alt.value("Sun (G2V, 5778 K, 1.0 L☉)"))
 )
 sun_label = (
     alt.Chart(sun)
-    .mark_text(fontSize=11, fontWeight="bold", color=SUN_LABEL_COLOR, dx=26, dy=-24)
+    .mark_text(fontSize=11, fontWeight="bold", color=INK, dx=26, dy=-24)
     .encode(x=x_enc, y=y_enc, text="label:N")
 )
 labels = (
@@ -226,6 +224,7 @@ chart = (
         titleColor=INK,
         labelFontSize=10,
         titleFontSize=10,
+        padding=8,
     )
 )
 
