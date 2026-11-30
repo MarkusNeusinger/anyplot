@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: arc-basic
 created: '2025-12-23T08:49:25Z'
-updated: '2026-11-30T02:52:36Z'
+updated: '2026-11-30T02:59:46Z'
 generated_by: claude-sonnet
-workflow_run: 46342856869
+workflow_run: 46343646607
 issue: 991
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,43 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Idiomatic seaborn arc drawing: one long-form arc table rendered by sns.lineplot
-    with units=edge_id and estimator=None, one line per edge'
-  - Weight mapped to hue and size on the same variable, so seaborn merges color and
-    width into one legend whose line samples match the arcs in both themes
-  - Ordered weight levels in steps of the theme's imprint_seq marks ramp (green to
-    violet on light, olive to pale blue on dark)
-  - 'Clean basic variant: uniform node dots, no callouts or highlights, no value axes
-    or grid, faint baseline'
-  - Plausible neutral genomics scenario (hematopoietic transcription factors) with
-    short, mid and long-range links, crossings and nesting
+  - sns.lineplot with units= and estimator=None draws each edge as its own arc from
+    one long-form table, and mapping hue and size to the same weight variable makes
+    seaborn merge color and width into a single legend
+  - Ordered weight levels take steps of the theme's imprint_seq marks ramp, with opacity
+    falling from 1 at the lowest weight to 0.7 at the highest, so thin low-confidence
+    arcs keep full contrast in both themes
+  - Arc height is exactly proportional to node distance, so the long SPI1-GFI1 link
+    rises clearly above the many adjacent links
+  - Realistic hematopoietic transcription-factor network with short-, mid- and long-range
+    links and all five confidence levels
   weaknesses:
-  - 'VQ-07 (both): every ramp-colored arc is drawn at a uniform alpha 0.7, which mixes
-    the ramp with the page so the plot no longer shows the key''s colors and the low
-    end fades (the olive weight-1 arcs read dim on #1A1A17) → opacity 1 at the lowest
-    weight falling to 0.7 at the highest, as the style guide''s Opacity rule asks
-    for translucent ramp lines. Likely cause: sns.lineplot(alpha=0.7) applied to all
-    levels.'
-  - 'CQ-04 (code): IMPRINT_PALETTE (line 24) is defined and never used → delete it.
-    Likely cause: a template constant left in after the ramp replaced it.'
+  - 'Suggestion: an en dash in the legend title (''1–5'') would read more typeset
+    than the hyphen.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title "arc-basic · python · seaborn · anyplot.ai" in dark ink at top center; no value axes or grid; 12 gene labels (GATA1 ... GFI1) in dark ink below the baseline; framed legend "Interaction confidence (1-5)" upper left on the elevated #FFFDF6 surface — all readable.
-      Data: 12 uniform INK_SOFT node dots on a faint baseline; 22 semi-transparent arcs above it, height growing with node distance (short adjacent arcs, distance-2 and -3 arcs, one tall SPI1–GFI1 arc); color and width by weight in imprint_seq marks steps from brand green #009E73 (1, thin) through deep blue (4) to dark violet (5, thick).
+      Background: warm off-white #FAF8F1, no axes, no grid
+      Chrome: title 'arc-basic · python · seaborn · anyplot.ai' centered in dark ink; 12 gene labels (GATA1 ... GFI1) under the nodes in dark ink; legend 'Interaction confidence (1-5)' in an elevated box upper left - all readable
+      Data: 12 grey node dots on a faint baseline; 22 semicircular arcs above it, height growing with distance; weight 1 in brand green #009E73 (thin, opaque) through teal and deep blue to weight 5 in dark violet (thick, alpha 0.7, reads mauve); legend glyphs match
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, gene labels and legend text in light ink; legend on the #242420 elevated surface with light border — no dark-on-dark text.
-      Data: same layout; the ordered weight steps take the dark marks ramp (olive for 1, brand green for 2, teal/grey-blue for 3-4, pale lavender-blue for 5), as the style guide prescribes for ramps; the weight-1 olive arcs read somewhat dim at alpha 0.7.
+      Background: warm near-black #1A1A17
+      Chrome: title, node labels and legend text in light ink, legend box #242420 with a light edge - no dark-on-dark text
+      Data: same arcs with the dark marks ramp: weight 1 olive (opaque, clearly visible), weight 2 brand green, up to pale lavender-blue for weight 5; light grey node dots; ramp steps flip per theme as the ordered-category rule asks
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,75 +50,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, node labels and legend 8 pt, all set explicitly; dark
-          text on the light page and light text on the dark page, readable in both
-          renders
+        comment: Title 12 pt, node labels and legend 8 pt, explicitly set; dark ink
+          on light and light ink on dark, all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with text or arcs; the legend sits in the free area
-          left of the tall arc; arc crossings are permitted (C6)
+        comment: Node labels well spaced; legend sits in the free upper-left area
+          clear of every arc; arc crossings are permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs 1.6-4.4 px by weight, node dots with page-colored edge; legend
-          line samples match the arcs' color and width in both themes
+        comment: Arcs 1.6-4.4 by weight, node dots with page-colored edge; legend
+          line samples match the arcs' color, width and opacity in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: The ramp changes in hue and lightness, so the five levels stay apart;
-          width carries the same information redundantly
+        comment: Ramp changes in hue and lightness; width carries the weight redundantly
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, tight_layout; the line spans the width, arcs fill the
-          height, nothing cut off
+        comment: 3200x1800, tight_layout; the node line spans the width, arcs fill
+          the height, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: No value axes by design (C1); legend title 'Interaction confidence
-          (1-5)' gives the scale
+          (1-5)' names the scale
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Ordered weight levels in steps of the theme's imprint_seq marks ramp,
-          correct backgrounds; but a uniform alpha 0.7 on ramp-colored arcs fades
-          the low end (defect line)
+        passed: true
+        comment: 'Ordered weight levels 1-5 in steps of the theme''s imprint_seq marks
+          ramp (green to violet on light, olive to pale blue on dark); opacity falls
+          from 1 at the lowest weight to 0.7 at the highest, as the style guide''s
+          Opacity rule asks; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: Clean style-guide baseline; nothing decided beyond it
+        comment: Weight double-encoded in ramp step and line width, chosen together
+          so heavy links read at once; medium-weight node labels; node dots with a
+          page-colored ring
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Node dots carry a page-colored edge that cuts the faint baseline,
-          and the legend is placed in the empty upper-left area clear of every arc
+        comment: Node dots cut the faint 0.3-alpha baseline with a page-colored edge;
+          labels set just under each node; legend placed in the empty corner beside
+          the tallest arc
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; no hierarchy chosen beyond the Notes
+        passed: false
+        comment: Data displayed; the weight hierarchy is the encoding the Notes suggest,
+          no focal point chosen beyond it
     spec_compliance:
       score: 15
       max: 15
@@ -141,9 +138,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 nodes on one line in data order; C2 height grows with distance;
-          C3 semi-transparent arcs traceable; C4 labels at nodes; C5 width and color
-          by weight only
+        comment: C1 nodes on one line in data order, no value axes; C2 height grows
+          with distance; C3 semi-transparent arcs traceable to both ends; C4 labels
+          at nodes; C5 width and color by weight only
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -167,24 +164,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Short adjacent links, distance-2 and -3 links, one long range arc,
-          crossing and nesting, all five weight levels
+        comment: Adjacent links, distance-2 and -3 links, one long-range arc, crossing
+          and nesting, all five weight levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Hematopoietic transcription-factor interactions (GATA1, KLF1, TAL1,
-          LMO2, RUNX1...), a neutral, plausible genomics scenario
+          LMO2, RUNX1, SPI1...), a neutral genomics scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 nodes (inside 10-50), 22 edges, confidence 1-5; no Check values
-          in the spec
+        comment: 'Checked: 12 nodes (inside 10-50), 22 edges, confidence 1-5; arc
+          height 0.4 x node distance in code (line ~99) matches the render; no Check
+          values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -207,10 +205,10 @@ review:
         comment: All six imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: IMPRINT_PALETTE defined and never used (defect line)
+        passed: true
+        comment: 'Lean: long-form arc table, one lineplot call; no dead code'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -218,7 +216,7 @@ review:
         passed: true
         comment: plot-{THEME}.png, no bbox_inches, seaborn 0.13 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -226,11 +224,11 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Long-form arc table into sns.lineplot with hue/size orders, sizes
-          and palette lists; sns.scatterplot for nodes, sns.despine
+        comment: Long-form arc table into sns.lineplot with hue_order/size_order,
+          sizes and palette lists; sns.scatterplot for nodes, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
         comment: units= with estimator=None draws one line per edge, and mapping hue
@@ -238,19 +236,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-30T02:48:13Z'
+  rendered_at: '2026-11-30T02:56:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - manual-ticks
   - layer-composition
   patterns:
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - custom-colormap
   - alpha-blending
   - edge-highlighting
