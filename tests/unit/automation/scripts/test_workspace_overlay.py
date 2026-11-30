@@ -6,6 +6,8 @@ main, a pull request's head cut from it, and the workflow's ref, a newer main th
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -84,8 +86,11 @@ class Repo:
         _git(self.path, "checkout", "-q", self.head)
 
     def overlay(self, ref: str | None = None, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-        argv = [sys.executable, "-I", str(SCRIPT), "--ref", self.ref if ref is None else ref]
-        return subprocess.run(argv, cwd=cwd or self.path, capture_output=True, text=True)
+        """The script's own ``main`` in the checkout; the last test of the block runs it the way the workflows do."""
+        argv = ["--ref", self.ref if ref is None else ref]
+        with contextlib.chdir(cwd or self.path), contextlib.redirect_stdout(io.StringIO()) as out:
+            code = workspace_overlay.main(argv)
+        return subprocess.CompletedProcess(argv, code, out.getvalue(), "")
 
     def status(self) -> str:
         return _git(self.path, "status", "--porcelain", "--untracked-files=all")
@@ -370,6 +375,16 @@ def test_a_path_never_reaches_the_command_channel(repo):
     result = repo.overlay()
     assert result.returncode == 0
     assert "::warning::" not in result.stdout + result.stderr
+
+
+def test_the_copy_runs_by_itself_in_isolated_mode(repo, tmp_path):
+    copy = tmp_path / "tools" / SCRIPT.name
+    copy.parent.mkdir()
+    copy.write_bytes(SCRIPT.read_bytes())
+    argv = [sys.executable, "-I", str(copy), "--ref", repo.ref]
+    result = subprocess.run(argv, cwd=repo.path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert repo.files() == repo.tree(repo.ref) and repo.status() == ""
 
 
 # --- the workflows -----------------------------------------------------------------------------------
