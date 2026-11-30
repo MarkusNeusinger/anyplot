@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: alluvial-opinion-flow
 created: '2026-03-03T20:15:24Z'
-updated: '2026-11-30T14:18:54Z'
+updated: '2026-11-30T14:28:56Z'
 generated_by: claude-sonnet
-workflow_run: 46435982400
+workflow_run: 46437784949
 issue: 4430
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/alluvial-opinion-flow/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
   - Flow ribbons are one ColumnDataSource-driven p.patches renderer whose fill_alpha
@@ -21,103 +21,94 @@ review:
   - Stable flows are drawn above the changer flows and every category keeps one vertical
     slot across all four waves, so the stable bands run nearly level and the crossing
     changers read as drift
-  - 'Node totals are labelled at every wave: category name and count beside the first
-    and last column, count only beside the middle columns; all labels readable in
-    both themes'
+  - 'Node totals labelled at every wave: category name and count beside the first
+    and last column, count only beside the middle columns'
   - One quad renderer per category feeds a LegendItem directly, so the legend swatches
     are the real node colors and visible in both themes
   - 'Bokeh-native interactivity in the HTML: HoverTool with transition, from, to,
     respondents and flow type, and a TapTool with explicit selection and nonselection
     glyphs that lights up one ribbon'
-  - Polarization trend line and subtitle totals are computed from the data, not typed
-    in, and the node totals sum to 1,000 in every wave
   weaknesses:
-  - 'VQ-07 (both): the five Likert levels are drawn in categorical hues — Agree in
-    lime #99B314 and Disagree in ochre #BD8233 — instead of ordered steps of one Imprint
-    ramp, and the dark Neutral is the bright muted ink #A8A79F, which outshines the
-    poles → steps of the imprint_div marks ramp with #009E73 and #AE3030 as the agree
-    and disagree poles and the grey midpoint #6B6A63 (light) / #686762 (dark) for
-    Neutral. Likely cause: the SENTIMENT dict mapping Agree to IMPRINT_PALETTE[7],
-    Disagree to IMPRINT_PALETTE[3] and Neutral to INK_MUTED.'
-  - 'VQ-01 (both): node labels, mid-column counts and the wave headers render at 20–24
-    pt, well below the 34 pt tick-label reference, and read small beside the 34 pt
-    legend labels → about 30–34 pt for node labels and headers (+10 to +14 pt). Likely
-    cause: text_font_size="20pt" on the node Labels and "24pt" on the wave headers.'
-  - 'VQ-05 (both): the alluvial panel spans only about half the canvas width, leaving
-    a wide empty band between the Q4 labels and the legend at the far right and an
-    empty strip below the trend line → widen the x spread of the waves (or tighten
-    x_range) so the drawing fills the canvas. Likely cause: x_range=(x_positions[0]
-    - 2.2, x_positions[-1] + 2.5) with the legend placed outside in the right panel.'
+  - 'VQ-01 (dark): the bold "▲ Polarization trend" line is drawn in matte red #AE3030,
+    which keeps only about 2.7:1 against the #1A1A17 page and reads dim beside the
+    other text → a text color with at least 3:1 on dark (for example INK, or keep
+    red only for the ▲ glyph). Likely cause: text_color=IMPRINT_PALETTE[4] on the
+    trend Label.'
+  - 'VQ-02 (both): the mid-column counts (130, 285, 250, 215, 120, …) are drawn on
+    top of the start of the outgoing ribbons, so text collides with the flow marks
+    → place each count on its node block (a wider node with contrasting ink) or in
+    a slot clear of the ribbons. Likely cause: Label x=node.right + 0.05 for the middle
+    columns.'
   - 'Suggestion: the heavier outline on the largest net shifts (line_width 2 at line_alpha
     0.3) is hard to see in the PNG; a stronger outline alpha would make the net-flow
     highlight read without the hover.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, with a slightly elevated #FFFDF6 panel behind the alluvial area outlined by a faint line.
-      Chrome: bold dark title "alluvial-opinion-flow · python · bokeh · anyplot.ai" centered at top, italic subtitle "Remote work policy survey — 1,000 respondents across 4 waves", bold wave headers Q1–Q4 2024 under the columns, a grey encoding note and a red bold polarization trend line below, legend "Opinion category" at the top right with five visible square swatches. All text dark on light and readable; node labels and headers are on the small side.
-      Data: four node columns, each a stack of five Likert blocks (Strongly Agree #009E73 top, Agree lime, Neutral grey, Disagree ochre, Strongly Disagree red at the bottom); Bezier ribbons between neighbouring waves, stable flows solid and level, changers faded and crossing; counts beside every node (e.g. Strongly Agree 120 → 183, Strongly Disagree 120 → 155).
+      Background: warm off-white #FAF8F1, with a slightly elevated #FFFDF6 panel outlined by a faint line behind the alluvial area.
+      Chrome: bold dark title "alluvial-opinion-flow · python · bokeh · anyplot.ai" at top, italic subtitle "Remote work policy survey — 1,000 respondents across 4 waves", bold wave headers Q1–Q4 2024 under the columns, grey encoding note and a red bold polarization trend line below, legend "Opinion category" at top right with five swatches. All text dark on light and readable at 32–34 pt.
+      Data: four columns of five Likert blocks in steps of the imprint_div marks ramp — Strongly Agree #009E73, Agree a desaturated green, Neutral grey #6B6A63, Disagree a muted brick, Strongly Disagree #AE3030; Bezier ribbons between neighbouring waves, stable flows solid and level, changers faded and crossing; counts beside every node (Strongly Agree 120 → 183, Strongly Disagree 120 → 155). First category is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with a #242420 elevated panel.
-      Chrome: title, subtitle, node labels, counts, wave headers and legend text in light inks (#F0EFE8 / #B8B7B0); legend box in the elevated tone; no dark-on-dark text anywhere.
-      Data: green, lime, ochre and red identical to the light render; Neutral flips to a light grey (#A8A79F), brighter than the poles. Ribbons read darker because of alpha on the dark page but stay distinguishable.
+      Chrome: title, subtitle, node labels, counts, wave headers and legend text in light inks (#F0EFE8 / #B8B7B0); legend box in the elevated tone; no dark-on-dark text. The red bold trend line is the dimmest text (about 2.7:1).
+      Data: poles #009E73 and #AE3030 identical to the light render; the grey midpoint uses the dark stop #686762, so the ramp steps follow the dark theme's stops. Ribbons read darker on the dark page but stay distinguishable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Readable in both themes, but node labels, counts and wave headers
-          at 20–24 pt sit well below the 34 pt reference (defect line)
+        comment: Node labels 32 pt, headers 34 pt, all readable; the red bold trend
+          line falls below 3:1 on the dark page (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Bottom strip rows (headers, note, trend) stacked cleanly; no text
-          collisions
+        comment: Mid-column counts sit on the start of the outgoing ribbons (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Ribbons, nodes and legend swatches visible in both themes; hair-thin
+        comment: Ribbons, blocks and legend swatches visible in both themes; hair-thin
           rare flows are permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Poles green/red separated by position and direct labels; color is
-          not the only signal
+        comment: Green and red poles separated by position and direct labels; color
+          is not the only signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Drawing spans about half the width, wide empty band to the legend
-          and below (defect line)
+        comment: Drawing, labels and legend fill the canvas width; small empty strip
+          at the bottom only
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes needed; clear wave headers and a legend titled 'Opinion category'
+        comment: No axes needed; bold wave headers and a legend titled 'Opinion category'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds and chrome correct; Likert levels in categorical hues,
-          not ordered ramp steps, and dark Neutral #A8A79F (defect line)'
+        comment: 'Likert levels in steps of the imprint_div marks ramp (green pole,
+          grey midpoint #6B6A63/#686762, red pole); backgrounds correct'
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -125,23 +116,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'A deliberate type hierarchy: bold title, italic subtitle, bold wave
-          headers, muted encoding note, italic legend title; subtle elevated panel'
+        comment: 'Deliberate type hierarchy: bold title, italic subtitle, bold wave
+          headers, muted encoding note, italic legend title; subtle elevated panel
+          behind the flows'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Label placement chosen per column (name+count outside first/last,
-          count only in between), stable flows layered above changers, consistent
-          gaps
+        comment: Label placement chosen per column (name and count outside the first
+          and last columns, count only in between), stable flows layered above changers,
+          even gaps between blocks
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: A computed polarization line (Strongly Agree +52%, Neutral −8%, Strongly
-          Disagree +29%) gives the viewer a focal reading beyond the Notes
+        comment: A computed polarization reading (Strongly Agree +52%, Neutral −8%,
+          Strongly Disagree +29%) and stable-on-top layering give a focal point beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -165,8 +158,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Block heights and flow widths are the counts; same category order
-          in every wave
+        comment: Block heights and ribbon widths are the counts; same category order
+          in every wave; Bezier ribbons stay between their end values
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -196,7 +189,8 @@ review:
         max: 4
         passed: true
         comment: 'Checked: each wave sums to 1,000 (Q1 120/280/250/230/120, Q4 183/237/230/195/155);
-          flows 5–230'
+          trend values 183/120 → +52%, 230/250 → −8%, 155/120 → +29% computed from
+          node totals'
     code_quality:
       score: 10
       max: 10
@@ -206,7 +200,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom script, no functions or classes
+        comment: Top-to-bottom script; only a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -241,19 +235,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Vectorised patches glyph with per-row alpha and line_width columns;
-          one quad renderer per category feeding LegendItem
+        comment: Vectorised patches glyph with per-row fill_alpha and line_width columns
+          from one ColumnDataSource; one quad renderer per category feeding LegendItem
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: HoverTool on ribbons and TapTool with custom selection/nonselection
+        comment: HoverTool on the ribbons and a TapTool with custom selection/nonselection
           glyphs in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-11-30T14:14:50Z'
+  rendered_at: '2026-11-30T14:25:07Z'
 impl_tags:
   dependencies:
   - selenium
@@ -261,13 +255,15 @@ impl_tags:
   techniques:
   - bezier-curves
   - custom-legend
-  - hover-tooltips
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   - columndatasource
-  - groupby-aggregation
-  dataprep: []
+  dataprep:
+  - aggregation
   styling:
   - alpha-blending
+  - publication-ready

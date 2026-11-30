@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import io
@@ -40,15 +40,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Semantic exception for a sentiment scale (positive -> green, negative -> red);
-# a category outside the map falls back to the next Imprint position
-SENTIMENT = {
-    "Strongly Agree": IMPRINT_PALETTE[0],
-    "Agree": IMPRINT_PALETTE[7],
-    "Neutral": INK_MUTED,  # theme-adaptive muted
-    "Disagree": IMPRINT_PALETTE[3],
-    "Strongly Disagree": IMPRINT_PALETTE[4],
-}
+# Ordered categories run through the imprint_div marks ramp: green pole -> grey midpoint -> red pole
+MID_GREY = "#6B6A63" if THEME == "light" else "#686762"
+DIV_STOPS = [(0.0, "#009E73"), (0.5, MID_GREY), (1.0, "#AE3030")]
 NET_HIGHLIGHT_TOP = 3  # the largest this many net shifts between categories get the bold outline
 
 # Columns: set these to your table's column names
@@ -131,7 +125,19 @@ df = pd.DataFrame(
 transitions = list(df[[WAVE, NEXT_WAVE]].drop_duplicates().itertuples(index=False, name=None))
 waves = [t[0] for t in transitions] + [transitions[-1][1]]
 opinions = list(pd.unique(pd.concat([df[SOURCE], df[TARGET]])))  # first-seen order, most positive first
-colors = {op: SENTIMENT.get(op, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, op in enumerate(opinions)}
+
+
+def ramp_color(pos):
+    """Hex color at position pos (0..1) of the diverging stops."""
+    for (p0, c0), (p1, c1) in zip(DIV_STOPS, DIV_STOPS[1:], strict=False):
+        if pos <= p1:
+            f = (pos - p0) / (p1 - p0)
+            a, b = (int(c0[k : k + 2], 16) for k in (1, 3, 5)), (int(c1[k : k + 2], 16) for k in (1, 3, 5))
+            return "#" + "".join(f"{round(u + (v - u) * f):02X}" for u, v in zip(a, b, strict=True))
+    return DIV_STOPS[-1][1]
+
+
+colors = {op: ramp_color(i / max(len(opinions) - 1, 1)) for i, op in enumerate(opinions)}
 
 # Respondents per category at each wave: the first wave from its outgoing flows, the others from incoming ones
 node_totals = []
@@ -155,7 +161,7 @@ net_magnitudes = sorted((abs(v) for nets in net_flows for v in nets.values()), r
 net_highlight_threshold = net_magnitudes[min(NET_HIGHLIGHT_TOP, len(net_magnitudes)) - 1] if net_magnitudes else 0
 
 # Layout: stacked bottom to top, so the first (most positive) category ends up at the top
-x_positions = [1.5 * i for i in range(len(waves))]
+x_positions = [1.4 * i for i in range(len(waves))]
 node_width = 0.14
 total_respondents = sum(node_totals[0].values())
 gap = total_respondents * 0.018
@@ -175,15 +181,15 @@ max_y = max(pos["y_end"] for wave_pos in node_positions for pos in wave_pos.valu
 x_mid = (x_positions[0] + x_positions[-1]) / 2
 
 # Bottom strip rows (top-aligned): wave headers, encoding note, trend annotation
-y_header, y_note, y_trend = -0.035 * max_y, -0.075 * max_y, -0.11 * max_y
+y_header, y_note, y_trend = -0.035 * max_y, -0.105 * max_y, -0.16 * max_y
 
 # Figure: 3200x1800 landscape, toolbar disabled for correct PNG dimensions
 p = figure(
     width=3200,
     height=1800,
     title="alluvial-opinion-flow · python · bokeh · anyplot.ai",
-    x_range=(x_positions[0] - 2.2, x_positions[-1] + 2.5),
-    y_range=(-0.15 * max_y, max_y * 1.1),
+    x_range=(x_positions[0] - 1.9, x_positions[-1] + 1.9),
+    y_range=(-0.21 * max_y, max_y * 1.12),
     tools="",
     toolbar_location=None,
     min_border_bottom=130,
@@ -207,8 +213,8 @@ p.border_fill_color = PAGE_BG
 
 # Subtle background panel behind the alluvial area
 p.quad(
-    left=x_positions[0] - node_width - 0.3,
-    right=x_positions[-1] + node_width + 0.3,
+    left=x_positions[0] - node_width - 0.15,
+    right=x_positions[-1] + node_width + 0.15,
     top=max_y + 0.01 * max_y,
     bottom=-0.008 * max_y,
     fill_color=ELEVATED_BG,
@@ -222,9 +228,9 @@ p.quad(
 p.add_layout(
     Label(
         x=x_mid,
-        y=max_y + 0.067 * max_y,
+        y=max_y + 0.075 * max_y,
         text=f"Remote work policy survey — {total_respondents:,} respondents across {len(waves)} waves",
-        text_font_size="20pt",
+        text_font_size="32pt",
         text_align="center",
         text_baseline="top",
         text_color=INK_SOFT,
@@ -375,7 +381,7 @@ for node in nodes.itertuples():
             x=node.left - 0.05,
             y=y_mid,
             text=f"{node.opinion} ({node.count})",
-            text_font_size="20pt",
+            text_font_size="32pt",
             text_baseline="middle",
             text_align="right",
             text_color=INK,
@@ -385,7 +391,7 @@ for node in nodes.itertuples():
             x=node.right + 0.05,
             y=y_mid,
             text=f"{node.opinion} ({node.count})",
-            text_font_size="20pt",
+            text_font_size="32pt",
             text_baseline="middle",
             text_color=INK,
         )
@@ -394,7 +400,7 @@ for node in nodes.itertuples():
             x=node.right + 0.05,
             y=y_mid,
             text=str(node.count),
-            text_font_size="20pt",
+            text_font_size="32pt",
             text_baseline="middle",
             text_color=INK_SOFT,
         )
@@ -407,7 +413,7 @@ for x, wave in zip(x_positions, waves, strict=True):
             x=x,
             y=y_header,
             text=wave,
-            text_font_size="24pt",
+            text_font_size="34pt",
             text_align="center",
             text_baseline="top",
             text_color=INK,
@@ -430,7 +436,7 @@ legend = Legend(
     border_line_color=INK_SOFT,
     border_line_width=1.5,
     title=SOURCE,
-    title_text_font_size="24pt",
+    title_text_font_size="34pt",
     title_text_color=INK,
     title_text_font_style="italic",
 )
@@ -442,7 +448,7 @@ p.add_layout(
         x=x_mid,
         y=y_note,
         text="Solid flows = stable opinion  ·  Faded flows = opinion changed  ·  Bold flows = largest net shifts",
-        text_font_size="20pt",
+        text_font_size="32pt",
         text_align="center",
         text_baseline="top",
         text_color=INK_MUTED,
@@ -461,7 +467,7 @@ p.add_layout(
         x=x_mid,
         y=y_trend,
         text="▲ Polarization trend: " + "  ·  ".join(trend_parts),
-        text_font_size="20pt",
+        text_font_size="32pt",
         text_align="center",
         text_baseline="top",
         text_color=IMPRINT_PALETTE[4],
