@@ -12,124 +12,136 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 76
 review:
   strengths:
-  - Full Imprint palette compliance with correct first-series green (#009E73) and
-    theme-adaptive chrome across both renders
-  - All 3 dependency types (Finish-to-Start, Start-to-Start, Finish-to-Finish) implemented
-    and color-distinguished with an explicit inline legend
-  - 'Clear visual hierarchy: black INK group headers + colored task bars + direct
-    phase labels — no redundant legend needed for groups'
-  - Rich layer_tooltips() integration showcasing letsplot's interactive strengths
-    with .title() and .line() chaining
-  - Deterministic fully realistic software development lifecycle data with logically
-    consistent dependencies across 4 phases
+  - All three dependency types anchored at the correct bar ends with a dependency
+    legend
+  - Ink aggregate phase bars with bold phase names and direct task labels
+  - 'Imprint palette from #009E73 with theme-correct chrome'
+  - layer_tooltips() on bars, headers and arrows in the HTML
+  - 'Logically consistent schedule: no FS successor starts early'
   weaknesses:
-  - 'Alternating background bands are nearly invisible in dark mode — #242420 vs #1A1A17
-    contrast is too low; consider using #2A2A26 or #2E2E2A for the dark-mode even-band
-    color'
-  - Dependency arrows in the Design->Development transition zone are visually dense
-    and cross through bar fills, creating mid-chart noise; add a small y-offset (±0.3)
-    to arrow endpoints so arrows pass above/below bar centers rather than through
-    them
-  - Task labels at size=4mm are at the lower limit of readability at mobile widths
-    — consider bumping to size=4.5mm
+  - 'DE-02 (both): every phase band carries a thick high-contrast outline (about 5
+    px dark in light, grey in dark) and the panel has a four-sided frame, boxing the
+    chart in heavy lines that cross arrows and run along bar edges → bands without
+    outlines and no panel frame. Likely cause: geom_rect without size=0 / color=None,
+    and the theme''s border.'
+  - 'VQ-03, SC-02 (both): the phase header bars (size 11) cover the top third of each
+    group''s first task bar and adjacent task bars (size 7) touch with no gap, so
+    rows merge into blocks and arrows have no gap between rows to run through (C3)
+    → thinner bars leaving a gap per row (tasks about size 5, headers about size 6).
+    Likely cause: segment sizes 11 and 7 at a row pitch of 1.'
+  - 'SC-02 (both): all three dependency types are solid lines differing by colour
+    only, while the spec (Notes, C5) asks for a different line style per type → a
+    linetype per type, legend samples included. Likely cause: geom_segment without
+    linetype.'
+  - 'VQ-02 (both): ''Stakeholder Interviews'' and ''Unit Testing'' labels end on the
+    SS arrowheads and ''Integration'' touches the Testing header bar and the band
+    outline → a few px of clearance. Likely cause: 1-day label offset with bars filling
+    the row pitch.'
+  - 'VQ-05 (both): an empty band of about one sixth of the panel height below the
+    dependency legend → lower y limit just under the last legend line. Likely cause:
+    scale_y_continuous limits [-3.8, n + 0.5].'
+  - 'Suggestion: the subtitle promises a critical path that the chart never singles
+    out.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface
-      Chrome: Title "gantt-dependencies · python · letsplot · anyplot.ai" in bold dark INK, clearly readable. Subtitle in INK_SOFT. X-axis tick labels in INK_SOFT at 10pt rotated 45°, all readable. Group-name labels bold and prominent. Task labels in INK_SOFT, smaller but legible.
-      Data: Four phase groups — Requirements (#009E73 brand green), Design (#C475FD lavender), Development (#4467A3 blue), Testing (#BD8233 ochre). Group header bars in solid black INK. Dependency arrows in matte red (#AE3030 FS), cyan (#2ABCCD SS), rose (#954477 FF). Alternating warm/gray phase bands visible and effective.
+      Background: warm off-white #FAF8F1, alternating grey/page bands per phase, each band outlined by a thick dark rectangle
+      Chrome: bold dark title, grey subtitle, grey 45° date ticks, x title 'Project Timeline (2024)'; four-sided panel frame; all text readable
+      Data: ink header bars with bold phase names; task bars green #009E73, lavender #C475FD, blue #4467A3, ochre #BD8233; arrows red FS, cyan SS, rose FF; dependency legend lower right. Header bars overlap first task bars, adjacent task bars touch
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface
-      Chrome: Title and subtitle in #F0EFE8 (dark-INK), clearly readable against dark background. X-axis tick labels in #B8B7B0 (dark-INK_SOFT), legible. Group headers switch to #F0EFE8 and remain clearly visible. No dark-on-dark text failures.
-      Data: All four Imprint palette data colors are identical to light render (#009E73, #C475FD, #4467A3, #BD8233) — only chrome flips. Alternating background bands are very subtle in dark mode (#242420 vs #1A1A17 delta is low) but not a readability failure — group separation exists but is less pronounced than in light.
+      Background: warm near-black #1A1A17, bands #242420 faint but separated by grey band outlines
+      Chrome: light title, labels and ticks; no dark-on-dark text
+      Data: categorical colours identical to light; header bars flip to light ink
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, subtitle=13, axis=12, ticks=10,
-          group labels=5mm, task labels=4mm). Both themes legible. Task labels at
-          4mm are at lower readability limit.
+        comment: All sizes set explicitly (title 16, subtitle 13, axis title 12, ticks
+          10, phase labels 5 mm, task labels 4.5 mm); every text readable in both
+          themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: true
-        comment: No text-text overlap. Dependency arrows dense in Design->Development
-          zone, crossing through bar areas and creating visual noise.
+        comment: 'Three labels touch neighbouring marks: ''Stakeholder Interviews''
+          and ''Unit Testing'' end at the SS arrowheads, ''Integration'' sits on the
+          top edge of the Testing header bar (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Task bars (size=7), group headers (size=11), and arrows (size=1.5)
-          all clearly visible. Appropriate sizing.
+        comment: Header bars (size 11) cover the top of each group's first task bar
+          and adjacent task bars (size 7) touch with no gap, so rows merge into blocks
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Group bars in INK against colored task
-          bars provide good contrast.
+        comment: Imprint hues on light/dark surfaces, arrows separable from bars;
+          no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Good 3200x1800 canvas utilization. Left margin provides task label
-          space. Minor dead space at right tail.
+        comment: An empty band of about one sixth of the panel height below the dependency
+          legend, plus empty x-padding left of the task labels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Project Timeline (2024)' descriptive with temporal context.
-          Y-axis correctly blank.
+        comment: '''Project timeline (2024)'' names the time axis with its year; y
+          axis carries direct row labels'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint positions 1-4 for groups and 5-7 for
-          arrow types, backgrounds #FAF8F1/#1A1A17, fully theme-adaptive chrome.'
+        comment: 'Groups in Imprint positions 1-4 starting with #009E73, arrows in
+          positions 5-7, identical in both themes; backgrounds #FAF8F1 / #1A1A17,
+          chrome theme-correct'
     design_excellence:
-      score: 13
+      score: 6
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above defaults: alternating phase bands, group/task hierarchy (black
-          headers vs colored bars), direct labeling, dependency legend. Not publication-level
-          polish.'
+        passed: false
+        comment: 'Baseline: the same ink header bars and phase bands, but heavy dark
+          band outlines make the layout look boxed and crude'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 0
         max: 6
-        passed: true
-        comment: theme_minimal base, Y-grid removed, subtle X-grid only, no panel
-          border. Bands effective in light but nearly invisible in dark mode.
+        passed: false
+        comment: 'Short of baseline: thick high-contrast outlines around every phase
+          band plus a four-sided panel frame (defect line)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear hierarchy between group headers and task bars. Dependency arrows
-          illustrate critical path. Three dependency types visually distinguished.
+        passed: false
+        comment: 'Default: the header/task hierarchy and the arrow chain are what
+          the spec asks for; no emphasis chosen beyond it'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -137,27 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart with dependency arrows and group aggregate bars.
+        comment: Correct Gantt chart with dependency arrows and aggregate group rows
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 'All features: 3 dependency types (FS/SS/FF), group headers, dependency
-          legend, color-coded phases, direct task labels.'
+        passed: false
+        comment: 'Two Notes/characteristic properties missed: all dependency types
+          are drawn as solid lines distinguished by colour only (C5 asks for different
+          line styles), and rows abut so arrows cannot run through gaps between rows
+          (C3) (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on X, tasks on Y, colors map to group membership, all data visible.
+        comment: Bars at their dates on a weekly date axis; arrows anchored at the
+          bar ends their type names
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'gantt-dependencies · python · letsplot · anyplot.ai' correct.
-          Groups directly labeled. Dependency legend present and correct.
+        comment: Title format correct; dependency-type legend present; phase colours
+          explained by the phase header labels
     data_quality:
       score: 15
       max: 15
@@ -167,22 +182,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all Gantt features: parallel tasks, sequential dependencies,
-          all 3 dependency types, grouped phases, overlapping timelines.'
+        comment: FS, SS and FF links, parallel and overlapping tasks, multi-predecessor
+          tasks, four phases
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Authentic software development lifecycle with plausible neutral task
-          names across 4 phases.
+        comment: Neutral, realistic software project lifecycle with concrete task
+          names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 3-month timeline with 7-21 day task durations. Logically consistent
-          dependencies.
+        comment: 'Checked every FS link: Stakeholder end Jan 10 = Document Specs start,
+          Document Specs end Jan 17 = Architecture/UI start-or-before, Database Schema
+          end Jan 31 = Backend start, UI/UX end Jan 30 = Frontend start, Frontend
+          end Feb 18 = Integration start, Integration end Feb 28 = Integration Testing
+          start, Integration Testing end Mar 8 = UAT start; no successor starts early'
     code_quality:
       score: 10
       max: 10
@@ -192,53 +210,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear script: imports -> data -> Y-positions -> DataFrames -> plot
-          layers -> save. No functions or classes.'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data.
+        comment: Fully deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, lets_plot (wildcard), ggsave — all used.
+        comment: os, pandas, lets_plot and ggsave all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity justified by Gantt chart requirements. Loop-driven band/arrow
-          construction appropriate.
+        comment: Complexity matches the chart; no written-out algorithm an available
+          call computes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html using current API.
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html, current
+          API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Proper grammar-of-graphics layer composition, aes() mappings, scale_color_manual
-          with breaks, theme() overrides, layer_tooltips() with .title()/.line() chaining.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Uses layer_tooltips() rich API, arrow() endpoint styling, dual PNG+HTML
-          export. Does not exploit letsplot's higher-level linked-view interactive
-          features.
+        passed: false
+        comment: 'Default: grammar-of-graphics layers with geom_segment + arrow();
+          the dependency legend is hand-built from geoms rather than a mapped scale'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with .title()/.line() formatting on bars, headers
+          and each arrow (link and type) in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15263
+    code: no_defect_improvement
+    note: '#15263 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
