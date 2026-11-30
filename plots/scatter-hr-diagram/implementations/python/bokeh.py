@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -18,7 +18,7 @@ sys.path[:] = [p for p in sys.path if os.path.abspath(p) != _here]
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, Range1d
+from bokeh.models import ColumnDataSource, FixedTicker, HoverTool, Label, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
 from PIL import Image
 from selenium import webdriver
@@ -102,12 +102,13 @@ luminosities = []
 spectral_types = []
 regions = []
 
-# Main sequence (~210 stars — L proportional to T^4 with observational scatter)
+# Main sequence (~210 stars — L ~ T^4 below 10000 K, steeper above where radius grows with mass)
 for spec_type, (t_min, t_max) in SPECTRAL_RANGES.items():
     temps = np.random.uniform(t_min, t_max, 30)
     for t in temps:
         temperatures.append(t)
-        log_lum = 4.0 * np.log10(t / 5778) + np.random.normal(0, 0.3)
+        log_lum = 4.0 * np.log10(min(t, 10000) / 5778) + 6.5 * np.log10(max(t, 10000) / 10000)
+        log_lum += np.random.normal(0, 0.3)
         luminosities.append(10**log_lum)
         spectral_types.append(spec_type)
         regions.append("Main Sequence")
@@ -224,8 +225,11 @@ legend = Legend(
     title_text_color=INK,
     title_text_font_size="36pt",
     title_text_font_style="bold",
-    spacing=8,
-    padding=15,
+    glyph_height=40,
+    glyph_width=40,
+    label_standoff=16,
+    spacing=12,
+    padding=20,
 )
 p.add_layout(legend, "right")
 
@@ -262,7 +266,7 @@ for _, sun in df[is_sun].iterrows():
 
 # Region labels — Main Sequence repositioned above dense data cloud
 region_labels = [
-    ("Main Sequence", 12000, 60, INK_MUTED),
+    ("Main Sequence", 11000, 0.8, INK_MUTED),
     ("Red Giants", 3600, 800, SPECTRAL_LABEL_COLORS["K"]),
     ("Supergiants", 6000, y_hi * 0.075, SPECTRAL_LABEL_COLORS["B"]),
     ("White Dwarfs", 15000, 0.001, SPECTRAL_LABEL_COLORS["B"]),
@@ -322,6 +326,7 @@ p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
+p.xaxis.ticker = FixedTicker(ticks=[2500, 3000, 4000, 5000, 7000, 10000, 20000, 30000, 40000])
 p.xaxis.minor_tick_line_color = None
 p.yaxis.minor_tick_line_color = None
 
