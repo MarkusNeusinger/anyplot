@@ -1,7 +1,7 @@
 """anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import math
