@@ -12,99 +12,95 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - Excellent significant/non-significant visual hierarchy using both color (#009E73
-    vs INK_MUTED) and size (thick/thin stems, large/small points) — immediately guides
-    the eye to significant autocorrelations
-  - 'Full Imprint theme-adaptive chrome: all colors correctly flip between light (#FAF8F1)
-    and dark (#1A1A17) backgrounds; no dark-on-dark or light-on-light failures'
-  - Correct faceted ACF/PACF layout via facet_wrap with bold strip labels; ACF includes
-    lag 0, PACF starts from lag 1 per spec
-  - 95% CI shown via both dashed horizontal lines and a subtle geom_ribbon band —
-    dual encoding adds clarity
-  - Seasonal autocorrelation pattern clearly visible with periodic green spikes at
-    lags 12, 24, 36 in ACF panel
-  - 'Idiomatic lets-plot grammar with comprehensive theme customization: x-grid removed,
-    y-grid only, panel border removed, elevated strip backgrounds'
-  - Generates both PNG and HTML output; seed-reproducible synthetic data with realistic
-    airline-style seasonality
+  - Significant vs non-significant lags told apart by color (#009E73 vs muted ink)
+    and stem/dot weight, so the seasonal rhythm at lags 12, 24, 36 and the PACF cut-off
+    read at a glance
+  - facet_wrap(ncol=1, scales='free_y') stacks ACF over PACF on one shared lag axis,
+    the idiomatic lets-plot way
+  - Correlations computed with statsmodels acf/pacf and the bound derived as 1.96/sqrt(N)
+    from the data, not typed
+  - 'Full theme-adaptive chrome: no dark-on-dark or light-on-light text in either
+    render'
   weaknesses:
-  - 'Confidence band (geom_ribbon fill=INK_SOFT alpha=0.1) is nearly invisible in
-    the dark render — INK_SOFT is #B8B7B0 on #1A1A17 background at 10% opacity fades
-    almost completely; consider alpha=0.15 or a theme-adaptive fill that remains perceptible
-    in dark mode'
-  - Y-axis label is 'Correlation' instead of per-panel 'ACF'/'PACF' as specified in
-    the spec — compensated by bold facet strip labels but technically diverges from
-    spec wording
+  - 'SC-02 (both): the two panels share one y-axis title ''Correlation'' where the
+    Notes and characteristic bullet C1 ask for the y axes ''ACF'' and ''PACF'' (the
+    facet strips carry the names, the axes do not) → label each panel''s y axis ACF
+    / PACF. Likely cause: labs(y=CORRELATION) on a facet_wrap, which allows only one
+    y title.'
+  - 'Suggestion: the shaded confidence band at alpha 0.1 is fainter on the dark background
+    than on the light one; a theme-tuned alpha would balance them.'
+  - 'Suggestion: lag 0 sits under ''Non-significant'' in the legend although it is
+    1.0 by definition; a neutral class or excluding it from the significance legend
+    would read more precisely.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint surface color, not pure white
-      Chrome: Title "acf-pacf · python · letsplot · anyplot.ai" centered in dark ink, readable; axis label "Correlation" (y) and "Lag" (x) in dark ink; tick labels in INK_SOFT gray; facet strip labels "ACF" and "PACF" in bold dark text on slightly elevated off-white (#FFFDF6) strip with subtle border — all clearly readable against light background
-      Data: Two stacked panels — ACF (top) and PACF (bottom). Significant stems in brand green (#009E73) with size=2.0 stems and size=3.5 points; non-significant stems in muted gray with thinner lines and smaller points. 95% CI shown as dashed gray horizontal lines with subtle gray shaded ribbon between. Lag 0 in ACF reaches 1.0 (gray/non-significant by code design). Seasonal pattern clearly visible with green spikes at lags 12, 24, 36. PACF shows significant lags at 1-4 and 6-8, then scattered significant lags.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'acf-pacf · python · letsplot · anyplot.ai' centered in dark ink; bold 'ACF' and 'PACF' strip titles on elevated off-white strips with hairline border; y title 'Correlation', x title 'Lag', ticks 0-36 every 6 in INK_SOFT - all readable
+      Data: two stacked panels; significant stems thick #009E73 with large dots, non-significant thin muted grey with small dots; dashed bounds at about +/-0.14 with a light grey shaded band; ACF lag 0 at 1.0 in grey; ACF oscillates with period 12; PACF large at lags 1-3, then mostly small; legend below
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface, not pure black
-      Chrome: Title visible in light (#F0EFE8) text; axis labels and tick labels rendered in appropriate light tones (INK/INK_SOFT dark-theme values); facet strip labels "ACF" and "PACF" bold and readable in light text on dark elevated strip (#242420); no dark-on-dark text failures observed; confidence interval dashed lines visible as lighter dashes
-      Data: Data colors (green #009E73, muted gray) are identical to light render — only chrome elements flip. The CI ribbon (fill=INK_SOFT/#B8B7B0 alpha=0.1) is very faint but marginally visible. All stems and points retain their green/gray distinction. Legend at bottom shows "Significant" (green dot) and "Non-significant" (gray dot) with readable light text.
-      Legibility verdict: PASS — all text readable; minor note: CI ribbon is nearly invisible in dark mode due to low alpha, but this is a minor refinement point rather than a legibility failure
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, strip titles, axis titles in light ink, ticks in light grey, elevated dark strips - no dark-on-dark text
+      Data: same #009E73 stems and identical layout as light; non-significant stems light grey; dashed bounds light grey; the shaded confidence band is subtle but perceptible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Font sizes explicitly set (title=16, axis=12, text=10). All text
-          readable in both themes. Strip labels bold and clear. Minor: CI ribbon very
-          faint in dark render.'
+        comment: Title 16 pt, axis titles 12 pt, ticks and legend 10 pt as the library
+          prompt sets them; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements. 36 lags well-spaced.
+        comment: No text collisions; 36 stems per panel well spaced
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Significant stems clearly visible; non-significant stems appropriately
-          subtle. CI band nearly invisible in dark render (alpha=0.1 too low).
+        comment: Significant stems thick with large dots, non-significant thin and
+          small but visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used. Green/gray is CVD-safe combination.
+        comment: 'Green against neutral grey plus a size difference: not color alone,
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: ggsize(800,450) × scale=4 = 3200×1800 correct. Two-panel layout well-proportioned.
-          No overflow or clipping.
+        comment: 3200x1800; two stacked panels fill the canvas, legend below, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format. Lag/Correlation labels descriptive. ACF/PACF
-          panel labels prominent.
+        comment: Lag and Correlation are readable labels; correlations are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. INK_MUTED for non-significant (theme-adaptive
-          muted anchor). Backgrounds #FAF8F1/#1A1A17. Both themes correct.'
+        comment: 'First series #009E73, neutral muted ink for the second class; #FAF8F1
+          / #1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -112,27 +108,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Intentional visual hierarchy: significant/non-significant differentiated
-          by both color and size. Confidence band adds context. Clean faceted design
-          with elevated strip backgrounds. Above default (4) due to deliberate design
-          thinking.'
+        comment: Elevated strip panels with a hairline border and bold strip titles,
+          a two-level stem weight hierarchy - decided beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: theme_minimal() base. X-grid removed, y-grid only. Panel border removed.
-          Elevated strip backgrounds with subtle border. Clean axis lines.
+        comment: Shaded confidence band behind the dashed bounds and an x grid dropped
+          for vertical stems, chosen for this chart
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Significant/non-significant color coding immediately guides viewer.
-          Seasonal periodicity in ACF clearly visible at lags 12, 24, 36. PACF AR
-          structure visible. No annotations to interpret patterns.
+        comment: Significance highlighting (color + stem weight) is a focal hierarchy
+          the implementation chose itself, so the seasonal 12/24/36 rhythm and the
+          PACF cut-off read at once
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,27 +134,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ACF/PACF stem plot using geom_segment + geom_point from zero
-          baseline.
+        comment: Stem (lollipop) ACF/PACF plot from the zero baseline
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: ACF top, PACF bottom. Stems from zero. 95% CI dashed lines. Lag 0
-          in ACF (value=1.0). PACF starts lag 1. 36 lags shown.
+        comment: 'ACF top / PACF bottom on a shared lag axis, thin stems, dashed +/-1.96/sqrt(N)
+          bounds, lag 0 in ACF, PACF from lag 1, 36 lags; missed: C1/Notes y axes
+          labeled ACF and PACF - both panels share a single ''Correlation'' y title
+          (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=lag, Y=correlation. All data within axis bounds.
+        comment: Stems end at their computed values at their own lags; free y scales
+          leave room for negatives and the lower bound
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''acf-pacf · python · letsplot · anyplot.ai''. Legend: Significant/Non-significant.'
+        comment: Title in the mandated format; legend Significant / Non-significant
+          reads as text
     data_quality:
       score: 15
       max: 15
@@ -170,21 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows ACF and PACF with seasonal patterns, CI, significance highlighting
-          — full feature coverage.
+        comment: Slowly oscillating seasonal ACF, PACF with early large lags then
+          mostly inside the bounds, stems both inside and outside the bounds
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Airline-style monthly series with trend and seasonality — real-world
-          plausible and neutral.
+        comment: 'Monthly airline-style passenger series with trend and 12-month seasonality:
+          plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 obs, 36 lags. Correlation in [-1,1]. Values and scale appropriate.
+        comment: 'Checked: bound 1.96/sqrt(200)=0.139, drawn at about +/-0.14 on both
+          panels; ACF lag 0 = 1.0 on the axis; values computed by statsmodels acf/pacf'
     code_quality:
       score: 10
       max: 10
@@ -194,53 +192,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clean flat structure.
+        comment: Flat Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: Every import is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean separation of sig/nonsig dataframes for visual hierarchy. Good
-          use of geom_ribbon for CI band.
+        comment: statsmodels acf/pacf compute the correlations; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html.
+        comment: plot-{THEME}.png at scale=4 and plot-{THEME}.html
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: facet_wrap for multi-panel, geom_segment+geom_point for lollipop
-          stems, geom_ribbon for CI band, scale_color_manual for categories, full
-          theme customization. Very idiomatic grammar-of-graphics.
+        comment: facet_wrap(ncol=1, scales='free_y') for the stacked panels with a
+          shared x, layered geom_segment/geom_point/geom_ribbon/geom_hline grammar,
+          theme_minimal() base
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: HTML export via ggsave is a distinctive lets-plot feature. Multi-layer
-          composition with separate significant/non-significant datasets is leveraged
-          well. No use of lets-plot-specific interactive features beyond HTML export.
+        passed: false
+        comment: Nothing beyond the mandated HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  last_kept:
+    pr: 15584
+    code: no_defect_improvement
+    note: '#15584 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - statsmodels
