@@ -3,8 +3,9 @@
 The step runs automation/scripts/draw_route.py, the workflow-ref copy, on the
 implementation at the PR head and on main's, before any model session of the
 job. The reviewer reads the note under /tmp; "Extract quality score", which
-holds the score of a file that draws its data itself at 79, and the regen gate
-read the record under $RUNNER_TEMP. A step that fails leaves neither file.
+takes the Library Mastery points off a file that draws its data itself, and the
+regen gate read the record under $RUNNER_TEMP. A step that fails leaves neither
+file.
 
 The step script runs here under `bash -e` and `bash -eo pipefail` against the
 scratch origin of test_render_hash_steps, with the note's fixed /tmp path
@@ -23,6 +24,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from automation.scripts.regen_gate import CRITERIA, checklist_scores
+from tests.unit.automation.scripts.test_regen_gate import _checklist_json
 from tests.unit.workflows.test_pipeline_retry_gaps import _step, _steps
 from tests.unit.workflows.test_render_hash_steps import EXT, LANG, SHELL_IDS, SHELLS, SPEC, TOOLS, Repo
 
@@ -150,16 +153,20 @@ def test_the_gate_and_the_pair_artifact_get_the_record():
     assert 'cp "$RUNNER_TEMP/draw-route.json" "$DIR/adapt/"' in str(_step("impl-review.yml", "Stage regen pair")["run"])
 
 
-# --- the cap on the score --------------------------------------------------------------------------------------------
+# --- the points of the score -----------------------------------------------------------------------------------------
 
 SCORE = "Extract quality score"
 BY_FILE = {"new": {"draws": "file", "why": "renderer.rect in lines 40 to 52"}}
 BY_LIBRARY = {"new": {"draws": "library", "why": "series in line 30"}}
 PAINTED = {"version": 1, "new": {"status": "read", "signal": "unused", "marks": {}}, "prev": {}}
 PAINTED["prev"] = {"status": "absent", "signal": ""}
+GIVEN = {**CRITERIA, "LM-01": 4, "LM-02": 2}  # 96 points, 90 of them not for Library Mastery
+TAKEN = {**CRITERIA, "LM-01": 0, "LM-02": 0}
 
 
-def _score(tmp_path: Path, shell: list[str], score: str | None, word, record, gate=True, prompt=None, regen=None):
+def _score(
+    tmp_path: Path, shell: list[str], score: str | None, word, record, gate=True, prompt=None, regen=None, points=GIVEN
+):
     """Run the score step in a workspace with the files a review leaves, and return its outputs and log."""
     workspace, runner, stubs = tmp_path / "ws", tmp_path / "runner", tmp_path / "bin"
     for folder in (workspace, runner / "regen-tools", stubs):
@@ -178,8 +185,10 @@ def _score(tmp_path: Path, shell: list[str], score: str | None, word, record, ga
         path.write_text(prompt, encoding="utf-8")
     if regen is not None:
         (workspace / "review_regen.json").write_text(json.dumps(regen), encoding="utf-8")
+    if points is not None:
+        (workspace / "review_checklist.json").write_text(json.dumps(_checklist_json(points)), encoding="utf-8")
     # A reason an earlier run left must never reach this one's metadata.
-    (runner / "score-cap.json").write_text('{"max": 79, "reason": "stale"}', encoding="utf-8")
+    (runner / "drawn-by-file.json").write_text('"stale"', encoding="utf-8")
     # The fallback for a missing score file: this run's review comment.
     comments = [{"user": {"login": "claude[bot]"}, "created_at": "2026-11-30T10:00:00Z", "body": "### Score: 93/100"}]
     (stubs / "gh").write_text(f"#!/bin/sh\ncat << 'EOF'\n{json.dumps(comments)}\nEOF\n", encoding="utf-8")
@@ -197,55 +206,55 @@ SHELL_COMMANDS = {"bash-e": ["bash", "-e", "-c"], "pipefail": ["bash", "-eo", "p
 
 
 @pytest.mark.parametrize("shell", SHELL_COMMANDS.values(), ids=SHELL_COMMANDS.keys())
-class TestTheCap:
+class TestThePoints:
     @pytest.mark.parametrize(
-        ("score", "word", "record", "held"),
+        ("score", "word", "record", "left"),
         [
-            ("92", BY_FILE, None, "79"),  # JavaScript: the review's word alone
-            ("92", BY_LIBRARY, PAINTED, "79"),  # the source, whatever the review says
-            ("92", None, PAINTED, "79"),
-            ("80", BY_FILE, None, "79"),
-            ("79", BY_FILE, None, "79"),
-            ("61", BY_FILE, PAINTED, "61"),
+            ("96", BY_FILE, None, "90"),  # JavaScript: the review's word alone
+            ("96", BY_LIBRARY, PAINTED, "90"),  # the source, whatever the review says
+            ("96", None, PAINTED, "90"),
+            ("75", BY_FILE, None, "75"),  # another cap holds the score lower
             ("0", BY_FILE, PAINTED, "0"),
-            ("92", BY_LIBRARY, None, "92"),
-            ("92", None, None, "92"),
-            (None, BY_FILE, None, "79"),  # the score of the comment is held as well
+            ("96", BY_LIBRARY, None, "96"),
+            ("96", None, None, "96"),
+            (None, BY_FILE, None, "90"),  # the score of the comment loses them as well
         ],
     )
-    def test_a_file_that_draws_its_data_itself_is_held_at_79(self, tmp_path, shell, score, word, record, held):
+    def test_a_file_that_draws_its_data_itself_has_no_mastery_points(self, tmp_path, shell, score, word, record, left):
         outputs, log = _score(tmp_path, shell, score, word, record)
-        assert outputs == {"score": held, "has_output": "true"}
+        assert outputs == {"score": left, "has_output": "true"}
         typed = score or "93"
-        assert (f"::notice::score {typed} held at {held}" in log) is (typed != held)
-        cap = tmp_path / "runner" / "score-cap.json"
+        assert (f"::notice::score {typed} is {left} without Library Mastery points" in log) is (typed != left)
+        reason = tmp_path / "runner" / "drawn-by-file.json"
         by_file = record is PAINTED or word is BY_FILE
-        assert cap.exists() is by_file
-        assert not by_file or json.loads(cap.read_text(encoding="utf-8")) == {
-            "max": 79,
-            "reason": "unused" if record is PAINTED else "file",
-        }
+        assert reason.exists() is by_file
+        expected = "unused" if record is PAINTED else "file"
+        assert not by_file or json.loads(reason.read_text(encoding="utf-8")) == expected
+        # The checklist the gate and the metadata read afterwards adds up to the same score.
+        checklist = json.loads((tmp_path / "ws" / "review_checklist.json").read_text(encoding="utf-8"))
+        assert checklist_scores(checklist) == (TAKEN if by_file else GIVEN)
 
     @pytest.mark.parametrize(
-        ("score", "word", "record", "regen", "complete"),
+        ("score", "points", "word", "record", "regen", "complete"),
         [
-            ("92", BY_LIBRARY, None, None, True),
-            ("92", BY_FILE, None, None, True),
-            ("92", None, PAINTED, None, True),  # the source answers
-            ("79", None, None, None, True),  # below 80 the answer changes nothing
-            ("0", None, None, None, True),
-            ("92", None, None, None, False),
-            ("92", {"new": {"draws": "<library or file>", "why": "x"}}, None, None, False),
-            ("92", BY_LIBRARY, None, {"prev_rescored": 90}, False),
-            ("92", BY_LIBRARY, None, {"prev_rescored": 79}, True),
-            ("92", {**BY_LIBRARY, "prev": BY_LIBRARY["new"]}, None, {"prev_rescored": 90}, True),
+            ("96", GIVEN, BY_LIBRARY, None, None, True),
+            ("96", GIVEN, BY_FILE, None, None, True),
+            ("96", GIVEN, None, PAINTED, None, True),  # the source answers
+            ("90", TAKEN, None, None, None, True),  # without the points the answer changes nothing
+            ("0", None, None, None, None, True),
+            ("96", GIVEN, None, None, None, False),
+            ("61", GIVEN, None, None, None, False),
+            ("96", GIVEN, {"new": {"draws": "<library or file>", "why": "x"}}, None, None, False),
+            ("96", GIVEN, BY_LIBRARY, None, {"prev_rescored": 90, "prev_checklist": GIVEN}, False),
+            ("96", GIVEN, BY_LIBRARY, None, {"prev_rescored": 90, "prev_checklist": TAKEN}, True),
+            ("96", GIVEN, {**BY_LIBRARY, "prev": BY_LIBRARY["new"]}, None, {"prev_rescored": 90}, True),
         ],
     )
-    def test_a_review_at_80_or_more_that_does_not_answer_is_missing_output(
-        self, tmp_path, shell, score, word, record, regen, complete
+    def test_a_review_that_gives_the_points_and_does_not_answer_is_missing_output(
+        self, tmp_path, shell, score, points, word, record, regen, complete
     ):
         asks = "Write the answer to `review_route.json` in step 10."
-        outputs, log = _score(tmp_path, shell, score, word, record, prompt=asks, regen=regen)
+        outputs, log = _score(tmp_path, shell, score, word, record, prompt=asks, regen=regen, points=points)
         assert outputs["has_output"] == ("true" if complete else "false")
         assert complete or (outputs["score"] == "0" and "doesn't say who draws the data" in log)
 
@@ -258,17 +267,17 @@ class TestTheCap:
     def test_a_gate_that_cannot_run_never_costs_the_score(self, tmp_path, shell):
         outputs, log = _score(tmp_path, shell, "92", BY_FILE, PAINTED, gate=False)
         assert outputs == {"score": "92", "has_output": "true"}
-        assert "::warning::the drawing route's cap was not checked" in log
+        assert "::warning::the drawing route was not applied to the score" in log
 
     def test_an_invalid_score_stays_missing_output(self, tmp_path, shell):
         outputs, _ = _score(tmp_path, shell, "ninety", BY_FILE, PAINTED)
         assert outputs == {"score": "0", "has_output": "false"}
 
 
-def test_every_later_step_reads_the_capped_score():
-    """The cap sits where the score becomes an output, so the gate, the labels and the metadata all get it."""
+def test_every_later_step_reads_the_score_without_the_points():
+    """They go off where the score becomes an output, so the gate, the labels and the metadata all get it."""
     script = str(_step("impl-review.yml", SCORE)["run"])
-    assert script.index("route-cap") < script.index('echo "score=$SCORE" >> $GITHUB_OUTPUT')
+    assert script.index("route-score") < script.index('echo "score=$SCORE" >> $GITHUB_OUTPUT')
     readers = [s.get("name") for s in _steps("impl-review.yml") if "cat quality_score.txt" in str(s.get("run"))]
     assert readers == [SCORE]
 
@@ -283,25 +292,26 @@ def test_the_rules_ask_for_the_answer_the_step_requires():
 WRITER = "Update metadata and implementation header"
 
 
-@pytest.mark.parametrize("stored", [None, {"max": 79, "reason": "file"}])
-@pytest.mark.parametrize("cap", [None, {"max": 79, "reason": "unused"}])
-def test_the_metadata_says_why_the_score_is_held(tmp_path, stored, cap):
+@pytest.mark.parametrize("stored", [None, "file"])
+@pytest.mark.parametrize("reason", [None, "unused"])
+def test_the_metadata_says_why_the_points_are_gone(tmp_path, stored, reason):
     """Set from this review's file, removed without one: a repair review starts from the metadata of the one before."""
     run = str(_step("impl-review.yml", WRITER)["run"])
-    assert 'export SCORE_CAP_FILE="$RUNNER_TEMP/score-cap.json"' in run
+    assert 'export DRAWN_BY_FILE="$RUNNER_TEMP/drawn-by-file.json"' in run
+    assert '--reason-out "$RUNNER_TEMP/drawn-by-file.json"' in str(_step("impl-review.yml", SCORE)["run"])
     writer = run.split("cat > /tmp/update_metadata.py << 'EOF'\n", 1)[1].split("\nEOF\n", 1)[0]
     (tmp_path / "writer.py").write_text(writer, encoding="utf-8")
-    review = {"strengths": ["x"], **({"score_cap": stored} if stored else {})}
+    review = {"strengths": ["x"], **({"drawn_by_file": stored} if stored else {})}
     meta = tmp_path / "meta.yaml"
     meta.write_text(yaml.safe_dump({"quality_score": 82, "review": review}), encoding="utf-8")
-    if cap:
-        (tmp_path / "score-cap.json").write_text(json.dumps(cap), encoding="utf-8")
-    env = {**os.environ, "SCORE_CAP_FILE": str(tmp_path / "score-cap.json")}
+    if reason:
+        (tmp_path / "drawn-by-file.json").write_text(json.dumps(reason), encoding="utf-8")
+    env = {**os.environ, "DRAWN_BY_FILE": str(tmp_path / "drawn-by-file.json")}
     arguments = [sys.executable, "writer.py", str(meta), "79", "2026-11-30T10:00:00Z"]
     result = subprocess.run(arguments, cwd=tmp_path, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     data = yaml.safe_load(meta.read_text(encoding="utf-8"))
-    assert data["quality_score"] == 79 and data["review"].get("score_cap") == cap
+    assert data["quality_score"] == 79 and data["review"].get("drawn_by_file") == reason
 
 
 def test_a_stale_word_never_stands_in():

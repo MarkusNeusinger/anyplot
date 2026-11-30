@@ -29,28 +29,30 @@ interface Category {
   }>;
 }
 
-// The key beside the six categories that says why a score is lower than what
-// the categories add up to (sync_to_postgres.py, stored_checklist).
-const SCORE_CAP_KEY = 'score_cap';
+// The key beside the six categories that says why there are no points for library mastery
+// (sync_to_postgres.py, stored_checklist). Its value is a string, so it is no category.
+const DRAWN_BY_FILE_KEY = 'drawn_by_file';
+const MASTERY_KEY = 'library_mastery';
 
 /**
- * From what the score was reduced, and why, or null when it wasn't: the code draws the data
- * itself instead of handing it to the library. The first number is the sum of the points shown
- * below, so whoever adds them up finds it.
+ * Why library mastery has no points, or null when that is not the reason: the code draws the
+ * data itself instead of handing it to the library. Only said beside the 0 it explains.
  */
-function reductionText(
-  cap: unknown,
-  qualityScore: number | null,
+function noMasteryText(
+  reason: unknown,
   categories: Array<[string, Category]>,
   libraryName: string
 ): string | null {
-  if (!cap || typeof cap !== 'object') return null;
-  const { max, reason } = cap as { max?: unknown; reason?: unknown };
-  const points = categories.reduce((sum, [, category]) => sum + (category.score ?? 0), 0);
-  if (typeof max !== 'number' || qualityScore !== max || points <= max) return null;
-  return reason === 'unused'
-    ? `Reduced from ${points} to ${max}: the code doesn't use ${libraryName} to draw the data.`
-    : `Reduced from ${points} to ${max}: the code paints the data itself instead of handing it to ${libraryName}.`;
+  const mastery = categories.find(([name]) => name === MASTERY_KEY)?.[1];
+  if (typeof reason !== 'string' || !reason || mastery?.score !== 0) return null;
+  const points = `Library mastery 0 of ${mastery.max ?? 10}`;
+  if (reason === 'unused') {
+    return `${points}: the code doesn't use ${libraryName} to draw the data.`;
+  }
+  // 'file' is the review's word, and it may mean that another library draws the main content.
+  return reason === 'no_data'
+    ? `${points}: the code paints the data itself instead of handing it to ${libraryName}.`
+    : `${points}: the code draws the data past ${libraryName}, by itself or with another library.`;
 }
 
 export function QualityTab({
@@ -61,15 +63,9 @@ export function QualityTab({
   onToggleCategory,
 }: QualityTabProps) {
   const categories = Object.entries(criteriaChecklist ?? {}).filter(
-    (entry): entry is [string, Category] =>
-      entry[0] !== SCORE_CAP_KEY && typeof entry[1] === 'object' && entry[1] !== null
+    (entry): entry is [string, Category] => typeof entry[1] === 'object' && entry[1] !== null
   );
-  const reduction = reductionText(
-    criteriaChecklist?.[SCORE_CAP_KEY],
-    qualityScore,
-    categories,
-    libraryName
-  );
+  const noMastery = noMasteryText(criteriaChecklist?.[DRAWN_BY_FILE_KEY], categories, libraryName);
 
   return (
     <Box
@@ -97,7 +93,7 @@ export function QualityTab({
       >
         {qualityScore !== null ? `${Math.round(qualityScore)}/100` : 'N/A'}
       </Typography>
-      {reduction && (
+      {noMastery && (
         <Typography
           sx={{
             fontFamily: typography.fontFamily,
@@ -106,7 +102,7 @@ export function QualityTab({
             maxWidth: '60ch',
           }}
         >
-          {reduction}
+          {noMastery}
         </Typography>
       )}
 

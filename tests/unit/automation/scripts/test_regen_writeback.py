@@ -20,7 +20,14 @@ import pytest
 import yaml
 
 from automation.scripts import regen_writeback as wb
-from automation.scripts.regen_gate import CRITERIA, GateInput, build_record, decide, render_record_marker
+from automation.scripts.regen_gate import (
+    CRITERIA,
+    GateInput,
+    build_record,
+    checklist_scores,
+    decide,
+    render_record_marker,
+)
 from core import constants
 
 
@@ -447,11 +454,11 @@ class TestApply:
     ROUTE = {"status": "read", "new": "", "prev": "file", "new_signal": "", "prev_signal": ""}
 
     @pytest.mark.parametrize(
-        ("route", "cap"),
+        ("route", "reason"),
         [
-            (ROUTE, {"max": 79, "reason": "file"}),
-            ({**ROUTE, "prev_signal": "no_data"}, {"max": 79, "reason": "no_data"}),
-            ({**ROUTE, "prev": "library", "prev_signal": "unused"}, {"max": 79, "reason": "unused"}),
+            (ROUTE, "file"),
+            ({**ROUTE, "prev_signal": "no_data"}, "no_data"),
+            ({**ROUTE, "prev": "library", "prev_signal": "unused"}, "unused"),
             ({**ROUTE, "prev": "library"}, None),
             ({**ROUTE, "prev": ""}, None),
             (
@@ -461,38 +468,34 @@ class TestApply:
             (None, None),
         ],
     )
-    @pytest.mark.parametrize("old_cap", [None, {"max": 79, "reason": "file"}])
-    def test_the_stored_review_says_why_it_is_held(self, route, cap, old_cap):
+    @pytest.mark.parametrize("old_reason", [None, "file"])
+    def test_the_stored_review_says_why_the_points_are_gone(self, route, reason, old_reason):
         """And an older reason goes when the re-score finds none."""
         old = yaml.safe_load(METADATA_TEXT)
-        if old_cap:
-            old["review"]["score_cap"] = old_cap
+        if old_reason:
+            old["review"]["drawn_by_file"] = old_reason
         record = {**self._note_record(), **({"draw_route": route} if route else {})}
         new = wb.apply_review(old, _prev_review(), 79, gate_record=record)
-        assert new["review"].get("score_cap") == cap and ("score_cap" in new["review"]) is (cap is not None)
+        stored = new["review"]
+        assert stored.get("drawn_by_file") == reason and ("drawn_by_file" in stored) is (reason is not None)
         assert wb.metadata_diff_problems(wb.dump_metadata(old), wb.dump_metadata(new)) == []
+        # The points the website shows add up to the score, which the gate took them off.
+        taken = {**PREV_CHECKLIST, "LM-01": 0, "LM-02": 0} if reason else PREV_CHECKLIST
+        assert checklist_scores(stored["criteria_checklist"]) == taken
+        mastery = stored["criteria_checklist"]["library_mastery"]["score"]
+        assert mastery == taken["LM-01"] + taken["LM-02"]
 
     def test_without_a_gate_record_the_reason_stays_as_it_is(self):
         old = yaml.safe_load(METADATA_TEXT)
-        old["review"]["score_cap"] = {"max": 79, "reason": "file"}
-        assert wb.apply_review(old, _prev_review(), 79)["review"]["score_cap"] == {"max": 79, "reason": "file"}
+        old["review"]["drawn_by_file"] = "file"
+        assert wb.apply_review(old, _prev_review(), 79)["review"]["drawn_by_file"] == "file"
 
-    @pytest.mark.parametrize(
-        ("cap", "problem"),
-        [
-            ("79", "review.score_cap must be a mapping with max, reason"),
-            ({"max": 79}, "review.score_cap must be a mapping with max, reason"),
-            ({"max": 79, "reason": "file", "why": "x"}, "review.score_cap must be a mapping with max, reason"),
-            ({"max": 90, "reason": "file"}, "review.score_cap.max must be 79"),
-            ({"max": True, "reason": "file"}, "review.score_cap.max must be 79"),
-            ({"max": 79, "reason": "ugly"}, "review.score_cap.reason is not one of SCORE_CAP_REASONS"),
-            ({"max": 79, "reason": ["file"]}, "review.score_cap.reason is not one of SCORE_CAP_REASONS"),
-        ],
-    )
-    def test_a_write_back_never_stores_another_shape(self, cap, problem):
+    @pytest.mark.parametrize("reason", ["79", "", True, None, ["file"], {"max": 79, "reason": "file"}])
+    def test_a_write_back_never_stores_another_reason(self, reason):
         new = yaml.safe_load(METADATA_TEXT)
-        new["review"]["score_cap"] = cap
-        assert problem in wb.metadata_diff_problems(METADATA_TEXT, wb.dump_metadata(new))
+        new["review"]["drawn_by_file"] = reason
+        problems = wb.metadata_diff_problems(METADATA_TEXT, wb.dump_metadata(new))
+        assert "review.drawn_by_file must be one of unused, no_data, file" in problems
 
     def test_cli_reads_the_gate_record(self, tmp_path):
         meta, prev, record = tmp_path / "meta.yaml", tmp_path / "review_prev.json", tmp_path / "record.json"
@@ -1026,25 +1029,25 @@ class TestCheckPr:
         gh = FakeGh(comments=[FakeGh.comment(_record(keep_note=""))])
         assert _check_pr(gh).status == "ok"
 
-    CAP = {"max": 79, "reason": "file"}
     PAINTED = {"status": "read", "new": "library", "prev": "file", "new_signal": "", "prev_signal": ""}
 
     @pytest.mark.parametrize(
         ("route", "review", "status"),
         [
-            (PAINTED, {"score_cap": dict(CAP)}, "ok"),
+            (PAINTED, {"drawn_by_file": "file"}, "ok"),
             (PAINTED, None, "fail"),
-            (PAINTED, {"score_cap": {**CAP, "reason": "unused"}}, "fail"),
+            (PAINTED, {"drawn_by_file": "unused"}, "fail"),
             ({**PAINTED, "prev": "library"}, None, "ok"),
-            ({**PAINTED, "prev": "library"}, {"score_cap": dict(CAP)}, "fail"),
-            ({**PAINTED, "prev": "library"}, {"score_cap": None}, "fail"),
+            ({**PAINTED, "prev": "library"}, {"drawn_by_file": "file"}, "fail"),
+            ({**PAINTED, "prev": "library"}, {"drawn_by_file": None}, "fail"),
+            ({**PAINTED, "prev": "library"}, {"drawn_by_file": ""}, "fail"),
         ],
     )
-    def test_the_reason_of_the_cap_is_the_records(self, route, review, status):
+    def test_the_reason_of_the_missing_points_is_the_records(self, route, review, status):
         gh = FakeGh(comments=[FakeGh.comment(_record(draw_route=route))])
         result = _check_pr(gh, read=_head_files(review=review))
         assert result.status == status, result.reason
-        assert status == "ok" or "review.score_cap is not the one its draw_route gives" in result.reason
+        assert status == "ok" or "review.drawn_by_file is not the one its draw_route gives" in result.reason
 
     @pytest.mark.parametrize("review", [None, {"last_kept": dict(LAST_KEPT)}])
     def test_a_record_written_before_the_note_fixes_no_note(self, review):

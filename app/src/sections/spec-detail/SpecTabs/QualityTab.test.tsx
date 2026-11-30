@@ -103,21 +103,21 @@ describe('QualityTab', () => {
     expect(screen.queryByTestId('ExpandLessIcon')).not.toBeInTheDocument();
   });
 
-  describe('a score reduced because the code draws the data itself', () => {
-    const points = (visual: number, design: number) => ({
+  describe('a plot without library-mastery points, because the code draws the data itself', () => {
+    const points = (mastery: number) => ({
       visual_quality: {
-        score: visual,
-        max: 60,
+        score: 80,
+        max: 90,
         items: [
           { id: 'VQ-01', name: 'Text legibility', score: 8, max: 8, passed: true, comment: 'Fine' },
         ],
       },
-      design_excellence: { score: design, max: 40, items: [] },
+      library_mastery: { score: mastery, max: 10, items: [] },
     });
-    const renderCapped = (checklist: Record<string, unknown>, qualityScore: number | null = 79) =>
+    const renderPlot = (checklist: Record<string, unknown>) =>
       render(
         <QualityTab
-          qualityScore={qualityScore}
+          qualityScore={80}
           criteriaChecklist={checklist}
           libraryName="seaborn"
           expandedCategories={{ visual_quality: true }}
@@ -126,47 +126,40 @@ describe('QualityTab', () => {
       );
 
     it.each([
-      ['unused', "Reduced from 86 to 79: the code doesn't use seaborn to draw the data."],
+      ['unused', "Library mastery 0 of 10: the code doesn't use seaborn to draw the data."],
       [
         'no_data',
-        'Reduced from 86 to 79: the code paints the data itself instead of handing it to seaborn.',
+        'Library mastery 0 of 10: the code paints the data itself instead of handing it to seaborn.',
       ],
       [
         'file',
-        'Reduced from 86 to 79: the code paints the data itself instead of handing it to seaborn.',
+        'Library mastery 0 of 10: the code draws the data past seaborn, by itself or with another library.',
       ],
-    ])('says from what, to what and why (%s)', (reason, text) => {
-      renderCapped({ ...points(54, 32), score_cap: { max: 79, reason } });
-      expect(screen.getByText('79/100')).toBeInTheDocument();
+    ])('says so under the score, and why (%s)', (reason, text) => {
+      renderPlot({ ...points(0), drawn_by_file: reason });
+      expect(screen.getByText('80/100')).toBeInTheDocument();
       expect(screen.getByText(text)).toBeInTheDocument();
     });
 
-    it('shows the points as on every plot, and they add up to the first number', () => {
-      renderCapped({ ...points(54, 32), score_cap: { max: 79, reason: 'file' } });
-      expect(screen.getByText('54/60')).toBeInTheDocument();
-      expect(screen.getByText('32/40')).toBeInTheDocument();
+    it('shows the points as on every plot, and they add up to the score', () => {
+      renderPlot({ ...points(0), drawn_by_file: 'file' });
+      expect(screen.getByText('80/90')).toBeInTheDocument();
+      expect(screen.getByText('0/10')).toBeInTheDocument();
       expect(screen.getByText('8/8')).toBeInTheDocument();
       expect(screen.getByText('Fine')).toBeInTheDocument();
-      expect(screen.queryByText('score cap')).not.toBeInTheDocument();
+      expect(screen.queryByText('drawn by file')).not.toBeInTheDocument();
     });
 
     it.each([
-      ['the points add up to the score', points(47, 32), 79],
-      ['the points add up to less', points(40, 32), 72],
-      ['another cap holds the score lower', points(54, 32), 75],
-      ['there is no score', points(54, 32), null],
-      ['there are no categories', {}, 79],
-    ])('says nothing when nothing was reduced to it: %s', (_, checklist, score) => {
-      renderCapped({ ...checklist, score_cap: { max: 79, reason: 'file' } }, score);
-      expect(screen.queryByText(/Reduced/)).not.toBeInTheDocument();
-      expect(screen.queryByText('score cap')).not.toBeInTheDocument();
-    });
-
-    it.each([[null], ['79'], [{ reason: 'file' }]])('ignores a malformed cap (%j)', cap => {
-      renderCapped({ ...points(54, 32), score_cap: cap });
-      expect(screen.queryByText(/Reduced/)).not.toBeInTheDocument();
-      expect(screen.getByText('54/60')).toBeInTheDocument();
-      expect(screen.queryByText('score cap')).not.toBeInTheDocument();
+      ['the library has points', { ...points(4), drawn_by_file: 'file' }],
+      ['there is no reason', points(0)],
+      ['the reason is empty', { ...points(0), drawn_by_file: '' }],
+      ['the reason is none', { ...points(0), drawn_by_file: 79 }],
+      ['there is no such category', { drawn_by_file: 'file' }],
+    ])('says nothing when %s', (_, checklist) => {
+      renderPlot(checklist);
+      expect(screen.queryByText(/Library mastery 0 of 10/)).not.toBeInTheDocument();
+      expect(screen.queryByText('drawn by file')).not.toBeInTheDocument();
     });
   });
 

@@ -213,6 +213,13 @@ class TestNothingToRepair:
         assert not technical_items_at_maximum(deducted)
         assert not nothing_to_repair(sum(deducted.values()), deducted, [])
 
+    @pytest.mark.parametrize(("lm_01", "lm_02", "qualifies"), [(0, 0, False), (1, 0, True), (0, 1, True)])
+    def test_without_a_library_mastery_point_a_repair_can_still_hand_the_data_over(self, lm_01, lm_02, qualifies):
+        checklist = _full_checklist(**{"LM-01": lm_01, "LM-02": lm_02})
+        score = sum(checklist.values())
+        assert score >= NOTHING_TO_REPAIR_MIN
+        assert nothing_to_repair(score, checklist, []) is qualifies
+
     @pytest.mark.parametrize(
         ("score", "weaknesses", "drop"),
         [
@@ -336,7 +343,8 @@ class TestRegenGateParity:
     def test_nothing_to_repair_agrees(self):
         de_lm = {"DE-01": 4, "DE-02": 3, "DE-03": 3, "LM-01": 3, "LM-02": 3}
         cases: list[tuple[Any, dict[str, int], Any]] = []
-        for overrides in ({}, de_lm, {**de_lm, "VQ-01": 7}, {**de_lm, "CQ-05": 0}):
+        painted = {**de_lm, "LM-01": 0, "LM-02": 0}
+        for overrides in ({}, de_lm, {**de_lm, "VQ-01": 7}, {**de_lm, "CQ-05": 0}, painted):
             checklist = _full_checklist(**overrides)
             total = sum(checklist.values())
             for score in (None, 79, total, total - 1):

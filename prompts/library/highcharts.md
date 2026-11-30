@@ -40,8 +40,8 @@ sankey, networkgraph, heatmap, …), or `highcharts-3d`: they are **not loaded**
 If a spec needs a series type that lives in one of those add-on modules, return
 `NOT_FEASIBLE` rather than `import`ing it (there is no import — see Forbidden).
 A chart drawn with `chart.renderer` beside an empty series is possible but
-scores at most 79 (`plot-generator.md` → "Let the library draw the data"), so
-look for a form a core series can carry first.
+gets no Library Mastery points (`plot-generator.md` → "Let the library draw the
+data"), so look for a form a core series can carry first.
 
 **Computation:** the core bundle has no statistics helpers: the histogram and
 bell-curve series live in modules that are not loaded, so hand-written binning,

@@ -58,7 +58,7 @@ A value can be a dict with a style of its own: `{"value": 3, "color": "#009E73",
 
 ## What pygal does not draw
 
-**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart the file draws around pygal scores at most 79 (`prompts/quality-criteria.md` → "The drawing route"): an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. That holds for every plot, and a plot without a pygal type needs no drawing for it: a maze is line runs in an `XY`, a chessboard equal stacked bars.
+**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart the file draws around pygal gets no Library Mastery points (`prompts/quality-criteria.md` → "The drawing route"): an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. That holds for every plot, and a plot without a pygal type needs no drawing for it: a maze is line runs in an `XY`, a chessboard equal stacked bars.
 
 A small extra is fine (a reference line, a label, a circle or a frame added to the SVG) while pygal draws the data. It earns no Library Mastery point and costs none.
 

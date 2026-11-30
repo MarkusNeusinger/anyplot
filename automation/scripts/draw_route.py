@@ -2,7 +2,7 @@
 """By which route a chart is drawn: facts about one implementation file.
 
 The review asks of every file who draws its data, the library or the file
-itself, and a file that does it itself scores at most 79
+itself, and a file that does it itself gets no Library Mastery points
 (``prompts/quality-criteria.md``, "The drawing route"). Most of that is a
 judgement. Two things are not, and this script reads them from the source:
 
@@ -15,7 +15,7 @@ judgement. Two things are not, and this script reads them from the source:
   series of the file holds any, and the file draws marks of its own (pygal,
   plotly, Chart.js, Highcharts, ECharts, MUI X). ``unused``, for every library:
   the file never loads it, or (seaborn) calls nothing of it that draws. Nobody
-  judges the signal: the cap holds whatever the review says.
+  judges the signal: the points go whatever the review says.
 
 The script knows nothing of the spec. The question is asked of the file, so a
 maze or a chessboard needs no exception: a library that is handed its walls or
