@@ -2,69 +2,48 @@ library: bokeh
 language: python
 specification_id: heatmap-stripes-climate
 created: '2026-03-06T02:38:45Z'
-updated: '2026-06-02T06:10:15Z'
+updated: '2026-11-30T16:58:43Z'
 generated_by: claude-sonnet
-workflow_run: 26801003438
+workflow_run: 46466722273
 issue: 4423
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Correct warming-stripes chart type: vertical image glyph with seamless per-year
-    color bands, no axes/ticks/gridlines — perfectly matches the minimalist spec intent'
-  - 'Imprint diverging palette correctly applied: #4467A3 (cold/blue) ↔ theme-adaptive
-    midpoint ↔ #AE3030 (warm/red), symmetric around zero, both endpoints from the
-    Imprint palette'
-  - 'Theme-adaptive midpoint (#FAF8F1 light, #3A3A37 dark) keeps near-zero stripes
-    visible on dark background instead of blending into #1A1A17 — a pragmatic and
-    thoughtful choice'
-  - Title text is correctly formatted ('heatmap-stripes-climate · python · bokeh ·
-    anyplot.ai'), centered, 50pt font, readable in both themes
-  - 'Clean Bokeh usage: p.image() glyph for seamless stripe rendering, LinearColorMapper
-    for continuous palette, HoverTool for interactive HTML artifact'
-  - Selenium + CDP viewport override produces reliably-sized 3200×1800 PNG screenshots
-    — robust against browser chrome inflation
-  - Fully reproducible with np.random.seed(42); realistic synthetic anomaly data with
-    warming trend (-0.3°C to +1.2°C over 1850–2024)
+  - 'Single p.image() glyph with a LinearColorMapper draws all 175 stripes as one
+    seamless raster: equal width, no gaps, chronological order'
+  - Diverging ramp built from the imprint_div fields stops with ramp_color, oriented
+    cold=blue to warm=red and centered on zero with symmetric limits
+  - 'Pure stripe field in both themes: axes, grid and outline hidden, borders zeroed
+    and the document background set to the page so the stripes run flush to the canvas
+    edges'
+  - HoverTool on @image exposes each year's anomaly in the HTML artifact without adding
+    anything to the static render
+  - Column constants and a self-contained Data block make the file easy to adapt to
+    a real anomaly table
   weaknesses:
-  - 'Dark render: near-zero anomaly stripes (midpoint #3A3A37) are difficult to distinguish
-    from the #1A1A17 background — the 23-unit luminosity gap causes the central transition
-    zone to appear nearly black, reducing the visible blue-to-red gradient in the
-    dark theme; consider using #4A4A3F or a slightly lighter midpoint to increase
-    separation'
-  - 'Aspect ratio mismatch: spec specifies ~3:1 (wide and short) for warming stripes;
-    the 3200×1800 canvas yields a 1.78:1 ratio for the full canvas and ~1.89:1 for
-    the stripe area (minus 110px title bar) — adding ~400px of PAGE_BG padding above
-    and below the stripe image would create a more authentic 3:1-stripe region within
-    the landscape canvas'
-  - 'Imprint diverging endpoint saturation: classic warming stripes use very deep
-    navy (#08306b) and very deep red (#67000d) for the coldest/warmest bars; the Imprint
-    palette endpoints (#4467A3 and #AE3030) are more muted, reducing the visual drama
-    of the most extreme years — within palette constraints this is acceptable but
-    the lack of saturation at extremes is a storytelling limitation'
-  - 'SC-02 minor: the spec notes target aspect ratio ~3:1 is not achieved — the full-canvas
-    fill is pragmatic given the fixed 3200×1800 constraint but the stripe proportions
-    appear taller than canonical warming-stripes charts'
+  - 'Suggestion: a slightly smaller title (about 44 pt) would give the title band
+    a little more breathing room above the stripes.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, fills entire canvas border and title area.
-      Chrome: Title "heatmap-stripes-climate · python · bokeh · anyplot.ai" centered at top, dark ink (#1A1A17) on warm off-white. No axes, tick labels, gridlines, or legend — intentionally minimalist per spec.
-      Data: 175 vertical stripes (1850–2024) using Imprint diverging palette: muted blue (#4467A3) for cold negative anomalies on the left third, near-white (#FAF8F1) midpoint for near-zero anomalies in the central section, warming to Imprint matte red (#AE3030) for warm positive anomalies on the right. The color transition from blue → cream → red is clear and reads the expected warming progression immediately.
-      Legibility verdict: PASS — title is fully readable, all stripe colors clearly distinct from background, no overlap or clipping.
+      Background: warm off-white #FAF8F1 in the 110 px title band.
+      Chrome: title 'heatmap-stripes-climate · python · bokeh · anyplot.ai' centered in dark ink at 50 pt, fully readable. No axes, ticks, labels, grid or legend, as the spec requires.
+      Data: 175 equal, touching vertical stripes filling the canvas below the title edge to edge. Pale steel blues on the left (1850-1910), near-page cream through the middle with blue and pink years interleaved, then pinks deepening to Imprint matte red #AE3030 at the far right. Year-to-year noise is visible throughout.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct throughout.
-      Chrome: Title in light cream/off-white text (#F0EFE8 equivalent) clearly visible against dark background. No other text elements. No dark-on-dark failure.
-      Data: Same 175 vertical stripes with identical Imprint palette endpoints (#4467A3 blue left, #AE3030 red right) — data colors correctly preserved between themes. However, the near-zero midpoint uses #3A3A37 (instead of #1A1A17) to provide some separation between near-zero stripes and the background. In practice the central transition zone appears very dark — blue-grey stripes on the left are visible but less saturated than in light render; the neutral middle area is a dark brownish-grey that is somewhat hard to distinguish from the background; the warm red stripes on the right remain clearly vivid and distinct.
-      Legibility verdict: PASS for chrome (title clear, no dark-on-dark text issue). PARTIAL for data visibility — cold and near-zero stripes are discernibly present but with reduced contrast vs. the light render; warm red stripes are fully vivid. Not a failure, but the central region legibility is reduced in dark mode.
+      Background: warm near-black #1A1A17 in the title band.
+      Chrome: title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: same stripes on the dark fields stops of imprint_div: dark navy-tinted stripes on the left, near-zero years close to the page color in the middle, deep maroon to vivid #AE3030 on the right. Pole colors match the light render; only the midpoint flips with the theme as the style guide prescribes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -72,77 +51,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title explicitly set at 50pt, centered, readable in both themes;
-          no axis labels/ticks by design
+        comment: Only text is the 50pt centered title, readable in both themes; no
+          axis text by design
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Only title text + stripes; zero overlap possible
+        comment: Only the title and the stripes; nothing collides
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Stripes clearly visible in light render; dark render cold/neutral
-          stripes reduced contrast due to #3A3A37 midpoint near #1A1A17 background'
+        comment: 175 opaque stripes, each about 18 px wide, clearly separated by color
+          in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint diverging palette uses blue-red (not red-green); CVD-safe
+        comment: Blue-red diverging ramp, no red-green signal; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 correct; no clipping; stripes fill full canvas with 110px
-          title margin
+        comment: 3200x1800 canvas; stripes fill it edge to edge below a 110 px title
+          band, which the spec permits for a 16:9 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches required format exactly; no axis labels by design (correct
-          for warming stripes)
+        comment: Title in the mandated format; no axis labels, as the spec requires
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_div used: #4467A3 (cold) to #AE3030 (warm) with theme-adaptive
-          midpoint; backgrounds #FAF8F1/#1A1A17 correct; title ink theme-adaptive'
+        comment: 'imprint_div fields stops from DIV_FIELDS (#4467A3 ↔ page ↔ #AE3030,
+          low=-vmax, high=vmax) with the page midpoint per theme; backgrounds #FAF8F1/#1A1A17
+          correct'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom Imprint diverging colormap, theme-adaptive midpoint, full-canvas
-          stripe layout — strong design above defaults; not FiveThirtyEight-level
-          due to limited design surface in minimal chart type
+        comment: 'Style-guide baseline: centered normal-weight title over a pure stripe
+          field, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All axes/ticks/gridlines/outlines removed; border_fill matches background;
-          perfectly clean
+        comment: Zero borders on all sides plus page-colored document background so
+          stripes run flush to the canvas edges in both themes with no browser frame
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Blue-to-red progression immediately communicates warming trend; visual
-          hierarchy through color gradient alone is effective; reduced impact in dark
-          theme due to midpoint blending
+        comment: The warming progression comes from the data and the spec's design;
+          no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -150,55 +127,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct warming-stripes implementation: vertical colored bars per
-          year, no decoration'
+        comment: 'Correct warming-stripes chart: one image row of per-year cells,
+          no decoration'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: No axes/labels/ticks ✓, blue-red diverging colormap ✓, no gaps between
-          bars ✓, symmetric color scale ✓; aspect ratio ~3:1 target not achieved (canvas
-          yields ~1.89:1)
+        comment: No axes/ticks/labels/grid, blue-to-red diverging ramp centered at
+          0, equal touching stripes, symmetric limits, wide band (C1-C3 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Year left-to-right (1850–2024), anomaly encoded as color; all 175
-          years shown
+        comment: Years 1850-2024 left to right, x_range covers every cell, anomaly
+          mapped to color with symmetric low/high
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exact: ''heatmap-stripes-climate · python · bokeh · anyplot.ai'';
-          no legend (correct)'
+        comment: Title 'heatmap-stripes-climate · python · bokeh · anyplot.ai' exact;
+          no legend, which the spec permits (C5)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows full year range, both cold and warm anomalies, warming trend;
-          interactive hover adds year/anomaly tooltips in HTML artifact
+        comment: Cold early decades, near-zero middle, sharp recent warming, with
+          interleaved warm and cool years (C4)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Global mean temperature anomalies 1850–2024 relative to 1961–1990
-          baseline — real-world scientific context, neutral topic
+        comment: Synthetic global mean anomalies vs a 1961-1990 baseline; neutral
+          scientific context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly range (-0.4 to +1.2°C) consistent with HadCRUT/GISS observed
-          data; symmetric vmax calculated from data
+        comment: Anomalies about -0.45 to +1.3 °C, consistent with HadCRUT-style global
+          records; vmax rounds the absolute maximum up to 0.1 °C. No Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -208,35 +185,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: _lerp_hex is a small utility; main flow is linear Imports→Data→Plot→Save
+        comment: Imports → columns → Data → Plot → Save; only the library prompt's
+          short ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, time, pathlib, numpy, bokeh (io/models/plotting),
-          selenium'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Elegant: image glyph for seamless rendering, CDP viewport override
-          for precise dimensions'
+        comment: Appropriate complexity; one image glyph draws all stripes
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png correctly
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -244,28 +220,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: p.image() glyph is the idiomatic Bokeh approach for raster/heatmap
-          data; LinearColorMapper correct; Range1d for axis bounds
+        comment: p.image() with a LinearColorMapper is the idiomatic bokeh raster/heatmap
+          route; Range1d pins the stripes to the frame
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: HTML artifact with HoverTool (year/anomaly on hover) is a Bokeh-distinctive
-          feature; CDP viewport override for reliable PNG dimensions shows Bokeh-specific
-          knowledge
+        comment: HoverTool reading @image values gives per-year anomaly lookups in
+          the HTML artifact
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T16:55:23Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - custom-colormap
   - hover-tooltips
   - html-export
-  - custom-colormap
   patterns:
   - data-generation
+  - explicit-figure
   - matrix-construction
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
   - minimal-chrome
-  - custom-colormap

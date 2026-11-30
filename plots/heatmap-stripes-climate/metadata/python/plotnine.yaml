@@ -2,66 +2,48 @@ library: plotnine
 language: python
 specification_id: heatmap-stripes-climate
 created: '2026-03-06T02:36:57Z'
-updated: '2026-06-02T06:12:15Z'
+updated: '2026-11-30T16:59:58Z'
 generated_by: claude-sonnet
-workflow_run: 26801151337
+workflow_run: 46467126566
 issue: 4423
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: theme_void() strips all axes/labels/ticks/gridlines
-    exactly as warming-stripes spec demands'
-  - 'Correct imprint_div diverging colormap with Imprint palette colors (#4467A3 blue
-    / #AE3030 red) and theme-adaptive mid-color'
-  - 'Fully reproducible: np.random.seed(42) with realistic synthetic HadCRUT-style
-    trend (linspace baseline + accelerating post-1980 component)'
-  - Title correctly sized via the 67-char scaling formula and is bold and clearly
-    readable in both light and dark themes
-  - expand=(0,0) on both continuous scales cleanly eliminates all whitespace around
-    the stripe block
-  - guides(fill=False) correctly suppresses the fill colorbar — consistent with the
-    spec's 'no axes, no labels' requirement
+  - 'The Imprint diverging fields ramp in scale_fill_gradient2: #4467A3 cold, #AE3030
+    warm and a theme-adaptive page-colored midpoint at 0, with symmetric limits (-vmax,
+    vmax)'
+  - 'Full-bleed composition: the stripes meet the canvas on the left, right and bottom
+    beneath a dedicated title band'
+  - theme_void() with guides(fill=False) gives the pure stripes the spec asks for,
+    with no axes, ticks, grid or colorbar
+  - geom_tile with a constant y=1 aesthetic and expand=(0,0) on both scales gives
+    gapless, equal-width stripes for all 175 years
+  - A realistic, seeded anomaly series recentred on the 1961–1990 baseline, with interleaved
+    warm and cool years and post-1980 acceleration
   weaknesses:
-  - 'Near-zero anomaly stripes have reduced visibility because mid=PAGE_BG means values
-    near the 1961-1990 baseline take the background color (#FAF8F1 in light / #1A1A17
-    in dark) and partially blend with the canvas. In the light render the transitional
-    stripes appear cream-on-cream; in the dark render the same stripes appear near-black-on-near-black.
-    Consider using a neutral light-grey (#D8D6CF) as a fixed mid-color that contrasts
-    with both backgrounds, or pick a slightly off-neutral colour that reads on both
-    surfaces.'
-  - plot_margin=0.01 leaves a visible cream/dark margin around the stripe block on
-    all four sides, breaking the ideal full-bleed warming-stripes look. Remove or
-    reduce plot_margin further (try 0 or a tiny 0.002) so the stripes touch the canvas
-    edge on left, right, and bottom.
-  - after_stat('1') is unnecessarily complex for a constant y-aesthetic. A simpler
-    and more readable idiom is df['y'] = 1 followed by aes(x='year', y='y', fill='anomaly'),
-    or aes(x='year', y=1, fill='anomaly') directly — no after_stat import needed.
-  - 'Design Excellence could be elevated: the default warming-stripes implementation
-    omits any year annotation markers or subtle axis decorations that characterise
-    the most polished published versions of this chart (e.g. a small label for the
-    baseline period 1961-1990, or decade tick marks beneath the stripe block without
-    full axis display). Even one subtle enhancement would raise storytelling score.'
+  - 'Suggestion: a slightly smaller top margin under the title would let the stripe
+    band claim a little more height and move it closer to the spec''s ~3:1 feel.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, clearly not pure white
-      Chrome: Bold title "heatmap-stripes-climate · python · plotnine · anyplot.ai" in dark (#1A1A17) text at top; all readable. No axis labels, no ticks, no grid — correct per spec.
-      Data: 175 vertical stripes spanning full canvas height. Left portion (approx. 1850–1940) shows deep blues and medium blues indicating persistent cold anomalies. Central transitional zone (1940s–1990s) transitions through pale/cream stripes near the zero baseline — these near-zero stripes are visibly faint against the cream background (mid=PAGE_BG effect). Right portion (1990s–2024) transitions sharply through salmon pinks to deep reds, clearly communicating accelerating warming. Warming trend unmistakably visible left-to-right.
-      Legibility verdict: PASS — title is bold and clearly readable; no other text exists by design.
+      Background: warm off-white #FAF8F1 in the title band; the stripes bleed to the left, right and bottom canvas edges.
+      Chrome: the bold dark (#1A1A17) title 'heatmap-stripes-climate · python · plotnine · anyplot.ai' is centered at the top, takes about 66% of the width and is clearly readable. No axes, ticks, grid or colorbar, as the spec asks.
+      Data: 175 equal-width, gapless vertical stripes. Muted Imprint blues (toward #4467A3) dominate 1850 to about 1930, near-page pale stripes fill the mid-century, and the reds intensify toward #AE3030 at the right edge, deepest in the last decades. Warm and cool years interleave throughout. The ramp is imprint_div fields, with the page color as the midpoint.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, clearly not pure black
-      Chrome: Bold title in light (#F0EFE8) text — clearly readable against the dark background. No dark-on-dark text failures observed.
-      Data: Same stripe pattern as light render. Blues on left, transitioning to reds on right — data colors are identical across both renders (only chrome flips). The transitional near-zero stripes (mid=PAGE_BG=#1A1A17 in dark) appear very dark/nearly invisible in the dark theme, creating a subtle visual gap around the baseline period. Blues and reds remain well-distinguished and the overall warming narrative is clear.
-      Legibility verdict: PASS — title is white-on-dark and fully readable. Minor issue: near-zero stripes blend with dark background, slightly reducing visibility of baseline-period years.
+      Background: warm near-black #1A1A17 in the title band and as the ramp midpoint.
+      Chrome: the title in light ink (#F0EFE8) is clearly readable. There is no dark-on-dark text.
+      Data: the same stripe pattern, with the poles #4467A3 and #AE3030 unchanged. The ramp uses the dark theme's stops: near-zero years recede toward the dark page, and the strongest anomalies (the early blues, the recent reds) stand out brightest. The warming progression stays clear.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,60 +51,55 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title is bold, correctly sized via 67-char formula, clearly readable
-          in both light (#1A1A17 on #FAF8F1) and dark (#F0EFE8 on #1A1A17). No axis
-          labels by spec design. Full marks.'
+        comment: 'The only text is the bold mandated title, set explicitly (12 pt).
+          It reads cleanly in both themes: dark ink on #FAF8F1 and light ink on #1A1A17.
+          It spans about 66% of the width.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Title sits cleanly above the stripe block.
-          Stripes are uniform tiles with no gaps or overlaps.
+        comment: The title sits in its own band above the stripes, and the tiles abut
+          without overlapping.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Most stripes clearly visible. Deducted 1pt: near-zero anomaly stripes
-          (mid=PAGE_BG) partially blend with the background in both renders, reducing
-          visibility of baseline-period years. Blues and reds are well-saturated and
-          prominent.'
+        comment: All 175 stripes run the full band height at an equal width. Near-zero
+          years recede into the page by design of the fields ramp, and the extremes
+          stand out.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Blue-red diverging (not green-red). Imprint palette colors (#4467A3,
-          #AE3030) are CVD-safe. No accessibility violations.'
+        comment: Blue against red, with a lightness difference toward the poles; the
+          plot avoids a red-green pairing, so it is CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas gate passed (3200x1800). Landscape format correct for horizontal
-          time-progression spec. Deducted 1pt: plot_margin=0.01 leaves a thin visible
-          cream/dark margin on all sides, breaking the full-bleed warming-stripes
-          aesthetic that the spec implies (''each bar fills equal width with no gaps'').'
+        comment: The canvas gate passed (3200x1800). The stripes bleed to the left,
+          right and bottom edges beneath a compact title band, a band about 2.1:1
+          wide.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title is correct format: ''heatmap-stripes-climate · python · plotnine
-          · anyplot.ai''. No axis labels is correct per spec (''no axes, no labels,
-          no tick marks'').'
+        comment: 'N/A for axis labels: the spec forbids them. The title is correct.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses imprint_div correctly: low=#4467A3 (Imprint blue) / high=#AE3030
-          (Imprint matte red) / mid=PAGE_BG (theme-adaptive). Blue=cold / red=warm
-          is a valid semantic ordering. Backgrounds #FAF8F1 light / #1A1A17 dark are
-          correct. Both renders theme-correct.'
+        comment: 'imprint_div fields ramp: #4467A3 cold pole, #AE3030 warm pole, with
+          the page color as the midpoint (#FAF8F1 on light, #1A1A17 on dark), centered
+          at 0 with symmetric limits. Both backgrounds are correct.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -130,29 +107,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4). Clean minimalist execution faithful to the Ed
-          Hawkins warming-stripes concept. Intentional hierarchy: title only, pure
-          color data. Slightly above default for the thoughtful theme-adaptive midpoint
-          color.'
+        comment: 'A deliberate full-bleed composition: the title gets its own top
+          band and the stripe block meets the canvas on three sides (zeroed side and
+          bottom margins). Otherwise the style-guide baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2). theme_void() is the ideal choice. expand=(0,0)
-          removes whitespace. guides(fill=False) removes redundant colorbar. Small
-          deduction: plot_margin=0.01 leaves a margin that prevents full-bleed; also
-          no additional refinements like subtle period markers.'
+        comment: 'Whitespace is chosen for this chart: margins zeroed per side and
+          only a top margin kept for the title, so no stray page frame surrounds the
+          stripes.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: 'Above default (2). The warming progression from cool blues to saturated
-          reds is immediately apparent. Post-1980 acceleration is clearly visible
-          in the rapidly intensifying reds. Effective at communicating climate change
-          narrative without any labels. Minor deduction: no period annotation to orient
-          the viewer.'
+        comment: The data is displayed as the spec asks, and no hierarchy is chosen
+          beyond the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -162,59 +134,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: warming stripes implemented as geom_tile with diverging
-          fill scale, one row of vertical bars per year, no axes.'
+        comment: 'Warming stripes: one geom_tile per year in a single row.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: no axes/labels/ticks/gridlines (theme_void),
-          diverging colormap centred at 0, no gaps between bars (aes width=1), symmetric
-          color scale (limits=(-vmax,vmax)).'
+        comment: 'Checked every bullet. C1: equal-width, gapless stripes in chronological
+          order. C2: a blue-red ramp centered at 0 with limits ±vmax. C3: theme_void
+          with no axes, ticks or grid, and full-height stripes in a band wider than
+          tall. C4: years interleave. All are met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=year (1850-2024), fill=anomaly (temperature deviation from baseline).
-          Correct mapping throughout.
+        comment: 'x = year, fill = anomaly, with expand=(0,0) so all 175 years fill
+          the band. No ticks are needed: the spec forbids axes.'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'heatmap-stripes-climate · python · plotnine · anyplot.ai'.
-          No legend shown (correct per spec's no-labels requirement).
+        comment: The title matches the mandated format. Having no colorbar is permitted
+          by C5.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Good coverage: 175 years of data (1850-2024), realistic trend with
-          linear baseline + accelerating post-1980 component + random noise. Baseline
-          normalised to 1961-1990 mean. Minor deduction: no annotation identifying
-          the baseline period or any temporal reference.'
+        comment: 175 years, with a cool early period, a near-zero mid-century and
+          post-1980 acceleration. Warm and cool years interleave throughout.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Global temperature anomaly is an established, neutral scientific
-          dataset. Realistic anomaly magnitude (~-0.5°C to +1.5°C). Politically uncontroversial
-          framing.
+        comment: Global mean temperature anomaly from 1850 to 2024 against a 1961–1990
+          baseline, modeled on HadCRUT. Scientific and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly range aligns well with HadCRUT/NASA GISS datasets. Symmetric
-          limits around zero ensure equal visual intensity for positive and negative
-          deviations.
+        comment: Anomalies run from about -0.6 to +1.4 °C, and the code recenters
+          them on the 1961–1990 mean. Both are plausible for the instrumental record.
+          The spec has no Check values.
     code_quality:
       score: 10
       max: 10
@@ -224,36 +193,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear, readable script.
+        comment: 'Linear: imports, tokens, column constants, the Data block, the plot,
+          then the save. It has no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) — fully deterministic.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. after_stat is imported and used (though the usage
-          pattern is overly complex for a constant).
+        comment: Every import is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Clean and appropriate. Minor note: after_stat(''1'') for a constant
-          y-value is unusual; simpler idiom would be aes(y=1) or df[''y'']=1.'
+        comment: A constant y=1 mapping and a single scale_fill_gradient2 call. Nothing
+          is hand-rolled.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves to plot-{THEME}.png with correct dpi=400, width=8, height=4.5,
-          units='in'.
+        comment: Saves plot-{THEME}.png at 3200x1800 with the current plotnine API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -261,19 +229,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good plotnine idioms: geom_tile, scale_fill_gradient2, theme_void,
-          guides(fill=False), scale expand. Minor deduction for after_stat(''1'')
-          instead of a simpler constant mapping.'
+        comment: 'Grammar-of-graphics idiom: geom_tile with a constant y aesthetic,
+          scale_fill_gradient2(midpoint=0, limits) for a symmetric scale, and expand=(0,0)
+          on both position scales.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: Above default (1). Uses theme_void() — distinctive ggplot2/plotnine
-          feature. Theme-adaptive mid-color in scale_fill_gradient2 is a notable plotnine-idiomatic
-          design choice. Could be elevated further with plotnine-specific faceting
-          or annotation layers.
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T16:56:14Z'
 impl_tags:
   dependencies: []
   techniques: []
