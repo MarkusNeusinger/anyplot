@@ -2,126 +2,117 @@ library: matplotlib
 language: python
 specification_id: heatmap-stripes-climate
 created: '2026-03-06T02:35:55Z'
-updated: '2026-06-02T06:08:30Z'
+updated: '2026-11-30T14:34:37Z'
 generated_by: claude-sonnet
-workflow_run: 26800780697
+workflow_run: 46439564674
 issue: 4423
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Faithful minimalist warming stripes format with no extraneous chrome
-  - 'Custom Imprint-derived diverging colormap (blue #4467A3 / red #AE3030) with theme-adaptive
-    midpoint preventing near-zero stripe invisibility'
-  - Path effects on title ensure readability against both light and dark backgrounds
-  - 'Excellent layout proportions: stripe panel, title, and colorbar well-balanced'
-  - TwoSlopeNorm ensures true visual symmetry around zero regardless of data asymmetry
-  - 'Perfect spec compliance: all 5 required features present and correct'
+  - Uses the Imprint imprint_div ramp with the theme's fields stops (page-colored
+    midpoint), reversed so cold years are blue and warm years red, as the spec asks
+  - TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax) keeps the scale symmetric around
+    zero, so equal anomalies get equal intensity
+  - A single 1xN ax.imshow with extent, aspect='auto' and interpolation='nearest'
+    yields 175 touching, equal-width stripes in chronological order
+  - Stripes alone fill the canvas edge to edge below the title, with axes, ticks and
+    labels switched off, matching the spec's minimalist form
+  - Theme tokens thread through the title and page color; both renders read cleanly
   weaknesses:
-  - Colorbar tick labels at fontsize=7 are at the lower limit of mobile legibility
-    — consider fontsize=8
-  - Cold-blue stripes in dark render appear as muted grey-blue due to warm-neutral
-    dark midpoint (#5C5852) — a cooler midpoint could preserve more blue contrast
-  - 'LM-02: path effects and manual axes positioning are sophisticated but not uniquely
-    distinctive to matplotlib'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped, since this
+    plot colors by a ramp only.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "heatmap-stripes-climate · python · matplotlib · anyplot.ai" in dark #1A1A17 at fontsize=12, ~61% canvas width, fully readable. Colorbar labels (−1.0°C, 0, +1.0°C) in INK_SOFT at fontsize=7 — small but legible.
-      Data: 175 vertical stripes (1850–2024) in blue→cream→red diverging colormap. Blues at left (cold period), reds at right (warm period). Colorbar below stripes.
+      Background: warm off-white #FAF8F1, 3200x1800 landscape.
+      Chrome: centered title "heatmap-stripes-climate · python · matplotlib · anyplot.ai" in dark ink at 12 pt, about 60 % of the width; no axes, ticks, labels or gridlines; all text readable.
+      Data: 175 touching, equal-width vertical stripes (1850-2024) filling a band from edge to edge (about 2:1, 16:9 canvas filled); muted blues on the left, near-page-colored stripes through the middle, deepening to #AE3030 red at the right; warm and cool years interleave throughout. No colorbar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface
-      Chrome: Title in light #F0EFE8 — clearly readable against dark surface, no dark-on-dark failures. Colorbar labels in INK_SOFT (light) — readable.
-      Data: Same colormap endpoints (#4467A3 blue, #AE3030 red) as light render. Cold-blue stripes appear as muted blue-grey due to dark midpoint (#5C5852) — readable but less vivid than light render. Warm reds are vivid.
-      Legibility verdict: PASS — minor note: cold-blue period has reduced visual contrast in dark mode
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: same stripes with the dark fields stops: near-zero years fade toward the page color, cold years in dark blues toward #4467A3, the warm end vivid #AE3030 red. Same layout and stripe order as light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. Title=12pt at 61% canvas width, colorbar
-          ticks=7pt small but readable. Slight deduction for 7pt colorbar labels at
-          mobile scale.
+        comment: Title at 12 pt readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Stripes, title, and colorbar occupy distinct
-          areas.
+        comment: 'No collisions: title sits clear above the stripe band'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Stripes clearly visible in light render. Dark render: cold-blue
-          period muted due to dark-theme midpoint. Still readable.'
+        comment: 175 stripes, each a clean full-height column in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-to-red, not red-green. Good luminance contrast between extremes.
+        comment: Blue-to-red diverging, no red-green signal; strong luminance contrast
+          between poles
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas exactly 3200x1800. Stripe panel, title, colorbar well-proportioned.
-          Balanced whitespace.
+        comment: 3200x1800; the stripe band fills the canvas edge to edge below the
+          title (16:9 fill is allowed by the spec); nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels required per spec. Title correctly formatted. Colorbar
-          scale serves as quantitative reference.
+        comment: 'N/A: the spec forbids axis labels; the mandated title is present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses reversed imprint_div (#4467A3 blue to #AE3030 red) with theme-adaptive
-          midpoint. Backgrounds #FAF8F1/#1A1A17 correct. Chrome theme-adaptive in
-          both renders.'
+        comment: 'imprint_div with the theme''s fields stops (#AE3030 / page / #4467A3),
+          reversed so warm is red; backgrounds correct in both themes'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Strong design faithful to iconic warming stripes format. Custom Imprint
-          colormap, path effects on title, theme-adaptive midpoint. Above configured
-          default.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit title size, title halo;
+          nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: All axes hidden per spec. Colorbar given refined treatment (thin
-          0.5pt outline, clean tick marks). Path effects add polish.
+        passed: false
+        comment: Baseline layout; no refinement beyond the style guide
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 175-year blue-to-red progression communicates warming trend immediately.
-          Colorbar contextualizes magnitude without breaking minimalist aesthetic.
+        passed: false
+        comment: The warming progression is the data itself; no focal point chosen
+          beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +122,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct warming stripes: vertical colored bars one per year, no
-          gaps.'
+        comment: 'Correct warming-stripes form: one vertical stripe per year via a
+          1xN imshow'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No axes/labels/ticks/gridlines on stripe panel, blue-to-red diverging
-          colormap, equal-width bars, ~3:1 ratio, symmetric around zero via TwoSlopeNorm.
+        comment: 'C1-C4 all met: touching equal-width stripes in order, symmetric
+          zero-centred blue-to-red ramp, stripes alone with no axes/labels/ticks,
+          interleaved warm and cool years'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 175 data points (1850-2024, within 100-175 spec range). Color encodes
-          temperature anomaly correctly.
+        comment: Years 1850-2024 in order left to right via extent; color mapped from
+          the anomaly with symmetric limits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct format. Colorbar labels match data scale.
+        comment: Title in the mandated format; no legend needed (C5)
     data_quality:
       score: 15
       max: 15
@@ -162,22 +154,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full temporal coverage showing cool early period, transitional, and
-          accelerating warm period. Both colormap extremes utilized.
+        comment: Cool early period, mid-century plateau, accelerating warm end, with
+          interleaved warm/cool years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic data modeled after HadCRUT/NASA GISS patterns with piecewise
-          trend + Gaussian noise. Scientifically neutral.
+        comment: Global mean anomalies vs a 1961-1990 baseline, modelled on HadCRUT;
+          neutral science context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomalies ~±1°C relative to 1961-1990 baseline, consistent with observed
-          global mean temperature records.
+        comment: Anomalies span about -0.5 to +1.0 °C, consistent with the instrumental
+          record; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -187,63 +179,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> theme tokens -> data -> colormap -> figure ->
-          colorbar -> save. No functions/classes.'
+        comment: Top to bottom, no functions or classes (the piecewise lambdas are
+          passed to an API)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before noise generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 5 imports used: os, matplotlib.patheffects, matplotlib.pyplot,
-          numpy, LinearSegmentedColormap, TwoSlopeNorm.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Piecewise trend construction concise and readable. Path effects applied
-          cleanly. No fake interactivity.
+        comment: Appropriate complexity; TwoSlopeNorm and imshow do the work
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, no bbox_inches=tight. Current
-          matplotlib 3.10+ API.
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Expert use of ax.imshow with extent/aspect/norm, TwoSlopeNorm, manual
-          ax.set_position, fig.add_axes for colorbar, pe.withStroke path effects.
+        passed: false
+        comment: Idiomatic ax.imshow with extent/aspect='auto'/interpolation='nearest'
+          plus TwoSlopeNorm for a zero-centred symmetric scale
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Path effects, TwoSlopeNorm, manual axes positioning are sophisticated
-          but achievable in other libraries with adaptation. Not uniquely matplotlib-distinctive.
+        passed: false
+        comment: Path-effect title halo is standard; nothing distinctive beyond the
+          defaults
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T14:31:52Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - colorbar
-  - manual-ticks
+  techniques: []
   patterns:
   - data-generation
-  - explicit-figure
-  - matrix-construction
   dataprep: []
   styling:
   - minimal-chrome

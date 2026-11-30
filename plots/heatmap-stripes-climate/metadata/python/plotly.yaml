@@ -12,47 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-s
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-stripes-climate/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 82
 review:
   strengths:
-  - Correct imprint_div colorscale with Imprint palette blues (#4467A3) and reds (#AE3030)
-    and theme-adaptive neutral midpoint — semantically correct cold=blue/warm=red
-    mapping
-  - 'Theme-adaptive chrome fully correct: backgrounds #FAF8F1 light / #1A1A17 dark,
-    title and year labels readable in both themes'
-  - 'Spec strictly followed: no axes, no labels, no tick marks, no gridlines — pure
-    color encoding as required'
-  - Decade markers (1900, 1950, 2000) as semi-transparent vertical lines add orientation
-    without cluttering the minimalist design
-  - Interactive HTML output with custom hovertemplate and categorized tooltip labels
-    (Strong warming / Warm / Cool / Strong cooling) showcases Plotly interactivity
-    effectively
-  - 'Realistic synthetic data: 175 years (1850–2024) with volcanic eruption dips (Krakatoa
-    1883, Novarupta 1912, Pinatubo 1991) and a realistic warming trend from -0.35
-    to +0.85 °C'
+  - Single-row go.Heatmap with symmetric zmin/zmax and xgap/ygap=0 gives touching,
+    equal-width stripes centered on zero
+  - 'imprint_div fields ramp with the theme''s page-colored midpoint: cold #4467A3,
+    warm #AE3030, near-zero years palest in both themes'
+  - customdata + hovertemplate give each stripe its year, signed anomaly and a warming/cooling
+    category in the HTML
+  - Realistic 1850–2024 anomaly series with a warming trend, interleaved year-to-year
+    noise and volcanic dips
   weaknesses:
-  - Decade markers in dark mode use rgba(0,0,0,0.40) — black on near-black (#1A1A17)
-    produces effectively invisible lines. Change dark-theme decade_color to rgba(255,255,255,0.20)
-    for visibility parity with light mode.
-  - 'VQ-03 minor: near-zero temperature anomaly bars in the mid-period (approx. 1900–1945)
-    blend strongly into both backgrounds — especially in dark mode where the colorscale
-    midpoint equals the page surface. This is a deliberate imprint_div design feature
-    but slightly reduces the visual distinctness of the transitional era stripes.'
+  - 'SC-02 (both): year labels "1850" and "2024" sit below the band and decade lines
+    are drawn at 1900, 1950 and 2000 (faintly visible on the red stripes in the dark
+    render), while the Notes and C3 ask for no labels and no gridlines → remove both
+    so the stripes stand alone. Likely cause: the fig.add_annotation loop (lines 80–91)
+    and the fig.add_shape decade loop (lines 75–77).'
+  - 'Suggestion: drop the sys.path manipulation at the top; it has no effect on the
+    plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, no pure white.
-      Chrome: Title "heatmap-stripes-climate · python · plotly · anyplot.ai" centered at top in dark (#1A1A17) ink — clearly readable. Year labels "1850" (bottom-left) and "2024" (bottom-right) in muted dark ink — readable.
-      Data: Vertical stripes spanning full height. Left section (~1850–1890) shows clear Imprint blue (#4467A3) stripes for negative anomalies. Transitional section (~1900–1950) shows very light cream stripes that blend partially with the off-white background (intentional imprint_div midpoint behavior). Right section (~1950–2024) shows progressively stronger Imprint matte red (#AE3030) stripes, deepening in intensity toward 2024. Three subtle white semi-transparent decade markers at 1900, 1950, 2000 are faintly visible.
-      Legibility verdict: PASS — all text elements clear and readable.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'heatmap-stripes-climate · python · plotly · anyplot.ai' centred in dark ink; muted year labels '1850' bottom-left and '2024' bottom-right; all readable.
+      Data: 175 touching vertical stripes, pale Imprint blue on the left fading through page-colored near-zero years to deepening matte red on the right; white decade lines are invisible on the pale stripes.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, no pure black.
-      Chrome: Title in light (#F0EFE8) ink — clearly readable. Year labels in muted light (#A8A79F-equivalent) ink — readable. No dark-on-dark text failures detected.
-      Data: The Imprint blue and matte red colors are identical hex values to the light render for the extreme cold/warm ends. Near-zero bars now blend into the #1A1A17 background (expected imprint_div midpoint behavior). The left section shows recognizable blue stripes against the dark background. The warm right section shows vivid red stripes clearly distinct from the background. Decade markers at 1900, 1950, 2000 use rgba(0,0,0,0.40) — effectively invisible against the dark background (minor issue).
-      Legibility verdict: PASS — title and year labels clearly readable; no dark-on-dark text failures. Decade markers invisible in dark mode is a minor element-visibility weakness.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, year labels in muted light ink; no dark-on-dark text.
+      Data: same stripes with the dark fields midpoint: dark blue on the left, near-zero years merging into the page, bright red on the right; faint dark decade lines at 1900/1950/2000 barely visible on the red stripes.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,81 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 16px, year annotations 16px.
-          Readable in both themes at full resolution.'
+        comment: Title (16 px) and year labels (16 px) set explicitly and readable
+          in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements — only title and two year labels, well-separated.
+        comment: 'No collisions: only the title and two corner labels outside the
+          stripe band.'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Blue and red stripes clearly visible. Near-zero bars blend into
-          background by design (imprint_div midpoint). Decade markers invisible in
-          dark mode (rgba(0,0,0,0.40) on #1A1A17).'
+        comment: All 175 stripes visible; near-zero years recede into the page by
+          design. The decade lines are near-invisible, but they are excluded elements
+          (SC-02), not a visibility defect.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Blue-red temperature diverging palette is the domain standard; better
-          than red-green for CVD.
+        comment: Blue-red diverging encoding, CVD-safe; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas. Stripes fill chart area edge-to-edge as
-          is conventional for warming stripes. Clean proportions.
+        comment: 3200x1800 landscape canvas; stripe band fills the width edge to edge,
+          about 2.2:1, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title follows required format. No axis labels per spec (pure data
-          visualization requirement).
+        comment: Mandated title present; no axis titles by spec (N/A).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Uses imprint_div colorscale with Imprint blue (#4467A3) and matte
-          red (#AE3030), theme-adaptive neutral midpoint (PAGE_BG). Backgrounds #FAF8F1
-          light / #1A1A17 dark — correct.'
+        comment: 'imprint_div fields ramp (#4467A3 cold, page-colored midpoint, #AE3030
+          warm) with the theme''s page midpoint; backgrounds #FAF8F1 / #1A1A17 correct.'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Strong, intentional minimalist design. Custom Imprint diverging colorscale,
-          decade markers, hover category labels. Correct warming stripes execution.
-          Below 6 because it follows the well-established format without novel creative
-          additions.
+        comment: Style-guide baseline typography and palette, nothing beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: All spines, grid, ticks, legend removed as required. Subtle semi-transparent
-          decade markers. Above default library styling.
+        comment: Margins and chrome at the baseline; no refinement beyond it.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Color gradient from cold blue to warm red immediately communicates
-          the warming story. Decade markers aid temporal navigation. Year anchors
-          provide context. Above default but not exceptional.
+        comment: The data carries the story; no hierarchy chosen beyond the Notes.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,29 +127,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct warming stripes via go.Heatmap with equal-width bars.
+        comment: Warming stripes via a single-row go.Heatmap — correct type.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: No axes/labels/gridlines; blue-red diverging colormap centered at
-          0; equal-width bars, no gaps; appropriate wide-and-short aspect ratio.
+        passed: false
+        comment: 'C1, C2 and C4 met; C3 missed: year labels 1850/2024 and decade lines
+          at 1900/1950/2000 where the Notes ask for no labels and no gridlines (defect
+          line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Year on x-axis, temperature anomaly as color (z). Symmetric colorscale
-          around zero.
+        comment: Year on x in order, anomaly as color, zmin/zmax symmetric at ±max|anomaly|;
+          range fitted to the years.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''heatmap-stripes-climate · python · plotly · anyplot.ai''
-          — correct format. No legend (showscale=False) — appropriate for warming
-          stripes.'
+        comment: Title in the required format; no legend or color bar, permitted by
+          C5 (N/A).
     data_quality:
       score: 15
       max: 15
@@ -174,22 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 175 years (1850-2024), covers cold anomalies, near-zero, and strong
-          warm anomalies. Volcanic dips included.
+        comment: 175 years with a long-term warming trend, interleaved warm/cool years
+          and volcanic dips — every aspect shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Climate temperature anomaly data, HadCRUT/NASA GISS reference. Non-controversial
-          scientific data.
+        comment: Global temperature anomalies, 1850–2024, plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Anomaly range approximately -0.6 to +1.0°C — consistent with observed
-          global temperature records.
+        comment: Anomalies from about −0.6 to +1.1 °C relative to a mid-century baseline
+          — sensible for the instrumental record; no Check values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -199,35 +183,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean procedural flow: imports → tokens → data → figure → layout
-          → save.'
+        comment: Flat Imports → Data → Plot → Save.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: sys, os, numpy, plotly.graph_objects — all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. sys.path manipulation is unusual but documented
-          with comment.
+        comment: Appropriate complexity.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (3200x1800) and plot-{THEME}.html — correct.
+        comment: Saves plot-{THEME}.png at 3200x1800 and plot-{THEME}.html; current
+          API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -235,17 +218,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Heatmap with customdata/hovertemplate, add_shape, add_annotation,
-          update_layout — all idiomatic Plotly patterns.
+        comment: go.Heatmap with zmin/zmax, xgap/ygap=0 and a custom colorscale —
+          idiomatic high-level API, above the default.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Interactive hover with customdata+hovertemplate and category labels,
-          HTML export with config dict — distinctly Plotly features not replicable
-          in static libraries.
+        comment: customdata + hovertemplate give per-year anomaly and category hover
+          in the HTML — a Plotly-native feature beyond the default.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15249
+    code: regression
+    note: '#15249 was kept because the review found it worse than the live version
+      here: The orientation lines the spec excludes (no gridlines, C3) are now clearly
+      visible light-grey lines cutting through the stripes, with an extra one at the
+      1850 left edge; before they were near-invisibl. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

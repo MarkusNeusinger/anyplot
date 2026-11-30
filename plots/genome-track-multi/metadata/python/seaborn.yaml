@@ -12,56 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Perfect multi-track genome browser layout: 4 stacked tracks (genes, coverage,
-    variants, regulatory) with tight inter-track spacing (hspace=0.06) and a shared
-    x-axis'
-  - 'Excellent data storytelling: RNA-seq coverage peaks visually correlate with exon
-    positions in the gene track above, immediately communicating the expression-structure
-    relationship'
-  - Seaborn scatterplot uses hue+style+size simultaneously for variant encoding —
-    redundant channel coding (color + shape + lollipop height) is both a distinctive
-    seaborn feature and a CVD-accessibility best practice
-  - Alternating track backgrounds (PAGE_BG / ELEVATED_BG) create visual separation
-    between tracks without heavy gridlines, a sophisticated design choice
-  - 'Perfect palette compliance: Imprint palette used throughout, first series #009E73,
-    theme-adaptive chrome correct in both renders'
-  - All font sizes explicitly set with the title scaling formula applied; all text
-    readable in both light and dark themes
-  - Fully realistic genomic context (chr7 kinase cluster, RNA-seq coverage, GATK quality
-    scores, ChIP-seq regulatory elements) — biologically plausible and neutral
+  - Four tracks stacked over one shared kb axis with left track labels and alternating
+    PAGE/ELEVATED background shading that separates adjacent tracks
+  - Gene track draws exons as rectangles on thin intron lines with strand arrows and
+    bold direct gene labels, so strand and structure read at a glance
+  - sns.scatterplot maps hue, style and size from the long-form variant table, giving
+    SNP/Indel a redundant color + shape encoding
+  - 'Theme tokens threaded through set_theme rc, legends and ticks: every text element
+    reads in both light and dark renders'
   weaknesses:
-  - 'DE-01 (Aesthetic Sophistication): Design is strong but not yet publication-ready
-    (score 5/8). The alternating track backgrounds are a nice touch, but the overall
-    composition still reads as a well-configured default rather than a considered
-    editorial piece. Adding strand-direction chevrons within the intron lines (rather
-    than just a single external arrow) and slightly bolder gene-track exon labels
-    would push toward 6+.'
-  - 'DE-02 (Visual Refinement): While spines are selectively removed and grid is subtle,
-    the regulatory track has only horizontal baseline extent with no axis border —
-    a thin rule or visual anchor at the top of that track would complete the polished
-    look.'
-  - 'LM-02 (Distinctive Features, 3/5): The multi-dimensional scatterplot encoding
-    (hue+style+size) is a genuine seaborn distinctive. Could be further leveraged
-    by using seaborn''s FacetGrid or lineplot CI bands for the coverage track to show
-    biological replicate variability.'
+  - 'VQ-02 (both): the rotated ''Regulatory'' track label reaches up into the Variants
+    track''s ''0'' tick label at the track boundary, the two glyphs touching → keep
+    at least a few px between them, e.g. a shorter label ''Regulatory\nelements''
+    at the same size or a Variants y-limit starting slightly below 0 so its ''0''
+    tick sits higher. Likely cause: ax_reg.set_ylabel(''Regulatory'') centred on a
+    short 1.8-ratio track with hspace=0.06.'
+  - 'VQ-07 (both): the regulatory types take Imprint positions 5 and 6 (#AE3030, #2ABCCD)
+    after the variant types'' positions 2 and 3, skipping position 4 (ochre #BD8233)
+    → continue the canonical order: Promoter #BD8233, Enhancer #AE3030. Likely cause:
+    reg_colors = dict(zip(reg_types, IMPRINT_PALETTE[4:])).'
+  - 'Suggestion: the variant marker size repeats the quality already read off the
+    lollipop height; a single size would quiet the track.'
+  - 'Suggestion: chevrons along the intron lines would show strand direction inside
+    each gene, not only beside it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct. Coverage and Regulatory tracks use elevated #FFFDF6, creating a subtle alternating-strip effect between tracks.
-      Chrome: Title "genome-track-multi · python · seaborn · anyplot.ai" in dark INK (#1A1A17) — fully readable. Y-axis track labels (Genes, Coverage/read depth, Variants/quality, Regulatory) in dark INK, all clearly visible. X-axis "Genomic Position (chr7)" with kb tick labels in INK_SOFT (#4A4A44) — readable. Coverage and Variant y-axis tick labels at 8pt — readable.
-      Data: Gene track — GENEA (+) and GENEB (-) rendered as brand-green (#009E73) exon rectangles on thin intron lines with strand arrows; gene name labels in bold green. Coverage track — filled area in #009E73 with alpha=0.3 fill showing RNA-seq depth peaks at exon positions. Variant lollipops — SNPs in lavender #C475FD (circles), Indels in blue #4467A3 (diamonds), heights encode GATK quality scores. Regulatory track — Promoters in matte-red #AE3030, Enhancers in cyan #2ABCCD.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1 page; Coverage and Regulatory tracks on the elevated #FFFDF6 strip, giving alternating track shading.
+      Chrome: title 'genome-track-multi · python · seaborn · anyplot.ai' in dark ink, centred; track labels Genes / Coverage (read depth) / Variants (quality) / Regulatory in dark ink on the left; kb tick labels and 'Genomic Position (chr7)' readable. The rotated 'Regulatory' label touches the Variants '0' tick at the track boundary.
+      Data: GENEA (+) and GENEB (-) in #009E73 exon boxes on intron lines with strand arrows and bold green labels; coverage as a #009E73 line with alpha fill from 0 peaking ~70 over the exons; lavender #C475FD SNP circles and blue #4467A3 Indel diamonds on lollipop stems (quality 42-95); regulatory boxes in matte red #AE3030 (Promoter) and cyan #2ABCCD (Enhancer) with a legend. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct. Coverage and Regulatory tracks use elevated #242420.
-      Chrome: Title in light INK (#F0EFE8) — fully readable against dark background. All track labels (Genes, Coverage, Variants, Regulatory) in light INK. X-axis label and tick labels in INK_SOFT (#B8B7B0) — clearly visible. No dark-on-dark failures observed. Legend text in light INK_SOFT — readable.
-      Data: Data colors are identical to light render — #009E73 gene/coverage, #C475FD SNP, #4467A3 Indel, #AE3030 Promoter, #2ABCCD Enhancer. Brand green is visible on the near-black background. Coverage alpha-fill creates a subtle teal area on the elevated dark background.
-      Legibility verdict: PASS — all text readable against warm near-black. No dark-on-dark issues.
+      Background: warm near-black #1A1A17, Coverage/Regulatory on #242420.
+      Chrome: title, track labels, ticks and legend text in light ink; no dark-on-dark text. Legend frames light outline on elevated fill.
+      Data: categorical colors identical to the light render (#009E73, #C475FD, #4467A3, #AE3030, #2ABCCD); coverage fill reads as a dark green area; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -69,54 +60,53 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt with scaling formula, axis
-          labels 10pt, ticks 8pt, legend 8pt, gene labels 8pt bold). Readable in both
-          themes.
+        comment: All sizes explicit (title 12 pt, track labels 10 pt, ticks/legends/gene
+          labels 8 pt); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlapping text elements. Gene labels placed directionally (right
-          for +, left for - strand). Legends positioned in empty corners.
+        comment: The rotated 'Regulatory' track label touches the Variants track's
+          '0' tick label at the track boundary (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exon rectangles prominent, coverage fill clearly visible, lollipops
-          well-sized (60-200 pts), regulatory rectangles clear.
+        comment: Exons, coverage area, lollipops (60-200 pt) and regulatory boxes
+          all clearly visible; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. SNP/Indel use redundant encoding (color
-          + shape + height) — excellent accessibility.
+        comment: SNP/Indel carry color plus marker shape; regulatory boxes large and
+          legend-keyed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Four tracks fill canvas well with height_ratios. Margins set via
-          subplots_adjust. Canvas gate passed (no /tmp/anyplot-canvas-gate.txt).
+        comment: Four tracks fill the 3200x1800 canvas with sensible height ratios;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Genomic Position (chr7)''. Track labels: ''Coverage (read depth)'',
-          ''Variants (quality)''. All descriptive with context.'
+        comment: '''Genomic Position (chr7)'' with kb ticks; ''Coverage (read depth)'',
+          ''Variants (quality)'' track labels'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). Subsequent: #C475FD, #4467A3,
-          #AE3030 (semantic: promoter), #2ABCCD. Backgrounds #FAF8F1/#1A1A17. Both
-          themes correct.'
+        comment: 'Backgrounds and chrome correct in both themes, genes/coverage #009E73;
+          the regulatory colors skip the fourth Imprint position (ochre) and jump
+          to #AE3030/#2ABCCD (defect line)'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,25 +114,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: intentional Imprint palette across tracks, alternating
-          backgrounds, strand arrows, directional gene labels. Strong design but not
-          quite publication-ready.'
+        comment: 'Above default: gene names with strand set in bold brand green as
+          direct labels beside the strand arrows, consistent track label hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines selectively removed per track. Grid only on quantitative tracks
-          (coverage, variants) at alpha=0.15. Tight hspace=0.06. Good but not every
-          detail polished.
+        comment: 'Above default: grid only on the two quantitative tracks, tight hspace=0.06,
+          legends placed in empty right corners of their tracks'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Visual hierarchy through multi-track coordination. Coverage peaks
-          align with gene exons above, creating a clear expression-structure narrative.
-          Color consistency across tracks guides the viewer.
+        comment: 'Above default: coverage peaks and variants are generated to sit
+          on the exons, so the eye reads structure -> expression -> variation down
+          the column'
     spec_compliance:
       score: 15
       max: 15
@@ -152,30 +140,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct multi-track genome browser with 4 tracks (genes, coverage,
-          variants, regulatory).
+        comment: Multi-track genome browser with 4 stacked tracks over a shared axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: exon rectangles + intron lines + strand arrows,
-          filled area coverage, lollipop variants with quality encoding, regulatory
-          colored rectangles. Track labels on left.'
+        comment: 'C1-C5 met: shared kb axis, left track labels, exons + intron lines
+          + strand arrows, filled coverage from zero, lollipops from baseline, keyed
+          regulatory boxes, alternating track shading'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Shared x-axis (genomic position) across all tracks. Y-axes appropriate
-          per track.
+        comment: Shared x-limits across tracks; coverage and variant y-axes start
+          at 0; marks at their coordinates
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'genome-track-multi · python · seaborn · anyplot.ai' correct.
-          Variant legend (SNP/Indel) and regulatory legend (Promoter/Enhancer) correct.
+        comment: Title exact; SNP/Indel and Promoter/Enhancer legends match the marks
     data_quality:
       score: 15
       max: 15
@@ -185,25 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Two genes on opposite strands, 7 exons total. Coverage with exon-correlated
-          peaks. 10 variants (7 SNPs + 3 Indels) with varied quality (42-95). 4 regulatory
-          elements (2 promoters, 2 enhancers).
+        comment: Two genes on opposite strands, 7 exons, exon-correlated coverage,
+          10 variants of two types with varied quality, 2 regulatory types
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: chr7 kinase gene cluster, RNA-seq coverage with Poisson noise, GATK
-          quality scores, ChIP-seq regulatory elements. Biologically realistic and
-          neutral.
+        comment: chr7 locus, RNA-seq depth, GATK quality, ChIP-seq promoters/enhancers
+          - plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50kb genomic window appropriate. Read depths ~25 background + ~40
-          exon boost realistic for RNA-seq. GATK QUAL 42-95 within expected range.
-          Exon/intron sizes plausible.
+        comment: 50 kb window, depth ~25 background / ~65 on exons, QUAL 42-95; no
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -213,35 +196,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → theme → data → plot → save.'
+        comment: Linear imports -> theme -> data -> plot -> save; no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) at line 46.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, mlines, mpatches, plt, np, pd, sns.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Loops over genes/regulatory elements appropriate.
-          No over-engineering.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with dpi=400, no bbox_inches='tight'. Current
-          seaborn API.
+        comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -249,18 +231,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.set_theme, sns.lineplot, sns.scatterplot with hue+style+size,
-          sns.despine per-axis. Matplotlib primitives used appropriately for elements
-          seaborn doesn't support.
+        comment: Long-form DataFrame fed to sns.lineplot and sns.scatterplot by column
+          name, sns.set_theme rc tokens, sns.despine per axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Multi-dimensional scatterplot (hue+style+size simultaneously) is
-          a distinctive seaborn capability; code comment acknowledges this. Could
-          go further with CI bands on lineplot.
+        passed: false
+        comment: sns.scatterplot mapping hue, style and size at once with custom marker
+          and palette dicts
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 15252
+    code: no_visible_improvement
+    note: '#15252 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
