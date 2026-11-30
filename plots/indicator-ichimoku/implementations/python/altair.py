@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: altair 6.2.1 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-08
@@ -9,10 +9,9 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
-# Theme
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -20,20 +19,39 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic exception: finance convention maps bullish→green, bearish→red
-BULLISH_COLOR = "#009E73"  # Imprint position 1 — semantic green = up / gain
-BEARISH_COLOR = "#AE3030"  # Imprint position 5 — semantic red  = down / loss
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Ichimoku line colors: remaining Imprint positions (positions 1 & 5 reserved semantically above)
+# Semantic exception: finance convention maps up/bullish to green and down/bearish to red
+BULLISH_COLOR = IMPRINT_PALETTE[0]
+BEARISH_COLOR = IMPRINT_PALETTE[4]
+
+# Constants: standard Ichimoku parameters and the five lines (Imprint positions 2, 3, 4, 6, 7)
+TENKAN_PERIOD, KIJUN_PERIOD, SENKOU_B_PERIOD = 9, 26, 52
+SHIFT = KIJUN_PERIOD  # Senkou spans run this many periods ahead, Chikou this many behind
 LINE_COLORS = {
-    "Tenkan-sen (9)": "#C475FD",  # Imprint position 2
-    "Kijun-sen (26)": "#4467A3",  # Imprint position 3
-    "Chikou Span": "#BD8233",  # Imprint position 4
-    "Senkou Span A": "#2ABCCD",  # Imprint position 6
-    "Senkou Span B": "#954477",  # Imprint position 7
+    "Tenkan-sen (9)": IMPRINT_PALETTE[1],
+    "Kijun-sen (26)": IMPRINT_PALETTE[2],
+    "Chikou Span": IMPRINT_PALETTE[3],
+    "Senkou Span A": IMPRINT_PALETTE[5],
+    "Senkou Span B": IMPRINT_PALETTE[6],
 }
+LINE_DASHES = [[1, 0], [8, 4], [4, 3], [1, 0], [1, 0]]
 
-# Data — 200 business days of simulated OHLC with engineered trend phases
+
+def midpoint(high, low, window):
+    return (high.rolling(window).max() + low.rolling(window).min()) / 2
+
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+OPEN = "Open"  # role: open
+HIGH = "High"  # role: high
+LOW = "Low"  # role: low
+CLOSE = "Close"  # role: close
+
+# Data: replace this block with your own table, for example df = pd.read_csv("prices.csv")
+# 200 business days of simulated OHLC with engineered trend phases
 np.random.seed(42)
 n_days = 200
 dates = pd.date_range("2024-01-01", periods=n_days, freq="B")
@@ -60,156 +78,129 @@ for i in range(n_days):
 
 df = pd.DataFrame(
     {
-        "date": dates,
-        "open": np.round(open_prices, 2),
-        "high": np.round(high_prices, 2),
-        "low": np.round(low_prices, 2),
-        "close": np.round(close_prices, 2),
+        DATE: dates,
+        OPEN: np.round(open_prices, 2),
+        HIGH: np.round(high_prices, 2),
+        LOW: np.round(low_prices, 2),
+        CLOSE: np.round(close_prices, 2),
     }
 )
 
-# Ichimoku components — standard (9, 26, 52) parameters
-period_9_high = df["high"].rolling(9).max()
-period_9_low = df["low"].rolling(9).min()
-period_26_high = df["high"].rolling(26).max()
-period_26_low = df["low"].rolling(26).min()
-period_52_high = df["high"].rolling(52).max()
-period_52_low = df["low"].rolling(52).min()
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+PRICE_AXIS = "Price ($)"
+VALUE, COMPONENT, DIRECTION = "Value", "Component", "Direction"
+SPAN_A, SPAN_B, CLOUD = "Senkou Span A", "Senkou Span B", "Cloud"
 
-df["tenkan_sen"] = (period_9_high + period_9_low) / 2
-df["kijun_sen"] = (period_26_high + period_26_low) / 2
+n = len(df)
+tenkan = midpoint(df[HIGH], df[LOW], TENKAN_PERIOD)
+kijun = midpoint(df[HIGH], df[LOW], KIJUN_PERIOD)
+span_a = (tenkan + kijun) / 2
+span_b = midpoint(df[HIGH], df[LOW], SENKOU_B_PERIOD)
 
-senkou_a = ((df["tenkan_sen"] + df["kijun_sen"]) / 2).values
-senkou_b = ((period_52_high + period_52_low) / 2).values
+# Senkou spans shifted into the future, Chikou span shifted into the past
+future_dates = pd.date_range(start=df[DATE].iloc[-1] + pd.tseries.offsets.BDay(1), periods=SHIFT, freq="B")
+all_dates = pd.DatetimeIndex(df[DATE]).append(future_dates)
+senkou_df = pd.DataFrame({DATE: all_dates[SHIFT : SHIFT + n], SPAN_A: span_a.values, SPAN_B: span_b.values}).dropna()
+senkou_df[CLOUD] = np.where(senkou_df[SPAN_A] >= senkou_df[SPAN_B], "Bullish", "Bearish")
+chikou_df = pd.DataFrame({DATE: df[DATE].iloc[:-SHIFT].values, "Chikou": df[CLOSE].iloc[SHIFT:].values})
 
-# Senkou Spans shifted 26 periods into the future
-future_dates = pd.date_range(start=dates[-1] + pd.tseries.offsets.BDay(1), periods=26, freq="B")
-all_dates = dates.append(future_dates)
-senkou_dates = all_dates[26 : 26 + n_days]
+# Display from the first period with a complete 52-period lookback
+first = min(SENKOU_B_PERIOD, n // 2)
+candles = df.iloc[first:].copy()
+candles[DIRECTION] = np.where(candles[CLOSE] >= candles[OPEN], "Bullish", "Bearish")
+chikou_df = chikou_df[chikou_df[DATE] >= candles[DATE].min()]
 
-senkou_df = pd.DataFrame({"date": senkou_dates, "senkou_span_a": senkou_a, "senkou_span_b": senkou_b}).dropna()
-
-# Chikou Span: close shifted 26 periods into the past
-chikou_df = pd.DataFrame({"date": dates[: n_days - 26], "chikou_span": close_prices[26:]})
-
-df["direction"] = np.where(df["close"] >= df["open"], "Bullish", "Bearish")
-
-# Display from period 52 onward (52-period lookback complete)
-display_df = df.iloc[52:].copy()
-
-senkou_df["cloud_type"] = np.where(
-    senkou_df["senkou_span_a"] >= senkou_df["senkou_span_b"], "Bullish Cloud", "Bearish Cloud"
-)
-
-# Axis domains
-all_prices = pd.concat([display_df[["high", "low"]].stack(), senkou_df[["senkou_span_a", "senkou_span_b"]].stack()])
-y_min = all_prices.min() * 0.98
-y_max = all_prices.max() * 1.02
+# Axis domains from the data
+visible = pd.concat([candles[[HIGH, LOW]].stack(), senkou_df[[SPAN_A, SPAN_B]].stack()])
+y_min, y_max = visible.min() * 0.98, visible.max() * 1.02
 y_range = y_max - y_min
 y_scale = alt.Scale(domain=[y_min, y_max])
-x_scale = alt.Scale(domain=[display_df["date"].min(), senkou_df["date"].max()])
+x_scale = alt.Scale(domain=[candles[DATE].min(), senkou_df[DATE].max()])
 
-x_enc = alt.X("date:T", title="Date", scale=x_scale, axis=alt.Axis(format="%b '%y", labelAngle=-30, tickCount="month"))
-
-# Cloud — increased opacity (0.28) for clearer boundary visibility
-bullish_cloud_data = senkou_df[senkou_df["cloud_type"] == "Bullish Cloud"]
-bearish_cloud_data = senkou_df[senkou_df["cloud_type"] == "Bearish Cloud"]
-
-cloud_bullish = (
-    alt.Chart(bullish_cloud_data)
-    .mark_area(opacity=0.28, interpolate="monotone")
-    .encode(
-        x=x_enc,
-        y=alt.Y("senkou_span_a:Q", title="Price ($)", scale=y_scale),
-        y2="senkou_span_b:Q",
-        color=alt.value(BULLISH_COLOR),
-    )
+x_enc = alt.X(
+    DATE.translate(ESCAPE),
+    type="temporal",
+    title=DATE,
+    scale=x_scale,
+    axis=alt.Axis(format="%b '%y", labelAngle=-30, tickCount="month"),
 )
 
-cloud_bearish = (
-    alt.Chart(bearish_cloud_data)
+
+def y_enc(field, title=PRICE_AXIS):
+    return alt.Y(field.translate(ESCAPE), type="quantitative", title=title, scale=y_scale)
+
+
+# Kumo cloud: green where Span A is above Span B, red where Span B is above
+cloud_layers = [
+    alt.Chart(senkou_df[senkou_df[CLOUD] == kind])
     .mark_area(opacity=0.28, interpolate="monotone")
-    .encode(x=x_enc, y=alt.Y("senkou_span_a:Q", scale=y_scale), y2="senkou_span_b:Q", color=alt.value(BEARISH_COLOR))
-)
+    .encode(x=x_enc, y=y_enc(SPAN_A, PRICE_AXIS), y2=alt.Y2(SPAN_B.translate(ESCAPE)), color=alt.value(color))
+    for kind, color in (("Bullish", BULLISH_COLOR), ("Bearish", BEARISH_COLOR))
+]
 
 # Candlesticks
-candle_scale = alt.Scale(domain=["Bullish", "Bearish"], range=[BULLISH_COLOR, BEARISH_COLOR])
-
-wicks = (
-    alt.Chart(display_df)
-    .mark_rule(strokeWidth=1.1)
-    .encode(
-        x=x_enc,
-        y=alt.Y("low:Q", scale=y_scale),
-        y2="high:Q",
-        color=alt.Color("direction:N", scale=candle_scale, legend=None),
-    )
+candle_color = alt.Color(
+    DIRECTION,
+    type="nominal",
+    scale=alt.Scale(domain=["Bullish", "Bearish"], range=[BULLISH_COLOR, BEARISH_COLOR]),
+    legend=None,
 )
-
+wicks = (
+    alt.Chart(candles)
+    .mark_rule(strokeWidth=1.1)
+    .encode(x=x_enc, y=y_enc(LOW), y2=alt.Y2(HIGH.translate(ESCAPE)), color=candle_color)
+)
 bodies = (
-    alt.Chart(display_df)
-    .mark_bar(size=2.5)
+    alt.Chart(candles)
+    .mark_bar(size=3)
     .encode(
         x=x_enc,
-        y=alt.Y("open:Q", scale=y_scale),
-        y2="close:Q",
-        color=alt.Color("direction:N", scale=candle_scale, legend=None),
+        y=y_enc(OPEN),
+        y2=alt.Y2(CLOSE.translate(ESCAPE)),
+        color=candle_color,
         tooltip=[
-            alt.Tooltip("date:T", title="Date", format="%b %d, %Y"),
-            alt.Tooltip("open:Q", title="Open", format="$.2f"),
-            alt.Tooltip("high:Q", title="High", format="$.2f"),
-            alt.Tooltip("low:Q", title="Low", format="$.2f"),
-            alt.Tooltip("close:Q", title="Close", format="$.2f"),
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE, format="%b %d, %Y"),
+            alt.Tooltip(OPEN.translate(ESCAPE), type="quantitative", title=OPEN, format="$.2f"),
+            alt.Tooltip(HIGH.translate(ESCAPE), type="quantitative", title=HIGH, format="$.2f"),
+            alt.Tooltip(LOW.translate(ESCAPE), type="quantitative", title=LOW, format="$.2f"),
+            alt.Tooltip(CLOSE.translate(ESCAPE), type="quantitative", title=CLOSE, format="$.2f"),
         ],
     )
 )
 
-# Indicator lines — long-format for auto-legend
-chikou_display = chikou_df[chikou_df["date"] >= display_df["date"].min()].copy()
+# Indicator lines in long format, so the legend builds itself
+line_frames = {
+    "Tenkan-sen (9)": pd.DataFrame({DATE: candles[DATE], VALUE: tenkan.iloc[first:]}),
+    "Kijun-sen (26)": pd.DataFrame({DATE: candles[DATE], VALUE: kijun.iloc[first:]}),
+    "Chikou Span": chikou_df.rename(columns={"Chikou": VALUE}),
+    "Senkou Span A": senkou_df[[DATE, SPAN_A]].rename(columns={SPAN_A: VALUE}),
+    "Senkou Span B": senkou_df[[DATE, SPAN_B]].rename(columns={SPAN_B: VALUE}),
+}
+indicator_df = pd.concat(line_frames, names=[COMPONENT, None]).reset_index(level=0).reset_index(drop=True)
+color_scale = alt.Scale(domain=list(LINE_COLORS), range=list(LINE_COLORS.values()))
+dash_scale = alt.Scale(domain=list(LINE_COLORS), range=LINE_DASHES)
 
-comp_names = list(LINE_COLORS.keys())
-comp_colors = list(LINE_COLORS.values())
-
-lines_tenkan = (
-    display_df[["date", "tenkan_sen"]].rename(columns={"tenkan_sen": "value"}).assign(component="Tenkan-sen (9)")
-)
-lines_kijun = (
-    display_df[["date", "kijun_sen"]].rename(columns={"kijun_sen": "value"}).assign(component="Kijun-sen (26)")
-)
-lines_chikou = (
-    chikou_display[["date", "chikou_span"]].rename(columns={"chikou_span": "value"}).assign(component="Chikou Span")
-)
-lines_span_a = (
-    senkou_df[["date", "senkou_span_a"]].rename(columns={"senkou_span_a": "value"}).assign(component="Senkou Span A")
-)
-lines_span_b = (
-    senkou_df[["date", "senkou_span_b"]].rename(columns={"senkou_span_b": "value"}).assign(component="Senkou Span B")
-)
-
-indicator_df = pd.concat([lines_tenkan, lines_kijun, lines_chikou, lines_span_a, lines_span_b], ignore_index=True)
-
-indicator_color_scale = alt.Scale(domain=comp_names, range=comp_colors)
-indicator_dash_scale = alt.Scale(domain=comp_names, range=[[1, 0], [8, 4], [4, 3], [1, 0], [1, 0]])
-
-nearest = alt.selection_point(nearest=True, on="pointerover", fields=["date"], empty=False)
+nearest = alt.selection_point(nearest=True, on="pointerover", fields=[DATE], empty=False)
 
 indicator_lines = (
     alt.Chart(indicator_df)
     .mark_line(strokeWidth=2.0, interpolate="monotone")
     .encode(
         x=x_enc,
-        y=alt.Y("value:Q", scale=y_scale),
+        y=y_enc(VALUE),
         color=alt.Color(
-            "component:N",
-            scale=indicator_color_scale,
+            COMPONENT,
+            type="nominal",
+            scale=color_scale,
             legend=alt.Legend(
                 title="Ichimoku Components",
                 titleFontSize=12,
                 titleFontWeight="bold",
                 labelFontSize=11,
                 orient="none",
-                legendX=318,
-                legendY=5,
+                legendX=588,
+                legendY=235,
                 fillColor=ELEVATED_BG,
                 strokeColor=INK_SOFT,
                 labelColor=INK_SOFT,
@@ -221,7 +212,7 @@ indicator_lines = (
                 titlePadding=4,
             ),
         ),
-        strokeDash=alt.StrokeDash("component:N", scale=indicator_dash_scale, legend=None),
+        strokeDash=alt.StrokeDash(COMPONENT, type="nominal", scale=dash_scale, legend=None),
         opacity=alt.value(0.9),
     )
 )
@@ -230,88 +221,60 @@ indicator_lines = (
 crosshair_rule = (
     alt.Chart(indicator_df)
     .mark_rule(color=INK_MUTED, strokeWidth=0.8, strokeDash=[3, 3])
-    .encode(x="date:T", opacity=alt.condition(nearest, alt.value(0.7), alt.value(0)))
+    .encode(
+        x=alt.X(DATE.translate(ESCAPE), type="temporal", title=DATE),
+        opacity=alt.condition(nearest, alt.value(0.7), alt.value(0)),
+    )
     .add_params(nearest)
 )
-
 crosshair_dots = (
     alt.Chart(indicator_df)
     .mark_point(size=60, filled=True)
     .encode(
-        x="date:T",
-        y=alt.Y("value:Q", scale=y_scale),
-        color=alt.Color("component:N", scale=indicator_color_scale, legend=None),
+        x=alt.X(DATE.translate(ESCAPE), type="temporal", title=DATE),
+        y=y_enc(VALUE),
+        color=alt.Color(COMPONENT, type="nominal", scale=color_scale, legend=None),
         opacity=alt.condition(nearest, alt.value(1), alt.value(0)),
         tooltip=[
-            alt.Tooltip("date:T", title="Date", format="%b %d, %Y"),
-            alt.Tooltip("component:N", title="Line"),
-            alt.Tooltip("value:Q", title="Price", format="$.2f"),
+            alt.Tooltip(DATE.translate(ESCAPE), type="temporal", title=DATE, format="%b %d, %Y"),
+            alt.Tooltip(COMPONENT, type="nominal", title="Line"),
+            alt.Tooltip(VALUE, type="quantitative", title="Price", format="$.2f"),
         ],
     )
 )
 
-# TK crossover annotations — positioned with clearance above/below the candles
-tk_diff = display_df["tenkan_sen"] - display_df["kijun_sen"]
-bull_cross_idx = []
-bear_cross_idx = []
-for i in range(1, len(tk_diff)):
-    idx = tk_diff.index[i]
-    idx_prev = tk_diff.index[i - 1]
-    if tk_diff.loc[idx_prev] < 0 and tk_diff.loc[idx] >= 0:
-        bull_cross_idx.append(idx)
-    elif tk_diff.loc[idx_prev] >= 0 and tk_diff.loc[idx] < 0:
-        bear_cross_idx.append(idx)
-
+# First Tenkan/Kijun crossover of each direction, labelled clear of the candles
+tk_diff = (tenkan - kijun).iloc[first:]
+crossed_up = (tk_diff.shift(1) < 0) & (tk_diff >= 0)
+crossed_down = (tk_diff.shift(1) >= 0) & (tk_diff < 0)
 annotation_layers = []
-if bull_cross_idx:
-    cx = bull_cross_idx[0]
-    bull_df = pd.DataFrame(
-        {
-            "date": [display_df.loc[cx, "date"]],
-            "price": [display_df.loc[cx, "high"] + y_range * 0.055],
-            "label": ["▲ TK Cross"],
-        }
-    )
-    annotation_layers.append(
-        alt.Chart(bull_df)
-        .mark_text(align="center", fontSize=11, fontWeight="bold")
-        .encode(x=x_enc, y=alt.Y("price:Q", scale=y_scale), text="label:N", color=alt.value(BULLISH_COLOR))
-    )
+for crossed, label, color, anchor, sign in (
+    (crossed_up, "▲ TK Cross", BULLISH_COLOR, HIGH, 1),
+    (crossed_down, "▼ TK Cross", BEARISH_COLOR, HIGH, 1),
+):
+    if crossed.any():
+        row = candles.loc[crossed.idxmax()]
+        mark_df = pd.DataFrame({DATE: [row[DATE]], VALUE: [row[anchor] + sign * y_range * 0.09], "Label": [label]})
+        annotation_layers.append(
+            alt.Chart(mark_df)
+            .mark_text(align="center", fontSize=11, fontWeight="bold")
+            .encode(x=x_enc, y=y_enc(VALUE), text=alt.Text("Label", type="nominal"), color=alt.value(color))
+        )
 
-if bear_cross_idx:
-    bx = bear_cross_idx[0]
-    bear_df = pd.DataFrame(
-        {
-            "date": [display_df.loc[bx, "date"]],
-            "price": [display_df.loc[bx, "low"] - y_range * 0.055],
-            "label": ["▼ TK Cross"],
-        }
-    )
-    annotation_layers.append(
-        alt.Chart(bear_df)
-        .mark_text(align="center", fontSize=11, fontWeight="bold")
-        .encode(x=x_enc, y=alt.Y("price:Q", scale=y_scale), text="label:N", color=alt.value(BEARISH_COLOR))
-    )
-
-# Title — length 49 chars, below 67-char baseline, no scaling needed
+# Title: 49 characters, below the 67-character baseline, so no scaling
 title_str = "indicator-ichimoku · python · altair · anyplot.ai"
-n_title = len(title_str)
-ratio = 67 / n_title if n_title > 67 else 1.0
-title_fontsize = max(11, round(16 * ratio))
-
-# Compose all layers
-all_layers = [cloud_bullish, cloud_bearish, wicks, bodies, indicator_lines, crosshair_rule, crosshair_dots]
-all_layers.extend(annotation_layers)
 
 chart = (
-    alt.layer(*all_layers)
+    alt.layer(*cloud_layers, wicks, bodies, indicator_lines, crosshair_rule, crosshair_dots, *annotation_layers)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title_str,
-            fontSize=title_fontsize,
+            fontSize=16,
             anchor="middle",
             font="sans-serif",
             color=INK,
@@ -336,21 +299,5 @@ chart = (
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Save PNG — pad to exact 3200 × 1800 target
-TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
-# Save HTML (interactive)
 chart.save(f"plot-{THEME}.html")
