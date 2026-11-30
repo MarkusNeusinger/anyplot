@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-stripes-climate: Climate Warming Stripes
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -17,7 +17,6 @@ from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette: all eight positions in canonical order (this plot colors by a ramp, not by group)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -55,10 +54,10 @@ norm = TwoSlopeNorm(vmin=-vmax, vcenter=0, vmax=vmax)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Stripes panel: ~3:1 aspect ratio, raised to leave room below for the colorbar scale
-ax.set_position([0.02, 0.22, 0.96, 0.57])
+# Stripes panel: fills the canvas edge to edge below the title
+ax.set_position([0.02, 0.04, 0.96, 0.84])
 
-img = ax.imshow(
+ax.imshow(
     df[ANOMALY].to_numpy().reshape(1, -1),
     aspect="auto",
     cmap=imprint_div_r,
@@ -74,15 +73,6 @@ ax.axis("off")
 title_str = "heatmap-stripes-climate · python · matplotlib · anyplot.ai"
 title_obj = ax.set_title(title_str, fontsize=12, fontweight="medium", color=INK, pad=10)
 title_obj.set_path_effects([pe.withStroke(linewidth=3, foreground=PAGE_BG)])
-
-# Temperature anomaly scale: thin horizontal colorbar beneath the stripes
-cax = fig.add_axes([0.10, 0.10, 0.80, 0.045])
-cbar = fig.colorbar(img, cax=cax, orientation="horizontal")
-cbar.set_ticks([-vmax, 0.0, vmax])
-cbar.set_ticklabels([f"−{vmax:.1f}°C", "0", f"+{vmax:.1f}°C"])
-cbar.ax.tick_params(labelsize=8, colors=INK_SOFT, length=2, width=0.5)
-cbar.outline.set_edgecolor(INK_SOFT)
-cbar.outline.set_linewidth(0.5)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
