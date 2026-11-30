@@ -17,4 +17,4 @@
   drawing never replaces a chart the library drew, and the reason a visitor reads above the points
   stay as decided the day before. How well each library's drawings are recognised is to be improved
   step by step.
-- Where: #15207, and the pull request that carries this file out
+- Where: #15218

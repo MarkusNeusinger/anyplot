@@ -8,8 +8,9 @@
   such as matplotlib in a seaborn file; matplotlib beside a seaborn chart costs
   nothing. The workflow takes the points off the score and off the checklist
   (`route-score`), and the regen gate compares both files without them.
+  (#15218)
 - **The quality tab says "Library mastery 0 of 10" and why.** The stored review
-  carries the reason as `drawn_by_file`.
+  carries the reason as `drawn_by_file`. (#15218)
 - **Every review that gives library-mastery points says who drew the data.** The
   answer was required from 80 points on; now it's required wherever those
-  points are given, also in the re-score of the live file.
+  points are given, also in the re-score of the live file. (#15218)
