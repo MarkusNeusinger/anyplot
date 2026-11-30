@@ -256,7 +256,7 @@ The gates fail the run:
 
 | Workflow | Step | Fails when |
 |---|---|---|
-| `impl-generate.yml` | Create library metadata file | The implementation branch doesn't exist on origin, doesn't carry the implementation file, or carries a file that differs from the one in the workspace. The step used to check out `origin/main` when the branch was missing, which put a regeneration's renders under the live implementation. A branch that an earlier run left behind fails the comparison, because it carries that run's code. |
+| `impl-generate.yml` | Create library metadata file | The implementation branch doesn't exist on origin, doesn't carry the implementation file, or carries a file that differs from the one in the workspace. The step used to check out `origin/main` when the branch was missing, which put a regeneration's renders under the live implementation. A branch that an earlier run left behind fails the comparison, because it carries that run's code. The `session-end` line of "Say how the session ended", one step earlier, says what the session left behind (`session_end.py`). |
 | `impl-repair.yml` | Check the repair's push | The pushed branch has no change to the implementation file since the head the repair started from, or the file in the workspace differs from the pushed one. |
 | `impl-repair.yml` | Process repaired image | `plot-light.png` or `plot-dark.png` is missing. The step used to exit 0, so the review scored the previous renders against the repaired code. |
 
