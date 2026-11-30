@@ -1,7 +1,7 @@
 """anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 84/100 | Updated: 2026-06-02
+Quality: pending | Updated: 2026-06-02
 """
 
 import os
