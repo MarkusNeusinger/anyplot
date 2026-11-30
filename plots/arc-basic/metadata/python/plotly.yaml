@@ -12,144 +12,162 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - Correct arc diagram with parabolic curves whose height scales with node distance,
-    faithfully matching the spec.
-  - Imprint palette positions 1→3 used in canonical order with appropriate transparency
-    per tier; both renders fully theme-adapted.
-  - '`updatemenus` filter buttons (All / Strong / Medium / Weak) showcase Plotly''s
-    interactive capability distinctively.'
-  - '''Longest range'' annotation provides immediate visual storytelling without clutter.'
-  - Redundant encoding (color + line width) makes arc tiers distinguishable without
-    relying on hue alone.
+  - Arc height is proportional to node distance and the arcs fill the canvas height,
+    so long-range links rise well above short ones
+  - Weight is encoded redundantly by width, opacity and hue, with matching legend
+    samples in both themes
+  - Theme tokens are threaded through every element; both renders read correctly
+  - Hover templates give pair, weight, distance and per-node connection counts in
+    the HTML
   weaknesses:
-  - Subtitle at font-size:11px (44px rendered) is the smallest text element; slightly
-    at risk on mobile at ~400px width — consider bumping to 12–13px.
-  - 'DE-01 could be stronger: arc strength tier differentiation relies on subtle width
-    increments (3.5/4.5/6.0) that are visually similar at a glance — widening the
-    range to ~2/5/8 would make Weak vs Strong immediately scannable.'
+  - 'SC-01 (both): two additions a -basic spec does not ask for: a boxed ''longest
+    range'' callout with an arrow onto the Alice-Iris arc (the characteristic section
+    excludes callouts) and an updatemenus filter button bar drawn in the PNG → remove
+    both. Likely cause: the add_annotation call and the updatemenus block.'
+  - 'VQ-02 (both): the ''Weak'' filter button''s bottom-right corner sits on the left
+    flank of the longest (Alice-Iris) arc → no control over the arcs. Likely cause:
+    the updatemenus button bar at y=0.98 inside the arcs'' height.'
+  - 'VQ-07 (both): the ordered strength tiers Weak/Medium/Strong are drawn in categorical
+    Imprint positions 1-3 (green, lavender, blue) as if unrelated groups → three ordered
+    steps of the imprint_seq marks ramp, light to dark from Weak to Strong, with the
+    theme''s stops. Likely cause: the arc_styles colors.'
+  - 'SC-02 (both): short arcs (Alice-Bob, Bob-Carol) show visible polyline kinks instead
+    of the smooth arc the spec asks for → smooth curves. Likely cause: 50 linear segments
+    per arc; line_shape=''spline'' on the parabola points.'
+  - 'DQ-02 (both): the characters are the generic placeholder names Alice, Bob, Carol,
+    David, Eve... → names of a recognisable fictional cast. Likely cause: the nodes
+    list.'
+  - 'Suggestion: the strength width steps (3.5 / 4.5 / 6 px) could spread further
+    so Weak and Strong separate at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface.
-      Chrome: Title "Character Interactions · arc-basic · python · plotly · anyplot.ai" centered in dark ink, fully readable. Subtitle "Story narrative · 10 characters · 12 connections" in INK_MUTED at 11px — readable at desktop. Node labels (Alice through Jack) in 14px dark ink along the baseline — all readable. Filter buttons (All/Strong/Medium/Weak) in top-left with ink borders. Legend "Connection Strength" top-right with elevated #FFFDF6 fill. "longest range" annotation with arrow in INK_MUTED.
-      Data: Brand green rgba(0,158,115,0.65) for Weak arcs (Imprint pos 1), lavender rgba(196,117,253,0.82) for Medium (pos 2), blue rgba(68,103,163,0.95) for Strong (pos 3). Node circles with #FFFDF6 elevated fill and ink border. Horizontal baseline in INK_SOFT.
-      Legibility verdict: PASS — all text clearly readable against light background.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title 'Character Interactions · arc-basic · python · plotly · anyplot.ai', muted subtitle 'Story narrative · 10 characters · 12 connections', node labels Alice..Jack, a filter button bar (All / Strong / Medium / Weak) top-left, a framed legend 'Connection Strength' top-right, and a boxed 'longest range' callout with an arrow onto the Alice-Iris arc peak. All text dark and readable.
+      Data: 10 hollow node rings on a baseline; 12 parabolic arcs, Weak in brand green #009E73 (alpha 0.65), Medium lavender, Strong blue and thickest. The tallest arc rises to about 22 % from the top; its left flank passes under the 'Weak' button's bottom-right corner.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface.
-      Chrome: Title and subtitle text in light cream #F0EFE8 — fully readable. Node labels in #F0EFE8 — readable. Filter buttons with #242420 elevated fill and #B8B7B0 borders — visible. Legend in #242420 elevated fill with #B8B7B0 border. "longest range" annotation text in #A8A79F (INK_MUTED dark) — readable. No dark-on-dark failures observed.
-      Data: Arc colors identical to light render — brand green, lavender, blue — Imprint data colors constant across themes as required.
-      Legibility verdict: PASS — all text clearly readable against dark background; no dark-on-dark issues.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, labels, legend, buttons and callout text in light ink on dark/elevated surfaces; no dark-on-dark text.
+      Data: arc colors identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; subtitle at 11px marginally small
-          on mobile
+        comment: Title 16 px, subtitle/legend/buttons 11 px (above the 10 px tick
+          reference), node labels 14 px; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text collisions anywhere in either render
+        passed: false
+        comment: The 'Weak' filter button's bottom-right corner sits on the longest
+          (Alice-Iris) arc (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs and node markers clearly visible with appropriate sizing and
-          alpha
+        comment: Arcs 3-7 px by weight tier, hollow node rings 20 px with 2.5 px outline;
+          legend line samples match the arcs in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant encoding via line width; CVD-safe Imprint palette
+        comment: Weight is double-encoded by width and hue; no red-green reliance
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, well-utilized margins, no crowding
+        comment: Arcs rise to about 57 % of the canvas height and fill the width;
+          the drawing uses the canvas well
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels appropriate for arc diagram; title descriptive
+        comment: No value axes, as the spec asks; title descriptive
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint positions 1-3 in canonical order; backgrounds #FAF8F1/#1A1A17;
-          chrome fully theme-adapted'
+        passed: false
+        comment: Ordered weights 1/2/3 drawn in categorical Imprint positions 1-3
+          as unrelated groups instead of ordered steps of one ramp (defect line);
+          backgrounds and chrome correct
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: thoughtful opacity/width per tier, elevated nodes,
-          interactive buttons, subtitle context'
+        passed: false
+        comment: 'Beyond baseline: hollow elevated node rings, a muted count subtitle,
+          width and opacity scaled together per tier'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clean: all axes hidden, no grid, elevated node fills, theme-adaptive
-          all elements'
+        passed: false
+        comment: Axes and grid removed entirely, a thin INK_SOFT baseline, a framed
+          legend on the elevated surface
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Longest-range annotation + interactive filter buttons enable story
-          exploration
+        passed: false
+        comment: The 'longest range' callout is an excluded addition and earns no
+          credit; no other hierarchy chosen
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: 'Correct arc diagram: nodes on horizontal line, arcs above, height
-          proportional to distance'
+        passed: false
+        comment: 'Correct arc diagram, but two unasked additions on a -basic spec:
+          a ''longest range'' callout with arrow (excluded by the spec''s characteristic
+          section) and a filter button bar drawn in the PNG (defect line)'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features present: nodes, weighted edges, proportional arc height,
-          semi-transparency, labels'
+        passed: false
+        comment: Arcs above the line, height by distance, weight by width/color, labels
+          all present; C2's smooth arc missed on short arcs, which show visible polyline
+          kinks (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 10 nodes and 12 edges correctly rendered
+        comment: Nodes in first-appearance order, every edge between its two nodes,
+          height proportional to distance
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows {Descriptive} · arc-basic · python · plotly · anyplot.ai
-          format; legend correct
+        comment: Title in the mandated format with descriptive prefix; legend titled
+          and its entries match the arcs
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -157,19 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full range of distances and all three weight tiers shown
+        comment: Short, medium and long-range links, crossing and nesting arcs, all
+          three weight tiers
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Story narrative with character interactions — real, neutral, non-controversial
+        passed: false
+        comment: Character-interaction story fits the spec, but the characters are
+          the generic placeholder names Alice, Bob, Carol... (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes within spec range, 12 connections with balanced variety
+        comment: 10 nodes and 12 edges within the spec's 10-50 range; weights 1-3
+          sensible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -179,25 +200,25 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear flow, no functions or classes
+        comment: Top to bottom; one short with_alpha helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data hardcoded, deterministic
+        comment: Hardcoded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used, none extraneous
+        comment: os, sys, numpy, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code, elegant updatemenus logic, no fake functionality
+        comment: Compact, no fake UI, no hand-written algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -205,23 +226,34 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct go.Scatter, add_shape, add_annotation, hovertemplate, customdata
-          usage
+        passed: false
+        comment: go.Scatter traces per arc, customdata + hovertemplate, legend-only
+          placeholder traces
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: updatemenus with dynamic trace visibility toggling is genuinely Plotly-distinctive
+        passed: false
+        comment: Hover templates written for the values shown; updatemenus filter
+          and the annotation callout are excluded additions and earn no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15234
+    code: regression
+    note: '#15234 was kept because the review found it worse than the live version
+      here: The arcs are about a third flatter and squeezed into a band about 38 %
+      of the canvas height (tallest arc peaks at about 45 % from the top instead of
+      about 22 %), leaving a wide empty band under the bu. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
