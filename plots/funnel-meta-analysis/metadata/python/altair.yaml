@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: funnel-meta-analysis
 created: '2026-03-15T16:43:50Z'
-updated: '2026-11-30T23:33:06Z'
+updated: '2026-11-30T23:40:11Z'
 generated_by: claude-sonnet
-workflow_run: 46536565107
+workflow_run: 46537790548
 issue: 4590
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,42 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'All Notes and C1-C4 met: inverted SE axis, solid pooled-effect line, two straight
     pseudo-95% diagonals from the apex, dashed null line at 0, points sized by inverse-variance
     weight'
-  - Funnel interior filled correctly with mark_area(orient='horizontal') between the
-    lower and upper limit columns
+  - Funnel interior filled with mark_area(orient='horizontal') between the lower and
+    upper limit columns
   - Within/outside studies encoded by Imprint green/red plus circle/diamond shape,
     so the classification is CVD-safe
   - Subtitle states the finding with the computed number of studies outside the funnel
+  - Legend card placed top-right in the empty area beside the funnel, clear of every
+    line and point
   - x domain fitted to the funnel span with nice=False and autosize fit, so the chart
     fills the 3200x1800 canvas in both themes
   - Native Altair tooltips (study, effect, SE, classification) for the HTML view
   weaknesses:
-  - 'VQ-02 (both): the bottom-right legend card covers the upper pseudo-confidence
-    limit between SE about 0.25 and 0.28, hiding part of the funnel line → place it
-    where no line passes, e.g. orient=''top-right'', where the area right of the funnel
-    is empty. Likely cause: alt.Legend(orient=''bottom-right'').'
   - 'Suggestion: in the dark render the dashed funnel limits at opacity 0.6 of #4467A3
-    read faint; a higher opacity would give them more presence.'
+    read faint against #1A1A17; a higher opacity would give them more presence.'
+  - 'Suggestion: the within-funnel studies fall on an almost perfect diagonal; a little
+    scatter around the small-study trend would read more like real trial data.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold title 'funnel-meta-analysis · python · altair · anyplot.ai' and a soft-ink subtitle ('Asymmetry suggests publication bias — 4 red points fall outside the 95% pseudo-confidence funnel'); axis titles 'Log odds ratio' / 'Standard error' in dark ink, tick labels in INK_SOFT; left and bottom axes only, no frame, no grid; all readable
-      Data: 11 #009E73 circles inside a faintly blue-filled funnel bounded by two dashed #4467A3 diagonals from the apex at SE 0; solid blue pooled-effect line at about -0.36; dashed grey null line at 0; 4 #AE3030 diamonds outside (three to the lower left, one at upper right); SE axis inverted (0 at top); marker size grows with weight; legend card at bottom right covers part of the right funnel line
+      Chrome: bold title 'funnel-meta-analysis · python · altair · anyplot.ai' and soft-ink subtitle ('Asymmetry suggests publication bias — 4 red points fall outside the 95% pseudo-confidence funnel'); axis titles 'Log odds ratio' / 'Standard error' in dark ink, ticks in INK_SOFT; left and bottom axes only, no grid; all readable
+      Data: 11 #009E73 circles inside a faintly blue-filled funnel bounded by two dashed #4467A3 diagonals from the apex at SE 0; solid blue pooled-effect line at about -0.36; dashed grey null line at 0; 4 #AE3030 diamonds outside (three lower left, one upper right); SE axis inverted (0 at top); marker size grows with weight; legend card top-right in empty space, covering nothing
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title in light ink, subtitle, axis titles and tick labels in light soft ink, all clearly readable; no dark-on-dark text; legend card in #242420 with light labels
-      Data: the same #009E73 circles and #AE3030 diamonds as the light render; point outlines switch to the page color; funnel fill a faint dark blue; dashed funnel limits visible but fainter than in light
+      Chrome: title in light ink, subtitle, axis titles and ticks in light soft ink, all clearly readable; no dark-on-dark text; legend card #242420 with light labels, top-right
+      Data: same #009E73 circles and #AE3030 diamonds as the light render; point outlines switch to the page color; funnel fill a faint dark blue; dashed funnel limits visible but fainter than in light
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,22 +56,23 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 16, subtitle 11, axis titles 12,
-          ticks 11, legend 11); every text element readable in both themes
+          ticks 11, legend 11), at or above the Altair reference; every text element
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The bottom-right legend box covers the upper pseudo-confidence limit
-          between SE ~0.25 and ~0.28 (defect line); no text collisions otherwise
+        passed: true
+        comment: Legend card sits top-right in the empty area right of the funnel;
+          it covers no line, point or text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 points sized 160-520 by inverse-variance weight, all clearly visible
-          with a page-colored outline; funnel lines, pooled and null lines visible
-          in both themes
+        comment: 15 points sized 160-520 by inverse-variance weight with a page-colored
+          outline; funnel limits, pooled and null lines visible in both themes; legend
+          glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,15 +85,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; x domain fitted to the funnel
-          and data with nice=False; nothing cut off
+        comment: autosize fit fills the 3200x1800 canvas; domains fitted with nice=False;
+          nothing cut off; canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Log odds ratio'' and ''Standard error'' are descriptive reader
-          text for this unitless domain'
+          text for unitless measures'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -101,7 +102,7 @@ review:
         comment: '#009E73 first series, #AE3030 and #4467A3 from Imprint; backgrounds
           #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -109,17 +110,17 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: semantic green/red assignment with redundant shapes,
-          a subtitle that states the finding with its computed count, a faint interior
-          fill that makes the funnel read as a shape'
+        comment: 'Beyond baseline: semantic green/red with redundant shapes, a subtitle
+          stating the finding with its computed count, a faint interior fill that
+          makes the funnel read as a shape'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: x domain trimmed to the funnel span (nice=False)
-          so the apex meets the top edge and the funnel base meets the axis; no frame;
-          legend in an elevated rounded card'
+        comment: 'Beyond baseline: x domain trimmed to the funnel span so the apex
+          meets the top edge and the base meets the axis; legend in an elevated rounded
+          card placed in the empty top-right area'
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -144,16 +145,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Notes and C1-C4 all met: inverted SE axis, pooled effect line, two
-          straight pseudo-95% diagonals, weight-sized points, dashed null line at
-          0 distinct from the solid pooled line'
+        comment: 'Notes and C1-C4 met: inverted SE axis, solid pooled-effect line,
+          two straight pseudo-95% diagonals from the apex, weight-sized points, dashed
+          null line at 0 distinct from the pooled line'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Effect on x, SE on y, all 15 studies at their values, no displacement;
-          the funnel limits follow pooled +/- 1.96*SE from SE 0
+          limits follow pooled +/- 1.96*SE from SE 0
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -170,15 +171,15 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows studies inside and outside the limits, a range of precisions,
-          a pooled effect away from the null and a clear small-study asymmetry
+        comment: Studies inside and outside the limits, a range of precisions, a pooled
+          effect away from the null and a clear small-study asymmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 15 named drug-vs-placebo RCTs with log odds ratios; plausible and
-          neutral
+        comment: 15 named drug-vs-placebo RCTs with log odds ratios, as the spec's
+          example; plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -186,7 +187,7 @@ review:
         passed: true
         comment: Log ORs -1.05 to -0.08 and SEs 0.09-0.28 are realistic; pooled effect
           computed by inverse-variance weighting (~-0.36, read at the solid line);
-          no Check values in the spec
+          outside count 4 checked against 1.96*SE; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -216,8 +217,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Pooled effect and funnel membership computed with vectorised pandas;
-          funnel lines from two endpoints; no dead code
+        comment: Vectorised pandas for pooled effect and membership; funnel lines
+          from two endpoints; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
@@ -241,21 +242,27 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: mark_area(orient='horizontal') with x/x2 to fill the funnel between
-          the two limit columns, and native tooltips for the HTML view
+        comment: mark_area(orient='horizontal') with x/x2 fills the funnel between
+          the limit columns; native tooltips for the HTML view
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T23:29:24Z'
+  rendered_at: '2026-11-30T23:36:57Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - hover-tooltips
+  - reference-lines
+  - tooltips
   - html-export
-  patterns: []
-  dataprep: []
+  patterns:
+  - explicit-data
+  - list-comprehension
+  dataprep:
+  - weighted-mean
+  - confidence-interval
   styling:
   - alpha-blending
   - edge-highlighting
+  - theme-tokens
