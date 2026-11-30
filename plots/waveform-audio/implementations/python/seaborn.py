@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -106,9 +106,9 @@ df_long = pd.DataFrame({TIME: np.repeat(env_time, chunk_size), AMPLITUDE: signal
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 
 # Primary waveform: seaborn-native percentile band renders the full amplitude range at each
-# time bin — mean line sits near zero (oscillating signal) with the envelope as fill width
+# time bin; the mean line is hidden because it only traces an aliasing artefact of the binning
 sns.lineplot(
-    data=df_long, x=TIME, y=AMPLITUDE, color=BRAND, errorbar=("pi", 100), linewidth=0.8, err_kws={"alpha": 0.4}, ax=ax
+    data=df_long, x=TIME, y=AMPLITUDE, color=BRAND, errorbar=("pi", 100), linewidth=0, err_kws={"alpha": 0.4}, ax=ax
 )
 
 # Quiet regions: secondary matplotlib overlay with muted tone to distinguish dynamics
@@ -132,11 +132,7 @@ ax.axhline(y=0, color=INK_SOFT, linewidth=0.8, alpha=0.5, zorder=2)
 
 # Annotations for musical dynamics — kept as storytelling (reviewed strength)
 # Placed in axes fractions so they stay put whatever the data range
-for text, (fx, fy), tone in [
-    ("Attack + Sustain", (0.10, 0.871), INK_SOFT),
-    ("Decay", (0.38, 0.605), INK_MUTED),
-    ("Second Phrase", (0.72, 0.819), INK_SOFT),
-]:
+for text, (fx, fy), tone in [("Attack + Sustain", (0.10, 0.871), INK_SOFT), ("Decay", (0.38, 0.605), INK_MUTED)]:
     ax.annotate(
         text,
         xy=(fx, fy),
@@ -150,11 +146,17 @@ for text, (fx, fy), tone in [
 
 # Legend
 legend_elements = [
-    Patch(facecolor=BRAND, alpha=0.5, label="Loud"),
-    Patch(facecolor=INK_MUTED, alpha=0.35, label="Quiet"),
+    Patch(facecolor=BRAND, alpha=0.4),
+    (Patch(facecolor=BRAND, alpha=0.4), Patch(facecolor=INK_MUTED, alpha=0.35)),
 ]
 ax.legend(
-    handles=legend_elements, loc="upper right", fontsize=8, framealpha=0.85, facecolor=ELEVATED_BG, edgecolor=INK_SOFT
+    handles=legend_elements,
+    labels=["Loud", "Quiet"],
+    loc="upper right",
+    fontsize=8,
+    framealpha=0.85,
+    facecolor=ELEVATED_BG,
+    edgecolor=INK_SOFT,
 )
 
 # Style
