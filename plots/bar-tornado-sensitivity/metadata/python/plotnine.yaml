@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:45:22Z'
-updated: '2026-11-30T18:48:23Z'
+updated: '2026-11-30T18:55:09Z'
 generated_by: claude-sonnet
-workflow_run: 46487050295
+workflow_run: 46488526867
 issue: 4566
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,53 +12,54 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-torna
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - 'Correct tornado: ten bars sorted widest at top, dashed base-case line at $120M
-    visible across all bars in both themes'
-  - 'Imprint semantic pair: High Scenario in brand green #009E73, Low Scenario in
-    matte red #AE3030 as the bad pole, identical in both renders'
-  - 'Self-chosen focal point: the three widest drivers at full opacity, the rest muted
-    to 0.55 via scale_alpha_identity'
+  - 'Correct tornado: ten bars sorted widest at top (Discount Rate $95M–$148M down
+    to Terminal Value $116M–$124.5M), split at a dashed base-case line at $120M that
+    stays visible across all bars in both themes'
+  - 'Imprint semantic pair applied by scenario on every bar: High Scenario in brand
+    green #009E73, Low Scenario in matte red #AE3030, identical in both renders and
+    keyed in the legend'
+  - Bar-end result labels at 8 pt match the tick-label size, sit outward clear of
+    the bars and the base line, and read in both themes
+  - 'Self-chosen focal point: the three widest drivers at full opacity, the other
+    seven muted to 0.55 via scale_alpha_identity(guide=None)'
   - A label function on scale_y_continuous turns plotted deviations back into absolute
-    NPV ticks ($100M/$120M/$140M)
+    NPV ticks ($100M/$120M/$140M), so bars grow from the base case while the axis
+    reads in real NPV
   - Theme tokens threaded through every text element; no dark-on-dark or light-on-light
     text
   weaknesses:
-  - 'VQ-01 (both): the bar-end value labels ($95M ... $148M) render at about 3.8 pt,
-    below the 8 pt tick-label reference, and read small beside the 8 pt ticks and
-    bold parameter names → about 7-8 pt (+3 to +4 pt). Likely cause: geom_text size=3.8
-    on lines 120 and 122 (plotnine passes geom_text size as points, not mm).'
-  - 'Suggestion: the ''Primary driver'' note at size 3.4 is barely noticeable in the
-    top-right corner; dropping it or sizing it like the value labels would tidy the
-    corner.'
-  - 'Suggestion: a legend title such as ''Scenario'' or ordering Low before High would
-    match the left-to-right reading order.'
+  - 'Suggestion: the unrequested ''Primary driver: $53M NPV range'' note at geom_text
+    size 3.4 is barely legible in the top-right corner; dropping it or sizing it like
+    the 8 pt value labels would tidy the corner.'
+  - 'Suggestion: ordering the legend Low Scenario before High Scenario would match
+    the left-to-right reading order of the bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the canvas; legend sits in a slightly lighter elevated box.
-      Chrome: bold dark title 'bar-tornado-sensitivity · python · plotnine · anyplot.ai' at ~64% width; bold dark parameter names on the left; tick labels $100M/$120M/$140M and axis title 'Net Present Value ($M)' in dark ink; caption 'Dashed line: base case NPV $120M' bottom right; all readable. Bar-end value labels in muted grey are legible but small.
-      Data: ten horizontal bars split at a dashed dark-grey base line at $120M, sorted Discount Rate (widest, $95M-$148M) down to Terminal Value ($116M-$124.5M). High Scenario #009E73 on the right, Low Scenario #AE3030 on the left; top three at full opacity, the rest at 0.55 (pink / mint). Small 'Primary driver: $53M NPV range' note top right.
+      Background: warm off-white #FAF8F1 across the canvas; legend in a slightly lighter elevated box at the top.
+      Chrome: bold dark title 'bar-tornado-sensitivity · python · plotnine · anyplot.ai' at about 64% width; bold dark parameter names on the left; ticks $100M/$120M/$140M and axis title 'Net Present Value ($M)' in dark ink; caption 'Dashed line: base case NPV $120M' bottom right; all readable. Bar-end value labels in muted grey at about tick size, outward of each bar end.
+      Data: ten horizontal bars split at a dashed dark-grey base line at $120M, sorted Discount Rate (widest, $95M–$148M) down to Terminal Value ($116M–$124.5M). High Scenario #009E73 on the right, Low Scenario #AE3030 on the left; top three at full opacity, the rest at 0.55 (pink / mint). A tiny 'Primary driver: $53M NPV range' note top right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; legend box in elevated #242420.
       Chrome: title, parameter names, ticks, axis title and caption all in light ink, clearly readable; no dark-on-dark text. Base-case line in light grey dashes visible across all bars.
-      Data: identical #009E73 / #AE3030 fills as the light render; muted bars blend toward the dark page (dark maroon / dark green) but stay distinct. Value labels in light muted grey, legible but small.
+      Data: identical #009E73 / #AE3030 fills as the light render; muted bars blend toward the dark page (dark maroon / dark green) but stay distinct. Value labels in light muted grey at about tick size, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Bar-end value labels at geom_text size 3.8 (about 3.8 pt rendered)
-          read small beside the 8 pt tick labels (defect line)
+        passed: true
+        comment: All text readable in both themes; bar-end value labels now at about
+          the 8 pt tick size
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -100,9 +101,10 @@ review:
         max: 2
         passed: true
         comment: 'High Scenario #009E73, Low Scenario matte red #AE3030 as the bad
-          pole; #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct in both renders'
+          pole (semantic exception); #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct
+          in both renders'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -111,14 +113,15 @@ review:
         max: 8
         passed: false
         comment: 'Bold INK parameter names against softer tick text, elevated legend
-          box, muted caption: a typographic hierarchy beyond the baseline'
+          box, muted value labels and caption: a typographic hierarchy beyond the
+          baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Category grid removed, only a faint value grid; value labels aligned
-          outward at each bar end
+        comment: Category grid removed, only a faint value grid chosen for this chart;
+          value labels aligned outward at a consistent gap from each bar end
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -144,14 +147,14 @@ review:
         passed: true
         comment: Dashed base-case line, bars sorted widest at top, two scenario colors
           with legend, parameter names on the category axis, bar-end values (C1-C4
-          all met)
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bars at their data values from the base case; every label matches
-          its value, $124.5M included
+          its value, $124.5M included; nudges move labels only
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -168,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Ten parameters with tapering ranges, unequal reach to both sides,
-          full tornado shape
+        comment: 'Ten parameters with tapering ranges and unequal reach to both sides:
+          full tornado shape'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity with financial assumptions (discount rate, revenue
-          growth, capex) - realistic and neutral
+        comment: 'NPV sensitivity with financial assumptions (discount rate, revenue
+          growth, capex): realistic and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: Base NPV $120M, swings of $8.5M-$53M plausible; no Check values in
-          the spec; range labels checked against the data lists
+          the spec; labels checked against the data lists
     code_quality:
       score: 10
       max: 10
@@ -211,8 +214,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; one loop builds the long frame, title sizing
-          in one line
+        comment: Appropriate complexity; one loop builds the long frame
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,9 +231,9 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'Grammar composition: geom_col with position=''identity'', coord_flip,
-          scale_fill_manual, a label function on scale_y_continuous to show absolute
-          NPV from deviations'
+        comment: 'Grammar composition: geom_col position=''identity'', coord_flip,
+          scale_fill_manual, label function on scale_y_continuous mapping deviations
+          back to absolute NPV'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -242,16 +244,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T18:44:40Z'
+  rendered_at: '2026-11-30T18:52:02Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   patterns:
-  - wide-to-long
   - iteration-over-groups
+  - wide-to-long
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
+  - publication-ready

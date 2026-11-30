@@ -2,56 +2,47 @@ library: altair
 language: python
 specification_id: waveform-audio
 created: '2026-03-07T14:58:17Z'
-updated: '2026-06-03T01:34:44Z'
+updated: '2026-11-30T19:02:53Z'
 generated_by: claude-sonnet
-workflow_run: 26857420845
+workflow_run: 46489842687
 issue: 4563
-language_version: 3.13.13
-library_version: 6.1.0
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/altair/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - Vertical gradient fill on mark_area is a sophisticated aesthetic choice — the
-    opacity taper from center (0.60) to edges (0.28) gives the waveform visual depth
-  - Semantic use of Imprint matte red (#AE3030) for clipping overlay is intentional
-    and correctly represents the audio engineering concept
-  - Min/max envelope binning (600 bins) is the correct approach for this dense signal
-    and avoids sub-pixel aliasing artifacts
-  - Theme-adaptive chrome is fully wired (PAGE_BG, INK, INK_SOFT, INK_MUTED) — both
-    renders pass legibility check
-  - 'Interactive features are genuinely altair-native: alt.selection_point crosshair
-    + transform_filter + tooltip layer composition'
-  - Zero baseline and ±1.0 clipping threshold lines are clean design refinements
-  - 'Data is highly realistic: A440 fundamental with harmonics, proper attack-sustain-release
-    envelope, realistic clipping segment'
-  - All font sizes explicitly set (title=16, subtitle=10, axis label=12, tick label=10)
-  - Canvas correctly sized at 3200×1800 with PIL pad-to-target block
-  - Both PNG and HTML outputs saved correctly
+  - Min/max envelope over 600 bins with np.array_split keeps the true peak and trough
+    of every stretch, so the outline is free of subsampling moiré
+  - alt.Gradient on mark_area gives a semi-transparent brand-green band with depth,
+    identical in both themes
+  - The canvas is filled through autosize fit with padding=10, so the chart lands
+    at exactly 3200x1800 without a pad step
+  - Y-only grid at 0.5 steps and a 5% domain pad keep the ±1.0 full-scale rules readable
+    as headroom markers
+  - Nearest-point selection_point crosshair with peak/trough tooltips adds real inspection
+    value in the HTML
+  - Theme tokens are applied to all chrome; both renders pass the legibility check
   weaknesses:
-  - Both X and Y grid lines are present (11 horizontal + 9 vertical lines) — for a
-    waveform time series, Y-axis-only grid would be cleaner and less visually heavy
-  - Horizontal grid lines at exactly y=1.0 and y=-1.0 (the y-axis domain boundaries)
-    create a 'boxed top/bottom' visual effect; slight y-domain padding (e.g. domain=[-1.05,
-    1.05]) would give the waveform breathing room
-  - No visual annotation distinguishing the amplitude dip region (0.4–0.7 s) — a subtle
-    annotation or legend callout could help viewers understand the dynamics phases
-    beyond what the subtitle states
+  - 'Suggestion: the dark-theme fill reads as a dim teal at 0.28 alpha near the peaks;
+    a slightly higher edge opacity in dark would give the band more presence'
+  - 'Suggestion: the gradient could fade less at the peaks so the outline of the envelope
+    stays crisp'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, clearly distinct from pure white
-      Chrome: Title "waveform-audio · python · altair · anyplot.ai" in bold dark ink, subtitle in lighter INK_MUTED, axis label "Time (seconds)" on x-axis and "Amplitude" on y-axis — all clearly readable against light background
-      Data: Main waveform as a teal/green filled area (#009E73 with gradient opacity 0.28–0.60) symmetric around zero; clipped region (~0.15–0.25 s) overlaid in brownish-red (#AE3030, 50% opacity); dashed zero baseline at y=0; subtle dashed threshold lines at y=±1.0; green fills from amplitude -0.8 to +0.8 at peak, narrowing to ±0.4 during the amplitude dip (0.40–0.70 s) and tapering to zero in the release
-      Legibility verdict: PASS — all text clearly readable, no light-on-light issues
+      Background: warm off-white #FAF8F1 across the whole canvas
+      Chrome: bold dark title 'waveform-audio · python · altair · anyplot.ai', grey subtitle, 'Time (seconds)' x title with 0.00-1.60 ticks, 'Amplitude' y title with ticks -1.0 to 1.0 at 0.5 steps; subtle horizontal grid only; all readable
+      Data: #009E73 semi-transparent gradient band mirrored around zero (±0.78 sustain, ±0.39 dip at 0.43-0.67 s, linear release to 1.5 s); clipped stretch 0.15-0.25 s in matte red reaching ±1.0; dashed grey zero line visible through the band; faint dashed red rules at ±1.0
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, clearly distinct from pure black
-      Chrome: Title in near-white (#F0EFE8), subtitle in lighter gray, axis labels and tick labels all in light INK_SOFT tones — all clearly readable against dark background; no dark-on-dark failures detected
-      Data: Identical brand green (#009E73) gradient fill waveform and identical #AE3030 clipping overlay compared to light render — data colors unchanged as required; zero line and threshold lines visible with light-colored dashes
-      Legibility verdict: PASS — all chrome correctly flips to light-on-dark, data colors identical to light render
+      Background: warm near-black #1A1A17
+      Chrome: title and axis titles in near-white, ticks and subtitle in light grey, subtle light grid; no dark-on-dark text
+      Data: same #009E73 band and #AE3030 clip overlay as the light render; light dashed zero line visible across the band; faint red full-scale rules
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,51 +53,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, subtitle=10, axis title=12,
-          tick=10); proportional, readable in both themes
+        comment: Title 16, axis titles 12, ticks 10 (the altair reference sizes);
+          all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements in either render
+        comment: No text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Waveform clearly visible; gradient fill effective; clipping overlay
-          distinct; reference lines visible
+        comment: 600-bin envelope fill clearly visible; zero line and clip rules visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and matte-red are perceptually distinct under CVD; not sole
-          distinguishing signal
+        comment: Green against matte red is CVD-distinct; red is not the sole signal
+          (the clip region also reaches full scale)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas correctly produced; plot fills canvas proportionally;
-          balanced margins
+        comment: autosize fit fills the 3200x1800 canvas with even 40 px margins;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (seconds) on x-axis with unit; Amplitude on y-axis is descriptive
-          for a normalized signal
+        comment: Time (seconds) with unit; Amplitude for the normalized signal
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Main series uses #009E73 (brand green); clipping uses #AE3030 (semantic
-          anchor); backgrounds #FAF8F1/#1A1A17 correct; theme chrome flips correctly'
+        comment: 'Waveform in #009E73, clipping in the #AE3030 matte-red anchor; #FAF8F1
+          / #1A1A17 backgrounds and theme-correct chrome'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,25 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: vertical gradient fill with center-dense opacity
-          is intentional and effective; semantic red for clipping; subtitle adds context
-          — but overall still ''well-configured altair'' rather than publication-ready'
+        comment: 'Above default: a vertical alt.Gradient fill dense at the centre
+          and lighter toward the peaks gives the band depth while staying semi-transparent'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear refinements: dashed zero baseline, clipping threshold lines,
-          gridOpacity=0.15, strokeWidth=0 on view — but both X and Y grid lines present
-          (heavier than minimalist ideal)'
+        comment: 'Above baseline: y-only grid at 0.5 steps chosen for the ±1 range,
+          a 5% domain pad so the full-scale rules sit off the frame, x grid off'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear focal point: red clipping region immediately draws attention;
-          attack-sustain-release dynamics visible; subtitle labels all features —
-          good visual hierarchy'
+        comment: 'Above default: the clipped stretch is the focal point in matte red
+          against the green band, with full-scale rules giving headroom context'
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct audio waveform as filled area with min/max envelope rendering
+        comment: Filled min/max waveform, mirrored around zero
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: filled area symmetric around zero, semi-transparent
-          fill, zero baseline, time on x, amplitude on y, min/max envelope, synthetic
-          data'
+        comment: Semi-transparent fill, zero line, seconds on x, -1.0 to +1.0 on y,
+          min/max envelope, synthetic data; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time (seconds) on x-axis, normalized amplitude -1.0 to 1.0 on y-axis
+        comment: Envelope bins at their true min/max; axes cover the whole clip and
+          full scale
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'waveform-audio · python · altair · anyplot.ai';
-          informative subtitle; no legend needed (appropriate for this single-waveform
-          chart)
+        comment: Title in the mandated format with a subtitle; single series, no legend
+          needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -174,22 +160,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows attack, sustain, release, clipping segment, amplitude dip,
-          fundamental with 2nd and 3rd harmonics
+        comment: Attack, sustain, dip, clipping and release all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A440 musical note with harmonics = real audio engineering scenario;
-          clipping = realistic issue in recordings
+        comment: A 440 Hz tone with harmonics and a clipped burst is a real audio-engineering
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Normalized amplitude -1.0 to 1.0; 22050 Hz sample rate; 1.5 s duration
-          — all realistic and plausible
+        comment: 22.05 kHz, 1.5 s (33075 samples, inside 5000-50000), normalized amplitude
+          within ±1
     code_quality:
       score: 10
       max: 10
@@ -199,65 +184,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean imports → data → plot → save structure; no functions or classes
+        comment: Imports, constants, Data block, Plot, Save from top to bottom; no
+          functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — no random values used
+        comment: Fully deterministic signal
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, altair, numpy, pandas, PIL.Image) are used
+        comment: os, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic altair layer composition; appropriate complexity
-          for the visualization
+        comment: Layered composition of appropriate size; array_split keeps the binning
+          valid for any length
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; uses current altair
-          6.1.0 API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of layer composition, encoding types, configure_* methods,
-          transform_filter, alt.Title with subtitle
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: alt.Gradient on mark_area, alt.selection_point with nearest+pointerover,
-          transform_filter on datum condition — genuinely altair/vega-lite distinctive;
-          HTML export
+        comment: 'Above default: alt.layer composition with shared encodings, y/y2
+          band area, transform_filter on a datum flag, escaped field constants'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Above default: alt.Gradient on mark_area plus a nearest selection_point
+          crosshair with tooltips in the HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T18:59:32Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
-  - matrix-construction
   dataprep:
   - binning
   styling:
-  - gradient-fill
   - alpha-blending
+  - gradient-fill
