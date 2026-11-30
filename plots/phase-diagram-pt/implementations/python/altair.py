@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
-Library: altair 6.2.1 | Python 3.13.13
-Quality: pending | Updated: 2026-06-08
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import importlib
