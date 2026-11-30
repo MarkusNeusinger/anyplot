@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-11-30
@@ -16,9 +16,9 @@ from plotnine import (
     element_line,
     element_rect,
     element_text,
+    geom_hline,
     geom_line,
     geom_ribbon,
-    geom_segment,
     ggplot,
     guide_legend,
     labs,
@@ -92,35 +92,20 @@ df_regions = pd.concat(
 )
 df_regions["region"] = pd.Categorical(df_regions["region"], categories=REGIONS[::-1], ordered=True)
 
-df_segments = pd.DataFrame(
-    {
-        "x": [0, 0],
-        "xend": [n_hours, n_hours],
-        "y": [BASE_CAPACITY, INTER_CAPACITY],
-        "yend": [BASE_CAPACITY, INTER_CAPACITY],
-    }
-)
 x_breaks = list(range(0, n_hours, 2000))
 y_breaks = list(range(0, int(load_max) + 1, 200))
 
 plot = (
     ggplot()
     + geom_ribbon(data=df_regions, mapping=aes(x="hour", ymin="ymin", ymax="ymax", fill="region"), alpha=0.5)
-    + geom_segment(
-        data=df_segments,
-        mapping=aes(x="x", xend="xend", y="y", yend="yend"),
-        linetype="dashed",
-        color=INK_SOFT,
-        size=0.5,
-        alpha=0.8,
-    )
+    + geom_hline(yintercept=[BASE_CAPACITY, INTER_CAPACITY], linetype="dashed", color=INK_SOFT, size=0.5, alpha=0.8)
     + geom_line(data=df, mapping=aes(x=HOUR, y=LOAD), color=INK, size=1.0)
     + annotate(
         "label",
         x=n_hours * 0.82,
         y=BASE_CAPACITY,
         label=f"Base Capacity — {BASE_CAPACITY} MW",
-        size=3.0,
+        size=8,
         ha="center",
         color=INK_SOFT,
         fill=ELEVATED_BG,
@@ -133,7 +118,7 @@ plot = (
         x=n_hours * 0.82,
         y=INTER_CAPACITY,
         label=f"Intermediate Capacity — {INTER_CAPACITY} MW",
-        size=3.0,
+        size=8,
         ha="center",
         color=INK_SOFT,
         fill=ELEVATED_BG,
@@ -144,11 +129,11 @@ plot = (
     + annotate(
         "text",
         x=peak_hours * 0.45,
-        y=INTER_CAPACITY + 90,
+        y=INTER_CAPACITY + 45,
         label="Peak",
-        size=3.5,
+        size=9,
         ha="center",
-        color=REGION_COLORS["Peak"],
+        color=INK,
         fontweight="bold",
         fontstyle="italic",
     )
@@ -157,9 +142,9 @@ plot = (
         x=n_hours * 0.35,
         y=(BASE_CAPACITY + INTER_CAPACITY) / 2,
         label="Intermediate",
-        size=3.5,
+        size=9,
         ha="center",
-        color=REGION_COLORS["Intermediate"],
+        color=INK,
         fontweight="bold",
         fontstyle="italic",
     )
@@ -168,9 +153,9 @@ plot = (
         x=n_hours * 0.55,
         y=BASE_CAPACITY * 0.45,
         label="Base Load",
-        size=3.5,
+        size=9,
         ha="center",
-        color=REGION_COLORS["Base Load"],
+        color=INK,
         fontweight="bold",
         fontstyle="italic",
     )
@@ -179,7 +164,7 @@ plot = (
         x=n_hours * 0.72,
         y=load_max - 60,
         label=f"Total Energy: {total_energy_gwh:,.0f} GWh",
-        size=3.0,
+        size=8,
         ha="center",
         color=INK,
         fill=ELEVATED_BG,
