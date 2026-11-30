@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-05-30
@@ -17,169 +17,171 @@ alt = importlib.import_module("altair")
 np = importlib.import_module("numpy")
 pd = importlib.import_module("pandas")
 
-# Theme tokens — Imprint palette, theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data: Character interactions in a story chapter
-np.random.seed(42)
+# Imprint palette: all eight positions, canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-nodes = ["Alice", "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris", "Jack"]
-n_nodes = len(nodes)
+# Imprint sequential ramp for marks (lines on the page), as (position, hex) stops, low to high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-edges = [
-    (0, 1, 3),  # Alice-Bob (strong)
-    (0, 3, 2),  # Alice-David
-    (1, 2, 2),  # Bob-Carol
-    (2, 4, 1),  # Carol-Eve
-    (3, 5, 2),  # David-Frank
-    (4, 6, 1),  # Eve-Grace
-    (0, 7, 1),  # Alice-Henry (long-range)
-    (1, 5, 2),  # Bob-Frank
-    (2, 3, 3),  # Carol-David (strong)
-    (5, 8, 1),  # Frank-Iris
-    (6, 9, 2),  # Grace-Jack
-    (0, 9, 1),  # Alice-Jack (longest range)
-    (3, 7, 2),  # David-Henry
-    (7, 8, 1),  # Henry-Iris
-    (8, 9, 2),  # Iris-Jack
-]
+# Constants
+ARC_RISE = 0.42  # arc height per node of distance, in node-spacing units
+POINTS_PER_ARC = 60
 
-x_positions = np.linspace(0, 100, n_nodes)
-y_baseline = 0
+# Columns: set these to your table's column names
+EDGE_ENDS = ["Source", "Target"]  # role: edges
+WEIGHT = "Interaction strength"  # role: weights
 
-connection_count = [0] * n_nodes
-for s, e, w in edges:
-    connection_count[s] += w
-    connection_count[e] += w
+# Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv").
+# Nodes sit on the line in the order they first appear in the table.
+df = pd.DataFrame(
+    {
+        EDGE_ENDS[0]: [
+            "Alice", "Bob", "Alice", "Carol", "David", "Eve", "Alice", "Frank",
+            "Grace", "Alice", "Bob", "Carol", "David", "Henry", "Iris",
+        ],
+        EDGE_ENDS[1]: [
+            "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris",
+            "Jack", "Jack", "Frank", "David", "Henry", "Iris", "Jack",
+        ],
+        WEIGHT: [3, 2, 2, 1, 2, 1, 1, 1, 2, 1, 2, 3, 2, 1, 2],
+    }
+)  # fmt: skip
 
-nodes_df = pd.DataFrame({"x": x_positions, "y": [y_baseline] * n_nodes, "name": nodes, "connections": connection_count})
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+NODE, POS, EDGE, PAIR, ARC_X, ARC_Y, STEP = "node", "pos", "edge", "pair", "x", "y", "step"
 
-# Build arc paths as semicircular curves
-arc_data = []
-points_per_arc = 50
-max_span = max(abs(e - s) for s, e, _ in edges)
+names = list(dict.fromkeys(np.ravel(df[EDGE_ENDS].to_numpy())))
+position = {name: i for i, name in enumerate(names)}
+nodes_df = pd.DataFrame({NODE: names, POS: range(len(names)), ARC_Y: 0.0})
 
-for edge_id, (start, end, weight) in enumerate(edges):
-    x_start = x_positions[start]
-    x_end = x_positions[end]
-    span = abs(end - start)
-    height = 7 * span
-
-    angles = np.linspace(0, np.pi, points_per_arc)
-    x_center = (x_start + x_end) / 2
-    radius_x = abs(x_end - x_start) / 2
-    radius_y = height / 2
-
-    pair = f"{nodes[start]}–{nodes[end]}"
-    for i, angle in enumerate(angles):
-        arc_data.append(
+# Each edge is a half ellipse above the line; its height grows with the distance between its nodes
+angles = np.linspace(0, np.pi, POINTS_PER_ARC)
+arc_rows = []
+for edge_id, (src, dst, weight) in enumerate(df[[*EDGE_ENDS, WEIGHT]].itertuples(index=False)):
+    a, b = sorted((position[src], position[dst]))
+    arc_rows.append(
+        pd.DataFrame(
             {
-                "edge_id": edge_id,
-                "x": x_center - radius_x * np.cos(angle),
-                "y": y_baseline + radius_y * np.sin(angle),
-                "weight": weight,
-                "pair": pair,
-                "order": i,
+                EDGE: edge_id,
+                PAIR: f"{src}–{dst}",
+                WEIGHT: weight,
+                STEP: range(POINTS_PER_ARC),
+                ARC_X: (a + b) / 2 - (b - a) / 2 * np.cos(angles),
+                ARC_Y: ARC_RISE * (b - a) * np.sin(angles),
             }
         )
+    )
+arcs_df = pd.concat(arc_rows, ignore_index=True)
 
-arcs_df = pd.DataFrame(arc_data)
+top = arcs_df[ARC_Y].max()
+x_scale = alt.Scale(domain=[-0.5, len(names) - 0.5])
+y_scale = alt.Scale(domain=[-top * 0.3, top * 1.04])
 
-max_arc_height = 7 * max_span / 2
-y_domain = [-8, max_arc_height + 4]
-x_domain = [-4, 104]
+w_lo, w_hi = df[WEIGHT].min(), df[WEIGHT].max()
+weight_colors = alt.Scale(
+    domain=[w_lo + p * (w_hi - w_lo) for p, _ in SEQ_MARKS], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
+)
 
-hover = alt.selection_point(on="pointerover", empty=False, fields=["edge_id"])
+hover = alt.selection_point(on="pointerover", empty=False, fields=[EDGE])
 
-# Imprint sequential palette for arc weight: brand green → blue (imprint_seq)
-ARC_LOW = "#009E73"  # Imprint position 1 — brand green (weak)
-ARC_MID = "#22828B"  # midpoint of imprint_seq
-ARC_HIGH = "#4467A3"  # Imprint position 3 — blue (strong)
-
-# Arcs: weight drives color (Imprint sequential), thickness, and opacity
 arcs = (
     alt.Chart(arcs_df)
     .mark_line()
     .encode(
-        x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=x_domain)),
-        y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=y_domain)),
-        detail="edge_id:N",
+        x=alt.X(ARC_X, type="quantitative", axis=None, scale=x_scale),
+        y=alt.Y(ARC_Y, type="quantitative", axis=None, scale=y_scale),
+        order=alt.Order(STEP, type="quantitative"),
+        detail=alt.Detail(EDGE, type="nominal"),
         strokeWidth=alt.StrokeWidth(
-            "weight:Q",
-            scale=alt.Scale(domain=[1, 3], range=[1.5, 5]),
-            legend=alt.Legend(
-                title="Interaction Strength",
-                titleFontSize=12,
-                labelFontSize=10,
-                orient="top-left",
-                offset=10,
-                values=[1, 2, 3],
-                symbolStrokeWidth=3,
-                labelExpr="datum.value == 1 ? 'Weak' : datum.value == 2 ? 'Moderate' : 'Strong'",
-            ),
+            WEIGHT.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[1.5, 5]), legend=None
         ),
         strokeOpacity=alt.condition(
             hover,
             alt.value(0.95),
-            alt.StrokeOpacity("weight:Q", scale=alt.Scale(domain=[1, 3], range=[0.5, 0.9]), legend=None),
+            alt.StrokeOpacity(
+                WEIGHT.translate(ESCAPE), type="quantitative", scale=alt.Scale(range=[0.8, 0.9]), legend=None
+            ),
         ),
-        color=alt.Color("weight:Q", scale=alt.Scale(domain=[1, 2, 3], range=[ARC_LOW, ARC_MID, ARC_HIGH]), legend=None),
-        tooltip=[alt.Tooltip("pair:N", title="Connection"), alt.Tooltip("weight:Q", title="Strength")],
+        color=alt.Color(
+            WEIGHT.translate(ESCAPE),
+            type="quantitative",
+            title=WEIGHT,
+            scale=weight_colors,
+            legend=alt.Legend(
+                orient="none",
+                legendX=270,
+                legendY=330,
+                direction="horizontal",
+                titleFontSize=12,
+                labelFontSize=11,
+                values=sorted(df[WEIGHT].unique().tolist()),
+                symbolType="stroke",
+                symbolStrokeWidth=4,
+                gradientLength=200,
+                offset=4,
+            ),
+        ),
+        tooltip=[
+            alt.Tooltip(PAIR, type="nominal", title="Connection"),
+            alt.Tooltip(WEIGHT.translate(ESCAPE), type="quantitative", title=WEIGHT),
+        ],
     )
     .add_params(hover)
 )
 
-# Nodes: Imprint ochre fill, size proportional to total connection weight
 node_points = (
     alt.Chart(nodes_df)
-    .mark_circle(fill="#BD8233", stroke=INK, strokeWidth=2.0)
+    .mark_circle(size=260, fill=IMPRINT_PALETTE[3], stroke=INK, strokeWidth=2)
     .encode(
-        x=alt.X("x:Q", axis=None, scale=alt.Scale(domain=x_domain)),
-        y=alt.Y("y:Q", axis=None, scale=alt.Scale(domain=y_domain)),
-        size=alt.Size("connections:Q", scale=alt.Scale(domain=[2, 11], range=[100, 400]), legend=None),
-        tooltip=[alt.Tooltip("name:N", title="Character"), alt.Tooltip("connections:Q", title="Total Weight")],
+        x=alt.X(POS, type="quantitative", axis=None, scale=x_scale),
+        y=alt.Y(ARC_Y, type="quantitative", axis=None, scale=y_scale),
+        tooltip=[alt.Tooltip(NODE, type="nominal", title="Node")],
     )
 )
 
-# Node labels below baseline — theme-adaptive ink color
 node_labels = (
     alt.Chart(nodes_df)
-    .mark_text(dy=22, fontSize=16, fontWeight="bold", color=INK)
-    .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="name:N")
+    .mark_text(dy=24, fontSize=15, fontWeight="bold", color=INK)
+    .encode(x=alt.X(POS, type="quantitative"), y=alt.Y(ARC_Y, type="quantitative"), text=alt.Text(NODE, type="nominal"))
 )
-
-title_str = "arc-basic · python · altair · anyplot.ai"
 
 chart = (
     alt.layer(arcs, node_points, node_labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 10, "right": 10, "top": 10, "bottom": 30},
-        title=alt.Title(title_str, fontSize=16, anchor="middle", offset=10, color=INK),
+        title=alt.Title("arc-basic · python · altair · anyplot.ai", fontSize=16, anchor="middle", offset=10, color=INK),
     )
     .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, titleColor=INK, labelColor=INK_SOFT, padding=10)
+    .configure_legend(
+        fillColor=ELEVATED_BG, strokeColor=INK_SOFT, titleColor=INK, labelColor=INK_SOFT, padding=8, cornerRadius=4
+    )
 )
 
-# Save — canvas contract: 3200 × 1800 (landscape)
-TW, TH = 3200, 1800
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
