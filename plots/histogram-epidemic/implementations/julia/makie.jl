@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-epidemic: Epidemic Curve (Epi Curve)
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-11-30
+# Quality: pending | Updated: 2026-11-30
 
 using CairoMakie
 using Colors
