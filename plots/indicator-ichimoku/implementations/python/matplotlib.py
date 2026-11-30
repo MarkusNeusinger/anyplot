@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -122,7 +122,7 @@ ax.bar(
     bottom=body_bottoms[bearish],
     width=width,
     color=COLOR_DOWN,
-    edgecolor=INK,
+    edgecolor=COLOR_DOWN,
     linewidth=0.4,
     zorder=4,
 )
@@ -235,6 +235,8 @@ legend_handles = [
     plt.Line2D([0], [0], color=COLOR_TENKAN, linewidth=1.5, label=f"Tenkan-sen ({TENKAN_PERIOD})"),
     plt.Line2D([0], [0], color=COLOR_KIJUN, linewidth=1.5, label=f"Kijun-sen ({KIJUN_PERIOD})"),
     plt.Line2D([0], [0], color=COLOR_CHIKOU, linewidth=1.2, linestyle="--", alpha=0.65, label="Chikou Span"),
+    plt.Line2D([0], [0], color=COLOR_UP, linewidth=0.8, alpha=0.5, label="Senkou Span A"),
+    plt.Line2D([0], [0], color=COLOR_DOWN, linewidth=0.8, alpha=0.5, label="Senkou Span B"),
 ]
 leg = ax.legend(
     handles=legend_handles,
@@ -244,12 +246,12 @@ leg = ax.legend(
     framealpha=0.95,
     edgecolor=INK_SOFT,
     facecolor=ELEVATED_BG,
-    ncol=5,
+    ncol=4,
     columnspacing=1.2,
     handletextpad=0.4,
 )
 plt.setp(leg.get_texts(), color=INK_SOFT)
 
-fig.subplots_adjust(left=0.07, right=0.97, top=0.93, bottom=0.21)
+fig.subplots_adjust(left=0.07, right=0.97, top=0.93, bottom=0.25)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
