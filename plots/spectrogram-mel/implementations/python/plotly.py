@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-30
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from scipy.signal import stft
 
 
 # Theme-adaptive chrome — Imprint palette
@@ -33,7 +34,7 @@ N_FFT = 2048  # STFT window length
 HOP_LENGTH = 512  # samples between frames
 DB_RANGE = 80  # dB shown below the peak
 REF_FREQS = [440, 1000, 4000]  # A4, 1 kHz, 4 kHz reference lines (Hz)
-FREQ_TICKS = {50: "50", 100: "100", 200: "200", 500: "500", 1000: "1k", 2000: "2k", 4000: "4k", 8000: "8k"}
+FREQ_TICKS = {100: "100", 200: "200", 500: "500", 1000: "1k", 2000: "2k", 4000: "4k", 8000: "8k"}
 
 # Columns: set these to your table's column names
 AUDIO_SIGNAL = "Amplitude"  # role: audio_signal
@@ -70,14 +71,12 @@ n_mels = int(df[N_MELS].iloc[0])
 signal = df[AUDIO_SIGNAL].to_numpy()
 n_samples = len(signal)
 
-# STFT computation (manual, no librosa dependency)
-window = np.hanning(N_FFT)
-n_frames = 1 + (n_samples - N_FFT) // HOP_LENGTH
-stft_matrix = np.zeros((N_FFT // 2 + 1, n_frames))
-for i in range(n_frames):
-    start = i * HOP_LENGTH
-    frame = signal[start : start + N_FFT] * window
-    stft_matrix[:, i] = np.abs(np.fft.rfft(frame)) ** 2
+# Power STFT
+_, time_axis, stft_complex = stft(
+    signal, fs=sample_rate, window="hann", nperseg=N_FFT, noverlap=N_FFT - HOP_LENGTH, boundary=None, padded=False
+)
+stft_matrix = np.abs(stft_complex) ** 2
+n_frames = stft_matrix.shape[1]
 
 # Mel filterbank construction
 f_min, f_max = 0.0, sample_rate / 2.0
@@ -103,15 +102,16 @@ mel_spec = np.maximum(mel_spec, 1e-10)
 mel_spec_db = 10.0 * np.log10(mel_spec) - 10.0 * np.log10(mel_spec.max())
 
 # Time and frequency axes
-time_axis = np.arange(n_frames) * HOP_LENGTH / sample_rate
-mel_freq_points = np.linspace(mel_min, mel_max, n_mels)
-mel_freqs = 700.0 * (10.0 ** (mel_freq_points / 2595.0) - 1.0)
+# Rows sit at their mel values on a linear axis; Hz labels go at the mel positions of the ticks
+mel_centers = mel_points[1:-1]
+mel_step = mel_centers[1] - mel_centers[0]
+tick_mels = 2595.0 * np.log10(1.0 + np.array(list(FREQ_TICKS)) / 700.0)
 
 fig = go.Figure(
     data=go.Heatmap(
         z=mel_spec_db,
         x=time_axis,
-        y=mel_freqs,
+        y=mel_centers,
         colorscale=imprint_seq,
         colorbar={
             "title": {"text": "Power (dB)", "font": {"size": 12, "color": INK}},
@@ -124,7 +124,7 @@ fig = go.Figure(
         },
         zmin=-DB_RANGE,
         zmax=0,
-        hovertemplate="Time: %{x:.2f}s<br>Freq: %{y:.0f} Hz<br>Power: %{z:.1f} dB<extra></extra>",
+        hovertemplate="Time: %{x:.2f}s<br>Mel: %{y:.0f}<br>Power: %{z:.1f} dB<extra></extra>",
     )
 )
 
@@ -150,13 +150,12 @@ fig.update_layout(
     yaxis={
         "title": {"text": "Frequency (Hz)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "type": "log",
-        "tickvals": list(FREQ_TICKS),
+        "tickvals": tick_mels,
         "ticktext": list(FREQ_TICKS.values()),
         "showgrid": False,
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
-        "range": [np.log10(mel_freqs[1]), np.log10(mel_freqs[-1])],
+        "range": [mel_centers[0] - mel_step / 2, mel_centers[-1] + mel_step / 2],
     },
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
     hoverlabel={
@@ -170,25 +169,26 @@ fig.update_layout(
 
 # Subtle reference lines at perceptually meaningful frequency bands
 for freq in REF_FREQS:
+    freq_mel = 2595.0 * np.log10(1.0 + freq / 700.0)
     fig.add_shape(
         type="line",
         x0=time_axis[0],
         x1=time_axis[-1],
-        y0=freq,
-        y1=freq,
+        y0=freq_mel,
+        y1=freq_mel,
         line={"color": REF_COLOR, "width": 1, "dash": "dot"},
     )
 
 # Annotations guiding viewer through key spectral features
 for ann in [
-    {"x": 0.5, "y": np.log10(440), "text": "Harmonics (A4)", "ax": 70, "ay": -60},
-    {"x": 2.2, "y": np.log10(400), "text": "Chirp sweep", "ax": 70, "ay": 40},
-    {"x": 0.6, "y": np.log10(3000), "text": "Decaying tone", "ax": 70, "ay": -30},
-    {"x": 0.3, "y": np.log10(100), "text": "Noise floor", "ax": 70, "ay": -30},
+    {"x": 0.5, "hz": 440, "text": "Harmonics (A4)", "ax": 70, "ay": -60},
+    {"x": 2.2, "hz": 200 + 300 * 2.2, "text": "Chirp sweep", "ax": 70, "ay": 40},
+    {"x": 0.6, "hz": 3000, "text": "Decaying tone", "ax": 70, "ay": -30},
+    {"x": 0.3, "hz": 100, "text": "Noise floor", "ax": 70, "ay": -30},
 ]:
     fig.add_annotation(
         x=ann["x"],
-        y=ann["y"],
+        y=2595.0 * np.log10(1.0 + ann["hz"] / 700.0),
         yref="y",
         text=ann["text"],
         showarrow=True,
