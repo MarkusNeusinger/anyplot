@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-connected-temporal: Connected Scatter Plot with Temporal Path
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: pending | Updated: 2026-06-09
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
