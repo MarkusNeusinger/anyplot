@@ -1,7 +1,7 @@
 """anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 83/100 | Created: 2026-11-30
+Quality: pending | Created: 2026-11-30
 """
 
 import math
