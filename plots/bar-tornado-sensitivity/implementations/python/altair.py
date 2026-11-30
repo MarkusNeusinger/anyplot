@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-02
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import importlib
@@ -9,7 +9,6 @@ import os
 import sys
 
 import pandas as pd
-from PIL import Image
 
 
 # Drop script directory from sys.path so `altair` resolves the package, not this file
@@ -24,132 +23,139 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic: green=upside gain, red=downside loss
-HIGH_COLOR = "#009E73"  # Imprint position 1, brand green — High Scenario (upside)
-LOW_COLOR = "#AE3030"  # Imprint position 5, matte red — Low Scenario (downside)
+# Imprint palette: position 1 (brand green) is the upside, position 5 (matte red) the downside
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+HIGH_COLOR = IMPRINT_PALETTE[0]  # semantic: green = upside gain
+LOW_COLOR = IMPRINT_PALETTE[4]  # semantic: red = downside loss
 
-# Data — NPV sensitivity analysis for a capital investment project
-base_npv = 250.0  # Base case NPV in $M
+# Columns: set these to your table's column names
+PARAMETER = "Parameter"  # role: parameter
+LOW = "Low-scenario NPV ($M)"  # role: low_value
+HIGH = "High-scenario NPV ($M)"  # role: high_value
+BASE = "Base-case NPV ($M)"  # role: base_value
 
-parameters = [
-    ("Discount Rate", 195.0, 320.0),
-    ("Revenue Growth", 200.0, 310.0),
-    ("Operating Costs", 210.0, 305.0),
-    ("Terminal Value", 215.0, 295.0),
-    ("CapEx Estimate", 218.0, 288.0),
-    ("Tax Rate", 225.0, 280.0),
-    ("Working Capital", 232.0, 272.0),
-    ("Inflation Rate", 238.0, 265.0),
-]
+# Data: replace this block with your own table, for example df = pd.read_csv("sensitivity.csv")
+# NPV sensitivity analysis for a capital investment project, one parameter varied at a time
+df = pd.DataFrame(
+    {
+        PARAMETER: [
+            "Discount Rate",
+            "Revenue Growth",
+            "Operating Costs",
+            "Terminal Value",
+            "CapEx Estimate",
+            "Tax Rate",
+            "Working Capital",
+            "Inflation Rate",
+        ],
+        LOW: [195.0, 200.0, 210.0, 215.0, 218.0, 225.0, 232.0, 238.0],
+        HIGH: [320.0, 310.0, 305.0, 295.0, 288.0, 280.0, 272.0, 265.0],
+        BASE: [250.0] * 8,
+    }
+)
 
-records = []
-for param, low, high in parameters:
-    span = abs(high - low)
-    records.append({"parameter": param, "value": low, "side": "Low Scenario", "span": span, "base": base_npv})
-    records.append({"parameter": param, "value": high, "side": "High Scenario", "span": span, "base": base_npv})
-
-df = pd.DataFrame(records)
-
-# Sort by span descending — widest bar at top
-y_sort = alt.EncodingSortField(field="span", order="descending")
-
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+OUTPUT = "Net Present Value ($M)"
+SCENARIO = "Scenario"
+SCENARIO_NAMES = {LOW: "Low scenario", HIGH: "High scenario"}
 title_str = "bar-tornado-sensitivity · python · altair · anyplot.ai"
+
+base_value = df[BASE].iloc[0]
+df = df.assign(span=(df[HIGH] - df[LOW]).abs())
+order = df.sort_values("span", ascending=False)[PARAMETER].tolist()  # widest range at the top
+
+# One row per bar segment, coloured by scenario
+long_df = df.melt(id_vars=[PARAMETER, BASE], value_vars=[LOW, HIGH], var_name=SCENARIO, value_name=OUTPUT).replace(
+    {SCENARIO: SCENARIO_NAMES}
+)
+p, o, s, b = (c.translate(ESCAPE) for c in (PARAMETER, OUTPUT, SCENARIO, BASE))
+y_enc = alt.Y(p, type="nominal", sort=order, title=None, axis=alt.Axis(grid=False))
+
+# Value axis with room on both sides for the end labels
+pad = 0.16 * (long_df[OUTPUT].max() - long_df[OUTPUT].min())
+x_domain = [long_df[OUTPUT].min() - pad, long_df[OUTPUT].max() + pad]
 
 # Bars
 bars = (
-    alt.Chart(df)
-    .mark_bar(cornerRadius=2, height=22)
+    alt.Chart(long_df)
+    .mark_bar(cornerRadius=2, height=26)
     .encode(
-        x=alt.X(
-            "value:Q",
-            title="Net Present Value ($M)",
-            scale=alt.Scale(domain=[175, 335]),
-            axis=alt.Axis(tickCount=7, grid=False),
-        ),
-        x2="base:Q",
-        y=alt.Y("parameter:N", sort=y_sort, title=None, axis=alt.Axis(grid=False)),
+        x=alt.X(o, type="quantitative", title=OUTPUT, scale=alt.Scale(domain=x_domain), axis=alt.Axis(grid=False)),
+        x2=alt.X2(b),
+        y=y_enc,
         color=alt.Color(
-            "side:N",
-            scale=alt.Scale(domain=["Low Scenario", "High Scenario"], range=[LOW_COLOR, HIGH_COLOR]),
+            s,
+            type="nominal",
             title=None,
+            sort=list(SCENARIO_NAMES.values()),
+            scale=alt.Scale(domain=list(SCENARIO_NAMES.values()), range=[LOW_COLOR, HIGH_COLOR]),
         ),
         tooltip=[
-            alt.Tooltip("parameter:N", title="Parameter"),
-            alt.Tooltip("side:N", title="Scenario"),
-            alt.Tooltip("value:Q", title="NPV ($M)", format=",.0f"),
+            alt.Tooltip(p, type="nominal", title=PARAMETER),
+            alt.Tooltip(s, type="nominal", title=SCENARIO),
+            alt.Tooltip(o, type="quantitative", title=OUTPUT, format=",.0f"),
         ],
     )
 )
 
-# Value labels — low scenario (left side, outside bar)
+# Value labels outside the bar ends: low scenario left, high scenario right
 low_labels = (
-    alt.Chart(df)
-    .transform_filter(alt.datum.side == "Low Scenario")
-    .mark_text(fontSize=10, fontWeight="bold", dx=-6, align="right", color=LOW_COLOR)
-    .encode(x="value:Q", y=alt.Y("parameter:N", sort=y_sort), text=alt.Text("value:Q", format="$,.0f"))
+    alt.Chart(long_df)
+    .transform_filter(alt.datum[SCENARIO] == SCENARIO_NAMES[LOW])
+    .mark_text(fontSize=12, fontWeight="bold", dx=-6, align="right", color=LOW_COLOR)
+    .encode(x=alt.X(o, type="quantitative"), y=y_enc, text=alt.Text(o, type="quantitative", format="$,.0f"))
 )
-
-# Value labels — high scenario (right side, outside bar)
 high_labels = (
-    alt.Chart(df)
-    .transform_filter(alt.datum.side == "High Scenario")
-    .mark_text(fontSize=10, fontWeight="bold", dx=6, align="left", color=HIGH_COLOR)
-    .encode(x="value:Q", y=alt.Y("parameter:N", sort=y_sort), text=alt.Text("value:Q", format="$,.0f"))
+    alt.Chart(long_df)
+    .transform_filter(alt.datum[SCENARIO] == SCENARIO_NAMES[HIGH])
+    .mark_text(fontSize=12, fontWeight="bold", dx=6, align="left", color=HIGH_COLOR)
+    .encode(x=alt.X(o, type="quantitative"), y=y_enc, text=alt.Text(o, type="quantitative", format="$,.0f"))
 )
 
-# Base case reference line
+# Base case reference line and its label above the top bar
 rule = (
-    alt.Chart(pd.DataFrame({"x": [base_npv]}))
+    alt.Chart(df.head(1))
     .mark_rule(strokeDash=[5, 4], strokeWidth=1.5, color=INK_SOFT)
-    .encode(x="x:Q")
+    .encode(x=alt.X(b, type="quantitative", title=OUTPUT))
 )
-
-# Base case label anchored to top parameter
-sort_order = [p for p, _, _ in sorted(parameters, key=lambda x: abs(x[2] - x[1]), reverse=True)]
-base_label_df = pd.DataFrame(
-    {
-        "x": [base_npv],
-        "y": [sort_order[0]],
-        "label": [f"Base: ${base_npv:.0f}M"],
-        "span": [max(abs(high - low) for _, low, high in parameters)],
-    }
-)
+base_label_df = pd.DataFrame({PARAMETER: [order[0]], BASE: [base_value], "label": [f"Base: ${base_value:.0f}M"]})
 base_label = (
     alt.Chart(base_label_df)
-    .mark_text(align="left", dx=6, dy=-14, fontSize=10, fontWeight="bold", color=INK)
-    .encode(x="x:Q", y=alt.Y("y:N", sort=y_sort), text="label:N")
+    .mark_text(align="left", dx=6, dy=-20, fontSize=12, fontWeight="bold", color=INK)
+    .encode(x=alt.X(b, type="quantitative"), y=y_enc, text=alt.Text("label:N"))
 )
 
-# Interactive: hover highlights, click selects for persistent focus
-highlight = alt.selection_point(on="pointerover", fields=["parameter"], empty=False)
-click = alt.selection_point(fields=["parameter"])
-
+# Interactive: hover highlights, click selects a parameter for persistent focus
+highlight = alt.selection_point(on="pointerover", fields=[PARAMETER.translate(ESCAPE)], empty=False)
+click = alt.selection_point(fields=[PARAMETER.translate(ESCAPE)], empty=False)
 bars = bars.add_params(highlight, click).encode(
-    opacity=alt.condition(highlight | click, alt.value(1.0), alt.value(0.65)),
-    strokeWidth=alt.condition(click, alt.value(2), alt.value(0)),
-    stroke=alt.condition(click, alt.value(INK), alt.value(None)),
+    strokeWidth=alt.condition(highlight | click, alt.value(2), alt.value(0)),
+    stroke=alt.condition(highlight | click, alt.value(INK), alt.value(None)),
 )
 
 chart = (
     (bars + low_labels + high_labels + rule + base_label)
     .properties(
-        width=620,
-        height=314,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        background=PAGE_BG,
         title=alt.Title(
             title_str,
-            subtitle="One-at-a-time NPV sensitivity — wider bars indicate stronger parameter influence",
-            fontSize=16,
-            subtitleFontSize=11,
+            subtitle="One-at-a-time NPV sensitivity: wider bars indicate stronger parameter influence",
+            fontSize=18,
+            subtitleFontSize=12,
             subtitleColor=INK_MUTED,
             anchor="start",
             color=INK,
         ),
-        background=PAGE_BG,
     )
-    .configure_view(fill=PAGE_BG, strokeWidth=0, continuousWidth=620, continuousHeight=314)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=12,
+        titleFontSize=14,
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
         labelColor=INK_SOFT,
@@ -158,10 +164,10 @@ chart = (
         gridOpacity=0.15,
     )
     .configure_legend(
-        labelFontSize=10,
+        labelFontSize=12,
         labelColor=INK_SOFT,
         titleColor=INK,
-        symbolSize=200,
+        symbolSize=240,
         orient="bottom",
         direction="horizontal",
         titleFontSize=0,
@@ -172,21 +178,6 @@ chart = (
     .configure_title(color=INK)
 )
 
-# Save PNG then pad to exact 3200×1800
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-TW, TH = 3200, 1800
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
-# Save HTML (interactive)
 chart.save(f"plot-{THEME}.html")
