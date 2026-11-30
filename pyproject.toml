@@ -144,7 +144,7 @@ agents = [
     "google-adk==2.15.0",
     "anthropic[vertex]>=1.8.0",
     "tree-sitter==0.26.1",
-    "tree-sitter-language-pack==1.25.2",
+    "tree-sitter-language-pack==1.25.0",
 ]
 all = [
     "anyplot[test,dev,plotting,typecheck]",
