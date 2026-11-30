@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-epidemic: Epidemic Curve (Epi Curve)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-30
@@ -16,7 +16,6 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_bar,
-    geom_line,
     geom_text,
     geom_vline,
     ggplot,
@@ -86,11 +85,8 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 case_types = list(dict.fromkeys(df[CASE_TYPE]))
 daily = df.groupby(ONSET_DATE, sort=True)[CASE_COUNT].sum()
-cumulative = daily.cumsum()
 max_daily = daily.max()
 total_cases = int(daily.sum())
-scale_factor = max_daily * 0.90 / cumulative.iloc[-1]
-cumulative_line = pd.DataFrame({ONSET_DATE: daily.index, "cumulative": cumulative.to_numpy() * scale_factor})
 
 events = df[[EVENT_DATE, EVENT_LABEL]].dropna().reset_index(drop=True)
 events["ms"] = events[EVENT_DATE].map(lambda d: d.timestamp() * 1000)
@@ -104,24 +100,13 @@ weekly_ms = [d.timestamp() * 1000 for d in pd.date_range(daily.index.min(), dail
 ratio = 67 / len(TITLE) if len(TITLE) > 67 else 1.0
 title_size = max(11, round(16 * ratio))
 
-plot = (
-    ggplot(df, aes(x=ONSET_DATE, y=CASE_COUNT, fill=CASE_TYPE))
-    + geom_bar(
-        stat="identity",
-        position="stack",
-        width=1.0,
-        color=PAGE_BG,
-        size=0.2,
-        tooltips=layer_tooltips().line(f"@{{{CASE_TYPE}}}|@{{{CASE_COUNT}}} cases"),
-    )
-    + geom_line(
-        data=cumulative_line,
-        mapping=aes(x=ONSET_DATE, y="cumulative"),
-        color=INK_SOFT,
-        size=1.2,
-        alpha=0.75,
-        inherit_aes=False,
-    )
+plot = ggplot(df, aes(x=ONSET_DATE, y=CASE_COUNT, fill=CASE_TYPE)) + geom_bar(
+    stat="identity",
+    position="stack",
+    width=1.0,
+    color=PAGE_BG,
+    size=0.2,
+    tooltips=layer_tooltips().line(f"@{{{CASE_TYPE}}}|@{{{CASE_COUNT}}} cases"),
 )
 for i, event in events.iterrows():
     color = EVENT_COLORS[i % len(EVENT_COLORS)]
@@ -144,13 +129,13 @@ plot = (
     + scale_y_continuous(name=CASE_COUNT, format="d")
     + labs(
         title=TITLE,
-        subtitle="Foodborne outbreak epi curve — daily cases by classification with cumulative trend",
-        caption=f"Grey line = cumulative cases (scaled to axis)  ·  {total_cases:,} total cases",
+        subtitle="Respiratory outbreak epi curve — daily cases by classification, with intervention dates",
+        caption=f"{total_cases:,} total cases over {len(daily)} days",
     )
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_title=element_text(size=title_size, color=INK, face="bold"),
         plot_subtitle=element_text(size=12, color=INK_SOFT),
         axis_title=element_text(size=12, color=INK),
@@ -158,7 +143,9 @@ plot = (
         legend_title=element_text(size=10, color=INK, face="bold"),
         legend_text=element_text(size=10, color=INK_SOFT),
         plot_caption=element_text(size=10, color=INK_MUTED, hjust=0.5),
-        legend_position=[0.82, 0.28],
+        legend_position=[0.6, 0.62],
+        panel_border=element_blank(),
+        axis_line=element_line(color=INK_SOFT, size=0.3),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.3),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
