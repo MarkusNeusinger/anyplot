@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-05-30
@@ -21,6 +21,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
+    scale_color_identity,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -40,25 +41,34 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic mapping for sentiment categories
-# positive → green, leaning positive → blue, neutral → muted, negative → red
-category_colors = {
-    "Strongly Agree": "#009E73",  # Imprint pos 1: brand green
-    "Agree": "#4467A3",  # Imprint pos 3: blue
-    "Neutral": "#7A7A72",  # fixed mid-gray, consistent across both themes
-    "Disagree": "#BD8233",  # Imprint pos 4: ochre
-    "Strongly Disagree": "#AE3030",  # Imprint pos 5: matte red
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Semantic colors for sentiment categories: positive → green, leaning positive → blue,
+# neutral → theme-adaptive muted, negative → ochre and red; other categories fall back to the palette
+SEMANTIC = {
+    "Strongly Agree": IMPRINT_PALETTE[0],
+    "Agree": IMPRINT_PALETTE[2],
+    "Neutral": INK_MUTED,
+    "Disagree": IMPRINT_PALETTE[3],
+    "Strongly Disagree": IMPRINT_PALETTE[4],
 }
+STACK_HEIGHT = 0.82  # share of the panel height that the respondents of one wave fill
+NODE_WIDTH = 0.025
+NODE_GAP = 0.015
+MIN_LABEL_HEIGHT = 0.03  # blocks shorter than this carry no count inside
 
-# Survey data: 1000 respondents tracked across 4 quarterly waves (climate policy)
-np.random.seed(42)
+# Columns: set these to your table's column names
+WAVE = "Wave"  # role: wave
+NEXT_WAVE = "Next wave"  # role: extra
+SOURCE = "Opinion in wave"  # role: source_category
+TARGET = "Opinion in next wave"  # role: target_category
+RESPONDENTS = "Respondents"  # role: flow_count
 
-waves = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
-categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
-
-initial_counts = {"Strongly Agree": 120, "Agree": 250, "Neutral": 280, "Disagree": 220, "Strongly Disagree": 130}
-
-# Flows Q1 → Q2
+# Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
+# One row per transition between neighbouring waves: 1000 respondents tracked across 4 quarterly waves
+# (climate policy survey). Each wave's outflows equal its category totals, so the stacks balance.
 flows_q1_q2 = [
     ("Strongly Agree", "Strongly Agree", 110),
     ("Strongly Agree", "Agree", 8),
@@ -80,8 +90,6 @@ flows_q1_q2 = [
     ("Strongly Disagree", "Disagree", 10),
     ("Strongly Disagree", "Strongly Disagree", 115),
 ]
-
-# Flows Q2 → Q3
 flows_q2_q3 = [
     ("Strongly Agree", "Strongly Agree", 135),
     ("Strongly Agree", "Agree", 10),
@@ -102,70 +110,77 @@ flows_q2_q3 = [
     ("Strongly Disagree", "Disagree", 8),
     ("Strongly Disagree", "Strongly Disagree", 143),
 ]
-
-# Flows Q3 → Q4 (balanced: each category outflow equals its Q3 total 173/255/160/231/181)
 flows_q3_q4 = [
     ("Strongly Agree", "Strongly Agree", 165),
     ("Strongly Agree", "Agree", 8),
     ("Agree", "Strongly Agree", 35),
-    ("Agree", "Agree", 203),  # +5 vs original to balance Agree outflow (255 total)
+    ("Agree", "Agree", 203),
     ("Agree", "Neutral", 12),
     ("Agree", "Disagree", 5),
     ("Neutral", "Strongly Agree", 5),
-    ("Neutral", "Agree", 23),  # -5 vs original to balance Neutral outflow (160 total)
+    ("Neutral", "Agree", 23),
     ("Neutral", "Neutral", 100),
     ("Neutral", "Disagree", 25),
     ("Neutral", "Strongly Disagree", 7),
     ("Disagree", "Agree", 4),
     ("Disagree", "Neutral", 8),
     ("Disagree", "Disagree", 185),
-    ("Disagree", "Strongly Disagree", 34),  # +1 to balance Disagree outflow (231 total)
+    ("Disagree", "Strongly Disagree", 34),
     ("Strongly Disagree", "Neutral", 2),
     ("Strongly Disagree", "Disagree", 5),
     ("Strongly Disagree", "Strongly Disagree", 174),
 ]
+wave_names = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+rows = []
+for k, transitions in enumerate([flows_q1_q2, flows_q2_q3, flows_q3_q4]):
+    for source, target, count in transitions:
+        rows.append((wave_names[k], wave_names[k + 1], source, target, count))
+df = pd.DataFrame(rows, columns=[WAVE, NEXT_WAVE, SOURCE, TARGET, RESPONDENTS])
 
-all_flows = [flows_q1_q2, flows_q2_q3, flows_q3_q4]
+# Plot: reads only df and the constants above
+waves = list(pd.unique(pd.concat([df[WAVE], df[NEXT_WAVE]])))
+categories = list(pd.unique(pd.concat([df[SOURCE], df[TARGET]])))
+category_colors = {
+    cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)
+}
+# Count labels sit on the blocks: white on dark colors, page color on light ones (the muted block of the dark theme)
+label_colors = {
+    cat: PAGE_BG if np.mean([int(color[i : i + 2], 16) for i in (1, 3, 5)]) > 150 else "white"
+    for cat, color in category_colors.items()
+}
 
-# Calculate wave totals
-wave_totals = [initial_counts.copy()]
-for wave_flows in all_flows:
-    totals = dict.fromkeys(categories, 0)
-    for _, to_cat, val in wave_flows:
-        totals[to_cat] += val
-    wave_totals.append(totals)
+# Respondents per category and wave: the first wave from its outflows, later waves from their inflows
+wave_totals = [df[df[WAVE] == waves[0]].groupby(SOURCE)[RESPONDENTS].sum().reindex(categories, fill_value=0)]
+for wave in waves[1:]:
+    wave_totals.append(df[df[NEXT_WAVE] == wave].groupby(TARGET)[RESPONDENTS].sum().reindex(categories, fill_value=0))
+total_respondents = wave_totals[0].sum()
 
-# Layout parameters
-x_positions = [0.10, 0.37, 0.63, 0.90]
-node_width = 0.025
-node_gap = 0.015
-total_respondents = sum(initial_counts.values())
-
-# Node positions per wave
+# Layout: wave columns across the panel, category blocks stacked in the data's order
+x_positions = np.linspace(0.10, 0.90, len(waves))
 node_positions = []
 for wave_idx, totals in enumerate(wave_totals):
     positions = {}
     y_offset = 0.06
     for cat in categories:
-        height = totals.get(cat, 0) / total_respondents * 0.82
+        height = totals[cat] / total_respondents * STACK_HEIGHT
         positions[cat] = {"y0": y_offset, "y1": y_offset + height, "x": x_positions[wave_idx]}
-        y_offset += height + node_gap
+        y_offset += height + NODE_GAP
     node_positions.append(positions)
 
 # Flow ribbons via smooth hermite interpolation
 ribbon_data = []
 n_points = 40
 
-for wave_idx, wave_flows in enumerate(all_flows):
+for wave_idx, wave in enumerate(waves[:-1]):
     src_positions = node_positions[wave_idx]
     tgt_positions = node_positions[wave_idx + 1]
-    x_left = x_positions[wave_idx] + node_width / 2
-    x_right = x_positions[wave_idx + 1] - node_width / 2
+    x_left = x_positions[wave_idx] + NODE_WIDTH / 2
+    x_right = x_positions[wave_idx + 1] - NODE_WIDTH / 2
     src_offsets = dict.fromkeys(categories, 0.0)
     tgt_offsets = dict.fromkeys(categories, 0.0)
 
-    for from_cat, to_cat, val in wave_flows:
-        flow_height = val / total_respondents * 0.82
+    for from_cat, to_cat, val in df.loc[df[WAVE] == wave, [SOURCE, TARGET, RESPONDENTS]].itertuples(index=False):
+        flow_height = val / total_respondents * STACK_HEIGHT
         is_stable = from_cat == to_cat
 
         src_y0 = src_positions[from_cat]["y0"] + src_offsets[from_cat]
@@ -210,8 +225,8 @@ for wave_idx, positions in enumerate(node_positions):
         pos = positions[cat]
         node_rects.append(
             {
-                "xmin": pos["x"] - node_width / 2,
-                "xmax": pos["x"] + node_width / 2,
+                "xmin": pos["x"] - NODE_WIDTH / 2,
+                "xmax": pos["x"] + NODE_WIDTH / 2,
                 "ymin": pos["y0"],
                 "ymax": pos["y1"],
                 "category": cat,
@@ -226,50 +241,58 @@ df_nodes = pd.DataFrame(node_rects)
 label_rows = []
 
 for i, wave in enumerate(waves):
-    label_rows.append({"x": x_positions[i], "y": 0.97, "label": wave, "type": "header"})
+    label_rows.append({"x": x_positions[i], "y": 0.97, "label": wave, "type": "header", "tone": INK})
 
 for cat in categories:
     pos = node_positions[0][cat]
-    count = initial_counts[cat]
     label_rows.append(
         {
-            "x": x_positions[0] - node_width - 0.015,
+            "x": x_positions[0] - NODE_WIDTH - 0.015,
             "y": (pos["y0"] + pos["y1"]) / 2,
-            "label": f"{cat}\n({count})",
+            "label": f"{cat}\n({int(wave_totals[0][cat])})",
             "type": "left_label",
+            "tone": INK_SOFT,
         }
     )
 
 for cat in categories:
-    pos = node_positions[3][cat]
-    count = wave_totals[3][cat]
-    change = count - initial_counts[cat]
-    change_str = f", +{change}" if change > 0 else (f", {change}" if change < 0 else "")
+    pos = node_positions[-1][cat]
+    count = wave_totals[-1][cat]
+    change = count - wave_totals[0][cat]
+    change_str = f", {int(change):+d}" if change else ""
     label_rows.append(
         {
-            "x": x_positions[3] + node_width + 0.015,
+            "x": x_positions[-1] + NODE_WIDTH + 0.015,
             "y": (pos["y0"] + pos["y1"]) / 2,
             "label": f"{cat}\n({count}{change_str})",
             "type": "right_label",
+            "tone": INK_SOFT,
         }
     )
 
-for wave_idx in [1, 2]:
+for wave_idx in range(1, len(waves) - 1):
     for cat in categories:
         pos = node_positions[wave_idx][cat]
-        count = wave_totals[wave_idx][cat]
-        height = pos["y1"] - pos["y0"]
-        if height > 0.03:
+        if pos["y1"] - pos["y0"] > MIN_LABEL_HEIGHT:
             label_rows.append(
                 {
                     "x": x_positions[wave_idx],
                     "y": (pos["y0"] + pos["y1"]) / 2,
-                    "label": str(count),
+                    "label": str(wave_totals[wave_idx][cat]),
                     "type": "node_count",
+                    "tone": label_colors[cat],
                 }
             )
 
 df_labels = pd.DataFrame(label_rows)
+
+# Subtitle: the category that lost the most respondents between the first and the last wave
+net_change = wave_totals[-1] - wave_totals[0]
+biggest_loss = net_change.idxmin()
+subtitle = (
+    f"Survey trend: {biggest_loss.lower()} stance declines "
+    f"{wave_totals[0][biggest_loss]}→{wave_totals[-1][biggest_loss]} as opinions polarize"
+)
 
 # Title with length-scaled fontsize (default 16px for scale-based libs)
 title = "alluvial-opinion-flow · python · letsplot · anyplot.ai"
@@ -277,7 +300,6 @@ n = len(title)
 ratio = 67 / n if n > 67 else 1.0
 title_size = max(11, round(16 * ratio))
 
-# Plot
 plot = (
     ggplot()
     + geom_ribbon(
@@ -304,35 +326,32 @@ plot = (
         tooltips=layer_tooltips().line("@category").line("Wave: @wave").line("Count: @count"),
     )
     + geom_text(
-        aes(x="x", y="y", label="label"),
+        aes(x="x", y="y", label="label", color="tone"),
         data=df_labels[df_labels["type"] == "header"],
         size=5.5,
         fontface="bold",
-        color=INK,
     )
     + geom_text(
-        aes(x="x", y="y", label="label"),
+        aes(x="x", y="y", label="label", color="tone"),
         data=df_labels[df_labels["type"] == "left_label"],
-        size=3.6,
+        size=4.2,
         hjust=1,
-        color=INK_SOFT,
     )
     + geom_text(
-        aes(x="x", y="y", label="label"),
+        aes(x="x", y="y", label="label", color="tone"),
         data=df_labels[df_labels["type"] == "right_label"],
-        size=3.6,
+        size=4.2,
         hjust=0,
-        color=INK_SOFT,
     )
     + geom_text(
-        aes(x="x", y="y", label="label"),
+        aes(x="x", y="y", label="label", color="tone"),
         data=df_labels[df_labels["type"] == "node_count"],
         size=4.0,
-        color="white",
         fontface="bold",
     )
     + scale_fill_manual(values=category_colors)
-    + labs(title=title, subtitle="Survey trend: neutral stance declines 280→122 as opinions polarize")
+    + scale_color_identity()
+    + labs(title=title, subtitle=subtitle)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -345,7 +364,7 @@ plot = (
         panel_grid=element_blank(),
         legend_position="none",
     )
-    + scale_x_continuous(limits=[-0.08, 1.08])
+    + scale_x_continuous(limits=[-0.13, 1.13])
     + scale_y_continuous(limits=[-0.02, 1.04])
     + ggsize(800, 450)
 )
