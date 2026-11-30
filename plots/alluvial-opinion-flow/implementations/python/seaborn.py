@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-30
@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import to_rgb
+from matplotlib.colors import LinearSegmentedColormap, to_hex, to_rgb
 from matplotlib.path import Path
 
 
@@ -44,17 +44,12 @@ sns.set_theme(
 )
 
 # Constants
-# Imprint semantic mapping: positive -> green/cyan, neutral -> muted, negative -> ochre/red
-SEMANTIC = {
-    "Strongly Support": IMPRINT_PALETTE[0],
-    "Support": IMPRINT_PALETTE[5],
-    "Neutral": INK_MUTED,
-    "Oppose": IMPRINT_PALETTE[3],
-    "Strongly Oppose": IMPRINT_PALETTE[4],
-}
+# Ordered Likert levels take steps of the Imprint diverging marks ramp: red pole (bad), grey midpoint, green pole (good)
+DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#009E73")]
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
 STABLE_ALPHA = 0.58  # flows of respondents who keep their category
 CHANGER_ALPHA = 0.25  # flows of respondents who switch category
-BAR_WIDTH = 0.55  # node width in x units
+BAR_WIDTH = 0.8  # node width in x units
 TOTAL_HEIGHT = 100  # every wave column is scaled to this height
 
 # Columns: set these to your table's column names
@@ -94,16 +89,16 @@ last_counts = df[df[NEXT_WAVE] == waves[-1]].groupby(TARGET, sort=False)[RESPOND
 counts = np.column_stack([out_counts.reindex(categories)[waves[:-1]].to_numpy(), last_counts.reindex(categories)])
 counts = np.nan_to_num(counts)
 
-category_colors = {
-    cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)
-}
+# categories run from the good pole (first) to the bad pole (last); the ramp runs bad (0) to good (1)
+category_colors = {cat: to_hex(imprint_div(1 - i / (len(categories) - 1))) for i, cat in enumerate(categories)}
 # Desaturated variants for changing flows (seaborn-native desaturation)
 changer_colors = {cat: sns.desaturate(col, 0.35) for cat, col in category_colors.items()}
 
 # Label colors: lighten the red on the dark page so the text keeps its contrast
 label_colors = dict(category_colors)
 if THEME == "dark":
-    label_colors["Strongly Oppose"] = "#E06060"
+    label_colors[categories[-1]] = "#E06060"
+    label_colors[categories[len(categories) // 2]] = INK_MUTED
 
 
 # Black or white text, whichever contrasts more with the block it sits on
@@ -175,10 +170,10 @@ for wave_idx, wave in enumerate(waves):
             ax.text(
                 x,
                 (y_bottom + y_top) / 2,
-                f"n={count_val}",
+                f"{count_val}",
                 ha="center",
                 va="center",
-                fontsize=7,
+                fontsize=7.5,
                 fontweight="bold",
                 color=on_block(category_colors[category]),
             )
@@ -297,7 +292,7 @@ fig.suptitle(title, fontsize=title_fontsize, fontweight="bold", color=INK, y=0.9
 fig.text(
     0.42,
     0.01,
-    f"AI-Assisted Diagnostics Survey · {int(counts[:, 0].sum()):,} respondents · Stable flows at higher opacity",
+    f"AI-Assisted Diagnostics Survey · {int(counts[:, 0].sum()):,} respondents · Stable flows at higher opacity · block numbers are respondents",
     ha="center",
     va="bottom",
     fontsize=7,
