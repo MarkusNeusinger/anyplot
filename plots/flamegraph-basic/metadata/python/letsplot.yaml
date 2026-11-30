@@ -2,156 +2,130 @@ library: letsplot
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:28:54Z'
-updated: '2026-06-08T20:53:57Z'
-generated_by: claude-opus
-workflow_run: 27165400479
+updated: '2026-11-30T22:51:31Z'
+generated_by: claude-sonnet
+workflow_run: 46529836144
 issue: 4665
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 82
 review:
   strengths:
-  - 'Hot-path emphasis is a strong storytelling device: saturated red/orange/yellow
-    on main → process_request → compute → matrix_mult → dot_product instantly draws
-    the eye to the bottleneck, while cool dusty browns recede for non-hot branches.'
-  - Layered rendering with INK-colored borders on hot bars vs PAGE_BG-colored borders
-    on cool bars creates a subtle 'outline glow' around the hot path in both themes
-    — extra hierarchy at zero cost.
-  - 'Warm flame palette (semantic exception, correctly applied) is mid-luminance enough
-    that dark #1A1A17 in-bar labels stay readable on every bar in both themes — clever
-    choice to avoid theme-dependent label color.'
-  - Theme tokens (PAGE_BG, INK) are threaded correctly through plot_background, title,
-    and bar borders; data colors are identical across light and dark renders as required.
-  - 'Idiomatic letsplot: geom_rect + scale_fill_identity for pre-computed colors,
-    layer_tooltips() with @field references for the interactive HTML, theme_void()
-    as a clean base. Canvas hits exactly 3200×1800 via ggsize(800,450) + scale=4.'
-  - Adaptive label suppression — bars too narrow to fit their function name simply
-    omit the label rather than truncating or overlapping — keeps the chart clean at
-    all widths.
-  - 'Reproducible (np.random.seed(42)) with hardcoded, plausible CPU profiling data:
-    realistic main → process_request → parse_input/compute/serialize hierarchy with
-    sample counts that sum correctly per parent.'
+  - Warm flame palette stepped by depth and sibling rank, so neighbouring frames always
+    differ in hue, identical in both themes with dark labels readable on every fill
+  - Labels drawn only where the bar is wide enough, never spilling past their bar
+  - layer_tooltips() with @{field} templates adds function, samples, percentage and
+    full stack in the interactive HTML
+  - Clean single ggplot(df) with column constants, geom_rect + scale_fill_identity,
+    theme_void chrome threaded through PAGE_BG/INK
+  - 'Single basic profile: no highlighted hot path, callouts or reference lines'
   weaknesses:
-  - 'In-bar labels are always hardcoded to #1A1A17 (dark). On the dark render the
-    cool brown bars (transform, tokenize, to_json, parse_input, serialize) have mid-luminance
-    backgrounds so dark text still reads, but contrast is noticeably softer than the
-    hot-path labels — consider choosing label color per-bar based on bar luminance
-    (or always use #1A1A17 on warm bars and INK_SOFT on the darkest cool browns) to
-    even out legibility across the chart.'
-  - char_width_units = total_samples * 0.013 is a magic heuristic — works for the
-    current data and ggsize(800,450), but a slightly more conservative coefficient
-    (e.g. 0.014–0.015) would prevent edge cases where labels like 'parse_input' or
-    'process_request' nearly fill their bar with no horizontal breathing room.
-  - 'DE-01: chart is polished but not exceptional — no caption/footnote explaining
-    how to read the flame graph (root at bottom, width = sample share), no callout
-    for the dominant ''matrix_mult/dot_product'' hot leaf. A short subtitle or annotation
-    on the hottest bar would add narrative without clutter.'
-  - 'LM-02: tooltips and scale_fill_identity are nice, but letsplot has more distinctive
-    features that could be exercised here (e.g. plot_subtitle/caption via labs(),
-    ggtb()-style toolbar, or storing the data on the plot via ggplot(df) rather than
-    per-layer).'
+  - 'SC-02, DQ-03 (both): init_config''s callees load_file + parse_yaml hold 95 samples
+    under a 90-sample caller and cleanup''s flush_cache + close_conn hold 57 under
+    50, so flush_cache runs about 7 samples (~22 px) past cleanup and covers the start
+    of load_file, and parse_yaml runs about 5 samples past init_config: callees leave
+    their caller''s width (C1) → callee sums at or below the caller (e.g. init_config
+    100, cleanup 60, main raised to keep its self time). Likely cause: the samples
+    dict at lines 65–87, laid out with scale = width / value_of[parent] at line 115.'
+  - 'Suggestion: a y-axis titled ''Stack depth'' or a caption ''width = share of samples''
+    would tell a first-time reader how to read the frames.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 as required — confirmed not pure white.
-      Chrome: Bold dark title "flamegraph-basic · python · letsplot · anyplot.ai" centered at top, fully visible, ~55% of canvas width — readable. theme_void() removes axes (correct for a flame graph; x-position has no temporal meaning).
-      Data: Six-layer stacked rectangle pyramid with root "main" at the bottom (yellow #FFD54F), "process_request" above it (orange #FFA726), then "compute" (#FB8C00), "matrix_mult" (#EF5350), and the leaf "dot_product" (deep red #D32F2F) — saturated warm gradient marks the hot path. Non-hot branches (init_config, cleanup, parse_input, serialize, transform, tokenize, to_json, normalize, scale) use dusty mid-luminance browns (#E8C580 → #A2563B). Each bar has a function-name label in bold dark #1A1A17 only when the bar is wide enough to fit it. Hot-path bars have a thin dark INK border (#1A1A17), cool bars have a near-invisible PAGE_BG-colored border acting as a subtle 1px gap.
-      Legibility verdict: PASS — all titles, in-bar labels, and color distinctions are clearly readable on the warm off-white background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'flamegraph-basic · python · letsplot · anyplot.ai' centered at the top, about 54% of the width; no axes (theme_void).
+      Data: five rows of full-height rectangles, root 'main' (yellow #FFD54F) at the bottom, process_request, then compute / parse_input / serialize, then matrix_mult / transform / tokenize / to_json, then dot_product and two narrow transform callees. Fills cycle through warm yellows, oranges and coral-reds (#FFD54F..#EF6C57) so neighbours differ, separated by thin page-colored lines. Bold dark labels sit only in wide bars. On the left the cleanup and init_config callees run past their callers' right edges (flush_cache past cleanup, parse_yaml past init_config). No Imprint first-series rule applies: the spec mandates a warm flame palette.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 as required — confirmed not pure black.
-      Chrome: Title rendered in light off-white #F0EFE8, same placement, fully readable on the dark surface.
-      Data: Identical hot-path warm palette (yellow → orange → red) and cool brown palette to the light render — verified data colors do not flip across themes. Hot-path bars now carry a light off-white INK border (#F0EFE8) that pops nicely against the dark canvas, giving the hot path an "outline glow". Cool-bar borders are PAGE_BG (#1A1A17), so the gaps between cool bars read as thin black slits — clean and intentional.
-      In-bar labels: still hardcoded dark #1A1A17. On the yellow/orange/red bars (main, process_request, compute, matrix_mult, dot_product) contrast is strong. On the cool brown bars (transform, tokenize, to_json, parse_input, serialize) the dark labels are still readable because the browns sit at mid-luminance, but contrast is the softest spot of the chart. No "dark-on-dark" failure — all labels remain legible.
-      Legibility verdict: PASS — no text is rendered invisibly; data colors match the light render exactly; the hot path actually pops slightly more on dark than on light thanks to the light INK outline.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light #F0EFE8, readable; no dark-on-dark text.
+      Data: identical fill colors to the light render; separators now near-black, reading as thin dark slits. In-bar labels stay dark #1A1A17 on the light warm fills and read clearly. Same callee spill at the left.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title and all in-bar labels are readable in both themes. Dark labels
-          on cool brown bars in the dark render have softer contrast but never fail;
-          one point withheld for not adapting label color to bar luminance.
+        comment: 'Title 16 pt bold and in-bar labels (geom_text size 7, bold) explicitly
+          sized; dark #1A1A17 labels read on every warm fill in both themes; title
+          ~54% of width'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-text or text-data overlap; narrow bars correctly suppress
-          labels rather than letting them spill.
+        comment: No text collisions; labels appear only in bars that contain them
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars adapted to data density; hot path saturated, non-hot bars dusty
-          — clear visibility on both surfaces.
+        comment: Full-height frames with thin page-colored separators; narrow frames
+          stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm flame palette differentiates by luminance as well as hue (yellow
-          → orange → red), so the hot-path ordering survives red-green CVD.
+        comment: Neighbouring frames differ in hue and luminance plus a separator,
+          so no frame depends on red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (no /tmp/anyplot-canvas-gate.txt). Title comfortably
-          centered, no overflow, balanced margins via theme_void + plot_margin.
+        comment: Canvas gate passed; the root spans almost the full width, title near
+          the top, ragged top edge is permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title exactly matches required slug format. No axis labels by design
-          — temporal/categorical x has no meaning in a flame graph.
+        comment: 'N/A: no axes drawn, which the spec allows (''axes, if drawn'');
+          title correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception applies — spec explicitly mandates warm yellows/oranges/reds.
-          Backgrounds are correct theme tokens (#FAF8F1 / #1A1A17). Data colors identical
-          across themes.'
+        comment: 'Warm yellow/orange/red flame palette the spec''s Notes ask for (domain
+          convention), identical in both themes; backgrounds #FAF8F1 / #1A1A17; title
+          INK flips'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom two-track warm palette (hot saturated + cool muted) with hot-path
-          outline emphasis is genuinely sophisticated; lacks a subtitle/annotation
-          that would push it into the 7-8 range.
+        passed: false
+        comment: 'Baseline: the warm palette and explicit sizes the spec and style
+          guide require, nothing decided beyond them'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: theme_void() removes chartjunk cleanly; PAGE_BG-colored separator
-          lines act as subtle depth gaps; INK-bordered hot path = thoughtful detail.
+        passed: false
+        comment: 'Baseline: theme_void and page-colored separators (C3), nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear focal point: matrix_mult → dot_product hot leaf is unmistakably
-          the bottleneck. Would be 6/6 with a one-line annotation calling out the
-          dominant path.'
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes (correct for
+          the basic variant)
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -159,31 +133,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine flame graph — stacked rectangles, root at bottom, caller-to-callee
-          upward, width ∝ samples.
+        comment: Single-profile flame graph, root at bottom, no highlighted path,
+          no callouts or reference lines
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Warm palette ✓, adjacent bars at each depth ✓, in-bar labels when
-          bar is wide enough ✓, root at bottom ✓.
+        passed: false
+        comment: 'Warm palette, adjacent siblings, in-bar labels, root at bottom present;
+          C1 broken: init_config''s callees sum to 95 samples under a 90-sample caller
+          and cleanup''s to 57 under 50, so flush_cache and parse_yaml spill past
+          their callers (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = sample width (proportional to time), Y = call-stack depth, both
-          correct.
+        comment: Width proportional to samples, rows = depth; marks at their computed
+          extents
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'flamegraph-basic · python · letsplot · anyplot.ai'.
-          No legend needed — flame palette is decorative, not semantic.
+        comment: Title 'flamegraph-basic · python · letsplot · anyplot.ai'; no legend
+          needed, the colors encode nothing
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -191,22 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 21 stack frames across 5 depth levels, multiple branches (parse_input/compute/serialize/init_config/cleanup),
-          hot path with 3 nested children — covers all flame-graph features.
+        comment: 21 frames over 5 depths, wide and narrow frames, self time, labelled
+          and unlabelled bars
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: main → process_request → parse/compute/serialize is a textbook CPU
-          profile shape; neutral, non-controversial subject matter.
+        comment: Plausible request-handling CPU profile with realistic function names
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Sample counts in 22–950 range; children sum correctly to parent samples
-          (allowing self-time at each level).
+        passed: false
+        comment: 'Checked parent vs child sums: all other frames hold (process_request
+          790/800, compute 410/420, ...), but init_config''s callees sum to 95 samples
+          under a 90-sample caller and cleanup''s to 57 under 50, so flush_cache and
+          parse_yaml spill past their callers (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -216,70 +193,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear top-to-bottom script, no functions or classes.
+        comment: Top to bottom, no functions or classes; lambdas passed to map only
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) plus hardcoded data — fully deterministic.
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Every lets_plot symbol imported is used; no dead imports.
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: BFS for child positioning, hot-path identification via greedy descent
-          — appropriate complexity for the problem. No fake UI.
+        comment: Breadth-first layout is what no available call computes for a flame
+          graph; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png AND plot-{THEME}.html; uses ggsave(scale=4)
-          — current letsplot API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with ggsave(scale=4)
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: 'Idiomatic lets_plot: ggplot() + geom_rect with per-row fill via
-          scale_fill_identity, layer_tooltips() with @field templating, theme_void
-          + custom theme overrides, coord_cartesian for ylim. Solid but not exceptional.'
+        passed: false
+        comment: Correct ggplot(df) + geom_rect + scale_fill_identity grammar, nothing
+          beyond the expected patterns
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Interactive HTML tooltips via layer_tooltips() are genuinely distinctive
-          to lets_plot vs static libraries. Could use plot_subtitle/caption or labs(caption=...)
-          for richer annotation.
+        passed: false
+        comment: layer_tooltips() with .title()/.line() @{field} templates gives function,
+          samples, share and full stack on hover in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-30T22:47:22Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
-  - hierarchical-traversal
-  - explicit-figure
-  dataprep:
-  - tree-layout
-  - hierarchical-positioning
+  dataprep: []
   styling:
-  - publication-ready
-  - custom-palette
-  - theme-adaptive
-  - hot-path-emphasis
+  - minimal-chrome
+  - edge-highlighting
