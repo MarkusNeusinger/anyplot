@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 recurrence-basic: Recurrence Plot for Nonlinear Time Series
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -78,7 +78,6 @@ embedded = np.column_stack([signal[d * EMBEDDING_DELAY : d * EMBEDDING_DELAY + n
 diff = embedded[:, np.newaxis, :] - embedded[np.newaxis, :, :]
 dist_matrix = np.sqrt(np.sum(diff**2, axis=2))
 dist_normalized = dist_matrix / np.nanmax(dist_matrix)
-dist_flipped = dist_normalized[::-1, :]  # row 0 at the bottom, so the diagonal runs bottom-left to top-right
 
 color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0.0, high=1.0)
 
@@ -97,7 +96,7 @@ p = figure(
     min_border_top=110,
     min_border_right=50,
 )
-p.image(image=[dist_flipped], x=0, y=0, dw=n, dh=n, color_mapper=color_mapper)
+p.image(image=[dist_normalized], x=0, y=0, dw=n, dh=n, color_mapper=color_mapper)
 
 color_bar = ColorBar(
     color_mapper=color_mapper,
