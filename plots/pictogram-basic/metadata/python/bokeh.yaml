@@ -2,54 +2,46 @@ library: bokeh
 language: python
 specification_id: pictogram-basic
 created: '2026-03-10T22:46:04Z'
-updated: '2026-06-03T14:03:34Z'
+updated: '2026-11-30T20:37:36Z'
 generated_by: claude-sonnet
-workflow_run: 26889135600
+workflow_run: 46506450276
 issue: 4674
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Partial icon wedge fill technique is elegant and correct — ghost circles + wedge
-    overlay accurately represents fractional remainders
-  - 'All Imprint palette colors applied in canonical order with brand green #009E73
-    as first series (Apples/highest value)'
-  - 'Perfect theme adaptation: both renders fully readable, no dark-on-dark failures,
-    correct #FAF8F1/#1A1A17 backgrounds'
-  - 'Idiomatic Bokeh usage: ColumnDataSource, HoverTool with tooltips, CustomJSTickFormatter,
-    BoxAnnotation bands, FixedTicker — all correct'
-  - CDP screenshot technique (Page.captureScreenshot with clip) ensures exact 3200×1800
-    pixel output, more reliable than driver.save_screenshot()
-  - Sorted by value descending with bold INK emphasis on top category provides clear
-    visual hierarchy
-  - Interactive HTML artifact preserved alongside PNG — both catalog artifacts present
+  - Partial icons drawn as a native Bokeh wedge over a neutral ghost circle, cut clockwise
+    from 12 o'clock in exact proportion to the remainder
+  - 'Basic variant kept clean: one icon type and the single brand green for every
+    row'
+  - Theme tokens threaded through all chrome; both renders fully readable
+  - HoverTool with ColumnDataSource field tooltips adds per-row values in the HTML
+    view
+  - Rows sorted by value so row lengths compare like bars
   weaknesses:
-  - 'DE-03: Data storytelling is functional but limited to sorted ordering — no focal-point
-    annotation or comparative callout guides the viewer beyond raw rank inspection'
-  - 'DE-02: Alternating row bands (BoxAnnotation) create an unintended full-area ''box''
-    effect in the dark render — the elevated bands collectively give the plot area
-    a slightly raised appearance relative to the outer border, subtle but visible'
-  - 'LM-02: CDP/Selenium screenshot technique is advanced but HoverTool interactivity
-    is the only Bokeh-distinctive feature in the visualization itself; more Bokeh-specific
-    interactions (e.g. TapTool, CustomJS callbacks) could further showcase library
-    strengths'
+  - 'SC-02 (both): the legend key circle is drawn at 60 % of the row icon''s radius
+    (RADIUS * 0.6), so the unit key is not the same icon as the rows and can read
+    as a partial-sized icon → draw it at the full row radius. Likely cause: radius=RADIUS
+    * 0.6 in the legend circle call.'
+  - 'Suggestion: tie the value label suffix to the legend''s unit wording (''35k''
+    vs ''= 5,000 tonnes'') for one consistent unit expression.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, no pure white
-      Chrome: Title "pictogram-basic · python · bokeh · anyplot.ai" in bold dark INK (#1A1A17), ~70% width, perfectly readable. Subtitle "Fruit Production — Annual output in thousands of tonnes" in INK_SOFT gray, centered below title. Y-axis category labels (Apples, Grapes, Oranges, Bananas, Mangoes) in 34pt bold INK — prominent and clearly readable. Value labels (35k, 28k, 23k, 17k, 11k) on the right in 28pt, top label in bold INK, rest in INK_SOFT. Legend key "Each ● = 5,000 tonnes" in INK_MUTED at bottom left.
-      Data: 5 rows of circular icons — Apples (7 full circles, #009E73 brand green), Grapes (5 full + 1 partial ~60%, #C475FD lavender), Oranges (4 full + 1 partial ~60%, #4467A3 blue), Bananas (3 full + 1 partial ~40%, #BD8233 ochre), Mangoes (2 full + 1 partial ~20%, #AE3030 red). Partial icons use ghost circle (INK_SOFT at 18% alpha) with colored wedge fill. Alternating row bands (ELEVATED_BG) visible for Apples, Oranges, Mangoes rows.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background
+      Background: warm off-white #FAF8F1 across the whole canvas
+      Chrome: bold dark title 'pictogram-basic · python · bokeh · anyplot.ai' centred; INK_SOFT subtitle 'Fruit — Annual output in thousands of tonnes'; category labels Apples, Grapes, Oranges, Bananas, Mangoes on the left in dark ink; value labels 35k/28k/23k/17k/11k right of each row; legend key (smaller green circle '= 5,000 tonnes') bottom left. All readable.
+      Data: five left-aligned rows of #009E73 circles — 7; 5 + 60 % wedge; 4 + 60 %; 3 + 40 %; 2 + 20 % — partial icons over light-grey ghost circles. No axis, grid or bands.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, no pure black
-      Chrome: Title in light cream (INK = #F0EFE8), subtitle in INK_SOFT (#B8B7B0) — both readable. Y-axis labels in INK cream, clearly visible against dark background. Value labels in light text — top label (35k) in full INK, rest in INK_SOFT — readable. Legend key in INK_MUTED (#A8A79F) — slightly muted but readable at full resolution. Alternating row bands show as darker-charcoal (#242420 elevated bg at 0.6 alpha) creating subtle stripe structure.
-      Data: Identical icon colors to light render — #009E73, #C475FD, #4467A3, #BD8233, #AE3030 all appear visually unchanged. Partial icon ghost circles now appear as dark charcoal on near-black (INK_SOFT #B8B7B0 at 18% alpha on #1A1A17), colored wedge overlays clearly visible. No dark-on-dark failures observed.
-      Legibility verdict: PASS — all text readable against the warm near-black background, no dark-on-dark failures
+      Background: warm near-black #1A1A17 across the whole canvas
+      Chrome: title in light cream, subtitle, category and value labels in light text; no dark-on-dark text.
+      Data: identical green circles and wedges; ghost circles a dark charcoal, still distinguishable from the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -60,79 +52,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50pt, subtitle 28pt, category labels 34pt bold, value labels
-          28pt, legend 26pt — all properly sized and readable in both themes
+        comment: Title 50 pt, subtitle 28 pt, category labels 34 pt, value labels
+          34 pt, legend 32 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with icons or other text; value labels well-spaced
-          to the right of icon rows
+        comment: No text collides with icons or other text; value labels sit clear
+          of each row's last icon
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Large circles prominent for sparse data (5 categories); partial wedge
-          fills clearly visible; ghost circles provide contrast for fractional icons
+        comment: Large circles suit 5 sparse rows; ghost circle behind each wedge
+          keeps partial icons visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; 5 categories use distinct hue families
-          (green/purple/blue/ochre/red)
+        comment: Single green hue plus a neutral ghost; no colour-only distinction
+          needed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape, generous margins (240L/120B/110T/230R), no overflow
-          or clipping, canvas gate passed
+        comment: Rows fill the canvas width and height in balance; nothing cut off;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis shows category labels; X-axis intentionally hidden (unit explained
-          by legend); subtitle provides context with units
+        comment: Category labels on the left; subtitle states the quantity and unit
+          (thousands of tonnes)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Apples = #009E73 brand green; subsequent positions
-          in canonical Imprint order; backgrounds #FAF8F1/#1A1A17 correct; both themes
-          pass'
+        comment: 'All icons #009E73; backgrounds #FAF8F1 / #1A1A17; chrome from theme
+          tokens in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above default: elegant partial-icon wedge technique, ghost circles,
-          sorted-by-value ordering, alternating row bands, bold emphasis on top category,
-          subtitle framing'
+        comment: 'Above baseline: two-level title/subtitle hierarchy, value labels
+          in INK_SOFT subordinate to INK category labels, page-coloured stroke separating
+          icons and wedge cuts'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default: all spines removed, no grid, no tick marks, generous
-          margins; minor: alternating bands create slight ''box'' effect in dark render'
+        comment: 'Above baseline: neutral ghost circle completes each partial icon''s
+          outline; consistent icon pitch; legend aligned with the icon column'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: 'Above default: sorted by value guides comparison, bold emphasis
-          on top row; limited: no focal-point annotation or comparative callout'
+        comment: Rows sorted by value descending so the staircase of row ends reads
+          at once; no further focal point
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,28 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct isotype/pictogram chart with repeated circle icons per category
+        comment: Correct isotype pictogram; one icon type and one colour for all rows,
+          no bands or callouts
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Each icon = 5k tonnes; partial icons as wedge fills; grid-like row
-          alignment; legend showing unit value; category labels on left axis
+        comment: Unit legend, partial icons, left-aligned rows, left labels all present;
+          legend icon is drawn at 60 % of the row icon's size (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 5 fruit categories within 3-8 range; values 35/28/23/17/11k; correct
-          icon counts
+        comment: Icon counts and wedge fractions match 35/28/23/17/11 at 5 per icon;
+          marks at their grid positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'pictogram-basic · python · bokeh · anyplot.ai' matches required
-          format; legend 'Each ● = 5,000 tonnes' present
+        comment: Title in the mandated format; legend '= 5,000 tonnes' matches the
+          unit
     data_quality:
       score: 15
       max: 15
@@ -171,22 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full icons, partial icons, and all comparison features of the
-          pictogram type
+        comment: Shows full icons, partial icons at 20/40/60 %, and a full-only row
+          (Apples)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fruit production in thousands of tonnes — real-world plausible and
-          neutral
+        comment: Fruit production in thousands of tonnes — plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 11k-35k tonnes; icon unit of 5k creates 2-7 icons per row
-          (good visual density)
+        comment: 'Checked: 35/5 = 7 full; 28 → 5 + 60 %; 23 → 4 + 60 %; 17 → 3 + 40
+          %; 11 → 2 + 20 % — all match the render; values fall out of // and %'
     code_quality:
       score: 10
       max: 10
@@ -196,67 +187,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat Imports → Data → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded data, fully deterministic
+        comment: Hard-coded data, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path manipulation prevents module shadowing
-          — correct pattern
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean list construction loops, appropriate use of zip(strict=True),
-          no fake UI
+        comment: Vectorised remainder/angle computation in pandas; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; CDP clip technique
-          for exact dimensions
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, HoverTool, CustomJSTickFormatter, FixedTicker,
-          BoxAnnotation, Label, output_file+save — all idiomatic Bokeh patterns used
-          correctly
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: HoverTool with tooltips, HTML output as dual catalog artifact, CustomJSTickFormatter
-          for dynamic labels, CDP screenshot for precision — strong Bokeh-distinctive
-          usage
+        comment: 'Above default: ColumnDataSource-driven circle and wedge glyphs,
+          FixedTicker with major_label_overrides for category labels'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Above default: HoverTool bound to the full-icon renderer with field
+          tooltips in the HTML; native wedge glyph for the partial icon'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T20:33:45Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
   - html-export
+  - custom-legend
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
   - columndatasource
-  - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - edge-highlighting
