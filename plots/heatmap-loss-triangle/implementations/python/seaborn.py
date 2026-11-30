@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -36,6 +36,7 @@ sns.set_theme(
         "grid.alpha": 0.15,
         "legend.facecolor": ELEVATED_BG,
         "legend.edgecolor": INK_SOFT,
+        "hatch.linewidth": 0.8,
     },
 )
 
@@ -155,7 +156,11 @@ for text in ax.texts:
 # Hatching and a light veil over projected cells
 for i, j in np.argwhere(is_projected.to_numpy()):
     ax.add_patch(mpatches.Rectangle((j, i), 1, 1, facecolor=PAGE_BG, edgecolor="none", alpha=0.2))
-    ax.add_patch(mpatches.Rectangle((j, i), 1, 1, facecolor="none", edgecolor=INK_SOFT, hatch="////", linewidth=0))
+    ax.add_patch(
+        mpatches.Rectangle(
+            (j, i), 1, 1, facecolor="none", edgecolor=(*to_rgb(INK_SOFT), 0.3), hatch="////", linewidth=0
+        )
+    )
 
 # Step line along the latest evaluation diagonal (actual vs projected)
 n_actual = (~is_projected).sum(axis=1).to_numpy()
@@ -212,7 +217,7 @@ projected_patch = mpatches.Patch(facecolor=mid_color, edgecolor=INK_SOFT, hatch=
 ax.legend(
     handles=[actual_patch, projected_patch],
     loc="upper center",
-    bbox_to_anchor=(0.5, -0.12),
+    bbox_to_anchor=(0.5, -0.09),
     fontsize=8,
     framealpha=0.9,
     facecolor=ELEVATED_BG,
@@ -222,5 +227,5 @@ ax.legend(
 )
 
 # Save: figsize x dpi fixes the canvas at 2400 x 2400
-plt.tight_layout(rect=[0, 0.08, 1, 1])
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
