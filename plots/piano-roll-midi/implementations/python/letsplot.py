@@ -1,7 +1,7 @@
 """ anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import math
@@ -237,7 +237,7 @@ plot = (
         axis_title_x=element_text(size=12, color=INK),
         axis_title_y=element_text(size=12, color=INK),
         axis_text_x=element_text(size=10, color=INK_SOFT),
-        axis_text_y=element_text(size=11, color=INK_SOFT),
+        axis_text_y=element_text(size=9, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.5),
         axis_ticks=element_line(color=INK_SOFT, size=0.3),
         legend_title=element_text(size=10, color=INK),
