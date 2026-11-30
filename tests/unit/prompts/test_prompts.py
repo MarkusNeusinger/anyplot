@@ -1683,7 +1683,12 @@ class TestTheDrawingRoute:
             "**The file draws the data.**",
         ):
             assert outcome in route, outcome
-        assert f"**a file that draws its data itself scores at most {regen_gate.ROUTE_CAP}**" in route
+        assert "**a file that draws its data itself gets no Library Mastery points**: LM-01 and LM-02 are 0" in route
+        # The other 90 points are the picture's, and the score stays the sum of what a visitor reads.
+        assert "Nothing else is lowered and no cap applies" in route
+        # A figure whose main content another library draws is the file's, and a library that adds to it is not.
+        assert "or it lets another library draw them" in route
+        assert "A seaborn plotting call shows the data; matplotlib may add to it" in route
         # A small extra is design, never library mastery, and it costs nothing.
         assert "earns no LM-01 and no LM-02 credit, however much it shows, and it costs none" in route
 
@@ -1717,11 +1722,9 @@ class TestTheDrawingRoute:
         )
         assert "In doubt, the library draws the data." in mastery
         # The predecessor is asked the same, or a painted live file keeps its old score against every successor.
-        assert (
-            "when the predecessor draws its data itself, the limits on its LM items and the cap of 79 apply" in review
-        )
+        assert "when the predecessor draws its data itself, its LM items are 0 as on any file" in review
 
-    def test_the_route_never_scores_0(self) -> None:
+    def test_the_route_rejects_nothing(self) -> None:
         review = self.REVIEW.read_text(encoding="utf-8")
         assert "### 6. Check for Auto-Reject (AR-08, AR-09)" in review
         rubric = self.CRITERIA.read_text(encoding="utf-8")
@@ -1733,7 +1736,7 @@ class TestTheDrawingRoute:
         review = self.REVIEW.read_text(encoding="utf-8")
         assert f"Write the answer to `{regen_gate.ROUTE_FILE}`" in review
         assert f"--route {regen_gate.ROUTE_FILE} --score-file quality_score.txt" in review
-        # The form in step 10 answers nothing, so a session that copies it unchanged caps nothing and is told so.
+        # The form in step 10 answers nothing, so a session that copies it unchanged takes no point and is told so.
         form = re.search(r"cat > review_route\.json << 'EOF'\n(.*)\nEOF", review)
         assert form
         payload = json.loads(form.group(1))
@@ -1751,16 +1754,16 @@ class TestTheDrawingRoute:
     def test_the_generator_lets_the_library_draw(self) -> None:
         generator = self.GENERATOR.read_text(encoding="utf-8")
         rule = generator[generator.index("**Let the library draw the data**") :].split("\n>\n")[0]
-        assert f"scores at most {regen_gate.ROUTE_CAP}, documented way or not" in rule
+        assert "gets no Library Mastery points, documented way or not" in rule
         assert "a hidden or placeholder series beside the drawing changes nothing" in rule
         assert "A small extra the file draws beside the library's marks costs nothing." in rule
         repair = self.REPAIR.read_text(encoding="utf-8")
         assert "Never fix it by giving the chart a hidden or placeholder series next to the drawing" in repair
 
     @pytest.mark.parametrize("library", ["chartjs", "highcharts", "muix", "pygal"])
-    def test_the_libraries_that_paint_most_name_the_cap(self, library) -> None:
+    def test_the_libraries_that_paint_most_name_the_price(self, library) -> None:
         text = (PROMPTS_DIR / "library" / f"{library}.md").read_text(encoding="utf-8")
-        assert f"scores at most {regen_gate.ROUTE_CAP}" in " ".join(text.split())
+        assert "gets no Library Mastery points" in " ".join(text.split())
 
     def test_the_class_rule_names_the_route(self) -> None:
         rubric = self.CRITERIA.read_text(encoding="utf-8")

@@ -35,7 +35,7 @@ Checks that gate quality scoring. On fail: Score=0. The workflow runs AR-01..AR-
 | AR-02 | RUNTIME_ERROR | Code throws exception | Execution with timeout |
 | AR-03 | NO_OUTPUT | No `plot.png` created | File exists? |
 | AR-04 | EMPTY_PLOT | Image empty | < 10KB or > 95% white |
-| AR-05 | NO_LIBRARY | Library not used | No rejection: at most 79 ("The drawing route" under Library Mastery) |
+| AR-05 | NO_LIBRARY | Library not used | No rejection: no Library Mastery points ("The drawing route" under Library Mastery) |
 | AR-06 | NOT_FEASIBLE | Library cannot implement spec | AI decision |
 | AR-07 | WRONG_FORMAT | Wrong output type | Not .png for static libraries |
 | AR-08 | FAKE_FUNCTIONALITY | Static library simulates interactive features | AI decision |
@@ -45,7 +45,7 @@ Checks that gate quality scoring. On fail: Score=0. The workflow runs AR-01..AR-
 
 ### AR-05: Library Usage
 
-A file that does not use its library is not rejected: it draws its data itself and scores at most 79 ("The drawing route" under Library Mastery, with a table of what counts per library).
+A file that does not use its library is not rejected: it draws its data itself and gets no Library Mastery points ("The drawing route" under Library Mastery, with a table of what counts per library).
 
 **Note:** Using data loading utilities (e.g., `sns.load_dataset()`, `sklearn.datasets`) from other libraries is allowed and does not count as library usage. Only the library's **plotting functions** do.
 
@@ -569,7 +569,7 @@ How to score it:
 
 A layer made to annotate a chart holds no data, also when it takes data coordinates: plotly's layout shapes, annotations and images, ECharts' `graphic`, bokeh's annotations, MUI X's reference lines. What is drawn only with it is the file's drawing. That is the difference between a plotly shape and a matplotlib patch: `bar()` makes patches, and no trace makes shapes.
 
-Otherwise the file draws its data itself: it paints or places the marks, through a plugin, a renderer, a layer of its own, the library's internals or the finished output, documented or not, and the library supplies the frame, the axes, the scales or nothing at all. The catalogue shows which library suits which chart, so **a file that draws its data itself scores at most 79**, and a score of 80 or more means that the library drew the chart.
+Otherwise the file draws its data itself: it paints or places the marks, through a plugin, a renderer, a layer of its own, the library's internals or the finished output, documented or not, or it lets another library draw them, and its own library supplies the frame, the axes, the scales or nothing at all. The picture can still be very good, and 90 points say how good. It shows nothing of the library, so **a file that draws its data itself gets no Library Mastery points**: LM-01 and LM-02 are 0. Nothing else is lowered and no cap applies, so the score stays the sum of the points a visitor sees.
 
 The question is asked of the file, never of the plot. Whether the library has a chart type for the plot does not matter: a maze handed over as line series, a chessboard as heatmap cells or a sudoku as text marks is drawn by the library and can have every point. No plot is exempt, and none is ruled out.
 
@@ -595,11 +595,11 @@ The table names the usual forms. For any other form, the two conditions decide, 
 |---|---|
 | **The library draws the data.** | Library Mastery is scored as on any file. |
 | **A small extra around it.** The library draws the data, and the file adds something itself: a median line, a label, a frame, a hand-drawn circle. | The extra earns no LM-01 and no LM-02 credit, however much it shows, and it costs none. What it adds for the reader can raise Design Excellence, like any other choice. |
-| **The file draws the data.** | LM-01 is at most 2 and LM-02 at most 1, carried by one defect line that names LM-01, the lines that draw the marks, and the call of the library that would take the data, or says that it has none. The score cap of 79 applies. |
+| **The file draws the data.** | LM-01 and LM-02 are 0, carried by one defect line that names LM-01, the lines that draw the marks, and the call of the library that would take the data, or says that it has none. |
 
-- When the library draws some of the data marks and the file draws others, the plot's main content decides: a maze whose walls a plugin or the renderer draws while the series hold only start and goal is drawn by the file, and so is a windbarb chart whose points are the library's and whose barbs are not. A title, a legend, a color bar, value labels or a background panel are no data marks.
+- When the library draws some of the data marks and the file draws others, the plot's main content decides: a maze whose walls a plugin or the renderer draws while the series hold only start and goal is drawn by the file, and so is a windbarb chart whose points are the library's and whose barbs are not, and a seaborn figure whose main panel is matplotlib's while one small panel beside it is seaborn's. A title, a legend, a color bar, value labels or a background panel are no data marks.
 - A series the chart holds but hides (no stroke, no dots, no fill), or fills with placeholders, while the file draws the values beside it, hands nothing over: the file draws the data, whatever the series holds.
-- The answer goes into `review_route.json`, for the new file and for the live one. The workflow reads it and holds the score at 79, whatever score the review typed.
+- The answer goes into `review_route.json`, for the new file and for the live one. The workflow reads it and takes the points off the checklist and the score, whatever the review gave.
 - The workflow's note `/tmp/anyplot-draw-route.txt`, where it is there, lists what the source shows: the series with and without data, the marks the file draws itself, its derived classes and its private attributes. Use it to find the place. The counts decide nothing by themselves. Its line `signal THE FILE DRAWS THE DATA: yes` does: it is the answer for that side, and no reviewer overrules it. `no` leaves the question to the review.
 - The route says nothing about the picture. Score VQ, SC, DQ and DE by what the renders show, whoever drew them.
 - The re-score of the live file on a regeneration (`prev_checklist`) applies this exactly as the review of the new file does.
@@ -659,7 +659,6 @@ Certain errors limit the maximum score:
 | DQ-02 = 0 (controversial/sensitive data) | 49 |
 | **DE-01 ≤ 2 AND DE-02 ≤ 2** (generic + no visual refinement) | **75** |
 | **CQ-04 = 0** (fake functionality / gross over-engineering) | **70** |
-| **The file draws its data itself** ("The drawing route" under Library Mastery) | **79** |
 
 **The "correct but boring" cap:** A technically correct but visually generic plot (DE-01 ≤ 2) with no visual refinement (DE-02 ≤ 2) is capped at 75, even with perfect scores elsewhere. The complete style-guide baseline earns DE-01 = 4 and DE-02 = 2, so this cap never fires on a compliant implementation: it is for one that falls short of the baseline on both.
 

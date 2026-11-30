@@ -396,7 +396,7 @@ def run_auto_reject_checks(spec_id: str, library: str, run_code: bool = True) ->
             return {"passed": False, "failed_check": "AR-07", "message": ar07.message, "checks": checks}
 
     # AR-05: Library usage. Reported, never a rejection: a file that does not use its
-    # library draws its data itself, and the rubric caps it ("The drawing route").
+    # library draws its data itself, and the rubric gives it no Library Mastery points ("The drawing route").
     checks.append(check_ar05_library(impl_path, library))
 
     return {"passed": True, "failed_check": None, "message": "All checks passed", "checks": checks}

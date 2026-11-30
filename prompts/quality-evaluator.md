@@ -264,7 +264,7 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 **Scoring defaults (start here, adjust up only with evidence beyond what the spec's Notes require and the library prompt mandates):**
 - LM-01 = 3 (correct usage). Raise to 5 only if expertly using high-level API.
 - LM-02 = 1 (generic usage). Raise only if using distinctive features.
-- First the route (`quality-criteria.md` → "The drawing route", with its table per library): who draws the data, the library or the file itself? A file that draws its data itself (a plugin, a renderer or a layer of its own beside an empty, hidden or placeholder series, internals, the finished output, or no use of the library) has LM-01 at most 2 and LM-02 at most 1, and the cap of 79. The question is asked of the file, never of the plot: a chessboard the library is handed as data is drawn by the library. A small extra the file draws raises neither item and costs none.
+- First the route (`quality-criteria.md` → "The drawing route", with its table per library): who draws the data, the library or the file itself? A file that draws its data itself (a plugin, a renderer or a layer of its own beside an empty, hidden or placeholder series, internals, the finished output, another library that draws the main content, or no use of the library) has LM-01 and LM-02 at 0, and nothing else is lowered. The question is asked of the file, never of the plot: a chessboard the library is handed as data is drawn by the library. A small extra the file draws raises neither item and costs none.
 - A feature that is itself an addition the spec's variant excludes, such as range selector buttons or a range slider on a `-basic` spec that does not ask for them, raises neither (`quality-criteria.md` → LM-02 → "No credit for what the variant excludes").
 
 ### Step 7: Apply Score Caps
@@ -277,7 +277,6 @@ Only award full points (5/5) for real, neutral contexts, or a comprehensible fic
 | DQ-02 = 0 (controversial data) | 49 |
 | DE-01 ≤ 2 AND DE-02 ≤ 2 (generic + no visual refinement) | 75 |
 | CQ-04 = 0 (fake functionality / over-engineering) | 70 |
-| The file draws its data itself ("The drawing route") | 79 |
 
 ### Step 8: Add up
 

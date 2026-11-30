@@ -1849,34 +1849,36 @@ jobs:
             SCORE="0"
           fi
 
-          # A file that draws its data itself scores at most 79, by its source
-          # ("Drawing route") or by the review's word (review_route.json),
-          # whatever the review typed: a score of 80 or more means that the
-          # library drew the chart. Every later step reads the capped score.
-          # What the stored review says about the cap goes to score-cap.json.
+          # A file that draws its data itself gets no Library Mastery points,
+          # by its source ("Drawing route") or by the review's word
+          # (review_route.json), whatever the review gave it. The points go
+          # off the score and off review_checklist.json, so every later step
+          # reads a score that is the sum of its points. Why they are gone
+          # goes to drawn-by-file.json, for the stored review.
           #
-          # A review at 80 or more that says nothing about who drew the data,
-          # where the source doesn't either, is incomplete: it reads as missing
-          # output, so the one automatic re-review follows. Only when the
-          # rules the session read ask for the answer: a PR branched from an
-          # older main carries prompts that don't.
+          # A review that gives those points and doesn't say who drew the
+          # data, where the source doesn't either, is incomplete: it reads as
+          # missing output, so the one automatic re-review follows. Only when
+          # the rules the session read ask for the answer: a PR branched from
+          # an older main carries prompts that don't.
           ANSWER=()
           if grep -q "review_route.json" prompts/workflow-prompts/ai-quality-review.md 2>/dev/null; then
             ANSWER=(--answer-required --regen-json review_regen.json)
           fi
-          rm -f "$RUNNER_TEMP/score-cap.json"
-          CAPPED=$(python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" route-cap --score "$SCORE" \
-            --route review_route.json --draw-route "$RUNNER_TEMP/draw-route.json" \
-            --cap-out "$RUNNER_TEMP/score-cap.json" "${ANSWER[@]}") || CAPPED=""
-          if [ "$CAPPED" = "unanswered" ]; then
-            echo "::warning::review_route.json doesn't say who draws the data of a file at 80 or more — treating as missing review output"
+          rm -f "$RUNNER_TEMP/drawn-by-file.json"
+          ROUTED=$(python3 "$RUNNER_TEMP/regen-tools/regen_gate.py" route-score --score "$SCORE" \
+            --checklist review_checklist.json --route review_route.json \
+            --draw-route "$RUNNER_TEMP/draw-route.json" \
+            --reason-out "$RUNNER_TEMP/drawn-by-file.json" "${ANSWER[@]}") || ROUTED=""
+          if [ "$ROUTED" = "unanswered" ]; then
+            echo "::warning::review_route.json doesn't say who draws the data of a file with Library Mastery points — treating as missing review output"
             HAS_OUTPUT=false
             SCORE="0"
-          elif ! [[ "$CAPPED" =~ ^[0-9]+$ ]]; then
-            echo "::warning::the drawing route's cap was not checked"
-          elif [ "$CAPPED" != "$SCORE" ]; then
-            echo "::notice::score ${SCORE} held at ${CAPPED}: the file draws its data itself"
-            SCORE="$CAPPED"
+          elif ! [[ "$ROUTED" =~ ^[0-9]+$ ]]; then
+            echo "::warning::the drawing route was not applied to the score"
+          elif [ "$ROUTED" != "$SCORE" ]; then
+            echo "::notice::score ${SCORE} is ${ROUTED} without Library Mastery points: the file draws its data itself"
+            SCORE="$ROUTED"
           fi
 
           echo "score=$SCORE" >> $GITHUB_OUTPUT
@@ -2004,7 +2006,7 @@ jobs:
 
           **What happened:**
           - The Claude Code Action ran
-          - No \`quality_score.txt\` file was created, or a score of 80 or more came without an answer in \`review_route.json\`
+          - No \`quality_score.txt\` file was created, or Library Mastery points came without an answer in \`review_route.json\`
 
           **Manual rerun:**
           \`\`\`
@@ -2030,7 +2032,7 @@ jobs:
           if ! gh_retry "retry marker comment" gh pr comment "$PR_NUM" --body "${MARKER}
           ## :wrench: AI Review Produced No Score — Auto-Retrying
 
-          The Claude Code Action ran but didn't write \`quality_score.txt\`, or gave a score of 80 or more without an answer in \`review_route.json\`. Auto-retrying review once...
+          The Claude Code Action ran but didn't write \`quality_score.txt\`, or gave Library Mastery points without an answer in \`review_route.json\`. Auto-retrying review once...
 
           ---
           :robot: *[impl-review](https://github.com/$REPOSITORY/actions/runs/$RUN_ID)*"; then
@@ -2539,8 +2541,8 @@ jobs:
           # reviewer's review_verdict.txt.
           REVIEW_APPROVED: ${{ steps.early_verdict.outputs.approved }}
         run: |
-          # Why the score is held at 79 ("Extract quality score"); no file, no cap.
-          export SCORE_CAP_FILE="$RUNNER_TEMP/score-cap.json"
+          # Why the review has no Library Mastery points ("Extract quality score"); no file, no reason.
+          export DRAWN_BY_FILE="$RUNNER_TEMP/drawn-by-file.json"
           METADATA_FILE="plots/${SPEC_ID}/metadata/${LANGUAGE}/${LIBRARY}.yaml"
           IMPL_FILE="plots/${SPEC_ID}/implementations/${LANGUAGE}/${LIBRARY}${EXT}"
 
@@ -2716,15 +2718,15 @@ jobs:
               # This review ran: nothing in it is carried.
               data['review'].pop('carried', None)
 
-              # Why the score is held at 79, when this review found that the
-              # file draws its data itself; removed otherwise, because a repair
-              # review starts from the metadata the previous review wrote.
-              cap_file = os.environ.get('SCORE_CAP_FILE', '').strip()
-              if cap_file and Path(cap_file).is_file():
-                  with open(cap_file) as f:
-                      data['review']['score_cap'] = json.load(f)
+              # Why there are no Library Mastery points, when this review found
+              # that the file draws its data itself; removed otherwise, because a
+              # repair review starts from the metadata the previous review wrote.
+              reason_file = os.environ.get('DRAWN_BY_FILE', '').strip()
+              if reason_file and Path(reason_file).is_file():
+                  with open(reason_file) as f:
+                      data['review']['drawn_by_file'] = json.load(f)
               else:
-                  data['review'].pop('score_cap', None)
+                  data['review'].pop('drawn_by_file', None)
 
               # Add impl_tags (issue #2434)
               if impl_tags:

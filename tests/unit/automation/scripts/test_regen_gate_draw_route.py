@@ -1,7 +1,7 @@
-"""The regen gate and the drawing route: a file that draws its data itself scores at most 79.
+"""The regen gate and the drawing route: a file that draws its data itself gets no Library Mastery points.
 
 Two sources say who draws a side's data: the signal `draw_route.py` reads from the source, and the review's word in
-`review_route.json`. Either is enough. The cap holds on both scores the gate compares, and a chart the library draws
+`review_route.json`. Either is enough. The points are off both scores the gate compares, and a chart the library draws
 replaces one the file draws itself, never the other way round.
 """
 
@@ -21,37 +21,39 @@ from automation.scripts.regen_gate import (
     DRAW_ROUTE_SIDE_STATUSES,
     DRAW_ROUTE_SIGNALS,
     DRAW_ROUTE_VERSION,
+    DRAWN_BY_FILE_REASONS,
     KEEP,
     KEEP_NOTE_CODES,
+    MASTERY,
     MERGE,
-    NOTHING_TO_REPAIR_MIN,
     REASON_CODES,
-    ROUTE_CAP,
     ROUTE_FILE,
-    ROUTE_LM_MAX,
     ROUTE_REGRESSION,
     ROUTE_WHY_LIMIT,
-    SCORE_CAP_REASONS,
     DrawRoute,
     Readiness,
     build_record,
-    capped_score,
+    checklist_scores,
     decide,
     draw_route_record_errors,
+    drawn_by_file,
+    drawn_by_file_problems,
     keep_note,
     load_draw_route,
     load_route,
     main,
     note_problem,
+    nothing_to_repair,
     parse_record_markers,
     render_record_marker,
     render_summary,
     route_problems,
+    route_score,
+    route_scores,
     route_word,
-    score_cap_entry,
-    score_cap_problems,
     unanswered_sides,
     validate_record,
+    without_mastery,
 )
 from tests.unit.automation.scripts.test_regen_gate import (
     NEW_CHECKLIST,
@@ -64,7 +66,7 @@ from tests.unit.automation.scripts.test_regen_gate import (
 
 
 ROOT = Path(__file__).resolve().parents[4]
-PAINTED = {**CRITERIA, "LM-01": 2, "LM-02": 1}
+PAINTED = {**CRITERIA, "LM-01": 0, "LM-02": 0}  # 90 points
 NATIVE = {**CRITERIA, "LM-01": 3, "LM-02": 1}
 # The native version is worse on several criteria, as a plain chart beside an elaborate drawing is.
 LOSSY = {**NATIVE, "VQ-03": 4, "DE-01": 4, "SC-02": 3}
@@ -86,48 +88,104 @@ def _decide(score, rescored, prev, new, improvements, route, **overrides):
     return decide(_inp(score, {**regen, **overrides.pop("regen", {})}, new_checklist=new, **overrides))
 
 
-# --- the cap -----------------------------------------------------------------------------------------
+# --- the points --------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("score", "by_file", "expected"), [(94, True, 79), (80, True, 79), (79, True, 79), (61, True, 61), (94, False, 94)]
+    ("score", "checklist", "expected"),
+    [
+        (94, {**CRITERIA, "LM-01": 2, "LM-02": 2}, 90),
+        (90, PAINTED, 90),  # the review took them off itself
+        (100, CRITERIA, 90),
+        (75, {**CRITERIA, "DE-01": 2, "DE-02": 2}, 75),  # another cap holds the score lower, and stays
+        (0, NATIVE, 0),  # an auto-reject
+        (85, {"LM-01": 4, "LM-02": 2, "VQ-01": 8}, 79),  # incomplete: what it names comes off
+        (3, {"LM-01": 4, "LM-02": 2}, 0),
+        (85, {"VQ-01": 8}, 85),
+        (85, {}, 85),
+    ],
+    ids=lambda value: str(value)[:30],
 )
-def test_a_score_of_80_or_more_means_that_the_library_drew_the_chart(score, by_file, expected):
-    assert capped_score(score, by_file) == expected
+def test_the_score_of_a_file_that_draws_its_data_itself_has_no_mastery_points(score, checklist, expected):
+    assert route_score(score, checklist, True) == expected
+    assert route_score(score, checklist, False) == score
 
 
-def test_the_cap_is_the_rubrics():
+def test_nothing_else_is_lowered_and_no_cap_holds():
+    """The other 90 points are the file's own, so a very good drawing scores high, and higher than a poor one."""
+    assert route_score(100, CRITERIA, True) == 90
+    poor = {**CRITERIA, "VQ-03": 2, "DE-01": 4}
+    assert route_score(sum(poor.values()), poor, True) == sum(poor.values()) - 10
+    changed = {cid for cid, value in route_scores(CRITERIA, True).items() if value != CRITERIA[cid]}
+    assert changed == set(MASTERY) and route_scores(CRITERIA, False) == CRITERIA
+
+
+def test_the_stored_points_add_up_to_the_score():
+    given = _checklist_json(CRITERIA)
+    stored = without_mastery(given)
+    scores = checklist_scores(stored)
+    assert scores == PAINTED
+    assert sum(category["score"] for category in stored.values()) == sum(scores.values()) == 90
+    items = [item for category in stored.values() for item in category["items"]]
+    assert all(item["passed"] is False for item in items if item["id"] in MASTERY)
+    # Nothing else moves, and what it was given stays what it was.
+    assert given == _checklist_json(CRITERIA)
+    assert [name for name, category in stored.items() if category != given[name]] == ["library_mastery"]
+    assert stored["library_mastery"]["max"] == 10
+
+
+@pytest.mark.parametrize(
+    "checklist",
+    [
+        None,
+        [],
+        "x",
+        {},
+        {"library_mastery": None},
+        {"library_mastery": {"score": 4}},
+        {"library_mastery": {"score": 4, "items": ["LM-01", {"id": ["LM-01"], "score": 3}]}},
+        {"total_score": 88, "visual_quality": {"score": 8, "items": [{"id": "VQ-01", "score": 8}]}},
+    ],
+)
+def test_a_checklist_without_the_items_stays_as_it_is(checklist):
+    assert without_mastery(checklist) == checklist
+
+
+def test_the_rule_is_the_rubrics():
     for path in ("quality-criteria.md", "quality-evaluator.md", "workflow-prompts/ai-quality-review.md"):
         text = (ROOT / "prompts" / path).read_text(encoding="utf-8")
-        rows = [line for line in text.splitlines() if line.startswith("|") and "he file draws its data itself" in line]
-        assert len(rows) == 1 and rows[0].rstrip("| ").strip("*").split()[-1].strip("*") == str(ROUTE_CAP), path
-        assert f"LM-01 is at most {ROUTE_LM_MAX['LM-01']} and LM-02 at most {ROUTE_LM_MAX['LM-02']}" in text or (
-            f"LM-01 at most {ROUTE_LM_MAX['LM-01']} and LM-02 at most {ROUTE_LM_MAX['LM-02']}" in text
-        ), path
+        assert "LM-01 and LM-02 are 0" in text or "LM-01 and LM-02 at 0" in text, path
+        # No row of a cap table, and nothing left of the cap.
+        assert not [row for row in text.splitlines() if row.startswith("|") and "he file draws its data itself" in row]
+        assert "at most 79" not in text and "cap of 79" not in text, path
 
 
-def test_a_capped_review_always_gets_its_repairs():
-    """`nothing-to-repair` approves a first generation from 80 on, and no capped score reaches that."""
-    assert ROUTE_CAP < NOTHING_TO_REPAIR_MIN
+def test_a_file_that_draws_its_data_itself_always_gets_its_repair():
+    """`nothing-to-repair` approves a first generation from 80 on, also where the review wrote no line."""
+    native, painted = {**CRITERIA, "LM-01": 3, "LM-02": 1}, PAINTED
+    assert nothing_to_repair(sum(native.values()), native, ["Suggestion: a focal highlight."])
+    assert not nothing_to_repair(sum(painted.values()), painted, ["Suggestion: a focal highlight."])
 
 
 @pytest.mark.parametrize("route", [BOTH_PAINTED, replace(BY_REVIEW, new=""), replace(BY_SOURCE, prev="")])
-def test_the_live_files_re_score_is_held_too(route):
+def test_the_live_files_re_score_loses_them_too(route):
     """The write-back stores it, and the new score is compared with it."""
-    result = _decide(79, 92, {**PAINTED, "VQ-03": 4}, PAINTED, VQ_FIX, route)
-    assert result.prev_rescored == ROUTE_CAP
-    record = build_record(result, spec_id="heatmap-basic", library="pygal", score=79, prev_stored=92)
-    assert record["prev_rescored"] == ROUTE_CAP and validate_record(record) == []
+    typed = {**CRITERIA, "VQ-03": 4, "LM-01": 4, "LM-02": 2}  # the review scored it as if the library drew it
+    kept = sum(typed.values()) - 6
+    result = _decide(kept, sum(typed.values()), typed, PAINTED, VQ_FIX, route)
+    assert result.prev_rescored == kept
+    record = build_record(result, spec_id="heatmap-basic", library="pygal", score=kept, prev_stored=92)
+    assert record["prev_rescored"] == kept and validate_record(record) == []
 
 
-def test_a_re_score_under_the_cap_stays_as_it_is():
+def test_a_re_score_another_cap_holds_stays_as_it_is():
     assert _decide(79, 66, PAINTED, PAINTED, VQ_FIX, BOTH_PAINTED).prev_rescored == 66
 
 
 @pytest.mark.parametrize(
     "route", [DrawRoute(), BOTH_NATIVE, NEW_PAINTED, replace(BOTH_PAINTED, prev="", prev_signal="")]
 )
-def test_the_re_score_of_a_file_its_library_draws_is_never_held(route):
+def test_the_re_score_of_a_file_its_library_draws_keeps_them(route):
     assert _decide(92, 92, {**CRITERIA, "VQ-03": 4}, CRITERIA, VQ_FIX, route).prev_rescored == 92
 
 
@@ -145,10 +203,13 @@ class TestNativeRoute:
         why = "by its source" if route.prev_signal else "by the review"
         assert f"the live file draws its data itself, {why}, so the criterion floor" in result.reason
 
-    @pytest.mark.parametrize("rescored", [79, 86, 94])
-    def test_a_score_of_78_is_enough_against_any_re_score(self, route, rescored):
-        assert _decide(78, rescored, PAINTED, LOSSY, LM_FIX, route).verdict == MERGE
-        below = _decide(77, rescored, PAINTED, LOSSY, LM_FIX, route)
+    @pytest.mark.parametrize(("lm_01", "lm_02"), [(0, 0), (3, 1), (5, 4)])
+    def test_it_starts_with_its_own_mastery_points_as_a_lead(self, route, lm_01, lm_02):
+        """Whatever the review gave the live file for mastery, only its other points stand against the native one."""
+        old = {**PAINTED, "VQ-03": 4, "LM-01": lm_01, "LM-02": lm_02}
+        points = sum(PAINTED.values()) - 2
+        assert _decide(points - 1, sum(old.values()), old, LOSSY, LM_FIX, route).verdict == MERGE
+        below = _decide(points - 2, sum(old.values()), old, LOSSY, LM_FIX, route)
         assert (below.verdict, below.code) == (KEEP, "below_tolerance")
 
     def test_a_carrier_rides_with_it_and_the_floor_stays_off(self, route):
@@ -234,10 +295,10 @@ class TestNeverTheOtherWay:
     def test_below_that_the_criterion_floor_keeps_it(self, rescored):
         result = _decide(79, rescored, {**NATIVE, "VQ-03": 4}, PAINTED, VQ_FIX, NEW_PAINTED)
         assert (result.verdict, result.code) == (KEEP, "criterion_below")
-        assert "LM-01 2 < 3" in result.reason
+        assert "LM-01 0 < 3" in result.reason
 
     def test_a_clumsy_use_of_the_library_has_the_same_items_and_still_stays(self):
-        """LM 2 and 1 on both sides, so neither the tolerance nor the floor says anything."""
+        """No mastery point on either side, so neither the tolerance nor the floor says anything."""
         clumsy = {**PAINTED, "VQ-03": 4}
         result = _decide(79, 76, clumsy, PAINTED, VQ_FIX, NEW_PAINTED)
         assert (result.verdict, result.code) == (KEEP, ROUTE_REGRESSION)
@@ -247,11 +308,11 @@ class TestNeverTheOtherWay:
         strong = {**CRITERIA, "LM-01": 4, "LM-02": 3}
         route = DrawRoute("read", "no_data", "", 9, 0, BY_LIBRARY, BY_LIBRARY)
         assert _decide(79, 76, {**strong, "VQ-03": 4}, strong, VQ_FIX, route).verdict == KEEP
-        # Without the review's word on the live file, the items are compared at their limits, and the floor keeps it.
+        # Without the review's word on the live file, the new one's items count as 0, and the floor keeps it.
         blind = replace(route, prev="")
         result = _decide(79, 76, {**strong, "VQ-03": 4}, strong, VQ_FIX, blind)
         assert (result.verdict, result.code) == (KEEP, "criterion_below")
-        assert "LM-01 2 < 4, LM-02 1 < 3" in result.reason
+        assert "LM-01 0 < 4, LM-02 0 < 3" in result.reason
 
     def test_a_change_request_does_not_lift_it(self):
         applied = {"change_request_applied": True}
@@ -270,7 +331,7 @@ class TestNeverTheOtherWay:
         for rescored in (50, 76, 80):
             for old in (PAINTED, NATIVE, {**CRITERIA, "LM-01": 4, "LM-02": 3}):
                 for young in (PAINTED, NATIVE, CRITERIA):
-                    score = capped_score(96, route.new_by_file)
+                    score = route_score(sum(young.values()), young, route.new_by_file)
                     result = _decide(score, rescored, {**old, "VQ-03": 4}, young, VQ_FIX, route)
                     if route.new_by_file and not route.prev_by_file:
                         assert result.verdict == KEEP  # also without the review's word on the live file
@@ -288,11 +349,20 @@ class TestNeverTheOtherWay:
             assert _decide(79, 76, clumsy, PAINTED, VQ_FIX, route, readiness=refused).code == code
 
 
-def test_two_files_that_draw_their_data_themselves_are_compared_at_their_limits():
+def test_two_files_that_draw_their_data_themselves_are_compared_without_the_points():
     """The review scored the live one as if its library drew it; that is no reason to keep it."""
     route = DrawRoute("read", "no_data", "no_data", 9, 9, BY_FILE, BY_LIBRARY)
     old = {**CRITERIA, "LM-01": 4, "LM-02": 3, "VQ-03": 4}
-    assert _decide(79, 90, old, PAINTED, VQ_FIX, route).verdict == MERGE
+    assert _decide(90, sum(old.values()), old, PAINTED, VQ_FIX, route).verdict == MERGE
+
+
+def test_of_two_drawings_the_better_one_still_wins():
+    """A cap would have shown both at the same score; without one the gate sees which picture is better."""
+    old = {**PAINTED, "VQ-03": 4}
+    better = _decide(90, sum(old.values()), old, PAINTED, VQ_FIX, BOTH_PAINTED)
+    assert better.verdict == MERGE
+    worse = _decide(84, 90, {**PAINTED, "VQ-03": 4}, {**PAINTED, "DE-01": 2}, VQ_FIX, BOTH_PAINTED)
+    assert (worse.verdict, worse.code) == (KEEP, "below_tolerance")
 
 
 def test_an_ordinary_pair_is_judged_as_before():
@@ -371,7 +441,7 @@ JS_EXTRA = JS_NATIVE + "c.lineTo(1, 2);\n"
 def test_the_transitions_of_a_javascript_pair(tmp_path, new, prev, word, verdict):
     record = draw_route.build_record(new, prev, language="javascript", library="chartjs")
     route = replace(load_draw_route(_file(tmp_path, record)), new=word[0], prev=word[1])
-    result = _decide(capped_score(84, route.new_by_file), 79, PAINTED, NATIVE, LM_FIX, route)
+    result = _decide(84, 79, PAINTED, NATIVE, LM_FIX, route)
     assert result.verdict == verdict, result.reason
     assert ("native route" in result.reason) is (verdict == MERGE)
 
@@ -445,7 +515,7 @@ def test_the_word_of_each_side(tmp_path, payload, new, prev):
     assert (route.new, route.prev, route.status) == (new, prev, "missing")
 
 
-def test_a_missing_answer_caps_nothing_by_itself(tmp_path):
+def test_a_missing_answer_takes_nothing_by_itself(tmp_path):
     """It fails open, and the source's signal holds without it."""
     route = load_route("", tmp_path / ROUTE_FILE)
     assert route == DrawRoute() and not route.new_by_file
@@ -472,13 +542,13 @@ def test_either_source_is_enough():
     ("payload", "checklist", "score", "problem"),
     [
         (_word(BY_LIBRARY), CRITERIA, 94, None),
-        (_word(BY_FILE), PAINTED, 79, None),
+        (_word(BY_FILE), PAINTED, 90, None),
         (_word(BY_FILE), PAINTED, None, None),
-        (_word(BY_FILE), {**PAINTED, "LM-01": 1}, 60, None),
+        (_word(BY_FILE), PAINTED, 75, None),  # another cap holds it lower
         (_word(BY_FILE), {}, 79, None),
-        (_word(BY_FILE), {**PAINTED, "LM-01": 4}, 79, "LM-01 is at most 2 (it is 4)"),
-        (_word(BY_FILE), {**PAINTED, "LM-02": 3}, 79, "LM-02 is at most 1 (it is 3)"),
-        (_word(BY_FILE), PAINTED, 84, "the score is at most 79 (it is 84)"),
+        (_word(BY_FILE), {**PAINTED, "LM-01": 4}, 79, "LM-01 is 0 (it is 4)"),
+        (_word(BY_FILE), {**PAINTED, "LM-02": 1}, 79, "LM-02 is 0 (it is 1)"),
+        (_word(BY_FILE), PAINTED, 94, "the score is at most 90 (it is 94)"),
         (_word("<library or file>"), CRITERIA, 80, '"new" must be an object with "draws"'),
         ({}, CRITERIA, 80, '"new" must be an object with "draws"'),
         ([], CRITERIA, 80, "is not an object"),
@@ -499,8 +569,8 @@ def test_what_the_self_check_finds_on_a_first_generation(payload, checklist, sco
         (_word(BY_LIBRARY, BY_LIBRARY), CRITERIA, 92, None),
         (_word(BY_LIBRARY, BY_FILE), PAINTED, 79, None),
         (_word(BY_LIBRARY), CRITERIA, 92, '"prev" must be an object with "draws"'),
-        (_word(BY_LIBRARY, BY_FILE), CRITERIA, 79, "LM-01 is at most 2"),
-        (_word(BY_LIBRARY, BY_FILE), PAINTED, 86, "prev_rescored is at most 79 (it is 86)"),
+        (_word(BY_LIBRARY, BY_FILE), CRITERIA, 79, "LM-01 is 0 (it is 5)"),
+        (_word(BY_LIBRARY, BY_FILE), PAINTED, 94, "prev_rescored is at most 90 (it is 94)"),
     ],
     ids=lambda value: str(value)[:40],
 )
@@ -522,7 +592,7 @@ def test_on_a_regeneration_it_holds_the_predecessor_to_the_same(payload, prev, r
     ],
 )
 def test_an_answer_against_the_source_is_named_while_it_can_be_changed(tmp_path, capsys, new, prev, answer, problems):
-    """Otherwise the score is held at 79 and no line tells the next generation why, or what to change."""
+    """Otherwise the points go and no line tells the next generation why, or what to change."""
     note = draw_route.note(draw_route.build_record(new, prev, language="javascript", library="chartjs"))
     _file(tmp_path, note, "note.txt")
     _file(tmp_path, answer, ROUTE_FILE)
@@ -543,8 +613,8 @@ def test_an_answer_against_the_source_is_named_while_it_can_be_changed(tmp_path,
     ("payload", "score", "problem"),
     [
         (_word(BY_LIBRARY), "94", None),
-        (_word(BY_FILE), "94", "the score is at most 79"),
-        (_word(BY_FILE), None, "LM-01 is at most 2"),
+        (_word(BY_FILE), "94", "the score is at most 90 (it is 94)"),
+        (_word(BY_FILE), None, "LM-01 is 0 (it is 5)"),
         (None, "94", "missing"),
         ("{not json", "94", ROUTE_FILE),
     ],
@@ -567,54 +637,86 @@ def test_the_command_names_every_problem(tmp_path, capsys, payload, score, probl
 
 
 def test_it_reads_the_predecessor_from_the_regeneration(tmp_path, capsys):
-    _file(tmp_path, _regen(prev_rescored=86, prev_checklist=PAINTED), "review_regen.json")
+    _file(tmp_path, _regen(prev_rescored=94, prev_checklist=PAINTED), "review_regen.json")
     _file(tmp_path, _word(BY_LIBRARY, BY_FILE), ROUTE_FILE)
     main(["check-feedback", "--regen", str(tmp_path / "review_regen.json"), "--route", str(tmp_path / ROUTE_FILE)])
-    assert "prev_rescored is at most 79 (it is 86)" in capsys.readouterr().out
+    assert "prev_rescored is at most 90 (it is 94)" in capsys.readouterr().out
 
 
-# --- the command that caps ---------------------------------------------------------------------------
+# --- the command that takes the points ---------------------------------------------------------------
+
+
+def _route_score(tmp_path: Path, score: str, *more: str, checklist: str | None = None) -> list[str]:
+    """The command's arguments, with a checklist of 94 points beside the answer file."""
+    text = _checklist_json(NATIVE) if checklist is None else checklist
+    arguments = ["route-score", "--score", score, "--checklist", _file(tmp_path, text, "review_checklist.json")]
+    return [*arguments, "--route", str(tmp_path / ROUTE_FILE), *more]
 
 
 @pytest.mark.parametrize("answer", ["", "{not json", "[]", "null", "[" * 200_000, "\x00", '"file"'])
 def test_a_broken_answer_never_takes_the_sources_signal_away(tmp_path, capsys, answer):
     side = {"status": "read", "signal": "no_data", "marks": {}}
-    arguments = ["route-cap", "--score", "92", "--route", _file(tmp_path, answer, ROUTE_FILE)]
-    assert main([*arguments, "--draw-route", _file(tmp_path, _route_record(new=side))]) == 0
-    assert capsys.readouterr().out.strip() == "79"
+    _file(tmp_path, answer, ROUTE_FILE)
+    assert main(_route_score(tmp_path, "94", "--draw-route", _file(tmp_path, _route_record(new=side)))) == 0
+    assert capsys.readouterr().out.strip() == "90"
 
 
 def test_an_answer_that_is_no_text_takes_nothing_away_either(tmp_path, capsys):
     (tmp_path / ROUTE_FILE).write_bytes(b"\xff\xfe\x00")
-    arguments = ["route-cap", "--score", "92", "--route", str(tmp_path / ROUTE_FILE)]
-    assert main([*arguments, "--draw-route", _file(tmp_path, _route_record())]) == 0
-    assert capsys.readouterr().out.strip() == "79"
+    assert main(_route_score(tmp_path, "94", "--draw-route", _file(tmp_path, _route_record()))) == 0
+    assert capsys.readouterr().out.strip() == "90"
 
 
 @pytest.mark.parametrize(
     ("score", "word", "signal", "printed"),
     [
-        ("92", BY_FILE, "", "79"),
-        ("92", BY_LIBRARY, "no_data", "79"),
-        ("92", None, "unused", "79"),
-        ("92", BY_LIBRARY, "", "92"),
-        ("92", None, "", "92"),
-        ("92", None, None, "92"),
-        ("61", BY_FILE, "no_data", "61"),
+        ("94", BY_FILE, "", "90"),
+        ("94", BY_LIBRARY, "no_data", "90"),
+        ("94", None, "unused", "90"),
+        ("94", BY_LIBRARY, "", "94"),
+        ("94", None, "", "94"),
+        ("94", None, None, "94"),
+        ("61", BY_FILE, "no_data", "61"),  # another cap holds it
         ("0", BY_FILE, "no_data", "0"),
         ("101", BY_FILE, "", "101"),
         ("n/a", BY_FILE, "", "n/a"),
     ],
 )
-def test_route_cap_prints_the_score_the_workflow_goes_on_with(tmp_path, capsys, score, word, signal, printed):
-    arguments = ["route-cap", "--score", score, "--route", str(tmp_path / ROUTE_FILE)]
+def test_it_prints_the_score_the_workflow_goes_on_with(tmp_path, capsys, score, word, signal, printed):
+    more = []
     if word:
         _file(tmp_path, _word(word), ROUTE_FILE)
     if signal is not None:
         side = {"status": "read", "signal": signal, "marks": {}}
-        arguments += ["--draw-route", _file(tmp_path, _route_record(new=side))]
-    assert main(arguments) == 0
+        more = ["--draw-route", _file(tmp_path, _route_record(new=side))]
+    assert main(_route_score(tmp_path, score, *more)) == 0
     assert capsys.readouterr().out.strip() == printed
+    # The checklist every later step reads says the same; a library's own keeps every point.
+    scores = checklist_scores(json.loads((tmp_path / "review_checklist.json").read_text(encoding="utf-8")))
+    assert scores == (PAINTED if word == BY_FILE or signal else NATIVE)
+
+
+@pytest.mark.parametrize("checklist", ["", "{not json", "[]", "null", "{}", '{"library_mastery": {"items": "x"}}'])
+def test_a_broken_checklist_costs_the_step_nothing(tmp_path, capsys, checklist):
+    _file(tmp_path, _word(BY_FILE), ROUTE_FILE)
+    assert main(_route_score(tmp_path, "88", checklist=checklist)) == 0
+    assert capsys.readouterr().out.strip() == "88"
+    assert (tmp_path / "review_checklist.json").read_text(encoding="utf-8") == checklist
+
+
+def test_without_a_checklist_the_score_stays(tmp_path, capsys):
+    arguments = ["route-score", "--score", "88", "--checklist", str(tmp_path / "none.json")]
+    assert main([*arguments, "--route", _file(tmp_path, _word(BY_FILE), ROUTE_FILE)]) == 0
+    assert capsys.readouterr().out.strip() == "88" and not (tmp_path / "none.json").exists()
+
+
+def test_a_second_run_changes_nothing(tmp_path, capsys):
+    _file(tmp_path, _word(BY_FILE), ROUTE_FILE)
+    assert main(_route_score(tmp_path, "94")) == 0
+    first = (tmp_path / "review_checklist.json").read_text(encoding="utf-8")
+    assert main(_route_score(tmp_path, "90", checklist=first)) == 0
+    assert capsys.readouterr().out.split() == ["90", "90"]
+    assert (tmp_path / "review_checklist.json").read_text(encoding="utf-8") == first
 
 
 @pytest.mark.parametrize(
@@ -628,57 +730,66 @@ def test_route_cap_prints_the_score_the_workflow_goes_on_with(tmp_path, capsys, 
         ("", "", None),
     ],
 )
-def test_the_stored_review_says_why_a_score_is_held(tmp_path, capsys, signal, word, reason):
-    """Whoever reads the 79 reads the reason beside it; no file is written where nothing is held."""
-    cap = {"max": ROUTE_CAP, "reason": reason} if reason else None
-    assert score_cap_entry(signal, word) == cap
-    assert cap is None or score_cap_problems(cap) == []
+def test_the_stored_review_says_why_the_points_are_gone(tmp_path, capsys, signal, word, reason):
+    """Whoever reads the 0 reads the reason beside it; no file is written where no point is taken."""
+    assert drawn_by_file(signal, word) == (reason or "")
+    assert reason is None or drawn_by_file_problems(reason) == []
     side = {"status": "read", "signal": signal, "marks": {}}
-    arguments = ["route-cap", "--score", "92", "--route", str(tmp_path / ROUTE_FILE)]
-    arguments += ["--draw-route", _file(tmp_path, _route_record(new=side)), "--cap-out", str(tmp_path / "cap.json")]
+    written = tmp_path / "drawn-by-file.json"
+    more = ["--draw-route", _file(tmp_path, _route_record(new=side)), "--reason-out", str(written)]
     if word:
         _file(tmp_path, _word(word), ROUTE_FILE)
-    assert main(arguments) == 0
-    assert capsys.readouterr().out.strip() == ("79" if reason else "92")
-    written = tmp_path / "cap.json"
-    assert written.exists() is (cap is not None)
-    assert cap is None or json.loads(written.read_text(encoding="utf-8")) == cap
+    assert main(_route_score(tmp_path, "94", *more)) == 0
+    assert capsys.readouterr().out.strip() == ("90" if reason else "94")
+    assert written.exists() is (reason is not None)
+    assert reason is None or json.loads(written.read_text(encoding="utf-8")) == reason
 
 
 def test_every_signal_is_a_reason():
-    assert set(SCORE_CAP_REASONS) == set(DRAW_ROUTE_SIGNALS) - {""} | {BY_FILE}
+    assert set(DRAWN_BY_FILE_REASONS) == set(DRAW_ROUTE_SIGNALS) - {""} | {BY_FILE}
+
+
+@pytest.mark.parametrize("value", ["", "painted", None, 79, ["file"], {"max": 79, "reason": "file"}])
+def test_no_other_reason_is_stored(value):
+    assert drawn_by_file_problems(value) == ["review.drawn_by_file must be one of unused, no_data, file"]
 
 
 UNANSWERED = DrawRoute("read")
 
 
 @pytest.mark.parametrize(
-    ("route", "score", "rescored", "sides"),
+    ("route", "score", "new", "rescored", "prev", "sides"),
     [
-        # A score of 80 or more promises that the library drew the chart, so somebody has to say so.
-        (UNANSWERED, 80, None, ["new"]),
-        (UNANSWERED, 100, 92, ["new", "prev"]),
-        (UNANSWERED, 79, 92, ["prev"]),
-        (UNANSWERED, 79, 79, []),
-        (UNANSWERED, 0, 0, []),
-        (UNANSWERED, None, None, []),
-        (replace(UNANSWERED, new=BY_LIBRARY), 92, 92, ["prev"]),
-        (replace(UNANSWERED, new=BY_FILE, prev=BY_LIBRARY), 92, 92, []),
-        (replace(UNANSWERED, new_signal="no_data"), 92, None, []),
-        (replace(UNANSWERED, new=BY_LIBRARY, prev_signal="unused"), 92, 92, []),
+        # Library Mastery points promise that the library drew the chart, so somebody has to say so.
+        (UNANSWERED, 80, NATIVE, None, {}, ["new"]),
+        (UNANSWERED, 61, NATIVE, None, {}, ["new"]),
+        (UNANSWERED, 94, NATIVE, 92, NATIVE, ["new", "prev"]),
+        (UNANSWERED, 90, PAINTED, 92, NATIVE, ["prev"]),
+        (UNANSWERED, 90, PAINTED, 90, PAINTED, []),
+        (UNANSWERED, 94, {**PAINTED, "LM-02": 1}, None, {}, ["new"]),
+        # A checklist that doesn't name the items gives nothing away.
+        (UNANSWERED, 88, {}, 80, {}, ["new", "prev"]),
+        (UNANSWERED, 0, {}, 0, {}, []),
+        (UNANSWERED, None, {}, None, {}, []),
+        (replace(UNANSWERED, new=BY_LIBRARY), 94, NATIVE, 92, NATIVE, ["prev"]),
+        (replace(UNANSWERED, new=BY_FILE, prev=BY_LIBRARY), 94, NATIVE, 92, NATIVE, []),
+        (replace(UNANSWERED, new_signal="no_data"), 94, NATIVE, None, {}, []),
+        (replace(UNANSWERED, new=BY_LIBRARY, prev_signal="unused"), 94, NATIVE, 92, NATIVE, []),
     ],
 )
-def test_a_review_at_80_or_more_has_to_answer(tmp_path, capsys, route, score, rescored, sides):
-    regen = None if rescored is None else {"prev_rescored": rescored}
-    assert unanswered_sides(route, score, regen) == sides
-    assert unanswered_sides(route, score, None if rescored is None else {"prev_rescored": str(rescored)}) == sides
+def test_a_review_that_gives_mastery_points_has_to_answer(tmp_path, capsys, route, score, new, rescored, prev, sides):
+    regen = None if rescored is None else {"prev_rescored": rescored, "prev_checklist": prev}
+    typed = None if regen is None else {**regen, "prev_rescored": str(rescored)}
+    assert unanswered_sides(route, score, new, regen) == unanswered_sides(route, score, new, typed) == sides
     side = {"status": "read", "marks": {}}
     record = _route_record(new={**side, "signal": route.new_signal}, prev={**side, "signal": route.prev_signal})
     answer = {s: {"draws": w, "why": "x"} for s, w in (("new", route.new), ("prev", route.prev)) if w}
-    arguments = ["route-cap", "--score", "n/a" if score is None else str(score)]
-    arguments += ["--route", _file(tmp_path, answer, ROUTE_FILE), "--draw-route", _file(tmp_path, record)]
+    _file(tmp_path, answer, ROUTE_FILE)
+    more = ["--draw-route", _file(tmp_path, record)]
     if regen:
-        arguments += ["--regen-json", _file(tmp_path, regen, "review_regen.json")]
+        more += ["--regen-json", _file(tmp_path, regen, "review_regen.json")]
+    checklist = _checklist_json(new) if new else "{}"
+    arguments = _route_score(tmp_path, "n/a" if score is None else str(score), *more, checklist=checklist)
     assert main([*arguments, "--answer-required"]) == 0
     printed = capsys.readouterr()
     assert (printed.out.strip() == "unanswered") is bool(sides)
@@ -749,7 +860,7 @@ def test_a_malformed_block_is_rejected(change, error):
 def test_the_comment_names_who_draws_each_side(route, new, live):
     line = f"**Drawing route:** the data of the new version is drawn by {new}, of the live version by {live}. "
     summary = render_summary(decide(_inp(draw_route=route)), "80", 85)
-    assert line + "A file that draws its data itself scores at most 79." in summary
+    assert line + "A file that draws its data itself gets no Library Mastery points." in summary
 
 
 @pytest.mark.parametrize("route", [DrawRoute(), DrawRoute("invalid"), BOTH_NATIVE])
@@ -763,17 +874,18 @@ def test_the_comment_says_nothing_about_any_other_pair(route):
 @pytest.mark.parametrize(
     ("with_record", "word", "verdict", "rescored"),
     [
-        (True, _word(BY_LIBRARY, BY_FILE), MERGE, ROUTE_CAP),
-        (True, _word(BY_LIBRARY, BY_LIBRARY), KEEP, 92),
-        (True, None, KEEP, 92),
-        (False, _word(BY_LIBRARY, BY_FILE), KEEP, ROUTE_CAP),
+        (True, _word(BY_LIBRARY, BY_FILE), MERGE, 80),
+        (True, _word(BY_LIBRARY, BY_LIBRARY), KEEP, 86),
+        (True, None, KEEP, 86),
+        (False, _word(BY_LIBRARY, BY_FILE), KEEP, 80),
     ],
     ids=["painted to native", "native to native", "no word", "no record"],
 )
 def test_decide_reads_the_record_and_the_word(tmp_path, monkeypatch, with_record, word, verdict, rescored):
-    """End to end: a live file re-scored at 92 that draws its data itself loses to a plain 80 its library draws."""
+    """End to end: a live file re-scored at 86 that draws its data itself loses to a plain 80 its library draws."""
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "gh_output"))
-    regen = _regen(prev_rescored=92, prev_checklist=PAINTED, prev_weaknesses=[], improvements=_with_kind(LM_FIX))
+    old = {**CRITERIA, "DE-01": 2, "DE-02": 2, "LM-01": 4, "LM-02": 2}
+    regen = _regen(prev_rescored=86, prev_checklist=old, prev_weaknesses=[], improvements=_with_kind(LM_FIX))
     _file(tmp_path, regen, "review_regen.json")
     _file(tmp_path, _checklist_json(NATIVE), "review_checklist.json")
     _file(tmp_path, [], "weaknesses.json")

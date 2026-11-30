@@ -65,9 +65,9 @@ the library draws the new one's. A file draws its data itself when its source
 has the signal of ``draw_route.py`` (``--draw-route``) or the review says so
 (``review_route.json``); where only the review does, the new source has to draw
 fewer marks of its own. Rules 4 and 7 hold as for any merge, and rule 8 does
-not hold against such a file. Both scores of rule 4 are held at ``ROUTE_CAP``
-for a file that draws its data itself: the new one by ``route-cap``, before the
-workflow reads it, and ``prev_rescored`` here. The other way round a *route
+not hold against such a file. Both scores of rule 4 are without Library Mastery
+points for a file that draws its data itself: the new one by ``route-score``,
+before the workflow reads it, and ``prev_rescored`` here. The other way round a *route
 regression* turns any merge into keep (``route_regression``): the new file
 draws its data itself, and neither the source nor the review says so of the
 live one.
@@ -193,7 +193,8 @@ Subcommands::
     regen_gate.py nothing-to-repair --score N [--checklist review_checklist.json] \
         [--weaknesses review_weaknesses.json]
 
-    regen_gate.py route-cap --score N [--route review_route.json] [--draw-route $RUNNER_TEMP/draw-route.json]
+    regen_gate.py route-score --score N [--checklist review_checklist.json] [--route review_route.json] \
+        [--draw-route $RUNNER_TEMP/draw-route.json]
 
     regen_gate.py check-feedback [--weaknesses review_weaknesses.json] --checklist review_checklist.json \
         [--route review_route.json [--score-file quality_score.txt] [--draw-note /tmp/anyplot-draw-route.txt]] \
@@ -683,9 +684,11 @@ def nothing_to_repair(score: int | None, checklist: Mapping[str, int], weaknesse
 
     A missing or incomplete checklist never qualifies, nor does one that does
     not add up to the score: no score cap can apply here (each needs a
-    technical item at 0, or lands at 79 or below), so a typed score off the sum is a
+    technical item at 0, or lands at 75 or below), so a typed score off the sum is a
     deduction the checklist does not carry. A weakness list that is not a
-    list of strings never qualifies either.
+    list of strings never qualifies either. Nor does a review without a single
+    Library Mastery point: the file draws its data itself, and a repair can
+    hand the data to the library, also where no line says so.
     """
     return (
         score is not None
@@ -693,6 +696,7 @@ def nothing_to_repair(score: int | None, checklist: Mapping[str, int], weaknesse
         and technical_items_at_maximum(checklist)
         and set(checklist) == set(CRITERIA)
         and sum(checklist.values()) == score
+        and any(checklist[cid] for cid in ("LM-01", "LM-02"))
         and isinstance(weaknesses, list)
         and all(isinstance(line, str) for line in weaknesses)
         and not any(weakness_class(line) == DEFECT for line in weaknesses)
@@ -1708,9 +1712,10 @@ def readiness_summary_line(readiness: Readiness) -> str:
 # signal of ``draw_route.py``, which impl-review's "Drawing route" step reads
 # from the source before any model session of its job (``--draw-route``), and
 # the review's own word in ``review_route.json``. Either of them is enough. A
-# file that draws its data itself scores at most ``ROUTE_CAP``, so that a score
-# of 80 or more always means that the library drew the chart. Only these two
-# are read here, never the review's prose.
+# file that draws its data itself gets no Library Mastery points, whatever the
+# review gave it, and every other point is its own: the score stays the sum of
+# the points a visitor sees. Only these two are read here, never the review's
+# prose.
 DRAW_ROUTE_VERSION = 1
 DRAW_ROUTE_MISSING = "missing"
 DRAW_ROUTE_INVALID = "invalid"
@@ -1721,10 +1726,9 @@ DRAW_ROUTE_SIDE_STATUSES = ("read", "absent", "unjudged")
 # unit test holds the two together.
 DRAW_ROUTE_SIGNALS = ("", "no_data", "unused")
 DRAW_ROUTE_RECORD_KEYS = ("status", "new", "prev", "new_signal", "prev_signal")
-ROUTE_CAP = 79
 ROUTE_REGRESSION = "route_regression"
-# The most a file that draws its data itself gets for Library Mastery.
-ROUTE_LM_MAX = {"LM-01": 2, "LM-02": 1}
+# The items that are 0 on a file that draws its data itself.
+MASTERY = ("LM-01", "LM-02")
 # The review's word, next to review_checklist.json:
 # {"new": {"draws": …, "why": …}, "prev": {"draws": …, "why": …}}.
 ROUTE_FILE = "review_route.json"
@@ -1781,67 +1785,102 @@ class DrawRoute:
         return {name: getattr(self, name) for name in DRAW_ROUTE_RECORD_KEYS}
 
 
-def capped_score(score: int, by_file: bool) -> int:
-    """The score of a file, held at ``ROUTE_CAP`` when it draws its data itself."""
-    return min(score, ROUTE_CAP) if by_file else score
+def route_scores(scores: Mapping[str, int], by_file: bool) -> dict[str, int]:
+    """A side's item scores: the Library Mastery items are 0 when the file draws its data itself.
+
+    Where the source says so, the review may have scored them as if the
+    library drew the chart.
+    """
+    return {cid: 0 if by_file and cid in MASTERY else value for cid, value in scores.items()}
 
 
-# What the stored review says about the cap (``review.score_cap``), so that whoever
-# reads a 79 also reads why: the reason is the source's signal, or ``file`` when
-# only the review says that the file draws its data itself.
-SCORE_CAP_KEYS = ("max", "reason")
-SCORE_CAP_REASONS = ("unused", "no_data", BY_FILE)
+def route_score(score: int, scores: Mapping[str, int], by_file: bool) -> int:
+    """A side's score: without Library Mastery points when the file draws its data itself.
+
+    At most the sum of the other items, so a score another cap holds lower
+    (step 8 of the review) stays where it is. An incomplete checklist has no
+    sum, and the points it names come off the score.
+    """
+    if not by_file:
+        return score
+    kept = sum(route_scores(scores, by_file).values())
+    if set(scores) == set(CRITERIA):
+        return min(score, kept)
+    return max(0, score - (sum(scores.values()) - kept))
 
 
-def score_cap_entry(signal: str, word: str) -> dict[str, Any] | None:
-    """``review.score_cap`` of a side with this signal and this word of the review, or None for none."""
-    reason = signal or (BY_FILE if word == BY_FILE else "")
-    return {"max": ROUTE_CAP, "reason": reason} if reason else None
+def without_mastery(checklist: Any) -> Any:
+    """A six-category checklist as it is stored for a file that draws its data itself.
+
+    Its Library Mastery items are 0 and not passed, and their category's score
+    follows, so that the points shown add up to the score. The comments stay.
+    """
+    if not isinstance(checklist, Mapping):
+        return checklist
+    stored: dict[str, Any] = {}
+    for name, category in checklist.items():
+        items = category.get("items") if isinstance(category, Mapping) else None
+        if not isinstance(items, list):
+            stored[name] = category
+            continue
+        hits = [isinstance(item, Mapping) and item.get("id") in MASTERY for item in items]
+        changed = [
+            {**item, "score": 0, "passed": False} if hit else item for item, hit in zip(items, hits, strict=True)
+        ]
+        stored[name] = {**category, "items": changed}
+        if any(hits):
+            points = [item.get("score") for item in changed if isinstance(item, Mapping)]
+            stored[name]["score"] = sum(value for value in points if _is_int(value))
+    return stored
 
 
-def score_cap_problems(value: Any) -> list[str]:
-    """Schema check for a stored ``review.score_cap`` (``score_cap_entry``'s shape)."""
-    if not isinstance(value, Mapping) or set(value) != set(SCORE_CAP_KEYS):
-        return [f"review.score_cap must be a mapping with {', '.join(SCORE_CAP_KEYS)}"]
-    problems = []
-    if not _is_int(value["max"]) or value["max"] != ROUTE_CAP:
-        problems.append(f"review.score_cap.max must be {ROUTE_CAP}")
-    if value["reason"] not in SCORE_CAP_REASONS:
-        problems.append("review.score_cap.reason is not one of SCORE_CAP_REASONS")
-    return problems
+# What the stored review says about it (``review.drawn_by_file``), so that whoever
+# reads the 0 also reads why: the source's signal, or ``file`` when only the
+# review says that the file draws its data itself.
+DRAWN_BY_FILE_REASONS = ("unused", "no_data", BY_FILE)
 
 
-def unanswered_sides(route: DrawRoute, score: int | None, regen: Any) -> list[str]:
-    """The sides at 80 or more for which nobody says who draws the data: neither the source nor the review.
+def drawn_by_file(signal: str, word: str) -> str:
+    """``review.drawn_by_file`` of a side with this signal and this word of the review; empty for none."""
+    return signal or (BY_FILE if word == BY_FILE else "")
 
-    Such a review is incomplete, because a score of 80 or more promises that
-    the library drew the chart. Below that the answer changes nothing.
+
+def drawn_by_file_problems(value: Any) -> list[str]:
+    """Schema check for a stored ``review.drawn_by_file``."""
+    if isinstance(value, str) and value in DRAWN_BY_FILE_REASONS:
+        return []
+    return [f"review.drawn_by_file must be one of {', '.join(DRAWN_BY_FILE_REASONS)}"]
+
+
+def _earns_mastery(score: int | None, scores: Mapping[str, int]) -> bool:
+    """The side has Library Mastery points; an item the checklist doesn't name counts as one that has."""
+    return score is not None and score > 0 and any(scores.get(cid, 1) > 0 for cid in MASTERY)
+
+
+def unanswered_sides(route: DrawRoute, score: int | None, scores: Mapping[str, int], regen: Any) -> list[str]:
+    """The sides with Library Mastery points for which nobody says who draws the data.
+
+    Neither the source nor the review does. Such a review is incomplete,
+    because those points promise that the library drew the chart. A side
+    without any is the same with every answer.
     """
     sides = []
-    if score is not None and score > ROUTE_CAP and not route.new_signal and not route.new:
+    if _earns_mastery(score, scores) and not route.new_signal and not route.new:
         sides.append("new")
-    rescored = regen.get("prev_rescored") if isinstance(regen, Mapping) else None
+    prev = regen if isinstance(regen, Mapping) else {}
+    rescored = prev.get("prev_rescored")
     rescored = parse_score(rescored) if isinstance(rescored, str) else rescored
-    if _is_int(rescored) and rescored > ROUTE_CAP and not route.prev_signal and not route.prev:
+    rescored = rescored if _is_int(rescored) else None
+    if _earns_mastery(rescored, flat_scores(prev.get("prev_checklist"))) and not route.prev_signal and not route.prev:
         sides.append("prev")
     return sides
-
-
-def route_limited(scores: Mapping[str, int], by_file: bool) -> dict[str, int]:
-    """A checklist with the Library Mastery items held at ``ROUTE_LM_MAX`` when the file draws its data itself.
-
-    For the comparison only. Where the source says so, the review may have
-    scored the items as if the library drew the chart.
-    """
-    limits = ROUTE_LM_MAX if by_file else {}
-    return {cid: min(value, limits.get(cid, value)) for cid, value in scores.items()}
 
 
 def load_draw_route(path_text: str | None) -> DrawRoute:
     """The record ``draw_route.py`` wrote, ``missing`` without one, ``invalid`` for anything else.
 
-    An invalid record says nothing about either side, so it neither caps a
-    score nor lifts the criterion floor.
+    An invalid record says nothing about either side, so it neither takes a
+    point nor lifts the criterion floor.
     """
     data, problem = load_adapt_file(path_text)
     if problem in (ABSENT, MISSING):
@@ -1902,10 +1941,10 @@ def route_problems(
 
     ``regen`` (``review_regen.json``) asks for the predecessor's side as well.
     ``signals`` are the sides the source answers (``note_signals``): there the
-    cap holds whatever the review says, and an answer against it would leave a
-    held score without the line that says what to change. A missing or
-    malformed answer caps nothing, so it is named while the session can still
-    write it.
+    points go whatever the review says, and an answer against it would leave
+    the 0 without the line that says what to change. A missing or malformed
+    answer takes no point, so it is named while the session can still write
+    it.
     """
     if not isinstance(payload, dict):
         return ["is not an object"]
@@ -1926,13 +1965,15 @@ def route_problems(
             if side in signals:
                 problems.append(f'"{side}" must be "{BY_FILE}": the source decides it (the drawing-route note)')
             continue
+        kept = route_scores(scores, True)
         problems += [
-            f'"{side}" says the file draws the data, so {cid} is at most {limit} (it is {scores[cid]})'
-            for cid, limit in ROUTE_LM_MAX.items()
-            if _is_int(scores.get(cid)) and scores[cid] > limit
+            f'"{side}" says the file draws the data, so {cid} is 0 (it is {scores[cid]})'
+            for cid in MASTERY
+            if scores.get(cid)
         ]
-        if _is_int(total) and total > ROUTE_CAP:
-            problems.append(f'"{side}" says the file draws the data, so {name} is at most {ROUTE_CAP} (it is {total})')
+        if _is_int(total) and set(scores) == set(CRITERIA) and total > sum(kept.values()):
+            points = sum(kept.values())
+            problems.append(f'"{side}" says the file draws the data, so {name} is at most {points} (it is {total})')
     return problems
 
 
@@ -1969,7 +2010,7 @@ def draw_route_summary_line(route: DrawRoute) -> str:
     return (
         f"**Drawing route:** the data of the new version is drawn by {side(route.new_signal, route.new)}, "
         f"of the live version by {side(route.prev_signal, route.prev)}. "
-        f"A file that draws its data itself scores at most {ROUTE_CAP}."
+        "A file that draws its data itself gets no Library Mastery points."
     )
 
 
@@ -2645,7 +2686,7 @@ def criterion_floor(inp: GateInput, payload: Mapping[str, Any]) -> str | None:
     if native_route(inp):
         return None  # what a file scored for drawing its data itself is no reason to keep it
     fallen = fallen_criteria(
-        route_limited(inp.new_checklist, inp.draw_route.new_by_file), route_limited(prev, inp.draw_route.prev_by_file)
+        route_scores(inp.new_checklist, inp.draw_route.new_by_file), route_scores(prev, inp.draw_route.prev_by_file)
     )
     below = [f"{cid} {new} < {old}" for cid, new, old in fallen]
     if not below:
@@ -2663,9 +2704,11 @@ def _judge(inp: GateInput, regen: Any, adapt: AdaptAssessment | None = None) -> 
     if errors:
         return GateResult(KEEP, "invalid review_regen.json: " + "; ".join(errors), "regen_json_invalid")
 
-    # The cap of the drawing route, as the workflow puts it on the new score
-    # (``route-cap``): the two are compared, and the write-back stores this one.
-    rescored = capped_score(regen["prev_rescored"], inp.draw_route.prev_by_file)
+    # The points of the drawing route, as the workflow takes them off the new
+    # score (``route-score``): the two are compared, and the write-back stores
+    # this one.
+    prev_scores = flat_scores(regen.get("prev_checklist"))
+    rescored = route_score(regen["prev_rescored"], prev_scores, inp.draw_route.prev_by_file)
     payload: dict[str, Any] = {**regen, "prev_rescored": rescored}
     prev_rescored: int = rescored
     improvements = classify_improvements(payload, inp)
@@ -4547,29 +4590,37 @@ def cmd_nothing_to_repair(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_route_cap(args: argparse.Namespace) -> int:
-    """Print the review's score, held at ``ROUTE_CAP`` when the file draws its data itself.
+def cmd_route_score(args: argparse.Namespace) -> int:
+    """Print the review's score, without Library Mastery points when the file draws its data itself.
 
-    The one place the cap is put on a new file's score, first generations and
-    regenerations alike. A score that is none is printed as it came: the
-    workflow's own check names it. ``--cap-out`` gets the stored review's
-    ``score_cap``, and no file without one. With ``--answer-required`` (rules
-    that ask for ``review_route.json``) a review that leaves a side at 80 or
-    more unanswered prints ``unanswered`` and nothing else.
+    The one place the points go off a new file's score, first generations and
+    regenerations alike. The checklist file is rewritten with them at 0
+    (``without_mastery``), so every later step reads points that add up to the
+    score. A score that is none is printed as it came: the workflow's own
+    check names it. ``--reason-out`` gets the stored review's
+    ``drawn_by_file``, and no file without one. With ``--answer-required``
+    (rules that ask for ``review_route.json``) a review that leaves a side
+    with Library Mastery points unanswered prints ``unanswered`` and nothing
+    else.
     """
     score = parse_score(args.score)
+    path = Path(args.checklist)
     route = load_route(args.draw_route, Path(args.route))
-    cap = score_cap_entry(route.new_signal, route.new)
-    if args.cap_out and cap:
-        Path(args.cap_out).write_text(json.dumps(cap) + "\n", encoding="utf-8")
+    scores = load_checklist_scores(path)
     if args.answer_required:
         regen, _ = load_regen_json(Path(args.regen_json)) if args.regen_json else (None, None)
-        missing = unanswered_sides(route, score, regen)
+        missing = unanswered_sides(route, score, scores, regen)
         if missing:
             print(f"review_route.json: no answer for {', '.join(missing)}", file=sys.stderr)
             print("unanswered")
             return 0
-    print(args.score if score is None else capped_score(score, route.new_by_file))
+    reason = drawn_by_file(route.new_signal, route.new)
+    if args.reason_out and reason:
+        Path(args.reason_out).write_text(json.dumps(reason) + "\n", encoding="utf-8")
+    if any(route_scores(scores, route.new_by_file)[cid] != value for cid, value in scores.items()):
+        checklist = without_mastery(json.loads(path.read_text(encoding="utf-8")))
+        path.write_text(json.dumps(checklist, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(args.score if score is None else route_score(score, scores, route.new_by_file))
     return 0
 
 
@@ -4585,16 +4636,23 @@ def build_parser() -> argparse.ArgumentParser:
     ntr.add_argument("--weaknesses", default="review_weaknesses.json")
     ntr.set_defaults(func=cmd_nothing_to_repair)
 
-    cap = sub.add_parser("route-cap", help=f"The review's score, at most {ROUTE_CAP} when the file draws its data")
-    cap.add_argument("--score", required=True)
-    cap.add_argument("--route", default=ROUTE_FILE, help="review_route.json, the review's word")
-    cap.add_argument("--draw-route", default="", help="the record draw_route.py wrote")
-    cap.add_argument("--cap-out", default="", help="write review.score_cap here when the file draws its data itself")
-    cap.add_argument(
-        "--answer-required", action="store_true", help="print `unanswered` for a side at 80 or more nobody answered"
+    points = sub.add_parser(
+        "route-score", help="The review's score, without Library Mastery points when the file draws its data"
     )
-    cap.add_argument("--regen-json", default="", help="review_regen.json of a regeneration (with --answer-required)")
-    cap.set_defaults(func=cmd_route_cap)
+    points.add_argument("--score", required=True)
+    points.add_argument(
+        "--checklist", default="review_checklist.json", help="rewritten without those points when the file draws"
+    )
+    points.add_argument("--route", default=ROUTE_FILE, help="review_route.json, the review's word")
+    points.add_argument("--draw-route", default="", help="the record draw_route.py wrote")
+    points.add_argument("--reason-out", default="", help="write review.drawn_by_file here when the file draws its data")
+    points.add_argument(
+        "--answer-required",
+        action="store_true",
+        help="print `unanswered` for a side with Library Mastery points nobody answered",
+    )
+    points.add_argument("--regen-json", default="", help="review_regen.json of a regeneration (with --answer-required)")
+    points.set_defaults(func=cmd_route_score)
 
     ctx = sub.add_parser("context", help="Extract the previous review with stable weakness ids")
     ctx.add_argument("--metadata", required=True)
@@ -4630,7 +4688,7 @@ def build_parser() -> argparse.ArgumentParser:
     fb.add_argument("--weaknesses", default="", help="review_weaknesses.json")
     fb.add_argument("--checklist", default="", help="review_checklist.json of the new render")
     fb.add_argument("--route", default="", help="review_route.json, who draws the data of each side")
-    fb.add_argument("--score-file", default="", help="quality_score.txt, held against the route's cap")
+    fb.add_argument("--score-file", default="", help="quality_score.txt, held against the route's points")
     fb.add_argument("--draw-note", default="", help="draw_route.py's note: the sides the source answers")
     fb.add_argument("--regen", default="", help="review_regen.json (regeneration only)")
     fb.add_argument(

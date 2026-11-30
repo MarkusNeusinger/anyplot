@@ -217,9 +217,11 @@ def nothing_to_repair(score: int | None, checklist: Mapping[str, int], weaknesse
 
     A missing or incomplete checklist never qualifies, nor does one that does
     not add up to the score: no score cap can apply here (each needs a
-    technical item at 0, or lands at 79 or below), so a typed score off the sum is a
+    technical item at 0, or lands at 75 or below), so a typed score off the sum is a
     deduction the checklist does not carry. A weakness list that is not a
-    list of strings never qualifies either.
+    list of strings never qualifies either. Nor does a review without a single
+    Library Mastery point: the file draws its data itself, and a repair can
+    hand the data to the library, also where no line says so.
     """
     return (
         score is not None
@@ -227,6 +229,7 @@ def nothing_to_repair(score: int | None, checklist: Mapping[str, int], weaknesse
         and technical_items_at_maximum(checklist)
         and set(checklist) == set(CRITERIA)
         and sum(checklist.values()) == score
+        and any(checklist[cid] for cid in ("LM-01", "LM-02"))
         and isinstance(weaknesses, list)
         and all(isinstance(line, str) for line in weaknesses)
         and not any(weakness_class(line) == DEFECT for line in weaknesses)

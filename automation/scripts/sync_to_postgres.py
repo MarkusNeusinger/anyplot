@@ -104,17 +104,17 @@ def _validate_quality_score(score) -> float | None:
 
 
 def stored_checklist(review: dict) -> dict | None:
-    """The review's checklist as the database holds it: with ``score_cap`` beside the six categories.
+    """The review's checklist as the database holds it: with ``drawn_by_file`` beside the six categories.
 
-    ``review.score_cap`` says why a score is held at 79 (the file draws its data
-    itself). It travels in this JSON column, because it is shown with the
-    checklist and nowhere else.
+    ``review.drawn_by_file`` says why there are no Library Mastery points (the
+    file draws its data itself). It travels in this JSON column, because it is
+    shown with the checklist and nowhere else.
     """
     checklist = review.get("criteria_checklist")
-    cap = review.get("score_cap")
-    if not isinstance(cap, dict):
+    reason = review.get("drawn_by_file")
+    if not isinstance(reason, str) or not reason:
         return checklist
-    return {**(checklist if isinstance(checklist, dict) else {}), "score_cap": cap}
+    return {**(checklist if isinstance(checklist, dict) else {}), "drawn_by_file": reason}
 
 
 def parse_bullet_points(text: str) -> list[str]:
