@@ -82,7 +82,8 @@ df = pd.DataFrame(
 # Plot
 # Boundaries in table order: solid-gas, liquid-gas, solid-liquid (a missing last one leaves the melting line out)
 curves = [rows for _, rows in df.groupby(BOUNDARY, sort=False)]
-sub, vap = curves[0], curves[1]
+sub = curves[0]
+vap = curves[1] if len(curves) > 1 else sub  # a missing liquid-gas boundary reuses the first curve
 melt = curves[2] if len(curves) > 2 else vap.iloc[:1]
 tp = vap.iloc[0]  # the liquid-gas curve starts at the triple point
 cp = vap.iloc[-1]  # and ends at the critical point
@@ -266,7 +267,7 @@ p.add_layout(
         x=x_at(0.771),
         y=y_at(0.894),
         text="SUPERCRITICAL\nFLUID",
-        text_font_size="22pt",
+        text_font_size="30pt",
         text_color=INK_SOFT,
         text_alpha=0.65,
         text_font_style="bold",
@@ -279,7 +280,7 @@ p.add_layout(
         x=tp[TEMPERATURE] + 0.0355 * x_span,
         y=tp[PRESSURE] * 0.12,
         text=f"Triple Point\n({tp[TEMPERATURE]:.2f} K, {tp[PRESSURE]:.2f} Pa)",
-        text_font_size="18pt",
+        text_font_size="28pt",
         text_color=INK,
         text_font_style="bold",
         background_fill_color=ELEVATED_BG,
@@ -305,7 +306,7 @@ p.add_layout(
         x=cp[TEMPERATURE] - 0.258 * x_span,
         y=cp[PRESSURE] * 4,
         text=f"Critical Point\n({cp[TEMPERATURE]:.1f} K, {cp[PRESSURE] / 1e6:.2f} MPa)",
-        text_font_size="18pt",
+        text_font_size="28pt",
         text_color=INK,
         text_font_style="bold",
         background_fill_color=ELEVATED_BG,
