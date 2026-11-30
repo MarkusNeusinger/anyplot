@@ -1,12 +1,13 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-02
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,30 +24,39 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 _HIGH_RGB = "0,158,115"  # #009E73 — Imprint position 1, brand green
 _LOW_RGB = "68,103,163"  # #4467A3 — Imprint position 3, blue
 
-# Data — NPV sensitivity analysis for a capital investment project
-parameters = [
-    "Discount Rate",
-    "Revenue Growth",
-    "Initial Investment",
-    "Operating Costs",
-    "Tax Rate",
-    "Terminal Value",
-    "Working Capital",
-    "Salvage Value",
-]
-base_npv = 12.5  # Base case NPV in $M
+# Columns: set these to your table's column names
+PARAMETER = "Parameter"  # role: parameter
+LOW_VALUE = "NPV at low scenario ($M)"  # role: low_value
+HIGH_VALUE = "NPV at high scenario ($M)"  # role: high_value
+BASE_VALUE = "NPV at base case ($M)"  # role: base_value
 
-# Output NPV at each scenario — varied asymmetry highlights different parameter behaviours
-low_values = np.array([16.2, 8.0, 14.7, 15.3, 14.3, 10.3, 13.5, 12.0])
-high_values = np.array([9.1, 16.0, 10.1, 10.5, 11.3, 15.6, 11.8, 13.2])
+# Data: replace this block with your own table, for example df = pd.read_csv("sensitivity.csv")
+df = pd.DataFrame(
+    {
+        PARAMETER: [
+            "Discount Rate",
+            "Revenue Growth",
+            "Initial Investment",
+            "Operating Costs",
+            "Tax Rate",
+            "Terminal Value",
+            "Working Capital",
+            "Salvage Value",
+        ],
+        LOW_VALUE: [16.2, 8.0, 14.7, 15.3, 14.3, 10.3, 13.5, 12.0],
+        HIGH_VALUE: [9.1, 16.0, 10.1, 10.5, 11.3, 15.6, 11.8, 13.2],
+        BASE_VALUE: [12.5] * 8,
+    }
+)
 
+# Plot: reads only df and the constants above
 # Sort by total range — widest bar at top, narrowest at bottom (tornado shape)
-total_range = np.abs(high_values - low_values)
-sort_idx = np.argsort(total_range)
-parameters = [parameters[i] for i in sort_idx]
-low_values = low_values[sort_idx]
-high_values = high_values[sort_idx]
-total_range = total_range[sort_idx]
+table = df.assign(swing=(df[HIGH_VALUE] - df[LOW_VALUE]).abs()).sort_values("swing", kind="stable")
+parameters = table[PARAMETER].tolist()
+low_values = table[LOW_VALUE].to_numpy()
+high_values = table[HIGH_VALUE].to_numpy()
+total_range = table["swing"].to_numpy()
+base_npv = float(df[BASE_VALUE].iloc[0])
 
 # Deltas from base case (bar width/direction)
 low_deltas = low_values - base_npv
@@ -54,10 +64,13 @@ high_deltas = high_values - base_npv
 
 # Gradient opacity by influence rank — more vivid = wider bar = stronger driver
 n = len(parameters)
-low_colors = [f"rgba({_LOW_RGB},{0.50 + 0.50 * i / (n - 1):.2f})" for i in range(n)]
-high_colors = [f"rgba({_HIGH_RGB},{0.50 + 0.50 * i / (n - 1):.2f})" for i in range(n)]
+low_colors = [f"rgba({_LOW_RGB},{0.50 + 0.50 * i / max(n - 1, 1):.2f})" for i in range(n)]
+high_colors = [f"rgba({_HIGH_RGB},{0.50 + 0.50 * i / max(n - 1, 1):.2f})" for i in range(n)]
 
-# Plot
+# Axis limits from the data, with room for the outside value labels
+lo, hi = np.nanmin([low_values, high_values]), np.nanmax([low_values, high_values])
+pad = 0.36 * (hi - lo)
+
 fig = go.Figure()
 
 fig.add_trace(
@@ -134,7 +147,7 @@ fig.update_layout(
         "tickfont": {"size": 10, "color": INK_SOFT},
         "tickprefix": "$",
         "ticksuffix": "M",
-        "range": [5.0, 19.0],
+        "range": [lo - pad, hi + pad],
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -155,9 +168,9 @@ fig.update_layout(
         "font": {"size": 10, "color": INK_SOFT},
         "orientation": "h",
         "yanchor": "bottom",
-        "y": 1.06,
-        "xanchor": "center",
-        "x": 0.5,
+        "y": 1.02,
+        "xanchor": "left",
+        "x": 0.0,
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,

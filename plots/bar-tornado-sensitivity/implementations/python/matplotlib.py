@@ -69,10 +69,6 @@ high_delta = high_npv - base_npv
 n = len(table)
 y_pos = np.arange(n)
 
-# Intensity gradient — wider bars are more saturated; floor at 0.55 keeps narrow bars visible
-range_norm = np.nan_to_num(sorted_range / np.nanmax(sorted_range), nan=0.0)
-alphas = 0.55 + 0.45 * range_norm
-
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -83,7 +79,6 @@ for i in range(n):
         left=base_npv,
         height=0.62,
         color=IMPRINT_PALETTE[0],
-        alpha=alphas[i],
         label="Low Scenario" if i == n - 1 else None,
         edgecolor=PAGE_BG,
         linewidth=0.5,
@@ -94,7 +89,6 @@ for i in range(n):
         left=base_npv,
         height=0.62,
         color=IMPRINT_PALETTE[1],
-        alpha=alphas[i],
         label="High Scenario" if i == n - 1 else None,
         edgecolor=PAGE_BG,
         linewidth=0.5,
@@ -145,7 +139,7 @@ for i in range(n):
 ax.axvline(x=base_npv, color=INK_SOFT, linewidth=1.5, linestyle="-", zorder=3)
 ax.text(
     base_npv + 0.10,
-    n - 0.65,
+    n - 0.2,
     f"Base: ${base_npv:.1f}M",
     fontsize=8,
     fontweight="bold",
@@ -192,6 +186,7 @@ x_min = min(np.nanmin(low_npv), np.nanmin(high_npv))
 x_max = max(np.nanmax(low_npv), np.nanmax(high_npv))
 x_span = x_max - x_min
 ax.set_xlim(x_min - 0.14 * x_span, x_max + 0.14 * x_span)
+ax.set_ylim(-0.6, n + 0.1)  # headroom above the top bar for the base-case label
 
 fig.subplots_adjust(left=0.20, right=0.96, top=0.93, bottom=0.12)
 
