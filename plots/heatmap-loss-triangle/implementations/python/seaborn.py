@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 86/100 | Updated: 2026-06-03
@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.colors import LinearSegmentedColormap, to_rgb
 
 
 # Theme
@@ -39,136 +39,158 @@ sns.set_theme(
     },
 )
 
-# Imprint sequential colormap for continuous heatmap data (single-polarity)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint sequential ramp for continuous data (single-polarity), stops for colored cells filling the plot
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
-# Data
-np.random.seed(42)
+# Constants
 
-accident_years = list(range(2015, 2025))
-development_periods = list(range(1, 11))
-n_years = len(accident_years)
-n_periods = len(development_periods)
 
-# Base initial claims by accident year (in thousands)
-base_claims = [4200, 4500, 4800, 5100, 5400, 5700, 6000, 6300, 6600, 7000]
+def age_to_age(triangle):
+    """Volume-weighted age-to-age factors of a wide triangle (NaN = not yet observed)."""
+    factors = []
+    for j in range(1, triangle.shape[1]):
+        seen = triangle.iloc[:, j].notna()
+        factors.append(triangle.iloc[:, j][seen].sum() / triangle.iloc[:, j - 1][seen].sum())
+    return np.array(factors)
 
-# Age-to-age development factors (decreasing as claims mature)
-dev_factors = [2.50, 1.45, 1.22, 1.12, 1.07, 1.04, 1.025, 1.015, 1.008]
 
-# Build cumulative triangle
-cumulative = np.full((n_years, n_periods), np.nan)
-is_projected = np.full((n_years, n_periods), False)
+# Columns: set these to your table's column names
+YEAR = "Accident Year"  # role: accident_year
+PERIOD = "Development Period (Years)"  # role: development_period
+AMOUNT = "Cumulative Claims ($K)"  # role: cumulative_amount
+PROJECTED = "Projected"  # role: is_projected
 
-for i in range(n_years):
-    cumulative[i, 0] = base_claims[i] + np.random.normal(0, 200)
-    for j in range(1, n_periods):
-        factor = dev_factors[j - 1] + np.random.normal(0, 0.02)
-        cumulative[i, j] = cumulative[i, j - 1] * factor
-    actual_periods = n_years - i
-    for j in range(actual_periods, n_periods):
-        is_projected[i, j] = True
+# Data: replace this block with your own table, for example df = pd.read_csv("loss_triangle.csv")
+rng = np.random.default_rng(42)
+years = np.arange(2015, 2025)
+periods = np.arange(1, 11)
+base_claims = np.linspace(4200, 7000, len(years)).round(-2)
+true_factors = [2.50, 1.45, 1.22, 1.12, 1.07, 1.04, 1.025, 1.015, 1.008]
 
-heatmap_data = pd.DataFrame(
-    cumulative, index=[str(y) for y in accident_years], columns=[str(p) for p in development_periods]
+# Observed upper-left triangle: the latest accident year has a single observed cell
+observed = np.full((len(years), len(periods)), np.nan)
+for i in range(len(years)):
+    observed[i, 0] = base_claims[i] + rng.normal(0, 200)
+    for j in range(1, len(periods) - i):
+        observed[i, j] = observed[i, j - 1] * (true_factors[j - 1] + rng.normal(0, 0.004))
+triangle = pd.DataFrame(observed, index=years, columns=periods)
+
+# Chain-ladder projection of the lower-right triangle
+chain_factors = age_to_age(triangle)
+projected = triangle.isna()
+for j in range(1, len(periods)):
+    triangle.iloc[:, j] = triangle.iloc[:, j].fillna(triangle.iloc[:, j - 1] * chain_factors[j - 1])
+
+df = (
+    triangle.rename_axis(index=YEAR, columns=PERIOD)
+    .stack()
+    .rename(AMOUNT)
+    .reset_index()
+    .merge(projected.rename_axis(index=YEAR, columns=PERIOD).stack().rename(PROJECTED).reset_index())
 )
 
-# Annotation strings
-annot_labels = np.empty_like(cumulative, dtype=object)
-for i in range(n_years):
-    for j in range(n_periods):
-        val = cumulative[i, j]
-        annot_labels[i, j] = f"{val:,.0f}"
-annot_df = pd.DataFrame(annot_labels, index=heatmap_data.index, columns=heatmap_data.columns)
+# Plot
+table = df.pivot(index=YEAR, columns=PERIOD, values=AMOUNT)
+is_projected = df.pivot(index=YEAR, columns=PERIOD, values=PROJECTED).astype(bool)
+n_years, n_periods = table.shape
+annot = table.map(lambda v: f"{v:,.0f}")
+vmin, vmax = table.min().min(), table.max().max()
 
-# Masks for actual vs projected regions
-mask_projected = pd.DataFrame(is_projected, index=heatmap_data.index, columns=heatmap_data.columns)
-mask_actual = ~mask_projected
-
-# Plot — square canvas for symmetric heatmap (2400 × 2400 px)
+# Square canvas for the symmetric heatmap (2400 x 2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400)
 
-vmin, vmax = np.nanmin(cumulative), np.nanmax(cumulative)
-
-# Draw actual cells (bold annotations)
+# Actual cells: bold annotations
 sns.heatmap(
-    heatmap_data,
+    table,
     ax=ax,
     cmap=imprint_seq,
     vmin=vmin,
     vmax=vmax,
-    mask=mask_projected,
-    annot=annot_df,
+    mask=is_projected,
+    annot=annot,
     fmt="",
-    annot_kws={"fontsize": 8, "fontweight": "bold"},
+    annot_kws={"fontsize": 7, "fontweight": "bold"},
     linewidths=1.0,
     linecolor=PAGE_BG,
-    cbar_kws={"label": "Cumulative Claims ($K)", "shrink": 0.8},
+    cbar_kws={"shrink": 0.8, "pad": 0.02},
 )
 
-# Draw projected cells (italic annotations, no extra colorbar)
+# Projected cells: italic annotations, same colorbar
 sns.heatmap(
-    heatmap_data,
+    table,
     ax=ax,
     cmap=imprint_seq,
     vmin=vmin,
     vmax=vmax,
-    mask=mask_actual,
-    annot=annot_df,
+    mask=~is_projected,
+    annot=annot,
     fmt="",
-    annot_kws={"fontsize": 8, "fontweight": "normal", "fontstyle": "italic"},
+    annot_kws={"fontsize": 7, "fontweight": "normal", "fontstyle": "italic"},
     linewidths=1.0,
     linecolor=PAGE_BG,
     cbar=False,
 )
 
-# Adaptive annotation text colors based on cell brightness in the colormap
+
+def luminance(color):
+    r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+# Annotation color: whichever of the two inks contrasts more with the cell's own color
 for text in ax.texts:
     x, y = text.get_position()
-    col, row = int(x), int(y)
-    if 0 <= row < n_years and 0 <= col < n_periods:
-        val = cumulative[row, col]
-        norm_val = (val - vmin) / (vmax - vmin)
-        text.set_color("white" if norm_val > 0.55 else INK)
+    cell = imprint_seq((table.iloc[int(y), int(x)] - vmin) / (vmax - vmin))
+    contrast = {
+        ink: (max(luminance(cell), luminance(ink)) + 0.05) / (min(luminance(cell), luminance(ink)) + 0.05)
+        for ink in ("#1A1A17", "#FAF8F1")
+    }
+    text.set_color(max(contrast, key=contrast.get))
 
-# Hatching overlay for projected cells
-for i in range(n_years):
-    for j in range(n_periods):
-        if is_projected[i, j]:
-            ax.add_patch(mpatches.Rectangle((j, i), 1, 1, facecolor=PAGE_BG, edgecolor="none", alpha=0.2))
-            ax.add_patch(
-                mpatches.Rectangle((j, i), 1, 1, facecolor="none", edgecolor=INK_SOFT, hatch="////", linewidth=0)
-            )
+# Hatching and a light veil over projected cells
+for i, j in np.argwhere(is_projected.to_numpy()):
+    ax.add_patch(mpatches.Rectangle((j, i), 1, 1, facecolor=PAGE_BG, edgecolor="none", alpha=0.2))
+    ax.add_patch(mpatches.Rectangle((j, i), 1, 1, facecolor="none", edgecolor=INK_SOFT, hatch="////", linewidth=0))
 
-# Diagonal step-line marking the latest evaluation boundary (actual vs projected)
-diag_x = [n_periods, n_periods]
-diag_y = [0, 1]
-for i in range(1, n_years):
-    actual_periods = n_years - i
-    diag_x.extend([actual_periods, actual_periods])
-    diag_y.extend([i, i + 1])
-ax.plot(diag_x, diag_y, color=INK, linewidth=2.5, linestyle="-", zorder=5, solid_capstyle="butt")
+# Step line along the latest evaluation diagonal (actual vs projected)
+n_actual = (~is_projected).sum(axis=1).to_numpy()
+step_x = np.repeat(n_actual, 2)
+step_y = np.ravel([[i, i + 1] for i in range(n_years)])
+ax.plot(step_x, step_y, color=INK, linewidth=2.5, zorder=5, solid_capstyle="butt")
 
 # Colorbar styling
 cbar = ax.collections[0].colorbar
-if cbar is not None:
-    cbar.ax.tick_params(labelsize=8, labelcolor=INK_SOFT)
-    cbar.set_label("Cumulative Claims ($K)", fontsize=10, color=INK)
-    plt.setp(cbar.ax.yaxis.get_ticklabels(), color=INK_SOFT)
+cbar.ax.tick_params(labelsize=8, labelcolor=INK_SOFT)
+cbar.set_label(AMOUNT, fontsize=10, color=INK)
 
-# Development factors text — placed above the heatmap
-factor_text = "Dev Factors: " + "  ".join([f"{f:.3f}" for f in dev_factors])
+# Age-to-age factors in a row above the triangle, each on the boundary between the periods it links
+factors = age_to_age(table.where(~is_projected))
+for j, factor in enumerate(factors, start=1):
+    ax.text(
+        j,
+        1.012,
+        f"{factor:.3f}",
+        transform=ax.get_xaxis_transform(),
+        ha="center",
+        va="bottom",
+        fontsize=7.5,
+        color=INK_MUTED,
+    )
 ax.text(
-    0.5,
-    1.05,
-    factor_text,
-    transform=ax.transAxes,
-    ha="center",
+    0.4,
+    1.012,
+    "Age-to-age\nfactor",
+    transform=ax.get_xaxis_transform(),
+    ha="right",
     va="bottom",
-    fontsize=7,
-    fontfamily="monospace",
-    color=INK_MUTED,
-    bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "linewidth": 0.5},
+    fontsize=7.5,
+    color=INK_SOFT,
+    linespacing=1.1,
 )
 
 # Style
@@ -176,16 +198,17 @@ title = "heatmap-loss-triangle · python · seaborn · anyplot.ai"
 n_chars = len(title)
 ratio = 67 / n_chars if n_chars > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=40)
-ax.set_xlabel("Development Period (Years)", fontsize=10, color=INK)
-ax.set_ylabel("Accident Year", fontsize=10, color=INK)
+ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=36)
+ax.set_xlabel(PERIOD, fontsize=10, color=INK)
+ax.set_ylabel(YEAR, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8)
 ax.tick_params(axis="x", rotation=0)
 ax.tick_params(axis="y", rotation=0)
 
-# Legend for actual vs projected regions
-actual_patch = mpatches.Patch(facecolor="#009E73", edgecolor=INK_SOFT, label="Actual")
-projected_patch = mpatches.Patch(facecolor="#4467A3", edgecolor=INK_SOFT, hatch="///", label="Projected (IBNR)")
+# Legend for actual vs projected regions: same fill, hatching tells them apart
+mid_color = imprint_seq(0.5)
+actual_patch = mpatches.Patch(facecolor=mid_color, edgecolor=INK_SOFT, label="Actual")
+projected_patch = mpatches.Patch(facecolor=mid_color, edgecolor=INK_SOFT, hatch="///", label="Projected (IBNR)")
 ax.legend(
     handles=[actual_patch, projected_patch],
     loc="upper center",
@@ -198,6 +221,6 @@ ax.legend(
     ncol=2,
 )
 
-# Save — no bbox_inches='tight'; figsize×dpi fixes the canvas at 2400×2400
+# Save: figsize x dpi fixes the canvas at 2400 x 2400
 plt.tight_layout(rect=[0, 0.08, 1, 1])
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
