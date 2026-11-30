@@ -1,7 +1,7 @@
 """ anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -104,11 +104,10 @@ fill_region(
     np.concatenate([sub[PRESSURE][::-1], [sub[PRESSURE].iloc[0], y_hi, y_hi], melt[PRESSURE][::-1]]),
     "rgba(68,103,163,0.12)",
 )
-# LIQUID: between the melting and vaporization curves, up to the critical pressure (Imprint lavender)
-below_critical = melt[PRESSURE] <= critical_P
+# LIQUID: between the melting and vaporization curves, up to the axis top beyond the critical temperature (Imprint lavender)
 fill_region(
-    np.concatenate([vap[TEMPERATURE], [critical_T], melt[TEMPERATURE][below_critical][::-1]]),
-    np.concatenate([vap[PRESSURE], [critical_P], melt[PRESSURE][below_critical][::-1]]),
+    np.concatenate([vap[TEMPERATURE], [critical_T, melt[TEMPERATURE].iloc[-1]], melt[TEMPERATURE][::-1]]),
+    np.concatenate([vap[PRESSURE], [y_hi, y_hi], melt[PRESSURE][::-1]]),
     "rgba(196,117,253,0.10)",
 )
 # SUPERCRITICAL: above and right of the critical point (Imprint amber)
@@ -169,7 +168,7 @@ fig.add_annotation(
 
 # Special point annotations, offset so they stay clear of the converging curves
 for name, pt_T, pt_P, color, (ax, ay) in [
-    (TRIPLE_POINT, triple_T, triple_P, IMPRINT_PALETTE[4], (90, -60)),
+    (TRIPLE_POINT, triple_T, triple_P, IMPRINT_PALETTE[4], (75, 45)),
     (CRITICAL_POINT, critical_T, critical_P, IMPRINT_PALETTE[3], (-120, -30)),
 ]:
     mantissa, exponent = f"{pt_P:.3e}".split("e")
