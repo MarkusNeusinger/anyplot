@@ -1,7 +1,7 @@
 """ anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
@@ -300,6 +300,12 @@ for tid, deps in deps_of.items():
         x1, y1 = src["xe"], src["yc"]
         x2, y2 = tgt["xs"], tgt["yc"]
         mx = x1 + (x2 - x1) * 0.5
+        # Keep the vertical leg out of bars on the rows it crosses: use the free column just before the target
+        y_lo, y_hi = sorted((y1, y2))
+        crossed = [b for b in bar_pos.values() if y_lo < b["yc"] < y_hi]
+        if any(b["xs"] <= mx <= b["xe"] for b in crossed):
+            clear_x = max([b["xe"] for b in crossed if b["xe"] <= x2] + [x1])
+            mx = clear_x + (x2 - clear_x) * 0.25
         is_crit = tid in critical and did in critical
         if abs(y1 - y2) < 4:
             d = f"M{x1:.1f},{y1:.1f} L{x2:.1f},{y2:.1f}"
@@ -308,7 +314,7 @@ for tid, deps in deps_of.items():
         if is_crit:
             color, sw, marker, op = CRITICAL_COLOR, "3.5", "url(#arr_crit)", "0.88"
         else:
-            color, sw, marker, op = INK_SOFT, "2", "url(#arr_dep)", "0.70"
+            color, sw, marker, op = INK_SOFT, "3", "url(#arr_dep)", "0.75"
         custom.append(
             f'<path d="{d}" stroke="{color}" stroke-width="{sw}" fill="none" opacity="{op}" marker-end="{marker}"/>'
         )
@@ -322,10 +328,10 @@ custom.append(
     f"Project Timeline ({df[START].min():%b} – {df[END].max():%b %Y})</text>"
 )
 
-# Bottom legend — category color swatches + critical path indicator
+# Bottom legend — category color swatches + critical path and non-critical indicators
 ly = plot_top + plot_h + 145
-lx = plot_left + 10
-sp = min(475, int((3200 - lx - 450) // len(categories)))
+lx = plot_left - 330
+sp = 370
 
 for idx, cat in enumerate(categories):
     x = lx + idx * sp
@@ -344,6 +350,20 @@ custom.append(
 custom.append(
     f'<text x="{cpx + 52:.1f}" y="{ly + 24:.1f}" font-family="Consolas, monospace" '
     f'font-size="42" fill="{INK}">Critical Path</text>'
+)
+
+ncx = cpx + 420
+custom.append(
+    f'<rect x="{ncx:.1f}" y="{ly:.1f}" width="30" height="30" fill="{IMPRINT_PALETTE[0]}" fill-opacity="0.62" '
+    f'stroke="{INK_MUTED}" stroke-width="2" stroke-dasharray="5,3" rx="3"/>'
+)
+custom.append(
+    f'<line x1="{ncx + 40:.1f}" y1="{ly + 15:.1f}" x2="{ncx + 80:.1f}" y2="{ly + 15:.1f}" '
+    f'stroke="{INK_SOFT}" stroke-width="3" opacity="0.75" marker-end="url(#arr_dep)"/>'
+)
+custom.append(
+    f'<text x="{ncx + 92:.1f}" y="{ly + 24:.1f}" font-family="Consolas, monospace" '
+    f'font-size="42" fill="{INK}">Non-critical</text>'
 )
 
 # Inject custom SVG elements into pygal's rendered output

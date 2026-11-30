@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
-Library: plotnine 0.15.4 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-06-02
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -46,122 +46,162 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — canonical order, first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
 # Node type colors: Decision→green(1), Chance→lavender(2), Terminal→blue(3)
 NODE_COLORS = {
     "Decision": IMPRINT_PALETTE[0],  # #009E73 brand green
     "Chance": IMPRINT_PALETTE[1],  # #C475FD lavender
     "Terminal": IMPRINT_PALETTE[2],  # #4467A3 blue
 }
+# Decision = square, chance = circle, terminal = right-pointing triangle
+NODE_SHAPES = {"Decision": "s", "Chance": "o", "Terminal": ">"}
 # Matte red (position 5) — semantic anchor for rejected/pruned branches
 PRUNE_COLOR = IMPRINT_PALETTE[4]
 
-# Data — Two-stage product launch decision tree
-# EMV rollback:
-#   C2 = 0.5×200 + 0.5×(-100) = $50K
-#   D2 = max(Pivot=$50K, Cut=-$50K) = $50K  → prune Cut Losses
-#   C1 = 0.6×500 + 0.4×50 = $320K
-#   C3 = 0.7×250 + 0.3×30 = $184K
-#   D1 = max(Launch=$320K, License=$184K) = $320K  → prune License IP
+# Columns: set these to your table's column names
+NODE_ID = "Node"  # role: node_id
+NODE_TYPE = "Node Type"  # role: node_type
+PARENT_ID = "Parent"  # role: parent_id
+BRANCH_LABEL = "Branch"  # role: branch_label
+PROBABILITY = "Probability"  # role: probability
+PAYOFF = "Payoff (thousand USD)"  # role: payoff
+PRUNED = "Pruned"  # role: pruned
 
-nodes = pd.DataFrame(
+# Data: replace this block with your own tree, one row per node, parents listed before their children
+df = pd.DataFrame(
     {
-        "x": [0, 3, 3, 6.5, 6.5, 6.5, 6.5, 9.5, 9.5, 12.5, 12.5],
-        "y": [5, 8.2, 1.8, 9.8, 6.0, 3.3, 0.3, 7.5, 4.3, 8.6, 6.2],
-        "node_type": [
+        NODE_ID: [
+            "root",
+            "launch",
+            "high",
+            "low",
+            "pivot",
+            "recover",
+            "norecover",
+            "cut",
+            "license",
+            "accept",
+            "reject",
+        ],
+        NODE_TYPE: [
             "Decision",
             "Chance",
-            "Chance",
             "Terminal",
             "Decision",
+            "Chance",
+            "Terminal",
             "Terminal",
             "Terminal",
             "Chance",
-            "Terminal",
             "Terminal",
             "Terminal",
         ],
-        "value": [
-            "EMV: $320K",
-            "EMV: $320K",
-            "EMV: $184K",
-            "$500K",
-            "EMV: $50K",
-            "$250K",
-            "$30K",
-            "EMV: $50K",
-            "-$50K",
-            "$200K",
-            "-$100K",
+        PARENT_ID: [None, "root", "launch", "launch", "low", "pivot", "pivot", "low", "root", "license", "license"],
+        BRANCH_LABEL: [
+            None,
+            "Launch Product",
+            "High Demand",
+            "Low Demand",
+            "Pivot Strategy",
+            "Recovery",
+            "No Recovery",
+            "Cut Losses",
+            "License IP",
+            "Accepted",
+            "Rejected",
         ],
+        PROBABILITY: [None, None, 0.6, 0.4, None, 0.5, 0.5, None, None, 0.7, 0.3],
+        PAYOFF: [None, None, 500, None, None, 200, -100, -50, None, 250, 30],
+        PRUNED: [False, False, False, False, False, False, False, True, True, True, True],
     }
 )
 
-emv_nodes = nodes[nodes["node_type"] != "Terminal"].copy()
-emv_nodes["lx"] = emv_nodes["x"]
-emv_nodes["ly"] = emv_nodes["y"] - 1.3
+# Plot: reads only df and the constants above
+tree = df.drop_duplicates(NODE_ID).set_index(NODE_ID)
+children = {}
+for node, parent in tree[PARENT_ID].items():
+    if pd.notna(parent):
+        children.setdefault(parent, []).append(node)
 
-terminal_nodes = nodes[nodes["node_type"] == "Terminal"].copy()
+# Layout: depth gives x, terminals are spread evenly from top to bottom, parents sit between their children
+LEVEL_GAP, LEAF_GAP = 3.1, 1.9
+depth = {}
+for node, parent in tree[PARENT_ID].items():
+    depth[node] = depth[parent] + 1 if parent in depth else 0
+leaves = [node for node in tree.index if node not in children]
+ypos = {leaf: (len(leaves) - 1 - i) * LEAF_GAP for i, leaf in enumerate(leaves)}
+
+# EMV rollback: chance = probability-weighted sum, decision = best option, terminal = payoff
+emv = {}
+for node in reversed(tree.index.tolist()):
+    kids = children.get(node, [])
+    if not kids:
+        emv[node] = float(pd.to_numeric(tree.loc[node, PAYOFF]))
+        continue
+    ypos[node] = sum(ypos[k] for k in kids) / len(kids)
+    if tree.loc[kids, PROBABILITY].notna().all():
+        emv[node] = sum(tree.loc[k, PROBABILITY] * emv[k] for k in kids)
+    else:
+        emv[node] = max(emv[k] for k in kids)
+
+nodes = tree.reset_index()
+nodes["x"] = nodes[NODE_ID].map(depth) * LEVEL_GAP
+nodes["y"] = nodes[NODE_ID].map(ypos)
+nodes["emv"] = nodes[NODE_ID].map(emv).astype(float)
+nodes["value"] = [
+    "" if pd.isna(v) else f"{'-' if v < 0 else ''}${abs(v):.0f}K" if node in leaves else f"EMV: ${v:.0f}K"
+    for node, v in zip(nodes[NODE_ID], nodes["emv"], strict=True)
+]
+
+emv_nodes = nodes[~nodes[NODE_ID].isin(leaves)].copy()
+emv_nodes["lx"] = emv_nodes["x"] + emv_nodes[PARENT_ID].notna().map({True: 0.0, False: 0.0})
+emv_nodes["ly"] = emv_nodes["y"] + emv_nodes[PARENT_ID].notna().map({True: 1.0, False: -1.3})
+
+terminal_nodes = nodes[nodes[NODE_ID].isin(leaves)].copy()
 terminal_nodes["lx"] = terminal_nodes["x"] + 0.7
 terminal_nodes["ly"] = terminal_nodes["y"]
 
-edges = pd.DataFrame(
-    {
-        "x": [0, 0, 3, 3, 3, 3, 6.5, 6.5, 9.5, 9.5],
-        "xend": [3, 3, 6.5, 6.5, 6.5, 6.5, 9.5, 9.5, 12.5, 12.5],
-        "y": [5, 5, 8.2, 8.2, 1.8, 1.8, 6.0, 6.0, 7.5, 7.5],
-        "yend": [8.2, 1.8, 9.8, 6.0, 3.3, 0.3, 7.5, 4.3, 8.6, 6.2],
-        "branch_label": [
-            "Launch Product",
-            "License IP",
-            "High Demand\n(p=0.60)",
-            "Low Demand\n(p=0.40)",
-            "Accepted\n(p=0.70)",
-            "Rejected\n(p=0.30)",
-            "Pivot Strategy",
-            "Cut Losses",
-            "Recovery\n(p=0.50)",
-            "No Recovery\n(p=0.50)",
-        ],
-        "pruned": [False, True, False, False, True, True, False, True, False, False],
-    }
-)
+# One edge per non-root node, from its parent
+edges = nodes[nodes[PARENT_ID].notna()].copy()
+edges["xend"] = edges["x"]
+edges["yend"] = edges["y"]
+edges["x"] = edges[PARENT_ID].map(depth) * LEVEL_GAP
+edges["y"] = edges[PARENT_ID].map(ypos)
+edges["branch_label"] = [
+    label if pd.isna(p) else f"{label}\n(p={p:.2f})"
+    for label, p in zip(edges[BRANCH_LABEL], edges[PROBABILITY], strict=True)
+]
 
 # Midpoint label positions with offsets above/below the branch
-edges["lx"] = (edges["x"] + edges["xend"]) / 2
-edges["ly"] = (edges["y"] + edges["yend"]) / 2
-for i in edges.index:
-    dy = edges.loc[i, "yend"] - edges.loc[i, "y"]
-    edges.loc[i, "ly"] += 1.1 if dy > 0 else -1.1
-    if edges.loc[i, "pruned"]:
-        edges.loc[i, "lx"] -= 0.3
+rising = edges["yend"] > edges["y"]
+share = rising.map({True: 0.3, False: 0.5})
+edges["lx"] = edges["x"] + share * (edges["xend"] - edges["x"])
+edges["ly"] = edges["y"] + share * (edges["yend"] - edges["y"]) + rising.map({True: 1.5, False: -1.1})
+edges.loc[edges[PRUNED], "lx"] -= 0.3
 
-active = edges[~edges["pruned"]].copy()
-pruned_edges = edges[edges["pruned"]].copy()
+# Active branches carry the optimal path: they get the glow
+active = edges[~edges[PRUNED]].copy()
+pruned_edges = edges[edges[PRUNED]].copy()
 
 prune_marks = pruned_edges.copy()
 prune_marks["mx"] = (prune_marks["x"] + prune_marks["xend"]) / 2 - 0.3
 prune_marks["my"] = (prune_marks["y"] + prune_marks["yend"]) / 2
 prune_marks["mark"] = "✕"
 
-# Optimal decision path for glow highlighting
-optimal_path = pd.DataFrame(
-    {
-        "x": [0, 3, 3, 6.5, 9.5, 9.5],
-        "xend": [3, 6.5, 6.5, 9.5, 12.5, 12.5],
-        "y": [5, 8.2, 8.2, 6.0, 7.5, 7.5],
-        "yend": [8.2, 9.8, 6.0, 7.5, 8.6, 6.2],
-    }
-)
+# Callout: points at the first chosen branch from the root
+first_active = active.iloc[0]
+callout_x, callout_y = first_active["x"] + 0.2, nodes["y"].max() + 1.5
 
 # Title — 46 chars, under 67-char baseline → 12pt default is fine
 title = "tree-decision · python · plotnine · anyplot.ai"
+best = emv[tree.index[0]]
 
 plot = (
     ggplot()
     # Optimal path glow — brand green tint behind the winning branches
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
-        data=optimal_path,
+        data=active,
         size=6,
         color=IMPRINT_PALETTE[0],
         alpha=0.13,
@@ -181,13 +221,13 @@ plot = (
     # Prune marks — matte red (Imprint semantic anchor for bad/rejected)
     + geom_text(aes(x="mx", y="my", label="mark"), data=prune_marks, size=10, color=PRUNE_COLOR, fontweight="bold")
     # Active branch labels
-    + geom_text(aes(x="lx", y="ly", label="branch_label"), data=active, size=7, color=INK_SOFT, ha="center")
+    + geom_text(aes(x="lx", y="ly", label="branch_label"), data=active, size=8, color=INK_SOFT, ha="center")
     # Pruned branch labels — muted to de-emphasise
-    + geom_text(aes(x="lx", y="ly", label="branch_label"), data=pruned_edges, size=7, color=INK_MUTED, ha="center")
+    + geom_text(aes(x="lx", y="ly", label="branch_label"), data=pruned_edges, size=8, color=INK_MUTED, ha="center")
     # Node outer ring — thin border for definition against both themes
-    + geom_point(aes(x="x", y="y", shape="node_type"), data=nodes, size=13, color=INK, fill=INK, stroke=0.5)
+    + geom_point(aes(x="x", y="y", shape=NODE_TYPE), data=nodes, size=13, color=INK, fill=INK, stroke=0.5)
     # Node fill — Imprint palette by node type
-    + geom_point(aes(x="x", y="y", color="node_type", shape="node_type"), data=nodes, size=11)
+    + geom_point(aes(x="x", y="y", color=NODE_TYPE, shape=NODE_TYPE), data=nodes, size=11)
     # EMV labels at decision/chance nodes
     + geom_text(aes(x="lx", y="ly", label="value"), data=emv_nodes, size=8, color=INK, ha="center", fontweight="bold")
     # Payoff labels at terminal nodes
@@ -196,11 +236,27 @@ plot = (
     )
     # Optimal path annotation
     + annotate(
-        "text", x=0.2, y=10.6, label="★ Optimal Path", size=8, color=IMPRINT_PALETTE[0], fontweight="bold", ha="left"
+        "text",
+        x=callout_x,
+        y=callout_y,
+        label="★ Optimal Path",
+        size=8,
+        color=IMPRINT_PALETTE[0],
+        fontweight="bold",
+        ha="left",
     )
-    + annotate("segment", x=0.6, y=10.3, xend=1.0, yend=9.2, size=0.8, color=IMPRINT_PALETTE[0], alpha=0.7)
-    + scale_color_manual(values=NODE_COLORS, name="Node Type")
-    + scale_shape_manual(values={"Decision": "s", "Chance": "o", "Terminal": ">"}, name="Node Type")
+    + annotate(
+        "segment",
+        x=callout_x + 0.4,
+        y=callout_y - 0.3,
+        xend=first_active["xend"] - 0.7,
+        yend=first_active["yend"] + 0.3,
+        size=0.8,
+        color=IMPRINT_PALETTE[0],
+        alpha=0.7,
+    )
+    + scale_color_manual(values=NODE_COLORS, name=NODE_TYPE)
+    + scale_shape_manual(values=NODE_SHAPES, name=NODE_TYPE)
     + guides(color=guide_legend(override_aes={"size": 8}))
     + theme_void()
     + theme(
@@ -215,10 +271,12 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_margin=0.02,
     )
-    + labs(title=title, subtitle="Product Launch vs. License IP — EMV Rollback Analysis (Optimal: Launch → $320K)")
+    + labs(
+        title=title, subtitle=f"Product Launch vs. License IP — EMV Rollback Analysis (Optimal: Launch → ${best:.0f}K)"
+    )
     + coord_fixed(ratio=0.65)
-    + xlim(-0.5, 14.5)
-    + ylim(-1.0, 11.5)
+    + xlim(nodes["x"].min() - 0.5, nodes["x"].max() + 2.0)
+    + ylim(nodes["y"].min() - 2.0, nodes["y"].max() + 2.0)
 )
 
 # Save
