@@ -1,12 +1,11 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-08
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-11-30
 """
 
 import os
 
-import numpy as np
 import pandas as pd
 from lets_plot import (
     LetsPlot,
@@ -16,7 +15,6 @@ from lets_plot import (
     element_rect,
     element_text,
     geom_rect,
-    geom_segment,
     geom_text,
     ggplot,
     ggsize,
@@ -38,10 +36,33 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 
-# Data - simulated CPU profiling stacks with sample counts
-np.random.seed(42)
+# Imprint palette (kept for reference; the spec asks for a warm flame palette, a semantic exception)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-stacks = {
+# Warm flame palette: yellows, oranges and reds, identical in both themes. Dark labels stay readable on all of them.
+FLAME = ["#FFD54F", "#FFB74D", "#FFA726", "#FF8A65", "#F4795B", "#EF6C57"]
+SEP = ";"  # separator of the frames in a stack path
+LABEL_COLOR = "#1A1A17"
+LABEL_CHAR_WIDTH = 0.013  # share of the total samples one label character takes at this canvas size
+
+# Columns: set these to your table's column names
+FUNCTION = "function"  # role: function
+STACK = "stack"  # role: stack
+VALUE = "value"  # role: value
+XMIN = "xmin"  # role: extra
+XMAX = "xmax"  # role: extra
+YMIN = "ymin"  # role: extra
+YMAX = "ymax"  # role: extra
+DEPTH = "depth"  # role: extra
+SHARE = "share"  # role: extra
+FILL = "fill"  # role: extra
+LABEL = "label"  # role: extra
+LABEL_X = "label_x"  # role: extra
+LABEL_Y = "label_y"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Simulated CPU profile: one row per stack frame, with the samples spent in it (children included)
+samples = {
     "main": 950,
     "main;process_request": 800,
     "main;process_request;parse_input": 180,
@@ -64,147 +85,82 @@ stacks = {
     "main;cleanup;flush_cache": 35,
     "main;cleanup;close_conn": 22,
 }
+df = pd.DataFrame(
+    {FUNCTION: [path.split(";")[-1] for path in samples], STACK: list(samples), VALUE: list(samples.values())}
+)
 
-# Build child map and stack positions
-total_samples = stacks["main"]
+# Plot: reads only df and the constants above
+value_of = dict(zip(df[STACK], df[VALUE].fillna(0), strict=True))
+parent_of = dict(zip(df[STACK], df[STACK].astype(str).str.rsplit(SEP, n=1).str[0], strict=True))
 
-children_map = {}
-for stack_path in stacks:
-    parts = stack_path.split(";")
-    if len(parts) > 1:
-        parent = ";".join(parts[:-1])
-        children_map.setdefault(parent, []).append((stack_path, stacks[stack_path]))
+# A frame whose caller is not in the table is a root; roots share the baseline side by side
+children = {}
+for path, parent in parent_of.items():
+    children.setdefault(parent if parent != path and parent in value_of else None, []).append(path)
+total = float(sum(value_of[r] for r in children[None]))
+value_of[None] = total
 
-positions = {"main": (0.0, float(total_samples))}
-queue = ["main"]
+# Breadth-first layout: a frame's children sit side by side within its width, in proportion to
+# their samples; half of the frame's own (self) time is left as a gap before the first child
+xrange = {None: (0.0, total)}
+rank = {None: 0}
+depth_of = {None: -1}
+queue = [None]
 while queue:
-    current = queue.pop(0)
-    parent_xmin, parent_xmax = positions[current]
-    if current in children_map:
-        kids = sorted(children_map[current], key=lambda x: x[0])
-        child_total = sum(s for _, s in kids)
-        parent_samples = stacks[current]
-        self_time = parent_samples - child_total
-        parent_width = parent_xmax - parent_xmin
-        bar_scale = parent_width / parent_samples
-        x_cursor = parent_xmin + (self_time * bar_scale * 0.5 if self_time > 0 else 0)
-        for child_path, child_samples in kids:
-            child_width = child_samples * bar_scale
-            positions[child_path] = (x_cursor, x_cursor + child_width)
-            x_cursor += child_width
-            queue.append(child_path)
+    parent = queue.pop(0)
+    kids = sorted(children.get(parent, []), key=str)
+    if not kids:
+        continue
+    xmin, xmax = xrange[parent]
+    scale = (xmax - xmin) / value_of[parent]
+    self_time = value_of[parent] - sum(value_of[k] for k in kids)
+    cursor = xmin + max(self_time, 0) * scale * 0.5
+    for i, kid in enumerate(kids):
+        xrange[kid] = (cursor, cursor + value_of[kid] * scale)
+        rank[kid] = rank[parent] + i
+        depth_of[kid] = depth_of[parent] + 1
+        cursor = xrange[kid][1]
+        queue.append(kid)
 
-# Identify the hottest code path (widest bar at each depth from root)
-hot_path = {"main"}
-current_path = "main"
-while current_path in children_map:
-    hottest = max(children_map[current_path], key=lambda x: x[1])
-    hot_path.add(hottest[0])
-    current_path = hottest[0]
+df[DEPTH] = df[STACK].map(depth_of)
+df[XMIN] = df[STACK].map(lambda p: xrange[p][0])
+df[XMAX] = df[STACK].map(lambda p: xrange[p][1])
+df[YMIN] = df[DEPTH].astype(float)
+df[YMAX] = df[YMIN] + 1.0
+df[SHARE] = (df[VALUE] / total * 100).round(1)
+# Neighbouring frames differ in hue: the shade steps with depth and with the sibling rank
+df[FILL] = [FLAME[(d + rank[p]) % len(FLAME)] for d, p in zip(df[DEPTH], df[STACK], strict=True)]
 
-# Build rectangles
-records = []
-max_depth = 0
-for stack_path, samples in stacks.items():
-    parts = stack_path.split(";")
-    depth = len(parts) - 1
-    max_depth = max(max_depth, depth)
-    xmin, xmax = positions[stack_path]
-    records.append(
-        {
-            "xmin": xmin,
-            "xmax": xmax,
-            "ymin": depth,
-            "ymax": depth + 1.0,
-            "func": parts[-1],
-            "depth": depth,
-            "samples": samples,
-            "pct": round(samples / total_samples * 100, 1),
-            "stack": stack_path,
-            "is_hot": stack_path in hot_path,
-        }
-    )
+# A name is drawn only when the bar is wide enough to contain it
+fits = (df[XMAX] - df[XMIN]) >= df[FUNCTION].str.len() * LABEL_CHAR_WIDTH * total
+df[LABEL] = df[FUNCTION].where(fits, "")
+df[LABEL_X] = (df[XMIN] + df[XMAX]) / 2
+df[LABEL_Y] = (df[YMIN] + df[YMAX]) / 2
 
-df = pd.DataFrame(records)
-
-# Warm flame palette (spec calls for warm yellows/oranges/reds — semantic exception).
-# Hot path uses saturated steps; non-hot path uses mid-luminance dusty warms that
-# stay readable on both #FAF8F1 and #1A1A17 surfaces. Data colors are identical
-# across themes — only chrome (text/borders/background) flips.
-flame_hot = ["#FFD54F", "#FFA726", "#FB8C00", "#EF5350", "#D32F2F"]
-flame_cool = ["#E8C580", "#DBA76A", "#CB8956", "#B87047", "#A2563B"]
-df["color"] = df.apply(
-    lambda r: (
-        flame_hot[min(r["depth"], len(flame_hot) - 1)]
-        if r["is_hot"]
-        else flame_cool[min(r["depth"], len(flame_cool) - 1)]
-    ),
-    axis=1,
-)
-
-# Label: only render when the bar is wide enough to fully contain the function name
-# (per spec: "Include function name labels inside bars when the bar is wide enough
-# to fit the text"). Calibrated for geom_text size=7 in this coord system — each
-# character occupies ~13 sample-units of width when rendered.
-char_width_units = total_samples * 0.013
-df["label"] = df.apply(
-    lambda r: r["func"] if (r["xmax"] - r["xmin"]) >= len(r["func"]) * char_width_units else "", axis=1
-)
-
-df["label_x"] = (df["xmin"] + df["xmax"]) / 2
-df["label_y"] = (df["ymin"] + df["ymax"]) / 2
-
-# Layered rendering: cool bars first, hot bars on top
-df_cool = df[~df["is_hot"]].copy()
-df_hot = df[df["is_hot"]].copy()
-
-# Depth separator lines (drawn in PAGE_BG so they read as subtle gaps on either theme)
-depth_lines = pd.DataFrame(
-    {
-        "y": [float(d) for d in range(1, max_depth + 1)],
-        "xstart": [0.0] * max_depth,
-        "xend": [float(total_samples)] * max_depth,
-    }
-)
-
-# Plot
 plot = (
-    ggplot()
+    ggplot(df)
     + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="color"),
-        data=df_cool,
+        aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=FILL),
         color=PAGE_BG,
         size=0.3,
         tooltips=layer_tooltips()
-        .title("@func")
-        .line("Samples: @samples")
-        .line("Percentage: @pct%")
-        .line("Stack: @stack"),
+        .title(f"@{{{FUNCTION}}}")
+        .line(f"Samples: @{{{VALUE}}}")
+        .line(f"Percentage: @{{{SHARE}}}%")
+        .line(f"Stack: @{{{STACK}}}"),
     )
-    + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="color"),
-        data=df_hot,
-        color=INK,
-        size=0.7,
-        tooltips=layer_tooltips()
-        .title("@func")
-        .line("Samples: @samples")
-        .line("Percentage: @pct%")
-        .line("Stack: @stack"),
-    )
-    + geom_segment(aes(x="xstart", xend="xend", y="y", yend="y"), data=depth_lines, color=PAGE_BG, size=0.35, alpha=0.9)
     + geom_text(
-        aes(x="label_x", y="label_y", label="label"),
-        data=df,
+        aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
+        data=df[df[LABEL] != ""],
         size=7,
-        color="#1A1A17",
+        color=LABEL_COLOR,
         fontface="bold",
         label_padding=0.15,
     )
     + scale_fill_identity()
     + scale_x_continuous(expand=[0.005, 0])
     + scale_y_continuous(expand=[0.02, 0])
-    + coord_cartesian(ylim=[-0.1, max_depth + 1.15])
+    + coord_cartesian(ylim=[-0.1, df[DEPTH].max() + 1.15])
     + labs(title="flamegraph-basic · python · letsplot · anyplot.ai")
     + theme_void()
     + theme(
