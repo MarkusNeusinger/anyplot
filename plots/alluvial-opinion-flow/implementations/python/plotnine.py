@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: plotnine 0.15.4 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-05-30
@@ -28,7 +28,7 @@ from plotnine import (  # noqa: E402
     guides,
     labs,
     scale_alpha_identity,
-    scale_color_manual,
+    scale_color_identity,
     scale_fill_manual,
     theme,
     theme_minimal,
@@ -41,70 +41,114 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic mapping for opinion scale (positive → neutral → negative)
-categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
-cat_colors = {
-    "Strongly Agree": "#009E73",  # brand green — positive
-    "Agree": "#4467A3",  # blue — somewhat positive
-    "Neutral": "#6B6A63",  # warm gray — neutral (Imprint muted, light value)
-    "Disagree": "#BD8233",  # ochre — somewhat negative
-    "Strongly Disagree": "#AE3030",  # matte red — negative
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+SEMANTIC = {  # opinion scale: positive -> neutral -> negative
+    "Strongly Agree": IMPRINT_PALETTE[0],  # brand green
+    "Agree": IMPRINT_PALETTE[2],  # blue
+    "Neutral": INK_MUTED,  # Imprint muted anchor, theme-adaptive
+    "Disagree": IMPRINT_PALETTE[3],  # ochre
+    "Strongly Disagree": IMPRINT_PALETTE[4],  # matte red
 }
-cat_order = {cat: i for i, cat in enumerate(categories)}
-wave_labels = ["Wave 1", "Wave 2", "Wave 3", "Wave 4"]
+NODE_WIDTH = 0.055  # layout units of the 0-1 canvas
+NODE_GAP = 0.018
+TOTAL_HEIGHT = 0.78
+Y_START = 0.88
+BAND_HALF_WIDTH = 0.09
+HEADER_Y = 0.95
+MIN_FLOW_SHARE = 0.008  # flows below this share of a wave's respondents are left undrawn
+DELTA_SHARE = 0.015  # category changes above this share get a label
+ALPHA_STABLE = 0.55
+ALPHA_NET = 0.42  # the dominant direction of a net flow
+ALPHA_MINOR = 0.30
 
-# Data — opinion survey tracking 1000 respondents across 4 waves
+
+def label_ink(hex_color):
+    """White on dark fills, near-black on light fills (WCAG relative luminance)."""
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return "#1A1A17" if 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2] > 0.3 else "white"
+
+
+# Columns: set these to your table's column names
+WAVE = "Wave"  # role: wave
+SOURCE = "Opinion in wave"  # role: source_category
+TARGET = "Opinion in next wave"  # role: target_category
+FLOW = "Respondents"  # role: flow_count
+NEXT_WAVE = "Next wave"  # role: extra
+
+# Data: opinion survey tracking 1000 respondents across 4 waves; replace with your own table,
+# one row per transition, for example df = pd.read_csv("waves.csv")
 # Gradual shift: moderate positions erode toward extremes
-m12 = np.array([[154, 18, 5, 2, 1], [22, 195, 28, 5, 0], [3, 20, 138, 22, 7], [0, 5, 18, 155, 22], [1, 3, 5, 15, 156]])
-m23 = np.array([[153, 15, 8, 2, 2], [30, 175, 25, 8, 3], [5, 18, 128, 30, 13], [0, 5, 12, 150, 32], [2, 2, 5, 10, 167]])
-m34 = np.array([[166, 15, 5, 2, 2], [35, 148, 22, 8, 2], [3, 12, 98, 42, 23], [0, 3, 8, 142, 47], [2, 2, 3, 12, 198]])
+categories = ["Strongly Agree", "Agree", "Neutral", "Disagree", "Strongly Disagree"]
+transition_matrices = {
+    ("Wave 1", "Wave 2"): [
+        [154, 18, 5, 2, 1],
+        [22, 195, 28, 5, 0],
+        [3, 20, 138, 22, 7],
+        [0, 5, 18, 155, 22],
+        [1, 3, 5, 15, 156],
+    ],
+    ("Wave 2", "Wave 3"): [
+        [153, 15, 8, 2, 2],
+        [30, 175, 25, 8, 3],
+        [5, 18, 128, 30, 13],
+        [0, 5, 12, 150, 32],
+        [2, 2, 5, 10, 167],
+    ],
+    ("Wave 3", "Wave 4"): [
+        [166, 15, 5, 2, 2],
+        [35, 148, 22, 8, 2],
+        [3, 12, 98, 42, 23],
+        [0, 3, 8, 142, 47],
+        [2, 2, 3, 12, 198],
+    ],
+}
+df = pd.DataFrame(
+    [
+        {WAVE: wave, NEXT_WAVE: next_wave, SOURCE: categories[i], TARGET: categories[j], FLOW: count}
+        for (wave, next_wave), matrix in transition_matrices.items()
+        for i, row in enumerate(matrix)
+        for j, count in enumerate(row)
+        if count > 0
+    ]
+)
 
-rows = []
-for matrix, (fw, tw) in zip([m12, m23, m34], [(0, 1), (1, 2), (2, 3)], strict=True):
-    for i, from_cat in enumerate(categories):
-        for j, to_cat in enumerate(categories):
-            count = int(matrix[i, j])
-            if count > 0:
-                rows.append(
-                    {
-                        "from_wave": fw,
-                        "to_wave": tw,
-                        "from_cat": from_cat,
-                        "to_cat": to_cat,
-                        "count": count,
-                        "is_stable": i == j,
-                    }
-                )
-
-transitions = pd.DataFrame(rows)
-transitions["from_ord"] = transitions["from_cat"].map(cat_order)
-transitions["to_ord"] = transitions["to_cat"].map(cat_order)
+# Plot: reads only df and the constants above
+waves = df[WAVE].unique().tolist() + [df[NEXT_WAVE].iloc[-1]]
+cats = pd.unique(pd.concat([df[SOURCE], df[TARGET]]).dropna()).tolist()
+cat_rank = {cat: i for i, cat in enumerate(cats)}
+cat_colors = {cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(cats)}
+n_waves = len(waves)
+x_positions = np.linspace(0.14, 0.86, n_waves)
+transitions = df.dropna(subset=[FLOW]).assign(
+    fw=lambda d: d[WAVE].map({w: i for i, w in enumerate(waves)}),
+    is_stable=lambda d: d[SOURCE] == d[TARGET],
+    from_ord=lambda d: d[SOURCE].map(cat_rank),
+    to_ord=lambda d: d[TARGET].map(cat_rank),
+)
+transitions["tw"] = transitions["fw"] + 1
 transitions = transitions.sort_values(
-    ["from_wave", "from_ord", "is_stable", "to_ord"], ascending=[True, True, False, True]
+    ["fw", "from_ord", "is_stable", "to_ord"], ascending=[True, True, False, True]
 ).reset_index(drop=True)
 
-# Layout parameters
-x_positions = {0: 0.14, 1: 0.38, 2: 0.62, 3: 0.86}
-node_width = 0.055
-node_gap = 0.018
-total_height = 0.78
-y_start = 0.88
-
-# Node positions
+# Node positions: each wave's column is a stack of category blocks sized by respondents
 node_positions = {}
-for w in range(4):
+for w in range(n_waves):
     if w == 0:
-        totals = transitions[transitions["from_wave"] == 0].groupby("from_cat")["count"].sum()
+        totals = transitions[transitions["fw"] == 0].groupby(SOURCE)[FLOW].sum()
     else:
-        totals = transitions[transitions["to_wave"] == w].groupby("to_cat")["count"].sum()
+        totals = transitions[transitions["tw"] == w].groupby(TARGET)[FLOW].sum()
     total_n = totals.sum()
-    current_y = y_start
-    for cat in categories:
+    current_y = Y_START
+    for cat in cats:
         n = totals.get(cat, 0)
-        height = (n / total_n) * total_height
+        height = (n / total_n) * TOTAL_HEIGHT
         node_positions[(w, cat)] = {
-            "x": x_positions[w],
             "y_top": current_y,
             "y_bottom": current_y - height,
             "height": height,
@@ -112,127 +156,110 @@ for w in range(4):
             "offset_out": 0.0,
             "offset_in": 0.0,
         }
-        current_y -= height + node_gap
+        current_y -= height + NODE_GAP
 
-# Node rectangles
-node_data = []
-for (w, cat), pos in node_positions.items():
-    node_data.append(
+nodes_df = pd.DataFrame(
+    [
         {
-            "wave": w,
-            "category": cat,
-            "xmin": pos["x"] - node_width / 2,
-            "xmax": pos["x"] + node_width / 2,
+            "xmin": x_positions[w] - NODE_WIDTH / 2,
+            "xmax": x_positions[w] + NODE_WIDTH / 2,
             "ymin": pos["y_bottom"],
             "ymax": pos["y_top"],
-            "label_x": pos["x"],
+            "label_x": x_positions[w],
             "label_y": (pos["y_top"] + pos["y_bottom"]) / 2,
             "count": pos["count"],
+            "category": cat,
+            "ink": label_ink(cat_colors[cat]),
         }
-    )
-nodes_df = pd.DataFrame(node_data)
+        for (w, cat), pos in node_positions.items()
+    ]
+)
 
-# Net flows between categories per wave pair for highlighting
+# Net flow between each pair of categories per wave pair, positive when it runs toward the later category
 net_flows = {}
 for _, row in transitions[~transitions["is_stable"]].iterrows():
-    fw, tw = row["from_wave"], row["to_wave"]
-    fc, tc = row["from_cat"], row["to_cat"]
-    key = (fw, tw, min(fc, tc), max(fc, tc))
-    direction = 1 if fc < tc else -1
-    net_flows[key] = net_flows.get(key, 0) + direction * row["count"]
+    fc, tc = cat_rank[row[SOURCE]], cat_rank[row[TARGET]]
+    key = (row["fw"], min(fc, tc), max(fc, tc))
+    net_flows[key] = net_flows.get(key, 0) + (1 if fc < tc else -1) * row[FLOW]
 
-# Flow ribbons — min_flow=8 reduces visual density in the middle region
+# Flow ribbons: cubic smoothstep between the node edges, width proportional to respondents
 flow_polys = []
-min_flow = 8
-
+t_param = np.linspace(0, 1, 40)
+smooth = 3 * t_param**2 - 2 * t_param**3
 for _, row in transitions.iterrows():
-    fw, tw = row["from_wave"], row["to_wave"]
-    fc, tc = row["from_cat"], row["to_cat"]
-    count = row["count"]
-    is_stable = row["is_stable"]
-
+    fw, tw, fc, tc, count = row["fw"], row["tw"], row[SOURCE], row[TARGET], row[FLOW]
     src = node_positions[(fw, fc)]
     tgt = node_positions[(tw, tc)]
-
-    src_total = transitions[(transitions["from_wave"] == fw) & (transitions["from_cat"] == fc)]["count"].sum()
-    fh_src = (count / src_total) * src["height"] if src_total > 0 else 0
-    tgt_total = transitions[(transitions["to_wave"] == tw) & (transitions["to_cat"] == tc)]["count"].sum()
-    fh_tgt = (count / tgt_total) * tgt["height"] if tgt_total > 0 else 0
-
-    if count < min_flow:
-        src["offset_out"] += fh_src
-        tgt["offset_in"] += fh_tgt
-        continue
+    src_total = transitions[(transitions["fw"] == fw) & (transitions[SOURCE] == fc)][FLOW].sum()
+    tgt_total = transitions[(transitions["tw"] == tw) & (transitions[TARGET] == tc)][FLOW].sum()
+    fh_src = (count / src_total) * src["height"]
+    fh_tgt = (count / tgt_total) * tgt["height"]
 
     src_y_top = src["y_top"] - src["offset_out"]
-    src_y_bottom = src_y_top - fh_src
-    src["offset_out"] += fh_src
-
     tgt_y_top = tgt["y_top"] - tgt["offset_in"]
-    tgt_y_bottom = tgt_y_top - fh_tgt
+    src["offset_out"] += fh_src
     tgt["offset_in"] += fh_tgt
+    wave_total = transitions[transitions["fw"] == fw][FLOW].sum()
+    if count < MIN_FLOW_SHARE * wave_total:
+        continue
 
-    if is_stable:
-        alpha = 0.55
+    if row["is_stable"]:
+        alpha = ALPHA_STABLE
     else:
-        key = (fw, tw, min(fc, tc), max(fc, tc))
-        net_mag = abs(net_flows.get(key, 0))
-        is_dominant = (fc < tc and net_flows.get(key, 0) > 0) or (fc > tc and net_flows.get(key, 0) < 0)
-        alpha = 0.40 if (is_dominant and net_mag > 10) else 0.22
+        a, b = cat_rank[fc], cat_rank[tc]
+        net = net_flows[(fw, min(a, b), max(a, b))]
+        dominant = (a < b and net > 0) or (a > b and net < 0)
+        alpha = ALPHA_NET if dominant and abs(net) > 0.01 * wave_total else ALPHA_MINOR
 
-    x_left = x_positions[fw] + node_width / 2
-    x_right = x_positions[tw] - node_width / 2
-    n_pts = 40
-    t_param = np.linspace(0, 1, n_pts)
+    x_left = x_positions[fw] + NODE_WIDTH / 2
+    x_right = x_positions[tw] - NODE_WIDTH / 2
     x_vals = x_left + (x_right - x_left) * t_param
-    y_top_curve = src_y_top + (tgt_y_top - src_y_top) * (3 * t_param**2 - 2 * t_param**3)
-    y_bot_curve = src_y_bottom + (tgt_y_bottom - src_y_bottom) * (3 * t_param**2 - 2 * t_param**3)
-
-    flow_id = f"{fw}_{tw}_{fc}_{tc}"
-    for k in range(n_pts):
-        flow_polys.append(
+    y_top_curve = src_y_top + (tgt_y_top - src_y_top) * smooth
+    y_bot_curve = (src_y_top - fh_src) + ((tgt_y_top - fh_tgt) - (src_y_top - fh_src)) * smooth
+    flow_polys.append(
+        pd.DataFrame(
             {
-                "x": x_vals[k],
-                "ymin": y_bot_curve[k],
-                "ymax": y_top_curve[k],
-                "flow_id": flow_id,
+                "x": x_vals,
+                "ymin": y_bot_curve,
+                "ymax": y_top_curve,
+                "flow_id": f"{fw}_{tw}_{fc}_{tc}",
                 "from_cat": fc,
                 "alpha": alpha,
             }
         )
+    )
+flows_df = pd.concat(flow_polys, ignore_index=True)
 
-flows_df = pd.DataFrame(flow_polys)
-
-# Delta labels for significant wave-over-wave category size changes
+# Delta labels for significant wave-over-wave changes in a category's size
 wave_changes = []
-for w in range(3):
-    for cat in categories:
-        n_from = node_positions[(w, cat)]["count"]
-        n_to = node_positions[(w + 1, cat)]["count"]
-        delta = n_to - n_from
-        if abs(delta) >= 15:
-            mid_x = (x_positions[w] + x_positions[w + 1]) / 2
-            tgt_mid = (node_positions[(w + 1, cat)]["y_top"] + node_positions[(w + 1, cat)]["y_bottom"]) / 2
+for w in range(n_waves - 1):
+    for cat in cats:
+        delta = node_positions[(w + 1, cat)]["count"] - node_positions[(w, cat)]["count"]
+        if abs(delta) >= DELTA_SHARE * transitions[transitions["fw"] == w][FLOW].sum():
+            nxt = node_positions[(w + 1, cat)]
             wave_changes.append(
                 {
-                    "x": mid_x,
-                    "y": tgt_mid + 0.015,
-                    "category": cat,
-                    "delta": delta,
+                    "x": (x_positions[w] + x_positions[w + 1]) / 2,
+                    "y": (nxt["y_top"] + nxt["y_bottom"]) / 2 + 0.015,
+                    "ink": INK,
                     "label": f"{'+' if delta > 0 else ''}{delta}",
                 }
             )
 changes_df = pd.DataFrame(wave_changes)
 
-# Background column bands — subtle INK overlay for visual framing
-band_data = [
-    {"xmin": x_positions[w] - 0.09, "xmax": x_positions[w] + 0.09, "ymin": 0.0, "ymax": 0.935} for w in range(4)
-]
-bands_df = pd.DataFrame(band_data)
+# Subtle column bands for framing
+bands_df = pd.DataFrame(
+    {
+        "xmin": x_positions - BAND_HALF_WIDTH,
+        "xmax": x_positions + BAND_HALF_WIDTH,
+        "ymin": 0.0,
+        "ymax": HEADER_Y - 0.015,
+    }
+)
 
-# Plot
 title = "alluvial-opinion-flow · python · plotnine · anyplot.ai"
-subtitle = "Tracking 1,000 respondents across 4 waves — Neutral erodes as views shift toward extremes"
+n_resp = int(transitions[transitions["fw"] == 0][FLOW].sum())
+subtitle = f"Tracking {n_resp:,} respondents across {n_waves} waves — Neutral erodes as views shift toward extremes"
 
 plot = (
     ggplot()
@@ -250,21 +277,20 @@ plot = (
     )
     + scale_alpha_identity()
     + geom_rect(
-        nodes_df, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="category"), color="white", size=0.6
+        nodes_df, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="category"), color=PAGE_BG, size=0.6
     )
     + geom_text(
         nodes_df,
-        aes(x="label_x", y="label_y", label="count"),
+        aes(x="label_x", y="label_y", label="count", color="ink"),
         ha="center",
         va="center",
-        size=3.0,
-        color="white",
+        size=3.6,
         fontweight="bold",
     )
     + geom_label(
         changes_df,
-        aes(x="x", y="y", label="label", color="category"),
-        size=3.3,
+        aes(x="x", y="y", label="label", color="ink"),
+        size=3.6,
         fontweight="bold",
         va="center",
         ha="center",
@@ -273,11 +299,11 @@ plot = (
         label_size=0,
         label_padding=0.12,
     )
-    + scale_fill_manual(values=cat_colors, name="Opinion", breaks=categories)
-    + scale_color_manual(values=cat_colors)
-    + guides(fill=guide_legend(override_aes={"alpha": 1}), color=None)
+    + scale_fill_manual(values=cat_colors, name="Opinion", breaks=cats)
+    + scale_color_identity()
+    + guides(fill=guide_legend(override_aes={"alpha": 1}))
     + labs(title=title, subtitle=subtitle, x="", y="")
-    + coord_cartesian(xlim=(-0.14, 1.08), ylim=(0.0, 0.98))
+    + coord_cartesian(xlim=(-0.17, 1.1), ylim=(0.0, 0.98))
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -290,7 +316,8 @@ plot = (
         axis_title=element_blank(),
         plot_title=element_text(size=12, ha="center", weight="bold", color=INK),
         plot_subtitle=element_text(size=8, ha="center", color=INK_SOFT, margin={"b": 8}),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=9, weight="bold", color=INK),
         legend_position="right",
@@ -299,42 +326,26 @@ plot = (
 )
 
 # Wave column headers
-for w, label in enumerate(wave_labels):
+for w, label in enumerate(waves):
     plot = plot + annotate(
-        "text", x=x_positions[w], y=0.95, label=label, size=4.0, color=INK, fontweight="bold", ha="center"
+        "text", x=x_positions[w], y=HEADER_Y, label=label, size=4.2, color=INK, fontweight="bold", ha="center"
     )
 
-# Category labels left of wave 1
-for cat in categories:
-    pos = node_positions[(0, cat)]
-    ly = (pos["y_top"] + pos["y_bottom"]) / 2
-    plot = plot + annotate(
-        "text",
-        x=x_positions[0] - node_width / 2 - 0.015,
-        y=ly,
-        label=cat,
-        size=3.2,
-        color=INK,
-        fontweight="bold",
-        ha="right",
-        va="center",
-    )
-
-# Category labels right of wave 4
-for cat in categories:
-    pos = node_positions[(3, cat)]
-    ly = (pos["y_top"] + pos["y_bottom"]) / 2
-    plot = plot + annotate(
-        "text",
-        x=x_positions[3] + node_width / 2 + 0.015,
-        y=ly,
-        label=cat,
-        size=3.2,
-        color=INK,
-        fontweight="bold",
-        ha="left",
-        va="center",
-    )
+# Category labels flanking the first and the last wave
+for w, side, ha in ((0, -1, "right"), (n_waves - 1, 1, "left")):
+    for cat in cats:
+        pos = node_positions[(w, cat)]
+        plot = plot + annotate(
+            "text",
+            x=x_positions[w] + side * (NODE_WIDTH / 2 + 0.015),
+            y=(pos["y_top"] + pos["y_bottom"]) / 2,
+            label=cat,
+            size=3.6,
+            color=INK,
+            fontweight="bold",
+            ha=ha,
+            va="center",
+        )
 
 # Save
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in", verbose=False)
