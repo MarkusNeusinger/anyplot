@@ -69,8 +69,8 @@ ax = Axis(
     ylabelsize         = 14,
     xlabelcolor        = INK,
     ylabelcolor        = INK,
-    xticklabelsize     = 11,
-    yticklabelsize     = 11,
+    xticklabelsize     = 12,
+    yticklabelsize     = 12,
     xticklabelcolor    = INK_SOFT,
     yticklabelcolor    = INK_SOFT,
     xtickcolor         = INK_SOFT,
@@ -96,7 +96,7 @@ ax2 = Axis(
     ylabel             = "Cumulative cases",
     ylabelsize         = 14,
     ylabelcolor        = INK_MUTED,
-    yticklabelsize     = 11,
+    yticklabelsize     = 12,
     yticklabelcolor    = INK_MUTED,
     ytickcolor         = INK_MUTED,
     rightspinecolor    = INK_MUTED,
@@ -132,8 +132,8 @@ for (day, label) in interventions
     vlines!(ax, [Float64(day)]; color = AMBER, linewidth = 1.5, linestyle = :dash)
     text!(ax, day + 1, max_daily * 0.88;
         text    = label,
-        fontsize = 10,
-        color   = AMBER,
+        fontsize = 12,
+        color   = INK,
         align   = (:left, :center),
     )
 end
@@ -159,7 +159,7 @@ Legend(
     framecolor      = INK_SOFT,
     framevisible    = true,
     backgroundcolor = ELEVATED_BG,
-    labelsize       = 11,
+    labelsize       = 12,
     labelcolor      = INK,
     padding         = (10, 10, 10, 10),
 )
