@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 Library: plotnine 0.15.5 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-03
@@ -53,63 +53,80 @@ title = "\xb9H NMR of Ethanol · spectrum-nmr · python · plotnine · anyplot.a
 n = len(title)
 title_fontsize = max(8, round(12 * 67 / n)) if n > 67 else 12
 
-# Data — synthetic 1H NMR spectrum of ethanol (CH3CH2OH)
+# Constants
+MULTIPLET_GAP = 0.3  # lines closer than this (ppm) belong to one multiplet
+PEAK_MIN = 0.1  # a line must reach this share of the tallest line to count as a peak
+PEAK_WINDOW = 61  # points; a line is the highest point in this window, so noise ripples on a flank are no peaks
+REFERENCE_WIDTH = 0.05  # a signal this close to 0 ppm is the TMS reference
+MULTIPLICITY = {1: "singlet", 2: "doublet", 3: "triplet", 4: "quartet"}
+ASSIGNMENT = {1: "OH", 3: "CH₃", 4: "CH₂"}  # ethanol: group by splitting pattern
+
+# Columns: set these to your table's column names
+CHEMICAL_SHIFT = "Chemical Shift (ppm)"  # role: chemical_shift
+INTENSITY = "Intensity"  # role: intensity
+PEAK_LABEL = "Peak label"  # role: extra
+LABEL_Y = "Label height"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("spectrum.csv")
+# Synthetic 1H NMR spectrum of ethanol (CH3CH2OH): Lorentzian lines
 np.random.seed(42)
-chemical_shift = np.linspace(-0.5, 5.0, 6000)
+shift = np.linspace(-0.5, 5.0, 6000)
+width = 0.015  # Lorentzian half-width of a line
+j_coupling = 0.07  # spacing of the lines inside a multiplet
+# (centre, amplitude) of each line: TMS singlet, CH3 triplet 1:2:1, OH singlet, CH2 quartet 1:3:3:1
+lines = [(0.0, 0.4)]
+lines += [(1.18 + k * j_coupling, a) for k, a in zip((-1, 0, 1), (0.7, 1.4, 0.7), strict=True)]
+lines += [(2.61, 0.55)]
+lines += [(3.69 + k * j_coupling, a) for k, a in zip((-1.5, -0.5, 0.5, 1.5), (0.35, 1.05, 1.05, 0.35), strict=True)]
+signal = np.zeros_like(shift)
+for centre, amplitude in lines:
+    w = 0.012 if centre == 0.0 else width
+    signal += amplitude * w**2 / ((shift - centre) ** 2 + w**2)
+signal += np.random.normal(0, 0.003, len(shift))  # slight baseline noise
+df = pd.DataFrame({CHEMICAL_SHIFT: shift, INTENSITY: np.maximum(signal, 0)})
 
-w = 0.015  # default Lorentzian peak width
-intensity = np.zeros_like(chemical_shift)
+# Plot: reads only df and the constants above
+x_lo, x_hi = df[CHEMICAL_SHIFT].min(), df[CHEMICAL_SHIFT].max()
+y_top = df[INTENSITY].max()
 
-# TMS reference peak at 0 ppm (singlet)
-w_tms = 0.012
-intensity += 0.4 * w_tms**2 / ((chemical_shift - 0.0) ** 2 + w_tms**2)
+# Peak picking: local maxima above the threshold, grouped into multiplets
+ppm = df[CHEMICAL_SHIFT].to_numpy()
+height = df[INTENSITY].to_numpy()
+local_max = df[INTENSITY].rolling(PEAK_WINDOW, center=True).max().to_numpy()  # highest point within the window
+is_peak = (height == local_max) & (height > PEAK_MIN * y_top)
+line_ppm = ppm[is_peak]
+line_height = height[is_peak]
+splits = np.flatnonzero(np.diff(line_ppm) > MULTIPLET_GAP) + 1
+rows = []
+for members, heights in zip(np.split(line_ppm, splits), np.split(line_height, splits), strict=True):
+    centre = members.mean()
+    is_reference = abs(centre) < REFERENCE_WIDTH
+    if is_reference:
+        text = f"TMS\n{round(centre, 2) + 0.0:.2f}"  # + 0.0 turns -0.00 into 0.00
+    else:
+        name = ASSIGNMENT.get(len(members), "")
+        pattern = MULTIPLICITY.get(len(members), f"{len(members)} lines")
+        text = f"{name} ({pattern})\n{centre:.2f} ppm" if name else f"{pattern}\n{centre:.2f} ppm"
+    top = heights.max()
+    rows.append(
+        {
+            CHEMICAL_SHIFT: centre,
+            INTENSITY: top,
+            LABEL_Y: top + (0.05 if is_reference else 0.08) * y_top,
+            PEAK_LABEL: text,
+            "reference": is_reference,
+        }
+    )
+peaks = pd.DataFrame(rows)
+main_peaks = peaks[~peaks["reference"]]
+ref_peaks = peaks[peaks["reference"]]
 
-# CH3 triplet near 1.18 ppm (ratio 1:2:1)
-triplet_center = 1.18
-j_coupling = 0.07
-intensity += 0.7 * w**2 / ((chemical_shift - (triplet_center - j_coupling)) ** 2 + w**2)
-intensity += 1.4 * w**2 / ((chemical_shift - triplet_center) ** 2 + w**2)
-intensity += 0.7 * w**2 / ((chemical_shift - (triplet_center + j_coupling)) ** 2 + w**2)
-
-# CH2 quartet near 3.69 ppm (ratio 1:3:3:1)
-quartet_center = 3.69
-intensity += 0.35 * w**2 / ((chemical_shift - (quartet_center - 1.5 * j_coupling)) ** 2 + w**2)
-intensity += 1.05 * w**2 / ((chemical_shift - (quartet_center - 0.5 * j_coupling)) ** 2 + w**2)
-intensity += 1.05 * w**2 / ((chemical_shift - (quartet_center + 0.5 * j_coupling)) ** 2 + w**2)
-intensity += 0.35 * w**2 / ((chemical_shift - (quartet_center + 1.5 * j_coupling)) ** 2 + w**2)
-
-# OH singlet near 2.61 ppm
-intensity += 0.55 * w**2 / ((chemical_shift - 2.61) ** 2 + w**2)
-
-# Slight baseline noise
-intensity += np.random.normal(0, 0.003, len(chemical_shift))
-intensity = np.maximum(intensity, 0)
-
-df = pd.DataFrame({"chemical_shift": chemical_shift, "intensity": intensity})
-
-# Peak annotation data
-labels_df = pd.DataFrame(
-    {
-        "x": [triplet_center, quartet_center, 2.61, 0.0],
-        "y": [1.52, 1.17, 0.67, 0.45],
-        "peak_y": [1.40, 1.05, 0.55, 0.40],
-        "label": ["CH₃ (triplet)\n1.18 ppm", "CH₂ (quartet)\n3.69 ppm", "OH (singlet)\n2.61 ppm", "TMS\n0.00"],
-        "group": ["main", "main", "main", "ref"],
-    }
-)
-
-main_labels = labels_df[labels_df["group"] == "main"]
-ref_labels = labels_df[labels_df["group"] == "ref"]
-
-vline_df = pd.DataFrame({"xintercept": [triplet_center, quartet_center, 2.61]})
-
-# Plot
 plot = (
-    ggplot(df, aes(x="chemical_shift", y="intensity"))
+    ggplot(df, aes(x=CHEMICAL_SHIFT, y=INTENSITY))
     + geom_area(fill=BRAND, alpha=0.08)
     + geom_vline(
-        data=vline_df,
-        mapping=aes(xintercept="xintercept"),
+        data=main_peaks,
+        mapping=aes(xintercept=CHEMICAL_SHIFT),
         color=BRAND,
         alpha=0.12,
         size=0.5,
@@ -117,18 +134,20 @@ plot = (
         inherit_aes=False,
     )
     + geom_line(color=BRAND, size=1.0)
-    + geom_point(data=labels_df, mapping=aes(x="x", y="peak_y"), color=BRAND, size=2.5, shape="o", inherit_aes=False)
+    + geom_point(
+        data=peaks, mapping=aes(x=CHEMICAL_SHIFT, y=INTENSITY), color=BRAND, size=2.5, shape="o", inherit_aes=False
+    )
     + geom_segment(
-        data=labels_df,
-        mapping=aes(x="x", xend="x", y="peak_y", yend="y"),
+        data=peaks,
+        mapping=aes(x=CHEMICAL_SHIFT, xend=CHEMICAL_SHIFT, y=INTENSITY, yend=LABEL_Y),
         color=INK_SOFT,
         size=0.4,
         linetype="dotted",
         inherit_aes=False,
     )
     + geom_text(
-        data=main_labels,
-        mapping=aes(x="x", y="y", label="label"),
+        data=main_peaks,
+        mapping=aes(x=CHEMICAL_SHIFT, y=LABEL_Y, label=PEAK_LABEL),
         size=3.5,
         color=INK,
         fontweight="bold",
@@ -137,19 +156,27 @@ plot = (
         inherit_aes=False,
     )
     + geom_text(
-        data=ref_labels,
-        mapping=aes(x="x", y="y", label="label"),
+        data=ref_peaks,
+        mapping=aes(x=CHEMICAL_SHIFT, y=LABEL_Y, label=PEAK_LABEL),
         size=3.0,
         color=INK_SOFT,
         va="bottom",
         ha="center",
         inherit_aes=False,
     )
-    + annotate("text", x=4.6, y=0.03, label="baseline", size=2.5, color=INK_MUTED, fontstyle="italic")
-    + scale_x_reverse(limits=(5.0, -0.5), breaks=[0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0])
-    + scale_y_continuous(breaks=[], limits=(-0.05, 1.72))
+    + annotate(
+        "text",
+        x=x_hi - 0.08 * (x_hi - x_lo),
+        y=0.02 * y_top,
+        label="baseline",
+        size=3.0,
+        color=INK_MUTED,
+        fontstyle="italic",
+    )
+    + scale_x_reverse(limits=(x_hi, x_lo))
+    + scale_y_continuous(breaks=[], limits=(-0.03 * y_top, 1.23 * y_top))
     + coord_cartesian(expand=False)
-    + labs(x="Chemical Shift (ppm)", y="Intensity", title=title)
+    + labs(x=CHEMICAL_SHIFT, y=INTENSITY, title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
