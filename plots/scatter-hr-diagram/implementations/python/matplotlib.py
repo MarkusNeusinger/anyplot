@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -20,6 +20,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+MARK_EDGE = INK_SOFT if THEME == "light" else PAGE_BG  # outline keeps pale A/F marks visible on the light page
 
 # Spectral type colors — astrophysical convention (semantic exception from Imprint categorical order)
 # A-type (#c8ddf0, blue-white) is now clearly distinct from B-type (#4488cc, blue)
@@ -64,7 +65,10 @@ all_temps, all_lums, all_types, all_regions = [], [], [], []
 for sp, (t_lo, t_hi) in temp_ranges.items():
     n = ms_counts[sp]
     temps = np.random.uniform(t_lo, t_hi, n)
-    log_lums = 4.0 * np.log10(temps / 5778) + np.random.normal(0, 0.3, n)
+    # Slope 4 up to 10,000 K, steeper above it so O and B dwarfs reach 10^4-10^5 L☉
+    log_lums = np.where(
+        temps <= 10000, 4.0 * np.log10(temps / 5778), 4.0 * np.log10(10000 / 5778) + 7.0 * np.log10(temps / 10000)
+    ) + np.random.normal(0, 0.3, n)
     all_temps.extend(temps)
     all_lums.extend(10**log_lums)
     all_types.extend([sp] * n)
@@ -127,8 +131,8 @@ for sp in SPECTRAL_ORDER:
             c=spectral_colors[sp],
             label=sp,
             s=80,
-            alpha=0.6,
-            edgecolors=PAGE_BG,
+            alpha=0.7,
+            edgecolors=MARK_EDGE,
             linewidth=0.4,
             zorder=3,
         )
@@ -162,7 +166,7 @@ region_style = {"fontsize": 8, "fontstyle": "italic", "color": INK_SOFT, "fontfa
 text_effect = [pe.withStroke(linewidth=3, foreground=PAGE_BG)]
 
 # One label per region, in the order the Data block lists them; anchors are (temperature, luminosity, rotation)
-region_anchors = [(15000, 200, -42), (3400, 300, 0), (8000, 400000, 0), (15000, 0.00008, 0)]
+region_anchors = [(24000, 3, -42), (8000, 60, 0), (8000, 400000, 0), (15000, 0.5, 0)]
 for name, (x_pos, y_pos, rot) in zip(df[REGION].unique(), region_anchors, strict=False):
     ax.annotate(
         name,
@@ -202,7 +206,7 @@ ax.tick_params(axis="both", which="both", labelsize=8, colors=INK_SOFT)
 
 legend = ax.legend(
     title=SPECTRAL_TYPE,
-    fontsize=7,
+    fontsize=8,
     title_fontsize=8,
     loc="lower left",
     framealpha=0.9,
@@ -210,8 +214,6 @@ legend = ax.legend(
     facecolor=ELEVATED_BG,
     borderpad=0.8,
 )
-legend.get_frame().set_facecolor(ELEVATED_BG)
-legend.get_frame().set_edgecolor(INK_SOFT)
 legend.get_title().set_fontfamily("serif")
 legend.get_title().set_color(INK)
 plt.setp(legend.get_texts(), color=INK_SOFT)
@@ -227,12 +229,11 @@ ax.yaxis.grid(True, alpha=0.12, linewidth=0.8, which="both", color=INK)
 # Secondary x-axis for spectral classes
 ax2 = ax.twiny()
 spectral_positions = [sum(temp_ranges[sp]) / 2 for sp in SPECTRAL_ORDER]
-spectral_labels_top = SPECTRAL_ORDER
 ax2.set_xscale("log")
 ax2.set_xlim(ax.get_xlim())
 ax2.set_xticks(spectral_positions)
 ax2.xaxis.set_minor_formatter(mticker.NullFormatter())
-ax2.set_xticklabels(spectral_labels_top, fontsize=8, fontfamily="serif", color=INK_SOFT)
+ax2.set_xticklabels(SPECTRAL_ORDER, fontsize=8, fontfamily="serif", color=INK_SOFT)
 ax2.set_xlabel("Spectral Class", fontsize=10, labelpad=8, fontfamily="serif", color=INK)
 ax2.tick_params(axis="x", length=0, colors=INK_SOFT)
 for spine in ax2.spines.values():
