@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: genome-track-multi
 created: '2026-03-06T17:05:01Z'
-updated: '2026-11-30T17:24:14Z'
+updated: '2026-11-30T17:35:16Z'
 generated_by: claude-sonnet
-workflow_run: 46470469385
+workflow_run: 46473132624
 issue: 4422
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,13 +12,13 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/genome-tr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/genome-track-multi/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Track labels sit in a dedicated left margin column, clear of every data mark,
-    so all four tracks read cleanly in both themes
-  - Variant lollipops rise from the variant track's own baseline and coverage from
-    the coverage track's baseline, so every track stays inside its band
+    with range captions (0–120x depth, 0–100 QUAL) under the two valued tracks
+  - Lollipop stems rise from the variant track's own baseline in proportion to QUAL,
+    and coverage fills up from its track's baseline
   - 'Semantic Imprint roles: coverage #009E73 as first series, structural blue exons,
     red Indels, ochre/cyan regulatory blocks named in a legend'
   - The amber focus window is computed from the data (densest 5 kb of variants) and
@@ -26,50 +26,40 @@ review:
   - layer_tooltips() on exons, coverage, variants and regulatory blocks gives position,
     depth, QUAL and size on hover in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the five strand arrows sit exactly on the dashed Genes/Coverage
-    divider, so they read as marks on the divider rather than as part of the gene
-    track → place them inside the gene track at least about 0.15 data units above
-    its lower edge (or on the intron line). Likely cause: strand_df y = center - half_h
-    - 0.24 with pad_bot 0.25 lands on the track boundary.'
-  - 'VQ-02 (both): the legend titles run into their first key glyph: the "e" of "Variant
-    Type" touches the SNP line sample and "Regulatory" nearly touches the Promoter
-    swatch → leave a gap of at least 4 px between title and keys. Likely cause: horizontal
-    legend title with no right margin (legend_title element_text without margin).'
-  - 'SC-03 (both): the coverage and variant tracks carry no value scale (depth is
-    readable only from the single "Peak: 120x" label, QUAL not at all), and stem height
-    has a 50 % floor, so a QUAL 20 variant stands about 60 % as tall as a QUAL 99
-    one → give each valued track a range label or small y ticks (e.g. "0-120x", "QUAL
-    0-100") and make stem height proportional to quality from the baseline. Likely
-    cause: axis_text_y blanked on a single panel with hand-computed offsets; min_stem
-    = 0.5.'
-  - 'DQ-02 (both): the real HOXA gene names carry invented structures: HOXA1, HOXA2,
-    HOXA3 and HOXA5 are drawn on the + strand with two to four exons at 27,204-27,274
-    kb, while the HOXA genes lie on the - strand with two exons each, around chr7:27.09-27.21
-    Mb (hg38) → use the real strand and exon layout for the named genes, or clearly
-    fictional gene ids. Likely cause: gene_list and exon_list in the Data block.'
-  - 'Suggestion: several coverage bins are clipped flat at 120x by np.clip, so "Peak:
-    120x" names a ceiling rather than one maximum; unclipped depth would make the
+  - 'SC-03 (both): the coverage and variant tracks show only a range caption (''0–120x
+    depth'', ''0–100 QUAL'') under the track name and no ticks inside the track, so
+    an intermediate depth or QUAL cannot be read off → give each valued track a few
+    labelled ticks (e.g. 0/60/120x, 0/50/100). Likely cause: axis_text_y blanked on
+    a single panel with hand-computed track offsets; scale_notes_df only states the
+    range.'
+  - 'DQ-02 (both): the genes are labelled GTA1–GTA5, generic ids that read as placeholders,
+    placed at the real chr7:27.2 Mb locus → name the genes like real gene symbols
+    of a coherent scenario (a real locus with its genes'' real strands and exon layout,
+    or a clearly invented organism/locus with gene-like names). Likely cause: gene_list
+    in the Data block.'
+  - 'Suggestion: several coverage bins are clipped flat at 120x by np.clip, so ''Peak:
+    120x'' names a ceiling rather than one maximum; unclipped depth would make the
     label meaningful.'
   - 'Suggestion: the light-theme focus window (#FFF8E1 at alpha 0.4) almost vanishes
     on the cream panels; a slightly stronger amber tint would let it read without
     the subtitle.'
   - 'Suggestion: facet_grid over the track column with free y scales would stack the
-    tracks with native per-track scales instead of hand-computed offsets.'
+    tracks with native per-track scales and ticks instead of hand-computed offsets.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 page; four elevated cream track panels with thin borders and dashed dividers.
-      Chrome: bold title 'genome-track-multi · python · letsplot · anyplot.ai' and grey subtitle 'HOXA Gene Cluster — chr7:27,200,000–27,280,000 | Highlight: 5 variants within 5 kb' in dark ink; bold track names Genes / Coverage / Variants / Regulatory in a left margin column; x-axis 'Genomic Position (chr7)' with ticks 27,200 kb … 27,280 kb; bottom legend 'Variant Type' (SNP, Indel) and 'Regulatory' (Promoter, Enhancer). All readable; the 'e' of 'Variant Type' touches the SNP key, and the strand arrows sit on the Genes/Coverage divider.
-      Data: five gene models HOXA1-5 as blue #4467A3 exon blocks with ink outlines on blue intron lines, italic names above, one ▶/◀ strand arrow each (HOXA4 ◀); green #009E73 filled coverage ribbon from the track baseline with exon peaks up to a 'Peak: 120x' label; 18 lollipops (lavender SNP, red Indel) rising from the variant baseline, a tight cluster near 27,276-27,278 kb; six ochre promoter and cyan enhancer blocks; a faint amber-edged focus window at 27,273-27,278 kb across all tracks.
+      Chrome: bold title 'genome-track-multi · python · letsplot · anyplot.ai' and grey subtitle 'Simulated gene cluster — chr7:27,200,000–27,280,000 | Highlight: 5 variants within 5 kb' in dark ink; bold track names Genes / Coverage / Variants / Regulatory in a left margin column, with small grey captions '0–120x depth' and '0–100 QUAL' under Coverage and Variants; x-axis 'Genomic Position (chr7)' with ticks 27,200 kb … 27,280 kb; bottom legend 'Variant Type' (SNP, Indel) and 'Regulatory' (Promoter, Enhancer) with a clear gap after each title. All readable.
+      Data: five gene models GTA1-GTA5 as blue #4467A3 exon blocks with ink outlines on blue intron lines, italic names above, one ▶/◀ strand arrow each just below the exons inside the gene track (GTA4 ◀); green #009E73 filled coverage ribbon from the track baseline with exon peaks up to a 'Peak: 120x' label; 18 lollipops (lavender SNP, red Indel) whose stems rise from the variant baseline in proportion to QUAL, a tight cluster near 27,276-27,278 kb; six ochre promoter and cyan enhancer blocks; a faint amber-edged focus window at 27,273-27,278 kb across all tracks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 page with slightly lighter #242420 track panels.
-      Chrome: title, subtitle, track names, tick labels, axis title and legend text all in light ink; no dark-on-dark text; dividers and panel borders visible but quiet.
+      Chrome: title, subtitle, track names, range captions, tick labels, axis title and legend text all in light ink; no dark-on-dark text; dividers and panel borders visible but quiet.
       Data: data colors identical to the light render (blue exons now with light outlines, green ribbon, lavender/red lollipops, ochre/cyan blocks); the focus window shows as a brown tint with an amber border.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -77,37 +67,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (title 16, subtitle 11, axis 12/10, legend
-          10, track labels 4.5 mm, gene names 4 mm) and readable in both themes; track
-          labels sit in the margin, off every fill
+        comment: All sizes explicit (title 16, subtitle 11, axis 12/10, legend 10,
+          track names 4.5 mm, gene names 4 mm); every text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: Strand arrows sit on the Genes/Coverage divider line; legend titles
-          run into their first key glyph (defect lines)
+        passed: true
+        comment: 'No text collides: strand arrows sit inside the gene track, legend
+          titles stand clear of their first key'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Exons, coverage ribbon, lollipops (size 5) and regulatory blocks
-          all clearly visible in both themes; legend glyphs match the marks
+        comment: Exons, coverage ribbon, lollipops (size 5, 18 variants) and regulatory
+          blocks clearly visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues, no red-green sole signal; SNP lavender vs Indel red
+        comment: Imprint hues, no red-green sole signal; lavender SNP and red Indel
           also differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; four tracks fill the panel, labels in a dedicated left
-          margin, outer tick labels well inside the canvas
+        comment: 3200x1800; the four tracks fill the panel, track names in a dedicated
+          left column, legend close under the axis
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -131,22 +120,22 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: italic gene names above the models, bold track
+        passed: true
+        comment: 'Beyond the baseline: italic gene names above the models, bold track
           names in a dedicated margin column, elevated track panels, semantic color
           roles (blue structure, red Indel)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Track panels as elevated shaded bands with dashed dividers, x-only
           grid at 20 kb, y chrome removed, label column aligned left of the panel
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: false
+        passed: true
         comment: 'Focus window computed from the data (densest 5 kb of variants) and
           named in the subtitle, plus a peak-depth label: a focal point the implementation
           chose itself'
@@ -159,22 +148,24 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-track genome browser view with shared x-axis
+        comment: Multi-track genome browser view over one shared position axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: 4 stacked tracks, exons+introns+strand
-          arrows, filled coverage from its baseline, lollipops from the variant baseline,
-          colored regulatory blocks with legend, left track labels, background shading'
+        comment: 'All Notes and C1-C5 met: 4 stacked tracks, exons + intron lines
+          + strand arrows, filled coverage from its baseline, lollipops from the variant
+          baseline, colored regulatory blocks with legend, left track labels, background
+          shading'
       - id: SC-03
         name: Data Mapping
         score: 2
         max: 3
         passed: false
-        comment: Coverage depth and variant QUAL carry no value scale, and stem height
-          has a 50 % floor (defect line)
+        comment: Stems now proportional to QUAL from the baseline; the valued tracks
+          carry only range captions, no ticks to read an intermediate value off (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -198,15 +189,16 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Real HOXA gene names carry invented strands and exon structures (defect
-          line)
+        comment: 'Simulated gene cluster with fictional ids GTA1-GTA5 at the real
+          chr7:27.2 Mb locus: comprehensible but generic gene labels (defect line)'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '80 kb locus, depth 0-120x, QUAL 20-99, exons 1-4 kb: sensible; no
-          Check values in the spec'
+        comment: '80 kb locus, depth 0-120x, QUAL 20-99, exons 1-4 kb: sensible; spec
+          has no Check values; checked that the range captions match the computed
+          maxima (120x, QUAL scale 0-100)'
     code_quality:
       score: 10
       max: 10
@@ -217,7 +209,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom, no functions or classes; the groupby lambda is passed
-          to an API (adaptability lines are not a CQ-01 deduction)
+          to an API
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -250,25 +242,26 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: Correct grammar of graphics layering, but the track stack is hand-computed
-          y offsets on one panel rather than lets-plot facets with free scales
+        passed: true
+        comment: Correct grammar-of-graphics layering with data-bound geoms, but the
+          track stack is hand-computed y offsets on one panel rather than lets-plot
+          facets with free scales
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'layer_tooltips() on exons, coverage, lollipops and regulatory blocks:
           lets-plot''s native tooltip spec in the HTML output'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T17:18:30Z'
+  rendered_at: '2026-11-30T17:30:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - manual-ticks
   - hover-tooltips
   - html-export
