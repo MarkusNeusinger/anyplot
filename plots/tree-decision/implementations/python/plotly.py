@@ -1,11 +1,12 @@
 """ anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-02
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 79/100 | Updated: 2026-11-30
 """
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,114 +24,68 @@ C_CHANCE = "#4467A3"  # blue — chance nodes
 C_TERMINAL = "#BD8233"  # ochre — terminal/payoff nodes
 C_PRUNED = INK_MUTED  # theme-adaptive muted — pruned elements
 
-# Data — two-stage product launch investment decision
-nodes = {
-    "D1": {
-        "type": "decision",
-        "parent": None,
-        "label": None,
-        "prob": None,
-        "payoff": None,
-        "emv": 280,
-        "pruned": False,
-    },
-    "C1": {
-        "type": "chance",
-        "parent": "D1",
-        "label": "Launch Product",
-        "prob": None,
-        "payoff": None,
-        "emv": 280,
-        "pruned": False,
-    },
-    "T1": {
-        "type": "terminal",
-        "parent": "C1",
-        "label": "High Demand",
-        "prob": 0.6,
-        "payoff": 500,
-        "emv": None,
-        "pruned": False,
-    },
-    "T2": {
-        "type": "terminal",
-        "parent": "C1",
-        "label": "Low Demand",
-        "prob": 0.4,
-        "payoff": -50,
-        "emv": None,
-        "pruned": False,
-    },
-    "C2": {
-        "type": "chance",
-        "parent": "D1",
-        "label": "License Tech",
-        "prob": None,
-        "payoff": None,
-        "emv": 170,
-        "pruned": True,
-    },
-    "T3": {
-        "type": "terminal",
-        "parent": "C2",
-        "label": "Accepted",
-        "prob": 0.7,
-        "payoff": 200,
-        "emv": None,
-        "pruned": True,
-    },
-    "T4": {
-        "type": "terminal",
-        "parent": "C2",
-        "label": "Rejected",
-        "prob": 0.3,
-        "payoff": 100,
-        "emv": None,
-        "pruned": True,
-    },
-    "T5": {
-        "type": "terminal",
-        "parent": "D1",
-        "label": "Do Nothing",
-        "prob": None,
-        "payoff": 0,
-        "emv": None,
-        "pruned": True,
-    },
-}
+# Constants
+DECISION, CHANCE, TERMINAL = "decision", "chance", "terminal"  # node kinds the plot type defines
 
-# Layout positions (x, y) — left-to-right tree; distributed to reduce upper-right gap
-positions = {
-    "D1": (0.0, 0.50),
-    "C1": (0.35, 0.79),
-    "T1": (0.72, 0.88),
-    "T2": (0.72, 0.68),
-    "C2": (0.35, 0.33),
-    "T3": (0.72, 0.46),
-    "T4": (0.72, 0.20),
-    "T5": (0.35, 0.06),
-}
+# Columns: set these to your table's column names
+NODE_ID = "node_id"  # role: node_id
+NODE_TYPE = "node_type"  # role: node_type
+PARENT_ID = "parent_id"  # role: parent_id
+BRANCH_LABEL = "branch_label"  # role: branch_label
+PROBABILITY = "probability"  # role: probability
+PAYOFF = "payoff"  # role: payoff
+EMV = "emv"  # role: emv
+PRUNED = "pruned"  # role: pruned
+X = "layout_x"  # role: extra
+Y = "layout_y"  # role: extra
+
+# Data: two-stage product launch investment decision; replace with your own tree table
+df = pd.DataFrame(
+    [
+        # node_id, type, parent, branch label, probability, payoff, emv, pruned, x, y
+        ("D1", "decision", None, None, None, None, 280, False, 0.0, 0.50),
+        ("C1", "chance", "D1", "Launch Product", None, None, 280, False, 0.35, 0.79),
+        ("T1", "terminal", "C1", "High Demand", 0.6, 500, None, False, 0.72, 0.88),
+        ("T2", "terminal", "C1", "Low Demand", 0.4, -50, None, False, 0.72, 0.68),
+        ("C2", "chance", "D1", "License Tech", None, None, 170, True, 0.35, 0.33),
+        ("T3", "terminal", "C2", "Accepted", 0.7, 200, None, True, 0.72, 0.46),
+        ("T4", "terminal", "C2", "Rejected", 0.3, 100, None, True, 0.72, 0.20),
+        ("T5", "terminal", "D1", "Do Nothing", None, 0, None, True, 0.35, 0.06),
+    ],
+    columns=[NODE_ID, NODE_TYPE, PARENT_ID, BRANCH_LABEL, PROBABILITY, PAYOFF, EMV, PRUNED, X, Y],
+)
 
 # Plot
+tree = df.dropna(subset=[NODE_ID]).drop_duplicates(subset=[NODE_ID]).astype({NODE_ID: str, PARENT_ID: object})
+tree[PARENT_ID] = tree[PARENT_ID].map(lambda v: None if pd.isna(v) else str(v))
+root = tree.loc[tree[PARENT_ID].isna(), NODE_ID].iloc[0]
+tree = tree.set_index(NODE_ID)
+rows = tree.astype(object).where(tree.notna(), None)
+nodes = rows.to_dict("index")
+positions = {nid: (n[X], n[Y]) for nid, n in nodes.items() if n[X] is not None and n[Y] is not None}
+parents = set(tree[PARENT_ID].dropna())
+# Node kind from the tree structure: the root decides, nodes with children are chances, the rest are outcomes
+kind = {nid: DECISION if nid == root else CHANCE if nid in parents else TERMINAL for nid in nodes}
+
 fig = go.Figure()
 
 # Draw edges (branches)
 for nid, n in nodes.items():
-    if n["parent"] is None:
+    if n[PARENT_ID] is None or nid not in positions or n[PARENT_ID] not in positions:
         continue
-    p_x, p_y = positions[n["parent"]]
+    p_x, p_y = positions[n[PARENT_ID]]
     c_x, c_y = positions[nid]
-    edge_color = C_PRUNED if n["pruned"] else C_DECISION
-    dash = "dash" if n["pruned"] else "solid"
-    line_width = 2.5 if n["pruned"] else 4
-    opacity = 0.5 if n["pruned"] else 1.0
+    edge_color = C_PRUNED if n[PRUNED] else C_DECISION
+    dash = "dash" if n[PRUNED] else "solid"
+    line_width = 2.5 if n[PRUNED] else 4
+    opacity = 0.5 if n[PRUNED] else 1.0
 
-    hover_parts = [f"<b>{n['label'] or ''}</b>"]
-    if n["prob"] is not None:
-        hover_parts.append(f"Probability: {n['prob']:.0%}")
-    if n["payoff"] is not None:
-        hover_parts.append(f"Payoff: ${n['payoff']:+,}")
-    if n["pruned"]:
+    hover_parts = [f"<b>{n[BRANCH_LABEL] or ''}</b>"]
+    if n[PROBABILITY] is not None:
+        hover_parts.append(f"Probability: {n[PROBABILITY]:.0%}")
+    if n[PAYOFF] is not None:
+        hover_parts.append(f"Payoff: ${n[PAYOFF]:+,.0f}")
+    if n[PRUNED]:
         hover_parts.append("<i>Pruned (suboptimal)</i>")
     edge_hover = "<br>".join(hover_parts)
 
@@ -148,17 +103,15 @@ for nid, n in nodes.items():
     )
 
     # Branch label at midpoint
-    t = 0.42 if n["parent"] == "D1" else 0.5
+    t = (0.6 if kind[nid] == TERMINAL else 0.42) if n[PARENT_ID] == root else 0.5
     mid_x = p_x + (c_x - p_x) * t
     mid_y = p_y + (c_y - p_y) * t
-    label_text = n["label"] or ""
-    if n["prob"] is not None:
-        label_text = f"{n['label']} (p={n['prob']})"
-    text_color = C_PRUNED if n["pruned"] else INK
+    label_text = n[BRANCH_LABEL] or ""
+    if n[PROBABILITY] is not None:
+        label_text = f"{n[BRANCH_LABEL]} (p={n[PROBABILITY]})"
+    text_color = C_PRUNED if n[PRUNED] else INK
 
-    yshift = 22
-    if nid in ("T5", "C2"):
-        yshift = -18
+    yshift = -18 if n[PRUNED] and n[PARENT_ID] == root else 22
 
     fig.add_annotation(
         x=mid_x,
@@ -171,9 +124,9 @@ for nid, n in nodes.items():
 
 # Pruned double-strike marks
 for nid, n in nodes.items():
-    if not n["pruned"] or n["parent"] is None:
+    if not n[PRUNED] or n[PARENT_ID] is None or nid not in positions or n[PARENT_ID] not in positions:
         continue
-    p_x, p_y = positions[n["parent"]]
+    p_x, p_y = positions[n[PARENT_ID]]
     c_x, c_y = positions[nid]
     mark_x = p_x + (c_x - p_x) * 0.18
     mark_y = p_y + (c_y - p_y) * 0.18
@@ -184,41 +137,43 @@ for nid, n in nodes.items():
 # Draw nodes — decision (rect), chance (circle), terminal (triangle)
 base_size_x = 0.032
 base_size_y = 0.05
-max_emv = 280  # D1=280, C1=280, C2=170
+max_emv = df[EMV].max()
 
 for nid, n in nodes.items():
+    if nid not in positions:
+        continue
     n_x, n_y = positions[nid]
-    if n["pruned"]:
+    if n[PRUNED]:
         node_color = C_PRUNED
-    elif n["type"] == "decision":
+    elif kind[nid] == DECISION:
         node_color = C_DECISION
-    elif n["type"] == "chance":
+    elif kind[nid] == CHANCE:
         node_color = C_CHANCE
     else:
         node_color = C_TERMINAL
-    node_opacity = 0.65 if n["pruned"] else 1.0
+    node_opacity = 0.65 if n[PRUNED] else 1.0
 
-    # Scale node size by EMV magnitude (min 0.6×, max 1.4× base)
-    emv_scale = max(0.6, min(1.4, n["emv"] / max_emv)) if n["emv"] is not None else 1.0
+    # Scale node size by EMV magnitude (min 0.85×, max 1.4× base)
+    emv_scale = max(0.85, min(1.4, n[EMV] / max_emv)) if n[EMV] is not None else 1.0
     shape_size_x = base_size_x * emv_scale
     shape_size_y = base_size_y * emv_scale
 
-    hover_parts = [f"<b>{nid}</b> — {n['type'].title()} Node"]
-    if n["emv"] is not None:
-        hover_parts.append(f"EMV: <b>${n['emv']:,}</b>")
-    if n["payoff"] is not None:
-        hover_parts.append(f"Payoff: <b>${n['payoff']:+,}</b>")
-    if n["prob"] is not None:
-        hover_parts.append(f"Probability: {n['prob']:.0%}")
-    if n["label"]:
-        hover_parts.append(f"Branch: {n['label']}")
-    if n["pruned"]:
+    hover_parts = [f"<b>{nid}</b> — {kind[nid].title()} Node"]
+    if n[EMV] is not None:
+        hover_parts.append(f"EMV: <b>${n[EMV]:,.0f}</b>")
+    if n[PAYOFF] is not None:
+        hover_parts.append(f"Payoff: <b>${n[PAYOFF]:+,.0f}</b>")
+    if n[PROBABILITY] is not None:
+        hover_parts.append(f"Probability: {n[PROBABILITY]:.0%}")
+    if n[BRANCH_LABEL]:
+        hover_parts.append(f"Branch: {n[BRANCH_LABEL]}")
+    if n[PRUNED]:
         hover_parts.append("<i>Pruned (suboptimal path)</i>")
-    elif n["type"] != "terminal":
+    elif kind[nid] != TERMINAL:
         hover_parts.append("<i>Optimal path</i>")
     node_hover = "<br>".join(hover_parts)
 
-    if n["type"] == "decision":
+    if kind[nid] == DECISION:
         fig.add_shape(
             type="rect",
             x0=n_x - shape_size_x,
@@ -231,7 +186,7 @@ for nid, n in nodes.items():
             xref="x",
             yref="y",
         )
-    elif n["type"] == "chance":
+    elif kind[nid] == CHANCE:
         fig.add_shape(
             type="circle",
             x0=n_x - shape_size_x,
@@ -266,7 +221,7 @@ for nid, n in nodes.items():
         )
 
     # Invisible scatter for hover on decision/chance nodes (shapes don't support hover)
-    if n["type"] in ("decision", "chance"):
+    if kind[nid] != TERMINAL:
         fig.add_trace(
             go.Scatter(
                 x=[n_x],
@@ -281,23 +236,26 @@ for nid, n in nodes.items():
         )
 
     # EMV label inside decision/chance nodes
-    if n["emv"] is not None:
-        emv_text_color = PAGE_BG
+    if n[EMV] is not None:
+        # Fixed text colors that keep contrast on each node fill in both themes
+        emv_text_color = "#FAF8F1" if kind[nid] == CHANCE and not n[PRUNED] else "#1A1A17"
+        if n[PRUNED]:
+            emv_text_color = PAGE_BG
         fig.add_annotation(
             x=n_x,
             y=n_y,
-            text=f"<b>${n['emv']}</b>",
+            text=f"<b>${n[EMV]:.0f}</b>",
             showarrow=False,
             font={"size": 14, "color": emv_text_color, "family": "Arial, sans-serif"},
         )
 
     # Payoff label to the right of terminal nodes
-    if n["payoff"] is not None:
-        payoff_color = C_PRUNED if n["pruned"] else INK
+    if n[PAYOFF] is not None:
+        payoff_color = C_PRUNED if n[PRUNED] else INK
         fig.add_annotation(
             x=n_x,
             y=n_y,
-            text=f"<b>${n['payoff']:+,}</b>",
+            text=f"<b>${n[PAYOFF]:+,.0f}</b>",
             showarrow=False,
             font={"size": 14, "color": payoff_color, "family": "Arial, sans-serif"},
             xshift=58,
@@ -360,8 +318,20 @@ fig.update_layout(
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": [-0.08, 0.95]},
-    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": [-0.05, 1.00]},
+    xaxis={
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "showline": False,
+        "range": [df[X].min() - 0.08, df[X].max() + 0.23],
+    },
+    yaxis={
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "showline": False,
+        "range": [df[Y].min() - 0.11, df[Y].max() + 0.12],
+    },
     legend={
         "font": {"size": 10, "family": "Arial, sans-serif", "color": INK_SOFT},
         "x": 0.01,
