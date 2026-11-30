@@ -2,139 +2,145 @@ library: bokeh
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:03:23Z'
-updated: '2026-06-02T14:05:00Z'
+updated: '2026-11-30T17:51:16Z'
 generated_by: claude-sonnet
-workflow_run: 26822893445
+workflow_run: 46476604021
 issue: 3830
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 85
 review:
   strengths:
-  - Excellent critical path calculation and visualization with dark outlines highlighting
-    critical tasks
-  - Full spec compliance — dependency arrows with arrowhead patches, group aggregate
-    span bars, indented task hierarchy, and legend explaining dependency/critical-path
-    line styles
-  - Theme-adaptive chrome throughout — title, axis labels, LabelSet task labels, legend,
-    and arrow colors all correctly use INK/INK_SOFT tokens in both themes
-  - Correct Imprint palette in canonical order for all 4 phases; group colors are
-    consistent between group headers and task bars
-  - Alternating row band BoxAnnotations significantly improve row scanability on a
-    dense 12-task chart
-  - Well-implemented Selenium/CDP viewport override produces the exact 3200×1800 canvas
-    (gate passed)
+  - 'Correct finish-to-start routing: every connector leaves the predecessor''s right
+    edge, drops through the row gap and enters the successor''s left edge with an
+    arrowhead, traceable in both themes'
+  - Group header rows with aggregate hbar spans in tinted phase colors above indented
+    task rows make the hierarchy readable at a glance
+  - Critical path computed from the dependency graph and shown as a focal layer (heavy
+    bar outlines and stronger arrows) against the slack branch
+  - 'Theme tokens threaded through every element: LabelSet row labels, arrows, outlines
+    and the elevated legend panel flip cleanly between #FAF8F1 and #1A1A17'
+  - 'Imprint palette in canonical order with Requirements on #009E73; identical data
+    colors in both renders'
+  - HoverTool with per-task dates, duration, dependencies and critical status adds
+    real value in the HTML output
   weaknesses:
-  - Non-critical dependency arrow opacity (0.65) and line_width (2.5) vs critical
-    (0.9, 4.0) is a good distinction but in the dark render the normal arrows are
-    somewhat hard to trace at a glance — slight increase in line_width or alpha for
-    normal arrows would help
-  - Task label font size (22pt) is meaningfully smaller than x-axis tick labels (34pt)
-    — while the hierarchy is intentional, the gap is wide enough that task names become
-    the hardest element to read; 26-28pt would better balance the hierarchy
-  - min_border_left=50 is well below the guide-recommended 180 — acceptable here because
-    y-axis is hidden and labels are LabelSet-positioned within the x range, but it
-    limits future adjustability
-  - LM-02 could showcase more distinctively Bokeh features — e.g. a TapTool to highlight
-    a task+its dependency chain, or a RangeTool for timeline zoom
+  - 'VQ-01 (both): the task row labels (the y-axis category labels) are 26pt and the
+    legend labels 28pt, below the 34pt tick and legend reference, and read small beside
+    the 34pt x tick labels → about 32-34pt (+6 to +8 pt; widen the left x padding
+    so the longest name still fits). Likely cause: task LabelSet text_font_size="26pt"
+    and Legend label_text_font_size="28pt".'
+  - 'VQ-03 (both): the legend keys are Bokeh''s default ~20 px glyphs, specks beside
+    the 28pt labels, so the Dependency and Critical Path line samples are nearly indistinguishable
+    → glyph_height=40, glyph_width=40, label_standoff=16 as the library prompt gives.
+    Likely cause: Legend(...) without glyph_height/glyph_width.'
+  - 'VQ-06 (both): the x-axis is titled ''Timeline (weeks)'' but its ticks are calendar
+    dates at two-week steps, so the unit in the title is wrong → a title that names
+    what the ticks show, e.g. ''Date (2026)''. Likely cause: x_axis_label="Timeline
+    (weeks)".'
+  - 'Suggestion: the arrowheads are 3.5-day-wide triangles in data units that reach
+    back past the connector elbow; Bokeh''s Arrow annotation with a NormalHead would
+    give screen-sized heads.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "gantt-dependencies · python · bokeh · anyplot.ai" bold at top in near-black #1A1A17 — clearly readable. X-axis label "Timeline (Weeks)" in italics, readable. X-axis tick labels (Jan 01 2026 / Jan 15 / Feb 01 / Feb 15 / Mar 01) readable in INK_SOFT dark gray. Task labels on left side: group headers (Requirements, Design, Development, Testing) in bold 30pt INK, individual task names in 22pt INK_SOFT — all readable. Legend top-right with elevated background, 6 items: Requirements, Design, Development, Testing, Dependency, Critical Path — all legible.
-      Data: Four phase colors from Imprint palette in canonical order — Requirements #009E73 (brand green), Design #C475FD (lavender), Development #4467A3 (blue), Testing #BD8233 (ochre). Group aggregate span bars semi-transparent. Dependency arrows in INK_SOFT gray with triangular arrowheads. Critical path tasks (Stakeholder Review → Requirements Sign-off → System Architecture → Database Design → Backend Core → API Integration → Integration Testing → User Acceptance) highlighted with dark border outlines.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1 with faint alternating row bands; no pure white.
+      Chrome: bold title 'gantt-dependencies · python · bokeh · anyplot.ai' top-left in INK; x-axis datetime ticks (Jan 01 2026, Jan 15, Feb 01, Feb 15, Mar 01) in INK_SOFT; italic x-axis title 'Timeline (weeks)'; row labels right-aligned left of the bars, bold INK group headers (Requirements, Design, Development, Testing) and 26pt INK_SOFT task names; legend panel top-right with six entries. All text readable, dark on light.
+      Data: 12 task bars on their own rows colored by phase - Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233 - with tinted aggregate bars on the group header rows; critical-path tasks outlined in near-black; elbow connectors with triangular arrowheads from each predecessor's end to its successor's start, gray for the slack branch (UI/UX -> Frontend -> API Integration), black for the critical path. Legend keys are small (~20 px).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface, not pure black.
-      Chrome: Title and axis labels render in near-white #F0EFE8 (INK for dark theme) — clearly readable. Tick labels and task labels in #B8B7B0 (INK_SOFT dark theme) — readable against dark background. Legend has elevated #242420 background with INK_SOFT border. No dark-on-dark issues: all text is light-on-dark with sufficient contrast.
-      Data: Data colors are IDENTICAL to light render — same brand green, lavender, blue, ochre. Dependency arrows shift to INK_SOFT (#B8B7B0) and critical path arrows to INK (#F0EFE8) — both visible against dark background. Alternating row bands (subtle INK tint at 4% alpha) remain gently visible.
-      Legibility verdict: PASS — no dark-on-dark failures; all chrome elements correctly adapt to dark theme.
+      Background: warm near-black #1A1A17 with subtle lighter row bands; no pure black.
+      Chrome: title and group headers in light INK, ticks, task names and legend labels in light-gray INK_SOFT; legend on an elevated #242420 panel. No dark-on-dark text anywhere.
+      Data: phase colors identical to the light render; critical outlines and arrows flip to near-white, slack arrows to light gray, all clearly visible; aggregate bars remain readable as dark tints of the phase colors.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Title, axis labels, tick labels, and LabelSet task labels all readable
-          in both themes. 22pt task labels vs 34pt tick labels creates a slightly
-          wide gap in hierarchy but remains legible.
+        passed: false
+        comment: All sizes set explicitly and readable in both themes; the 26pt task
+          row labels and 28pt legend labels sit below the 34pt tick/legend reference
+          and read a little small (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: No text overlap; dependency arrows are clean with L-shaped routing.
-          Arrows are slightly dense in the convergence zones but no severe collision.
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Task bars clearly visible; group span bars semi-transparent and distinct;
-          dependency and critical-path arrows distinguishable by weight and color.
+        comment: No text collides with text or data; arrows reach their bars through
+          the row gaps.
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
+        comment: Bars and arrows clearly visible in both themes, but the legend keys
+          are ~20 px specks and the Dependency / Critical Path line samples can hardly
+          be told apart (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; critical path uses outline rather than
-          color-alone encoding.
+        comment: Imprint phase colors are CVD-safe; the critical path is carried by
+          outline weight, not hue alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title well-positioned, legend in
-          top-right doesn't overlap data, good internal spacing.
+        comment: Canvas gate passed (3200x1800); chart, labels and legend fill the
+          canvas with nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Title matches spec-id format exactly. X-axis 'Timeline (Weeks)' is
-          descriptive. Y-axis hidden appropriately with LabelSet task labels.
+        passed: false
+        comment: Title in the mandated format, but the x-axis is titled 'Timeline
+          (weeks)' while its ticks are calendar dates (defect line).
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Requirements). Canonical Imprint order: green/lavender/blue/ochre.
-          Backgrounds #FAF8F1 / #1A1A17. Both renders theme-correct.'
+        comment: 'Requirements = #009E73, then Imprint positions 2-4 in order; backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly in both renders.'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Above default (4): alternating row bands, semi-transparent group
-          aggregate bars, critical path outlined overlay, hierarchical bold/regular
-          label distinction, clean dependency arrows with arrowhead patches.'
+        passed: false
+        comment: 'Above default: bold INK group headers over indented INK_SOFT task
+          rows, tinted aggregate bars in the phase colors and alternating row bands
+          form a typographic hierarchy beyond the style guide.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default (2): y-axis hidden, subtle dashed x-grid at 12% alpha,
-          elevated legend background, no unnecessary spines. Clean minimal chrome.'
+        passed: false
+        comment: 'Above default: y-axis replaced by right-aligned in-plot row labels,
+          row banding instead of a y-grid, an elevated legend panel placed in the
+          empty upper-right area.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Above default (2): critical path prominently highlighted, group
-          hierarchy creates clear visual structure, phase color coding identifies
-          dependencies at a glance, arrows narrate scheduling constraints.'
+        passed: false
+        comment: 'Above default: the implementation computes the critical path itself
+          and makes it the focal point with heavy outlines and stronger arrows, separating
+          it from the slack branch (UI/UX -> Frontend).'
     spec_compliance:
       score: 15
       max: 15
@@ -144,30 +150,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart with dependencies — horizontal bars, group hierarchy,
-          dependency arrows.
+        comment: Gantt chart with dependency arrows and group header rows.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Dependency arrows from predecessor right-edge to successor left-edge;
-          group aggregate span bars; hierarchical organization; legend for dependency
-          types; critical path bonus.
+        comment: FS arrows from predecessor end to successor start, group header rows
+          with aggregate bars above their tasks, indentation plus color coding, legend
+          for the line styles drawn; only FS links, so no per-type styles are needed.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis shows datetime timeline; tasks ordered by group then sequence;
-          all 12 tasks visible with correct temporal positioning.
+        comment: Bars sit exactly at their dates on the shared datetime axis; no FS
+          successor starts before its predecessor ends.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''gantt-dependencies · python · bokeh · anyplot.ai''. Legend
-          labels match phase names plus Dependency and Critical Path explanations.'
+        comment: Title 'gantt-dependencies · python · bokeh · anyplot.ai'; legend
+          entries are the phase names plus Dependency / Critical Path.
     data_quality:
       score: 15
       max: 15
@@ -177,23 +182,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All Gantt aspects shown: individual task bars, group aggregate bars,
-          finish-to-start dependency arrows, critical path computation and visualization.'
+        comment: Shows sequential chains, a fan-out (System Architecture -> two tasks),
+          fan-in (API Integration, Integration Testing), parallel tasks, gaps and
+          four groups.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software development project with realistic phases (Requirements
-          → Design → Development → Testing), plausible task names, and correctly sequenced
-          dependencies.
+        comment: 'Plausible software project: Requirements -> Design -> Development
+          -> Testing with realistic task names.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 tasks across 4 phases — within the 10-50 task range specified.
-          Timeline spans Jan-Mar 2026, appropriate for a software sprint cycle.
+        comment: '12 tasks (spec range 10-50), 1-12 day tasks over Jan-Mar 2026; checked
+          every FS pair in the data: each successor starts after its predecessor''s
+          end.'
     code_quality:
       score: 10
       max: 10
@@ -203,65 +209,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear script with well-organized sections.
+        comment: Reads top to bottom (imports, columns, data, plot, save); no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Data is hardcoded — fully deterministic, no random seed needed.
+        comment: Hardcoded data, fully deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; appropriate bokeh models imported; selenium for
-          headless capture.
+        comment: All imports are used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a Gantt with critical path; clear section
-          comments; no fake interactivity (real HoverTool).
+        comment: Complexity fits a Gantt with critical-path analysis; real HoverTool,
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html using current bokeh
-          + selenium API.
+        comment: Writes plot-{THEME}.html and plot-{THEME}.png via Selenium with the
+          current Bokeh 3 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Above default (3): ColumnDataSource for all renderers, LabelSet
-          for custom axis labels, BoxAnnotation for row bands, Legend with explicit
-          LegendItems, HoverTool with multi-field tooltips, multi_line + patches for
-          dependency arrows.'
+        passed: false
+        comment: 'Above default: ColumnDataSource throughout, hbar for task and aggregate
+          bars, multi_line + patches for connectors, LabelSet for row labels, BoxAnnotation
+          underlays, explicit Legend/LegendItem.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Above default (1): interactive HTML export (bokeh specialty), HoverTool
-          with rich per-task tooltip, CDP-override Selenium capture, BoxAnnotation
-          underlays. Could further leverage TapTool or JS callbacks for dependency
-          highlighting.'
+        passed: false
+        comment: 'Above default: HoverTool with a rich per-task tooltip (dates, duration,
+          dependencies, critical status) in the interactive HTML.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T17:47:16Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
+  - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
-  - custom-legend
-  - annotations
   patterns:
   - columndatasource
   - iteration-over-groups
@@ -270,3 +277,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling
