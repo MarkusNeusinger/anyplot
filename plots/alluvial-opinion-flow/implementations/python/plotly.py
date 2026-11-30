@@ -1,7 +1,7 @@
 """ anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -16,22 +16,16 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: all eight positions in canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Ordered Likert levels: discrete steps of the imprint_div marks ramp, bad pole -> grey midpoint -> good pole
+BAD_POLE = "#AE3030"
+GOOD_POLE = "#009E73"
+MIDPOINT = "#6B6A63" if THEME == "light" else "#686762"
 
 # Constants
-# Semantic exception of the Imprint palette: positive → green, negative → red, neutral → muted anchor
-SEMANTIC = {
-    "Strongly Agree": "#009E73",
-    "Agree": "#4467A3",
-    "Neutral": INK_MUTED,
-    "Disagree": "#BD8233",
-    "Strongly Disagree": "#AE3030",
-}
-STABLE_OPACITY = 0.55  # flows that stay in their category
-CHANGER_OPACITY = 0.35  # flows that change category
+# Flows that stay in their category are more opaque than changers; the dark page needs more of both
+STABLE_OPACITY = 0.55 if THEME == "light" else 0.75
+CHANGER_OPACITY = 0.35 if THEME == "light" else 0.5
 
 # Columns: set these to your table's column names
 WAVE = "Wave"  # role: wave
@@ -108,7 +102,19 @@ df = pd.DataFrame(
 waves = list(dict.fromkeys([*df[WAVE], *df[NEXT_WAVE]]))
 categories = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
 n_waves, n_cats = len(waves), len(categories)
-cat_colors = {cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)}
+
+
+def mix(a, b, t):
+    """Linear RGB blend of two hex colors: a at t=0, b at t=1."""
+    return "#" + "".join(f"{round(int(a[k : k + 2], 16) * (1 - t) + int(b[k : k + 2], 16) * t):02X}" for k in (1, 3, 5))
+
+
+# Categories run top to bottom from the good pole to the bad pole, through the grey midpoint
+positions = [i / max(n_cats - 1, 1) for i in range(n_cats)]
+cat_colors = {
+    cat: mix(GOOD_POLE, MIDPOINT, 2 * p) if p <= 0.5 else mix(MIDPOINT, BAD_POLE, 2 * p - 1)
+    for cat, p in zip(categories, positions, strict=True)
+}
 
 # Respondents per category and wave: outgoing flows, the last wave from the incoming ones
 totals = df.groupby([WAVE, SOURCE], sort=False)[RESPONDENTS].sum().to_dict()
@@ -215,7 +221,7 @@ for c_i, cat in enumerate(categories):
         yref="paper",
         text=f"<b>{'+' if delta > 0 else ''}{delta}</b>",
         showarrow=False,
-        font={"size": 18, "color": cat_colors[cat]},
+        font={"size": 18, "color": mix(cat_colors[cat], INK, 0.3)},
         xanchor="left",
     )
 
