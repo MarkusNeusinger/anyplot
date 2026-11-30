@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -22,10 +22,10 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic assignments for load regions
-COLOR_PEAK = "#AE3030"  # Imprint matte red — peak / critical load
-COLOR_INTER = "#DDCC77"  # Imprint amber anchor — intermediate / caution
-COLOR_BASE = "#4467A3"  # Imprint blue — base load
+# Imprint palette positions 1-3 for the three load regions
+COLOR_PEAK = "#009E73"  # Imprint position 1
+COLOR_INTER = "#C475FD"  # Imprint position 2
+COLOR_BASE = "#4467A3"  # Imprint position 3
 
 # Constants
 PEAK_CAPACITY = 950  # MW, lower edge of the peak tier
@@ -90,13 +90,13 @@ tier_props = [
     (base_capacity, COLOR_BASE, "Base Capacity", 0.30),
 ]
 for y_val, color, label, x_frac in tier_props:
-    ax.axhline(y=y_val, color=color, linestyle="--", linewidth=0.9, alpha=0.6, zorder=3)
+    ax.axhline(y=y_val, color=color, linestyle="--", linewidth=1.2, alpha=0.9, zorder=3)
     ax.text(
         hours * x_frac,
         y_val + 12,
         f"{label}  {y_val:,} MW",
         fontsize=8,
-        color=color,
+        color=INK,
         fontweight="semibold",
         path_effects=[pe.withStroke(linewidth=2.5, foreground=PAGE_BG)],
         zorder=6,
@@ -104,18 +104,18 @@ for y_val, color, label, x_frac in tier_props:
 
 # Region labels
 region_labels = [
-    (peak_end * 0.45, PEAK_CAPACITY - 150, "PEAK\nLOAD", COLOR_PEAK),
-    ((peak_end + base_start) / 2, INTERMEDIATE_CAPACITY + 40, "INTERMEDIATE\nLOAD", COLOR_INTER),
-    ((base_start + hours) / 2 - 600, (INTERMEDIATE_CAPACITY + base_capacity) / 2 - 30, "BASE\nLOAD", COLOR_BASE),
+    (peak_end * 0.45, PEAK_CAPACITY - 150, "PEAK\nLOAD"),
+    ((peak_end + base_start) / 2, INTERMEDIATE_CAPACITY + 40, "INTERMEDIATE\nLOAD"),
+    ((base_start + hours) / 2 - 600, (INTERMEDIATE_CAPACITY + base_capacity) / 2 - 30, "BASE\nLOAD"),
 ]
-for x, y, text, color in region_labels:
+for x, y, text in region_labels:
     ax.text(
         x,
         y,
         text,
         fontsize=8,
         fontweight="bold",
-        color=color,
+        color=INK,
         ha="center",
         va="center",
         alpha=1.0,
@@ -152,8 +152,8 @@ ax.annotate(
     xytext=(hours * 0.11, load_mw[0] + 18),
     fontsize=8,
     fontweight="semibold",
-    color=COLOR_PEAK,
-    arrowprops={"arrowstyle": "->", "color": COLOR_PEAK, "linewidth": 0.7},
+    color=INK,
+    arrowprops={"arrowstyle": "->", "color": INK_SOFT, "linewidth": 0.7},
     path_effects=[pe.withStroke(linewidth=2, foreground=PAGE_BG)],
     zorder=7,
 )

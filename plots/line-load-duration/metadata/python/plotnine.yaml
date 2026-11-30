@@ -2,132 +2,140 @@ library: plotnine
 language: python
 specification_id: line-load-duration
 created: '2026-03-15T21:41:28Z'
-updated: '2026-06-10T05:00:44Z'
+updated: '2026-11-30T23:53:59Z'
 generated_by: claude-sonnet
-workflow_run: 27253509546
+workflow_run: 46539541216
 issue: 4586
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 78
 review:
   strengths:
-  - 'Semantic Imprint palette assignment is well-motivated and correctly executed:
-    base load green = sustainable, intermediate ochre = earth/commodity, peak red
-    = critical demand — matches domain conventions.'
-  - 'Full theme-adaptive chrome: INK tokens used throughout (line color, axis labels,
-    title, tick labels, annotation fills) so both renders look professional.'
-  - geom_ribbon layering with long-format DataFrame is the idiomatic plotnine approach
-    — avoids manual boundary management.
-  - pd.Categorical with ordered=True ensures legend and fill ordering matches load
-    hierarchy (Peak at top, Base Load at bottom).
-  - 'All required spec features present: region shading, capacity tier lines with
-    labeled boxes, direct region labels, total energy annotation.'
+  - Idiomatic long-format geom_ribbon with a fill mapping and scale_fill_manual draws
+    the three load regions, clipped at the 500 and 800 MW tiers, from one tidy table
+  - 'guide_legend(override_aes={''alpha'': 0.7}) gives the legend swatches more presence
+    than the alpha 0.5 ribbons while still matching them'
+  - 'Fully theme-adaptive chrome: title, axes, ticks, grid, capacity lines and label
+    boxes all use the INK / INK_SOFT / ELEVATED_BG tokens and read correctly on #FAF8F1
+    and #1A1A17'
+  - Total energy is computed from the sorted curve (np.trapezoid) and the axis limits
+    and breaks are derived from df, so the plot follows a user's own load table
+  - 'Correct mandated title format: ''line-load-duration · python · plotnine · anyplot.ai'''
   weaknesses:
-  - 'Region label text colors in dark mode have slightly reduced contrast: ''Base
-    Load'' in #009E73 rendered on the dark-blended (~#0D4F45) ribbon surface, and
-    ''Intermediate'' in #BD8233 on dark blended ochre (~#6B4A25) — both are low-contrast
-    pairings. Consider adding a subtle text shadow, a very light/dark halo via annotate
-    fill, or slightly increasing the text size for better legibility on dark fills.'
-  - Annotation label sizes (size=3.0mm for capacity labels) are borderline at mobile
-    scale (~400px wide). Consider bumping to 3.5mm to match the region label size
-    (3.5mm) for consistency and better small-screen readability.
-  - Legend retains a visible rectangular border (legend_background with color=INK_SOFT)
-    — the style guide recommends considering removal of legend box frames. Removing
-    the border or using a very subtle border would improve visual cleanliness.
+  - 'VQ-01 (both): the in-plot annotations — ''Base Capacity — 500 MW'', ''Intermediate
+    Capacity — 800 MW'', ''Total Energy: 7,100 GWh'' and the region labels ''Peak'',
+    ''Intermediate'', ''Base Load'' — render at roughly 3-4 pt, far below the 8 pt
+    tick-label reference, and read small beside the ticks although they carry the
+    chart''s main labels → at least the tick size, about 8-9 pt (+5 pt). Likely cause:
+    annotate size=3.0 / 3.5 drawn smaller than the theme text at dpi=400; raise the
+    annotate size to about 6-7.'
+  - 'VQ-01 (dark): the ''Peak'' label in #AE3030 sits on the dark-blended red ribbon
+    and is barely distinguishable from its fill; ''Intermediate'' and ''Base Load''
+    are similarly low-contrast on their own fills → a label color that follows the
+    fill (INK on the dark render) or a boxed label. Likely cause: annotate color=REGION_COLORS[...]
+    on a same-hue fill.'
+  - 'CQ-04 (code): lines 95-102 build df_segments and lines 109-116 draw it with geom_segment
+    to get two full-width horizontal lines → geom_hline(yintercept=[BASE_CAPACITY,
+    INTER_CAPACITY], linetype=''dashed'', ...) and drop df_segments. Likely cause:
+    segment endpoints written out by hand.'
+  - 'Suggestion: drop the legend frame (legend_background color=''none'') for a lighter
+    bottom band.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 surface — correct theme background, not pure white.
-      Chrome: Title 'line-load-duration · python · plotnine · anyplot.ai' in bold dark INK (#1A1A17) at 12pt — readable. Axis labels 'Hours' and 'Load (MW)' in bold INK at 10pt — readable. Tick labels in INK_SOFT (#4A4A44) at 8pt — readable. Capacity annotation boxes use INK_SOFT text on ELEVATED_BG (#FFFDF6) fill — readable. Region text labels in their respective Imprint palette colors (bold italic) — readable.
-      Data: Three ribbon fills: Base Load #009E73 (alpha=0.5), Intermediate #BD8233 (alpha=0.5), Peak #AE3030 (alpha=0.5). Black (#1A1A17) monotonically decreasing load curve at size=1.0. Two dashed INK_SOFT capacity tier lines. First series (Base Load) correctly uses #009E73 brand green.
-      Legibility verdict: PASS — all text elements readable against the warm off-white background.
+      Background: Warm off-white #FAF8F1 across the plot and panel, not pure white.
+      Chrome: Bold dark title 'line-load-duration · python · plotnine · anyplot.ai' (~57% of width), bold axis titles 'Hours' and 'Load (MW)', grey tick labels 0-8,000 and 0-1200, subtle horizontal grid only. Bottom legend 'Load Region' with Peak / Intermediate / Base Load swatches in a framed box. All chrome readable. The in-plot annotations (two capacity label boxes, 'Total Energy: 7,100 GWh' box, italic region labels) are readable but tiny, about 3-4 pt.
+      Data: Monotonically decreasing black load curve from 1,200 MW at hour 0 to 400 MW at hour 8,760; ribbons filled Base Load #009E73 (0-500 MW), Intermediate #BD8233 (500-800 MW), Peak #AE3030 (above 800 MW), alpha 0.5; two dashed grey tier lines at 500 and 800 MW. First series is #009E73.
+      Legibility verdict: PASS (annotation text small, see VQ-01)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 surface — correct dark theme background, not pure black.
-      Chrome: Title in light INK (#F0EFE8) — readable. Axis labels and tick labels in INK_SOFT (#B8B7B0) — readable. Capacity annotation boxes use INK_SOFT text on dark ELEVATED_BG (#242420) fill — readable. Region text labels in their respective Imprint palette colors — visible but slightly reduced contrast against blended ribbon fills (Base Load #009E73 on dark-blended green ~#0D4F45; Intermediate #BD8233 on dark-blended ochre ~#6B4A25). No dark-on-dark failure for structural chrome elements.
-      Data: Same three ribbon fill colors as light render (data colors identical — only chrome flipped). Load curve rendered in near-white #F0EFE8 for strong contrast. Palette consistency between themes confirmed.
-      Legibility verdict: PASS — structural chrome elements fully readable. Minor: region label text colors have somewhat reduced contrast on their respective dark-blended ribbon fills, but remain legible due to bold italic weight.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title and axis titles in light ink, tick labels in light grey, grid faint but visible, legend box on #242420 with light text and frame. No dark-on-dark chrome. Capacity and energy label boxes on dark elevated fill with light text, readable though tiny.
+      Data: Load curve flips to near-white; ribbon colors are the same Imprint hues as the light render (they blend darker on the dark page). Region labels in the region hues are low-contrast on their own fills, the red 'Peak' label especially.
+      Legibility verdict: PASS for chrome; region labels faint on their fills (VQ-01)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 26
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: All primary text readable in both themes. Annotation boxes use size=3.0mm
-          (~8.5pt) adequate at full resolution but borderline at 400px mobile scale.
+        passed: false
+        comment: Chrome text explicitly sized and readable in both themes, but the
+          in-plot annotations (capacity labels, region labels, total-energy box) render
+          at roughly 3-4 pt, well below the 8 pt tick reference, and the red 'Peak'
+          label is faint on the dark-red fill in the dark render (defect lines)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements across either render.
+        comment: No text collisions; capacity labels sit right of where the curve
+          crosses each tier
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: '8,760-point density handled well: geom_ribbon fills with alpha=0.5,
-          geom_line at size=1.0 traces curve cleanly.'
+        comment: 8,760-point curve drawn as a 1.0 line over alpha 0.5 ribbons; legend
+          swatches visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1, 4, 5 used with justified semantic exception.
-          CVD-safe.
+        comment: Red and green regions are separated by the ochre band and labelled
+          directly; not a sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas. Title fills ~55-65% of width. Axis labels
-          balanced. No elements cut off.
+        comment: 3200x1800 canvas, plot fills the frame, title ~57% of width, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Hours (x) and Load (MW) with correct unit. Title format correct.
+        comment: '''Hours'' and ''Load (MW)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Base Load) uses #009E73. Semantic ordering justified.
-          Correct backgrounds #FAF8F1/#1A1A17.'
+        comment: 'Base Load #009E73, Intermediate #BD8233, Peak #AE3030 (Imprint,
+          identical across themes); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default: semantic color hierarchy, direct region labels, capacity
-          annotation boxes, energy callout. Largely spec-driven.'
+        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: theme_minimal removes top/right spines, y-only grid at alpha=0.15.
-          Legend retains visible border box — could be cleaner without it.
+        comment: y-only subtle grid and no spines meet the rules; framed legend box,
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Three regions clearly communicate base/intermediate/peak narrative.
-          Capacity lines guide viewer. Direct labeling and energy annotation efficiently
-          convey engineering story.
+        comment: Regions, tiers and energy total are what the Notes prescribe; no
+          hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +145,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct load duration curve: monotonically decreasing line over
-          8,760 hours.'
+        comment: Load duration curve, monotonically decreasing (C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Shaded fill regions, dashed capacity tier lines, region labels, total
-          energy annotation — all present.
+        comment: Three shaded regions (C3), dashed labelled capacity tiers (C4), direct
+          region labels, total-energy annotation with GWh (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: rank-ordered hours 0-8759; Y: load in MW 0-1300. Monotonically
-          decreasing.'
+        comment: y from 0, x spans 0-8760 (C2); marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title in code: ''line-load-duration · python · plotnine · anyplot.ai''
-          — correct format. Legend shows all three load regions.'
+        comment: '''line-load-duration · python · plotnine · anyplot.ai''; legend
+          ''Load Region'' with readable entries'
     data_quality:
       score: 15
       max: 15
@@ -169,24 +175,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects of load duration curve present: sorted profile, load
-          regions, capacity tiers, energy total, 8,760-hour annual coverage.'
+        comment: Steep left spike, long middle, right drop, all three regions populated
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic mid-sized utility with 400-1200 MW range and realistic
-          seasonal + daily load patterns. Neutral domain.
+        comment: Mid-sized utility, 400-1200 MW with seasonal and daily cycles; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak 1,200 MW / base 400 MW / 7,100 GWh annual energy all within
-          plausible mid-sized utility parameters.
+        comment: Peak 1,200 MW, minimum 400 MW as the spec's example; 7,100 GWh =
+          trapezoid of the sorted load (mean ~810 MW x 8,760 h), computed not placed.
+          No Check values in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -194,61 +199,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear top-to-bottom structure.
+        comment: 'Top to bottom: imports, tokens, constants, Data block, plot, save;
+          no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports verified as used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: No fake UI. pd.Categorical with ordered=True is idiomatic. REGION_COLORS
-          dict used consistently.
+        passed: false
+        comment: df_segments + geom_segment (lines 95-102, 109-116) hand-build what
+          geom_hline(yintercept=...) draws (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. Uses current plotnine 0.15.5 API.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in); current 0.15 API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Long-format DataFrame for geom_ribbon is idiomatic ggplot2/plotnine.
-          pd.Categorical ordering, scale_fill_manual with named dict, coord_cartesian
-          — all correct.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: geom_ribbon for stacked area fills, coord_cartesian for y-limit control,
-          guide_legend(nrow=1) for horizontal layout. Solid but doesn't explore faceting
-          or stat_ functions.
+        comment: Long-format geom_ribbon with fill mapping and scale_fill_manual;
+          geom_segment where geom_hline is the idiom
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: 'guide_legend(override_aes={''alpha'': 0.7}) lifts the legend swatches
+          above the ribbon alpha; annotate(''label'') boxes with label_padding'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T23:49:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
+  - publication-ready

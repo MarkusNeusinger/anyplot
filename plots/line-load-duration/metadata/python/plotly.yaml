@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: line-load-duration
 created: '2026-03-15T21:43:06Z'
-updated: '2026-11-30T23:49:02Z'
+updated: '2026-11-30T23:57:05Z'
 generated_by: claude-sonnet
-workflow_run: 46538883855
+workflow_run: 46540091297
 issue: 4586
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,101 +12,98 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/plotly/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
-  - 'All required elements present: three filled load regions, dashed capacity tiers
-    with their own labels, direct region labels and a total-energy annotation with
-    its unit'
-  - 'Coherent semantic color language: each region fill, its dashed tier line, tier
-    label and region label share one Imprint hue'
-  - Theme tokens threaded through every text element; both renders read cleanly with
-    no dark-on-dark text
-  - 'Idiomatic plotly: fill=''toself'' polygons for the regions and add_hline with
-    annotation_text for the tiers, plus formatted hovertemplate in the HTML'
+  - 'All required elements are present: three filled load regions, dashed capacity
+    tiers each with its own label, direct region labels and a total-energy annotation
+    with its unit (GWh/year)'
+  - Each region shares one Imprint hue across its fill, its dashed tier line, its
+    tier label and its bold region label, so the three regions and the three tiers
+    read as one color system
+  - 'The sorted curve has the expected shape: a steep, narrow spike at the left, a
+    long gently sloping middle and a drop at the far right, with no clipped plateaus'
+  - Theme tokens reach every chrome element. Both renders use the correct page colors
+    and show no dark-on-dark text in the axes, title or legend
+  - 'Idiomatic plotly: go.Scatter fill=''toself'' polygons for the regions, fig.add_hline
+    with annotation_text and annotation_position for each tier, and hovertemplate
+    with hoverinfo=''skip'' on the fills plus hovermode=''x'' in the HTML'
   weaknesses:
-  - 'VQ-02 (both): the load curve passes through the letters of the ''Base Capacity
-    (550 MW)'' tier label at about 7,000-7,400 h → label clear of the curve. Likely
-    cause: add_hline annotation_position=''top right'' puts the base label where the
-    curve crosses 550-650 MW; ''bottom right'' or ''right'' for that tier keeps it
-    off the curve.'
-  - 'VQ-02 (both): the bottom of the bold ''Intermediate'' region label touches the
-    top-left corner of the Total Energy box → at least 10 px apart. Likely cause:
-    Total Energy annotation at x=0.43*n_hours, y≈676 MW sits too close to the region
-    label at y=755 MW.'
-  - 'DQ-03 (both): np.clip flattens the curve into a 1,250 MW plateau over the first
-    ~450 hours and a 350 MW floor over the last ~500 hours, so the peak reads as a
-    shelf, not a spike → generate data whose sorted top and bottom taper naturally
-    (scale the profile instead of clipping). Likely cause: np.clip(np.sort(load_raw)[::-1],
-    350, 1250).'
+  - 'VQ-01 (dark): the bold ''Peak'' region label in #AE3030 on its maroon fill (#AE3030
+    at 0.50 alpha over #1A1A17) reaches about 1.6:1, and ''Intermediate'' in #4467A3
+    on the dark navy fill about 2.3:1. Both read faintly on their own fills → a label
+    color that follows the fill (light ink on these dark fills) or a halo/box, at
+    least 3:1. Likely cause: the region-label font colors are the same hues as their
+    region fills in both themes.'
   - 'Suggestion: format the y-axis ticks with thousands separators (tickformat '',d'')
     to match the x-axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: centered title 'line-load-duration · python · plotly · anyplot.ai' in dark ink; axis titles 'Power Demand (MW)' and 'Hours (ranked by load, descending)'; ticks 0-1400 and 0-8,760; subtle horizontal grid; L-shaped axis lines. All readable.
-      Data: black load duration curve from a 1,250 MW plateau down to a 350 MW floor; fills light green (base, 0-550 MW), light blue-grey (intermediate, 550-900 MW), light red (peak, >900 MW); dashed tier lines in red (1150), blue (900), green (550) with right-aligned colored labels; bold region labels Peak / Intermediate / Base Load; boxed 'Total Energy: 7,105 GWh/year'; legend in the lower left. The curve crosses the 'Base Capacity (550 MW)' label; 'Intermediate' touches the energy box.
+      Background: warm off-white #FAF8F1 on both the paper and the plot area.
+      Chrome: centered title 'line-load-duration · python · plotly · anyplot.ai' in dark ink; axis titles 'Power Demand (MW)' and 'Hours (ranked by load, descending)'; y ticks run 0 to 1400 and x ticks 0, 2,000 … 8,000 and 8,760; subtle horizontal grid only; L-shaped axis lines. All text is readable.
+      Data: a black load duration curve with a narrow spike from about 1,250 MW at hour 0, a long gentle slope through 900 MW near 3,100 h and 550 MW near 7,900 h, and a drop to about 350 MW at 8,760 h. Fills: light green for base (0 to 550 MW), light blue-grey for intermediate (550 to 900 MW) and light red for peak (above 900 MW). Dashed tier lines in red (1150), blue (900) and green (550). The peak and intermediate tier labels are right-aligned; 'Base Capacity (550 MW)' is top-left, clear of the curve. Bold region labels Peak, Intermediate and Base Load sit inside their regions. A boxed 'Total Energy: 7,159 GWh/year' sits in the intermediate band, with a clear gap to the 'Intermediate' label. The legend sits in the base region at the center, just below the 550 line. First series (base) is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; legend and energy box on the elevated dark surface; no dark-on-dark text.
-      Data: same categorical hues as light; curve in near-white; peak fill now a clearly visible maroon, intermediate dark blue, base dark green; same tier lines and labels; same label overlaps as light.
-      Legibility verdict: PASS
+      Chrome: the title, axis titles and ticks are in light ink, and the legend and the energy box sit on the elevated #242420 surface. No dark-on-dark chrome text.
+      Data: the same categorical hues as the light render. The curve is near-white; the fills are maroon (peak), dark navy (intermediate) and dark green (base). Tier lines and labels are the same as in light. The 'Peak' (red on maroon) and 'Intermediate' (blue on navy) region labels have low contrast against their fills and read faintly.
+      Legibility verdict: PASS (with low-contrast region labels on the dark fills, deducted under VQ-01)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
         comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, region
-          labels 14 bold, tier labels 12); all text readable in both themes.
+          labels 14 bold, tier labels 12). The dark render's 'Peak' and 'Intermediate'
+          labels are low-contrast on their own fills (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: The curve runs through the 'Base Capacity (550 MW)' label, and the
-          'Intermediate' region label touches the Total Energy box (defect lines).
+        comment: Base tier label moved to the top-left, clear of the curve. The 'Intermediate'
+          label and the energy box are well apart, and the legend is clear of the
+          curve and the tier lines.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Curve 2.5 px, fills distinguishable in both themes; dark peak fill
-          raised to 0.50 alpha.
+        comment: Curve 2.5 px in ink; the three fills are distinguishable in both
+          themes; legend swatches match the fills.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/red fills differ in lightness as well as hue and every
-          region is also labeled directly; good contrast in both themes.
+        comment: Green, blue and red fills differ in lightness as well as hue, and
+          each region is labeled directly.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
         comment: Landscape 3200x1800; the plot fills the canvas with balanced margins,
-          nothing cut off.
+          and nothing is cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Power Demand (MW)'' with unit; ''Hours (ranked by load, descending)''
-          descriptive.'
+        comment: '''Power Demand (MW)'' with its unit; ''Hours (ranked by load, descending)''.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic assignment from the Imprint pool (green base, blue intermediate,
-          red costly peak); #FAF8F1 / #1A1A17 backgrounds; chrome theme-adaptive.'
+        comment: 'Semantic Imprint assignment (#009E73 base, #4467A3 intermediate,
+          #AE3030 peak); #FAF8F1 / #1A1A17 backgrounds; chrome is theme-adaptive.'
     design_excellence:
       score: 10
       max: 20
@@ -116,22 +113,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: one color language binds each fill, its dashed
-          tier line, the tier label and the bold region label.'
+        comment: 'Beyond the baseline: each region''s fill, dashed tier line, tier
+          label and bold region label share one hue.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Legend moved into the empty lower left, elevated callout box, y-only
-          grid: some deliberate placement beyond the baseline.'
+        passed: false
+        comment: 'Elevated callout box, y-only grid, x ticks ending at 8,760 and tier
+          labels placed per tier: some deliberate placement beyond the baseline.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: Regions, tiers and the energy total are what the Notes require; no
-          further focal point chosen.
+          further focal point is chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -141,29 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct load duration curve, sorted descending, area filled.
+        comment: Correct load duration curve, sorted descending, with the area filled.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Three shaded regions, dashed labeled capacity tiers, direct region
-          labels and total-energy annotation all present.
+        comment: Three shaded regions, dashed and labeled capacity tiers, direct region
+          labels and the total-energy annotation; C1-C5 all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X spans 0-8,760 h, Y starts at 0; marks at their values.
+        comment: X spans 0 to 8,760 h and Y starts at 0; marks sit at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the required format; legend entries readable and matching
-          the fills and curve.
+          the fills and the curve.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -171,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows monotonic decrease, the three regions, capacity tiers and the
-          energy total.
+        comment: Shows the monotonic decrease, the left spike, the long middle, the
+          right-end drop, the three regions, the tiers and the energy total.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mid-sized utility, neutral engineering context.
+        comment: 'Mid-sized utility with seasonal, daily and summer-afternoon peak
+          components: a neutral engineering context.'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Peak 1,250 MW, base ~350 MW as the spec suggests; checked total 7,105
-          GWh = trapezoid of the plotted curve (mean ~811 MW, load factor ~65%). Deducted
-          for the clipped plateaus (defect line).
+        comment: 'Peak about 1,250 MW and base about 350 to 400 MW, as the spec suggests.
+          Checked: the total of 7,159 GWh is computed by np.trapezoid over the plotted
+          curve (mean about 817 MW, load factor about 65 %).'
     code_quality:
       score: 10
       max: 10
@@ -196,7 +194,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: imports, tokens, data, plot, save; no functions.'
+        comment: 'Top to bottom: imports, tokens, constants, data, plot, save; no
+          functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,13 +207,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects all used.
+        comment: os, numpy, pandas and plotly.graph_objects are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; np.trapezoid and np.searchsorted used.
+        comment: Appropriate complexity; np.searchsorted and np.trapezoid used.
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,31 +229,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'go.Scatter fill=''toself'' polygons and fig.add_hline with annotation_text/annotation_position:
-          idiomatic plotly.'
+        comment: go.Scatter fill='toself' polygons and fig.add_hline with annotation_text
+          and annotation_position per tier.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: hovertemplate with formatted hover, hovermode='x', hoverinfo='skip'
-          on fills in the HTML output.
+        comment: Formatted hovertemplate, hovermode='x' and hoverinfo='skip' on the
+          fills in the HTML output.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-30T23:45:16Z'
+  rendered_at: '2026-11-30T23:53:17Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - html-export
-  - hover-tooltips
   - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - alpha-blending
   - publication-ready
+  - grid-styling
