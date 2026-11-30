@@ -1,7 +1,7 @@
 """ anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -114,8 +114,12 @@ source_bull = ColumnDataSource(hist[hist["bullish"]])
 source_bear = ColumnDataSource(hist[~hist["bullish"]])
 
 cloud = df.dropna(subset=[SPAN_A, SPAN_B])
-bull_cloud = cloud[cloud[SPAN_A] >= cloud[SPAN_B]]
-bear_cloud = cloud[cloud[SPAN_A] < cloud[SPAN_B]]
+# Both Kumo areas share the full cloud rows; where the other regime holds, the area has zero height
+# (lower edge = upper edge), so no fill bridges the gap between two stretches of the same regime.
+is_bull = cloud[SPAN_A] >= cloud[SPAN_B]
+cloud = cloud.assign(
+    bull_low=np.where(is_bull, cloud[SPAN_B], cloud[SPAN_A]), bear_high=np.where(is_bull, cloud[SPAN_A], cloud[SPAN_B])
+)
 
 # Figure — 3200×1800, toolbar off for PNG, min_border reserves room for large labels
 p = figure(
@@ -136,15 +140,15 @@ x_pad = pd.Timedelta(days=3)
 p.x_range = Range1d(start=hist[DATE].iloc[min(51, len(hist) - 1)] - x_pad, end=df[DATE].iloc[-1] + x_pad)
 
 # Kumo (cloud) — filled area between Senkou Span A and B, alpha raised for thin regions
+cloud_source = ColumnDataSource(cloud)
 r_cloud_bull = p.varea(
-    x=DATE, y1=SPAN_A, y2=SPAN_B, source=ColumnDataSource(bull_cloud), fill_color=COLOR_CLOUD_BULL, fill_alpha=0.28
+    x=DATE, y1="bull_low", y2=SPAN_A, source=cloud_source, fill_color=COLOR_CLOUD_BULL, fill_alpha=0.28
 )
 r_cloud_bear = p.varea(
-    x=DATE, y1=SPAN_A, y2=SPAN_B, source=ColumnDataSource(bear_cloud), fill_color=COLOR_CLOUD_BEAR, fill_alpha=0.28
+    x=DATE, y1=SPAN_A, y2="bear_high", source=cloud_source, fill_color=COLOR_CLOUD_BEAR, fill_alpha=0.28
 )
 
 # Cloud boundary lines
-cloud_source = ColumnDataSource(cloud)
 r_span_a = p.line(x=DATE, y=SPAN_A, source=cloud_source, line_color=COLOR_CLOUD_BULL, line_width=2.5, line_alpha=0.85)
 r_span_b = p.line(x=DATE, y=SPAN_B, source=cloud_source, line_color=COLOR_CLOUD_BEAR, line_width=2.5, line_alpha=0.85)
 
