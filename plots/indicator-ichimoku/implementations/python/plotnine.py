@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-30
@@ -25,6 +25,7 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_fill_identity,
+    scale_shape_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -43,9 +44,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — 8 hues, theme-independent, hybrid-v3 sort
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Conventional green/red for candlesticks — semantic exception (finance: up/down)
-BULL_COLOR = "#2E7D32"
-BEAR_COLOR = "#C62828"
+# Up/down semantics: Imprint brand green and matte red
+BULL_COLOR = IMPRINT_PALETTE[0]
+BEAR_COLOR = IMPRINT_PALETTE[4]
 
 # Columns
 DATE = "date"  # role: date
@@ -122,14 +123,14 @@ visible_start = SENKOU_B_PERIOD
 df_vis = df[df["day"] >= visible_start].copy()
 
 # Indicator lines in long format — Imprint palette assignments
-# Tenkan-sen → Imprint #1 (brand green), Kijun-sen → Imprint #2 (lavender)
-# Chikou Span → Imprint #7 (rose), Senkou A → Imprint #4 (ochre), Senkou B → Imprint #5 (red)
+# Green and red belong to the candles and cloud, so the lines take the other Imprint hues:
+# Tenkan-sen → blue, Kijun-sen → lavender, Chikou → rose, Senkou A → ochre, Senkou B → cyan
 indicator_colors = {
-    "Tenkan-sen": IMPRINT_PALETTE[0],  # #009E73 brand green
+    "Tenkan-sen": IMPRINT_PALETTE[2],  # #4467A3 blue
     "Kijun-sen": IMPRINT_PALETTE[1],  # #C475FD lavender
     "Chikou Span": IMPRINT_PALETTE[6],  # #954477 rose
     "Senkou Span A": IMPRINT_PALETTE[3],  # #BD8233 ochre
-    "Senkou Span B": IMPRINT_PALETTE[4],  # #AE3030 matte red
+    "Senkou Span B": IMPRINT_PALETTE[5],  # #2ABCCD cyan
 }
 
 lines_long = pd.concat(
@@ -164,11 +165,34 @@ lines_long = pd.concat(
 visible_end = n_days + SHIFT
 cloud_vis = cloud_df[(cloud_df["day"] >= visible_start) & (cloud_df["day"] <= visible_end)].copy()
 
+# Kumo: insert the exact crossing points of the spans, then split into runs so each tint
+# fills only the stretches where its span is on top (no fill across the gaps)
+cloud_diff = (cloud_vis["span_a"] - cloud_vis["span_b"]).to_numpy()
+cloud_x = cloud_vis["day"].to_numpy(dtype=float)
+cloud_a = cloud_vis["span_a"].to_numpy()
+cross_i = np.where(cloud_diff[:-1] * cloud_diff[1:] < 0)[0]
+cross_t = cloud_diff[cross_i] / (cloud_diff[cross_i] - cloud_diff[cross_i + 1])
+cross_x = cloud_x[cross_i] + cross_t
+cross_y = cloud_a[cross_i] + cross_t * (cloud_a[cross_i + 1] - cloud_a[cross_i])
+kumo = pd.DataFrame({"day": cloud_x, "cloud_top": cloud_vis["cloud_top"], "cloud_bottom": cloud_vis["cloud_bottom"]})
+kumo["run"] = np.searchsorted(cross_x, cloud_x)
+kumo["bull"] = cloud_diff >= 0
+edge = pd.DataFrame({"day": cross_x, "cloud_top": cross_y, "cloud_bottom": cross_y})
+kumo = pd.concat(
+    [
+        kumo,
+        edge.assign(run=np.arange(len(cross_x)), bull=cloud_diff[cross_i] >= 0),
+        edge.assign(run=np.arange(len(cross_x)) + 1, bull=cloud_diff[cross_i + 1] >= 0),
+    ],
+    ignore_index=True,
+).sort_values(["run", "day"])
+
 # TK crossover markers for data storytelling
 tk_data = df[["day", "tenkan_sen", "kijun_sen"]].dropna().loc[lambda d: d["day"] >= visible_start].copy()
 tk_data["tk_diff"] = tk_data["tenkan_sen"] - tk_data["kijun_sen"]
 tk_data["prev_diff"] = tk_data["tk_diff"].shift(1)
 crossovers = tk_data[(tk_data["tk_diff"] * tk_data["prev_diff"]) < 0].copy()
+crossovers["signal"] = "TK cross"
 crossovers["cross_price"] = (crossovers["tenkan_sen"] + crossovers["kijun_sen"]) / 2
 
 # X-axis ticks every ~20 trading days
@@ -179,15 +203,15 @@ plot = (
     ggplot()
     # Kumo cloud — bullish (Span A > Span B): green tint
     + geom_ribbon(
-        aes(x="day", ymin="cloud_bottom", ymax="cloud_top"),
-        data=cloud_vis[cloud_vis["span_a"] >= cloud_vis["span_b"]],
+        aes(x="day", ymin="cloud_bottom", ymax="cloud_top", group="run"),
+        data=kumo[kumo["bull"]],
         fill=BULL_COLOR,
         alpha=0.38,
     )
     # Kumo cloud — bearish (Span B > Span A): red tint
     + geom_ribbon(
-        aes(x="day", ymin="cloud_bottom", ymax="cloud_top"),
-        data=cloud_vis[cloud_vis["span_a"] < cloud_vis["span_b"]],
+        aes(x="day", ymin="cloud_bottom", ymax="cloud_top", group="run"),
+        data=kumo[~kumo["bull"]],
         fill=BEAR_COLOR,
         alpha=0.38,
     )
@@ -195,40 +219,43 @@ plot = (
     + geom_segment(
         aes(x="day", xend="day", y=LOW, yend=HIGH),
         data=df_vis[df_vis[CLOSE] >= df_vis[OPEN]],
-        color="#1B5E20",
+        color=BULL_COLOR,
         size=0.6,
     )
     + geom_segment(
-        aes(x="day", xend="day", y=LOW, yend=HIGH), data=df_vis[df_vis[CLOSE] < df_vis[OPEN]], color="#8E0000", size=0.6
+        aes(x="day", xend="day", y=LOW, yend=HIGH),
+        data=df_vis[df_vis[CLOSE] < df_vis[OPEN]],
+        color=BEAR_COLOR,
+        size=0.6,
     )
     # Candlestick bodies
     + geom_rect(
         aes(xmin="day - 0.42", xmax="day + 0.42", ymin="body_bottom", ymax="body_top", fill="candle_fill"),
         data=df_vis[df_vis[CLOSE] >= df_vis[OPEN]],
-        color="#1B5E20",
+        color=BULL_COLOR,
         size=0.25,
     )
     + geom_rect(
         aes(xmin="day - 0.42", xmax="day + 0.42", ymin="body_bottom", ymax="body_top", fill="candle_fill"),
         data=df_vis[df_vis[CLOSE] < df_vis[OPEN]],
-        color="#8E0000",
+        color=BEAR_COLOR,
         size=0.25,
     )
+    # Indicator lines with legend
+    + geom_line(aes(x="day", y="value", color="indicator"), data=lines_long, size=1.1)
     # TK crossover markers
     + geom_point(
-        aes(x="day", y="cross_price"),
+        aes(x="day", y="cross_price", shape="signal"),
         data=crossovers,
-        shape="D",
         size=2.5,
         color=INK,
         fill="#DDCC77",  # Imprint amber — warning/signal role
         stroke=0.5,
     )
-    # Indicator lines with legend
-    + geom_line(aes(x="day", y="value", color="indicator"), data=lines_long, size=1.1)
     + scale_fill_identity()
     + scale_color_manual(values=indicator_colors, name="Ichimoku Indicators", breaks=list(indicator_colors.keys()))
-    + guides(color=guide_legend(override_aes={"size": 2.5}))
+    + scale_shape_manual(values={"TK cross": "D"}, name="Signal")
+    + guides(color=guide_legend(override_aes={"size": 2.5}, order=1), shape=guide_legend(order=2))
     + scale_x_continuous(breaks=tick_indices, labels=tick_labels, expand=(0.01, 0))
     + scale_y_continuous(labels=lambda vals: [f"${v:,.0f}" for v in vals])
     + labs(x="", y="Price ($)", title="indicator-ichimoku · python · plotnine · anyplot.ai")
@@ -244,7 +271,8 @@ plot = (
         legend_title=element_text(size=8, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key_size=12,
         panel_grid_major_x=element_blank(),
         panel_grid_minor_x=element_blank(),
