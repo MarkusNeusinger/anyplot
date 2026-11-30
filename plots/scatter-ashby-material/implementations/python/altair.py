@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: altair 6.1.0 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-03
@@ -18,6 +18,7 @@ np = importlib.import_module("numpy")
 pd = importlib.import_module("pandas")
 ConvexHull = importlib.import_module("scipy.spatial").ConvexHull
 
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -25,13 +26,22 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — 6 positions for 6 material families, canonical order
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 FONT = "Helvetica Neue, Helvetica, Arial, sans-serif"
 
-np.random.seed(42)
+# Constants
+HULL_PAD = 0.22  # envelope padding beyond the outermost points, in decades
+GUIDE_RATIOS = [0.01, 0.1]  # constant E/rho performance indices (modulus in GPa per density in 1000 kg/m³)
 
-# Material family data with realistic property ranges
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Material family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young’s modulus (GPa)"  # role: property_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
+np.random.seed(42)
 families = {
     "Metals": {
         "density": (2700, 8900),
@@ -131,7 +141,6 @@ families = {
         ],
     },
 }
-
 rows = []
 for family, props in families.items():
     d_lo, d_hi = props["density"]
@@ -139,207 +148,157 @@ for family, props in families.items():
     for mat in props["materials"]:
         density = 10 ** np.random.uniform(np.log10(d_lo), np.log10(d_hi))
         modulus = 10 ** np.random.uniform(np.log10(m_lo), np.log10(m_hi))
-        rows.append({"material": mat, "family": family, "density": round(density, 1), "modulus": round(modulus, 4)})
-
+        rows.append({MATERIAL: mat, FAMILY: family, DENSITY: round(density, 1), MODULUS: round(modulus, 4)})
 df = pd.DataFrame(rows)
 
-family_order = ["Metals", "Polymers", "Ceramics", "Composites", "Elastomers", "Foams"]
-family_sizes = {f: len(families[f]["materials"]) for f in family_order}
-max_size = max(family_sizes.values())
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+FAMILY_F, DENSITY_F, MODULUS_F, MATERIAL_F = (c.translate(ESCAPE) for c in (FAMILY, DENSITY, MODULUS, MATERIAL))
+family_order = list(df[FAMILY].dropna().unique())
+family_sizes = df[FAMILY].value_counts()
 
-# Build padded convex-hull envelopes per family in log space (scipy replaces manual impl)
+# Padded convex-hull envelope per family, built in log space
 envelope_rows = []
-for family, group in df.groupby("family"):
-    log_x = np.log10(group["density"].values)
-    log_y = np.log10(group["modulus"].values)
-    cx, cy = log_x.mean(), log_y.mean()
-    pts = np.column_stack([log_x, log_y])
-
-    if len(pts) >= 3:
-        hull = ConvexHull(pts)
-        hull_pts = pts[hull.vertices]
-    else:
-        hull_pts = pts
-
-    # Sort hull vertices by angle for a proper closed polygon
-    angles = np.arctan2(hull_pts[:, 1] - cy, hull_pts[:, 0] - cx)
-    hull_pts = hull_pts[np.argsort(angles)]
-
-    # Pad outward from centroid for visual breathing room
-    pad = 0.22
-    padded = []
-    for hx, hy in hull_pts:
-        dx, dy = hx - cx, hy - cy
-        dist = np.hypot(dx, dy) or 1e-6
-        padded.append((hx + pad * dx / dist, hy + pad * dy / dist))
-    padded.append(padded[0])  # close polygon
-
-    fill_alpha = 0.10 + 0.10 * (family_sizes[family] / max_size)
+label_rows = []
+for family in family_order:
+    group = df[df[FAMILY] == family].dropna(subset=[DENSITY, MODULUS])
+    pts = np.log10(group[[DENSITY, MODULUS]].to_numpy())
+    cx, cy = pts.mean(axis=0)
+    hull_pts = pts[ConvexHull(pts).vertices] if len(pts) >= 3 else pts
+    hull_pts = hull_pts[np.argsort(np.arctan2(hull_pts[:, 1] - cy, hull_pts[:, 0] - cx))]
+    dist = np.maximum(np.hypot(hull_pts[:, 0] - cx, hull_pts[:, 1] - cy), 1e-6)
+    padded = hull_pts + HULL_PAD * (hull_pts - [cx, cy]) / dist[:, None]
+    padded = np.vstack([padded, padded[:1]])  # close polygon
+    fill_alpha = 0.10 + 0.10 * family_sizes[family] / family_sizes.max()
     for i, (xi, yi) in enumerate(padded):
         envelope_rows.append(
-            {"family": family, "density": 10**xi, "modulus": 10**yi, "pt_order": i, "fill_alpha": round(fill_alpha, 3)}
+            {FAMILY: family, DENSITY: 10**xi, MODULUS: 10**yi, "pt_order": i, "fill_alpha": round(fill_alpha, 3)}
         )
-
+    # Label sits just above the envelope's top edge, right-aligned at the envelope's right end
+    label_rows.append({FAMILY: family, DENSITY: 10 ** padded[:, 0].max(), MODULUS: 10 ** padded[:, 1].max()})
 df_envelope = pd.DataFrame(envelope_rows)
+df_labels = pd.DataFrame(label_rows)
 
-# Family label positions (geometric center in log space with nudge offsets)
-label_nudge = {
-    "Metals": (0.0, -0.22),  # centred horizontally to avoid envelope edge
-    "Polymers": (-0.15, 0.35),
-    "Ceramics": (-0.35, 0.45),
-    "Composites": (-0.3, -0.35),
-    "Elastomers": (0.25, 0.3),
-    "Foams": (-0.25, -0.2),
-}
-family_centers = []
-for family, group in df.groupby("family"):
-    log_cx = np.mean(np.log10(group["density"].values))
-    log_cy = np.mean(np.log10(group["modulus"].values))
-    dx, dy = label_nudge.get(family, (0, 0))
-    family_centers.append(
-        {"family": family, "density_center": 10 ** (log_cx + dx), "modulus_center": 10 ** (log_cy + dy)}
-    )
-df_labels = pd.DataFrame(family_centers)
-
-# Scales
+# Axis domains: a little beyond the envelopes
+x_scale = alt.Scale(type="log", domain=[df_envelope[DENSITY].min() / 1.6, df_envelope[DENSITY].max() * 2.2])
+y_scale = alt.Scale(type="log", domain=[df_envelope[MODULUS].min() / 2, df_envelope[MODULUS].max() * 2.5])
+x_lo, x_hi = x_scale.domain
 color_scale = alt.Scale(domain=family_order, range=IMPRINT_PALETTE)
-x_scale = alt.Scale(type="log", domain=[10, 20000])
-y_scale = alt.Scale(type="log", domain=[0.0005, 1000])
 
-highlight = alt.selection_point(fields=["family"], on="pointerover", empty=False)
+highlight = alt.selection_point(fields=[FAMILY], on="pointerover", empty=False)
 
-# Envelope regions
 envelopes = (
     alt.Chart(df_envelope)
     .mark_line(filled=True, strokeWidth=1.5, interpolate="basis-closed")
     .encode(
-        x=alt.X("density:Q", scale=x_scale),
-        y=alt.Y("modulus:Q", scale=y_scale),
-        color=alt.Color("family:N", scale=color_scale, legend=None),
-        fill=alt.Fill("family:N", scale=color_scale, legend=None),
+        x=alt.X(DENSITY_F, type="quantitative", scale=x_scale),
+        y=alt.Y(MODULUS_F, type="quantitative", scale=y_scale),
+        color=alt.Color(FAMILY_F, type="nominal", scale=color_scale, legend=None),
+        fill=alt.Fill(FAMILY_F, type="nominal", scale=color_scale, legend=None),
         fillOpacity="fill_alpha:Q",
         strokeOpacity=alt.value(0.45),
         order="pt_order:O",
-        detail="family:N",
+        detail=alt.Detail(FAMILY_F, type="nominal"),
     )
 )
 
-# Scatter points with interactive hover highlight
 points = (
     alt.Chart(df)
     .mark_circle(stroke=PAGE_BG, strokeWidth=0.8)
     .encode(
-        x=alt.X("density:Q", scale=x_scale, title="Density (kg/m³)"),
-        y=alt.Y("modulus:Q", scale=y_scale, title="Young’s Modulus (GPa)"),
+        x=alt.X(DENSITY_F, type="quantitative", scale=x_scale, title=DENSITY),
+        y=alt.Y(MODULUS_F, type="quantitative", scale=y_scale, title=MODULUS),
         color=alt.Color(
-            "family:N",
+            FAMILY_F,
+            type="nominal",
             scale=color_scale,
-            legend=alt.Legend(
-                title="Material Family",
-                titleFontSize=10,
-                titleFont=FONT,
-                labelFontSize=10,
-                labelFont=FONT,
-                symbolSize=100,
-                orient="right",
-                symbolOpacity=0.85,
-            ),
+            legend=alt.Legend(title=FAMILY, orient="right", symbolOpacity=0.85),
         ),
         size=alt.condition(highlight, alt.value(120), alt.value(80)),
         opacity=alt.condition(highlight, alt.value(0.95), alt.value(0.75)),
         tooltip=[
-            alt.Tooltip("material:N", title="Material"),
-            alt.Tooltip("family:N", title="Family"),
-            alt.Tooltip("density:Q", title="Density (kg/m³)", format=",.0f"),
-            alt.Tooltip("modulus:Q", title="Modulus (GPa)", format=".3f"),
+            alt.Tooltip(MATERIAL_F, type="nominal", title=MATERIAL),
+            alt.Tooltip(FAMILY_F, type="nominal", title=FAMILY),
+            alt.Tooltip(DENSITY_F, type="quantitative", title=DENSITY, format=",.0f"),
+            alt.Tooltip(MODULUS_F, type="quantitative", title=MODULUS, format=".3f"),
         ],
     )
     .add_params(highlight)
 )
 
-# Family labels with page-bg halo for readability
-label_bg = (
+# Family labels in the family color over a page-colored halo layer so they stay readable over fills
+label_enc = {
+    "x": alt.X(DENSITY_F, type="quantitative", scale=x_scale),
+    "y": alt.Y(MODULUS_F, type="quantitative", scale=y_scale),
+    "text": alt.Text(FAMILY_F, type="nominal"),
+}
+label_mark = {"fontSize": 12, "fontWeight": "bold", "font": FONT, "dy": -9, "align": "right", "dx": -8}
+label_halo = (
     alt.Chart(df_labels)
-    .mark_text(fontSize=11, fontWeight="bold", font=FONT, opacity=0.9)
-    .encode(
-        x=alt.X("density_center:Q", scale=x_scale),
-        y=alt.Y("modulus_center:Q", scale=y_scale),
-        text="family:N",
-        color=alt.value(PAGE_BG),
-    )
+    .mark_text(**label_mark, stroke=PAGE_BG, strokeWidth=4, strokeOpacity=0.85, color=PAGE_BG)
+    .encode(**label_enc)
 )
-
 labels = (
     alt.Chart(df_labels)
-    .mark_text(fontSize=11, fontWeight="bold", font=FONT, opacity=0.9)
-    .encode(
-        x=alt.X("density_center:Q", scale=x_scale),
-        y=alt.Y("modulus_center:Q", scale=y_scale),
-        text="family:N",
-        color=alt.Color("family:N", scale=color_scale, legend=None),
-    )
+    .mark_text(**label_mark)
+    .encode(**label_enc, color=alt.Color(FAMILY_F, type="nominal", scale=color_scale, legend=None))
 )
 
-# Performance index guide lines: E/rho = constant
-guide_densities = np.logspace(np.log10(10), np.log10(20000), 50)
+# Performance-index guide lines: modulus = ratio * density / 1000 is a straight line on log-log axes
+guide_densities = np.logspace(np.log10(x_lo), np.log10(x_hi), 50)
 guide_rows = []
-for ratio, lbl in [(0.01, "E/ρ = 0.01"), (0.1, "E/ρ = 0.1")]:
+for ratio in GUIDE_RATIOS:
     for d in guide_densities:
         m = ratio * d / 1000
-        if 0.0005 <= m <= 1000:
-            guide_rows.append({"density": d, "modulus": m, "guide": lbl})
+        guide_rows.append({DENSITY: d, MODULUS: m, "guide": f"E/ρ = {ratio:g}"})
 df_guides = pd.DataFrame(guide_rows)
+df_guide_labels = (
+    df_guides.assign(gap=(df_guides[DENSITY] - x_hi / 1.4).abs())
+    .sort_values("gap")
+    .groupby("guide", sort=False)
+    .head(1)
+)
 
 guides = (
     alt.Chart(df_guides)
-    .mark_line(strokeDash=[6, 4], strokeWidth=1.3, opacity=0.4)
+    .mark_line(strokeDash=[6, 4], strokeWidth=1.3, opacity=0.4, clip=True)
     .encode(
-        x=alt.X("density:Q", scale=x_scale),
-        y=alt.Y("modulus:Q", scale=y_scale),
-        detail="guide:N",
+        x=alt.X(DENSITY_F, type="quantitative", scale=x_scale),
+        y=alt.Y(MODULUS_F, type="quantitative", scale=y_scale),
+        detail=alt.Detail("guide:N"),
         color=alt.value(INK_MUTED),
     )
 )
-
-guide_label_pts = []
-for ratio, lbl in [(0.01, "E/ρ = 0.01"), (0.1, "E/ρ = 0.1")]:
-    d_pos = 15000
-    m_pos = ratio * d_pos / 1000
-    if 0.0005 <= m_pos <= 1000:
-        guide_label_pts.append({"density": d_pos, "modulus": m_pos, "guide": lbl})
-df_guide_labels = pd.DataFrame(guide_label_pts)
-
 guide_labels = (
     alt.Chart(df_guide_labels)
-    .mark_text(fontSize=10, fontStyle="italic", font=FONT, opacity=0.65, angle=328, dy=-12)
+    .mark_text(fontSize=10, fontStyle="italic", font=FONT, opacity=0.75, angle=328, dy=-12, clip=True)
     .encode(
-        x=alt.X("density:Q", scale=x_scale),
-        y=alt.Y("modulus:Q", scale=y_scale),
-        text="guide:N",
+        x=alt.X(DENSITY_F, type="quantitative", scale=x_scale),
+        y=alt.Y(MODULUS_F, type="quantitative", scale=y_scale),
+        text=alt.Text("guide:N", type="nominal"),
         color=alt.value(INK_SOFT),
     )
 )
 
-title_str = "scatter-ashby-material · python · altair · anyplot.ai"
-
 chart = (
-    alt.layer(envelopes, guides, guide_labels, points, label_bg, labels)
+    alt.layer(envelopes, guides, guide_labels, points, label_halo, labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title(
-            title_str,
+            "scatter-ashby-material · python · altair · anyplot.ai",
             fontSize=16,
             fontWeight=500,
             font=FONT,
             color=INK,
-            subtitle="Young’s Modulus vs Density — material family selection guide",
+            subtitle="Young’s modulus vs density — material family selection guide",
             subtitleFontSize=12,
             subtitleColor=INK_SOFT,
             subtitleFont=FONT,
         ),
         background=PAGE_BG,
-        padding={"left": 10, "right": 10, "top": 10, "bottom": 10},
     )
     .resolve_scale(color="shared", fill="independent")
     .configure_axis(
@@ -359,6 +318,8 @@ chart = (
     .configure_legend(
         titleFontSize=10,
         labelFontSize=10,
+        labelFont=FONT,
+        titleFont=FONT,
         symbolSize=100,
         padding=10,
         offset=8,
@@ -368,23 +329,16 @@ chart = (
         titleColor=INK,
         labelColor=INK_SOFT,
     )
-    .configure_title(color=INK, subtitleColor=INK_SOFT)
 )
 
-# Save PNG and pad to exact 3200×1800 target (vl-convert may land slightly short)
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
