@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -176,7 +176,7 @@ for dst in pruned:
             x=mid_x,
             y=label_y,
             text=branch_text,
-            text_font_size="21pt",
+            text_font_size="28pt",
             text_color=INK_MUTED if is_pruned else INK_SOFT,
             text_align="right",
             text_baseline="middle",
@@ -248,7 +248,7 @@ r_term = p.scatter(
     fill_alpha=0.90,
     line_color=INK,
     line_width=3,
-    angle=np.pi / 2,
+    angle=-np.pi / 2,
 )
 
 # Interactive hover
@@ -274,9 +274,9 @@ for nid in depth:
         p.add_layout(
             Label(
                 x=x_pos[nid],
-                y=y_pos[nid] - 65,  # below triangle
+                y=y_pos[nid] - 70,  # below triangle
                 text=f"${emv[nid]:g}K",
-                text_font_size="20pt",
+                text_font_size="30pt",
                 text_font_style="bold",
                 text_align="center",
                 text_baseline="top",
@@ -284,13 +284,13 @@ for nid in depth:
             )
         )
     else:
-        offset = 75 if kind == DECISION else 90
+        offset = 78 if kind == DECISION else 130
         p.add_layout(
             Label(
                 x=x_pos[nid],
                 y=y_pos[nid] + offset,
                 text=f"EMV ${emv[nid]:g}K",
-                text_font_size="19pt",
+                text_font_size="28pt",
                 text_font_style="bold",
                 text_align="center",
                 text_baseline="bottom",
@@ -301,7 +301,7 @@ for nid in depth:
 # Legend — top-left corner
 leg_x = 30
 leg_y0 = 1720
-leg_gap = 62
+leg_gap = 80
 
 for i, (ntype, color, marker, label) in enumerate(
     [
@@ -311,14 +311,14 @@ for i, (ntype, color, marker, label) in enumerate(
     ]
 ):
     ly = leg_y0 - i * leg_gap
-    angle = np.pi / 2 if ntype == TERMINAL else 0
-    p.scatter([leg_x + 18], [ly], size=24, marker=marker, fill_color=color, line_color=INK, line_width=2, angle=angle)
+    angle = -np.pi / 2 if ntype == TERMINAL else 0
+    p.scatter([leg_x + 18], [ly], size=34, marker=marker, fill_color=color, line_color=INK, line_width=2, angle=angle)
     p.add_layout(
         Label(
             x=leg_x + 18,
             y=ly,
             text=label,
-            text_font_size="20pt",
+            text_font_size="30pt",
             text_color=INK_SOFT,
             x_offset=22,
             text_baseline="middle",
@@ -341,7 +341,7 @@ p.add_layout(
         x=leg_x + 18,
         y=ly,
         text="Pruned (suboptimal)",
-        text_font_size="20pt",
+        text_font_size="30pt",
         text_color=INK_SOFT,
         x_offset=22,
         text_baseline="middle",
