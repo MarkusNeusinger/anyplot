@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 phase-diagram-pt: Thermodynamic Phase Diagram (Pressure-Temperature)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -47,6 +47,11 @@ def fmt_p(v):
     return f"{p / 1e6:.1f} MPa" if p >= 1e6 else (f"{p / 1e3:.1f} kPa" if p >= 1e3 else f"{p:.1f} Pa")
 
 
+# The pressure axis is plotted as log10(Pa) on a linear axis, so only pressure is logarithmic
+def fmt_log(v):
+    return fmt_p(10 ** (v[1] if isinstance(v, (list, tuple)) else v))
+
+
 # Columns: set these to your table's column names
 TEMPERATURE = "Temperature (K)"  # role: temperature
 PRESSURE = "Pressure (Pa)"  # role: pressure
@@ -62,15 +67,15 @@ critical_t = 647.1  # K
 critical_p = 22.064e6  # Pa
 
 # Sublimation curve (Solid-Gas): from 200 K to triple point
-sub_t = np.linspace(200, triple_t, 21)
+sub_t = np.linspace(200, triple_t, 80)
 sub_p = triple_p * np.exp((51059 / R) * (1 / triple_t - 1 / sub_t))  # sublimation enthalpy, J/mol
 
 # Vaporization curve (Liquid-Gas): from triple point to critical point
-vap_t = np.linspace(triple_t, critical_t, 21)
+vap_t = np.linspace(triple_t, critical_t, 80)
 vap_p = triple_p * np.exp((40700 / R) * (1 / triple_t - 1 / vap_t))  # vaporization enthalpy, J/mol
 
 # Melting curve (Solid-Liquid): water has anomalous negative slope
-melt_p = np.logspace(np.log10(triple_p), np.log10(critical_p * 5), 21)
+melt_p = np.logspace(np.log10(triple_p), np.log10(critical_p * 5), 80)
 melt_t = triple_t - (melt_p - triple_p) * 7.5e-8
 
 df = pd.DataFrame(
@@ -86,8 +91,8 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 t_span = df[TEMPERATURE].max() - df[TEMPERATURE].min()
-t_range = (df[TEMPERATURE].min() - 0.045 * t_span, df[TEMPERATURE].max() + 0.16 * t_span)
-y_ticks = [10.0**k for k in range(0, math.ceil(math.log10(df[PRESSURE].max())) + 1, 2)]
+t_range = (df[TEMPERATURE].min() - 0.045 * t_span, df[TEMPERATURE].max() + 0.32 * t_span)
+y_ticks = [{"value": k, "label": fmt_p(10.0**k)} for k in range(0, math.ceil(math.log10(df[PRESSURE].max())) + 1, 2)]
 
 # Title: 46 chars < 67 baseline → no scaling needed, use default 66
 title = "phase-diagram-pt · python · pygal · anyplot.ai"
@@ -135,7 +140,6 @@ chart = pygal.XY(
     stroke=True,
     show_x_guides=True,
     show_y_guides=True,
-    logarithmic=True,
     explicit_size=True,
     truncate_legend=-1,
     spacing=20,
@@ -145,13 +149,10 @@ chart = pygal.XY(
     margin_right=160,
     tooltip_fancy_mode=True,
     tooltip_border_radius=8,
-    interpolate="cubic",
-    interpolation_precision=200,
     xrange=t_range,
     print_values=False,
-    human_readable=True,
     x_value_formatter=lambda x: f"{x:.0f} K",
-    value_formatter=fmt_p,
+    value_formatter=fmt_log,
     y_labels=y_ticks,
     y_label_rotation=0,
 )
@@ -160,7 +161,7 @@ chart = pygal.XY(
 landmarks = []  # single-row groups: (name, temperature, pressure), in the order they are added
 for name, rows in df.groupby(BOUNDARY, sort=False):
     points = [
-        {"value": (float(t), float(p)), "label": f"{name}: {t:.0f} K, {fmt_p(p)}"}
+        {"value": (float(t), math.log10(p)), "label": f"{name}: {t:.0f} K, {fmt_p(p)}"}
         for t, p in zip(rows[TEMPERATURE], rows[PRESSURE], strict=True)
     ]
     if len(points) > 1:
@@ -169,12 +170,12 @@ for name, rows in df.groupby(BOUNDARY, sort=False):
             points,
             show_dots=False,
             stroke_style={"width": 8, "linecap": "round", "linejoin": "round"},
-            formatter=fmt_p,
+            formatter=fmt_log,
         )
     else:
         t, p = rows[TEMPERATURE].iloc[0], rows[PRESSURE].iloc[0]
         landmarks.append((name, t, p))
-        chart.add(f"{name} ({t:g} K, {fmt_p(p)})", points, dots_size=18, stroke=False, formatter=fmt_p)
+        chart.add(f"{name} ({t:g} K, {fmt_p(p)})", points, dots_size=18, stroke=False, formatter=fmt_log)
 
 # SVG post-processing: frame removal, phase region labels, callout annotations
 svg = chart.render(is_unicode=True)
@@ -215,7 +216,7 @@ if by_pressure[1:]:
     extra.append(svg_text(tri_x + 620, tri_y + 215, "GAS", region + IMPRINT_PALETTE[0] + ";", "middle"))
     for k, word in enumerate(("SUPERCRITICAL", "FLUID")):
         small = "font-size:36px;font-weight:700;letter-spacing:4px;opacity:0.8;fill:" + IMPRINT_PALETTE[3] + ";"
-        extra.append(svg_text(crit_x - 240, crit_y - 105 + 40 * k, word, small, "middle"))
+        extra.append(svg_text(crit_x + 330, crit_y - 60 + 45 * k, word, small, "middle"))
 
 svg = svg.replace("</svg>", "".join(extra) + "</svg>")
 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png", output_width=3200, output_height=1800)
