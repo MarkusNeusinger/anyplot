@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -53,6 +53,7 @@ flame_cmap = sns.blend_palette([IMPRINT_AMBER, IMPRINT_OCHRE, IMPRINT_RED], n_co
 
 # Constants
 N_COLS = 3800  # heatmap columns across the canvas; adjacent bars share cell edges without a seam
+GAP_COLS = 3  # page-colored columns at each bar's right edge: a thin separator between siblings
 
 
 def color_for(name):
@@ -175,7 +176,7 @@ grid = np.full((n_rows, N_COLS), np.nan)
 for stack_path, (x_pos, width) in positions.items():
     depth = stack_path.count(";")
     func_name = stack_path.split(";")[-1]
-    grid[depth, round(x_pos * RES) : round((x_pos + width) * RES)] = color_for(func_name)
+    grid[depth, round(x_pos * RES) : round((x_pos + width) * RES) - GAP_COLS] = color_for(func_name)
 
 # Flip rows so depth 0 (root) renders at the bottom of the heatmap.
 grid_display = grid[::-1]
@@ -209,8 +210,8 @@ for stack_path, (x_pos, width) in positions.items():
     pct = fraction * 100
     label = f"{func_name} ({pct:.0f}%)" if fraction > 0.07 else func_name
 
-    fs = 7 if fraction > 0.09 else 6
-    share_per_char = {7: 0.0095, 6: 0.008}[fs]
+    fs = 8 if fraction > 0.09 else 7
+    share_per_char = {8: 0.011, 7: 0.0095}[fs]
     max_chars = max(3, int(fraction / share_per_char))
     if len(label) > max_chars:
         label = label[: max(3, max_chars - 1)] + "…"
@@ -219,7 +220,7 @@ for stack_path, (x_pos, width) in positions.items():
     r, g, b = flame_cmap(color_for(func_name))[:3]
     luminance = 0.299 * r + 0.587 * g + 0.114 * b
     # Bar fills are theme-invariant, so the label color follows the fill, not the theme.
-    text_color = "#1A1A17" if luminance > 0.55 else "#FAF8F1"
+    text_color = "#1A1A17" if luminance > 0.40 else "#FAF8F1"
 
     ax.text(
         (x_pos + width / 2) * RES,
