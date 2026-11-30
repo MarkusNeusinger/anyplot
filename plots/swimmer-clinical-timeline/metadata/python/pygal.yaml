@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:05:00Z'
-updated: '2026-11-30T22:17:01Z'
+updated: '2026-11-30T22:24:55Z'
 generated_by: claude-sonnet
-workflow_run: 46524143976
+workflow_run: 46525680569
 issue: 4670
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 82
 review:
   strengths:
   - 'Full swimmer-plot vocabulary: duration-sorted horizontal bars, triangle/star/diamond/square
@@ -26,11 +26,10 @@ review:
     (patient, weeks, arm) in the interactive HTML
   - Columns as named constants and a tidy df the plot reads from
   weaknesses:
-  - 'DQ-03 (both): progressive-disease events of the short-course patients (PT-007,
-    PT-015, PT-016, PT-022, PT-011) sit after the end of their time-on-treatment bar,
-    e.g. PT-022''s diamond at about 7.3 wk beyond its 6.7 wk bar → every event time
-    inside 0..duration. Likely cause: np.random.uniform(max(8, dur * 0.5), dur) inverts
-    its bounds when dur < 8 and draws times between dur and 8.'
+  - 'DQ-03 (both): PT-002, PT-008 and PT-012 all end at exactly 60.0 wk, a hard ceiling
+    from clipping that reads as a shared cutoff, yet none is marked ongoing → durations
+    that fall out of the generator below the axis maximum, or patients at the cutoff
+    marked ongoing. Likely cause: np.clip(..., 4, 60) on the exponential durations.'
   - 'Suggestion: the arm swatches (26x18) and the text-glyph event symbols in the
     legend are small beside their 44 px labels; sizing them like the plot markers
     would tie the legend to the marks.'
@@ -39,14 +38,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'swimmer-clinical-timeline · python · pygal · anyplot.ai' dark and centered; x title 'Time on treatment (weeks)', y title 'Patient ID' rotated; PT-xxx tick labels and 0-60 ticks dark and readable; dashed grid in muted grey; two-row legend at the bottom (arms; Partial Response, Complete Response, Progressive Disease, Adverse Event, Ongoing) readable.
-      Data: 25 bars sorted longest at top, Arm A in #009E73, Arm B in #C475FD; blue triangles, ochre stars, red diamonds, cyan squares with off-white outlines; a green ongoing arrow at the end of PT-009.
+      Chrome: title 'swimmer-clinical-timeline · python · pygal · anyplot.ai' dark and centered; x title 'Time on treatment (weeks)', rotated y title 'Patient ID'; PT-xxx tick labels and 0-60 ticks dark and readable; dashed INK_MUTED grid; two-row legend at the bottom (Arm A (Combo), Arm B (Mono); Partial Response, Complete Response, Progressive Disease, Adverse Event, Ongoing) readable.
+      Data: 25 bars sorted longest at top, Arm A in #009E73, Arm B in #C475FD; blue triangles, ochre stars, red diamonds, cyan squares with off-white outlines, every one inside its bar; a green ongoing arrow at the end of PT-009. Three bars end at exactly 60 wk.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light text, all readable; grid in muted grey visible; no dark-on-dark text.
-      Data: arm and event colors identical to the light render; markers outlined in the dark page color; ongoing arrow visible.
+      Chrome: title, axis titles, ticks and legend in light text, all readable; grid visible; no dark-on-dark text.
+      Data: arm and event colors identical to the light render (bar fills read deeper through pygal's fill opacity); markers outlined in the dark page color; ongoing arrow visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,27 +57,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 66, ticks 52/52, legend 44; all text readable in both themes
+        comment: Title 66, ticks 52/52, axis titles 52, legend 44; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; markers close together within one patient row
-          are permitted by the spec
+        comment: No text collisions; markers close together in one row (PT-015, PT-023,
+          PT-024) are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, event markers with page-colored outlines and the ongoing arrow
-          visible in both themes; legend glyphs visible
+        comment: Bars, outlined event markers and the ongoing arrow visible in both
+          themes; legend swatches and symbols visible and matching the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape plus color encode events; arms green vs lavender are CVD-safe
+        comment: Events encoded by shape plus color; green vs lavender arms CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -90,16 +90,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: X title 'Time on treatment (weeks)' with units and y title 'Patient
+        comment: X title 'Time on treatment (weeks)' with units, y title 'Patient
           ID'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #009E73 / #C475FD for arms, positions 3-6 for events, identical
-          in both themes; #FAF8F1 / #1A1A17 backgrounds; grid in INK_MUTED visible
-          in both themes'
+        comment: 'Imprint #009E73 / #C475FD for the arms, positions 3-6 for events,
+          identical in both themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 9
       max: 20
@@ -114,9 +113,9 @@ review:
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Rounded bars and page-colored outlines that lift the event markers
-          off the bar fill; legend text in INK_SOFT under the darker data
+        passed: true
+        comment: Page-colored outlines lift the event markers off the bar fill in
+          both themes; rounded bars
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,15 +137,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1-C5 met: sorted bars, distinct symbols per event, ongoing arrow,
-          arm color coding, legend for arms, events and ongoing'
+        comment: 'C1-C5 met: sorted bars, distinct symbol per event, ongoing arrow,
+          arm colors, legend for arms, events and ongoing'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from 0 to duration on a shared 0-60 wk axis; markers placed
-          at their event times
+        comment: Bars from 0 to duration on a shared 0-60 wk axis; markers at their
+          event times
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,8 +175,9 @@ review:
         score: 3
         max: 4
         passed: false
-        comment: Durations 4-60 wk plausible; progressive-disease times fall past
-          the bar end for patients under 8 wk (defect line)
+        comment: Durations 4-60 wk and event times inside each bar (checked PT-005,
+          PT-007, PT-011, PT-022); three patients clipped to exactly 60.0 wk (defect
+          line)
     code_quality:
       score: 10
       max: 10
@@ -213,7 +213,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
@@ -221,29 +221,29 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: HorizontalBar with Style tokens and range; the event markers are
-          injected into the rendered SVG
+        comment: HorizontalBar with Style tokens and range; event markers and legend
+          are injected into the rendered SVG, which earns nothing
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Per-value dicts in chart.add() carry each bar's color and its tooltip
-          label for the interactive HTML
+        comment: Per-value dicts in chart.add() carry each bar's arm color and tooltip
+          label for the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T22:12:52Z'
+  rendered_at: '2026-11-30T22:21:22Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - custom-legend
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - sorting
+  dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
