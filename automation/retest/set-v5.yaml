@@ -1,0 +1,70 @@
+# Review retest set v5 — drawing-route items from all 15 libraries.
+#
+# Sets v1 to v3 hold no file whose data the file draws itself, so an arm on
+# them shows only that the drawing-route question leaves native files alone.
+# This set asks the question of files where the answer is less plain. What each
+# item is expected to answer isn't written here, because a review session could
+# read it: the expectation is recorded outside the repository before the arm
+# runs, and the labels stay `draft`.
+#
+# What each item pins:
+#   - implementation, metadata and spec text: `plots/…` at 866a20424 (#15207),
+#     the commit that introduced the rule;
+#   - renders: production at freeze time. `freeze` refuses an item whose
+#     implementation changed on main after the pin, and copies the renders to
+#     `gs://anyplot-images/retest/sets/v5/<id>/new-<theme>.png`.
+
+version: 1
+set: v5
+gcs_prefix: retest/sets/v5
+baseline_rules_sha: 866a204245874809864ee1cd645eb11c68e410b8
+spec_commit: 866a204245874809864ee1cd645eb11c68e410b8
+labels: draft
+
+pins:
+  live: &new {commit: 866a204245874809864ee1cd645eb11c68e410b8, render: production}
+
+items:
+  # ---- python ----------------------------------------------------------------
+  - {id: f-chord-basic-matplotlib, kind: fresh, tier: core, spec_id: chord-basic, library: matplotlib, new: *new}
+  - {id: f-heatmap-geographic-seaborn, kind: fresh, tier: core, spec_id: heatmap-geographic, library: seaborn, new: *new}
+  - {id: f-radar-basic-seaborn, kind: fresh, tier: core, spec_id: radar-basic, library: seaborn, new: *new}
+  - {id: f-treemap-basic-seaborn, kind: fresh, tier: core, spec_id: treemap-basic, library: seaborn, new: *new}
+  - {id: f-heatmap-annotated-plotly, kind: fresh, tier: core, spec_id: heatmap-annotated, library: plotly, new: *new}
+  - {id: f-chessboard-pieces-plotly, kind: fresh, tier: core, spec_id: chessboard-pieces, library: plotly, new: *new}
+  - {id: f-circlepacking-basic-plotly, kind: fresh, tier: core, spec_id: circlepacking-basic, library: plotly, new: *new}
+  - {id: f-maze-printable-plotly, kind: fresh, tier: core, spec_id: maze-printable, library: plotly, new: *new}
+  - {id: f-chernoff-basic-bokeh, kind: fresh, tier: core, spec_id: chernoff-basic, library: bokeh, new: *new}
+  - {id: f-circos-basic-altair, kind: fresh, tier: core, spec_id: circos-basic, library: altair, new: *new}
+  - {id: f-heatmap-cohort-retention-plotnine, kind: fresh, tier: core, spec_id: heatmap-cohort-retention, library: plotnine, new: *new}
+  - {id: f-heatmap-polar-pygal, kind: fresh, tier: core, spec_id: heatmap-polar, library: pygal, new: *new}
+  - {id: f-marimekko-basic-pygal, kind: fresh, tier: core, spec_id: marimekko-basic, library: pygal, new: *new}
+  - {id: f-hexbin-basic-pygal, kind: fresh, tier: core, spec_id: hexbin-basic, library: pygal, new: *new}
+  - {id: f-crossword-basic-pygal, kind: fresh, tier: core, spec_id: crossword-basic, library: pygal, new: *new}
+  - {id: f-heatmap-chromagram-letsplot, kind: fresh, tier: core, spec_id: heatmap-chromagram, library: letsplot, new: *new}
+
+  # ---- r ---------------------------------------------------------------------
+  - {id: f-radar-basic-ggplot2, kind: fresh, tier: core, spec_id: radar-basic, library: ggplot2, new: *new}
+
+  # ---- julia -----------------------------------------------------------------
+  - {id: f-chernoff-basic-makie, kind: fresh, tier: core, spec_id: chernoff-basic, library: makie, new: *new}
+
+  # ---- javascript ------------------------------------------------------------
+  - {id: f-candlestick-basic-chartjs, kind: fresh, tier: core, spec_id: candlestick-basic, library: chartjs, new: *new}
+  - {id: f-maze-printable-chartjs, kind: fresh, tier: core, spec_id: maze-printable, library: chartjs, new: *new}
+  - {id: f-crossword-basic-chartjs, kind: fresh, tier: core, spec_id: crossword-basic, library: chartjs, new: *new}
+  - {id: f-sudoku-basic-chartjs, kind: fresh, tier: core, spec_id: sudoku-basic, library: chartjs, new: *new}
+  - {id: f-bifurcation-basic-d3, kind: fresh, tier: core, spec_id: bifurcation-basic, library: d3, new: *new}
+  - {id: f-recurrence-basic-d3, kind: fresh, tier: core, spec_id: recurrence-basic, library: d3, new: *new}
+  - {id: f-eye-diagram-basic-d3, kind: fresh, tier: core, spec_id: eye-diagram-basic, library: d3, new: *new}
+  - {id: f-gauge-activity-rings-d3, kind: fresh, tier: core, spec_id: gauge-activity-rings, library: d3, new: *new}
+  - {id: f-heatmap-mandelbrot-d3, kind: fresh, tier: core, spec_id: heatmap-mandelbrot, library: d3, new: *new}
+  - {id: f-chessboard-pieces-echarts, kind: fresh, tier: core, spec_id: chessboard-pieces, library: echarts, new: *new}
+  - {id: f-maze-printable-echarts, kind: fresh, tier: core, spec_id: maze-printable, library: echarts, new: *new}
+  - {id: f-nyquist-basic-highcharts, kind: fresh, tier: core, spec_id: nyquist-basic, library: highcharts, new: *new}
+  - {id: f-heatmap-basic-highcharts, kind: fresh, tier: core, spec_id: heatmap-basic, library: highcharts, new: *new}
+  - {id: f-maze-printable-highcharts, kind: fresh, tier: core, spec_id: maze-printable, library: highcharts, new: *new}
+  - {id: f-chessboard-pieces-highcharts, kind: fresh, tier: core, spec_id: chessboard-pieces, library: highcharts, new: *new}
+  - {id: f-rose-basic-muix, kind: fresh, tier: core, spec_id: rose-basic, library: muix, new: *new}
+  - {id: f-funnel-basic-muix, kind: fresh, tier: core, spec_id: funnel-basic, library: muix, new: *new}
+  - {id: f-chessboard-basic-muix, kind: fresh, tier: core, spec_id: chessboard-basic, library: muix, new: *new}

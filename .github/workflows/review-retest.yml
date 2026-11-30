@@ -38,6 +38,7 @@ on:
           - v1
           - v2
           - v3
+          - v5
       subset:
         description: "core, full, or a comma-separated list of item ids from the chosen set's manifest"
         required: false
