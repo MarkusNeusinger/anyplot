@@ -326,6 +326,22 @@ def test_a_later_git_command_brings_no_old_file_back(repo, command):
     assert repo.files() == repo.tree(repo.ref)
 
 
+def test_a_rebase_onto_a_move_inside_the_pair_keeps_the_files(repo, tmp_path):
+    """A push in between is the case in which a session pulls before it pushes again."""
+    other = tmp_path / "other"
+    _git(repo.path, "branch", "-q", "pr", repo.head)
+    _git(tmp_path, "clone", "-q", "-b", "pr", str(repo.path), str(other))
+    _write(other, META, "library: pygal  # moved\n")
+    _git(other, "commit", "-q", "-a", "-m", "moved")
+    _git(repo.path, "checkout", "-q", "-B", "work", repo.head)
+    repo.overlay()
+    _write(repo.path, IMPL, "import pygal  # repaired\n")
+    _git(repo.path, "commit", "-q", "-m", "repair", "--", IMPL)
+    _git(repo.path, "pull", "-q", "--rebase", str(other), "pr")
+    assert (repo.path / META).read_text(encoding="utf-8") == "library: pygal  # moved\n"
+    assert repo.files() == repo.tree(repo.ref) and repo.status() == ""
+
+
 def test_main_holds_no_text_file_that_a_clean_checkout_would_show_as_changed():
     """One committed with CRLF under `text eol=lf` would differ from itself and stop every review and repair."""
     root = Path(__file__).resolve().parents[4]

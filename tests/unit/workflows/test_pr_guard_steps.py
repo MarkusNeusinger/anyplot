@@ -1300,6 +1300,58 @@ class TestReviewWritesOntoTheCheckedHead:
         assert "always()" not in verdict["if"] and "failure()" not in verdict["if"]
 
 
+class TestReviewTakesTheWorkflowsFiles:
+    """ "Checkout PR code" of the review, run as it stands against a main that moved on since the head was cut."""
+
+    IMPL = "plots/spec-a/implementations/python/plotly.py"
+
+    def _checkout(self, origin: WriteOrigin, files: dict[str, str], shell) -> Run:
+        head = TestRepairStartsFromTheCheckedHead()._push_to_the_branch(origin, files)
+        _git(origin.ws, origin.env, "checkout", "-q", "main")
+        shutil.copytree(
+            Path(pr_guard.__file__).parent,
+            origin.ws / "automation" / "scripts",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        (origin.ws / "prompts").mkdir()
+        (origin.ws / "prompts" / "rules.md").write_text("today's rules\n", encoding="utf-8")
+        _git(origin.ws, origin.env, "add", "-A")
+        _git(origin.ws, origin.env, "commit", "-q", "-m", "main moved on")
+        self.workflow_ref = _git(origin.ws, origin.env, "rev-parse", "HEAD")
+        self.head = head
+        return _run(
+            _step("impl-review.yml", "Checkout PR code")["run"].replace("/tmp/", f"{origin.tmp}/"),
+            origin.tmp,
+            cwd=origin.ws,
+            shell=shell,
+            HEAD_SHA=head,
+            SPEC_ID="spec-a",
+            LIBRARY="plotly",
+            LANGUAGE="python",
+            EXT=".py",
+            GITHUB_SHA=self.workflow_ref,
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+        )
+
+    @SHELLS
+    def test_the_review_reads_the_heads_file_and_the_workflows_rules(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        run = self._checkout(origin, {self.IMPL: "import plotly  # generated\n"}, shell)
+        assert run.rc == 0, run.log
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.head
+        assert (origin.ws / self.IMPL).read_text(encoding="utf-8") == "import plotly  # generated\n"
+        assert (origin.ws / "prompts" / "rules.md").read_text(encoding="utf-8") == "today's rules\n"
+        assert _git(origin.ws, origin.env, "status", "--porcelain") == ""
+
+    @SHELLS
+    def test_a_head_with_more_than_its_pair_is_never_checked_out(self, tmp_path, shell):
+        origin = WriteOrigin(tmp_path)
+        run = self._checkout(origin, {self.IMPL: "x = 1\n", "core/constants.py": "x = 1\n"}, shell)
+        assert run.rc == 1 and any("changes more than its pair's two files" in line for line in run.errors()), run.log
+        assert _git(origin.ws, origin.env, "rev-parse", "HEAD") == self.workflow_ref
+
+
 class TestRepairStartsFromTheCheckedHead:
     IMPL = "plots/spec-a/implementations/python/plotly.py"
     TOOLS = ("pr_tree_check.py", "workspace_overlay.py")
