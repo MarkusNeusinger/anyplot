@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-08
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 77/100 | Updated: 2026-11-30
 """
 
 import os
@@ -20,139 +20,122 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — hybrid-v3 sort order
-IMPRINT_PALETTE = [
-    "#009E73",  # 1 brand green
-    "#C475FD",  # 2 lavender
-    "#4467A3",  # 3 blue
-    "#BD8233",  # 4 ochre
-    "#AE3030",  # 5 matte red (semantic: bad/loss/progression)
-    "#2ABCCD",  # 6 cyan
-    "#954477",  # 7 rose
-    "#99B314",  # 8 lime
-]
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Simulated Phase II Oncology Trial (25 patients, 2 treatment arms)
+# Constants — event types of the plot type; colour is semantic (red progression, cyan ongoing)
+PARTIAL = "Partial Response"
+COMPLETE = "Complete Response"
+PROGRESSION = "Progressive Disease"
+ONGOING = "Ongoing"
+EVENT_COLORS = {
+    PARTIAL: IMPRINT_PALETTE[3],
+    COMPLETE: IMPRINT_PALETTE[2],
+    PROGRESSION: IMPRINT_PALETTE[4],
+    ONGOING: IMPRINT_PALETTE[5],
+}
+EVENT_SHAPES = {PARTIAL: 17, COMPLETE: 8, PROGRESSION: 18}  # triangle, asterisk, diamond; Ongoing is an arrow
+
+# Columns: set these to your table's column names
+PATIENT = "Patient"  # role: patient_id
+DURATION = "Time on Study (Weeks)"  # role: duration
+ARM = "Treatment Arm"  # role: group
+EVENT_TYPE = "Clinical Event"  # role: events
+EVENT_TIME = "Event time (weeks)"  # role: extra
+
+# Data: replace this block with your own table, one row per patient event (a patient without events has one row, event empty)
 np.random.seed(42)
-
 n_patients = 25
 patient_ids = [f"PT-{i + 1:03d}" for i in range(n_patients)]
-arms = np.random.choice(["Arm A (Combo)", "Arm B (Mono)"], n_patients, p=[0.52, 0.48])
-durations = np.round(np.random.gamma(shape=4, scale=5, size=n_patients), 1)
-durations = np.clip(durations, 3, 48)
+arm_draw = np.random.choice(["Arm A (Combo)", "Arm B (Mono)"], n_patients, p=[0.52, 0.48])
+dur_draw = np.clip(np.round(np.random.gamma(shape=4, scale=5, size=n_patients), 1), 3, 48)
 
-events_list = []
-for i in range(n_patients):
-    pid = patient_ids[i]
-    dur = durations[i]
-
+rows = []
+for pid, arm, dur in zip(patient_ids, arm_draw, dur_draw):
+    events = []
     if np.random.rand() < 0.65:
         t = np.round(np.random.uniform(2, min(dur * 0.5, 12)), 1)
-        events_list.append({"patient_id": pid, "time": t, "event_type": "Partial Response"})
-
+        events.append((PARTIAL, t))
         cr_upper = min(dur * 0.8, dur - 1)
         if np.random.rand() < 0.35 and cr_upper > t + 2:
-            t_cr = np.round(np.random.uniform(t + 2, cr_upper), 1)
-            events_list.append({"patient_id": pid, "time": t_cr, "event_type": "Complete Response"})
-
+            events.append((COMPLETE, np.round(np.random.uniform(t + 2, cr_upper), 1)))
     if np.random.rand() < 0.4:
-        t_pd = np.round(np.random.uniform(dur * 0.5, dur), 1)
-        events_list.append({"patient_id": pid, "time": t_pd, "event_type": "Progressive Disease"})
-
+        events.append((PROGRESSION, np.round(np.random.uniform(dur * 0.5, dur), 1)))
     if np.random.rand() < 0.3:
-        events_list.append({"patient_id": pid, "time": dur, "event_type": "Ongoing"})
+        events.append((ONGOING, dur))
+    for event_type, time in events or [(None, np.nan)]:
+        rows.append({PATIENT: pid, DURATION: dur, ARM: arm, EVENT_TYPE: event_type, EVENT_TIME: time})
+df = pd.DataFrame(rows)
 
-events_df = pd.DataFrame(events_list)
+# Plot: reads only df and the constants above
+Y_POS, Y_MIN, Y_MAX, X_MIN, X_END, LABEL, X, Y = "y_pos", "y_min", "y_max", "x_min", "x_end", "label", "x", "y"
+HALF = 0.35  # half the bar height
 
-# Sort patients by duration (shortest at bottom, longest at top)
-bar_df = pd.DataFrame({"patient_id": patient_ids, "duration": durations, "arm": arms})
-bar_df = bar_df.sort_values("duration", ascending=True).reset_index(drop=True)
-bar_df["y_pos"] = range(len(bar_df))
-
-# Map y positions to events
-y_map = dict(zip(bar_df["patient_id"], bar_df["y_pos"]))
-events_df["y_pos"] = events_df["patient_id"].map(y_map)
-
-# Median reference line
-median_duration = float(np.median(durations))
-
-# Bar geometry helpers
-bar_df["y_min"] = bar_df["y_pos"] - 0.35
-bar_df["y_max"] = bar_df["y_pos"] + 0.35
-bar_df["x_min"] = 0.0
-
-# Complete responders — for highlight bands and best-CR annotation
-cr_patients = set(events_df[events_df["event_type"] == "Complete Response"]["patient_id"])
-bar_df["has_cr"] = bar_df["patient_id"].isin(cr_patients)
-cr_bar = bar_df[bar_df["has_cr"]].sort_values("duration", ascending=False)
-best_responder = cr_bar.iloc[0] if len(cr_bar) > 0 else None
-
-# Ongoing patients — separate arrow segments (spec: arrow = still on study)
-ongoing_pids = set(events_df[events_df["event_type"] == "Ongoing"]["patient_id"])
-ongoing_df = bar_df[bar_df["patient_id"].isin(ongoing_pids)][["y_pos", "duration"]].copy()
-ongoing_df["x_end"] = ongoing_df["duration"] + 2.5
-ongoing_df["event_type"] = "Ongoing"
-
-# Non-ongoing events for point markers
-point_events_df = events_df[events_df["event_type"] != "Ongoing"].copy()
-
-# Median annotation
-median_label_df = pd.DataFrame(
-    {"x": [median_duration + 0.5], "y": [-0.65], "label": [f"Median: {median_duration:.0f}w"]}
+# One row per patient, longest at the top
+patients = (
+    df.drop_duplicates(PATIENT)[[PATIENT, DURATION, ARM]].sort_values(DURATION, ascending=True).reset_index(drop=True)
 )
+patients[Y_POS] = range(len(patients))
+patients[Y_MIN] = patients[Y_POS] - HALF
+patients[Y_MAX] = patients[Y_POS] + HALF
+patients[X_MIN] = 0.0
+
+events = df.dropna(subset=[EVENT_TYPE]).copy()
+events[Y_POS] = events[PATIENT].map(dict(zip(patients[PATIENT], patients[Y_POS])))
+point_events = events[events[EVENT_TYPE] != ONGOING]
+
+# Ongoing patients get an arrow past the end of the bar (spec: still on treatment at cutoff)
+ongoing = events[events[EVENT_TYPE] == ONGOING].copy()
+ongoing[X_END] = ongoing[EVENT_TIME] + 2.5
+
+median_duration = float(patients[DURATION].median())
+median_label = pd.DataFrame(
+    {X: [median_duration + 0.5], Y: [-(HALF + 0.3)], LABEL: [f"Median: {median_duration:.0f}w"]}
+)
+
+# Complete responders: highlight bands and the callout for the longest-lasting one
+cr_patients = patients[patients[PATIENT].isin(events.loc[events[EVENT_TYPE] == COMPLETE, PATIENT])]
+best = cr_patients.sort_values(DURATION, ascending=False).iloc[0] if len(cr_patients) else None
+
+arms = sorted(patients[ARM].dropna().unique())
+event_types = [e for e in EVENT_COLORS if e in set(events[EVENT_TYPE])]
 
 title = "swimmer-clinical-timeline · python · letsplot · anyplot.ai"
 
-# Plot
 plot = (
     ggplot()
-    # Subtle CR highlight bands using Imprint green at low alpha
+    # Subtle CR highlight bands
     + geom_rect(
-        aes(xmin="x_min", xmax="duration", ymin="y_min", ymax="y_max"),
-        data=bar_df[bar_df["has_cr"]],
-        fill=IMPRINT_PALETTE[0],
-        alpha=0.12,
+        aes(xmin=X_MIN, xmax=DURATION, ymin=Y_MIN, ymax=Y_MAX), data=cr_patients, fill=IMPRINT_PALETTE[0], alpha=0.12
     )
-    # Treatment duration bars — fill by arm with interactive tooltips (lets-plot feature)
+    # Treatment duration bars, filled by arm, with native tooltips
     + geom_rect(
-        aes(xmin="x_min", xmax="duration", ymin="y_min", ymax="y_max", fill="arm"),
-        data=bar_df,
+        aes(xmin=X_MIN, xmax=DURATION, ymin=Y_MIN, ymax=Y_MAX, fill=ARM),
+        data=patients,
         alpha=0.8,
-        tooltips=layer_tooltips().line("@patient_id").line("Arm: @arm").line("Duration: @duration wks"),
+        tooltips=layer_tooltips()
+        .line(f"@{{{PATIENT}}}")
+        .line(f"{ARM}: @{{{ARM}}}")
+        .line(f"Duration: @{{{DURATION}}} wks"),
     )
-    # Median reference line
     + geom_vline(xintercept=median_duration, color=INK_MUTED, linetype="dashed", size=0.6)
-    # Clinical event markers with interactive tooltips (lets-plot feature)
+    # Clinical event markers at their event times
     + geom_point(
-        aes(x="time", y="y_pos", color="event_type", shape="event_type"),
-        data=point_events_df,
+        aes(x=EVENT_TIME, y=Y_POS, color=EVENT_TYPE, shape=EVENT_TYPE),
+        data=point_events,
         size=4,
         stroke=1.0,
-        tooltips=layer_tooltips().line("@patient_id").line("@event_type").line("Week @time"),
+        tooltips=layer_tooltips().line(f"@{{{PATIENT}}}").line(f"@{{{EVENT_TYPE}}}").line(f"Week @{{{EVENT_TIME}}}"),
     )
-    # Median label annotation
-    + geom_text(aes(x="x", y="y", label="label"), data=median_label_df, size=3.5, hjust=0, color=INK_MUTED)
-    # Arm fill scale — Imprint positions 1 & 2 (first series always #009E73)
-    + scale_fill_manual(
-        name="Treatment Arm", values={"Arm A (Combo)": IMPRINT_PALETTE[0], "Arm B (Mono)": IMPRINT_PALETTE[1]}
-    )
-    # Event color scale — semantic mapping: red for progression (bad outcome), cyan for ongoing
-    + scale_color_manual(
-        name="Clinical Event",
-        values={
-            "Partial Response": IMPRINT_PALETTE[3],
-            "Complete Response": IMPRINT_PALETTE[2],
-            "Progressive Disease": IMPRINT_PALETTE[4],
-            "Ongoing": IMPRINT_PALETTE[5],
-        },
-    )
-    + scale_shape_manual(
-        name="Clinical Event", values={"Partial Response": 17, "Complete Response": 8, "Progressive Disease": 18}
-    )
-    + scale_y_continuous(breaks=list(bar_df["y_pos"]), labels=list(bar_df["patient_id"]), expand=[0.03, 0.05])
-    + scale_x_continuous(name="Time on Study (Weeks)", expand=[0.01, 0.08])
-    + labs(title=title, y="Patient")
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=median_label, size=3.5, hjust=0, color=INK_MUTED)
+    + scale_fill_manual(name=ARM, values=dict(zip(arms, IMPRINT_PALETTE)))
+    + scale_color_manual(name=EVENT_TYPE, values={e: EVENT_COLORS[e] for e in event_types})
+    + scale_shape_manual(name=EVENT_TYPE, values={e: EVENT_SHAPES[e] for e in event_types if e in EVENT_SHAPES})
+    + scale_y_continuous(breaks=list(patients[Y_POS]), labels=list(patients[PATIENT]), expand=[0.03, 0.05])
+    + scale_x_continuous(name=DURATION, expand=[0.01, 0.04])
+    + labs(title=title, y=PATIENT)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -160,40 +143,33 @@ plot = (
         plot_title=element_text(size=16, face="bold", color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text_x=element_text(size=10, color=INK_SOFT),
-        axis_text_y=element_text(size=8, color=INK_SOFT),
+        axis_text_y=element_text(size=9, color=INK_SOFT),
         legend_title=element_text(size=11, face="bold", color=INK),
         legend_text=element_text(size=10, color=INK_SOFT),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color=GRID),
         legend_position="right",
-        panel_grid_major_x=element_line(color=INK_SOFT, size=0.25),
+        panel_grid_major_x=element_line(color=GRID, size=0.3),
         panel_grid_major_y=element_blank(),
         panel_grid_minor=element_blank(),
         axis_line=element_line(color=INK_SOFT),
-        panel_border=element_rect(color=INK_SOFT, size=0.4),
     )
     + ggsize(800, 450)
 )
 
-# Ongoing patient arrows — mapped via color="event_type" so "Ongoing" appears in the legend
-if len(ongoing_df) > 0:
+# Ongoing arrows share the event colour scale, so "Ongoing" appears in the legend
+if len(ongoing) > 0:
     plot = plot + geom_segment(
-        aes(x="duration", xend="x_end", y="y_pos", yend="y_pos", color="event_type"),
-        data=ongoing_df,
+        aes(x=EVENT_TIME, xend=X_END, y=Y_POS, yend=Y_POS, color=EVENT_TYPE),
+        data=ongoing,
         size=1.5,
         arrow=arrow(type="closed", angle=20, length=6),
     )
 
-# Best CR annotation — geom_label gives a boxed callout for visual prominence
-if best_responder is not None:
+# Callout on the longest-lasting complete responder
+if best is not None:
     plot = plot + geom_label(
-        aes(x="x", y="y", label="label"),
-        data=pd.DataFrame(
-            {
-                "x": [float(best_responder["duration"]) * 0.5],
-                "y": [float(best_responder["y_pos"]) + 0.6],
-                "label": ["Best CR"],
-            }
-        ),
+        aes(x=X, y=Y, label=LABEL),
+        data=pd.DataFrame({X: [best[DURATION] * 0.5], Y: [best[Y_POS] + HALF + 0.25], LABEL: ["Best CR"]}),
         size=4,
         hjust=0.5,
         color=IMPRINT_PALETTE[2],
@@ -202,7 +178,7 @@ if best_responder is not None:
         label_size=0.5,
     )
 
-# Save — theme-suffixed as required by pipeline; path="." writes to current dir
+# Save
 ggsave(plot, f"plot-{THEME}.png", scale=4, path=".")
 ggsave(plot, f"plot-{THEME}.html", path=".")
 
