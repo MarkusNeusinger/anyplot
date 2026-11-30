@@ -1,7 +1,7 @@
 """ anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import Circle, Polygon
+from matplotlib.patches import Circle, Rectangle
 
 
 # Theme tokens — Imprint palette chrome
@@ -33,7 +33,7 @@ FRUIT = "Fruit"  # role: category
 PRODUCTION = "Production (Mt)"  # role: value
 
 # Data: replace this block with your own table, for example df = pd.read_csv("production.csv")
-df = pd.DataFrame({FRUIT: ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"], PRODUCTION: [43, 32, 27, 18, 23]})
+df = pd.DataFrame({FRUIT: ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"], PRODUCTION: [93, 76, 135, 79, 58]})
 
 # Plot
 df = df.dropna(subset=[PRODUCTION])
@@ -51,7 +51,8 @@ max_icons = max(full_icons) + 1  # longest row incl. its partial icon
 # Layout parameters
 icon_r = 0.33  # icon radius in data units
 x_step = 0.88  # center-to-center horizontal spacing
-y_rows = list(range(n_cats - 1, -1, -1))  # [4, 3, 2, 1, 0] top → bottom
+ROW_GAP = 1.6  # vertical spacing between rows, so the rows fill the equal-aspect canvas
+y_rows = [ROW_GAP * i for i in range(n_cats - 1, -1, -1)]  # top → bottom
 
 # Figure
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -75,16 +76,11 @@ for row_idx, (n_full, frac) in enumerate(zip(full_icons, partials, strict=True))
                 (x_p, y), icon_r, facecolor=INK_MUTED, alpha=0.25, edgecolor="none", transform=ax.transData, zorder=2
             )
         )
-        # Build a filled polygon for the left `frac` of the circle
-        # The vertical chord is at x = x_p + icon_r*(2*frac - 1)
-        theta_chord = np.arccos(np.clip(2 * frac - 1, -1.0, 1.0))
-        n_arc = 64
-        theta_arc = np.linspace(theta_chord, 2 * np.pi - theta_chord, n_arc)
-        arc_verts = np.column_stack([x_p + icon_r * np.cos(theta_arc), y + icon_r * np.sin(theta_arc)])
-        # Close with the vertical chord (last arc point back to first)
-        poly_verts = np.vstack([arc_verts, arc_verts[[0]]])
-        ax.add_patch(
-            Polygon(poly_verts, closed=True, facecolor=BRAND, edgecolor="none", transform=ax.transData, zorder=3)
+        # Brand circle clipped to its left `frac` share
+        filled = Circle((x_p, y), icon_r, facecolor=BRAND, edgecolor="none", zorder=3)
+        ax.add_patch(filled)
+        filled.set_clip_path(
+            Rectangle((x_p - icon_r, y - icon_r), 2 * icon_r * frac, 2 * icon_r, transform=ax.transData)
         )
 
     # Value annotation at row end
@@ -93,7 +89,8 @@ for row_idx, (n_full, frac) in enumerate(zip(full_icons, partials, strict=True))
 
 # Axes bounds
 ax.set_xlim(-icon_r * 2.2, (max_icons - 1) * x_step + icon_r + 1.9)
-ax.set_ylim(-0.72, n_cats - 0.28)
+ax.set_ylim(-0.9 * ROW_GAP, (n_cats - 1) * ROW_GAP + 0.9 * ROW_GAP)
+ax.set_aspect("equal", adjustable="datalim")  # keep icons circular whatever the row length
 
 # Category labels on left axis
 ax.set_yticks(y_rows)
