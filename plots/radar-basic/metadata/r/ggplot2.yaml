@@ -15,102 +15,94 @@ preview_html_dark: null
 quality_score: 78
 review:
   strengths:
-  - Custom coord_radar() ggproto correctly produces straight-edge polygon spokes instead
-    of ggplot2's default curved polar arcs
-  - 'Palette and theme chrome fully compliant: first series #009E73, second #C475FD
-    in canonical Imprint order, both renders theme-correct with identical data colors'
-  - Data tells a clear compare/contrast story between two employees through color
-    and fill overlap without needing annotations
-  - 'All mandated spec features present: alpha-filled polygons (0.25), regular gridlines
-    at 20-unit intervals, distinct series colors with legend, polygon closed correctly'
-  - This attempt's label_radius/y-limit adjustments kept every category label fully
-    inside the canvas with generous margin - no new clipping introduced
+  - Custom ggproto CoordRadar subclassing CoordPolar with is_linear = TRUE gives straight
+    polygon edges, a ggplot2-native extension
+  - 'Imprint palette and theme chrome compliant: #009E73 then #C475FD, identical in
+    both renders, every text element theme-correct'
+  - 'All spec features present: alpha 0.25 fills, gridlines every 20, labeled axis
+    ends, closed polygons, legend'
+  - The radar disc fills the canvas well with balanced margins
   weaknesses:
-  - 'CARRIED OVER FROM ATTEMPTS 1-2, STILL UNRESOLVED: The ''Problem Solving'' axis
-    label''s leading ''P'' renders as a broken/incomplete glyph (missing vertical
-    stem/bowl) in BOTH light and dark renders, pixel-identical across all three attempts.
-    Two different fixes have now failed (manual geom_text layer in Attempt 2; clip=''off''
-    on the coord + larger label_radius/y-limits in this attempt), ruling out CoordPolar/CoordRadar
-    clipping or transform logic as the cause. Investigate a ragg/font-glyph rendering
-    issue (explicit family= on the text layer), or whether the corruption follows
-    the letter ''P'' vs. the axis position (reorder competencies to test), or render
-    a minimal standalone repro without the radar coord.'
-  - 'CARRIED OVER FROM ATTEMPT 2, STILL UNRESOLVED: The radial-scale indicator, now
-    labs(subtitle = ''Score (0-100 scale)'') styled via plot.subtitle, still does
-    not render anywhere in either PNG. Switching from caption to subtitle ruled out
-    that plot.caption specifically was the problem. Inspect the built gtable (ggplot_build()/ggplotGrob())
-    for a zero-height subtitle grob, check plot.margin, or test the subtitle on a
-    minimal plot without coord_radar/bottom legend to isolate the cause.'
-  - The 'Leadership' axis spoke gridline still crosses directly through the 'Solving'
-    portion of the 'Problem Solving' label - minor but reduces polish; consider shortening
-    the gridline's radius or nudging the label position slightly outward.
+  - 'VQ-01, VQ-05 (both): the leading ''P'' of the ''Problem Solving'' label is cut
+    off and reads ''?roblem Solving'' → the full label visible. Likely cause: the
+    panel or coord clipping the geom_text label at label_radius = 108 on the left
+    side.'
+  - 'VQ-06 (both): the radial scale 0-100 has no title or unit anywhere; the subtitle
+    ''Score (0-100 scale)'' set in labs() does not render → a visible scale title.
+    Likely cause: the subtitle grob dropped in the layout of the custom CoordRadar
+    plot.'
+  - 'VQ-02 (both): ring and spoke gridlines run through the category labels ''Communication'',
+    ''Problem Solving'' and ''Teamwork'' → labels clear of gridlines. Likely cause:
+    label_radius = 108 puts the labels where rings and spokes still run.'
+  - 'Suggestion: the radial tick labels 0-100 sit far left of the rings; value labels
+    along one spoke would tie each value to its ring.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1.
-      Chrome: Title "radar-basic · r · ggplot2 · anyplot.ai" in dark ink, centered, fully legible. Five of six category axis labels crisp and legible ("Communication", "Technical Skills", "Teamwork", "Leadership", "Adaptability"); radial tick labels (0/20/40/60/80/100) legible in soft grey; legend below in an elevated cream box with both entries readable.
-      Data: Two overlapping alpha-0.25 filled polygons - Alice Chen in brand green (#009E73), Marcus Webb in lavender (#C475FD) - confirmed first series is #009E73.
-      Defects: "Problem Solving" label's leading "P" is a broken/incomplete glyph (missing vertical stem/bowl), reading as "?roblem Solving" - confirmed via pixel-level zoom NOT canvas-edge clipping (≈225px of clear margin to the left). Identical defect to Attempts 1-2; this attempt's clip="off" fix on CoordRadar did not resolve it. The intended radial-scale subtitle ("Score (0-100 scale)") does not render anywhere - verified via full pixel scan of the region between title and chart.
-      Legibility verdict: FAIL for the "Problem Solving" label and the missing subtitle; all other text PASSES.
+      Background: warm off-white, #FAF8F1.
+      Chrome: title in dark ink; no subtitle or radial scale title; radial ticks 0-100 at the left; category labels in dark ink, but the leading 'P' of 'Problem Solving' is cut off (reads '?roblem Solving'); legend at the bottom on the elevated box. Gridlines cross several labels.
+      Data: two alpha-filled polygons with lines and points - Alice Chen #009E73, Marcus Webb #C475FD; the radar fills the canvas well.
+      Legibility verdict: FAIL ('Problem Solving' label cut)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17.
-      Chrome: Title, axis category labels, and legend text all correctly flip to light ink and remain legible - no dark-on-dark failures.
-      Data: Colors identical to light render (#009E73 / #C475FD) - only chrome flipped, as required.
-      Defects: The "Problem Solving" broken-"P" glyph reproduces pixel-identically to the light render, and the subtitle is likewise absent - confirms both are deterministic, theme-independent rendering bugs.
-      Legibility verdict: FAIL for the "Problem Solving" label and the missing subtitle; all other text PASSES.
+      Background: warm near-black, #1A1A17.
+      Chrome: all text flips to light ink, no dark-on-dark; the same cut 'P' on 'Problem Solving'.
+      Data: same #009E73 / #C475FD as the light render.
+      Legibility verdict: FAIL ('Problem Solving' label cut)
   criteria_checklist:
     visual_quality:
-      score: 20
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 0
+        score: 6
         max: 8
         passed: false
-        comment: '''Problem Solving'' label''s leading ''P'' is a broken/incomplete
-          glyph in both themes, unresolved across 3 attempts'
+        comment: The leading 'P' of 'Problem Solving' is cut off in both renders (defect
+          line)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Leadership spoke gridline crosses through 'Solving' text; minor,
-          still readable
+        passed: false
+        comment: Ring and spoke gridlines run through the category labels (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers, lines, and polygons clearly visible and well-sized
+        comment: Lines 1.1 mm and 2.8 mm vertex points prominent for 12 sparse vertices;
+          legend glyphs show fill, line and point in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast, CVD-safe, alpha-blended overlap readable
+        comment: Green vs lavender separate in lightness and hue, CVD-safe; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: No clipping at any canvas edge; good proportions and margins
+        passed: false
+        comment: Radar fills the canvas well, but the 'Problem Solving' label is cut
+          off (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 1
         max: 2
         passed: false
-        comment: Radial-scale subtitle 'Score (0-100 scale)' does not render in either
-          PNG
+        comment: Radial scale 0-100 has no title or unit anywhere (defect line)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, theme-correct chrome in both
-          renders'
+        comment: 'First series #009E73, second #C475FD in Imprint order, identical
+          in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -118,20 +110,22 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Thoughtful palette/alpha use, but unresolved rendering defects undercut
-          polish
+        comment: 'Style-guide baseline: theme tokens, centered title, legend on the
+          elevated surface; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Customized theme_minimal, subtle grid, refined legend box
+        comment: Grid rule met (subtle INK 15 % rings), minor grid off; no further
+          refinement chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: false
-        comment: Color contrast and overlap create a clear compare/contrast story
+        comment: Two contrasting profiles displayed; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,100 +135,114 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct radar/spider chart with straight-edge polygon spokes
+        comment: Correct radar chart with straight-edged polygons; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Alpha-filled polygons, gridlines at 20-unit intervals, distinct colors,
-          legend, closed polygon
+        comment: Alpha 0.25 fills, gridlines at 20/40/60/80/100, axis labels at the
+          outer edge, distinct colors with legend, closed polygons; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Axes correctly map competencies to scores for both employees
+        comment: Vertices sit on the spokes at their scores; scale 0 at center to
+          100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, legend labels match data
+        comment: Title in the mandated format; legend entries are the employee names
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows contrasting strength/weakness profiles across all six competencies
+        comment: 'Six axes, two series that cross: each is stronger on different competencies'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic, neutral employee-review scenario
+        comment: Neutral employee competency review with plausible names
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Scores plausible on a 0-100 scale
+        comment: Scores 60-92 on a 0-100 scale, plausible for performance reviews;
+          no Check values in the spec
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper function (coord_radar) needed to extend ggplot2, justified
+        comment: Reads top to bottom; coord_radar() is the ggproto extension ggplot2
+          needs, which CQ-01 does not score
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: set.seed(42) present, though data is deterministic anyway
+        comment: Hard-coded deterministic data (set.seed present)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports
+        comment: ggplot2, dplyr, ragg all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake functionality
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct plot-{theme}.png output via ragg::agg_png
+        comment: ggsave plot-{THEME}.png via ragg::agg_png, current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: Correct, idiomatic ggplot2 usage throughout
+        passed: false
+        comment: Grammar-of-graphics layering (geom_polygon/line/point over one long
+          data frame, scale_*_manual); category labels via a geom_text layer instead
+          of the coord's axis text keeps it at the default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Custom ggproto CoordRadar extending CoordPolar for straight-edged
-          polygon spokes
+        passed: false
+        comment: ggproto subclass of CoordPolar (is_linear = TRUE) for straight radar
+          edges, an extension mechanism unique to ggplot2
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9011b9f6bb
+  last_kept:
+    pr: 15229
+    code: regression
+    note: '#15229 was kept because the review found it worse than the live version
+      here: The radar disc is smaller: the 100 ring shrank from about 1640 px to about
+      1330 px in diameter, leaving an empty band and wider margins (whole chart area,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
