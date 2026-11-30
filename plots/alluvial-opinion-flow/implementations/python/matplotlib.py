@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -10,6 +10,7 @@ import matplotlib.patches as mpatches
 import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, to_hex, to_rgb
 from matplotlib.path import Path
 
 
@@ -25,15 +26,10 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
-# Semantic Imprint colors for a diverging opinion scale: strongly positive -> green, positive -> cyan,
-# neutral -> muted anchor, negative -> ochre, strongly negative -> red. Other labels fall back to the palette.
-SEMANTIC = {
-    "Strongly Support": "#009E73",
-    "Support": "#2ABCCD",
-    "Neutral": INK_MUTED,
-    "Oppose": "#BD8233",
-    "Strongly Oppose": "#AE3030",
-}
+# Ordered opinion scale: discrete steps of the Imprint diverging marks ramp, red pole (Strongly Oppose)
+# -> grey midpoint (Neutral) -> green pole (Strongly Support).
+DIV_MARKS = [(0.0, "#AE3030"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#009E73")]
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
 STABLE_ALPHA = 0.55
 CHANGED_ALPHA = 0.22
 
@@ -67,7 +63,8 @@ df = pd.DataFrame(
 # Plot
 waves = list(dict.fromkeys(df[WAVE])) + [df[NEXT_WAVE].iloc[-1]]
 categories = list(dict.fromkeys(df[SOURCE]))
-colors = {cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)}
+# Categories run best -> worst in the data, so the first sits at the green pole of the ramp
+colors = {cat: to_hex(imprint_div(1 - i / max(len(categories) - 1, 1))) for i, cat in enumerate(categories)}
 
 # Respondents per opinion block: outgoing flows for every wave but the last, incoming flows for the last
 outgoing = df.groupby([WAVE, SOURCE])[FLOW].sum()
@@ -157,6 +154,13 @@ for t_idx in range(len(waves) - 1):
             from_offsets[from_cat] += from_height
             to_offsets[to_cat] += to_height
 
+
+def label_color(fill):
+    """Dark ink on light fills, white on dark fills (WCAG relative luminance)."""
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in to_rgb(fill))
+    return "#1A1A17" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 else "white"
+
+
 # Nodes with rounded corners and respondent counts
 shadow_effect = [patheffects.withSimplePatchShadow(offset=(1.0, -1.0), shadow_rgbFace="#00000012")]
 for wave in waves:
@@ -183,8 +187,7 @@ for wave in waves:
             va="center",
             fontsize=8,
             fontweight="bold",
-            color=INK if cat == categories[len(categories) // 2] else "white",
-            path_effects=[patheffects.withStroke(linewidth=0.8, foreground="#00000015")],
+            color=label_color(colors[cat]),
         )
 
 # Wave column headers
