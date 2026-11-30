@@ -2377,6 +2377,8 @@ def cmd_first_reviews(args: argparse.Namespace) -> int:
 
 
 def cmd_freeze(args: argparse.Namespace) -> int:
+    if args.write_lock and not args.execute:
+        raise HarnessError("--write-lock needs --execute: the lock is written once the uploaded renders match it")
     manifest = load_manifest(Path(args.manifest))
     repo = Path(args.repo)
     staging = Path(args.staging)
@@ -2400,13 +2402,10 @@ def cmd_freeze(args: argparse.Namespace) -> int:
                 for t, p in pair.items()
             )
         )
-    if args.write_lock:
-        Path(args.lock).write_text(lock_text, encoding="utf-8")
-        print(f"wrote {args.lock}")
     if not args.execute:
         print("\nDry run. The owner-authorized upload is exactly (no clobber, no deletes):\n")
         print("\n".join(shlex.join(c) for c in result["commands"]) or "(nothing to upload)")
-        print(f"\nRe-run with --execute{'' if args.write_lock else ' --write-lock'} to upload and write the lock.")
+        print("\nRe-run with --execute --write-lock to upload and write the lock.")
         return 0
     for command in result["commands"]:
         print(f"+ {shlex.join(command)}")
@@ -2415,6 +2414,10 @@ def cmd_freeze(args: argparse.Namespace) -> int:
     if problems:
         raise HarnessError("uploaded set does not match the lock:\n  " + "\n  ".join(problems))
     print(f"verified {len(result['lock']['objects'])} public objects against the lock")
+    # Only now: a lock for renders that aren't public would let the prep job accept a set it can't bundle.
+    if args.write_lock:
+        Path(args.lock).write_text(lock_text, encoding="utf-8")
+        print(f"wrote {args.lock}")
     return 0
 
 
