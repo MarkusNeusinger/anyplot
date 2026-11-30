@@ -12,47 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 74
 review:
   strengths:
-  - Full Imprint palette with well-reasoned semantic color assignment (green=standards,
-    blue=fit, ochre=uncertainty band, red=result)
-  - Regression equation + R² annotation correctly injected into the SVG at a non-overlapping
-    upper-left position
-  - Crosshair dashed lines effectively demonstrate the Beer-Lambert concentration-determination
-    workflow
-  - Both themes render correctly with full chrome adaptation; no dark-on-dark or light-on-light
-    failures
-  - Code is clean, reproducible, and idiomatic pygal throughout (per-point tooltip
-    labels, None gaps, HTML export)
-  - Interactive HTML output saved alongside the PNG
+  - Imprint colors assigned by role (green standards, blue fit, ochre interval, red
+    unknown) identically in both themes
+  - Crosshair reaches both axes with the determined concentration in the legend entry
+  - Per-point tooltip labels and None-gap discontinuities in the interactive HTML
   weaknesses:
-  - 'Prediction interval is shown as two dashed boundary lines (upper + lower) rather
-    than a filled band — spec says ''prediction interval band'', which implies a shaded
-    area. Repair should inject a semi-transparent polygon via SVG (fill-opacity~0.15
-    in OCHRE #BD8233) using the same SVG-injection mechanism already used for the
-    equation annotation.'
-  - PI upper/lower dashed lines and the regression fit line are visually very close
-    together, making the three lines hard to distinguish at first glance — increase
-    stroke_dasharray spacing (e.g., '12,8') or reduce PI stroke width to 6 to differentiate
-    from the 5px solid fit line.
-  - Bottom legend with 4 entries is slightly cramped; nudging legend_font_size to
-    48 would improve mobile-scale readability without overflow.
+  - 'VQ-03, SC-02 (both): the prediction interval is two lines that sit almost on
+    the fit line, so fit, upper and lower bound read as one brown line and no band
+    is visible (C3) → a filled band of the correct width behind the line and markers.
+    Likely cause: two stroked series instead of a fill=True polygon, plus the width
+    error below.'
+  - 'DQ-03 (code): the prediction interval uses std_err (the slope''s standard error,
+    about 0.0007) in place of the residual standard deviation (about 0.009), so the
+    half-width is about ±0.002 instead of about ±0.03 (about -93 %) → residual SD
+    from the fit residuals. Likely cause: se_fit = std_err * np.sqrt(...).'
+  - 'SC-02 (both): the unknown''s horizontal and vertical lines render solid, not
+    dashed (C4) → dashed lines. Likely cause: stroke_dasharray is not a pygal option;
+    the dash belongs in stroke_style={''dasharray'': ...}.'
+  - 'SC-02 (both): the crosshair ends at x = -0.3 and at A = 0 carry red markers the
+    same size as the unknown, so three red dots read as samples (C4) → markers only
+    at the intersection. Likely cause: dots_size=14 on every point of the unknown
+    series.'
+  - 'VQ-01 (both): y tick labels mix sizes (0.5 smaller than 0.4 and 0.6) and x ticks
+    at 56 px dominate the 44 px y ticks → one tick size on both axes (about 44 px).
+    Likely cause: label_font_size=56 vs major_label_font_size=44.'
+  - 'CQ-04 (code): a sys.path/chdir hack (lines 11-15) and an SVG string injection
+    at hand-tuned pixel coordinates with a cairosvg re-render (lines 175-194) replace
+    what pygal''s print_labels with a per-point label and render_to_png do natively
+    → use them and delete the injection. Likely cause: working around the in-plot
+    equation.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "calibration-beer-lambert · python · pygal · anyplot.ai" clearly readable in dark ink. X-axis label "Concentration (mg/L)" and Y-axis label "Absorbance" clearly readable. Tick labels (0.0–13.0, 0.0–0.6) legible. Regression equation annotation "A = 0.0457·C + 0.0031 R² = 0.9985" in italic muted text upper-left — readable. Bottom legend 4 entries in 2 columns — legible.
-      Data: 7 green (#009E73) scatter dots for calibration standards. Blue (#4467A3) regression fit line running diagonally bottom-left to top-right (partially overlapped by ochre PI band). Ochre (#BD8233) dashed lines for upper/lower PI bounds close to fit line. Red (#AE3030) crosshair (horizontal + vertical dashed lines with markers) at ~7.59 mg/L.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1.
+      Chrome: mandated title, 'Absorbance' and 'Concentration (mg/L)' titles; x ticks larger than y ticks and the 0.5 y tick smaller than its neighbours; italic equation 'A = 0.0457·C + 0.0031 R² = 0.9985' upper left; two-column bottom legend. All readable.
+      Data: 7 green #009E73 standards; blue fit line and two ochre interval lines collapsed into a single brownish line; red solid crosshair from the unknown at 7.59 mg/L to both axes with red dots at both ends and the intersection.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title, axis labels, tick labels, annotation all rendered in light text appropriate for dark surface. Annotation (#B8B7B0 INK_SOFT in dark mode) provides adequate contrast against near-black background. Bottom legend legible. No dark-on-dark failures detected.
-      Data: Colors identical to light render — green standards dots (#009E73), blue/ochre fit+PI lines (#4467A3/#BD8233), red crosshair (#AE3030). Only chrome flipped between themes.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark issues
+      Background: warm near-black #1A1A17.
+      Chrome: light text for title, axes, ticks, legend, equation; no dark-on-dark.
+      Data: colors identical to light; fit and interval lines again indistinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -60,76 +66,70 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All text readable in both themes; bottom legend slightly small but
-          legible at full resolution
+        comment: Y tick labels mix sizes (0.5 renders smaller than 0.4/0.6) and x
+          ticks at 56 px vs y at 44 px (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Slight visual crowding near crosshair intersection (~7.59 mg/L) but
-          no true overlap
+        comment: No text collisions; unknown point clear of the 8 mg/L standard
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All elements visible; PI dashed lines sit very close to fit line
-          making them hard to distinguish
+        comment: The PI bounds collapse onto the fit line so fit, upper and lower
+          bound read as a single brown line in both themes (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Adequate contrast; red/green used with shape redundancy (dots vs
-          crosshair lines)
+        comment: Adequate contrast; roles separated by mark type
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 correct; good proportions, generous margins, title ~70%
-          width
+        comment: Canvas well used; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Concentration (mg/L) with units and Absorbance correct
+        comment: '''Concentration (mg/L)'' and ''Absorbance'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; semantic exception for blue fit/ochre PI/red
-          unknown is well-reasoned; backgrounds correct'
+        comment: '#009E73 first series; blue, ochre, red Imprint colors; correct backgrounds'
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Purposeful semantic color scheme, equation annotation, custom CSS
-          border removal, 4-layer visual hierarchy
+        comment: Style-guide baseline; equation in italic soft ink
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Border and axis lines removed: baseline'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Chart border CSS removed, y-only grid, generous margins, theme-adaptive
-          chrome
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: Crosshair effectively demonstrates analytical workflow; clear narrative
-          from standards to fit to unknown determination
+        comment: Determined concentration surfaced in the legend entry 'Unknown →
+          7.59 mg/L'
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -137,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: XY scatter with regression fit line is correct chart type
+        comment: XY calibration curve
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 1
         max: 4
-        passed: true
-        comment: Standards, fit, equation+R2, crosshair all present; PI shown as dashed
-          boundary lines not filled band
+        passed: false
+        comment: Prediction interval drawn as two lines, not a band (C3); crosshair
+          lines render solid, not dashed (C4); crosshair ends carry markers identical
+          to the unknown (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Concentration(mg/L), Y=Absorbance, all 7 standards visible
+        comment: Axes correct, all 7 standards at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches spec-id · python · pygal · anyplot.ai exactly; legend
-          labels descriptive
+        comment: Title in the mandated format; legend matches
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -167,23 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All features present: scatter, fit, R2, PI boundaries, unknown crosshair'
+        comment: Standards, fit, equation, R², interval, unknown present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Copper sulfate at 810 nm plausible; 0-12 mg/L range and absorbance
-          0-0.55 physically realistic; R2=0.9985 typical; neutral scientific context
+        comment: Copper sulfate at 810 nm, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Y-axis -0.02 to 0.62, X-axis -0.3 to 13.0; data breathes with good
-          padding
+        comment: Prediction interval uses the slope's standard error instead of the
+          residual SD, so its half-width is about ±0.002 instead of about ±0.03 (defect
+          line)
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -191,13 +191,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean sequential script
+        comment: Sequential script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -206,36 +206,46 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: No fake interactivity; SVG injection for annotation is legitimate
-          creative workaround
+        comment: sys.path/chdir hack and SVG string injection at hand-tuned pixel
+          coordinates where print_labels places a label natively; stroke_dasharray
+          is not a pygal option (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html for interactive library
+        comment: plot-{THEME}.png via cairosvg and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: pygal.XY correct; Style with Imprint tokens; per-point dict format;
-          None gaps; HTML export
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Per-point tooltip labels, None-gap discontinuity, custom CSS injection,
-          SVG annotation injection, interactive HTML
+        comment: pygal.XY with per-point dicts, but output post-processed outside
+          pygal and dash option passed under a non-existent keyword
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-point tooltip labels and None-gap discontinuities
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15424
+    code: regression
+    note: '#15424 was kept because the review found it worse than the live version
+      here: The unknown''s marker now overlaps the 8 mg/L standard (7.88 vs 8.0 mg/L)
+      where the predecessor''s unknown at 7.59 mg/L sat clear of it (intersection
+      of the crosshair with the line near 8 mg/L, both ren. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - scipy
