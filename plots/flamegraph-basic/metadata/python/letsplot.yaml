@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:28:54Z'
-updated: '2026-11-30T22:51:31Z'
+updated: '2026-11-30T22:59:42Z'
 generated_by: claude-sonnet
-workflow_run: 46529836144
+workflow_run: 46531382511
 issue: 4665
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,38 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/letsplot/plot-dark.html
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - Warm flame palette stepped by depth and sibling rank, so neighbouring frames always
-    differ in hue, identical in both themes with dark labels readable on every fill
-  - Labels drawn only where the bar is wide enough, never spilling past their bar
-  - layer_tooltips() with @{field} templates adds function, samples, percentage and
-    full stack in the interactive HTML
-  - Clean single ggplot(df) with column constants, geom_rect + scale_fill_identity,
-    theme_void chrome threaded through PAGE_BG/INK
-  - 'Single basic profile: no highlighted hot path, callouts or reference lines'
+  - 'Warm flame palette (#FFD54F..#EF6C57) stepped by depth and sibling rank so neighbouring
+    frames always differ in hue, identical in both themes, with dark #1A1A17 labels
+    readable on every fill'
+  - 'Every callee now sits within its caller''s width: init_config (100) holds load_file
+    + parse_yaml (95) and cleanup (60) holds flush_cache + close_conn (57)'
+  - Labels drawn only where the bar is wide enough (width test against label length),
+    so no name spills past its bar
+  - layer_tooltips() with .title()/.line() @{field} templates gives function, samples,
+    share and full stack on hover in the HTML
+  - Single basic profile drawn by geom_rect + scale_fill_identity under theme_void,
+    chrome threaded through PAGE_BG/INK
   weaknesses:
-  - 'SC-02, DQ-03 (both): init_config''s callees load_file + parse_yaml hold 95 samples
-    under a 90-sample caller and cleanup''s flush_cache + close_conn hold 57 under
-    50, so flush_cache runs about 7 samples (~22 px) past cleanup and covers the start
-    of load_file, and parse_yaml runs about 5 samples past init_config: callees leave
-    their caller''s width (C1) → callee sums at or below the caller (e.g. init_config
-    100, cleanup 60, main raised to keep its self time). Likely cause: the samples
-    dict at lines 65–87, laid out with scale = width / value_of[parent] at line 115.'
-  - 'Suggestion: a y-axis titled ''Stack depth'' or a caption ''width = share of samples''
-    would tell a first-time reader how to read the frames.'
+  - 'Suggestion: the unused IMPRINT_PALETTE constant (line 40) could be dropped, since
+    the flame palette replaces it.'
+  - 'Suggestion: left-aligning children (self time after the last child) would match
+    the conventional flame graph layout more closely than splitting self time on both
+    sides.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'flamegraph-basic · python · letsplot · anyplot.ai' centered at the top, about 54% of the width; no axes (theme_void).
-      Data: five rows of full-height rectangles, root 'main' (yellow #FFD54F) at the bottom, process_request, then compute / parse_input / serialize, then matrix_mult / transform / tokenize / to_json, then dot_product and two narrow transform callees. Fills cycle through warm yellows, oranges and coral-reds (#FFD54F..#EF6C57) so neighbours differ, separated by thin page-colored lines. Bold dark labels sit only in wide bars. On the left the cleanup and init_config callees run past their callers' right edges (flush_cache past cleanup, parse_yaml past init_config). No Imprint first-series rule applies: the spec mandates a warm flame palette.
+      Data: five rows of full-height rectangles with the root 'main' (yellow) at the bottom spanning nearly the full width; process_request above it with init_config and cleanup to its left; compute / parse_input / serialize; then matrix_mult / transform / tokenize / to_json; dot_product and two narrow transform callees on top. Warm yellows, oranges and coral-reds alternate so neighbours differ, separated by thin page-colored lines. Bold dark labels only in wide bars. Every callee sits inside its caller's width, including cleanup's and init_config's callees on the left. No Imprint first-series rule applies: the spec mandates the warm flame palette.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title in light #F0EFE8, readable; no dark-on-dark text.
-      Data: identical fill colors to the light render; separators now near-black, reading as thin dark slits. In-bar labels stay dark #1A1A17 on the light warm fills and read clearly. Same callee spill at the left.
+      Chrome: title in light #F0EFE8, clearly readable; no dark-on-dark text.
+      Data: fill colors identical to the light render; separators now near-black thin slits. In-bar labels stay dark #1A1A17 on the light warm fills and read clearly.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,9 +54,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16 pt bold and in-bar labels (geom_text size 7, bold) explicitly
-          sized; dark #1A1A17 labels read on every warm fill in both themes; title
-          ~54% of width'
+        comment: Title 16 pt bold and in-bar labels (geom_text size 7 bold) explicitly
+          sized; dark labels read on every warm fill in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -70,21 +68,20 @@ review:
         max: 6
         passed: true
         comment: Full-height frames with thin page-colored separators; narrow frames
-          stay visible
+          visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neighbouring frames differ in hue and luminance plus a separator,
-          so no frame depends on red-green alone
+        comment: Neighbouring frames differ in hue and luminance plus a separator
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the root spans almost the full width, title near
-          the top, ragged top edge is permitted (C6)
+        comment: Canvas gate passed; root spans nearly the full width, ragged top
+          permitted (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,9 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Warm yellow/orange/red flame palette the spec''s Notes ask for (domain
-          convention), identical in both themes; backgrounds #FAF8F1 / #1A1A17; title
-          INK flips'
+        comment: 'Warm flame palette the spec''s Notes ask for, identical in both
+          themes; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -110,7 +106,7 @@ review:
         max: 8
         passed: false
         comment: 'Baseline: the warm palette and explicit sizes the spec and style
-          guide require, nothing decided beyond them'
+          guide require'
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -123,9 +119,9 @@ review:
         max: 6
         passed: false
         comment: Data displayed; no hierarchy chosen beyond the Notes (correct for
-          the basic variant)
+          basic)
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,17 +129,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single-profile flame graph, root at bottom, no highlighted path,
-          no callouts or reference lines
+        comment: Single-profile flame graph, root at bottom, no highlights, callouts
+          or reference lines
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Warm palette, adjacent siblings, in-bar labels, root at bottom present;
-          C1 broken: init_config''s callees sum to 95 samples under a 90-sample caller
-          and cleanup''s to 57 under 50, so flush_cache and parse_yaml spill past
-          their callers (defect line)'
+        passed: true
+        comment: Root at bottom, every callee within its caller (C1), adjacent siblings,
+          warm palette, in-bar labels
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -157,9 +151,9 @@ review:
         max: 3
         passed: true
         comment: Title 'flamegraph-basic · python · letsplot · anyplot.ai'; no legend
-          needed, the colors encode nothing
+          needed, colors encode nothing
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,13 +171,12 @@ review:
         comment: Plausible request-handling CPU profile with realistic function names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked parent vs child sums: all other frames hold (process_request
-          790/800, compute 410/420, ...), but init_config''s callees sum to 95 samples
-          under a 90-sample caller and cleanup''s to 57 under 50, so flush_cache and
-          parse_yaml spill past their callers (defect line)'
+        passed: true
+        comment: 'Checked parent vs child sums for every caller: main 960/1000, process_request
+          790/800, compute 410/420, init_config 95/100, cleanup 57/60 — all children
+          fit'
     code_quality:
       score: 10
       max: 10
@@ -211,8 +204,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Breadth-first layout is what no available call computes for a flame
-          graph; no fake UI
+        comment: Breadth-first layout is not computed by an available call; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -220,7 +213,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with ggsave(scale=4)
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -229,18 +222,18 @@ review:
         max: 5
         passed: false
         comment: Correct ggplot(df) + geom_rect + scale_fill_identity grammar, nothing
-          beyond the expected patterns
+          beyond expected patterns
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
         comment: layer_tooltips() with .title()/.line() @{field} templates gives function,
-          samples, share and full stack on hover in the HTML
+          samples, share and stack on hover
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T22:47:22Z'
+  rendered_at: '2026-11-30T22:56:45Z'
 impl_tags:
   dependencies: []
   techniques:
