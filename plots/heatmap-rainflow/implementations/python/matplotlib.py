@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-rainflow: Rainflow Counting Matrix for Fatigue Analysis
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, LogNorm
 from matplotlib.ticker import LogFormatterSciNotation
+from scipy.ndimage import gaussian_filter
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -76,13 +77,7 @@ amp_edges = np.append(amp_centers - amp_step / 2, amp_centers[-1] + amp_step / 2
 mean_edges = np.append(mean_centers - mean_step / 2, mean_centers[-1] + mean_step / 2)
 
 # Gaussian-smoothed counts for contour overlay
-k = np.arange(-3, 4)
-kernel_1d = np.exp(-0.5 * (k / 1.2) ** 2)
-kernel_1d /= kernel_1d.sum()
-smooth_counts = np.apply_along_axis(
-    lambda r: np.convolve(np.pad(r, 3), kernel_1d, mode="valid"), 0, cycle_counts.astype(float)
-)
-smooth_counts = np.apply_along_axis(lambda r: np.convolve(np.pad(r, 3), kernel_1d, mode="valid"), 1, smooth_counts)
+smooth_counts = gaussian_filter(cycle_counts, sigma=1.2, truncate=2.5, mode="constant")
 
 # Annotation targets: the overall peak, and the strongest bin in the upper amplitude range
 peak_amp, peak_mean = np.unravel_index(cycle_counts.argmax(), cycle_counts.shape)
