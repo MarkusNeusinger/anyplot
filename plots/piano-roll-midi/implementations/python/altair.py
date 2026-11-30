@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 piano-roll-midi: MIDI Piano Roll Visualization
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -163,8 +163,7 @@ bg_df = pd.DataFrame(
     }
 )
 
-# Selections: layer toggle (legend) + measure brush (HTML only)
-layer_selection = alt.selection_point(fields=[LAYER], bind="legend")
+# Selection: measure brush (HTML only)
 brush = alt.selection_interval(encodings=["x"])
 
 # Layer 1: alternating piano key row shading
@@ -227,7 +226,6 @@ note_bars = (
             ),
             legend=alt.Legend(titleFontSize=10, labelFontSize=10, orient="right", gradientLength=150, padding=8),
         ),
-        opacity=alt.condition(layer_selection, alt.value(0.95), alt.value(0.15)),
         tooltip=[
             alt.Tooltip(NOTE.translate(ESCAPE), title="Note"),
             alt.Tooltip(LAYER.translate(ESCAPE), title="Layer"),
@@ -236,7 +234,6 @@ note_bars = (
             alt.Tooltip(VELOCITY.translate(ESCAPE), title=VELOCITY),
         ],
     )
-    .add_params(layer_selection)
 )
 
 # Layer 5: layer names at the right margin, each on the displayed row nearest the layer's median pitch
