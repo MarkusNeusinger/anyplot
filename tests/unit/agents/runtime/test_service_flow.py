@@ -629,9 +629,16 @@ CUT_OFF_EMPTY = {
     "anthropic-vertex": {"json": {}, "stop": "max_tokens"},
 }
 
+# An answer that spent its whole limit thinking: Claude's message holds no text block at all, and ADK puts the finish
+# reason on it as an error code (since 2.15), which must stay a cut-off answer with its repair, never a failed run.
+CUT_OFF_THINKING = {
+    "gemini": {"text": "", "finish_reason": "MAX_TOKENS"},
+    "anthropic-vertex": {"thought": "The edits need a longer look.", "stop": "max_tokens"},
+}
+
 
 @pytest.mark.parametrize("provider", PROVIDERS)
-@pytest.mark.parametrize("cut_off", [CUT_OFF, CUT_OFF_EMPTY], ids=["partial", "empty"])
+@pytest.mark.parametrize("cut_off", [CUT_OFF, CUT_OFF_EMPTY, CUT_OFF_THINKING], ids=["partial", "empty", "thinking"])
 async def test_a_cut_off_answer_gets_its_own_repair_line(
     client: httpx.AsyncClient,
     swap_models,
