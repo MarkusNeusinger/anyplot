@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: plotly 6.7.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-05-30
@@ -12,6 +12,7 @@ sys.path = sys.path[1:]  # Prevent self-import: script dir is removed so 'import
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,138 +24,116 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette positions 1→3 (green → lavender → blue)
-arc_styles = {
-    1: {"color": "rgba(0, 158, 115, 0.65)", "width": 3.5, "label": "Weak (1)"},
-    2: {"color": "rgba(196, 117, 253, 0.82)", "width": 4.5, "label": "Medium (2)"},
-    3: {"color": "rgba(68, 103, 163, 0.95)", "width": 6.0, "label": "Strong (3)"},
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+HEIGHT_PER_STEP = 0.5  # arc height per node position of distance between its ends
+MIN_WIDTH, MAX_WIDTH = 3.0, 7.0  # line width of the weakest and the strongest tier
+MIN_ALPHA, MAX_ALPHA = 0.8, 0.95  # opacity of the weakest and the strongest tier
+
+
+def with_alpha(hex_color, alpha):
+    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    return f"rgba({r}, {g}, {b}, {alpha:.2f})"
+
+
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: nodes
+TARGET = "Target"  # role: edges
+WEIGHT = "Weight"  # role: weights
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("interactions.csv")
+# Nodes sit on the line in the order of their first appearance in the edge list.
+df = pd.DataFrame(
+    {
+        SOURCE: ["Alice", "Bob", "Alice", "Carol", "David", "Eve", "Frank", "Alice", "Carol", "Bob", "David", "Grace"],
+        TARGET: ["Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris", "Jack", "Eve", "Henry", "Jack"],
+        WEIGHT: [3, 2, 2, 3, 2, 2, 3, 1, 2, 2, 1, 2],
+    }
+)
+
+# Plot: reads only df and the constants above
+nodes = list(pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel()))
+n_nodes = len(nodes)
+position = {name: i for i, name in enumerate(nodes)}
+tiers = sorted(df[WEIGHT].unique())
+tier_share = {w: (i / (len(tiers) - 1) if len(tiers) > 1 else 1.0) for i, w in enumerate(tiers)}
+tier_style = {
+    w: {
+        "color": with_alpha(IMPRINT_PALETTE[i], MIN_ALPHA + (MAX_ALPHA - MIN_ALPHA) * tier_share[w]),
+        "width": MIN_WIDTH + (MAX_WIDTH - MIN_WIDTH) * tier_share[w],
+    }
+    for i, w in enumerate(tiers)
 }
 
-# Data: Character interactions in a story narrative
-nodes = ["Alice", "Bob", "Carol", "David", "Eve", "Frank", "Grace", "Henry", "Iris", "Jack"]
-n_nodes = len(nodes)
-edges = [
-    (0, 1, 3),  # Alice-Bob (strong)
-    (0, 3, 2),  # Alice-David
-    (1, 2, 2),  # Bob-Carol
-    (2, 4, 3),  # Carol-Eve (strong)
-    (3, 5, 2),  # David-Frank
-    (4, 6, 2),  # Eve-Grace
-    (5, 7, 3),  # Frank-Henry (strong)
-    (0, 8, 1),  # Alice-Iris (long, weak)
-    (2, 9, 2),  # Carol-Jack (long)
-    (1, 4, 2),  # Bob-Eve
-    (3, 7, 1),  # David-Henry (long, weak)
-    (6, 9, 2),  # Grace-Jack
-]
-x_positions = np.linspace(0, 10, n_nodes)
-
-# Figure
 fig = go.Figure()
 trace_weights = []
 
-# Parabolic arcs
-for src, tgt, weight in edges:
-    x_src, x_tgt = x_positions[src], x_positions[tgt]
-    arc_height = abs(tgt - src) * 0.45
-    t = np.linspace(0, 1, 50)
-    x_arc = x_src + t * (x_tgt - x_src)
-    y_arc = arc_height * 4 * t * (1 - t)
-    style = arc_styles[weight]
-    distance = abs(tgt - src)
+# Parabolic arcs: height grows with the distance between the two nodes
+t = np.linspace(0, 1, 50)
+for src, tgt, weight in df[[SOURCE, TARGET, WEIGHT]].itertuples(index=False):
+    x_src, x_tgt = position[src], position[tgt]
+    distance = abs(x_tgt - x_src)
     fig.add_trace(
         go.Scatter(
-            x=x_arc,
-            y=y_arc,
+            x=x_src + t * (x_tgt - x_src),
+            y=HEIGHT_PER_STEP * distance * 4 * t * (1 - t),
             mode="lines",
-            line={"width": style["width"], "color": style["color"]},
+            line=tier_style[weight],
             hovertemplate=(
-                f"<b>{nodes[src]} — {nodes[tgt]}</b><br>"
-                f"Weight: <b>{weight}</b> ({style['label'].split()[0].lower()})<br>"
-                f"Distance: {distance} positions<extra></extra>"
+                f"<b>{src} — {tgt}</b><br>{WEIGHT}: <b>{weight}</b><br>Distance: {distance} positions<extra></extra>"
             ),
             showlegend=False,
         )
     )
     trace_weights.append(weight)
 
-# Dummy traces for legend entries
-for w in [3, 2, 1]:
-    style = arc_styles[w]
+# Dummy traces for legend entries, strongest first
+for w in reversed(tiers):
     fig.add_trace(
-        go.Scatter(
-            x=[None],
-            y=[None],
-            mode="lines",
-            line={"width": style["width"], "color": style["color"]},
-            name=style["label"],
-            showlegend=True,
-        )
+        go.Scatter(x=[None], y=[None], mode="lines", line=tier_style[w], name=f"{WEIGHT} {w}", showlegend=True)
     )
     trace_weights.append(w)
 
-# Per-node connection count for hover
-conn_count = [0] * n_nodes
-for src, tgt, _ in edges:
-    conn_count[src] += 1
-    conn_count[tgt] += 1
-
-# Node markers on baseline
+# Node markers on the baseline, with the per-node connection count on hover
+conn_count = pd.concat([df[SOURCE], df[TARGET]]).value_counts().reindex(nodes).to_numpy()
 fig.add_trace(
     go.Scatter(
-        x=x_positions,
+        x=np.arange(n_nodes),
         y=np.zeros(n_nodes),
         mode="markers+text",
         marker={"size": 20, "color": ELEVATED_BG, "line": {"width": 2.5, "color": INK}},
         text=nodes,
         textposition="bottom center",
         textfont={"size": 14, "color": INK},
-        customdata=np.array(conn_count),
+        customdata=conn_count,
         hovertemplate="<b>%{text}</b><br>Connections: %{customdata}<extra></extra>",
         showlegend=False,
     )
 )
-trace_weights.append(0)
+trace_weights.append(None)
 
 # Horizontal baseline
-fig.add_shape(
-    type="line", x0=x_positions[0] - 0.3, x1=x_positions[-1] + 0.3, y0=0, y1=0, line={"width": 1.5, "color": INK_SOFT}
-)
+fig.add_shape(type="line", x0=-0.3, x1=n_nodes - 0.7, y0=0, y1=0, line={"width": 1.5, "color": INK_SOFT})
 
-# Annotate the longest-range arc (Alice – Iris, distance = 8)
-mid_x = (x_positions[0] + x_positions[8]) / 2
-peak_y = abs(8 - 0) * 0.45  # arc peaks at t=0.5: height * 4 * 0.5 * 0.5 = height
-fig.add_annotation(
-    x=mid_x,
-    y=peak_y,
-    text="longest range",
-    showarrow=True,
-    arrowhead=2,
-    arrowwidth=1.5,
-    arrowcolor=INK_SOFT,
-    ax=55,
-    ay=-25,
-    font={"size": 12, "color": INK_MUTED, "family": "Arial"},
-    bgcolor=ELEVATED_BG,
-    bordercolor=INK_SOFT,
-    borderpad=4,
-)
-
-# Interactive filter buttons (Plotly updatemenus)
-filter_options = [("All", {1, 2, 3}), ("Strong", {3}), ("Medium", {2}), ("Weak", {1})]
-buttons = []
-for label, keep in filter_options:
-    visible = [True if tw == 0 else (tw in keep) for tw in trace_weights]
-    buttons.append({"label": label, "method": "update", "args": [{"visible": visible}]})
+# Interactive filter buttons (Plotly updatemenus): all tiers, or one at a time
+filter_options = [("All", set(tiers))] + [(f"{WEIGHT} {w}", {w}) for w in reversed(tiers)]
+buttons = [
+    {"label": label, "method": "update", "args": [{"visible": [tw is None or tw in keep for tw in trace_weights]}]}
+    for label, keep in filter_options
+]
 
 # Title with subtitle
 title_text = "Character Interactions · arc-basic · python · plotly · anyplot.ai"
 title_fontsize = max(11, round(16 * 67 / len(title_text))) if len(title_text) > 67 else 16
 title_html = (
     f"<b>{title_text}</b>"
-    f"<br><span style='font-size:11px;color:{INK_MUTED};font-weight:normal'>"
-    f"Story narrative · 10 characters · 12 connections</span>"
+    f"<br><span style='font-size:13px;color:{INK_MUTED};font-weight:normal'>"
+    f"{n_nodes} characters · {len(df)} connections</span>"
 )
+max_distance = (df[TARGET].map(position) - df[SOURCE].map(position)).abs().max()
+max_height = HEIGHT_PER_STEP * max_distance
 
 fig.update_layout(
     autosize=False,
@@ -169,14 +148,26 @@ fig.update_layout(
         "xanchor": "center",
         "y": 0.97,
     },
-    xaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": [-0.5, 10.5]},
-    yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": [-0.45, 3.9]},
+    xaxis={
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "showline": False,
+        "range": [-0.6, n_nodes - 0.4],
+    },
+    yaxis={
+        "showgrid": False,
+        "zeroline": False,
+        "showticklabels": False,
+        "showline": False,
+        "range": [-0.3 * max_height, max_height * 1.5],
+    },
     hovermode="closest",
     hoverlabel={"bgcolor": ELEVATED_BG, "font_size": 16, "font_color": INK, "bordercolor": INK_SOFT},
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
     legend={
-        "title": {"text": "Connection Strength", "font": {"size": 14, "color": INK}},
-        "font": {"size": 11, "color": INK_SOFT},
+        "title": {"text": f"{WEIGHT} (connection strength)", "font": {"size": 14, "color": INK}},
+        "font": {"size": 12, "color": INK_SOFT},
         "x": 0.98,
         "y": 0.98,
         "xanchor": "right",
@@ -197,7 +188,7 @@ fig.update_layout(
             "showactive": THEME == "light",
             "bgcolor": ELEVATED_BG,
             "bordercolor": INK_SOFT,
-            "font": {"size": 11, "color": INK},
+            "font": {"size": 12, "color": INK},
             "pad": {"r": 8, "t": 8},
         }
     ],
