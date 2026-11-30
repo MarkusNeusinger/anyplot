@@ -2,60 +2,57 @@ library: letsplot
 language: python
 specification_id: indicator-ichimoku
 created: '2026-03-12T14:16:42Z'
-updated: '2026-06-08T01:52:24Z'
+updated: '2026-11-30T21:58:31Z'
 generated_by: claude-sonnet
-workflow_run: 27111268350
+workflow_run: 46520677990
 issue: 4669
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - 'Full Imprint palette compliance with correct semantic exceptions: BULL=#009E73,
-    BEAR=#AE3030, Tenkan=#C475FD, Kijun=#4467A3, Chikou=#BD8233, TK signal=amber #DDCC77'
-  - All 5 Ichimoku lines rendered correctly with proper shifts (Chikou 26 bars back,
-    Senkou Spans 26 bars forward)
-  - Cloud (Kumo) correctly split into bullish/bearish segments with color-coded fills
-    and appropriate alpha=0.15
-  - Rich letsplot-native layer_tooltips() with formatted OHLC data on hover, and manual_key=layer_key()
-    for custom legend entries
-  - Descriptive subtitle narrates the data story ('Kumo shifts green→red as trend
-    reverses mid-year; amber diamonds mark TK crossovers')
-  - 'Both light and dark renders are theme-correct: warm off-white #FAF8F1 / near-black
-    #1A1A17 backgrounds, all chrome elements flip correctly'
-  - Y-only horizontal grid (X-grid blanked), tick marks removed, legend styled with
-    elevated background — above library defaults
-  - 'Perfect spec compliance: all required features, correct data mapping, standard
-    Ichimoku parameters (9, 26, 52), proper candlestick coloring'
+  - All five Ichimoku lines at their computed values with the standard 9/26/52 parameters;
+    the cloud runs 26 bars past the last candle and the Chikou Span ends 26 bars before
+    it
+  - Cloud split into contiguous runs via group, so each tint stops where the spans
+    cross and no ribbon bridges a gap
+  - 'Clear line hierarchy: thin translucent span edges, heavy Tenkan/Kijun, dashed
+    Chikou, all distinct in both themes'
+  - lets-plot layer_tooltips() with formatted OHLC and line values, and manual_key=layer_key()
+    legend entries for unmapped layers
+  - Theme-correct chrome in both renders with a 15 % ink y-only grid
   weaknesses:
-  - 'VQ-04 minor CVD concern: green (#009E73) vs red (#AE3030) is the sole directional
-    signal for candlestick bodies and cloud — spec mandates this convention but adding
-    a shape redundancy (e.g. up/down arrow fill) would improve CVD accessibility'
-  - Grid lines use INK at full opacity (panel_grid_major_y=element_line(color=INK))
-    rather than the style-guide recommended rgba(26,26,23,0.15) / rgba(240,239,232,0.15)
-    — results in slightly more prominent grid on dark render
-  - 'LM-02: While layer_tooltips() and manual_key=layer_key() are letsplot-distinctive,
-    no use of letsplot''s sampling or other advanced compositional features; library
-    distinctiveness is good but not maximal'
+  - 'DE-02 (both): the panel is framed on all four sides by a dark border, where the
+    style guide keeps an L-shaped frame or none → remove the top and right borders
+    (or all). Likely cause: panel_background=element_rect(fill=PAGE_BG) keeps its
+    default border color; set color=PAGE_BG or panel_border=element_blank().'
+  - 'SC-04 (both): the green Senkou Span A line, the red Senkou Span B line and the
+    green/red cloud tints have no legend entry, so a reader cannot tell which boundary
+    is Span A → give both span lines a key. Likely cause: the span geom_line layers
+    lack manual_key=layer_key("Senkou Span A"/"Senkou Span B").'
+  - 'Suggestion: the legend''s key column sits on a slightly different tint from the
+    legend box; matching legend_key to ELEVATED_BG would clean it up.'
+  - 'Suggestion: the two TK-crossover diamonds on consecutive bars near Aug 29 overlap;
+    a slightly smaller diamond would separate them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot surface
-      Chrome: Title "indicator-ichimoku · python · letsplot · anyplot.ai" in bold dark #1A1A17, ~60% of canvas width — well-proportioned. Subtitle in italic INK_SOFT below. Axis label "Price ($)" (Y) and "Trading Day (2024)" (X) in dark ink, size=12. Tick labels at size=10 in INK_SOFT. All chrome readable.
-      Data: Bullish candles in #009E73 (Imprint green), bearish in #AE3030 (matte red). Tenkan-sen in lavender #C475FD, Kijun-sen in blue #4467A3, Chikou Span in dashed ochre #BD8233. Cloud fills: green-tinted bullish Kumo in first half, transitioning to red-tinted bearish Kumo in second half (circa Aug). Amber diamond TK Crossover markers at approximately 4 crossover points. Legend box in top-left with FFFDF6 elevated background.
-      Legibility verdict: PASS — all text elements readable, no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'indicator-ichimoku · python · letsplot · anyplot.ai' (~60 % width), italic INK_SOFT subtitle, 'Price ($)' and 'Trading date (2024)' axis titles, ticks Mar 14 to Oct 24 and 145-195; subtle y-only grid; a dark border frames the panel on all four sides; legend (Tenkan-sen, Kijun-sen, Chikou Span, TK Crossover) top-left on the elevated fill. All readable.
+      Data: green #009E73 / red #AE3030 candles, lavender Tenkan, blue Kijun, dashed ochre Chikou ending ~26 bars before the last candle, amber crossover diamonds; translucent green cloud from mid-April turning red in September and running about 26 bars past the last candle into late November.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface
-      Chrome: Title and subtitle in light #F0EFE8 — clearly readable. Axis labels, tick labels in lighter INK_SOFT #B8B7B0. Legend box with dark elevated #242420 background. Grid lines appear as thin light horizontal lines (slightly more visible than on light render, using full INK color at size=0.3 rather than rgba opacity).
-      Data: Data colors identical to light render — BULL #009E73, BEAR #AE3030, Tenkan #C475FD, Kijun #4467A3, Chikou #BD8233 dashed, amber crossover diamonds — all confirmed same as light render.
-      Legibility verdict: PASS — no dark-on-dark failures. All text is light-colored against the near-black background. Brand green #009E73 clearly visible. One minor note: grid lines are slightly more prominent in dark render due to full-opacity INK instead of rgba(240,239,232,0.15), but not a legibility failure.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles and ticks in light ink; grid subtle; legend on #242420 with light text; no dark-on-dark text.
+      Data: identical categorical colors to the light render; cloud fills darker but visible, boundary lines visible, candles show through.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -63,78 +60,78 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title at 16, subtitle 11, axis titles
-          12, tick labels 10, legend 10. Well-proportioned in both themes.
+        comment: Sizes set explicitly (title 16, subtitle 11, axis titles 12, ticks
+          and legend 10); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No significant overlap. Legend has elevated fill background. Dense
-          Ichimoku area inherently busy but not illegible.
+        comment: No text collisions; the legend sits in the empty upper-left corner
+          clear of the Chikou Span and candles
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Candlesticks prominent, Ichimoku lines at 1.0-1.2 size, cloud fills
-          at alpha=0.15 (subtle but visible), amber crossover diamonds clearly visible.
+        comment: Candles, 1.2-wide Tenkan/Kijun, dashed Chikou, translucent cloud
+          and its boundary lines all visible in both themes; legend glyphs match the
+          marks
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Green/red sole directional signal for candlesticks and cloud — spec-mandated
-          convention but CVD-problematic. Minor deduction.
+        comment: Lines are separated by hue, width and dash; green/red candles and
+          cloud follow the spec's convention
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape. Chart fills canvas well. No content clipped.
-          Legend positioned in plot area.
+        comment: 3200x1800; the panel fills the canvas, cloud stretch to the right
+          uses the extended x range
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ''Price ($)'' with unit; X: ''Trading Day (2024)'' with temporal
-          context.'
+        comment: '''Price ($)'' with unit, ''Trading date (2024)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Full Imprint compliance with documented semantic exceptions. Backgrounds
-          correct for both themes. All chrome adaptive.
+        comment: Imprint green/red semantic pair for candles and cloud, lavender/blue/ochre
+          for Tenkan/Kijun/Chikou, amber anchor for signals; backgrounds and chrome
+          theme-correct
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: intentional Imprint semantic palette, subtitle narrative,
-          cloud polarity split, TK signal markers, styled legend — clearly above defaults.'
+        comment: 'Above baseline: a deliberate line hierarchy (thin translucent span
+          edges, heavy Tenkan/Kijun, dashed Chikou) and a reading-guide subtitle'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: Y-only grid, tick marks removed, theme_minimal, spines clean. Grid
-          uses full INK opacity rather than rgba — slightly more prominent than ideal
-          on dark render.
+        passed: false
+        comment: Y-only grid at 15 % ink and ticks removed, but the panel carries
+          all four borders (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle explicitly narrates the story. Cloud polarity shift is the
-          visual focal point. Crossover markers create secondary emphasis. Good hierarchy.
+        comment: TK-crossover diamonds and the subtitle give focal points the Notes
+          do not prescribe
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,29 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Ichimoku Cloud chart with candlestick base, all 5 lines,
-          and Kumo fill.
+        comment: Candlestick chart with Ichimoku overlay and Kumo
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: color-coded cloud, Tenkan/Kijun lines, Chikou
-          shift, Senkou future shift, standard parameters (9,26,52), conventional
-          candlestick colors.'
+        comment: 'All Notes and C1-C5: cloud tints by polarity, runs 26 bars past
+          the last candle, Chikou ends 26 bars before it, standard 9/26/52'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on X, Price on Y. All data visible in range.
+        comment: Marks at their values on a shared price axis; x range covers candles
+          plus the 26-bar lead
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title matches required format. Legend shows Tenkan-sen, Kijun-sen,
-          Chikou Span, TK Crossover with correct colors.
+        passed: false
+        comment: Title correct; Senkou Span A/B lines and the cloud tints have no
+          key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -174,22 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all Ichimoku aspects: bullish/bearish candles, cloud polarity
-          shift, multiple crossovers, Chikou above/below price, Span divergence.'
+        comment: Bullish and bearish candles, both cloud tints with crossings, several
+          TK crossovers
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated 2024 daily OHLC stock data with realistic price range and
-          volatility.
+        comment: Daily OHLC price series of a stock, the spec's example scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Price $145-195 plausible. Random walk with 2.5 daily sigma is realistic.
-          Wicks proportionate.
+        comment: 'Checked: rolling 9/26/52 high-low midpoints (lines 76-79), spans
+          shifted +26 (lines 100-105), Chikou shift(-26) (line 86); prices 145-195
+          with ~2.5 daily moves'
     code_quality:
       score: 10
       max: 10
@@ -199,65 +195,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports→Data→Plot→Save with no functions or classes.
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot — all used.
+        comment: os, numpy, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized. noqa comments on every geom line are verbose
-          but necessary for letsplot wildcard import.
+        comment: Rolling windows and shifts via pandas; no written-out algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current letsplot API.
+        comment: Saves plot-{THEME}.png and .html with current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert letsplot usage: layer_tooltips() with rich formatting, manual_key=layer_key(),
-          guides(), scale_*_manual, element_* theme system. Idiomatic throughout.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: layer_tooltips() with .title().line().format() chain and tooltips='none'
-          suppression, manual_key=layer_key() for fixed-color layers — distinctively
-          letsplot. One point reserved for not using sampling or other advanced compositional
-          features.
+        comment: Per-layer data frames in one grammar, group aesthetic for the ribbon
+          runs, scale_*_manual, manual_key
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: layer_tooltips() with titled, formatted lines per layer and manual_key=layer_key()
+          legend entries for unmapped layers
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-30T21:54:33Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
+  - custom-legend
   - manual-ticks
   - hover-tooltips
   - html-export
-  - custom-legend
   patterns:
   - data-generation
   dataprep:
-  - time-series
   - rolling-window
+  - time-series
   styling:
   - alpha-blending
+  - grid-styling
