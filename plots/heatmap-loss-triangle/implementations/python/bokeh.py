@@ -1,7 +1,7 @@
 """anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 # Remove this script's directory from sys.path so 'import bokeh' finds the installed package,
