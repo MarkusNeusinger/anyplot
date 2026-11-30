@@ -2,50 +2,50 @@ library: bokeh
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:26:34Z'
-updated: '2026-06-02T12:13:43Z'
+updated: '2026-11-30T14:59:26Z'
 generated_by: claude-sonnet
-workflow_run: 26817320468
+workflow_run: 46443342231
 issue: 4421
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Fully theme-adaptive chrome; both renders pass legibility check without any dark-on-dark
-    or light-on-light failure
-  - Semantic Imprint palette mapping (A=green, C=blue, G=ochre, T=red) correct per
-    both DNA convention and Imprint spec
-  - Box highlights for conserved positions and 1-bit reference line add meaningful
-    interpretive context
-  - Rich HoverTool with per-segment data (position, base, frequency, IC contribution)
-    makes HTML artifact genuinely useful
-  - Deterministic CREB1 data is scientifically accurate and professionally contextualized
-  - Dynamic letter font sizing with MIN_TEXT_HEIGHT gating correctly prevents unreadable
-    micro-labels
+  - 'Letters are true stretched glyphs: hand-defined letter outlines are scaled per
+    slot and drawn with multi_polygons, so each letter''s drawn height equals frequency
+    × information content'
+  - Information content computed from Shannon entropy and stacked from zero with the
+    most frequent letter on top at every position
+  - Standard DNA color scheme mapped onto Imprint hues (A green, C blue, G ochre,
+    T red), identical in both themes
+  - 'Basic variant kept clean: no reference line, highlight band or callout beside
+    the logo'
+  - HoverTool exposes position, letter, frequency and IC contribution per glyph in
+    the HTML artifact
+  - Fully theme-adaptive chrome; both renders pass the legibility check
   weaknesses:
-  - Letter glyphs use proportionally-sized text overlaid on colored rectangles rather
-    than truly vertically-stretched letter shapes (spec requires stretched glyphs
-    to fill allocated height) — colored rect + text approach is the practical Bokeh
-    solution but does not achieve the distorted-glyph aesthetic of canonical sequence
-    logos
-  - PT_SCALE / WIDTH_BASED_PT pixel arithmetic block is verbose and could be condensed
-    without loss of function
+  - 'CQ-04 (code): the legend is built from four off-screen dummy rect glyphs at (-9999,
+    -9999) (lines 164–171) → drop them and pass legend_group="base" on the multi_polygons
+    call, keeping the Legend styling. Likely cause: Legend assembled by hand from
+    placeholder renderers.'
+  - 'Suggestion: the legend sits flush against the right canvas edge; a little more
+    right margin would give it breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light theme surface
-      Chrome: Title "CREB1 Binding Motif · sequence-logo-basic · python · bokeh · anyplot.ai" in dark ink, bold, fully readable. Axis labels "Position" and "Information content (bits)" in dark INK (42pt). Tick labels in INK_SOFT (34pt), clearly readable. "1 bit" reference annotation visible in INK_SOFT italic.
-      Data: A=#009E73 (brand green), C=#4467A3 (Imprint blue), G=#BD8233 (Imprint ochre), T=#AE3030 (Imprint matte red). White letter glyphs overlaid on bar segments. Tall conserved bars at positions 3 (G), 4 (A), 5 (C), 6 (G), 8 (C), 9 (A). Short near-random bars at positions 1, 7, 10.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failure
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark title 'CREB1 Binding Motif · sequence-logo-basic · python · bokeh · anyplot.ai'; italic axis titles 'Position' and 'Information content (bits)' in dark ink; tick labels 1–10 and 0–1.2 in INK_SOFT; faint horizontal grid; legend A/C/G/T at top right. All readable.
+      Data: ten stacks of stretched letter glyphs (A #009E73, C #4467A3, G #BD8233, T #AE3030) spelling TGACGTCA in the tall stacks at positions 2–9 (G at 3 reaches ~1.15 bits); minor letters squashed at the stack bottoms; positions 1 and 10 nearly flat.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title in light #F0EFE8 ink, clearly readable. Axis labels and tick labels in light INK/INK_SOFT tokens. Legend background switches to #242420 (ELEVATED_BG). "1 bit" annotation visible against dark background.
-      Data: Colors identical to light render — A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030. White letter glyphs still readable on colored backgrounds.
-      Legibility verdict: PASS — no dark-on-dark failure detected; all chrome elements correctly flip to light theme tokens
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title and axis titles in light ink, ticks in light grey, subtle grid, legend on the #242420 elevated surface; no dark-on-dark text.
+      Data: glyph colors identical to the light render; all letters clearly visible on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -56,52 +56,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title scaled by length formula, axis
-          42pt, ticks 34pt, dynamic letter sizing). Well-proportioned in both themes.
+        comment: Title (bold, length-scaled), 42pt axis titles and 34pt ticks/legend
+          explicitly set; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions. MIN_TEXT_HEIGHT gating prevents unreadable micro-labels.
-          Base-stack letters in separate colored rectangles, no overlap.
+        comment: No text collisions; stacked glyphs abut without covering each other.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Colored bar segments and white letter glyphs clearly visible. Dynamic
-          sizing ensures legibility where bar height permits.
+        comment: Glyphs are solid and fill their slots; legend swatches visible in
+          both themes. Tiny glyphs at positions 1 and 10 are permitted by the spec.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. White-on-color letter text has sufficient
-          contrast. No red-green sole signal.
+        comment: A/C/G/T hues differ in lightness as well as hue; letter shape is
+          a second channel, so color is never the sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed. Good margins with min_border settings.
-          Legend well-placed right. Plot fills canvas well.
+        comment: 3200x1800 canvas gate passed; the logo fills the plot area, legend
+          at the right edge fits without clipping.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Position (x), Information content (bits) (y) — descriptive with units.
+        comment: '''Position'' and ''Information content (bits)'' with unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'A=#009E73 (slot 1), C=#4467A3 (slot 3), G=#BD8233 (slot 4), T=#AE3030
-          (slot 5). Semantic exception correct. Backgrounds #FAF8F1/#1A1A17. Chrome
-          fully theme-adaptive.'
+        comment: 'DNA semantic exception: A=#009E73, C=#4467A3, G=#BD8233, T=#AE3030,
+          identical across themes; backgrounds #FAF8F1/#1A1A17 and chrome flip correctly.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -109,26 +107,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Intentional domain design: semantic base-color mapping, 1-bit reference
-          line, conserved-position box highlights, dynamic letter sizing. Above generic
-          default but not FiveThirtyEight publication-ready.'
+        comment: 'Raised one: hand-drawn letterforms (A with counter, C/G arcs with
+          inner rings, T bar) give the logo a cohesive typographic look instead of
+          bars with text.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No x-grid, subtle y-grid (alpha=0.15), outline_line_color=None, clean
-          L-shaped spine setup, generous margins. Solid refinement.
+        comment: 'Raised one: column width 0.9 leaves a narrow consistent gutter so
+          the stacked words TGACGTCA read as a continuous motif; x-range padding set
+          tight to the data.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Box highlights on conserved positions create focal points. CREB1
-          core motif (positions 3-9) immediately visible from bar height. 1-bit reference
-          aids interpretation.
+        passed: false
+        comment: 'Default: the conserved core reads from glyph height as the spec
+          defines; no hierarchy chosen beyond that.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -136,30 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct sequence logo: stacked bars per position, letter overlays,
-          IC-scaled heights.'
+        comment: Correct sequence logo, no unasked layers (no reference line, highlights
+          or callouts).
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Letters sorted by frequency ascending from bottom, IC scaling correct,
-          standard DNA color scheme, axes correct. Partial: letters are proportionally-sized
-          text on colored rects rather than truly stretched/distorted glyphs as spec
-          requires.'
+        comment: 'All Notes and C1–C4 met: IC-scaled stacks, most frequent on top,
+          glyphs stretched to their slots, standard DNA colors, required axis labels.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis positions 1-10, Y-axis IC in bits up to ~1.15. All data visible.
+        comment: Stacks built from y=0, y axis from 0, positions on integer ticks;
+          heights computed from Shannon entropy.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: CREB1 Binding Motif · sequence-logo-basic · python · bokeh
-          · anyplot.ai — correct format. Legend A/C/G/T with correct Imprint colors.'
+        comment: Title is 'CREB1 Binding Motif · sequence-logo-basic · python · bokeh
+          · anyplot.ai'; legend keys A/C/G/T match the glyph colors.
     data_quality:
       score: 15
       max: 15
@@ -169,22 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full IC range from near-zero (positions 1, 10) to high (~1.15 bits,
-          position 3). All 4 nucleotides represented across positions.
+        comment: Shows strongly conserved, moderately conserved and near-random positions,
+          so the full range of stack heights appears.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CREB1 TF binding site is a well-known real biological motif. Neutral,
-          scientifically plausible.
+        comment: CREB1/CRE-like TGACGTCA motif — real, neutral bioinformatics context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequencies sum to 1.0 per position. Max IC ~1.15 bits plausible
-          for a 10-position TF binding site. TGACG core reflected in positions 2-6.
+        comment: 'Checked position 3 (0.85/0.05/0.05/0.05): IC = 2 − 0.847 = 1.153
+          bits, matches the rendered stack (~1.15); max well under the 2-bit ceiling.'
     code_quality:
       score: 9
       max: 10
@@ -194,36 +190,37 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> data -> glyph construction -> plot -> save.
-          No functions or classes.
+        comment: 'Reads top to bottom: imports, tokens, data, outlines, glyph loop,
+          figure, chrome, save; no functions or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data; no random seed needed.
+        comment: Deterministic hard-coded frequencies.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. No extraneous imports.
+        comment: All imports are used.
       - id: CQ-04
         name: Code Elegance
         score: 1
         max: 2
         passed: true
-        comment: PT_SCALE / WIDTH_BASED_PT pixel arithmetic block is verbose (~15
-          lines of calculation for font sizing). Justified for dynamic letter sizing
-          but could be condensed.
+        comment: Off-screen dummy rect glyphs at (-9999,-9999) build the legend (lines
+          165–171) instead of legend_group on the multi_polygons renderer (defect
+          line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Current Bokeh API throughout.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium; current
+          Bokeh 3 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,30 +228,36 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource, HoverTool with per-glyph data, Legend/LegendItem
-          construction, BoxAnnotation, Span, Label — all idiomatic Bokeh patterns
-          correctly applied.
+        comment: 'Raised one: ColumnDataSource feeding multi_polygons with nested
+          hole rings is the idiomatic Bokeh way to draw arbitrary filled shapes in
+          data coordinates.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Interactive HTML artifact with rich HoverTool tooltips (position,
-          base, frequency, IC) is distinctively Bokeh. Selenium viewport height compensation
-          is a solid production detail.
+        passed: false
+        comment: 'Raised one: HoverTool with per-glyph position, letter, frequency
+          and IC contribution in the HTML artifact; multi_polygons hole support used
+          for letter counters.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T14:55:40Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - custom-glyphs
   - hover-tooltips
   - html-export
-  - annotations
   - custom-legend
   patterns:
   - data-generation
-  - columndatasource
   - iteration-over-groups
-  dataprep: []
+  - columndatasource
+  dataprep:
+  - entropy
+  - normalization
+  - pivot
   styling:
-  - alpha-blending
+  - publication-ready
