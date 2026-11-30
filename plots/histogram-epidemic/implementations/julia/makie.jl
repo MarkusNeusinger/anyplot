@@ -1,7 +1,7 @@
 # anyplot.ai
 # histogram-epidemic: Epidemic Curve (Epi Curve)
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 82/100 | Updated: 2026-11-30
+# Quality: 85/100 | Updated: 2026-11-30
 
 using CairoMakie
 using Colors
@@ -118,6 +118,7 @@ barplot!(ax, x_stacked, y_stacked;
     color       = bar_colors,
     strokewidth = 0,
     width       = 1.0,
+    gap         = 0,
 )
 
 # Cumulative line on secondary axis
@@ -130,7 +131,7 @@ lines!(ax2, 1:n_days, Float64.(cumulative);
 # Intervention events — vertical lines with labels
 for (day, label) in interventions
     vlines!(ax, [Float64(day)]; color = AMBER, linewidth = 1.5, linestyle = :dash)
-    text!(ax, day + 1, max_daily * 0.88;
+    text!(ax, day + 1, max_daily * 1.15;
         text    = label,
         fontsize = 12,
         color   = INK,
@@ -139,8 +140,8 @@ for (day, label) in interventions
 end
 
 # Axis limits
-ylims!(ax, 0, nothing)
-ylims!(ax2, 0, nothing)
+ylims!(ax, 0, max_daily * 1.25)
+ylims!(ax2, 0, maximum(cumulative) * 1.3)
 xlims!(ax, 0.5, n_days + 0.5)
 
 # Legend
