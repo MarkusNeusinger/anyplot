@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-03
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from bokeh.io import output_file, save
-from bokeh.models import Arrow, BoxAnnotation, Label, NormalHead, Range1d
+from bokeh.models import Arrow, Label, NormalHead, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -32,7 +32,7 @@ GLUON_COLOR = "#BD8233"  # pos 4: ochre        — curly gluon radiation
 
 TYPE_COLORS = {"fermion": FERMION_COLOR, "photon": PHOTON_COLOR, "boson": BOSON_COLOR, "gluon": GLUON_COLOR}
 
-# Data — Higgs-strahlung: e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g
+# Data: Higgs-strahlung e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g
 # Coordinates spread wide to fill the 16:9 canvas (x: 0.3–13.8, y: −0.7–7.0)
 v1 = (3.0, 3.75)  # e⁻e⁺ annihilation vertex
 v2 = (7.0, 3.75)  # virtual Z*/γ endpoint + ZH-splitting vertex
@@ -57,6 +57,7 @@ propagators = [
     {"start": v4, "end": (13.5, -0.7), "type": "gluon", "label": "g"},
 ]
 
+# Plot
 # Canvas — 3200×1800 (landscape), title 43 chars < 67 baseline so no size scaling
 title_str = "feynman-basic · python · bokeh · anyplot.ai"
 
@@ -65,7 +66,7 @@ p = figure(
     height=1800,
     title=title_str,
     x_range=Range1d(-1.0, 17.0),
-    y_range=Range1d(-1.5, 9.0),
+    y_range=Range1d(-2.1, 9.0),
     toolbar_location=None,
     min_border_top=110,
     min_border_bottom=100,
@@ -160,18 +161,15 @@ verts_y = [v1[1], v2[1], v3[1], v4[1]]
 p.scatter(verts_x, verts_y, size=28, color=INK, line_color=PAGE_BG, line_width=4)
 
 # Legend — upper-right corner, past the outgoing particle endpoints
-p.add_layout(
-    BoxAnnotation(
-        left=13.8,
-        right=16.7,
-        bottom=4.5,
-        top=8.3,
-        fill_color=ELEVATED_BG,
-        fill_alpha=0.92,
-        line_color=INK_SOFT,
-        line_width=1,
-        line_alpha=0.5,
-    )
+p.quad(
+    left=13.8,
+    right=16.7,
+    bottom=4.5,
+    top=8.3,
+    fill_color=ELEVATED_BG,
+    line_color=INK_SOFT,
+    line_width=1,
+    line_alpha=0.5,
 )
 
 legend_entries = [
@@ -251,20 +249,6 @@ p.add_layout(
     )
 )
 
-# Process equation at top center
-p.add_layout(
-    Label(
-        x=7.0,
-        y=8.65,
-        text="e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g",
-        text_font_size="32pt",
-        text_color=INK_SOFT,
-        text_font_style="italic",
-        text_align="center",
-        text_baseline="middle",
-    )
-)
-
 # Save HTML (interactive catalog artifact)
 output_file(f"plot-{THEME}.html")
 save(p)
@@ -272,7 +256,7 @@ save(p)
 # Inject CSS reset so the figure starts at y=0 with no body margins
 html_path = Path(f"plot-{THEME}.html")
 html_src = html_path.read_text()
-css_reset = "<style>html,body{margin:0;padding:0;overflow:hidden}</style>"
+css_reset = f"<style>html,body{{margin:0;padding:0;overflow:hidden;background:{PAGE_BG}}}</style>"
 html_path.write_text(html_src.replace("<head>", f"<head>{css_reset}"))
 
 # Screenshot with headless Chrome — set outer window to 3200×1939 so that
