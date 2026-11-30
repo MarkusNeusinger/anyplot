@@ -2,134 +2,123 @@ library: plotnine
 language: python
 specification_id: sequence-logo-basic
 created: '2026-03-06T20:27:13Z'
-updated: '2026-06-02T12:27:13Z'
+updated: '2026-11-30T17:42:45Z'
 generated_by: claude-sonnet
-workflow_run: 26817518198
+workflow_run: 46474988217
 issue: 4421
-language_version: 3.13.13
-library_version: 0.15.4
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sequence-logo-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Semantic Imprint palette exception correctly applied: A=green, C=blue, G=ochre,
-    T=red maps every nucleotide to its domain-standard color AND to the nearest Imprint
-    palette member'
-  - IC-based dynamic font scaling (scale_size_identity) creates genuine height-proportional
-    letter glyphs without external libraries
-  - Data storytelling via conservation threshold line, triangle markers, and subtitle
-    creates a clear biological narrative
-  - Full theme-adaptive chrome (all text, background, grid, legend) flips correctly
-    between light and dark
-  - Perfect spec compliance and data quality — biologically realistic motif with full
-    IC range from 0 to 1.38 bits
+  - Letters are real glyph outlines from TextPath, normalised and stretched so each
+    glyph exactly fills its frequency-times-IC cell, as the spec asks
+  - Information content computed directly from the tidy frame with a pandas groupby
+    entropy; stacks ordered most frequent on top
+  - One geom_polygon layer with the group aesthetic draws all glyph rings, and the
+    fill mapping yields the Nucleotide legend for free
+  - DNA semantic colors mapped onto Imprint members, identical across themes, with
+    fully theme-adaptive chrome
   weaknesses:
-  - 'The conservation triangle markers (annotate size=3mm) and ''>= 1 bit: conserved''
-    label (size=2.5mm) are visually underweighted — they tell the most important story
-    but are easy to miss; increase triangle markers to size=4-5 and annotation to
-    size=3.5, use INK instead of INK_MUTED/INK_SOFT for both to ensure visibility
-    in both themes'
-  - The stacked colored segments at the bottom of tall IC columns (minority nucleotides)
-    can look like undifferentiated color bands at small viewing sizes; the PAGE_BG
-    edge stroke separation helps but bar_half_width could be reduced further to add
-    more breathing room between columns
+  - 'Suggestion: the glyph outlines come from TextPath.to_polygons() with coarse curve
+    flattening, so the large C and G show visible facets; a finer flattening (for
+    example path.interpolated or to_polygons with a smaller width/height) would give
+    smoother letterforms.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "sequence-logo-basic · python · plotnine · anyplot.ai" bold dark text — readable. Subtitle in muted dark — readable. Axis labels "Position" (x) and "Information content (bits)" (y) in dark INK — readable. Tick labels (0, 0.5, 1.0, 1.5 on y; 1-10 on x) in INK_SOFT — readable.
-      Data: Green A (#009E73) dominates position 8 (IC 1.38 bits); blue C (#4467A3) dominates position 1; ochre G (#BD8233) dominates position 3 (IC 1.15 bits); matte red T (#AE3030) dominates position 7 (IC 1.15 bits). Position 5 is flat (0 bits). White (#F0EFE8) bold letter glyphs scaled by IC×frequency. Dashed threshold line at 1.0 bit. Triangle markers above conserved positions 3, 7, 8. Legend shows Nucleotide A/C/G/T correctly.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold centred title 'sequence-logo-basic · python · plotnine · anyplot.ai', axis titles 'Position' and 'Information content (bits)', ticks 1-10 and 0.0/0.5/1.0 in dark ink; legend 'Nucleotide' A/C/G/T on an elevated panel; all readable
+      Data: ten stacks of filled glyph polygons stretched to their cells: C (blue #4467A3) tops position 1, A (green #009E73) position 2, G (ochre #BD8233) position 3, T (red #AE3030) position 4, position 5 empty, A tallest at position 8 (~1.38 bits); minority letters shrink to thin glyphs at the bottom of each stack; letter holes in page color
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and subtitle render in warm light (#F0EFE8 / #B8B7B0) — clearly readable. Axis labels in INK (#F0EFE8 in dark mode) — readable. Tick labels in INK_SOFT (#B8B7B0) — readable. No dark-on-dark failures observed. Legend text light-colored and readable.
-      Data: Bar colors are identical to light render — green A, blue C, ochre G, red T all unchanged. White glyph letters on colored bars remain readable. Dashed threshold line visible. Triangle markers and conservation annotation visible (small but legible).
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles and ticks in light ink, legend text light on the #242420 panel; no dark-on-dark text
+      Data: glyph colors identical to the light render; letter holes take the dark page color
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; dynamic IC-based glyph scaling; both
-          themes readable. Minor: white on ochre at mobile scale is borderline for
-          dominant segments.'
+        comment: All sizes explicitly set (title 12, axis titles 10, ticks 8, legend
+          9/8); all chrome readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'No collisions. Minor: conservation annotation (size=2.5mm) and triangle
-          markers (size=3) are undersized for their importance but not overlapping.'
+        comment: No text collisions; adjacent glyph stacks keep a clear gap (GLYPH_WIDTH
+          0.8)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Dominant glyphs prominent. Minor: triangle conservation markers
-          small and easy to miss.'
+        comment: Dominant glyphs prominent; tiny letters at poorly conserved positions
+          are permitted by the spec; legend swatches match the glyph fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: DNA semantic color exception applied; white glyph text passes WCAG
-          large-text on all four bar colors; CVD-safe.
+        comment: Letters differ by shape as well as hue, so A (green) vs T (red) never
+          relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good fill, balanced margins, legend
-          well-placed, nothing cut off.
+        comment: Logo fills the panel; legend sits close at right; balanced margins;
+          canvas gate passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ''Information content (bits)'' with units; X: ''Position'' descriptive.'
+        comment: '''Position'' and ''Information content (bits)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: A=#009E73 (Imprint 1), C=#4467A3 (Imprint 3),
-          G=#BD8233 (Imprint 4), T=#AE3030 (Imprint 5). Backgrounds #FAF8F1/#1A1A17.
-          Both renders theme-correct.'
+        comment: 'DNA semantic exception within Imprint: A #009E73, C #4467A3, G #BD8233,
+          T #AE3030, identical in both themes; backgrounds #FAF8F1/#1A1A17; chrome
+          theme-correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful domain-semantic color mapping, white glyphs, PAGE_BG bar
-          edges for column separation, conservation story. Above defaults but not
-          publication-ready.
+        comment: Style-guide baseline with bold DejaVu glyphs; nothing decided beyond
+          it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: X-grid removed, minor grid removed, panel border removed, Y-grid
-          at alpha=0.15, L-shaped axes, elevated legend bg. Good refinement.
+        comment: 'Beyond baseline: y expand=(0,0,0.05,0) so letters sit directly on
+          the baseline, x grid and minor breaks removed for integer positions, glyph
+          width chosen to leave even gaps between stacks'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dashed 1-bit threshold, triangle markers above conserved positions,
-          subtitle contextualizing the motif — clear biological narrative above default
-          data display.
+        passed: false
+        comment: Data shown faithfully; no hierarchy chosen beyond the spec
     spec_compliance:
       score: 15
       max: 15
@@ -139,28 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct sequence logo; geom_rect + scaled geom_text is appropriate
-          approximation in plotnine.
+        comment: A true sequence logo with no added layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacked letters, frequency ordering, IC-scaled heights, DNA color
-          scheme, position x-axis, bits y-axis — all present.
+        comment: Stacks sorted by frequency (most frequent on top), heights scaled
+          by IC, glyphs stretched to fill their cells (C3), DNA colors, both axis
+          labels; all characteristic bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: position 1-10; Y: IC in bits; all data visible.'
+        comment: Position on x, bits on y from zero; stacks built by construction;
+          ticks 0/0.5/1.0 readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'sequence-logo-basic · python · plotnine · anyplot.ai' correct;
-          legend 'Nucleotide' A/C/G/T correct.
+        comment: Mandated title; legend 'Nucleotide' A/C/G/T matches the glyph colors
     data_quality:
       score: 15
       max: 15
@@ -170,21 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full IC range 0-1.38 bits; position 5 max-entropy (0 bits); positions
-          3,7,8 conserved; varied nucleotide distributions.
+        comment: Range from 0 bits (position 5, uniform) to 1.38 bits (position 8),
+          with mixed stacks in between
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: TF binding site motif — real, neutral, scientifically grounded scenario.
+        comment: 'Transcription factor binding site motif: real, neutral science scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: IC range 0-1.38 bits (max 2 for DNA); all frequencies sum to 1.0;
-          biologically realistic conservation patterns.
+        comment: 'Checked: IC = 2 - H; position 8 (0.90/0.02/0.05/0.03) gives 1.38
+          bits, matching the stack top; position 5 gives 0 bits, an empty column;
+          frequencies sum to 1 per position'
     code_quality:
       score: 10
       max: 10
@@ -194,35 +184,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> tokens -> data -> IC computation -> DataFrame -> plot
-          -> save. No functions or classes.
+        comment: Top to bottom; loops at top level, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded frequency dictionary; no randomness.
+        comment: Deterministic hard-coded frequencies
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no dead imports.
+        comment: All imports used; matplotlib only for the non-plotting TextPath/FontProperties
+          utilities
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity; IC-based font scaling is non-trivial
-          but necessary; no fake UI.
+        comment: Entropy via pandas groupby; outline extraction needed because plotnine
+          has no glyph geom
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; current plotnine API.
+        comment: plot.save to plot-{THEME}.png at 8x4.5 in, 400 dpi
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -230,25 +220,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper grammar layering (geom_rect + geom_text + geom_hline + annotate);
-          scale_fill_manual, scale_size_identity, coord_cartesian; full theme customization.
-          Solid idiomatic usage.
+        comment: One geom_polygon layer draws every glyph ring from a long tidy frame
+          through the group aesthetic, with the fill mapping producing the legend
+          automatically; scale_fill_manual with data-order limits
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: scale_size_identity for IC-driven variable glyph sizing; looping
-          annotate() calls for per-position markers leveraging plotnine's layer addition
-          grammar. Could push further.
+        passed: false
+        comment: Generic grammar usage; nothing distinctive to plotnine
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T17:38:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - patches
   patterns:
+  - data-generation
   - iteration-over-groups
-  dataprep: []
+  - groupby-aggregation
+  dataprep:
+  - normalization
+  - cumulative-sum
   styling:
-  - edge-highlighting
+  - minimal-chrome
+  - grid-styling

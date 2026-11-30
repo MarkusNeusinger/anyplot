@@ -12,125 +12,133 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Excellent critical path computation and highlighting — red arrows + higher-opacity
-    bars with border make the critical path immediately obvious
-  - Clean group/task hierarchy using ▼ group headers with wider bars and indented
-    task names with narrower semi-transparent bars
-  - Correct Imprint palette in canonical order across all 5 phases (green→lavender→blue→ochre→red)
-  - Full theme-adaptive chrome — both light and dark renders are readable with no
-    dark-on-dark failures
-  - 'Idiomatic plotly approach: go.Bar overlay with orientation=''h'', legendgroup,
-    categoryorder=''array'', and proper write_html HTML output'
-  - Informative hover tooltips with phase, dates, duration, and critical path indicator
-    per task
-  - Bottom-right dependency legend clearly explains arrow styles for critical path
-    vs. regular dependencies
+  - Group header rows with aggregate bars spanning each phase's earliest start to
+    latest end, set apart by a wider opaque bar and a ▼ marker
+  - Critical path computed from the dependency graph and emphasized with heavier arrows
+    and opaque outlined task bars
+  - Idiomatic plotly Gantt via go.Bar with base= dates, barmode='overlay' and a fixed
+    categoryarray row order
+  - legendgroup links each phase's header and task bars to one legend entry, and hover
+    tooltips give dates, duration and critical-path status in the HTML
+  - Theme tokens threaded through every chrome element; both renders fully readable
   weaknesses:
-  - Dependency arrows in dense transition zones (Design→Development) visibly overlap
-    task bars — the arrows converge on the same target y-positions and cross over
-    bars in ways the spec asks to avoid where possible
-  - Y-axis tick labels (task names) are at size=10 which is correct per guide, but
-    with 23 rows the labels feel slightly compressed — acceptable but worth noting
-  - 'DE-02: Legend has a visible border frame which adds minor visual weight; removing
-    or softening it would increase refinement'
+  - 'VQ-02 (both): the critical-path arrowheads are drawn as chevrons about 80 px
+    wide (arrowsize 1.3 x arrowwidth 2.5) and cover the start of the Design, Development
+    and Deployment header bars and of Integration Testing → arrowheads no wider than
+    a task bar''s height (about a third of the current size). Likely cause: arrowsize=1.3
+    combined with arrowwidth=2.5 on the critical edges in fig.add_annotation.'
+  - 'SC-02 (both): C3 missed — dependency arrows are straight diagonals from the predecessor''s
+    end to the successor''s start, so Unit Testing → Bug Fixes cuts through the Integration
+    Testing and User Acceptance Testing bars and the vertical critical links run through
+    the Design, Testing and Deployment header bars → route each arrow through the
+    row gaps (out horizontally from the end, down in the gap, into the start), e.g.
+    elbow connectors drawn as line traces or shapes with the arrowhead annotation
+    only on the last segment. Likely cause: one straight fig.add_annotation per link
+    with ax/ay at the predecessor''s end.'
+  - 'VQ-04 (both): critical-path arrows use #AE3030, the same red as the Deployment
+    phase, so the red arrow into Deployment Preparation merges with the Deployment
+    header bar → a critical-path color that no phase uses (or mark the critical path
+    by line weight only in INK). Likely cause: CP_RED equals IMPRINT_PALETTE[4], which
+    the fifth group also takes.'
+  - 'Suggestion: the leading spaces meant to indent task labels are not visible because
+    plotly right-aligns tick labels; an explicit visual indent (e.g. a lighter label
+    color for task rows) would make the hierarchy read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "gantt-dependencies · python · plotly · anyplot.ai" centered at top in dark ink — fully readable. X-axis label "Timeline (2024)" visible and readable. Y-axis task names (group headers + indented tasks) in secondary ink color — all readable. Tick labels along X-axis (Mar 03–May 12 weekly intervals) in soft ink — readable. Legend "Project Phases" displayed horizontally above chart with all 5 phase squares visible.
-      Data: Five Gantt phases: Requirements (#009E73 green), Design (#C475FD lavender), Development (#4467A3 blue), Testing (#BD8233 ochre), Deployment (#AE3030 red). Group header bars are wide/opaque; individual task bars are narrow/semi-transparent. Critical path arrows in red (#AE3030), regular dependency arrows in muted gray. Bottom-right annotation legend explains arrow types.
-      Legibility verdict: PASS — all text, axes, and data elements clearly readable against the light background.
+      Background: warm off-white #FAF8F1 across paper and plot area.
+      Chrome: centered title 'gantt-dependencies · python · plotly · anyplot.ai' in dark ink; horizontal 'Project Phases' legend in a framed elevated cream box; 23 y-rows (5 '▼' phase headers, 18 tasks) in soft dark ink; weekly x ticks Mar 03 - May 12 and x title 'Timeline (2024)'; dependency key bottom right ('Critical Path' in red, 'Dependency (finish-to-start)' in gray). All readable.
+      Data: phase colors #009E73, #C475FD, #4467A3, #BD8233, #AE3030 (first is brand green). Wide opaque header bars, narrow task bars (critical opaque with outline, others ~60 % opacity). Gray translucent arrows for ordinary links, thick red arrows with large chevron heads for critical links; the chevrons cover the starts of several header bars and diagonal arrows cross bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light cream (#F0EFE8) — readable. Axis labels, tick labels, and legend text all in theme-appropriate light tokens — no dark-on-dark failures. Legend box uses elevated dark background (#242420) with soft border.
-      Data: Colors identical to light render — Requirements green, Design lavender, Development blue, Testing ochre, Deployment red. Critical path arrows in same red (#AE3030) still clearly visible against dark background. Regular dependency arrows in muted light gray — readable. Brand green #009E73 fully visible.
-      Legibility verdict: PASS — all text and data elements clearly readable against the dark background. No dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, row labels, ticks, x title and legend in light ink in a framed #242420 legend box; no dark-on-dark text.
+      Data: categorical phase colors identical to the light render; non-critical task bars read darker at 60 % opacity on the dark page but stay visible; gray arrows fainter but traceable; red critical arrows and brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. 23 task
-          rows at size=10 are slightly compressed but readable.
+        comment: Title 16, axis title 12, ticks and legend 10 set explicitly; all
+          text readable in both themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Minor arrow-bar overlap in Design→Development transition zone, inherent
-          to chart density but spec asks to minimize.
+        passed: false
+        comment: Oversized red critical-path arrowheads cover the starts of the Design,
+          Development and Deployment header bars and of Integration Testing (defect
+          line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Group bars, task bars, critical path arrows, and regular dependency
-          arrows all clearly distinguishable.
+        comment: Group bars, task bars and both arrow kinds visible in both themes;
+          legend swatches match the header bars.
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Imprint palette CVD-safe. No red-green sole encoding (red=Deployment
-          phase, green=Requirements phase — different semantic roles).
+        passed: false
+        comment: 'Critical-path arrows use #AE3030, the same red as the Deployment
+          phase, so the red arrows into the Deployment rows merge with the Deployment
+          bars (defect line).'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed. l=160 margin accommodates long task labels.
-          Bottom annotations within canvas.
+        comment: 3200x1800, plot fills the canvas, nothing clipped, labels balanced.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format. X-axis 'Timeline (2024)' descriptive. Y-axis
-          task names serve as implicit labels.
+        comment: '''Timeline (2024)'' descriptive; task names label the rows.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Requirements=#009E73. All 5 phases follow Imprint canonical
-          order. Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'Phases in Imprint positions 1-5 in canonical order, first #009E73;
+          backgrounds #FAF8F1/#1A1A17; identical data colors across themes.'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Critical path computation and visual differentiation (opacity + border
-          on critical bars, red arrows) shows intentional design thought. Group vs
-          task bar width hierarchy is professional.
+        comment: 'Deliberate hierarchy: wide opaque header bars vs narrow task bars,
+          opacity tiers for critical vs non-critical tasks.'
       - id: DE-02
         name: Visual Refinement
+        score: 3
+        max: 6
+        passed: true
+        comment: Weekly x-only grid chosen for a day-scale schedule, framed legend
+          on an elevated band, ▼ markers on header rows.
+      - id: DE-03
+        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: mirror=False removes frame, X-only grid, clean bar styling. Legend
-          border adds some visual weight. No top/right spines.
-      - id: DE-03
-        name: Data Storytelling
-        score: 5
-        max: 6
-        passed: true
-        comment: 'Strong: critical path in red creates clear focal point, dependency
-          arrows show project flow, phase grouping with colored hierarchy guides the
-          eye through project timeline.'
+        comment: Computes and highlights the critical path (red arrows, opaque outlined
+          bars) as the focal point, beyond what the Notes prescribe.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -138,29 +146,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Gantt chart with dependencies, group headers, and dependency
-          arrows.
+        comment: Gantt chart with dependency arrows and group header rows.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Dependency arrows from bar end to bar start, group aggregate bars,
-          visual hierarchy groups vs tasks, legend for dependency types.
+        passed: false
+        comment: 'C1, C2, C4 met; C5 not applicable (only FS). C3 missed: straight
+          diagonal arrows cut through task and header bars (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=date timeline, Y=ordered task list with groups. All 18 tasks +
-          5 group headers shown. Dependencies correctly mapped.
+        comment: Bars at their dates on a shared date axis fitted to the schedule;
+          all 18 tasks and 5 headers shown.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'gantt-dependencies · python · plotly · anyplot.ai'.
-          Legend shows all 5 phases with correct colors.
+        comment: Title in mandated format; phase legend and a dependency key for the
+          two arrow kinds.
     data_quality:
       score: 15
       max: 15
@@ -170,22 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows task bars, group headers with aggregate spans, finish-to-start
-          dependency arrows, critical path highlighting, and dependency legend.
+        comment: Sequential chains, fan-out, fan-in (Integration, Production Deployment),
+          cross-group links, overlapping groups.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Software development project with realistic phases (Requirements→Design→Development→Testing→Deployment).
-          Professional task names, no controversial content.
+        comment: Software project with real-sounding tasks in five phases; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mar-May 2024 timeline. 18 tasks in 5 phases — within the spec's 10-50
-          range. Task durations (2-17 days) realistic for software dev.
+        comment: 'Checked every FS link in the data: each successor starts at or after
+          its predecessor''s end (e.g. Unit Testing Apr 08 = DB Implementation end,
+          Integration Apr 16 = latest predecessor end). 2-17 day durations plausible.'
     code_quality:
       score: 10
       max: 10
@@ -195,54 +202,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes or functions. Top-level script structure throughout.
+        comment: Top-to-bottom script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded task list, no random data.
+        comment: Deterministic hard-coded schedule.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pandas, plotly.graph_objects — all actually used. No spurious
-          imports.
+        comment: os, sys, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code. No fake UI/interactivity. Proper use of data
-          structures for task graph.
+        comment: Appropriate complexity; groupby aggregate for header spans.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. autosize=False with
-          explicit width/height. Current API.
+        comment: Saves plot-{THEME}.png and .html with autosize=False and explicit
+          size.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: go.Bar overlay with orientation='h' is the correct plotly idiom for
-          Gantt. categoryorder='array' for correct y ordering. legendgroup for phase
-          grouping.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: add_annotation with arrowhead for dependency arrows, custom hovertemplate
-          per task, HTML export, legendgroup, barmode='overlay'.
+        comment: go.Bar with base= for date ranges, barmode='overlay', categoryarray
+          ordering, data-referenced annotation arrows (axref/ayref='x'/'y').
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: legendgroup ties each phase's header and task bars to one legend
+          toggle in the HTML; per-task hovertemplate with duration and critical-path
+          flag.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15317
+    code: no_visible_improvement
+    note: '#15317 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
