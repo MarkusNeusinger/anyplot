@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-11-30
@@ -63,21 +63,21 @@ df = pd.DataFrame(
             "Olsen et al. 2023",
         ],
         EFFECT_SIZE: [
-            -0.52,
-            -0.38,
-            -0.71,
-            -0.15,
-            -0.45,
-            -0.63,
-            -0.29,
+            -0.68,
+            -0.3,
+            -0.66,
+            -0.34,
+            -0.46,
+            -0.78,
+            -0.22,
             -0.55,
-            -0.42,
-            -0.33,
-            -0.80,
-            -0.48,
-            -0.36,
-            -0.61,
-            -0.10,
+            -0.58,
+            -0.3,
+            -0.8,
+            -0.4,
+            -0.44,
+            -0.52,
+            -0.16,
         ],
         STD_ERROR: [0.18, 0.25, 0.12, 0.30, 0.20, 0.15, 0.28, 0.17, 0.22, 0.26, 0.11, 0.19, 0.24, 0.14, 0.35],
     }
@@ -280,7 +280,7 @@ fig.update_layout(
         "yanchor": "top",
     },
     hovermode="closest",
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 60, "b": 60},
 )
 
 # Direction annotations
