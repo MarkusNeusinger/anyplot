@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-06-08
@@ -7,7 +7,6 @@ Quality: 84/100 | Updated: 2026-06-08
 import os
 import re
 import sys
-import xml.etree.ElementTree as ET
 
 
 # Remove this file's directory from sys.path to prevent importing itself
@@ -17,6 +16,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _here]
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -30,67 +30,67 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Treatment arm colors: Imprint positions 1 (green) and 2 (lavender)
-ARM_COLORS = {"Arm A (Combo)": "#009E73", "Arm B (Mono)": "#C475FD"}
+# Canvas 3200x1800 (landscape, hard rule)
+WIDTH, HEIGHT = 3200, 1800
 
-# Event marker colors: Imprint positions 3–6, visually distinct from both arm colors
-EVENT_CONFIG = {
-    "partial_response": {"color": "#4467A3", "label": "Partial Response"},
-    "complete_response": {"color": "#BD8233", "label": "Complete Response"},
-    "progressive_disease": {"color": "#AE3030", "label": "Progressive Disease"},
-    "adverse_event": {"color": "#2ABCCD", "label": "Adverse Event"},
-}
+# Columns: set these to your table's column names
+PATIENT_ID = "Patient ID"  # role: patient_id
+DURATION = "Time on treatment (weeks)"  # role: duration
+ARM = "Treatment arm"  # role: group
+ONGOING = "Ongoing at data cutoff"  # role: extra
+EVENTS = ["Partial response", "Complete response", "Progressive disease", "Adverse event"]  # role: events
 
-# Data — simulated Phase II oncology trial, 25 patients across two treatment arms
+# Event marker colors: Imprint positions 3-6, visually distinct from both arm colors
+EVENT_STYLES = [
+    {"color": IMPRINT_PALETTE[2], "label": "Partial Response", "symbol": "▲"},
+    {"color": IMPRINT_PALETTE[3], "label": "Complete Response", "symbol": "★"},
+    {"color": IMPRINT_PALETTE[4], "label": "Progressive Disease", "symbol": "◆"},
+    {"color": IMPRINT_PALETTE[5], "label": "Adverse Event", "symbol": "■"},
+]
+EVENT_CONFIG = dict(zip(EVENTS, EVENT_STYLES, strict=True))
+
+# Data: replace this block with your own table, one row per patient, for example df = pd.read_csv("trial.csv")
+# (a blank event cell means that event did not happen)
 np.random.seed(42)
-patient_ids = [f"PT-{i:03d}" for i in range(1, 26)]
-arms = ["Arm A (Combo)"] * 13 + ["Arm B (Mono)"] * 12
-
-durations_a = np.random.exponential(scale=28, size=13) + 6
-durations_b = np.random.exponential(scale=18, size=12) + 4
+n_a, n_b = 13, 12
+durations_a = np.random.exponential(scale=28, size=n_a) + 6
+durations_b = np.random.exponential(scale=18, size=n_b) + 4
 durations = np.clip(np.concatenate([durations_a, durations_b]), 4, 60).round(1)
 
-events = []
-for i in range(25):
-    dur = durations[i]
-    pat_events = []
+event_times = []
+for dur in durations:
+    pat = dict.fromkeys(EVENTS, np.nan)
     if np.random.random() < 0.75:
         pr_time = np.random.uniform(4, min(12, dur - 1))
-        pat_events.append(("partial_response", round(pr_time, 1)))
+        pat[EVENTS[0]] = round(pr_time, 1)
         if np.random.random() < 0.35 and dur > pr_time + 6:
             cr_time = pr_time + np.random.uniform(6, min(16, dur - pr_time - 1))
-            pat_events.append(("complete_response", round(cr_time, 1)))
+            pat[EVENTS[1]] = round(cr_time, 1)
     if np.random.random() < 0.4:
-        pd_time = np.random.uniform(max(8, dur * 0.5), dur)
-        pat_events.append(("progressive_disease", round(pd_time, 1)))
+        pat[EVENTS[2]] = round(np.random.uniform(max(8, dur * 0.5), dur), 1)
     if np.random.random() < 0.3:
-        ae_time = np.random.uniform(2, min(dur - 1, 20))
-        pat_events.append(("adverse_event", round(ae_time, 1)))
-    events.append(pat_events)
+        pat[EVENTS[3]] = round(np.random.uniform(2, min(dur - 1, 20)), 1)
+    event_times.append(pat)
 
 ongoing = [
-    not any(e[0] == "progressive_disease" for e in events[i]) and durations[i] > 30 and np.random.random() < 0.6
-    for i in range(25)
+    bool(np.isnan(pat[EVENTS[2]]) and dur > 30 and np.random.random() < 0.6)
+    for pat, dur in zip(event_times, durations, strict=True)
 ]
 
-# Sort by duration, longest first (creates clear visual hierarchy)
-sort_idx = np.argsort(-durations)
-patient_ids = [patient_ids[i] for i in sort_idx]
-arms = [arms[i] for i in sort_idx]
-durations = durations[sort_idx]
-events = [events[i] for i in sort_idx]
-ongoing = [ongoing[i] for i in sort_idx]
-num_patients = len(patient_ids)
-max_duration = float(np.ceil(max(durations) / 10) * 10)
+df = pd.DataFrame(event_times)
+df.insert(0, PATIENT_ID, [f"PT-{i:03d}" for i in range(1, n_a + n_b + 1)])
+df.insert(1, ARM, ["Arm A (Combo)"] * n_a + ["Arm B (Mono)"] * n_b)
+df.insert(2, DURATION, durations)
+df.insert(3, ONGOING, ongoing)
 
-# pygal HorizontalBar renders bottom-to-top; reverse for longest-at-top display
-rev_ids = list(reversed(patient_ids))
-rev_arms = list(reversed(arms))
-rev_durs = list(reversed(durations))
-rev_events = list(reversed(events))
-rev_ongoing = list(reversed(ongoing))
+# Plot: reads only df and the constants above
+arm_colors = dict(zip(df[ARM].unique(), IMPRINT_PALETTE, strict=False))
 
-# Plot — canvas 3200×1800 (landscape, hard rule)
+# Sort by duration, longest at top; pygal HorizontalBar draws bottom-to-top, so the order is reversed
+table = df.iloc[np.argsort(-df[DURATION].to_numpy())].iloc[::-1].reset_index(drop=True)
+num_patients = len(table)
+max_duration = float(np.ceil(table[DURATION].max() / 10) * 10)
+
 title = "swimmer-clinical-timeline · python · pygal · anyplot.ai"
 
 custom_style = Style(
@@ -99,21 +99,24 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     title_font_size=66,
-    label_font_size=50,
-    major_label_font_size=44,
+    label_font_size=52,
+    major_label_font_size=52,
     legend_font_size=40,
     value_font_size=30,
     stroke_width=2.5,
 )
 
 chart = pygal.HorizontalBar(
-    width=3200,
-    height=1800,
+    width=WIDTH,
+    height=HEIGHT,
     style=custom_style,
     title=title,
-    x_title="Time on Treatment (Weeks)",
+    x_title=DURATION,
+    y_title=PATIENT_ID,
     show_legend=False,
     print_values=False,
     show_y_guides=True,
@@ -127,44 +130,41 @@ chart = pygal.HorizontalBar(
     truncate_label=8,
 )
 
-chart.x_labels = rev_ids
+chart.x_labels = table[PATIENT_ID].tolist()
 
 chart.add(
     "Duration",
     [
         {
-            "value": float(rev_durs[i]),
-            "color": ARM_COLORS[rev_arms[i]],
-            "label": f"{rev_ids[i]}: {rev_durs[i]:.1f} wk ({rev_arms[i]})",
+            "value": float(row[DURATION]),
+            "color": arm_colors[row[ARM]],
+            "label": f"{row[PATIENT_ID]}: {row[DURATION]:.1f} wk ({row[ARM]})",
         }
-        for i in range(num_patients)
+        for _, row in table.iterrows()
     ],
 )
 
 # Render SVG and extract bar positions for event marker injection
 svg_str = chart.render().decode("utf-8")
-root = ET.fromstring(svg_str)
 
-# Find plot group translation offset
-tx, ty = 0.0, 0.0
-for g in root.iter("{http://www.w3.org/2000/svg}g"):
-    if g.get("class", "") == "plot":
-        m = re.search(r"translate\(([^,]+),\s*([^)]+)\)", g.get("transform", ""))
-        if m:
-            tx, ty = float(m.group(1)), float(m.group(2))
-        break
+# Plot group translation offset: the first <g ... class="plot"> carries it
+plot_group = re.search(r'<g transform="translate\(([^,]+),\s*([^)]+)\)" class="plot">', svg_str)
+tx, ty = (float(plot_group.group(1)), float(plot_group.group(2))) if plot_group else (0.0, 0.0)
 
-# Extract bar rects (translated to global SVG coordinates)
+# Extract bar rects (translated to global SVG coordinates), bottom bar first
 bar_rects = sorted(
     [
         {
-            "x": float(r.get("x", 0)) + tx,
-            "y": float(r.get("y", 0)) + ty,
-            "width": float(r.get("width", 0)),
-            "height": float(r.get("height", 0)),
+            "x": float(m.group(1)) + tx,
+            "y": float(m.group(2)) + ty,
+            "width": float(m.group(3)),
+            "height": float(m.group(4)),
         }
-        for r in root.iter("{http://www.w3.org/2000/svg}rect")
-        if "rect reactive tooltip-trigger" in r.get("class", "")
+        for m in re.finditer(
+            r'<rect x="([^"]+)" y="([^"]+)" rx="[^"]*" ry="[^"]*" width="([^"]+)" height="([^"]+)" '
+            r'class="rect reactive tooltip-trigger"',
+            svg_str,
+        )
     ],
     key=lambda b: b["y"],
     reverse=True,
@@ -175,44 +175,54 @@ STROKE = PAGE_BG  # outline matches page bg for clean contrast on both themes
 marker_svgs = []
 ms = 18  # marker half-size in SVG user units
 
+
+def star_points(ex, cy):
+    """Ten vertices of a five-pointed star centred at (ex, cy)."""
+    return " ".join(
+        f"{ex + (ms if j % 2 == 0 else ms * 0.42) * np.cos(-np.pi / 2 + j * np.pi / 5):.1f},"
+        f"{cy + (ms if j % 2 == 0 else ms * 0.42) * np.sin(-np.pi / 2 + j * np.pi / 5):.1f}"
+        for j in range(10)
+    )
+
+
 if len(bar_rects) == num_patients:
-    for i, bar in enumerate(bar_rects):
+    for (_, row), bar in zip(table.iterrows(), bar_rects, strict=True):
         bx, bw = bar["x"], bar["width"]
         cy = bar["y"] + bar["height"] / 2
-        dur = rev_durs[i]
+        dur = row[DURATION]
 
-        if rev_ongoing[i]:
+        if row[ONGOING]:
             ax = bx + bw
             marker_svgs.append(
                 f'<polygon points="{ax:.1f},{cy - ms:.1f} '
                 f'{ax + ms * 2:.1f},{cy:.1f} {ax:.1f},{cy + ms:.1f}" '
-                f'fill="{ARM_COLORS[rev_arms[i]]}" opacity="0.9"/>'
+                f'fill="{arm_colors[row[ARM]]}" opacity="0.9"/>'
             )
 
-        for etype, etime in rev_events[i]:
-            col = EVENT_CONFIG[etype]["color"]
+        for etype, cfg in EVENT_CONFIG.items():
+            etime = row[etype]
+            if np.isnan(etime):
+                continue
+            col = cfg["color"]
             ex = bx + (etime / dur) * bw
 
-            if etype == "partial_response":
+            if cfg["symbol"] == "▲":
                 marker_svgs.append(
                     f'<polygon points="{ex:.1f},{cy - ms:.1f} '
                     f'{ex - ms:.1f},{cy + ms:.1f} {ex + ms:.1f},{cy + ms:.1f}" '
                     f'fill="{col}" stroke="{STROKE}" stroke-width="2"/>'
                 )
-            elif etype == "complete_response":
-                pts = " ".join(
-                    f"{ex + (ms if j % 2 == 0 else ms * 0.42) * np.cos(-np.pi / 2 + j * np.pi / 5):.1f},"
-                    f"{cy + (ms if j % 2 == 0 else ms * 0.42) * np.sin(-np.pi / 2 + j * np.pi / 5):.1f}"
-                    for j in range(10)
+            elif cfg["symbol"] == "★":
+                marker_svgs.append(
+                    f'<polygon points="{star_points(ex, cy)}" fill="{col}" stroke="{STROKE}" stroke-width="2"/>'
                 )
-                marker_svgs.append(f'<polygon points="{pts}" fill="{col}" stroke="{STROKE}" stroke-width="2"/>')
-            elif etype == "progressive_disease":
+            elif cfg["symbol"] == "◆":
                 marker_svgs.append(
                     f'<polygon points="{ex:.1f},{cy - ms:.1f} {ex + ms:.1f},{cy:.1f} '
                     f'{ex:.1f},{cy + ms:.1f} {ex - ms:.1f},{cy:.1f}" '
                     f'fill="{col}" stroke="{STROKE}" stroke-width="2"/>'
                 )
-            elif etype == "adverse_event":
+            else:
                 h = ms * 0.8
                 marker_svgs.append(
                     f'<rect x="{ex - h:.1f}" y="{cy - h:.1f}" '
@@ -220,31 +230,24 @@ if len(bar_rects) == num_patients:
                     f'fill="{col}" stroke="{STROKE}" stroke-width="2" rx="3"/>'
                 )
 
-# Two-row legend: row 1 = treatment arms, row 2 = event types
-leg_y1, leg_y2 = 1725, 1778
+# Two-row legend at the bottom edge: row 1 = treatment arms, row 2 = event types
+leg_y1, leg_y2 = HEIGHT - 75, HEIGHT - 22
 font_lg = 44
 
-arm_legend_x = [1000, 1750]
-for idx, (arm_name, arm_col) in enumerate(ARM_COLORS.items()):
-    x = arm_legend_x[idx]
+for idx, (arm_name, arm_col) in enumerate(arm_colors.items()):
+    x = WIDTH * (0.3125 + 0.234 * idx)
     marker_svgs += [
-        f'<rect x="{x}" y="{leg_y1 - 12}" width="26" height="18" fill="{arm_col}" rx="3"/>',
-        f'<text x="{x + 36}" y="{leg_y1 + 3}" font-size="{font_lg}" fill="{INK_SOFT}">{arm_name}</text>',
+        f'<rect x="{x:.0f}" y="{leg_y1 - 12}" width="26" height="18" fill="{arm_col}" rx="3"/>',
+        f'<text x="{x + 36:.0f}" y="{leg_y1 + 3}" font-size="{font_lg}" fill="{INK_SOFT}">{arm_name}</text>',
     ]
 
-event_legend = [
-    ("▲", "#4467A3", "Partial Response"),
-    ("★", "#BD8233", "Complete Response"),
-    ("◆", "#AE3030", "Progressive Disease"),
-    ("■", "#2ABCCD", "Adverse Event"),
-    ("▶", INK_SOFT, "Ongoing"),
-]
-evt_legend_x = [230, 790, 1360, 1920, 2470]
+event_legend = [(cfg["symbol"], cfg["color"], cfg["label"]) for cfg in EVENT_CONFIG.values()]
+event_legend.append(("▶", INK_SOFT, "Ongoing"))
 for idx, (sym, col, lbl) in enumerate(event_legend):
-    x = evt_legend_x[idx]
+    x = WIDTH * (0.05 + 0.185 * idx)
     marker_svgs += [
-        f'<text x="{x}" y="{leg_y2 + 2}" font-size="42" fill="{col}" text-anchor="middle">{sym}</text>',
-        f'<text x="{x + 26}" y="{leg_y2 + 2}" font-size="{font_lg}" fill="{INK_SOFT}">{lbl}</text>',
+        f'<text x="{x:.0f}" y="{leg_y2 + 2}" font-size="42" fill="{col}" text-anchor="middle">{sym}</text>',
+        f'<text x="{x + 26:.0f}" y="{leg_y2 + 2}" font-size="{font_lg}" fill="{INK_SOFT}">{lbl}</text>',
     ]
 
 svg_output = svg_str.replace("</svg>", "\n".join(marker_svgs) + "\n</svg>")
