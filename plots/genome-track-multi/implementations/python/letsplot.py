@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -46,30 +46,30 @@ LABEL = "Label"  # role: label
 
 # Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
 np.random.seed(42)
-region_start, region_end = 27200000, 27280000  # HOXA gene cluster
+region_start, region_end = 27200000, 27280000  # simulated gene cluster (fictional gene ids)
 gene_list = [
-    ("HOXA1", 27204000, 27212000, "+"),
-    ("HOXA2", 27220000, 27229000, "+"),
-    ("HOXA3", 27238000, 27248000, "+"),
-    ("HOXA4", 27252000, 27260000, "-"),
-    ("HOXA5", 27264000, 27274000, "+"),
+    ("GTA1", 27204000, 27212000, "+"),
+    ("GTA2", 27220000, 27229000, "+"),
+    ("GTA3", 27238000, 27248000, "+"),
+    ("GTA4", 27252000, 27260000, "-"),
+    ("GTA5", 27264000, 27274000, "+"),
 ]
 exon_list = [
-    ("HOXA1", 27204000, 27205200),
-    ("HOXA1", 27206500, 27207800),
-    ("HOXA1", 27210000, 27212000),
-    ("HOXA2", 27220000, 27221500),
-    ("HOXA2", 27225000, 27229000),
-    ("HOXA3", 27238000, 27239500),
-    ("HOXA3", 27241000, 27242500),
-    ("HOXA3", 27244000, 27245200),
-    ("HOXA3", 27246500, 27248000),
-    ("HOXA4", 27252000, 27253500),
-    ("HOXA4", 27255000, 27256500),
-    ("HOXA4", 27258000, 27260000),
-    ("HOXA5", 27264000, 27265500),
-    ("HOXA5", 27268000, 27269500),
-    ("HOXA5", 27271500, 27274000),
+    ("GTA1", 27204000, 27205200),
+    ("GTA1", 27206500, 27207800),
+    ("GTA1", 27210000, 27212000),
+    ("GTA2", 27220000, 27221500),
+    ("GTA2", 27225000, 27229000),
+    ("GTA3", 27238000, 27239500),
+    ("GTA3", 27241000, 27242500),
+    ("GTA3", 27244000, 27245200),
+    ("GTA3", 27246500, 27248000),
+    ("GTA4", 27252000, 27253500),
+    ("GTA4", 27255000, 27256500),
+    ("GTA4", 27258000, 27260000),
+    ("GTA5", 27264000, 27265500),
+    ("GTA5", 27268000, 27269500),
+    ("GTA5", 27271500, 27274000),
 ]
 strand_of = {name: strand for name, _, _, strand in gene_list}
 genes = pd.DataFrame(
@@ -197,7 +197,7 @@ gene_label_df = pd.DataFrame({"x": gene_mid, "y": t["center"] + t["half_h"] + 0.
 strand_df = pd.DataFrame(
     {
         "x": gene_mid,
-        "y": t["center"] - t["half_h"] - 0.24,
+        "y": t["center"] - t["half_h"] - 0.12,
         "label": np.where(gene_rows[STRAND] == STRAND_FORWARD, "▶", "◀"),
     }
 )
@@ -214,8 +214,7 @@ cov_plot_df["pos_label"] = cov_plot_df["x"].round(1).astype(str) + " kb"
 # Variant track: lollipop height encodes quality, measured from the track's baseline
 t = tracks[variant_track]
 var_rows = df[df[TRACK] == variant_track]
-min_stem = 0.5  # lowest-quality variants keep a visible stem
-max_stem = 2 * t["half_h"]
+max_stem = 2 * t["half_h"]  # a quality of 100 fills the track; stem height is proportional to quality
 var_plot_df = pd.DataFrame(
     {
         "x": var_rows[START] / KB,
@@ -224,9 +223,7 @@ var_plot_df = pd.DataFrame(
         "y_base": t["center"] - t["half_h"],
     }
 )
-var_plot_df["y_top"] = (
-    var_plot_df["y_base"] + min_stem * max_stem + var_plot_df["quality"] / 100 * (1 - min_stem) * max_stem
-)
+var_plot_df["y_top"] = var_plot_df["y_base"] + var_plot_df["quality"] / 100 * max_stem
 var_plot_df["qual_label"] = "QUAL: " + var_plot_df["quality"].round(1).astype(str)
 var_plot_df["pos_label"] = var_plot_df["x"].round(1).astype(str) + " kb"
 
@@ -262,6 +259,11 @@ label_x = x_start - 0.125 * span
 track_labels_df = pd.DataFrame(
     {"x": label_x, "y": [tr["center"] for tr in tracks.values()], "label": [n.capitalize() for n in tracks]}
 )
+# Value-scale notes under the names of the two valued tracks: the range their heights span
+scale_notes = {coverage_track: f"0–{cov_plot_df['depth'].max():.0f}x depth", variant_track: "0–100 QUAL"}
+scale_notes_df = pd.DataFrame(
+    {"x": label_x, "y": [tracks[n]["center"] - 0.32 for n in scale_notes], "label": list(scale_notes.values())}
+)
 
 # Highlight: the window of HIGHLIGHT_WINDOW bp that holds the most variants
 v_start = var_rows[START].to_numpy()
@@ -276,7 +278,7 @@ highlight_df = pd.DataFrame(
     }
 )
 subtitle = (
-    f"HOXA Gene Cluster — {chrom}:{x_start * KB:,.0f}–{x_end * KB:,.0f}  |  "
+    f"Simulated gene cluster — {chrom}:{x_start * KB:,.0f}–{x_end * KB:,.0f}  |  "
     f"Highlight: {window_counts[best]} variants within {HIGHLIGHT_WINDOW / KB:.0f} kb"
 )
 
@@ -381,9 +383,10 @@ plot = (
     )
     # Track labels in the left margin, clear of the data
     + geom_text(aes(x="x", y="y", label="label"), data=track_labels_df, size=4.5, color=INK, fontface="bold", hjust=0)
+    + geom_text(aes(x="x", y="y", label="label"), data=scale_notes_df, size=3.2, color=INK_SOFT, hjust=0)
     # Scales
-    + scale_color_manual(values=variant_colors, name="Variant Type")  # noqa: F405
-    + scale_fill_manual(values=regulatory_colors, name="Regulatory")  # noqa: F405
+    + scale_color_manual(values=variant_colors, name="Variant Type\u2003")  # noqa: F405
+    + scale_fill_manual(values=regulatory_colors, name="Regulatory\u2003")  # noqa: F405
     + scale_x_continuous(  # noqa: F405
         name=f"Genomic Position ({chrom})", breaks=tick_positions, labels=tick_labels, expand=[0.01, 0.01]
     )
@@ -402,7 +405,7 @@ plot = (
         panel_grid_major_x=element_line(color=INK_SOFT, size=0.15),  # noqa: F405
         panel_grid_major_y=element_blank(),  # noqa: F405
         panel_grid_minor=element_blank(),  # noqa: F405
-        legend_title=element_text(size=10, face="bold", color=INK),  # noqa: F405
+        legend_title=element_text(size=10, face="bold", color=INK, margin=[0, 12, 0, 0]),  # noqa: F405
         legend_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),  # noqa: F405
         legend_position="bottom",
