@@ -2,56 +2,56 @@ library: matplotlib
 language: python
 specification_id: arc-basic
 created: '2025-12-23T08:48:38Z'
-updated: '2026-05-30T00:50:13Z'
+updated: '2026-11-30T02:55:02Z'
 generated_by: claude-sonnet
-workflow_run: 26669351747
+workflow_run: 46343241209
 issue: 991
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/arc-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 87
 review:
   strengths:
-  - Excellent matplotlib-idiomatic arc rendering using mpath.Path with CURVE4 control
-    points and mpatches.PathPatch — the canonical matplotlib pattern for custom cubic
-    Bézier curves
-  - 'Perfect palette compliance: imprint_seq colormap for continuous edge weights,
-    brand green #009E73 for Alice (protagonist), theme-adaptive chrome throughout
-    both renders'
-  - 'Strong data storytelling: Alice highlighted with brand green and heavy font weight,
-    node size proportional to weighted degree, arc height encoding connection distance
-    — visual hierarchy is clear'
-  - Full spec compliance — arc height proportional to distance, weight-coded arc thickness
-    and color, readable node labels, semi-transparent arcs (alpha=0.8) for overlapping
-    connections
-  - Fully deterministic data (no random seed needed), clean KISS code structure with
-    correct use of Axes methods (not pyplot)
+  - Arcs are drawn as cubic Bézier curves through mpath.Path with CURVE4 codes and
+    mpatches.PathPatch, the native matplotlib route to smooth custom curves; arc height
+    grows linearly with node distance, so the Elizabeth–Mary and Elizabeth–Charlotte
+    links rise clearly above the short neighbour links
+  - Continuous weight color uses imprint_seq with the theme's marks stops (green →
+    deep blue → violet on light, olive → green → pale blue on dark), paired with ScalarMappable
+    + fig.colorbar and integer ticks taken from the data
+  - 'Opacity falls from 1.0 at the lowest weight to 0.8 at the highest, as the style
+    guide asks for translucent ramp-colored lines: thin weight-1 arcs keep their contrast
+    while heavy arcs still show overlaps'
+  - 'Clean basic variant: one row of uniform nodes on a faint baseline, weight carried
+    by arc thickness and color only, no highlighted node, no node sizing, no callout'
+  - Heavier arcs are drawn last (sorted by weight), so the strong links stay on top
+    where arcs cross and nest
+  - 'Theme-adaptive chrome threaded through every element: title in INK, node labels
+    and colorbar ticks in INK_SOFT, colorbar outline adapts, both renders fully readable'
   weaknesses:
-  - 'DE-01 (6/8): Design is strong but not yet FiveThirtyEight-level — non-protagonist
-    nodes are all in INK_MUTED gray with no categorical color variation, limiting
-    visual richness; adding even subtle Imprint palette color hints to key characters
-    (e.g., using palette positions 2–4 for Bob/Carol/David) would elevate the design'
-  - 'DE-02 (4/6): Beyond ax.axis(''off''), minimal visual refinement — no explicit
-    grid, spine, or whitespace fine-tuning; adding a light horizontal rule or more
-    intentional vertical spacing for the label area would complete the polished look'
-  - 'LM-01 (4/5): Minor idiomatic issue — plt.setp(cbar.ax.yaxis.get_ticklabels(),
-    color=INK_SOFT) is redundant with cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
-    already set on the same element'
+  - 'DQ-02 (both): the Pride and Prejudice cast carries links that contradict the
+    novel — Wickham connects only to Jane and Collins, and there is no Wickham–Lydia
+    link although their elopement is the story''s central scandal → edges that follow
+    the book''s relations (Wickham–Lydia, Wickham–Elizabeth, Collins–Charlotte as
+    the strong pair). Likely cause: the SOURCE/TARGET lists were kept from the placeholder
+    edge structure and only renamed.'
+  - 'Suggestion: the colorbar could be a little taller so its three weight steps read
+    at the same scale as the arcs.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, no pure white.
-      Chrome: Title "arc-basic · python · matplotlib · anyplot.ai" at 12pt is clearly readable in dark ink. Italic subtitle "Node size reflects connection activity · Alice (green) is the central character" at 8pt is readable in INK_MUTED. Colorbar label "Connection Strength" and tick labels (1/2/3) are clearly visible. All text dark on light background.
-      Data: 10 nodes aligned along a horizontal baseline. Alice's node is brand green (#009E73), all other nodes are in muted gray (INK_MUTED #6B6A63). Nodes are sized proportionally to weighted degree — Alice is noticeably larger. 15 arcs curve above the baseline using cubic Bézier curves colored with imprint_seq (green→blue) based on connection strength (1=teal/green, 2=teal, 3=blue). Long-range arcs (Alice–Henry, Alice–Jack) rise to full canvas height. Semi-transparent arcs (alpha=0.8) handle overlap gracefully.
-      Legibility verdict: PASS — all title, subtitle, node labels, colorbar text fully readable.
+      Background: Warm off-white #FAF8F1 across the whole canvas, not pure white.
+      Chrome: Title "arc-basic · python · matplotlib · anyplot.ai" at 12 pt in dark ink, centred at the top. Ten bold node labels (Elizabeth, Darcy, Jane, Bingley, Wickham, Lydia, Collins, Charlotte, Kitty, Mary) at 8 pt in INK_SOFT below the nodes, evenly spaced with no collisions ("Bingley"/"Wickham" and "Collins"/"Charlotte" close but clear). Compact vertical colorbar on the right, label "Connection strength", ticks 1/2/3 in dark grey. No axes or grid, only a faint baseline under the nodes.
+      Data: 10 uniform grey nodes on one horizontal line; 17 arcs above it as smooth Bézier curves whose height grows with node distance (Elizabeth–Mary tallest, neighbour links lowest). Arc color from the imprint_seq light marks ramp: weight 1 opaque brand green #009E73, weight 2 deep teal-blue, weight 3 dark violet at about 0.8 opacity; thickness grows with weight; heavier arcs on top.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface, not pure black.
-      Chrome: Title and subtitle render in light cream text (#F0EFE8 / #B8B7B0) — clearly visible against the dark background. Node labels below the baseline are light-colored and readable. Colorbar tick labels and "Connection Strength" label are light-colored. No dark-on-dark failures observed.
-      Data: Arc colors are identical to the light render — imprint_seq green→blue colormap is unchanged across themes. Alice's brand green node (#009E73) is identically rendered. Non-protagonist nodes appear in a slightly lighter gray tone against the dark background (INK_MUTED adapts to #A8A79F). Colorbar outline correctly adapts to INK_SOFT.
-      Legibility verdict: PASS — all text clearly readable in light color on dark background. No dark-on-dark failures.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title in light cream ink, node labels and colorbar ticks in light grey, colorbar label light; outline adapts. No dark-on-dark text anywhere.
+      Data: Same layout and arcs; nodes light grey with a lighter outline. The continuous ramp correctly takes the dark marks stops: weight 1 olive (now opaque, clearly visible), weight 2 turquoise-green, weight 3 pale lavender-blue. Brand green visible inside the ramp and colorbar.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,85 +62,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set — title 12pt, axis/colorbar labels
-          8pt, node labels 8pt. Well-proportioned at 3200x1800px. Both themes fully
-          readable.
+        comment: Font sizes set explicitly (title 12 pt, bold node labels and colorbar
+          8 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Node labels well-spaced along horizontal axis, no text collision.
-          Arcs do not occlude labels. Colorbar positioned outside plot area.
+        comment: No text collisions; node labels evenly spaced; colorbar clear of
+          the arcs
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arc linewidths (0.8–3.8) adapted to connection weight. Node sizes
-          (120–320) proportional to degree. alpha=0.8 for overlapping arcs — appropriate
-          density choice.
+        comment: Arc widths scale with weight; low-weight arcs drawn opaque, opacity
+          falls to 0.8 only at the highest weight, so the olive weight-1 arcs keep
+          their contrast on dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe. Alice's green node clearly
-          distinguished by color AND size. Adequate luminance contrast in both themes.
+        comment: Ramp changes in lightness and hue, and weight is also carried by
+          arc width, so color is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Arcs fill upper 75% of canvas, nodes
-          anchored at bottom, colorbar neatly at right. No elements cut off. Good
-          canvas utilization.
+        comment: Drawing fills the landscape canvas; ylim computed from the longest
+          span keeps the tallest arc under the title; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (arc diagram). Colorbar labeled 'Connection Strength'
-          — descriptive. Node labels are character names. Title is correct required
-          format.
+        comment: N/A for value axes by design (C1); colorbar titled 'Connection strength'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq used for continuous edge weight data. Alice (first/protagonist)
-          uses brand green #009E73. Backgrounds #FAF8F1 (light) / #1A1A17 (dark).
-          Chrome fully theme-adaptive.'
+        comment: 'imprint_seq with the theme''s marks stops on line marks; backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: imprint_seq colormap, protagonist highlight via brand
-          green + heavy font, degree-proportional node sizing, cubic Bézier arcs.
-          Clearly above defaults. Not yet at FiveThirtyEight level — non-protagonist
-          nodes lack color variation.'
+        comment: 'Beyond baseline: bold node labels as the single type layer and a
+          uniform restrained node tone that lets the arcs lead'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good: ax.axis(''off'') removes all chart chrome (appropriate for
-          arc diagram), subtle 15%-alpha baseline, arc transparency 0.8. Missing further
-          fine-tuning of whitespace and label zone spacing.'
+        comment: Faint baseline rule spanning exactly the node range, compact colorbar,
+          round caps on arcs
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good: visual hierarchy guides reader — Alice as clear focal point
-          (green, larger, heavy name), arc height encodes distance, colormap encodes
-          strength. Subtitle explicitly states the story. Stops short of ''excellent''
-          as the data pattern is relatively simple.'
+        comment: Heavier arcs drawn on top so strong links lead where arcs cross;
+          weight double-encoded by width and color
     spec_compliance:
       score: 15
       max: 15
@@ -150,34 +140,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct arc diagram: nodes on horizontal axis, arcs curving above,
-          arc height proportional to node distance.'
+        comment: Correct basic arc diagram with nothing the variant excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: ordered nodes, edges as arcs, weights
-          affecting arc thickness and color, semi-transparent arcs, readable node
-          labels, color coding by weight.'
+        comment: 'C1–C5 and all Notes bullets met: ordered nodes, height ∝ distance,
+          semi-transparent heavier arcs, readable labels, color by weight'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Horizontal axis shows all 10 nodes in sequence. Arc height correctly
-          encodes inter-node distance. Weight-to-color and weight-to-linewidth mapping
-          correct.
+        comment: Arc height computed from index distance; nodes at their sequence
+          positions; colorbar ticks at the data's integer weights
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'arc-basic · python · matplotlib · anyplot.ai' is exact required
-          format. Colorbar labeled 'Connection Strength' with correct tick values
-          1/2/3.
+        comment: Title exact; colorbar label is reader text; single-series otherwise
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -185,24 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all arc diagram features: short-range and long-range connections,
-          hub node (Alice, 5 connections), varying weights (1/2/3), degree-proportional
-          node sizes.'
+        comment: Short and long-range links, nesting and crossing, hub nodes, three
+          weight levels
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Character interactions in a story chapter — real, neutral, comprehensible
-          scenario. Named characters (Alice, Bob, Carol, etc.) with story-plausible
-          relationships.
+        comment: Character interactions among the Pride and Prejudice cast is a plausible,
+          neutral scenario, but some links contradict the novel (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 nodes (within spec's 10–50 recommended range), 15 edges (appropriate
-          density), weights 1–3 (sensible ordinal scale for dialogue exchanges).
+        comment: 10 nodes (within 10–50), 17 edges, weights 1–3; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -212,35 +195,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean Imports → Data → Plot → Save structure. No functions or classes.
+        comment: Imports → tokens → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data — no randomness, no seed needed.
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, mcolors, mpatches, mpath, plt, np.'
+        comment: All imports used (os, mcolors, mpatches, mpath, plt, np, pd)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Appropriate complexity for custom arc diagram. No
-          fake UI or over-engineering.
+        comment: Compact; node order and index derived with dict.fromkeys; no dead
+          code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight' on savefig. Current
-          matplotlib API.
+        comment: Saves plot-{THEME}.png at dpi 400 without bbox_inches; current API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -248,32 +230,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Correct use of Axes methods (ax.scatter, ax.text, ax.plot, ax.add_patch).
-          Proper ScalarMappable + fig.colorbar pattern. Minor: plt.setp(cbar.ax.yaxis.get_ticklabels(),
-          ...) is redundant with tick_params colors already set.'
+        comment: Axes API throughout, ScalarMappable + fig.colorbar, LinearSegmentedColormap.from_list
+          with stop positions
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Uses mpath.Path with CURVE4 control points for cubic Bézier curves
-          rendered as mpatches.PathPatch — the distinctive matplotlib low-level path
-          API for custom curve drawing. Not easily replicated in most other libraries.
+        comment: mpath.Path CURVE4 Bézier arcs as PathPatch — matplotlib's low-level
+          path machinery
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-1af27e5100.aqr-24218df306.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T02:51:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - bezier-curves
   - patches
   - colorbar
-  - annotations
+  - custom-colormap
   patterns:
-  - iteration-over-groups
   - explicit-figure
+  - iteration-over-groups
   dataprep:
   - normalization
   styling:
-  - minimal-chrome
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
+  - linewidth

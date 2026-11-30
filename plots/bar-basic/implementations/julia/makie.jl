@@ -1,7 +1,7 @@
 # anyplot.ai
 # bar-basic: Basic Bar Chart
-# Library: makie 0.22.10 | Julia 1.11.9
-# Quality: 90/100 | Created: 2026-05-28
+# Library: makie 0.24.16 | Julia 1.13.4
+# Quality: 82/100 | Updated: 2026-11-30
 
 using CairoMakie
 using Colors
@@ -68,6 +68,7 @@ barplot!(ax, 1:n, monthly_kwh;
 )
 
 ax.xticks = (1:n, appliances)
+ylims!(ax, 0, maximum(monthly_kwh) * 1.05)
 
 # Save
 save("plot-$(THEME).png", fig; px_per_unit = 2)
