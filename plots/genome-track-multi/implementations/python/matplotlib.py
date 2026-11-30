@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -173,11 +173,10 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
                 ax.plot([cx - dx, cx, cx - dx], [yc - 0.12, yc, yc + 0.12], color=GENE_COLOR, linewidth=1.0, alpha=0.55)
             for exon_s, exon_e in zip(exons[START], exons[END], strict=True):
                 ax.add_patch(
-                    mpatches.FancyBboxPatch(
+                    mpatches.Rectangle(
                         (exon_s, yc - 0.28),
                         exon_e - exon_s,
                         0.56,
-                        boxstyle="round,pad=0,rounding_size=200",
                         facecolor=GENE_COLOR,
                         edgecolor=PAGE_BG,
                         linewidth=0.8,
@@ -244,20 +243,13 @@ for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
         ax.set_yticklabels(["0", "50", "100"])
 
     else:
-        # Regulatory elements as rounded rectangles coloured by element type
+        # Regulatory elements as rectangles coloured by element type
         element_types = list(rows[FEATURE_TYPE].unique())
         for r_type, r_start, r_end in zip(rows[FEATURE_TYPE], rows[START], rows[END], strict=True):
             color = REGULATORY_COLORS[element_types.index(r_type)]
             ax.add_patch(
-                mpatches.FancyBboxPatch(
-                    (r_start, 0.15),
-                    r_end - r_start,
-                    0.7,
-                    boxstyle="round,pad=0,rounding_size=300",
-                    facecolor=color,
-                    edgecolor=PAGE_BG,
-                    linewidth=0.8,
-                    alpha=0.88,
+                mpatches.Rectangle(
+                    (r_start, 0.15), r_end - r_start, 0.7, facecolor=color, edgecolor=PAGE_BG, linewidth=0.8, alpha=0.88
                 )
             )
             if r_end - r_start > 0.025 * (x_max - x_min):
