@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
@@ -146,12 +146,26 @@ eq_label = (
     alt.Chart(eq_df).mark_text(fontSize=12, align="right", color=INK_SOFT).encode(x=x_enc, y=y_enc, text="text:N")
 )
 
+# Direct label for the prediction band, above its upper edge at the right end
+band_df = pd.DataFrame(
+    {
+        CONCENTRATION: [x_max * 0.98],
+        ABSORBANCE: [fit_df["Upper"].iloc[-1]],
+        "text": [f"{CONFIDENCE:.0%} prediction interval"],
+    }
+)
+band_label = (
+    alt.Chart(band_df)
+    .mark_text(fontSize=12, align="right", dy=-10, color=BRAND, fontWeight="bold")
+    .encode(x=x_enc, y=y_enc, text="text:N")
+)
+
 # Title, font size scaled for its length
 title_str = "calibration-beer-lambert · python · altair · anyplot.ai"
 title_fs = round(16 * min(1.0, 67 / len(title_str)))
 
 chart = (
-    alt.layer(band, reg_line, points, h_line, v_line, unknown_pt, unknown_label, eq_label)
+    alt.layer(band, reg_line, points, h_line, v_line, unknown_pt, unknown_label, eq_label, band_label)
     .properties(
         width=800,
         height=450,
