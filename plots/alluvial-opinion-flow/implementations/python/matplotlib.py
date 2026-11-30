@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 alluvial-opinion-flow: Opinion Flow Diagram
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-05-30
@@ -9,7 +9,7 @@ import os
 import matplotlib.patches as mpatches
 import matplotlib.patheffects as patheffects
 import matplotlib.pyplot as plt
-import numpy as np
+import pandas as pd
 from matplotlib.path import Path
 
 
@@ -21,141 +21,84 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic mapping for diverging opinion scale
-# Strongly positive → green, positive → cyan, neutral → muted, negative → ochre, strongly negative → red
-CAT_COLORS = {
-    "Strongly Support": "#009E73",  # Imprint brand green — strongly positive
-    "Support": "#2ABCCD",  # Imprint cyan — positive
-    "Neutral": INK_MUTED,  # Imprint muted anchor — undecided
-    "Oppose": "#BD8233",  # Imprint ochre — negative leaning
-    "Strongly Oppose": "#AE3030",  # Imprint matte red — strongly negative
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Semantic Imprint colors for a diverging opinion scale: strongly positive -> green, positive -> cyan,
+# neutral -> muted anchor, negative -> ochre, strongly negative -> red. Other labels fall back to the palette.
+SEMANTIC = {
+    "Strongly Support": "#009E73",
+    "Support": "#2ABCCD",
+    "Neutral": INK_MUTED,
+    "Oppose": "#BD8233",
+    "Strongly Oppose": "#AE3030",
 }
+STABLE_ALPHA = 0.55
+CHANGED_ALPHA = 0.22
 
-# Data: Voter opinion on climate legislation tracked across 4 quarterly waves (n=1000)
-np.random.seed(42)
+# Column constants
+WAVE = "Survey wave"  # role: wave
+NEXT_WAVE = "Next survey wave"  # role: extra
+SOURCE = "Opinion in wave"  # role: source_category
+TARGET = "Opinion in next wave"  # role: target_category
+FLOW = "Respondents"  # role: flow_count
 
-waves = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
-categories = ["Strongly Support", "Support", "Neutral", "Oppose", "Strongly Oppose"]
-
-node_values = {
-    "Q1 2025": {"Strongly Support": 160, "Support": 260, "Neutral": 230, "Oppose": 195, "Strongly Oppose": 155},
-    "Q2 2025": {"Strongly Support": 180, "Support": 245, "Neutral": 200, "Oppose": 205, "Strongly Oppose": 170},
-    "Q3 2025": {"Strongly Support": 205, "Support": 225, "Neutral": 165, "Oppose": 215, "Strongly Oppose": 190},
-    "Q4 2025": {"Strongly Support": 230, "Support": 200, "Neutral": 135, "Oppose": 225, "Strongly Oppose": 210},
-}
-
-# Flow matrices — row = source, col = target; row sums match source wave totals
-flows = [
-    # Q1 → Q2
-    {
-        ("Strongly Support", "Strongly Support"): 140,
-        ("Strongly Support", "Support"): 15,
-        ("Strongly Support", "Neutral"): 5,
-        ("Strongly Support", "Oppose"): 0,
-        ("Strongly Support", "Strongly Oppose"): 0,
-        ("Support", "Strongly Support"): 30,
-        ("Support", "Support"): 208,
-        ("Support", "Neutral"): 17,
-        ("Support", "Oppose"): 5,
-        ("Support", "Strongly Oppose"): 0,
-        ("Neutral", "Strongly Support"): 7,
-        ("Neutral", "Support"): 20,
-        ("Neutral", "Neutral"): 156,
-        ("Neutral", "Oppose"): 37,
-        ("Neutral", "Strongly Oppose"): 10,
-        ("Oppose", "Strongly Support"): 3,
-        ("Oppose", "Support"): 2,
-        ("Oppose", "Neutral"): 22,
-        ("Oppose", "Oppose"): 143,
-        ("Oppose", "Strongly Oppose"): 25,
-        ("Strongly Oppose", "Strongly Support"): 0,
-        ("Strongly Oppose", "Support"): 0,
-        ("Strongly Oppose", "Neutral"): 0,
-        ("Strongly Oppose", "Oppose"): 20,
-        ("Strongly Oppose", "Strongly Oppose"): 135,
-    },
-    # Q2 → Q3
-    {
-        ("Strongly Support", "Strongly Support"): 155,
-        ("Strongly Support", "Support"): 20,
-        ("Strongly Support", "Neutral"): 5,
-        ("Strongly Support", "Oppose"): 0,
-        ("Strongly Support", "Strongly Oppose"): 0,
-        ("Support", "Strongly Support"): 38,
-        ("Support", "Support"): 180,
-        ("Support", "Neutral"): 18,
-        ("Support", "Oppose"): 9,
-        ("Support", "Strongly Oppose"): 0,
-        ("Neutral", "Strongly Support"): 9,
-        ("Neutral", "Support"): 22,
-        ("Neutral", "Neutral"): 120,
-        ("Neutral", "Oppose"): 39,
-        ("Neutral", "Strongly Oppose"): 10,
-        ("Oppose", "Strongly Support"): 3,
-        ("Oppose", "Support"): 3,
-        ("Oppose", "Neutral"): 22,
-        ("Oppose", "Oppose"): 147,
-        ("Oppose", "Strongly Oppose"): 30,
-        ("Strongly Oppose", "Strongly Support"): 0,
-        ("Strongly Oppose", "Support"): 0,
-        ("Strongly Oppose", "Neutral"): 0,
-        ("Strongly Oppose", "Oppose"): 20,
-        ("Strongly Oppose", "Strongly Oppose"): 150,
-    },
-    # Q3 → Q4
-    {
-        ("Strongly Support", "Strongly Support"): 182,
-        ("Strongly Support", "Support"): 18,
-        ("Strongly Support", "Neutral"): 5,
-        ("Strongly Support", "Oppose"): 0,
-        ("Strongly Support", "Strongly Oppose"): 0,
-        ("Support", "Strongly Support"): 37,
-        ("Support", "Support"): 162,
-        ("Support", "Neutral"): 18,
-        ("Support", "Oppose"): 8,
-        ("Support", "Strongly Oppose"): 0,
-        ("Neutral", "Strongly Support"): 8,
-        ("Neutral", "Support"): 17,
-        ("Neutral", "Neutral"): 105,
-        ("Neutral", "Oppose"): 25,
-        ("Neutral", "Strongly Oppose"): 10,
-        ("Oppose", "Strongly Support"): 3,
-        ("Oppose", "Support"): 3,
-        ("Oppose", "Neutral"): 7,
-        ("Oppose", "Oppose"): 172,
-        ("Oppose", "Strongly Oppose"): 30,
-        ("Strongly Oppose", "Strongly Support"): 0,
-        ("Strongly Oppose", "Support"): 0,
-        ("Strongly Oppose", "Neutral"): 0,
-        ("Strongly Oppose", "Oppose"): 20,
-        ("Strongly Oppose", "Strongly Oppose"): 170,
-    },
+# Data: replace this block with your own table, for example df = pd.read_csv("flows.csv")
+# Voter opinion on climate legislation, 1000 respondents tracked across 4 quarterly waves
+waves_sample = ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+opinions_sample = ["Strongly Support", "Support", "Neutral", "Oppose", "Strongly Oppose"]
+# One matrix per wave transition: row = opinion in the wave, column = opinion in the next wave
+transitions = [
+    [[140, 15, 5, 0, 0], [30, 208, 17, 5, 0], [7, 20, 156, 37, 10], [3, 2, 22, 143, 25], [0, 0, 0, 20, 135]],
+    [[155, 20, 5, 0, 0], [38, 180, 18, 9, 0], [9, 22, 120, 39, 10], [3, 3, 22, 147, 30], [0, 0, 0, 20, 150]],
+    [[182, 18, 5, 0, 0], [37, 162, 18, 8, 0], [8, 17, 105, 25, 10], [3, 3, 7, 172, 30], [0, 0, 0, 20, 170]],
 ]
+df = pd.DataFrame(
+    [
+        {WAVE: waves_sample[t], NEXT_WAVE: waves_sample[t + 1], SOURCE: src, TARGET: dst, FLOW: count}
+        for t, matrix in enumerate(transitions)
+        for src, row in zip(opinions_sample, matrix, strict=True)
+        for dst, count in zip(opinions_sample, row, strict=True)
+        if count > 0
+    ]
+)
 
 # Plot
+waves = list(dict.fromkeys(df[WAVE])) + [df[NEXT_WAVE].iloc[-1]]
+categories = list(dict.fromkeys(df[SOURCE]))
+colors = {cat: SEMANTIC.get(cat, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]) for i, cat in enumerate(categories)}
+
+# Respondents per opinion block: outgoing flows for every wave but the last, incoming flows for the last
+outgoing = df.groupby([WAVE, SOURCE])[FLOW].sum()
+incoming = df.groupby([NEXT_WAVE, TARGET])[FLOW].sum()
+node_values = {
+    (wave, cat): (outgoing if t < len(waves) - 1 else incoming).get((wave, cat), 0)
+    for t, wave in enumerate(waves)
+    for cat in categories
+}
+flow_values = df.groupby([WAVE, SOURCE, TARGET])[FLOW].sum()
+wave_total = {wave: sum(node_values[(wave, cat)] for cat in categories) for wave in waves}
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-x_positions = [2.0, 4.5, 7.0, 9.5]
-node_width = 0.8
+x_positions = [2.0 + 2.8 * t for t in range(len(waves))]
+node_width = 1.1
 total_height = 7.5
 node_gap = 0.22
+usable_height = total_height - (len(categories) - 1) * node_gap
 
-# Calculate node positions
+# Node positions: stacked from the bottom in category order, heights proportional to respondents
 node_bounds = {}
 for t_idx, wave in enumerate(waves):
-    values = [node_values[wave][cat] for cat in categories]
-    total = sum(values)
-    usable_height = total_height - (len(categories) - 1) * node_gap
-    heights = [v / total * usable_height for v in values]
-
     y = 0.5
-    for c_idx, cat in enumerate(categories):
-        h = heights[c_idx]
+    for cat in categories:
+        h = node_values[(wave, cat)] / wave_total[wave] * usable_height
         node_bounds[(wave, cat)] = {"x": x_positions[t_idx], "y_start": y, "height": h}
         y += h + node_gap
 
-# Draw bezier flows between consecutive waves
+# Bezier flows between consecutive waves
 for t_idx in range(len(waves) - 1):
     wave_from = waves[t_idx]
     wave_to = waves[t_idx + 1]
@@ -163,22 +106,17 @@ for t_idx in range(len(waves) - 1):
     from_offsets = dict.fromkeys(categories, 0.0)
     to_offsets = dict.fromkeys(categories, 0.0)
 
-    flow_data = flows[t_idx]
     for from_cat in categories:
         for to_cat in categories:
-            flow_val = flow_data.get((from_cat, to_cat), 0)
+            flow_val = flow_values.get((wave_from, from_cat, to_cat), 0)
             if flow_val <= 0:
                 continue
 
             from_node = node_bounds[(wave_from, from_cat)]
             to_node = node_bounds[(wave_to, to_cat)]
 
-            from_total = sum(node_values[wave_from].values())
-            to_total = sum(node_values[wave_to].values())
-
-            usable_height = total_height - (len(categories) - 1) * node_gap
-            from_height = flow_val / from_total * usable_height
-            to_height = flow_val / to_total * usable_height
+            from_height = flow_val / wave_total[wave_from] * usable_height
+            to_height = flow_val / wave_total[wave_to] * usable_height
 
             x0 = from_node["x"] + node_width / 2
             x1 = to_node["x"] - node_width / 2
@@ -189,8 +127,7 @@ for t_idx in range(len(waves) - 1):
             y1_start = to_node["y_start"] + to_offsets[to_cat]
             y1_end = y1_start + to_height
 
-            is_stable = from_cat == to_cat
-            alpha = 0.55 if is_stable else 0.22
+            alpha = STABLE_ALPHA if from_cat == to_cat else CHANGED_ALPHA
 
             verts = [
                 (x0, y0_start),
@@ -214,22 +151,14 @@ for t_idx in range(len(waves) - 1):
                 Path.CURVE4,
                 Path.CLOSEPOLY,
             ]
-            path = Path(verts, codes)
-            patch = mpatches.PathPatch(path, facecolor=CAT_COLORS[from_cat], edgecolor="none", alpha=alpha)
+            patch = mpatches.PathPatch(Path(verts, codes), facecolor=colors[from_cat], edgecolor="none", alpha=alpha)
             ax.add_patch(patch)
 
             from_offsets[from_cat] += from_height
             to_offsets[to_cat] += to_height
 
-# Draw nodes with rounded corners
+# Nodes with rounded corners and respondent counts
 shadow_effect = [patheffects.withSimplePatchShadow(offset=(1.0, -1.0), shadow_rgbFace="#00000012")]
-short_names = {
-    "Strongly Support": "Str.Sup",
-    "Support": "Support",
-    "Neutral": "Neutral",
-    "Oppose": "Oppose",
-    "Strongly Oppose": "Str.Opp",
-}
 for wave in waves:
     for cat in categories:
         node = node_bounds[(wave, cat)]
@@ -238,25 +167,23 @@ for wave in waves:
             node_width,
             node["height"],
             boxstyle="round,pad=0.02",
-            facecolor=CAT_COLORS[cat],
+            facecolor=colors[cat],
             edgecolor=PAGE_BG,
             linewidth=1.5,
             path_effects=shadow_effect,
         )
         ax.add_patch(rect)
 
-        count = node_values[wave][cat]
-        label = f"{short_names[cat]}\nn={count}"
-        text_color = INK if cat == "Neutral" else "white"
+        short_name = cat.replace("Strongly ", "Str.")[:7]
         ax.text(
             node["x"],
             node["y_start"] + node["height"] / 2,
-            label,
+            f"{short_name}\nn={node_values[(wave, cat)]}",
             ha="center",
             va="center",
-            fontsize=7,
+            fontsize=8,
             fontweight="bold",
-            color=text_color,
+            color=INK if cat == categories[len(categories) // 2] else "white",
             path_effects=[patheffects.withStroke(linewidth=0.8, foreground="#00000015")],
         )
 
@@ -273,53 +200,48 @@ for t_idx, wave in enumerate(waves):
         color=INK,
     )
 
-# Trend annotations to the right of Q4
-q1_neutral = node_values["Q1 2025"]["Neutral"]
-q4_neutral = node_values["Q4 2025"]["Neutral"]
-q1_strong = node_values["Q1 2025"]["Strongly Support"] + node_values["Q1 2025"]["Strongly Oppose"]
-q4_strong = node_values["Q4 2025"]["Strongly Support"] + node_values["Q4 2025"]["Strongly Oppose"]
+# Trend annotations to the right of the last wave: the middle category and the two extremes
+middle, first, last = categories[len(categories) // 2], categories[0], categories[-1]
+neutral_start, neutral_end = node_values[(waves[0], middle)], node_values[(waves[-1], middle)]
+strong_start = node_values[(waves[0], first)] + node_values[(waves[0], last)]
+strong_end = node_values[(waves[-1], first)] + node_values[(waves[-1], last)]
+annotation_x = x_positions[-1] + node_width / 2 + 0.15
+
+
+def node_mid(wave, cat):
+    node = node_bounds[(wave, cat)]
+    return node["y_start"] + node["height"] / 2
+
 
 ax.annotate(
-    f"Neutral: {q1_neutral} → {q4_neutral}  (−{q1_neutral - q4_neutral})",
-    xy=(
-        x_positions[-1] + node_width / 2 + 0.15,
-        node_bounds[("Q4 2025", "Neutral")]["y_start"] + node_bounds[("Q4 2025", "Neutral")]["height"] / 2,
-    ),
-    fontsize=7.5,
+    f"{middle}: {neutral_start} → {neutral_end}  ({neutral_end - neutral_start:+,.0f})".replace("-", "−"),
+    xy=(annotation_x, node_mid(waves[-1], middle)),
+    fontsize=8,
     color=INK_MUTED,
     va="center",
 )
 ax.annotate(
-    f"Strong views: {q1_strong} → {q4_strong}  (+{q4_strong - q1_strong})",
-    xy=(
-        x_positions[-1] + node_width / 2 + 0.15,
-        node_bounds[("Q4 2025", "Strongly Support")]["y_start"]
-        + node_bounds[("Q4 2025", "Strongly Support")]["height"] / 2,
-    ),
-    fontsize=7.5,
-    color=CAT_COLORS["Strongly Support"],
+    f"Strong views: {strong_start} → {strong_end}  ({strong_end - strong_start:+,.0f})".replace("-", "−"),
+    xy=(annotation_x, node_mid(waves[-1], first)),
+    fontsize=8,
+    color=colors[first],
     va="center",
 )
 
 # Legend
 legend_elements = [
-    mpatches.Patch(facecolor=INK_SOFT, alpha=0.55, edgecolor="none", label="Stable (same view)"),
-    mpatches.Patch(facecolor=INK_SOFT, alpha=0.22, edgecolor="none", label="Changed view"),
+    mpatches.Patch(facecolor=INK_SOFT, alpha=STABLE_ALPHA, edgecolor="none", label="Stable (same view)"),
+    mpatches.Patch(facecolor=INK_SOFT, alpha=CHANGED_ALPHA, edgecolor="none", label="Changed view"),
 ]
 for cat in categories:
-    legend_elements.append(mpatches.Patch(facecolor=CAT_COLORS[cat], label=cat))
+    legend_elements.append(mpatches.Patch(facecolor=colors[cat], label=cat))
 
 leg = ax.legend(
-    handles=legend_elements,
-    loc="lower left",
-    bbox_to_anchor=(0.0, -0.02),
-    fontsize=7,
-    framealpha=0.92,
-    edgecolor="none",
-    ncol=4,
+    handles=legend_elements, loc="lower left", bbox_to_anchor=(0.0, -0.02), fontsize=8, framealpha=0.92, ncol=4
 )
 if leg:
     leg.get_frame().set_facecolor(ELEVATED_BG)
+    leg.get_frame().set_edgecolor(INK_SOFT)
     plt.setp(leg.get_texts(), color=INK_SOFT)
 
 # Title and subtitle
@@ -327,13 +249,13 @@ title = "alluvial-opinion-flow · python · matplotlib · anyplot.ai"
 title_n = len(title)
 title_fontsize = max(8, round(12 * 67 / title_n)) if title_n > 67 else 12
 
-ax.set_xlim(0.5, 14.0)
+ax.set_xlim(0.5, x_positions[-1] + 4.5)
 ax.set_ylim(-1.2, total_height + 2.4)
-ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=10, color=INK)
+ax.set_title(title, fontsize=title_fontsize, fontweight="medium", pad=24, color=INK)
 ax.text(
     0.5,
     1.012,
-    "Neutral stance shrinks as voter opinion on climate policy polarizes toward stronger positions",
+    f"{middle} stance shrinks as voter opinion on climate policy polarizes toward stronger positions",
     transform=ax.transAxes,
     ha="center",
     va="bottom",
