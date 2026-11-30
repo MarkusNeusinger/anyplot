@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -180,6 +180,7 @@ plot = (
         size=0.6,
         alpha=0.5,
         tooltips="none",
+        manual_key=layer_key("Senkou Span A"),  # noqa: F405
     )
     + geom_line(  # noqa: F405
         aes(x=x_col, y=span_b_col),  # noqa: F405
@@ -188,6 +189,7 @@ plot = (
         size=0.6,
         alpha=0.5,
         tooltips="none",
+        manual_key=layer_key("Senkou Span B"),  # noqa: F405
     )
     # Candlestick wicks and bodies
     + geom_segment(  # noqa: F405
@@ -251,7 +253,8 @@ plot = (
     + theme_minimal()  # noqa: F405
     + theme(  # noqa: F405
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-        panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
+        panel_border=element_blank(),  # noqa: F405
         axis_title=element_text(size=12, color=INK),  # noqa: F405
         axis_text=element_text(size=10, color=INK_SOFT),  # noqa: F405
         plot_title=element_text(size=16, color=INK, face="bold"),  # noqa: F405
