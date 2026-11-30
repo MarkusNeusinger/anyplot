@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-30
@@ -35,7 +35,6 @@ from plotnine import (  # noqa: E402
     guides,
     labs,
     scale_color_manual,
-    scale_fill_manual,
     scale_shape_manual,
     scale_x_log10,
     scale_y_continuous,
@@ -141,8 +140,8 @@ scatter_df = df[[TIME, STATUS]].assign(weibull_y=np.where(censored, weibull_tick
 highlight_df = pd.DataFrame({"time": [eta], "weibull_y": [ref_y]})
 
 # Annotation positions in data space (time units for x; Weibull-y for y)
-annot_time = eta * 1.55
-annot_y = ref_y + 0.42
+annot_time = eta * 1.12
+annot_y = ref_y - 0.55
 
 plot = (
     ggplot()
@@ -182,9 +181,9 @@ plot = (
         aes(x="time", y="weibull_y"),
         color=CHAR_COLOR,
         fill=CHAR_COLOR,
-        size=4.5,
+        size=3,
         shape="D",
-        alpha=0.95,
+        alpha=0.6,
         show_legend=False,
     )
     # Eta annotation label
@@ -193,7 +192,7 @@ plot = (
         x=annot_time,
         y=annot_y,
         label=f"η = {eta:,.0f} hrs (63.2%)",
-        size=4.0,
+        size=8,
         ha="left",
         color=CHAR_COLOR,
         fontweight="bold",
@@ -204,8 +203,8 @@ plot = (
         "segment",
         x=annot_time * 0.98,
         xend=eta * 1.02,
-        y=annot_y - 0.10,
-        yend=ref_y + 0.05,
+        y=annot_y + 0.12,
+        yend=ref_y - 0.06,
         color=CHAR_COLOR,
         size=0.28,
         alpha=0.50,
@@ -216,7 +215,7 @@ plot = (
         x=x_tick_values[0] * 1.06,
         y=weibull_ticks[-2] + 0.22,
         label=f"β = {beta:.2f}  ·  η = {eta:,.0f} hrs  ·  R² = {r_value**2:.3f}",
-        size=4.0,
+        size=8,
         ha="left",
         va="top",
         color=FIT_COLOR,
@@ -229,11 +228,6 @@ plot = (
         limits=["Failure", "Censored"],
     )
     + scale_shape_manual(values={"Failure": "o", "Censored": "^"}, name=STATUS, limits=["Failure", "Censored"])
-    + scale_fill_manual(
-        values={"Failure": IMPRINT_PALETTE[0], "Censored": IMPRINT_PALETTE[1]},
-        name=STATUS,
-        limits=["Failure", "Censored"],
-    )
     # scale_x_log10: idiomatic plotnine/ggplot2 log axis (no manual ln transform needed)
     + scale_x_log10(breaks=x_tick_values, labels=x_labels)
     + scale_y_continuous(breaks=weibull_ticks.tolist(), labels=prob_labels)
