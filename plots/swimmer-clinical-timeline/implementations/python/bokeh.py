@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-11-30
@@ -39,10 +39,10 @@ ANYPLOT_AMBER = "#DDCC77"  # warning / caution semantic anchor
 # Constants
 # Event types with a semantic Imprint color and a redundant marker shape
 EVENT_STYLE = {
-    "partial_response": ("Partial Response", "triangle", IMPRINT_PALETTE[2], 20),  # blue, cool positive
-    "complete_response": ("Complete Response", "star", IMPRINT_PALETTE[7], 24),  # lime green, recovery
-    "progressive_disease": ("Progressive Disease", "diamond", IMPRINT_PALETTE[4], 20),  # matte red, bad outcome
-    "adverse_event": ("Adverse Event", "square", ANYPLOT_AMBER, 17),  # amber, caution
+    "partial_response": ("Partial Response", "triangle", IMPRINT_PALETTE[2], 32),  # blue, cool positive
+    "complete_response": ("Complete Response", "star", IMPRINT_PALETTE[7], 38),  # lime green, recovery
+    "progressive_disease": ("Progressive Disease", "diamond", IMPRINT_PALETTE[4], 32),  # matte red, bad outcome
+    "adverse_event": ("Adverse Event", "square", ANYPLOT_AMBER, 28),  # amber, caution
 }
 
 # Columns: set these to your table's column names
@@ -174,19 +174,20 @@ p.add_tools(
     )
 )
 
-# Ongoing indicators: right-pointing triangles just past the bar end
+# Ongoing indicators: right-pointing arrow glyphs just past the bar end
 ongoing_rows = patients_df[patients_df[ONGOING]]
 ongoing_r = None
 if not ongoing_rows.empty:
-    ongoing_r = p.scatter(
+    ongoing_r = p.wedge(
         x="arrow_x",
         y=PATIENT,
         source=ColumnDataSource(
             {"arrow_x": list(ongoing_rows[DURATION] + longest * 0.03), PATIENT: list(ongoing_rows[PATIENT])}
         ),
-        marker="triangle",
-        size=24,
-        angle=3 * np.pi / 2,  # 270° CCW from up = pointing right
+        radius=30,
+        radius_units="screen",
+        start_angle=np.pi - 0.55,  # apex on the right, opening to the left: a right-pointing arrowhead
+        end_angle=np.pi + 0.55,
         color=INK_SOFT,
         line_color=INK,
         line_width=1.5,
@@ -207,7 +208,7 @@ p.text(
     x=[median_duration],
     y=[patients[-3]],
     text=[f"Median: {median_duration:.1f} wk"],
-    text_font_size="22pt",
+    text_font_size="32pt",
     text_color=INK_MUTED,
     text_font_style="italic",
     text_baseline="middle",
@@ -248,8 +249,8 @@ if ongoing_r is not None:
 legend = Legend(items=legend_items, location="top_right", orientation="vertical")
 legend.label_text_font_size = "34pt"
 legend.label_text_color = INK_SOFT
-legend.glyph_height = 40
-legend.glyph_width = 40
+legend.glyph_height = 56
+legend.glyph_width = 56
 legend.label_standoff = 16
 legend.spacing = 12
 legend.padding = 20
