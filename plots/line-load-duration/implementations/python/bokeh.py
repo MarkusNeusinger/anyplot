@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-10
@@ -16,6 +16,7 @@ if _script_dir in sys.path:
     sys.path.remove(_script_dir)
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, NumeralTickFormatter, Span
 from bokeh.plotting import figure
@@ -41,57 +42,61 @@ COLOR_BASE = "#009E73"  # Imprint pos 1 — brand green
 COLOR_INTER = "#4467A3"  # Imprint pos 3 — blue
 COLOR_PEAK = "#DDCC77"  # amber — Imprint warning/caution anchor
 
-# Data — synthetic annual hourly load profile for a mid-sized utility
+# Constants
+# Generation capacity tiers of the utility (MW): domain values, true for any load profile
+PEAK_CAPACITY = 1200
+INTERMEDIATE_CAPACITY = 900
+BASE_CAPACITY = 500
+
+# Column names, written the way the axis titles should read
+HOUR = "Hours of the Year"  # role: hour
+LOAD = "Power Demand (MW)"  # role: load_mw
+
+# Data: replace this block with your own table, for example df = pd.read_csv("load.csv")
+# Synthetic annual hourly load profile for a mid-sized utility, ranked from highest to lowest
 np.random.seed(42)
-hours_in_year = 8760
+n_hours = 8760
+time_idx = np.arange(n_hours)
+seasonal = 150 * np.sin(2 * np.pi * time_idx / n_hours - np.pi / 3)  # summer/winter peaks
+daily = 100 * np.sin(2 * np.pi * time_idx / 24 - np.pi / 2)  # daytime peaks
+noise = np.random.normal(0, 40, n_hours)
+load_raw = np.clip(400 + 300 + seasonal + daily + noise, 400, PEAK_CAPACITY)
+df = pd.DataFrame({HOUR: time_idx, LOAD: np.sort(load_raw)[::-1]})
 
-base_load = 400
-peak_load = 1200
-time_idx = np.arange(hours_in_year)
+# Plot
+hour = df[HOUR].to_numpy()
+load_mw = df[LOAD].to_numpy()
+n_hours = len(df)
+max_load = max(load_mw.max(), PEAK_CAPACITY)
 
-# Seasonal pattern (summer/winter peaks)
-seasonal = 150 * np.sin(2 * np.pi * time_idx / hours_in_year - np.pi / 3)
-# Daily pattern (daytime peaks)
-daily = 100 * np.sin(2 * np.pi * time_idx / 24 - np.pi / 2)
-# Random variation
-noise = np.random.normal(0, 40, hours_in_year)
+# Region boundaries: where the ranked curve crosses the capacity tiers
+peak_end = int(np.searchsorted(-load_mw, -INTERMEDIATE_CAPACITY))
+intermediate_end = int(np.searchsorted(-load_mw, -BASE_CAPACITY))
 
-# Combine and sort descending for load duration curve
-load_raw = base_load + 300 + seasonal + daily + noise
-load_raw = np.clip(load_raw, base_load, peak_load)
-load_mw = np.sort(load_raw)[::-1]
-hour = np.arange(hours_in_year)
-
-# Capacity thresholds defining region boundaries
-base_capacity = 500
-intermediate_capacity = 900
-
-peak_end = int(np.searchsorted(-load_mw, -intermediate_capacity))
-intermediate_end = int(np.searchsorted(-load_mw, -base_capacity))
-
-region_labels = np.array(["Peak"] * hours_in_year, dtype="U16")
+region_labels = np.array(["Peak"] * n_hours, dtype="U16")
 region_labels[peak_end:intermediate_end] = "Intermediate"
 region_labels[intermediate_end:] = "Base"
 
 cumulative_energy = np.cumsum(load_mw) / 1000  # GWh
 total_energy_gwh = np.trapezoid(load_mw) / 1000
-load_factor = total_energy_gwh * 1000 / (peak_load * hours_in_year) * 100
-pct_hours = (hour / hours_in_year * 100).astype(int)
+load_factor = total_energy_gwh * 1000 / (PEAK_CAPACITY * n_hours) * 100
+pct_hours = (hour / n_hours * 100).astype(int)
 
 # Figure — 3200×1800 landscape (hard canvas contract, no deviation)
+pad = n_hours * 0.0114
 p = figure(
     width=3200,
     height=1800,
-    title="line-load-duration · bokeh · anyplot.ai",
-    x_axis_label="Hours of the Year",
-    y_axis_label="Power Demand (MW)",
-    x_range=(-100, hours_in_year + 100),
-    y_range=(0, peak_load * 1.06),
+    title="line-load-duration · python · bokeh · anyplot.ai",
+    x_axis_label=HOUR,
+    y_axis_label=LOAD,
+    x_range=(-pad, n_hours + pad),
+    y_range=(0, max_load * 1.06),
     toolbar_location=None,  # required: default toolbar adds ~30-50px, breaking 1800px height
     min_border_bottom=160,  # room for 34pt tick labels + 42pt axis label
     min_border_left=180,  # room for 34pt tick labels + 42pt axis label
     min_border_top=110,  # room for 50pt title
-    min_border_right=50,
+    min_border_right=120,  # keeps the right legend panel off the canvas edge
 )
 
 # Shaded fill regions under the curve
@@ -110,11 +115,7 @@ inter_source = ColumnDataSource(
 r_inter = p.varea(x="x", y1="zero", y2="y", source=inter_source, fill_color=COLOR_INTER, fill_alpha=0.22)
 
 base_source = ColumnDataSource(
-    data={
-        "x": hour[intermediate_end:],
-        "y": load_mw[intermediate_end:],
-        "zero": np.zeros(hours_in_year - intermediate_end),
-    }
+    data={"x": hour[intermediate_end:], "y": load_mw[intermediate_end:], "zero": np.zeros(n_hours - intermediate_end)}
 )
 r_base = p.varea(x="x", y1="zero", y2="y", source=base_source, fill_color=COLOR_BASE, fill_alpha=0.28)
 
@@ -146,19 +147,19 @@ hover = HoverTool(
 p.add_tools(hover)
 
 # Horizontal dashed lines at capacity tiers
-p.add_layout(Span(location=peak_load, dimension="width", line_color=COLOR_PEAK, line_dash="dashed", line_width=2.5))
+p.add_layout(Span(location=PEAK_CAPACITY, dimension="width", line_color=COLOR_PEAK, line_dash="dashed", line_width=2.5))
 p.add_layout(
-    Span(location=intermediate_capacity, dimension="width", line_color=COLOR_INTER, line_dash="dashed", line_width=2.5)
+    Span(location=INTERMEDIATE_CAPACITY, dimension="width", line_color=COLOR_INTER, line_dash="dashed", line_width=2.5)
 )
-p.add_layout(Span(location=base_capacity, dimension="width", line_color=COLOR_BASE, line_dash="dashed", line_width=2.5))
+p.add_layout(Span(location=BASE_CAPACITY, dimension="width", line_color=COLOR_BASE, line_dash="dashed", line_width=2.5))
 
 # Capacity tier labels — left-anchored to keep clear of right legend panel
-label_x = 300
+label_x = n_hours * 0.0342
 p.add_layout(
     Label(
         x=label_x,
-        y=peak_load + 14,
-        text=f"Peak Capacity: {peak_load:,} MW",
+        y=PEAK_CAPACITY + max_load * 0.0117,
+        text=f"Peak Capacity: {PEAK_CAPACITY:,} MW",
         text_font_size="22pt",
         text_color=COLOR_PEAK,
         text_font_style="bold",
@@ -167,8 +168,8 @@ p.add_layout(
 p.add_layout(
     Label(
         x=label_x,
-        y=intermediate_capacity + 14,
-        text=f"Intermediate Capacity: {intermediate_capacity} MW",
+        y=INTERMEDIATE_CAPACITY + max_load * 0.0117,
+        text=f"Intermediate Capacity: {INTERMEDIATE_CAPACITY} MW",
         text_font_size="22pt",
         text_color=COLOR_INTER,
         text_font_style="bold",
@@ -177,8 +178,8 @@ p.add_layout(
 p.add_layout(
     Label(
         x=label_x,
-        y=base_capacity + 14,
-        text=f"Base Load Capacity: {base_capacity} MW",
+        y=BASE_CAPACITY + max_load * 0.0117,
+        text=f"Base Load Capacity: {BASE_CAPACITY} MW",
         text_font_size="22pt",
         text_color=COLOR_BASE,
         text_font_style="bold",
@@ -189,7 +190,7 @@ p.add_layout(
 p.add_layout(
     Label(
         x=peak_end // 2,
-        y=load_mw[0] * 0.68,  # between 900 MW and 500 MW capacity lines
+        y=max_load * 0.68,  # between 900 MW and 500 MW capacity lines
         text="Peak\nLoad",
         text_font_size="28pt",
         text_color=COLOR_PEAK,
@@ -200,7 +201,7 @@ p.add_layout(
 p.add_layout(
     Label(
         x=(peak_end + intermediate_end) // 2,
-        y=load_mw[0] * 0.36,
+        y=max_load * 0.36,
         text="Intermediate\nLoad",
         text_font_size="28pt",
         text_color=COLOR_INTER,
@@ -210,8 +211,8 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=(intermediate_end + hours_in_year) // 2,
-        y=load_mw[intermediate_end] * 0.42,
+        x=(intermediate_end + n_hours) // 2,
+        y=BASE_CAPACITY * 0.42,
         text="Base Load",
         text_font_size="28pt",
         text_color=COLOR_BASE,
@@ -223,8 +224,8 @@ p.add_layout(
 # Total energy and load factor annotations
 p.add_layout(
     Label(
-        x=hours_in_year // 2,
-        y=peak_load * 0.90,
+        x=n_hours // 2,
+        y=max_load * 0.90,
         text=f"Total Energy: {total_energy_gwh:,.0f} GWh/year",
         text_font_size="26pt",
         text_color=INK,
@@ -234,8 +235,8 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=hours_in_year // 2,
-        y=peak_load * 0.82,
+        x=n_hours // 2,
+        y=max_load * 0.82,
         text=f"Load Factor: {load_factor:.1f}%",
         text_font_size="22pt",
         text_color=INK_MUTED,
@@ -274,8 +275,8 @@ p.yaxis.major_label_text_color = INK_SOFT
 p.xaxis.formatter = NumeralTickFormatter(format="0,0")
 p.yaxis.formatter = NumeralTickFormatter(format="0,0")
 
-# Chrome — theme-adaptive
-p.outline_line_color = INK_SOFT
+# Chrome — theme-adaptive (L-shaped frame: axis lines only, no outline box)
+p.outline_line_color = None
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
@@ -315,6 +316,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)  # allow bokeh JS canvas to render
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
