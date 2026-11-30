@@ -12,41 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrenc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - 'Color-mapped proximity variant (imprint_seq: green→blue) goes beyond the basic
-    binary recurrence plot — more informative and visually richer'
-  - 'Scientific rigor: time-delay embedding with Takens'' theorem (dim=3, delay=2)
-    and logistic map at r=3.82 (canonical chaos-onset parameter)'
-  - 'Full spec compliance: main diagonal, Euclidean distance, threshold, coord_equal(ratio=1),
-    time-delay embedding, square axes all correctly implemented'
-  - 'Excellent theme-adaptive chrome: all text, background, grid, and legend tokens
-    fully switch between light (#FAF8F1) and dark (#1A1A17) themes'
-  - Informative subtitle ('Diagonal lines → determinism · Dense blocks → regime changes')
-    actively guides the viewer to interpret the visual patterns
-  - 'Expert plotnine usage: coord_equal, annotate(rect), guide_colorbar(nbin=200),
-    scale_x_continuous(expand=...) all idiomatic'
+  - Takens embedding (dim 3, delay 2) with cdist Euclidean distances on a logistic
+    map at r = 3.82
+  - coord_equal(ratio=1) on a square canvas, theme-adaptive chrome in both renders
+  - Distance-based colouring with the closest pairs, including the main diagonal,
+    in the strongest tone
   weaknesses:
-  - Annotation 'Laminar\nregime' at size=3.5 mm (~10pt) is borderline readable at
-    full canvas but would be effectively invisible at mobile width (~400px) — increase
-    to size=5 mm
-  - 'DE-01/DE-03 have room to grow: the laminar annotation could be positioned more
-    deliberately (e.g., with a leader line or contrasting callout box) for clearer
-    emphasis at smaller sizes'
+  - 'SC-01 (both): a dashed #AE3030 box over t = 118-152 and an italic ''Laminar regime''
+    label, which also sits on diagonal tiles, add a highlighted region and a callout
+    the basic variant excludes (C5) → remove both annotate() layers. Likely cause:
+    annotate(''rect'') and annotate(''text'') at lines 81-102.'
+  - 'VQ-07 (both): the fill gradient is the two-stop #009E73 -> #4467A3, the same
+    in both renders, not imprint_seq with the theme''s stops → scale_fill_gradientn
+    with the SEQ_MARKS or SEQ_FIELDS stops picked from THEME. Likely cause: scale_fill_gradient(low=''#009E73'',
+    high=''#4467A3'') at line 72.'
+  - 'SC-02 (both): the colour bar ''Recurrence Strength'' does not name the distance
+    (C4) → title it with the Euclidean distance it encodes. Likely cause: name=''Recurrence\nStrength''
+    on a derived proximity column.'
+  - 'SC-03 (both): colour bar ticks read Weak/Medium/Strong, so no distance can be
+    read off → numeric distance ticks (0 to the threshold 0.12). Likely cause: labels=[''Weak'',''Medium'',''Strong'']
+    on proximity = 1 - d/threshold.'
+  - 'Suggestion: drop the unused np.random.seed(42); the logistic map is deterministic.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "recurrence-basic · python · plotnine · anyplot.ai" in bold dark ink, clearly readable. Subtitle "Diagonal lines → determinism · Dense blocks → regime changes" in muted soft gray, readable. Axis titles "Time Index (Logistic Map, r = 3.82)" on both X and Y at size=10, balanced and descriptive. Tick labels (0, 40, 80, 120, 160) at size=8 in INK_SOFT, readable.
-      Data: Square recurrence matrix rendered with geom_tile. Color gradient uses imprint_seq (green #009E73 → blue #4467A3) encoding proximity strength. Main diagonal clearly shows strong blue (proximity=1.0). Scattered diagonal lines throughout reveal determinism. A dashed red (#AE3030) rectangle highlights the laminar regime (t=118-152). Small italic "Laminar regime" annotation in matte red positioned at (157,157), visible at full resolution.
-      Colorbar: "Recurrence Strength" with Weak/Medium/Strong labels — readable.
-      Legibility verdict: PASS — all primary text readable; annotation text is small but supplementary
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title, soft-ink subtitle 'Diagonal lines → determinism · Dense blocks → regime changes', axis titles 'Time Index (Logistic Map, r = 3.82)', ticks every 40, colour bar 'Recurrence Strength' labelled Weak/Medium/Strong. All readable.
+      Data: square recurrence matrix of geom_tile cells in a two-stop green #009E73 -> blue #4467A3 gradient (blue = closest); a dashed red #AE3030 box over t = 118-152 with a small italic 'Laminar regime' label sitting on diagonal tiles.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light cream #F0EFE8, clearly readable against dark background. Subtitle in #B8B7B0 (INK_SOFT dark), readable. Axis titles and tick labels all light-colored — no dark-on-dark failures detected. Legend title and labels in light tones against #242420 elevated background.
-      Data: Data colors are identical to the light render — same green-to-blue gradient on the tiles. The main diagonal blue strongly contrasts with the near-black background. Dashed red rectangle and annotation remain in #AE3030 (matte red from Imprint palette), visible against dark bg.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark issues
+      Background: warm near-black #1A1A17, correct.
+      Chrome: light ink title, subtitle, axis titles and ticks; colour bar box #242420 with light labels; no dark-on-dark text.
+      Data: identical green-to-blue gradient as light (no dark-theme stops); tiles visible; red dashed box and label present.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -54,109 +55,103 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; good proportions throughout. Minor:
-          annotation at size=3.5mm borderline at mobile scale.'
+        comment: Sizes set explicitly; title, subtitle, axis titles and ticks readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No significant text or element overlaps
+        comment: No text-on-text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Tiles at width=1.1, height=1.1 clearly visible; imprint_seq gradient
-          provides good differentiation
+        comment: Green-to-blue tiles visible against both backgrounds
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq is perceptually uniform and CVD-safe; #AE3030 annotation
-          has adequate contrast'
+        comment: Green/blue ramp CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas ideal for symmetric matrix; coord_equal enforces
-          true square; good margins
+        comment: Square canvas well used, colour bar at right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes labeled 'Time Index (Logistic Map, r = 3.82)' — descriptive
-          with parameter context
+        comment: '''Time Index (Logistic Map, r = 3.82)'' descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: scale_fill_gradient(low=#009E73, high=#4467A3) = imprint_seq — correct
-          for single-polarity continuous data; backgrounds and chrome theme-adaptive
+        comment: 'Two-stop #009E73 -> #4467A3 gradient identical in both themes instead
+          of imprint_seq''s theme stops (defect line)'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above library defaults: proximity vs binary, custom colorbar labels
-          (Weak/Medium/Strong), subtitle with interpretation, laminar annotation.
-          Not quite publication-ready.'
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid removed (appropriate for heatmap), panel border with soft ink,
-          legend elevated bg, generous whitespace
+        comment: Thin soft-ink panel frame and expand=(0.01, 0) frame the matrix tightly;
+          tick breaks every 40
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtitle + dashed-rectangle annotation actively guides viewer to
-          laminar regime; above default 'display only'
+        passed: false
+        comment: The laminar callout is excluded by the variant and earns nothing;
+          the subtitle is generic reading help, not a hierarchy
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Correct recurrence plot (symmetric matrix); color-mapped proximity
-          variant explicitly allowed by spec
+        comment: Recurrence matrix plus a dashed 'Laminar regime' box and label the
+          basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Main diagonal, Euclidean distance, time-delay embedding (Takens),
-          threshold, coord_equal, time indices all correct
+        comment: 'C4 missed: the colour bar ''Recurrence Strength'' does not name
+          the distance (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Time_i on X, Time_j on Y; all recurrent pairs shown
+        comment: Colour bar ticks Weak/Medium/Strong, no value can be read off (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'recurrence-basic · python · plotnine · anyplot.ai' — correct
-          format; Recurrence Strength legend appropriate
+        comment: Mandated title; colour bar titled
     data_quality:
       score: 15
       max: 15
@@ -166,22 +161,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows main diagonal, diagonal lines (determinism), block structure
-          (laminar regime), sparse off-diagonal (chaos)
+        comment: Diagonal, line segments, isolated points and blocks shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map at r=3.82 is a canonical nonlinear dynamics example;
-          neutral scientific context
+        comment: Logistic map r = 3.82, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 time steps (within recommended range); threshold=0.12 produces
-          realistic recurrence density; dim=3 delay=2 standard parameters
+        comment: No check values; 200 steps, threshold 0.12, dim 3 / delay 2 sensible
     code_quality:
       score: 10
       max: 10
@@ -191,52 +183,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports → data generation → embedding → distance
-          → plot → save'
+        comment: Flat top-to-bottom script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set; logistic map is deterministic
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; scipy.spatial.distance.cdist correctly imported
-          and used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic; vectorized embedding construction; appropriate complexity
+        comment: cdist, vectorised embedding
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, width=6, height=6, units='in'
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert plotnine: coord_equal, guide_colorbar(nbin=200), annotate(rect/text),
-          scale_x_continuous(expand=...), all idiomatic ggplot2 patterns'
+        comment: geom_tile, coord_equal(ratio=1), guide_colorbar(nbin=200), theme
+          tokens
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: coord_equal(ratio=1) distinctive to ggplot2 family; guide_colorbar(nbin=200)
-          plotnine-specific; annotate('rect') ggplot2-style region highlight
+        passed: false
+        comment: annotate('rect') serves the excluded callout and earns nothing; default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 15590
+    code: regression
+    note: '#15590 was kept because the review found it worse than the live version
+      here: Recurrent pairs near the threshold are now dark olive #404C02 and nearly
+      vanish on the dark page; the predecessor''s green tiles contrasted clearly (off-diagonal
+      near-threshold tiles across the matrix,. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - scipy
