@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-11-30
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -52,7 +52,9 @@ peak_factor = np.where(
 noise = np.random.normal(0, 30, 8760)
 
 load_raw = 400 + seasonal + daily_cycle + peak_factor + noise + 400
-df = pd.DataFrame({HOUR: hours, LOAD: np.clip(np.sort(load_raw)[::-1], 350, 1250)})
+ranked = np.sort(load_raw)[::-1]
+ranked = 350 + (ranked - ranked.min()) / (ranked.max() - ranked.min()) * 900
+df = pd.DataFrame({HOUR: hours, LOAD: ranked})
 
 # Plot: reads only df and the constants above
 n_hours = len(df)
@@ -115,10 +117,11 @@ fig.add_trace(
 )
 
 # Horizontal dashed capacity tier lines — annotations on right to avoid y-axis crowding
-for capacity, label, color in [
-    (PEAK_CAPACITY, f"Peak Capacity ({PEAK_CAPACITY} MW)", COLOR_PEAK),
-    (INTERMEDIATE_CAPACITY, f"Intermediate ({INTERMEDIATE_CAPACITY} MW)", COLOR_INTERMEDIATE),
-    (BASE_CAPACITY, f"Base Capacity ({BASE_CAPACITY} MW)", COLOR_BASE),
+for capacity, label, color, position in [
+    (PEAK_CAPACITY, f"Peak Capacity ({PEAK_CAPACITY} MW)", COLOR_PEAK, "top right"),
+    (INTERMEDIATE_CAPACITY, f"Intermediate ({INTERMEDIATE_CAPACITY} MW)", COLOR_INTERMEDIATE, "top right"),
+    # Base label sits at the left end, where the curve is far above the line
+    (BASE_CAPACITY, f"Base Capacity ({BASE_CAPACITY} MW)", COLOR_BASE, "top left"),
 ]:
     fig.add_hline(
         y=capacity,
@@ -126,14 +129,14 @@ for capacity, label, color in [
         line_color=color,
         line_width=1.5,
         annotation_text=label,
-        annotation_position="top right",
+        annotation_position=position,
         annotation_font={"size": 12, "color": color},
     )
 
 # Region labels placed within each zone
 fig.add_annotation(
-    x=peak_hours // 2,
-    y=(PEAK_CAPACITY + INTERMEDIATE_CAPACITY) / 2 + 40,
+    x=n_hours * 0.045,
+    y=(PEAK_CAPACITY + INTERMEDIATE_CAPACITY) / 2 - 15,
     text="<b>Peak</b>",
     showarrow=False,
     font={"size": 14, "color": COLOR_PEAK},
@@ -156,7 +159,7 @@ fig.add_annotation(
 # Total energy annotation (mid-left area, clear of legend and capacity lines)
 fig.add_annotation(
     x=n_hours * 0.43,
-    y=BASE_CAPACITY + 0.36 * (INTERMEDIATE_CAPACITY - BASE_CAPACITY),
+    y=BASE_CAPACITY + 0.2 * (INTERMEDIATE_CAPACITY - BASE_CAPACITY),
     text=f"Total Energy: {total_energy_gwh:,.0f} GWh/year",
     showarrow=False,
     font={"size": 12, "color": INK_SOFT},
@@ -195,8 +198,9 @@ fig.update_layout(
         "range": [0, load_max * 1.12],
     },
     legend={
-        "x": 0.02,
+        "x": 0.3,
         "y": 0.36,
+        "yanchor": "top",
         "font": {"size": 10, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
