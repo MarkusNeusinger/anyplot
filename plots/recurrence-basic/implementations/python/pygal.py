@@ -1,14 +1,17 @@
-""" anyplot.ai
+"""anyplot.ai
 recurrence-basic: Recurrence Plot for Nonlinear Time Series
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 86/100 | Updated: 2026-06-10
 """
 
+import math
 import os
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from scipy.integrate import solve_ivp
 from scipy.spatial.distance import cdist
 
@@ -28,20 +31,37 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap: brand green (#009E73) → blue (#4467A3), 5 stops
-# Bin 0 = nearest recurrent states (dark green), Bin 4 = farthest (blue)
-N_BINS = 5
-SEQ_COLORS = tuple(
-    "#{:02X}{:02X}{:02X}".format(
-        round(0x00 + (0x44 - 0x00) * i / (N_BINS - 1)),
-        round(0x9E + (0x67 - 0x9E) * i / (N_BINS - 1)),
-        round(0x73 + (0xA3 - 0x73) * i / (N_BINS - 1)),
-    )
-    for i in range(N_BINS)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks (colored points on the page), (position, hex) stops
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
 
-# Data: Lorenz attractor x-component with time-delay embedding
-np.random.seed(42)
+# Constants
+N_BINS = 5  # distance bins between 0 and the threshold
+EMB_DIM, EMB_DELAY = 3, 5  # time-delay embedding (Takens)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0) if math.isfinite(t) else 0.0
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Columns: set these to your table's column names
+TIME = "Time Index"  # role: time
+VALUE = "State variable x"  # role: value
+THRESHOLD = "Recurrence rate"  # role: threshold
+
+# Data: replace this block with your own table, for example df = pd.read_csv("series.csv")
 sol = solve_ivp(
     lambda t, s: [10.0 * (s[1] - s[0]), s[0] * (28.0 - s[2]) - s[1], s[0] * s[1] - (8.0 / 3.0) * s[2]],
     [0, 40],
@@ -50,28 +70,20 @@ sol = solve_ivp(
     method="RK45",
 )
 x_raw = sol.y[0, 1000:]
-stride = max(1, len(x_raw) // 220)
-x_series = x_raw[::stride][:220]
+x_series = x_raw[:: max(1, len(x_raw) // 220)][:220]
+df = pd.DataFrame({TIME: np.arange(len(x_series)), VALUE: x_series, THRESHOLD: 0.15})
 
-emb_dim, emb_delay = 3, 5
-n_pts = len(x_series) - (emb_dim - 1) * emb_delay
-embedded = np.array([[x_series[k + d * emb_delay] for d in range(emb_dim)] for k in range(n_pts)])
+# Plot: time-delay embedding, distance matrix, threshold for the recurrence rate
+values = df[VALUE].to_numpy()
+n_pts = len(values) - (EMB_DIM - 1) * EMB_DELAY
+embedded = np.stack([values[d * EMB_DELAY : d * EMB_DELAY + n_pts] for d in range(EMB_DIM)], axis=1)
 dist_matrix = cdist(embedded, embedded, metric="euclidean")
+epsilon = np.sort(dist_matrix.ravel())[int(np.clip(df[THRESHOLD].iloc[0], 0, 1) * (dist_matrix.size - 1))]
 
-# Threshold giving ~15% recurrence rate
-sorted_dists = np.sort(dist_matrix.ravel())
-epsilon = sorted_dists[int(0.15 * len(sorted_dists))]
+# Group recurrent pairs into distance bins; flip y so time 0 sits at the top-left
+rows, cols = np.nonzero(dist_matrix <= epsilon)
+bin_idx = np.minimum((dist_matrix[rows, cols] / epsilon * N_BINS).astype(int), N_BINS - 1)
 
-# Group recurrent pairs into distance bins; flip y so time-0 appears at top-left
-bin_data = [[] for _ in range(N_BINS)]
-for i in range(n_pts):
-    for j in range(n_pts):
-        d = dist_matrix[i, j]
-        if d <= epsilon:
-            b = min(int(d / epsilon * N_BINS), N_BINS - 1)
-            bin_data[b].append({"value": (j, n_pts - 1 - i), "label": f"t{j}–t{i}"})
-
-# Plot
 title = "recurrence-basic · python · pygal · anyplot.ai"
 
 custom_style = Style(
@@ -80,11 +92,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=SEQ_COLORS,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=tuple(ramp_color(SEQ_MARKS, (b + 0.5) / N_BINS) for b in range(N_BINS)),
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
-    legend_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
+    legend_font_size=40,
     value_font_size=36,
     stroke_width=2.5,
     font_family="sans-serif",
@@ -95,17 +109,23 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title=title,
-    x_title="Time Index",
-    y_title="Time Index",
+    x_title=TIME,
+    y_title=TIME,
     stroke=False,
     dots_size=4,
     show_legend=True,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=N_BINS,
     show_x_guides=True,
     show_y_guides=True,
+    xrange=(0, n_pts - 1),
+    range=(0, n_pts - 1),
 )
 
 for b in range(N_BINS):
-    chart.add(f"Distance bin {b + 1}", bin_data[b])
+    pick = bin_idx == b
+    points = [(int(j), n_pts - 1 - int(i)) for i, j in zip(rows[pick], cols[pick], strict=True)]
+    chart.add(f"Distance {b * epsilon / N_BINS:.1f}–{(b + 1) * epsilon / N_BINS:.1f}", points)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
