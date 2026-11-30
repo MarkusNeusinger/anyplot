@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-11-30
@@ -12,10 +12,10 @@ sys.path = [p for p in sys.path if not p.endswith("/python")]
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 
@@ -108,24 +108,33 @@ for node in nodes:
     )
     ax.add_patch(arrow)
 
-    # Pruned × marker at midpoint
+    # Pruned × marker, set past the label so the two never touch
     if pruned:
-        mx, my = (px + cx) / 2, (py + cy) / 2
-        ax.plot(mx, my, marker="x", markersize=12, color=PRUNED_MARK, markeredgewidth=2.5, zorder=5)
+        ax.plot(
+            px + (cx - px) * 0.78,
+            py + (cy - py) * 0.78,
+            marker="x",
+            markersize=12,
+            color=PRUNED_MARK,
+            markeredgewidth=2.5,
+            zorder=5,
+        )
 
-    # Branch label — 30% along the branch, offset toward open space
+    # Branch label — centred beside the branch, lifted by half its width times the slope so the line clears the box
     if label:
-        t = 0.30
+        t = 0.42 if pruned else 0.44
         lx = px + (cx - px) * t
         ly = py + (cy - py) * t
-        off = 0.55 if cy >= py else -0.55
+        slope = abs((cy - py) / (cx - px))
+        gap = 0.5 * (len(label) * 0.14 + 0.35) * slope + 0.2
+        up = cy >= py
         ax.text(
             lx,
-            ly + off,
+            ly + (gap if up else -gap),
             label,
-            fontsize=7,
+            fontsize=8,
             ha="center",
-            va="center",
+            va="bottom" if up else "top",
             color=PRUNED_COLOR if pruned else INK_SOFT,
             bbox={
                 "boxstyle": "round,pad=0.2",
@@ -138,8 +147,13 @@ for node in nodes:
         )
 
 # Draw nodes
-NODE_R = 0.58  # radius / half-size — large enough for two-line EMV text
+NODE_R = 0.72  # radius / half-size — large enough for two-line EMV text
 SHADOW = [pe.SimplePatchShadow(offset=(3, -3), shadow_rgbFace="black", alpha=0.13), pe.Normal()]
+
+
+def money(value):
+    return f"${value / 1e6:.1f}M" if value >= 1e6 else f"${value / 1e3:.0f}K"
+
 
 for node in nodes:
     nid, ntype, parent_id, label, prob, payoff, emv, pruned = node
@@ -147,8 +161,34 @@ for node in nodes:
         continue
     x, y = positions[nid]
 
+    if ntype == TERMINAL:
+        tri_color = PRUNED_COLOR if pruned else TERMINAL_COLOR
+        r = NODE_R * 0.8
+        shape = plt.Polygon(
+            [(x - r * 0.55, y - r), (x - r * 0.55, y + r), (x + r, y)],
+            facecolor=tri_color,
+            edgecolor=PAGE_BG,
+            linewidth=1.8,
+            zorder=3,
+        )
+        shape.set_path_effects(SHADOW)
+        ax.add_patch(shape)
+        if payoff is not None:
+            ax.text(
+                x + r + 0.25,
+                y,
+                money(payoff),
+                fontsize=9,
+                ha="left",
+                va="center",
+                fontweight="bold",
+                color=tri_color,
+                zorder=4,
+            )
+        continue
+
     if ntype == DECISION:
-        rect = FancyBboxPatch(
+        shape = FancyBboxPatch(
             (x - NODE_R, y - NODE_R),
             NODE_R * 2,
             NODE_R * 2,
@@ -158,80 +198,24 @@ for node in nodes:
             linewidth=1.8,
             zorder=3,
         )
-        rect.set_path_effects(SHADOW)
-        ax.add_patch(rect)
-        if emv is not None:
-            emv_str = f"${emv / 1e6:.1f}M" if emv >= 1e6 else f"${emv / 1e3:.0f}K"
-            ax.text(
-                x,
-                y + 0.08,
-                "EMV",
-                fontsize=7,
-                ha="center",
-                va="bottom",
-                color="white",
-                fontweight="bold",
-                zorder=4,
-                alpha=0.85,
-            )
-            ax.text(
-                x, y - 0.08, emv_str, fontsize=8.5, ha="center", va="top", color="white", fontweight="bold", zorder=4
-            )
-
-    elif ntype == CHANCE:
-        circle = plt.Circle((x, y), NODE_R, facecolor=CHANCE_COLOR, edgecolor=PAGE_BG, linewidth=1.8, zorder=3)
-        circle.set_path_effects(SHADOW)
-        ax.add_patch(circle)
-        if emv is not None:
-            emv_str = f"${emv / 1e6:.1f}M" if emv >= 1e6 else f"${emv / 1e3:.0f}K"
-            ax.text(
-                x,
-                y + 0.08,
-                "EMV",
-                fontsize=7,
-                ha="center",
-                va="bottom",
-                color="white",
-                fontweight="bold",
-                zorder=4,
-                alpha=0.85,
-            )
-            ax.text(
-                x, y - 0.08, emv_str, fontsize=8.5, ha="center", va="top", color="white", fontweight="bold", zorder=4
-            )
-
-    elif ntype == TERMINAL:
-        tri_color = TERMINAL_COLOR if not pruned else PRUNED_COLOR
-        r = NODE_R * 0.88
-        triangle = plt.Polygon(
-            [(x - r * 0.55, y - r), (x - r * 0.55, y + r), (x + r, y)],
-            facecolor=tri_color,
-            edgecolor=PAGE_BG,
-            linewidth=1.8,
-            zorder=3,
-        )
-        triangle.set_path_effects(SHADOW)
-        ax.add_patch(triangle)
-        if payoff is not None:
-            pay_str = f"${payoff / 1e6:.1f}M" if payoff >= 1e6 else f"${payoff / 1e3:.0f}K"
-            ax.text(
-                x + r + 0.25,
-                y,
-                pay_str,
-                fontsize=9,
-                ha="left",
-                va="center",
-                fontweight="bold",
-                color=tri_color,
-                zorder=4,
-            )
+    else:
+        shape = plt.Circle((x, y), NODE_R, facecolor=CHANCE_COLOR, edgecolor=PAGE_BG, linewidth=1.8, zorder=3)
+    shape.set_path_effects(SHADOW)
+    ax.add_patch(shape)
+    if emv is not None:
+        ax.text(x, y + 0.08, "EMV", fontsize=8, ha="center", va="bottom", color="white", fontweight="bold", zorder=4)
+        ax.text(x, y - 0.08, money(emv), fontsize=8, ha="center", va="top", color="white", fontweight="bold", zorder=4)
 
 # Legend
 legend_handles = [
-    mpatches.Patch(facecolor=DECISION_COLOR, edgecolor=PAGE_BG, label="Decision Node"),
-    mpatches.Patch(facecolor=CHANCE_COLOR, edgecolor=PAGE_BG, label="Chance Node"),
-    mpatches.Patch(facecolor=TERMINAL_COLOR, edgecolor=PAGE_BG, label="Terminal Node"),
-    plt.Line2D(
+    Line2D([0], [0], marker=m, color="none", markerfacecolor=c, markeredgecolor=PAGE_BG, markersize=10, label=lab)
+    for m, c, lab in (
+        ("s", DECISION_COLOR, "Decision Node"),
+        ("o", CHANCE_COLOR, "Chance Node"),
+        (">", TERMINAL_COLOR, "Terminal Node"),
+    )
+] + [
+    Line2D(
         [0],
         [0],
         color=PRUNED_MARK,
@@ -241,11 +225,11 @@ legend_handles = [
         markersize=9,
         label="Pruned Branch",
         linewidth=1.2,
-    ),
+    )
 ]
 leg = ax.legend(
     handles=legend_handles,
-    fontsize=7.5,
+    fontsize=8,
     loc="lower right",
     framealpha=0.95,
     edgecolor=INK_MUTED,
