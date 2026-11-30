@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -47,8 +47,8 @@ FLAME_LOW = "#DDCC77"  # Imprint amber (cool flame, low samples)
 FLAME_MID = "#BD8233"  # Imprint ochre (medium heat)
 FLAME_HIGH = "#AE3030"  # Imprint matte red (hottest path)
 BAR_EDGE = PAGE_BG  # subtle gap between siblings, theme-aware
-# Dark-mode amber bars are too light for cream INK text — fall back to dark INK
-# on those leaves so the function name stays high-contrast.
+# Every fill lighter than the matte-red end is too light for cream INK text in dark mode —
+# those labels take dark ink in both themes so the contrast follows the fill, not the theme.
 AMBER_LABEL_INK = "#1A1A17"
 
 # Columns: set these to your table's column names
@@ -152,14 +152,13 @@ df[XMAX] = df[XMIN] + df[VALUE]
 df[YMIN] = df[DEPTH] + 0.05
 df[YMAX] = df[DEPTH] + 0.95
 
-# Labels only where the name fits inside its bar; dark text on the light amber bars in dark mode
+# Labels only where the name fits inside its bar; dark text on every fill lighter than the red end
 fits = df[VALUE] / total_samples >= (0.0078 * df[FUNCTION].str.len()).clip(lower=0.04)
 df[LABEL] = df[FUNCTION].where(fits, "")
 df[LABEL_X] = (df[XMIN] + df[XMAX]) / 2
 df[LABEL_Y] = df[DEPTH] + 0.5
 df[LABEL_COLOR] = INK
-if THEME == "dark":
-    df.loc[df[VALUE] < 200, LABEL_COLOR] = AMBER_LABEL_INK
+df.loc[df[VALUE] < total_samples * 0.7, LABEL_COLOR] = AMBER_LABEL_INK
 max_depth = df[DEPTH].max()
 
 plot = (
