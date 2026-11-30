@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-11-30
@@ -39,18 +39,18 @@ def lorentz(height, center, width):
 signal = lorentz(0.30, 0.00, 0.008)  # TMS reference singlet
 for k, h in zip((-1, 0, 1), (0.50, 1.00, 0.50), strict=True):  # CH3 triplet, 1:2:1
     signal += lorentz(h, 1.18 + k * j, w)
-for k, h in zip((-1.5, -0.5, 0.5, 1.5), (0.25, 0.75, 0.75, 0.25), strict=True):  # CH2 quartet, 1:3:3:1
+for k, h in zip(
+    (-1.5, -0.5, 0.5, 1.5), (0.1667, 0.5, 0.5, 0.1667), strict=True
+):  # CH2 quartet, 1:3:3:1, area 2/3 of the triplet
     signal += lorentz(h, 3.69 + k * j, w)
-signal += lorentz(0.35, 2.61, 0.015)  # OH singlet
+signal += lorentz(0.445, 2.61, 0.015)  # OH singlet, area 1/3 of the triplet (CH3:CH2:OH = 3:2:1)
 signal += rng.normal(0, 0.003, len(shift))  # subtle baseline noise
 
 df = pd.DataFrame({CHEMICAL_SHIFT: shift, INTENSITY: np.clip(signal, 0, None)})
 
 # Plot: reads only df and the constants above
-# Downsample for pygal performance (every 6th point)
-sub = df.iloc[::6]
-cs_plot = sub[CHEMICAL_SHIFT].to_numpy()
-int_plot = sub[INTENSITY].to_numpy()
+cs_plot = df[CHEMICAL_SHIFT].to_numpy()
+int_plot = df[INTENSITY].to_numpy()
 cs_negated = -cs_plot  # negate x to reverse the axis (NMR convention: high ppm on left)
 
 # Peak annotations with functional group labels
@@ -123,7 +123,7 @@ for ppm, group_name in peak_info:
     idx = int(region_idx[np.argmax(int_plot[region_idx])])
     peak_x = -float(cs_plot[idx])
     peak_y = float(int_plot[idx])
-    label_text = f"{group_name} ({ppm:.2f})"
+    label_text = f"{ppm:.2f}"
     legend_label = f"{group_name} ({ppm:.1f})"
     point = {"value": (peak_x, peak_y), "label": label_text}
     chart.add(legend_label, [point], stroke=False, show_dots=True, dots_size=14)
