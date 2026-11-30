@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
 Library: bokeh 3.9.0 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-03
@@ -16,6 +16,7 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path[:] = [p for p in sys.path if os.path.abspath(p) != _here]
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
@@ -34,7 +35,19 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first series always #009E73
 BRAND = "#009E73"
 
-# Data - synthetic 1H NMR spectrum of ethanol (CH3-CH2-OH)
+# Columns: set these to your table's column names
+CHEMICAL_SHIFT = "Chemical Shift (ppm)"  # role: chemical_shift
+INTENSITY = "Intensity (a.u.)"  # role: intensity
+GROUP = "Group"  # role: extra
+
+# Constants
+BASELINE_GROUP = "baseline"  # Group value of points that belong to no labelled signal
+TMS_PPM = 0.0  # the internal standard defines 0 ppm on every 1H spectrum
+SIGNAL_FLOOR = 0.05  # intensity (share of the tallest line) above which a point belongs to a signal
+REGION_PAD = 0.3  # ppm of shading on each side of a signal group
+
+# Data: synthetic 1H NMR spectrum of ethanol (CH3-CH2-OH); replace with your own table,
+# for example df = pd.read_csv("spectrum.csv")
 np.random.seed(42)
 ppm = np.linspace(-0.5, 12.0, 6000)
 w = 0.008  # Lorentzian peak width
@@ -62,13 +75,25 @@ spectrum += 0.3 * w**2 / ((ppm - (3.69 + 1.5 * j)) ** 2 + w**2)
 spectrum += np.random.normal(0, 0.003, len(ppm))
 spectrum = np.maximum(spectrum, 0)
 
-# Molecular group label for each data point (enriches interactive tooltip)
-_peak_centers = [(0.0, "TMS"), (1.18, "CH₃ triplet"), (2.61, "OH singlet"), (3.69, "CH₂ quartet")]
-groups = np.array(["baseline"] * len(ppm), dtype=object)
-for _center, _name in _peak_centers:
-    groups[np.abs(ppm - _center) < 0.6] = _name
+# Molecular group label for each data point (enriches the interactive tooltip)
+groups = np.array([BASELINE_GROUP] * len(ppm), dtype=object)
+for center, name in [(0.0, "TMS"), (1.18, "CH₃ (triplet)"), (2.61, "OH (singlet)"), (3.69, "CH₂ (quartet)")]:
+    groups[np.abs(ppm - center) < 0.6] = name
 
-source = ColumnDataSource(data={"ppm": ppm, "intensity": spectrum, "group": groups})
+df = pd.DataFrame({CHEMICAL_SHIFT: ppm, INTENSITY: spectrum, GROUP: groups})
+
+# Plot
+# Signal groups: intensity-weighted centre, height and extent of each labelled group
+signals = []
+top = df[INTENSITY].max()
+for name, rows in df[df[GROUP] != BASELINE_GROUP].groupby(GROUP, sort=False):
+    lines = rows[rows[INTENSITY] > SIGNAL_FLOOR * top]
+    if lines.empty:
+        continue
+    centre = np.average(lines[CHEMICAL_SHIFT], weights=lines[INTENSITY])
+    signals.append((name, centre, lines[INTENSITY].max(), lines[CHEMICAL_SHIFT].min(), lines[CHEMICAL_SHIFT].max()))
+
+source = ColumnDataSource(df)
 
 # Title with length-scaled fontsize (bokeh default '50pt' baseline at 67 chars)
 title_text = "¹H NMR Spectrum of Ethanol · spectrum-nmr · python · bokeh · anyplot.ai"
@@ -81,9 +106,9 @@ p = figure(
     width=3200,
     height=1800,
     title=title_text,
-    x_axis_label="Chemical Shift (ppm)",
-    y_axis_label="Intensity (a.u.)",
-    x_range=(12.0, -0.5),
+    x_axis_label=CHEMICAL_SHIFT,
+    y_axis_label=INTENSITY,
+    x_range=(df[CHEMICAL_SHIFT].max(), df[CHEMICAL_SHIFT].min()),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -91,36 +116,38 @@ p = figure(
     min_border_right=50,
 )
 
-# Subtle functional-group region shading (behind data layer)
-_region_coords = [(-0.25, 0.25), (0.90, 1.50), (2.20, 3.05), (3.30, 4.10)]
-for r_left, r_right in _region_coords:
-    p.quad(top=1.45, bottom=-0.02, left=r_left, right=r_right, fill_color=BRAND, fill_alpha=0.06, line_color=None)
+# Subtle functional-group region shading (behind data layer); a touch stronger on the dark page
+region_alpha = 0.06 if THEME == "light" else 0.10
+for _, _, _, low, high in signals:
+    p.quad(
+        top=top * 1.45,
+        bottom=-0.02 * top,
+        left=low - REGION_PAD,
+        right=high + REGION_PAD,
+        fill_color=BRAND,
+        fill_alpha=region_alpha,
+        line_color=None,
+    )
 
 # Filled area under spectrum — Imprint brand green with light alpha
-p.varea(x="ppm", y1=0, y2="intensity", source=source, fill_color=BRAND, fill_alpha=0.12)
+p.varea(x=CHEMICAL_SHIFT, y1=0, y2=INTENSITY, source=source, fill_color=BRAND, fill_alpha=0.12)
 
 # Spectrum line
-p.line(x="ppm", y="intensity", source=source, line_color=BRAND, line_width=2.5)
+p.line(x=CHEMICAL_SHIFT, y=INTENSITY, source=source, line_color=BRAND, line_width=2.5)
 
 # TMS reference: dashed vertical line at 0 ppm
 tms_span = Span(
-    location=0.0, dimension="height", line_color=INK_MUTED, line_width=1.5, line_dash="dashed", line_alpha=0.7
+    location=TMS_PPM, dimension="height", line_color=INK_MUTED, line_width=1.5, line_dash="dashed", line_alpha=0.7
 )
 p.add_layout(tms_span)
 
 # Peak annotations with chemical shift values
-peak_labels = [
-    (0.0, 0.3, "TMS\n0.00 ppm"),
-    (1.18, 1.0, "CH₃ (triplet)\n1.18 ppm"),
-    (2.61, 0.4, "OH (singlet)\n2.61 ppm"),
-    (3.69, 0.9, "CH₂ (quartet)\n3.69 ppm"),
-]
-for ppm_val, y_val, text in peak_labels:
+for name, centre, height, _, _ in signals:
     p.add_layout(
         Label(
-            x=ppm_val,
-            y=y_val + 0.06,
-            text=text,
+            x=centre,
+            y=height + 0.06 * top,
+            text=f"{name}\n{round(centre, 2) + 0.0:.2f} ppm",
             text_font_size="22pt",
             text_color=INK,
             text_font_style="bold",
@@ -131,7 +158,11 @@ for ppm_val, y_val, text in peak_labels:
 # HoverTool for interactive HTML exploration
 p.add_tools(
     HoverTool(
-        tooltips=[("Group", "@group"), ("Chemical Shift", "@ppm{0.00} ppm"), ("Intensity", "@intensity{0.000}")],
+        tooltips=[
+            (GROUP, f"@{{{GROUP}}}"),
+            (CHEMICAL_SHIFT, f"@{{{CHEMICAL_SHIFT}}}{{0.00}}"),
+            (INTENSITY, f"@{{{INTENSITY}}}{{0.000}}"),
+        ],
         mode="vline",
     )
 )
@@ -166,8 +197,8 @@ p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_alpha = 0.12
 
 # Y range: zero baseline with headroom for peak labels
-p.y_range.start = -0.02
-p.y_range.end = 1.45
+p.y_range.start = -0.02 * top
+p.y_range.end = 1.45 * top
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html")
@@ -192,6 +223,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
