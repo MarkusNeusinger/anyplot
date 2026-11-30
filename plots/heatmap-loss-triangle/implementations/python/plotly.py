@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-loss-triangle: Actuarial Loss Development Triangle
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -15,6 +15,7 @@ sys.path = [p for p in sys.path if p and os.path.abspath(p) != _here]
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 
 
 # Theme tokens
@@ -36,15 +37,12 @@ imprint_seq = (
     else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
 )
 
-# Constants
-# Share of the color range where a cell is dark enough to need light text (light theme: above, dark theme: below)
-TEXT_FLIP = 0.55 if THEME == "light" else 0.22
-
 # Columns: set these to your table's column names
 ACCIDENT_YEAR = "Accident year"  # role: accident_year
 DEV_PERIOD = "Development period (years)"  # role: development_period
 CUMULATIVE = "Cumulative claims ($)"  # role: cumulative_amount
 PROJECTED = "Projected"  # role: is_projected
+DEV_FACTOR = "Age-to-age factor"  # role: development_factor
 
 # Data: replace this block with your own table, for example df = pd.read_csv("triangle.csv")
 np.random.seed(42)
@@ -63,12 +61,25 @@ for col in range(1, n_years):
 amounts = np.round(amounts, 0)
 
 rows, cols = np.indices(amounts.shape)
+is_projected = cols >= n_years - rows
+
+# Volume-weighted chain-ladder factors from the observed cells, then each projected cell
+# is the previous cell times the factor of the period it enters
+observed_amounts = np.where(is_projected, np.nan, amounts)
+later = observed_amounts[:, 1:]
+earlier = np.where(np.isnan(later), np.nan, observed_amounts[:, :-1])
+factors = np.nansum(later, axis=0) / np.nansum(earlier, axis=0)
+for col in range(1, n_years):
+    amounts[:, col] = np.where(is_projected[:, col], amounts[:, col - 1] * factors[col - 1], amounts[:, col])
+amounts = np.round(amounts, 0)
+
 df = pd.DataFrame(
     {
         ACCIDENT_YEAR: first_year + rows.ravel(),
         DEV_PERIOD: cols.ravel() + 1,
         CUMULATIVE: amounts.ravel(),
-        PROJECTED: (cols >= n_years - rows).ravel(),
+        PROJECTED: is_projected.ravel(),
+        DEV_FACTOR: np.where(cols > 0, np.r_[np.nan, factors][cols], np.nan).ravel(),
     }
 )
 
@@ -79,11 +90,8 @@ n_rows, n_cols = values.shape
 z = values.to_numpy()
 z_min, z_max = np.nanmin(z), np.nanmax(z)
 
-# Age-to-age development factors from the observed cells (volume-weighted chain ladder)
-observed = np.where(projected, np.nan, z)
-later = observed[:, 1:]
-earlier = np.where(np.isnan(later), np.nan, observed[:, :-1])
-dev_factors = np.nansum(later, axis=0) / np.nansum(earlier, axis=0)
+# Age-to-age development factors: one per period after the first
+dev_factors = df.groupby(DEV_PERIOD)[DEV_FACTOR].first().dropna().to_numpy()
 
 fig = go.Figure()
 fig.add_trace(
@@ -112,10 +120,10 @@ fig.add_trace(
     )
 )
 
-# Legend swatches for the two regions (dummy traces, nothing drawn in the plot area)
-for label, color, line_color in [
-    ("Actual (observed)", IMPRINT_PALETTE[0], INK_SOFT),
-    ("Projected (est. IBNR)", ANYPLOT_AMBER, INK_SOFT),
+# Legend swatches for the two regions (dummy traces): a plain cell outline and the amber outline of projected cells
+for label, line_color, line_width in [
+    ("Actual (observed)", INK_SOFT, 1.5),
+    ("Projected (est. IBNR)", ANYPLOT_AMBER, 3),
 ]:
     fig.add_trace(
         go.Scatter(
@@ -123,7 +131,12 @@ for label, color, line_color in [
             y=[None],
             mode="markers",
             name=label,
-            marker={"symbol": "square", "size": 12, "color": color, "line": {"color": line_color, "width": 1}},
+            marker={
+                "symbol": "square-open",
+                "size": 14,
+                "color": line_color,
+                "line": {"color": line_color, "width": line_width},
+            },
         )
     )
 
@@ -132,7 +145,9 @@ annotations = []
 for i in range(n_rows):
     for j in range(n_cols):
         share = (z[i, j] - z_min) / (z_max - z_min)
-        needs_light_text = share > TEXT_FLIP if THEME == "light" else share < TEXT_FLIP
+        red, green, blue = (c for c in sample_colorscale(imprint_seq, share, colortype="tuple")[0])
+        luminance = 0.2126 * red**2.2 + 0.7152 * green**2.2 + 0.0722 * blue**2.2
+        needs_light_text = luminance < 0.18
         annotations.append(
             {
                 "x": j,
@@ -170,16 +185,15 @@ annotations.append(
     }
 )
 
-# Projected cells get an amber tint
+# Projected cells get an amber outline inset in the cell
 shapes = [
     {
         "type": "rect",
-        "x0": j - 0.5,
-        "x1": j + 0.5,
-        "y0": i - 0.5,
-        "y1": i + 0.5,
-        "line": {"width": 0},
-        "fillcolor": "rgba(221,204,119,0.22)",
+        "x0": j - 0.45,
+        "x1": j + 0.45,
+        "y0": i - 0.45,
+        "y1": i + 0.45,
+        "line": {"width": 2.5, "color": ANYPLOT_AMBER},
         "layer": "above",
     }
     for i, j in zip(*np.nonzero(projected), strict=True)
