@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 arc-basic: Basic Arc Diagram
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-11-30
@@ -19,9 +19,6 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-
-# Imprint palette (canonical order)
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Imprint sequential ramp for marks (arcs are lines on the page), stops per theme
 SEQ_MARKS = (
@@ -53,20 +50,21 @@ ARC_HEIGHT_PER_STEP = 0.4  # arc height per node of distance
 ARC_POINTS = 80  # points per drawn arc
 
 # Columns: set these to your table's column names
-EDGE_ENDS = ["Gene A", "Gene B"]  # role: edges
+SOURCE = "Gene A"  # role: edges
+TARGET = "Gene B"  # role: edges
 WEIGHT = "Interaction confidence (1-5)"  # role: weights
 
 # Data: replace this block with your own edge list, for example df = pd.read_csv("edges.csv").
 # Nodes are placed along the line in order of first appearance, so list the chain of neighbours first.
 df = pd.DataFrame(
     {
-        EDGE_ENDS[0]: [
+        SOURCE: [
             "GATA1", "KLF1", "TAL1", "LMO2", "RUNX1", "CEBPA", "SPI1", "MYB",
             "FLI1", "ETV6", "IKZF1",
             "GATA1", "GATA1", "KLF1", "TAL1", "LMO2", "RUNX1", "CEBPA",
             "SPI1", "MYB", "FLI1", "TAL1",
         ],
-        EDGE_ENDS[1]: [
+        TARGET: [
             "KLF1", "TAL1", "LMO2", "RUNX1", "CEBPA", "SPI1", "MYB", "FLI1",
             "ETV6", "IKZF1", "GFI1",
             "TAL1", "LMO2", "LMO2", "CEBPA", "SPI1", "MYB", "FLI1",
@@ -82,7 +80,7 @@ df = pd.DataFrame(
 )  # fmt: skip
 
 # Plot: reads only df and the constants above
-nodes = list(pd.unique(df[EDGE_ENDS].to_numpy().ravel()))
+nodes = list(pd.unique(df[[SOURCE, TARGET]].to_numpy().ravel()))
 position = {name: i for i, name in enumerate(nodes)}
 levels = sorted(df[WEIGHT].unique())
 level_names = [str(level) for level in levels]
@@ -90,7 +88,7 @@ level_names = [str(level) for level in levels]
 # Arc coordinates in long form: one semicircle per edge, height growing with distance
 t = np.linspace(0, np.pi, ARC_POINTS)
 arc_frames = []
-for edge_id, (src, tgt, weight) in enumerate(zip(df[EDGE_ENDS[0]], df[EDGE_ENDS[1]], df[WEIGHT], strict=True)):
+for edge_id, (src, tgt, weight) in enumerate(zip(df[SOURCE], df[TARGET], df[WEIGHT], strict=True)):
     x1, x2 = position[src], position[tgt]
     half = abs(x2 - x1) / 2
     arc_frames.append(
@@ -106,7 +104,8 @@ for edge_id, (src, tgt, weight) in enumerate(zip(df[EDGE_ENDS[0]], df[EDGE_ENDS[
 arc_df = pd.concat(arc_frames, ignore_index=True)
 
 ramp_positions = np.linspace(0, 1, len(levels))
-palette = [imprint_seq(v) for v in ramp_positions]
+alphas = np.linspace(1.0, 0.7, len(levels))  # opacity falls from 1 at the lowest weight to 0.7 at the highest
+palette = [(*imprint_seq(v)[:3], a) for v, a in zip(ramp_positions, alphas, strict=True)]
 widths = list(np.linspace(1.6, 4.4, len(levels)))
 top = arc_df["y"].max()
 
@@ -126,7 +125,6 @@ sns.lineplot(
     palette=palette,
     units="edge_id",
     estimator=None,
-    alpha=0.7,
     sort=False,
     ax=ax,
 )
