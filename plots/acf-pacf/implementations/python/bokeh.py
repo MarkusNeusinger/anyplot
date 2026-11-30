@@ -1,7 +1,7 @@
 """ anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-11-30
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
@@ -124,6 +124,11 @@ for panel, (border_bottom, border_top) in zip(panels, borders, strict=True):
         )
     p.add_layout(Span(location=0, dimension="width", line_width=1.5, line_color=INK_SOFT, line_alpha=0.5))
     p.add_tools(HoverTool(tooltips=[("Lag", "@x"), (name, "@val"), ("Status", "@sig")], mode="vline"))
+    if not figures:
+        # Key for the colour coding and the bounds: empty proxy glyphs carry the legend entries
+        p.scatter([np.nan], [np.nan], size=12, color=BRAND, legend_label="Significant lag")
+        p.scatter([np.nan], [np.nan], size=12, color=INK_MUTED, legend_label="Within bounds")
+        p.line([np.nan], [np.nan], line_dash="dashed", line_width=2.5, line_color=CI_COLOR, legend_label="95% bounds")
     figures.append(p)
 
 p_acf, p_pacf = figures
@@ -170,6 +175,19 @@ for p in figures:
     p.ygrid.grid_line_color = INK
     p.ygrid.grid_line_alpha = 0.15
     p.outline_line_color = None
+
+legend = p_acf.legend[0]
+legend.location = "top_right"
+legend.label_text_font_size = "34pt"
+legend.glyph_height = 40
+legend.glyph_width = 40
+legend.label_standoff = 16
+legend.spacing = 12
+legend.padding = 20
+legend.background_fill_color = "#FFFDF6" if THEME == "light" else "#242420"
+legend.background_fill_alpha = 0.9
+legend.border_line_color = INK_SOFT
+legend.label_text_color = INK_SOFT
 
 layout = column(p_acf, p_pacf, spacing=5)
 
