@@ -16,6 +16,7 @@ ELEVATED_BG <- if (THEME == "light") "#FFFDF6" else "#242420"
 INK         <- if (THEME == "light") "#1A1A17" else "#F0EFE8"
 INK_SOFT    <- if (THEME == "light") "#4A4A44" else "#B8B7B0"
 INK_MUTED   <- if (THEME == "light") "#6B6A63" else "#A8A79F"
+GRID        <- alpha(INK, 0.15)  # INK at 15 %, the style guide's grid tone
 
 IMPRINT_PALETTE <- c(
     "#009E73",  # 1 - confirmed (brand green, always first)
@@ -67,7 +68,7 @@ cum_df <- data.frame(
 cum_df        <- cum_df[order(cum_df$date), ]
 cum_df$cumulative <- cumsum(cum_df$daily)
 cum_max      <- max(cum_df$cumulative)
-scale_factor <- (y_max * 1.15) / cum_max  # scale cumulative to primary axis range
+scale_factor <- (y_max * 1.1) / cum_max  # scale cumulative to primary axis range
 
 # Plot
 p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
@@ -89,10 +90,11 @@ p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
     ) +
     geom_text(
         data        = events,
-        aes(x = date, y = y_max * 0.97, label = label),
+        aes(x = date, y = y_max * 1.2, label = label),
         color       = INK_MUTED,
-        size        = 2.8,
+        size        = 3.3,
         hjust       = -0.12,
+        vjust       = 1,
         lineheight  = 0.9,
         inherit.aes = FALSE
     ) +
@@ -106,7 +108,7 @@ p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
         expand      = expansion(mult = c(0.01, 0.02))
     ) +
     scale_y_continuous(
-        expand   = expansion(mult = c(0, 0.15)),
+        expand   = expansion(mult = c(0, 0.22)),
         labels   = label_comma(),
         sec.axis = sec_axis(
             ~ . / scale_factor,
@@ -123,22 +125,22 @@ p <- ggplot(df, aes(x = date, y = cases, fill = case_type)) +
     theme(
         plot.background    = element_rect(fill = PAGE_BG,     color = PAGE_BG),
         panel.background   = element_rect(fill = PAGE_BG,     color = NA),
-        panel.grid.major.y = element_line(color = INK_MUTED,  linewidth = 0.25),
+        panel.grid.major.y = element_line(color = GRID,       linewidth = 0.3),
         panel.grid.major.x = element_blank(),
         panel.grid.minor   = element_blank(),
         axis.title         = element_text(color = INK,        size = 10),
         axis.title.y.right = element_text(color = INK_MUTED,  size = 9),
         axis.text          = element_text(color = INK_SOFT,   size = 8),
         axis.text.x        = element_text(angle = 30,         hjust = 1),
-        axis.text.y.right  = element_text(color = INK_MUTED,  size = 7),
+        axis.text.y.right  = element_text(color = INK_MUTED,  size = 8),
         axis.line.x        = element_line(color = INK_SOFT,   linewidth = 0.4),
         plot.title         = element_text(color = INK,        size = 12, face = "bold"),
-        legend.background  = element_rect(fill = ELEVATED_BG, color = INK_SOFT, linewidth = 0.3),
+        legend.background  = element_rect(fill = ELEVATED_BG, color = NA),
         legend.text        = element_text(color = INK_SOFT,   size = 8),
         legend.title       = element_text(color = INK,        size = 10),
         legend.position    = "top",
         legend.key.size    = unit(0.45, "cm"),
-        plot.margin        = margin(t = 10, r = 15, b = 5, l = 5, unit = "pt")
+        plot.margin        = margin(t = 15, r = 15, b = 10, l = 10, unit = "pt")
     )
 
 # Save
