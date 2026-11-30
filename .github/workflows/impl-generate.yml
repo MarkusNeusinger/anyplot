@@ -1121,7 +1121,7 @@ jobs:
       # token, because the session can change the workspace's copy. Never
       # fatal, and no later step reads it.
       - name: Say how the session ended
-        if: steps.inputs.outputs.source_ref == ''
+        if: ${{ !cancelled() && steps.inputs.outputs.source_ref == '' && (steps.claude.outcome == 'success' || steps.claude.outcome == 'failure') }}
         continue-on-error: true
         timeout-minutes: 2
         env:

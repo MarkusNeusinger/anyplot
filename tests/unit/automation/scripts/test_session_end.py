@@ -124,6 +124,17 @@ def test_the_sessions_own_words(repo):
     assert facts["end"] == "No defect is listed, so I left the file."
 
 
+@pytest.mark.parametrize(
+    "execution",
+    [{"messages": SESSION}, "\n".join(json.dumps(m) for m in SESSION) + "\n\nnot a message\n"],
+    ids=["wrapper", "jsonl"],
+)
+def test_the_other_formats_the_repository_reads(repo, execution):
+    facts = _run(repo, execution)
+    assert (facts["turns"], facts["last_tool"]) == ("10", "Bash")
+    assert facts["end"] == "No defect is listed, so I left the file."
+
+
 def test_without_a_result_text_the_last_text_counts(repo):
     facts = _run(repo, [*SESSION[:-1], {"type": "result", "num_turns": 10}])
     assert (facts["turns"], facts["end"]) == ("10", "I read the prompt.")
@@ -195,6 +206,9 @@ def test_the_step_runs_before_the_one_that_fails_and_can_break_nothing():
     assert names.index("Stop when Claude stopped the session") < at
     step = _step("impl-generate.yml", "Say how the session ended")
     assert step["continue-on-error"] is True and step["timeout-minutes"] <= 5
+    # Also after "Stop when Claude stopped the session" failed the job, but not where no session ran.
+    assert step["if"].startswith("${{ !cancelled() && steps.inputs.outputs.source_ref == '' && ")
+    assert "(steps.claude.outcome == 'success' || steps.claude.outcome == 'failure')" in step["if"]
     # The session can change the workspace's copy, and no token is there for it to take.
     assert 'git show "$GITHUB_SHA:automation/scripts/session_end.py" > "$RUNNER_TEMP/session_end.py"' in step["run"]
     assert 'python3 -I "$RUNNER_TEMP/session_end.py"' in step["run"]

@@ -61,12 +61,27 @@ def plain(value: object, limit: int) -> str:
 
 
 def messages(path: str) -> list[dict[str, Any]]:
-    """The session's messages, or nothing where the file can't be read as that."""
+    """The session's messages: a JSON array, ``{"messages": [...]}`` or JSONL, as ``review_provenance`` reads them."""
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except Exception:  # no file, not JSON, not UTF-8, deeper than the parser goes
+        text = Path(path).read_text(encoding="utf-8")
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = [parsed for line in text.splitlines() for parsed in json_line(line)]
+    except Exception:  # no file, not UTF-8, deeper than the parser goes
         return []
+    if isinstance(data, dict):
+        inner = data.get("messages")
+        data = inner if isinstance(inner, list) else [data]
     return [m for m in data if isinstance(m, dict)] if isinstance(data, list) else []
+
+
+def json_line(line: str) -> list[Any]:
+    """The value of one JSONL line, or nothing."""
+    try:
+        return [json.loads(line)]
+    except ValueError:
+        return []
 
 
 def content(message: dict[str, Any]) -> list[dict[str, Any]]:
