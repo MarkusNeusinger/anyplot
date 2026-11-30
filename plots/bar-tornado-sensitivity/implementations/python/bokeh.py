@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -103,7 +103,7 @@ p = figure(
     x_axis_label="Net Present Value ($M)",
     toolbar_location=None,  # the toolbar would shrink the canvas height
     min_border_bottom=160,
-    min_border_left=520,  # room for the long parameter names
+    min_border_left=620,  # room for the long parameter names
     min_border_top=110,
     min_border_right=60,
 )
@@ -116,7 +116,6 @@ p.hbar(
     color=IMPRINT_PALETTE[0],
     alpha=ALPHA,
     source=source,
-    legend_label="Low Scenario",
     line_color=IMPRINT_PALETTE[0],
     line_width=0.5,
 )
@@ -128,10 +127,13 @@ p.hbar(
     color=IMPRINT_PALETTE[1],
     alpha=ALPHA,
     source=source,
-    legend_label="High Scenario",
     line_color=IMPRINT_PALETTE[1],
     line_width=0.5,
 )
+
+# Legend keys at full opacity: zero-width, outline-free bars with constant alpha stand in for the faded bars
+for color, label in ((IMPRINT_PALETTE[0], "Low Scenario"), (IMPRINT_PALETTE[1], "High Scenario")):
+    p.hbar(y=[parameters[0]], left=[base], right=[base], height=0.6, fill_color=color, line_alpha=0, legend_label=label)
 
 # Value labels at the bar ends: low scenario outside the left end, high outside the right
 # (a low result above the base case sits on the right, so the side follows the value)
@@ -199,7 +201,7 @@ p.xaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.xaxis.minor_tick_line_color = None
 
-p.yaxis.major_label_text_font_size = "27pt"
+p.yaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_color = INK_SOFT
 p.yaxis.axis_line_color = None
 p.yaxis.major_tick_line_color = None
@@ -209,15 +211,17 @@ p.xgrid.grid_line_color = INK
 p.xgrid.grid_line_alpha = 0.12
 p.ygrid.grid_line_alpha = 0.0
 
-p.legend.label_text_font_size = "28pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.location = "bottom_left"
-p.legend.padding = 15
+p.legend.padding = 20
 p.legend.margin = 20
-p.legend.glyph_height = 30
-p.legend.glyph_width = 50
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
+p.legend.spacing = 12
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html")
