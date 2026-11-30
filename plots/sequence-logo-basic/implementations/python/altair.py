@@ -1,7 +1,7 @@
 """ anyplot.ai
 sequence-logo-basic: Sequence Logo for Motif Visualization
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-02
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -12,17 +12,29 @@ import pandas as pd
 from PIL import Image
 
 
-# Imprint palette — theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data - ETS-family transcription factor binding motif (CCGGAAGT core)
-np.random.seed(42)
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Constants
+# Standard DNA colors (semantic exception of the style guide), taken from the Imprint palette:
+# A = green, C = blue, G = ochre (orange), T = matte red
+NUCLEOTIDE_COLORS = {"A": IMPRINT_PALETTE[0], "C": IMPRINT_PALETTE[2], "G": IMPRINT_PALETTE[3], "T": IMPRINT_PALETTE[4]}
+
+# Columns: set these to your table's column names
+POSITION = "Position"  # role: position
+LETTER = "Nucleotide"  # role: letter
+FREQUENCY = "Frequency"  # role: frequency
+BITS = "Information content (bits)"  # role: extra
+
+# Data: ETS-family transcription factor binding motif (CCGGAAGT core); replace with your own
+# long table, for example df = pd.read_csv("motif.csv") with one row per position and letter
 frequencies = [
     {"A": 0.30, "C": 0.25, "G": 0.20, "T": 0.25},  # pos 1: low conservation
     {"A": 0.05, "C": 0.80, "G": 0.05, "T": 0.10},  # pos 2: C dominant
@@ -35,189 +47,171 @@ frequencies = [
     {"A": 0.10, "C": 0.10, "G": 0.10, "T": 0.70},  # pos 9: T dominant
     {"A": 0.20, "C": 0.30, "G": 0.20, "T": 0.30},  # pos 10: slight C/T bias
 ]
+df = pd.DataFrame(
+    [
+        {POSITION: pos, LETTER: letter, FREQUENCY: freq}
+        for pos, freqs in enumerate(frequencies, start=1)
+        for letter, freq in freqs.items()
+    ]
+)
 
-rows = []
-for pos_idx, freqs in enumerate(frequencies):
-    position = pos_idx + 1
-    entropy = -sum(f * np.log2(f) for f in freqs.values() if f > 0)
-    ic = 2.0 - entropy
-    sorted_letters = sorted(freqs.items(), key=lambda x: x[1])
-    y_start = 0.0
-    for letter, freq in sorted_letters:
-        height = ic * freq
-        rows.append(
-            {
-                "position": position,
-                "letter": letter,
-                "height": round(height, 6),
-                "y_start": round(y_start, 6),
-                "y_end": round(y_start + height, 6),
-                "y_mid": round(y_start + height / 2, 6),
-                "ic": round(ic, 4),
-                "freq": round(freq, 4),
-                "is_core": 2 <= position <= 9,
-            }
-        )
-        y_start += height
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+GLYPH_WIDTH = 0.84  # share of the position's column that a letter fills
 
-df = pd.DataFrame(rows)
 
-# Standard DNA colors (semantic exception: domain-standard nucleotide convention per spec)
-# A=green, C=blue, G=orange/yellow, T=red
-nuc_colors = {"A": "#2ca02c", "C": "#1f77b4", "G": "#F5A623", "T": "#d62728"}
-color_scale = alt.Scale(domain=["A", "C", "G", "T"], range=list(nuc_colors.values()))
+def ring(start, stop, rx, ry):
+    """Points of an elliptical arc around the centre of the unit square, angles in degrees."""
+    t = np.radians(np.linspace(start, stop, 60))
+    return np.column_stack([0.5 + rx * np.cos(t), 0.5 + ry * np.sin(t)])
 
-# Hover selection for interactive column highlighting
-position_hover = alt.selection_point(fields=["position"], on="pointerover", empty=False)
 
-y_scale = alt.Scale(domain=[0, 2.1])
+# Block letters in the unit square: outer contour first, holes after
+GLYPHS = {
+    "A": [
+        np.array([(0, 0), (0.2, 0), (0.27, 0.22), (0.73, 0.22), (0.8, 0), (1, 0), (0.6, 1), (0.4, 1)]),
+        np.array([(0.33, 0.4), (0.67, 0.4), (0.5, 0.8)]),
+    ],
+    "C": [np.vstack([ring(40, 320, 0.5, 0.5), ring(320, 40, 0.3, 0.32)])],
+    "G": [
+        np.vstack([ring(40, 360, 0.5, 0.5), [(0.52, 0.5), (0.52, 0.34)], [(0.76, 0.34)], ring(335, 40, 0.3, 0.32)[1:]])
+    ],
+    "T": [np.array([(0, 1), (1, 1), (1, 0.84), (0.59, 0.84), (0.59, 0), (0.41, 0), (0.41, 0.84), (0, 0.84)])],
+}
+UNIT_SQUARE = [np.array([(0, 0), (1, 0), (1, 1), (0, 1)])]
 
-# Stacked colored bars per nucleotide segment
-bars = (
-    alt.Chart(df)
-    .mark_rect(cornerRadius=2)
+
+# Information content per position and each letter's slice of the stack, most frequent on top
+letters = list(NUCLEOTIDE_COLORS)
+max_bits = np.log2(df[LETTER].nunique())
+df = df.sort_values([POSITION, FREQUENCY], kind="stable").reset_index(drop=True)
+entropy = -df[FREQUENCY].where(df[FREQUENCY] > 0, 1.0).mul(np.log2(df[FREQUENCY].where(df[FREQUENCY] > 0, 1.0)))
+df[BITS] = max_bits - entropy.groupby(df[POSITION]).transform("sum")
+df["height"] = df[BITS] * df[FREQUENCY]
+df["y_end"] = df.groupby(POSITION)["height"].cumsum()
+df["y_start"] = df["y_end"] - df["height"]
+
+# Every letter becomes a polygon stretched from its stack slice's bottom to its top
+vertices = []
+for row in df.itertuples(index=False):
+    for part, poly in enumerate(GLYPHS.get(row[df.columns.get_loc(LETTER)], UNIT_SQUARE)):
+        position = row[df.columns.get_loc(POSITION)]
+        xs = position + (poly[:, 0] - 0.5) * GLYPH_WIDTH
+        ys = row.y_start + poly[:, 1] * row.height
+        for k, (x, y) in enumerate(zip(xs, ys, strict=True)):
+            vertices.append(
+                {
+                    POSITION: position,
+                    LETTER: row[df.columns.get_loc(LETTER)],
+                    "glyph": f"{position}-{row[df.columns.get_loc(LETTER)]}-{part}",
+                    "is_hole": part > 0,
+                    "x": x,
+                    "y": y,
+                    "order": k,
+                }
+            )
+outline = pd.DataFrame(vertices)
+
+x_axis = alt.Axis(
+    values=sorted(df[POSITION].unique().tolist()),
+    labelFontSize=10,
+    titleFontSize=12,
+    labelAngle=0,
+    tickSize=0,
+    domainWidth=0,
+    titlePadding=10,
+    grid=False,
+)
+y_axis = alt.Axis(
+    labelFontSize=10,
+    titleFontSize=12,
+    tickCount=5,
+    format=".1f",
+    tickSize=0,
+    domainWidth=0,
+    titlePadding=10,
+    grid=True,
+    gridWidth=0.5,
+)
+x_enc = alt.X(
+    "x:Q",
+    title=POSITION,
+    scale=alt.Scale(domain=[df[POSITION].min() - 0.5, df[POSITION].max() + 0.5], nice=False),
+    axis=x_axis,
+)
+y_enc = alt.Y("y:Q", title=BITS, scale=alt.Scale(domain=[0, max_bits], nice=False), axis=y_axis)
+glyph_mark = {"filled": True, "interpolate": "linear-closed", "strokeWidth": 0}
+
+letter_shapes = (
+    alt.Chart(outline[~outline["is_hole"]])
+    .mark_line(**glyph_mark)
     .encode(
-        x=alt.X(
-            "position:O",
-            title="Position",
-            axis=alt.Axis(labelFontSize=10, titleFontSize=12, labelAngle=0, tickSize=0, domainWidth=0, titlePadding=10),
-        ),
-        y=alt.Y(
-            "y_start:Q",
-            title="Information Content (bits)",
-            scale=y_scale,
-            axis=alt.Axis(
-                labelFontSize=10,
-                titleFontSize=12,
-                grid=True,
-                gridWidth=0.5,
-                tickSize=0,
-                domainWidth=0,
-                titlePadding=10,
-                values=[0, 0.5, 1.0, 1.5, 2.0],
-            ),
-        ),
-        y2="y_end:Q",
+        x=x_enc,
+        y=y_enc,
+        detail="glyph:N",
+        order="order:Q",
         color=alt.Color(
-            "letter:N",
-            scale=color_scale,
+            f"{LETTER.translate(ESCAPE)}:N",
+            title=LETTER,
+            sort=letters,
+            scale=alt.Scale(domain=letters, range=[NUCLEOTIDE_COLORS[k] for k in letters]),
             legend=alt.Legend(
-                title="Nucleotide",
-                titleFontSize=10,
+                titleFontSize=11,
                 labelFontSize=10,
                 orient="right",
-                symbolSize=150,
+                symbolType="square",
+                symbolSize=260,
                 symbolStrokeWidth=0,
+                symbolOpacity=1,
                 titlePadding=6,
                 padding=10,
             ),
         ),
-        opacity=alt.condition(alt.datum.is_core, alt.value(0.95), alt.value(0.45)),
-        stroke=alt.condition(position_hover, alt.value(INK), alt.value(PAGE_BG)),
-        strokeWidth=alt.condition(position_hover, alt.value(1.5), alt.value(0.4)),
         tooltip=[
-            alt.Tooltip("position:O", title="Position"),
-            alt.Tooltip("letter:N", title="Nucleotide"),
-            alt.Tooltip("freq:Q", title="Frequency", format=".0%"),
-            alt.Tooltip("height:Q", title="Height (bits)", format=".3f"),
-            alt.Tooltip("ic:Q", title="Total IC (bits)", format=".3f"),
+            alt.Tooltip(f"{POSITION}:O", title=POSITION),
+            alt.Tooltip(f"{LETTER.translate(ESCAPE)}:N", title=LETTER),
         ],
     )
-    .add_params(position_hover)
+)
+# Counters (the hole of an A) are cut back out in the page color
+letter_holes = (
+    alt.Chart(outline[outline["is_hole"]])
+    .mark_line(**glyph_mark, color=PAGE_BG)
+    .encode(x=x_enc, y=y_enc, detail="glyph:N", order="order:Q")
 )
 
-# Letter glyphs scaled proportional to information height
-letters = (
-    alt.Chart(df)
-    .transform_filter(alt.datum.height > 0.06)
-    .transform_calculate(
-        font_size="max(6, min(36, datum.height * 36))",
-        letter_color="datum.letter == 'G' ? '#6B4400' : datum.letter == 'A' ? '#0B5B0B' : datum.letter == 'C' ? '#0A3D6B' : '#8B0000'",
-    )
-    .mark_text(fontWeight="bold", font="Arial Black, Impact, sans-serif", baseline="middle")
-    .encode(
-        x="position:O",
-        y=alt.Y("y_mid:Q", scale=y_scale),
-        text="letter:N",
-        size=alt.Size("font_size:Q", scale=None, legend=None),
-        color=alt.Color("letter_color:N", scale=None, legend=None),
-        opacity=alt.condition(alt.datum.is_core, alt.value(1.0), alt.value(0.6)),
-    )
+chart = alt.layer(letter_shapes, letter_holes).properties(
+    width=800,
+    height=450,
+    autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+    padding=10,
+    background=PAGE_BG,
+    title=alt.Title(
+        "sequence-logo-basic · python · altair · anyplot.ai",
+        fontSize=16,
+        fontWeight="bold",
+        anchor="middle",
+        color=INK,
+        offset=12,
+    ),
 )
-
-# Core region label annotation
-core_annotation_df = pd.DataFrame([{"position": 5, "y_val": 1.98, "label": "◀ CCGGAAGT core (pos 2–9) ▶"}])
-core_annotation = (
-    alt.Chart(core_annotation_df)
-    .mark_text(fontSize=9, fontWeight="bold", color=INK_MUTED, fontStyle="italic")
-    .encode(x="position:O", y=alt.Y("y_val:Q", scale=y_scale), text="label:N")
-)
-
-# Subtle background shading for core region
-core_bg_color = "#C8D8E8" if THEME == "light" else "#2A3040"
-core_bg_df = pd.DataFrame([{"position": p, "y0": 0.0, "y1": 2.1} for p in range(2, 10)])
-core_bg = (
-    alt.Chart(core_bg_df)
-    .mark_rect(color=core_bg_color, opacity=0.25)
-    .encode(x="position:O", y=alt.Y("y0:Q", scale=y_scale), y2="y1:Q")
-)
-
-# IC summary ticks showing total information content per position
-ic_summary_df = df.drop_duplicates(subset=["position"])[["position", "ic", "is_core"]].copy()
-ic_ticks = (
-    alt.Chart(ic_summary_df)
-    .mark_tick(thickness=2, color=INK_MUTED)
-    .encode(
-        x="position:O",
-        y=alt.Y("ic:Q", scale=y_scale),
-        opacity=alt.condition(alt.datum.is_core, alt.value(0.6), alt.value(0.3)),
-    )
-)
-
-# Assemble layered chart — background shading first, then bars, letters, annotations
 chart = (
-    alt.layer(core_bg, bars, letters, ic_ticks, core_annotation)
-    .properties(
-        width=620,
-        height=320,
-        background=PAGE_BG,
-        title=alt.Title(
-            "sequence-logo-basic · python · altair · anyplot.ai",
-            fontSize=16,
-            fontWeight="bold",
-            anchor="middle",
-            color=INK,
-            subtitle=[
-                "ETS-family transcription factor binding motif (CCGGAAGT core)",
-                "Letter height ∝ information content — taller letters = higher conservation",
-            ],
-            subtitleFontSize=11,
-            subtitleFontWeight="normal",
-            subtitleColor=INK_SOFT,
-            offset=12,
-        ),
-    )
-    .configure_view(strokeWidth=0, fill=PAGE_BG)
+    chart.configure_view(strokeWidth=0, fill=PAGE_BG)
     .configure_axis(
         domainColor=INK_SOFT, tickColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK, gridColor=INK, gridOpacity=0.15
     )
     .configure_title(color=INK)
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
-    .configure(padding={"left": 20, "right": 20, "top": 16, "bottom": 16})
 )
 
-# Save — pad PNG to exact 3200×1800 target (canvas hard rule — landscape)
+# Save: PNG at 3200 x 1800 (scale factor 4), plus the interactive HTML
 TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 chart.save(f"plot-{THEME}.html")
