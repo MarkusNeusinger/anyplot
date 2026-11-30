@@ -1,7 +1,7 @@
 """ anyplot.ai
 genome-track-multi: Genome Track Viewer
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-06-02
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
@@ -21,242 +21,289 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-AMBER = "#DDCC77"
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+AMBER = "#DDCC77"  # warning / focus anchor outside the categorical pool
 
+# Constants
+STRAND_FORWARD = "+"  # the strand value that points right
+VARIANT_COLORS = {"SNP": IMPRINT_PALETTE[1], "Indel": IMPRINT_PALETTE[4]}  # Indel red = semantic "bad"
+REGULATORY_COLORS = {"Promoter": IMPRINT_PALETTE[3], "Enhancer": IMPRINT_PALETTE[5]}
+EXON_COLOR = IMPRINT_PALETTE[2]  # structural blue
+COVERAGE_COLOR = IMPRINT_PALETTE[0]  # first categorical series
+HIGHLIGHT_WINDOW = 5000  # bp: the variant-densest window of this width is shaded
+KB = 1000.0  # positions are drawn in kilobases
+
+# Columns: set these to your table's column names
+CHROMOSOME = "Chromosome"  # role: chromosome
+START = "Start (bp)"  # role: start
+END = "End (bp)"  # role: end
+TRACK = "Track"  # role: track
+FEATURE_TYPE = "Feature type"  # role: feature_type
+VALUE = "Value (depth or quality)"  # role: value
+STRAND = "Strand"  # role: strand
+LABEL = "Label"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
 np.random.seed(42)
-
-# Genomic region: chr7:27,200,000-27,280,000 (HOXA gene cluster)
-chrom = "chr7"
-region_start = 27200000
-region_end = 27280000
-
-# Track 1: Gene annotations
+region_start, region_end = 27200000, 27280000  # HOXA gene cluster
+gene_list = [
+    ("HOXA1", 27204000, 27212000, "+"),
+    ("HOXA2", 27220000, 27229000, "+"),
+    ("HOXA3", 27238000, 27248000, "+"),
+    ("HOXA4", 27252000, 27260000, "-"),
+    ("HOXA5", 27264000, 27274000, "+"),
+]
+exon_list = [
+    ("HOXA1", 27204000, 27205200),
+    ("HOXA1", 27206500, 27207800),
+    ("HOXA1", 27210000, 27212000),
+    ("HOXA2", 27220000, 27221500),
+    ("HOXA2", 27225000, 27229000),
+    ("HOXA3", 27238000, 27239500),
+    ("HOXA3", 27241000, 27242500),
+    ("HOXA3", 27244000, 27245200),
+    ("HOXA3", 27246500, 27248000),
+    ("HOXA4", 27252000, 27253500),
+    ("HOXA4", 27255000, 27256500),
+    ("HOXA4", 27258000, 27260000),
+    ("HOXA5", 27264000, 27265500),
+    ("HOXA5", 27268000, 27269500),
+    ("HOXA5", 27271500, 27274000),
+]
+strand_of = {name: strand for name, _, _, strand in gene_list}
 genes = pd.DataFrame(
     {
-        "name": ["HOXA1", "HOXA2", "HOXA3", "HOXA4", "HOXA5"],
-        "start": [27204000, 27220000, 27238000, 27252000, 27264000],
-        "end": [27212000, 27229000, 27248000, 27260000, 27274000],
-        "strand": ["+", "+", "+", "-", "+"],
+        TRACK: "genes",
+        FEATURE_TYPE: "gene",
+        LABEL: [g[0] for g in gene_list],
+        START: [g[1] for g in gene_list],
+        END: [g[2] for g in gene_list],
+        STRAND: [g[3] for g in gene_list],
+        VALUE: np.nan,
     }
 )
-
-# Exons within each gene
 exons = pd.DataFrame(
     {
-        "gene": [
-            "HOXA1",
-            "HOXA1",
-            "HOXA1",
-            "HOXA2",
-            "HOXA2",
-            "HOXA3",
-            "HOXA3",
-            "HOXA3",
-            "HOXA3",
-            "HOXA4",
-            "HOXA4",
-            "HOXA4",
-            "HOXA5",
-            "HOXA5",
-            "HOXA5",
-        ],
-        "start": [
-            27204000,
-            27206500,
-            27210000,
-            27220000,
-            27225000,
-            27238000,
-            27241000,
-            27244000,
-            27246500,
-            27252000,
-            27255000,
-            27258000,
-            27264000,
-            27268000,
-            27271500,
-        ],
-        "end": [
-            27205200,
-            27207800,
-            27212000,
-            27221500,
-            27229000,
-            27239500,
-            27242500,
-            27245200,
-            27248000,
-            27253500,
-            27256500,
-            27260000,
-            27265500,
-            27269500,
-            27274000,
-        ],
+        TRACK: "genes",
+        FEATURE_TYPE: "exon",
+        LABEL: [x[0] for x in exon_list],
+        START: [x[1] for x in exon_list],
+        END: [x[2] for x in exon_list],
+        STRAND: [strand_of[x[0]] for x in exon_list],
+        VALUE: np.nan,
     }
 )
 
-# Track 2: Coverage — simulated RNA-seq read depth
-coverage_positions = np.arange(region_start, region_end, 200)
-base_coverage = np.random.exponential(5, len(coverage_positions))
-for _, exon in exons.iterrows():
-    mask = (coverage_positions >= exon["start"]) & (coverage_positions <= exon["end"])
-    base_coverage[mask] += np.random.exponential(40, mask.sum())
-coverage_df = pd.DataFrame({"position": coverage_positions, "depth": np.clip(base_coverage, 0, 120)})
+# Coverage: simulated RNA-seq read depth in 200 bp bins, enriched inside exons
+bin_starts = np.arange(region_start, region_end, 200)
+depth = np.random.exponential(5, len(bin_starts))
+for _, _name, exon_start, exon_end in exons[[LABEL, START, END]].itertuples(name=None):
+    in_exon = (bin_starts >= exon_start) & (bin_starts <= exon_end)
+    depth[in_exon] += np.random.exponential(40, in_exon.sum())
+coverage = pd.DataFrame(
+    {
+        TRACK: "coverage",
+        FEATURE_TYPE: "bin",
+        LABEL: None,
+        START: bin_starts,
+        END: bin_starts + 200,
+        STRAND: None,
+        VALUE: np.clip(depth, 0, 120),
+    }
+)
 
-# Track 3: Variants (SNPs and indels)
-variant_positions = np.sort(np.random.choice(range(region_start + 1000, region_end - 1000), size=18, replace=False))
-variant_types = np.random.choice(["SNP", "SNP", "SNP", "Indel"], size=18)
-variant_quality = np.random.uniform(20, 99, size=18)
-variants_df = pd.DataFrame({"position": variant_positions, "type": variant_types, "quality": variant_quality})
+# Variants: SNPs and indels with a quality score
+variant_pos = np.sort(np.random.choice(range(region_start + 1000, region_end - 1000), size=18, replace=False))
+variants = pd.DataFrame(
+    {
+        TRACK: "variants",
+        FEATURE_TYPE: np.random.choice(["SNP", "SNP", "SNP", "Indel"], size=18),
+        LABEL: None,
+        START: variant_pos,
+        END: variant_pos + 1,
+        STRAND: None,
+        VALUE: np.random.uniform(20, 99, size=18),
+    }
+)
 
-# Track 4: Regulatory elements
+# Regulatory elements
 regulatory = pd.DataFrame(
     {
-        "start": [27201000, 27215000, 27233000, 27249000, 27262000, 27275000],
-        "end": [27203000, 27218000, 27236000, 27251000, 27263500, 27278000],
-        "element": ["Promoter", "Enhancer", "Promoter", "Enhancer", "Promoter", "Enhancer"],
+        TRACK: "regulatory",
+        FEATURE_TYPE: ["Promoter", "Enhancer", "Promoter", "Enhancer", "Promoter", "Enhancer"],
+        LABEL: None,
+        START: [27201000, 27215000, 27233000, 27249000, 27262000, 27275000],
+        END: [27203000, 27218000, 27236000, 27251000, 27263500, 27278000],
+        STRAND: None,
+        VALUE: np.nan,
     }
 )
 
-# Track layout
-tracks = {
-    "Genes": {"center": 4.2, "half_h": 0.42, "pad_bot": 0.25, "pad_top": 0.55},
-    "Coverage": {"center": 2.7, "half_h": 0.65, "pad_bot": 0.25, "pad_top": 0.30},
-    "Variants": {"center": 1.3, "half_h": 0.42, "pad_bot": 0.25, "pad_top": 0.30},
-    "Regulatory": {"center": 0.0, "half_h": 0.42, "pad_bot": 0.25, "pad_top": 0.30},
-}
+df = pd.concat([genes, exons, coverage, variants, regulatory], ignore_index=True)
+df.insert(0, CHROMOSOME, "chr7")
 
-scale = 1000.0
-x_start = region_start / scale
-x_end = region_end / scale
+# Plot: reads only df and the constants above
+x_start = df[START].min() / KB
+x_end = df[END].max() / KB
+span = x_end - x_start
+chrom = df[CHROMOSOME].iloc[0]
 
-# Gene track data
-t = tracks["Genes"]
+# Track roles from the table's structure: the genes carry a strand, the coverage is the
+# valued track with the most rows, the variants the other valued one, the rest regulatory
+track_names = list(df[TRACK].unique())  # top to bottom
+has_strand = df.groupby(TRACK, sort=False)[STRAND].apply(lambda s: s.notna().any())
+n_valued = df.groupby(TRACK, sort=False)[VALUE].count()
+gene_track = has_strand.idxmax()
+coverage_track = n_valued.idxmax()
+variant_track = n_valued.drop(coverage_track).idxmax()
+regulatory_track = next(n for n in track_names if n not in (gene_track, coverage_track, variant_track))
+
+# Track layout: stacked in the order the tracks appear in df, the first one on top
+tracks = {}
+cursor = 0.0
+prev = None
+for name in track_names[::-1]:  # bottom to top
+    half_h = 0.65 if name == coverage_track else 0.42
+    pad_bot = 0.25
+    pad_top = 0.55 if name == gene_track else 0.30
+    if prev:
+        cursor = prev["center"] + prev["half_h"] + prev["pad_top"] + pad_bot + half_h
+    prev = {"center": cursor, "half_h": half_h, "pad_top": pad_top}
+    tracks[name] = {**prev, "pad_bot": pad_bot}
+
+# Gene track: introns (gene span), exons, names above and strand arrows below
+t = tracks[gene_track]
+track_rows = df[df[TRACK] == gene_track]
+span_len = track_rows[END] - track_rows[START]
+is_gene = span_len == span_len.groupby(track_rows[LABEL]).transform("max")  # widest row per label
+gene_rows = track_rows[is_gene]
+exon_rows = track_rows[~is_gene]
 gene_intron_df = pd.DataFrame(
-    {"x": genes["start"] / scale, "xend": genes["end"] / scale, "y": t["center"], "yend": t["center"]}
+    {"x": gene_rows[START] / KB, "xend": gene_rows[END] / KB, "y": t["center"], "yend": t["center"]}
 )
 exon_df = pd.DataFrame(
     {
-        "xmin": exons["start"] / scale,
-        "xmax": exons["end"] / scale,
+        "xmin": exon_rows[START] / KB,
+        "xmax": exon_rows[END] / KB,
         "ymin": t["center"] - t["half_h"],
         "ymax": t["center"] + t["half_h"],
-        "gene": exons["gene"],
+        "gene": exon_rows[LABEL],
+        "exon_size": ((exon_rows[END] - exon_rows[START]) / KB).round(1).astype(str) + " kb",
     }
 )
-exon_df["exon_size"] = ((exons["end"] - exons["start"]) / 1000).round(1).astype(str) + " kb"
-gene_label_df = pd.DataFrame(
-    {"x": (genes["start"] + genes["end"]) / 2 / scale, "y": t["center"] + t["half_h"] + 0.28, "label": genes["name"]}
+gene_mid = (gene_rows[START] + gene_rows[END]) / 2 / KB
+gene_label_df = pd.DataFrame({"x": gene_mid, "y": t["center"] + t["half_h"] + 0.28, "label": gene_rows[LABEL]})
+strand_df = pd.DataFrame(
+    {
+        "x": gene_mid,
+        "y": t["center"] - t["half_h"] - 0.24,
+        "label": np.where(gene_rows[STRAND] == STRAND_FORWARD, "▶", "◀"),
+    }
 )
-strand_arrows = []
-for _, g in genes.iterrows():
-    mid = (g["start"] + g["end"]) / 2 / scale
-    arrow_char = "▶" if g["strand"] == "+" else "◀"
-    strand_arrows.append({"x": mid, "y": t["center"] - t["half_h"] - 0.24, "label": arrow_char})
-strand_df = pd.DataFrame(strand_arrows)
 
-# Coverage track data
-t = tracks["Coverage"]
-cov_plot_df = coverage_df.copy()
-cov_plot_df["x"] = cov_plot_df["position"] / scale
-max_depth = cov_plot_df["depth"].max()
-cov_plot_df["y"] = t["center"] - t["half_h"] + (cov_plot_df["depth"] / max_depth) * (2 * t["half_h"])
+# Coverage track: depth scaled into the track, rising from the track's own baseline
+t = tracks[coverage_track]
+cov_rows = df[df[TRACK] == coverage_track]
+cov_plot_df = pd.DataFrame({"x": cov_rows[START] / KB, "depth": cov_rows[VALUE]})
 cov_plot_df["ybase"] = t["center"] - t["half_h"]
+cov_plot_df["y"] = cov_plot_df["ybase"] + cov_plot_df["depth"] / cov_plot_df["depth"].max() * 2 * t["half_h"]
 cov_plot_df["depth_label"] = cov_plot_df["depth"].round(1).astype(str) + "x"
-cov_plot_df["pos_label"] = (cov_plot_df["position"] / 1000).round(1).astype(str) + " kb"
+cov_plot_df["pos_label"] = cov_plot_df["x"].round(1).astype(str) + " kb"
 
-# Variant track data
-t = tracks["Variants"]
-var_plot_df = variants_df.copy()
-var_plot_df["x"] = var_plot_df["position"] / scale
-var_plot_df["y_base"] = t["center"]
-min_stem = 0.5  # raised from 0.3 — improves low-quality variant visibility
-max_stem = 2 * t["half_h"] + 0.15
-var_plot_df["y_top"] = t["center"] + min_stem * max_stem + (var_plot_df["quality"] / 100) * (1 - min_stem) * max_stem
+# Variant track: lollipop height encodes quality, measured from the track's baseline
+t = tracks[variant_track]
+var_rows = df[df[TRACK] == variant_track]
+min_stem = 0.5  # lowest-quality variants keep a visible stem
+max_stem = 2 * t["half_h"]
+var_plot_df = pd.DataFrame(
+    {
+        "x": var_rows[START] / KB,
+        "type": var_rows[FEATURE_TYPE],
+        "quality": var_rows[VALUE],
+        "y_base": t["center"] - t["half_h"],
+    }
+)
+var_plot_df["y_top"] = (
+    var_plot_df["y_base"] + min_stem * max_stem + var_plot_df["quality"] / 100 * (1 - min_stem) * max_stem
+)
 var_plot_df["qual_label"] = "QUAL: " + var_plot_df["quality"].round(1).astype(str)
-var_plot_df["pos_label"] = (var_plot_df["position"] / 1000).round(1).astype(str) + " kb"
+var_plot_df["pos_label"] = var_plot_df["x"].round(1).astype(str) + " kb"
 
-# Regulatory track data
-t = tracks["Regulatory"]
+# Regulatory track: one rectangle per element
+t = tracks[regulatory_track]
+reg_rows = df[df[TRACK] == regulatory_track]
 reg_plot_df = pd.DataFrame(
     {
-        "xmin": regulatory["start"] / scale,
-        "xmax": regulatory["end"] / scale,
+        "xmin": reg_rows[START] / KB,
+        "xmax": reg_rows[END] / KB,
         "ymin": t["center"] - t["half_h"],
         "ymax": t["center"] + t["half_h"],
-        "element": regulatory["element"],
-        "size_label": ((regulatory["end"] - regulatory["start"]) / 1000).round(1).astype(str) + " kb",
+        "element": reg_rows[FEATURE_TYPE],
+        "size_label": ((reg_rows[END] - reg_rows[START]) / KB).round(1).astype(str) + " kb",
     }
 )
 
-# Track background shading (alternating light/dark)
-bg_rows = []
-for name, t in tracks.items():
-    bg_rows.append(
+# Track background shading, dividers between neighbouring tracks, and labels left of the data
+track_bg = pd.DataFrame(
+    [
         {
             "xmin": x_start,
             "xmax": x_end,
-            "ymin": t["center"] - t["half_h"] - t["pad_bot"],
-            "ymax": t["center"] + t["half_h"] + t["pad_top"],
-            "track": name,
+            "ymin": tr["center"] - tr["half_h"] - tr["pad_bot"],
+            "ymax": tr["center"] + tr["half_h"] + tr["pad_top"],
         }
-    )
-track_bg = pd.DataFrame(bg_rows)
-
-# Divider lines
-track_order = ["Regulatory", "Variants", "Coverage", "Genes"]
-divider_positions = []
-for i in range(len(track_order) - 1):
-    lo = tracks[track_order[i]]
-    hi = tracks[track_order[i + 1]]
-    y_mid = (lo["center"] + lo["half_h"] + lo["pad_top"] + hi["center"] - hi["half_h"] - hi["pad_bot"]) / 2
-    divider_positions.append(y_mid)
-divider_df = pd.DataFrame({"x": [x_start] * 3, "xend": [x_end] * 3, "y": divider_positions, "yend": divider_positions})
-
-# Track labels shifted right to clear leftmost data elements
+        for tr in tracks.values()
+    ]
+)
+divider_y = (track_bg["ymax"].to_numpy()[:-1] + track_bg["ymin"].to_numpy()[1:]) / 2
+divider_df = pd.DataFrame({"x": x_start, "xend": x_end, "y": divider_y, "yend": divider_y})
+label_x = x_start - 0.125 * span
 track_labels_df = pd.DataFrame(
-    {"x": [x_start + 3.5] * 4, "y": [tracks[n]["center"] for n in track_order], "label": track_order}
+    {"x": label_x, "y": [tr["center"] for tr in tracks.values()], "label": [n.capitalize() for n in tracks]}
 )
 
-# Highlight region: variant-dense area near HOXA3
+# Highlight: the window of HIGHLIGHT_WINDOW bp that holds the most variants
+v_start = var_rows[START].to_numpy()
+window_counts = [((v_start >= s) & (v_start < s + HIGHLIGHT_WINDOW)).sum() for s in v_start]
+best = int(np.argmax(window_counts))
 highlight_df = pd.DataFrame(
     {
-        "xmin": [27241.0],
-        "xmax": [27243.0],
-        "ymin": [tracks["Regulatory"]["center"] - tracks["Regulatory"]["half_h"] - tracks["Regulatory"]["pad_bot"]],
-        "ymax": [tracks["Genes"]["center"] + tracks["Genes"]["half_h"] + tracks["Genes"]["pad_top"]],
+        "xmin": [v_start[best] / KB],
+        "xmax": [(v_start[best] + HIGHLIGHT_WINDOW) / KB],
+        "ymin": [track_bg["ymin"].min()],
+        "ymax": [track_bg["ymax"].max()],
+    }
+)
+subtitle = (
+    f"HOXA Gene Cluster — {chrom}:{x_start * KB:,.0f}–{x_end * KB:,.0f}  |  "
+    f"Highlight: {window_counts[best]} variants within {HIGHLIGHT_WINDOW / KB:.0f} kb"
+)
+
+# Peak coverage annotation at the deepest bin
+peak = cov_plot_df.loc[cov_plot_df["depth"].idxmax()]
+peak_annotation_df = pd.DataFrame(
+    {
+        "x": [peak["x"] + 0.02 * span],
+        "y": [tracks[coverage_track]["center"] + tracks[coverage_track]["half_h"] - 0.05],
+        "label": [f"Peak: {peak['depth']:.0f}x"],
     }
 )
 
-# Peak coverage annotation
-peak_idx = cov_plot_df["depth"].idxmax()
-peak_x = cov_plot_df.loc[peak_idx, "x"]
-peak_depth = cov_plot_df.loc[peak_idx, "depth"]
-t = tracks["Coverage"]
-peak_annotation_df = pd.DataFrame(
-    {"x": [peak_x + 2.0], "y": [t["center"] + t["half_h"] - 0.05], "label": [f"Peak: {peak_depth:.0f}x"]}
-)
-
-# Colors — Imprint palette assignments (fixes green/red colorblind pair)
-exon_color = IMPRINT[2]  # #4467A3 blue — gene exons (structural)
-cov_fill = IMPRINT[0]  # #009E73 green — coverage (first categorical series)
-snp_color = IMPRINT[1]  # #C475FD lavender — SNP
-indel_color = IMPRINT[4]  # #AE3030 red — Indel (semantic bad/error)
-promoter_color = IMPRINT[3]  # #BD8233 ochre — Promoter (replaces green, fixes colorblind issue)
-enhancer_color = IMPRINT[5]  # #2ABCCD cyan — Enhancer
-
-# Highlight colors: amber (theme-independent warning/focus)
+# Highlight colors: amber (theme-independent focus), tinted per theme
 highlight_fill = "#FFF8E1" if THEME == "light" else "#2A2000"
-highlight_border = AMBER
 
 tick_positions = list(range(int(x_start), int(x_end) + 1, 20))
-tick_labels = [f"{v} kb" for v in tick_positions]
+tick_labels = [f"{v:,} kb" for v in tick_positions]
+variant_colors = {
+    k: VARIANT_COLORS.get(k, IMPRINT_PALETTE[(i + 1) % len(IMPRINT_PALETTE)])
+    for i, k in enumerate(var_plot_df["type"].unique())
+}
+regulatory_colors = {
+    k: REGULATORY_COLORS.get(k, IMPRINT_PALETTE[(i + 3) % len(IMPRINT_PALETTE)])
+    for i, k in enumerate(reg_plot_df["element"].unique())
+}
 
-# Title: genome-track-multi · python · letsplot · anyplot.ai  (51 chars < 67 baseline, no scaling needed)
 title_str = "genome-track-multi · python · letsplot · anyplot.ai"
 
 plot = (
@@ -266,7 +313,7 @@ plot = (
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         data=highlight_df,
         fill=highlight_fill,
-        color=highlight_border,
+        color=AMBER,
         size=0.5,
         alpha=0.4,
     )
@@ -284,12 +331,12 @@ plot = (
         aes(x="x", xend="xend", y="y", yend="yend"), data=divider_df, color=INK_SOFT, size=0.3, linetype="dashed"
     )
     # Gene track: intron lines
-    + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=gene_intron_df, color=exon_color, size=1.0)
+    + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=gene_intron_df, color=EXON_COLOR, size=1.0)
     # Gene track: exon rectangles
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         data=exon_df,
-        fill=exon_color,
+        fill=EXON_COLOR,
         color=INK,
         size=0.5,
         alpha=0.85,
@@ -297,20 +344,22 @@ plot = (
     )
     # Gene labels (italic, above exons)
     + geom_text(aes(x="x", y="y", label="label"), data=gene_label_df, size=4, color=INK, fontface="italic")
-    # Strand direction arrows — size raised to 3.5 mm for legibility
+    # Strand direction arrows
     + geom_text(aes(x="x", y="y", label="label"), data=strand_df, size=3.5, color=INK_SOFT)
     # Coverage: filled area
     + geom_ribbon(
         aes(x="x", ymin="ybase", ymax="y"),
         data=cov_plot_df,
-        fill=cov_fill,
-        color=cov_fill,
+        fill=COVERAGE_COLOR,
+        color=COVERAGE_COLOR,
         alpha=0.55,
         size=0.4,
         tooltips=layer_tooltips().line("Position: @pos_label").line("Depth: @depth_label"),  # noqa: F405
     )
     # Coverage peak annotation
-    + geom_text(aes(x="x", y="y", label="label"), data=peak_annotation_df, size=3.5, color=INK, fontface="bold")
+    + geom_text(
+        aes(x="x", y="y", label="label"), data=peak_annotation_df, size=3.5, color=INK, fontface="bold", hjust=0
+    )
     # Variant lollipop stems
     + geom_segment(aes(x="x", xend="x", y="y_base", yend="y_top", color="type"), data=var_plot_df, size=1.0)
     # Variant lollipop heads
@@ -330,20 +379,17 @@ plot = (
         color=PAGE_BG,
         tooltips=layer_tooltips().line("@element").line("Size: @size_label"),  # noqa: F405
     )
-    # Track labels at center y — avoids overlap with gene names at top of Genes track
+    # Track labels in the left margin, clear of the data
     + geom_text(aes(x="x", y="y", label="label"), data=track_labels_df, size=4.5, color=INK, fontface="bold", hjust=0)
     # Scales
-    + scale_color_manual(values={"SNP": snp_color, "Indel": indel_color}, name="Variant Type")  # noqa: F405
-    + scale_fill_manual(values={"Promoter": promoter_color, "Enhancer": enhancer_color}, name="Regulatory")  # noqa: F405
+    + scale_color_manual(values=variant_colors, name="Variant Type")  # noqa: F405
+    + scale_fill_manual(values=regulatory_colors, name="Regulatory")  # noqa: F405
     + scale_x_continuous(  # noqa: F405
         name=f"Genomic Position ({chrom})", breaks=tick_positions, labels=tick_labels, expand=[0.01, 0.01]
     )
     + scale_y_continuous(expand=[0.04, 0.04])  # noqa: F405
-    + labs(  # noqa: F405
-        title=title_str,
-        subtitle="HOXA Gene Cluster — chr7:27,200–27,280 kb  |  Highlight: variant-rich region near HOXA3",
-    )
-    + coord_cartesian(xlim=[x_start - 1, x_end + 1])  # noqa: F405
+    + labs(title=title_str, subtitle=subtitle)  # noqa: F405
+    + coord_cartesian(xlim=[label_x - 0.01 * span, x_end + 0.03 * span])  # noqa: F405
     + theme_minimal()  # noqa: F405
     + theme(  # noqa: F405
         plot_title=element_text(size=16, face="bold", color=INK),  # noqa: F405
