@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: gantt-dependencies
 created: '2026-01-15T21:03:31Z'
-updated: '2026-11-30T17:57:28Z'
+updated: '2026-11-30T18:06:30Z'
 generated_by: claude-sonnet
-workflow_run: 46477417199
+workflow_run: 46479193709
 issue: 3830
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,106 +12,88 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gantt-dep
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gantt-dependencies/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 89
 review:
   strengths:
-  - All 18 rows get a readable 8 pt label with an explicit ylim, so the schedule fills
-    the plot height in both themes
   - 'Clear group hierarchy: bold INK phase headers with slim aggregate bars above
     indented INK_SOFT child tasks with thick bars, colored by Imprint positions 1-4'
-  - FancyArrowPatch with arc3 connectionstyle draws curved finish-to-start arrows
-    from each predecessor's end to its successor's start, with endpoints offset into
-    the row gaps
-  - Legend placed in the empty lower-left triangle of the staircase schedule, clear
-    of every bar
+  - 'Critical path computed by the critical path method on task durations: every zero-float
+    task is marked, and only the driving predecessor''s link is drawn red'
+  - 'Dependency arrows avoid bars: curved FancyArrowPatch (arc3) links, and a Path-based
+    FancyArrowPatch that runs through the row gap when a bar sits in the way'
+  - Legend at 8 pt placed in the empty lower-left triangle of the staircase schedule,
+    clear of every bar
   - Theme tokens threaded through every chrome element; both renders read cleanly
   weaknesses:
-  - 'VQ-01 (both): legend text at 7 pt sits below the style guide''s 8 pt legend reference
-    and reads small beside the 8 pt tick labels → 8 pt (+1 pt). Likely cause: ax.legend(fontsize=7).'
-  - 'VQ-03 (both): the non-critical UI/UX Design → Design Review arrow is a ~20 px
-    grey stub at alpha 0.45 and linewidth 1.0, barely traceable and nearly lost on
-    the dark background → raise non-critical arrow alpha to about 0.7 (+0.25) so it
-    reads in both themes. Likely cause: alpha=0.45 for non-critical FancyArrowPatch.'
-  - 'SC-02 (both): the Backend Development → API Integration arrow (C3) bends down
-    and grazes the lower-left corner of the Frontend Development bar → route it through
-    the row gap clear of the bar, for example a smaller or opposite-signed rad for
-    a predecessor that skips a row. Likely cause: connectionstyle rad chosen only
-    from dy and dep_i, not from bars in between.'
-  - 'DQ-03 (both): the ''Critical Path'' key leaves UI/UX Design (Feb 5–16) non-critical
-    although it has zero float — it ends the same day as Database Design and Design
-    Review waits for both — so the label contradicts the schedule → mark every zero-float
-    task critical. Likely cause: the longest path counted by number of edges (dist[t]
-    + 1) keeps one chain and ignores durations and float.'
-  - 'CQ-04 (code): lines 167–180 write out Kahn''s topological sort (14 lines) → `graphlib.TopologicalSorter({t:
-    predecessors}).static_order()` (stdlib graphlib). Likely cause: hand-rolled in-degree
-    queue.'
-  - 'Suggestion: with 17 of 18 bars outlined in red the critical path highlight carries
-    little hierarchy; a calmer non-critical style would let it stand out.'
+  - 'Suggestion: with every task on the zero-float path, all 18 bars carry a red outline
+    and the critical-path highlight separates nothing; example data with one task
+    that has slack would let it stand out.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 with faint alternating row bands; not pure white.
-      Chrome: title "gantt-dependencies · python · matplotlib · anyplot.ai" in dark ink at the top; x-axis "Timeline (2024)" with rotated biweekly date ticks (Jan 02 … May 07); y-axis "Project Tasks" with 18 task labels, phase headers bold in INK, child tasks indented in INK_SOFT. All text readable. Subtle vertical x-grid; only the bottom spine kept.
-      Data: four phases colored Requirements #009E73, Design #C475FD, Development #4467A3, Testing #BD8233; slim header bars span each phase above thicker child bars. 17 of 18 bars carry red #AE3030 outlines (critical path); red curved arrows link predecessor ends to successor starts, two grey non-critical arrows (System Architecture → UI/UX Design, UI/UX Design → Design Review, the latter a faint stub). Red diamond milestone at May 10 on the Testing Phase row. Legend lower left in an elevated box, clear of the bars. The Backend → API Integration arrow grazes the corner of the Frontend Development bar.
+      Chrome: title "gantt-dependencies · python · matplotlib · anyplot.ai" in dark ink (~55% of width); x-axis "Timeline (2024)" with 45°-rotated biweekly date ticks (Jan 02 … May 07); y-axis "Project Tasks" with 18 rows, phase headers bold in INK, child tasks indented in INK_SOFT. Only the bottom spine, subtle vertical grid. All text readable.
+      Data: first phase #009E73, then #C475FD, #4467A3, #BD8233; slim header bars span each phase above thicker child bars. All 18 bars carry red #AE3030 outlines (every task has zero float). Red curved finish-to-start arrows link predecessor ends to successor starts; one grey non-critical arrow (Backend Development -> API Integration) runs horizontally through the row gap above the Frontend Development bar and drops to API Integration's start. Red diamond milestone at May 10 on the Testing Phase row. Legend at 8 pt in the empty lower-left triangle, clear of every bar.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with faint lighter row bands; not pure black.
-      Chrome: title and axis titles in light ink, tick labels and legend text in light INK_SOFT; no dark-on-dark text anywhere.
-      Data: phase colors and the red critical-path outlines, arrows and milestone are identical to the light render; only chrome flips. Grey non-critical arrows are dimmer here; the short UI/UX Design → Design Review stub is barely visible.
+      Chrome: title and axis titles in light ink, tick labels and legend text in light INK_SOFT, legend frame on the elevated #242420; no dark-on-dark text anywhere.
+      Data: phase colors, red outlines, red arrows and milestone identical to the light render; only chrome flips. The grey routed arrow reads clearly in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis titles 10pt, ticks 8pt, all readable in both themes;
-          legend text at 7pt sits below the 8pt reference (defect line)
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend sits in the empty lower-left region clear
-          of all bars
+        comment: No text collisions; legend sits in the empty lower-left triangle
+          of the staircase schedule, clear of every bar
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Bars and critical arrows clear; the grey non-critical UI/UX Design
-          -> Design Review arrow is a faint short stub, barely traceable on dark (defect
-          line)
+        comment: Bars, red critical arrows and the one grey non-critical arrow (alpha
+          0.7, lw 1.2) all traceable in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Critical path carried by red plus line width and opacity, not red
-          alone
+        comment: Critical path carried by red plus line width and opacity, not by
+          hue alone; phase colors are Imprint 1-4
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 18 rows fill the plot height; balanced margins, nothing cut off
+        comment: 18 rows fill the plot height with an explicit ylim; balanced margins,
+          nothing cut off in either render
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Timeline (2024)'' and ''Project Tasks'''
+        comment: '''Timeline (2024)'' and ''Project Tasks'', set from the column constants'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Phases take Imprint 1-4 starting with #009E73; matte red #AE3030
-          as semantic anchor for the critical path; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Phases take Imprint 1-4 starting with #009E73; #AE3030 as semantic
+          red for the critical path; backgrounds #FAF8F1 / #1A1A17; categorical colors
+          identical in both renders'
     design_excellence:
       score: 12
       max: 20
@@ -121,8 +103,9 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond baseline: bold INK phase headers vs
-          indented INK_SOFT child tasks, slim header bars vs thick task bars'
+        comment: 'Typographic hierarchy beyond the baseline: bold INK phase headers
+          against indented INK_SOFT child tasks, slim header bars against thick task
+          bars'
       - id: DE-02
         name: Visual Refinement
         score: 4
@@ -135,10 +118,11 @@ review:
         score: 3
         max: 6
         passed: true
-        comment: Critical path and completion milestone are a chosen focus, but with
-          17 of 18 bars outlined red the highlight gives little hierarchy
+        comment: Critical path and completion milestone are a chosen focus beyond
+          the Notes; since every task now has zero float, the red highlight marks
+          all bars and gives little hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,28 +133,28 @@ review:
         comment: Gantt chart with dependency arrows and phase groupings
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'C1, C2, C4 met; C3 partly: the Backend Development -> API Integration
-          arrow grazes the lower-left corner of the Frontend Development bar (defect
-          line); C5 not applicable (FS only)'
+        comment: 'C1, C2, C4 met; C3 met: the Backend Development -> API Integration
+          link now runs through the row gap above the Frontend Development bar; C5
+          not applicable (FS only)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars at their dates on a shared date axis; arrows from predecessor
-          end to successor start
+        comment: Bars at their dates on a shared date axis (barh with datetime left);
+          arrows from predecessor end to successor start; no marks displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend keys phases, critical path, dependency,
-          milestone
+        comment: Exact mandated title; legend keys the four phases, critical path,
+          dependency and milestone
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,24 +162,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four groups with headers, chains, a fork (System Architecture) and
-          joins (Design Review, API Integration), parallel tasks
+        comment: Four groups with header bars, chains, a fork (System Architecture),
+          joins (Design Review, API Integration) and parallel tasks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral software project
+        comment: Plausible, neutral software project with real phase and task names
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
         comment: 'Checked every FS link: each successor starts after its predecessor
-          ends; group bars span their children. The ''Critical Path'' key leaves UI/UX
-          Design out although it has zero float (defect line)'
+          ends; group bars span their children; CPM on durations marks every zero-float
+          task critical (UI/UX Design included), Backend -> API correctly non-driving'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -203,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports -> constants -> Data -> Plot -> Save, no functions
+        comment: Flat Imports -> constants -> Data -> Plot -> Save; two 2-line cached
+          recursive helpers (finish_early, finish_late) above their first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -215,20 +200,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (functools.cache, Path included)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Kahn's topological sort written out at lines 167-180; graphlib.TopologicalSorter
-          computes it (defect line)
+        passed: true
+        comment: Critical path method in a few lines via two cached recursions; no
+          written-out algorithm an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, current API
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
       score: 7
       max: 10
@@ -245,24 +230,23 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: FancyArrowPatch with arc3 connectionstyle and alternating rad sign
-          for curved dependency arrows
+        comment: FancyArrowPatch with arc3 connectionstyle and alternating rad, plus
+          Path-based FancyArrowPatch for routed arrows
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-11-30T17:52:33Z'
+  rendered_at: '2026-11-30T18:02:40Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
   - custom-legend
   - manual-ticks
-  - layer-composition
   patterns:
-  - explicit-figure
+  - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
+  - critical-path
   styling:
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
+  - publication-ready

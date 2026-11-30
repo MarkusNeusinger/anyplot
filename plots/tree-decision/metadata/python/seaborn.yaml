@@ -2,52 +2,52 @@ library: seaborn
 language: python
 specification_id: tree-decision
 created: '2026-03-06T21:34:38Z'
-updated: '2026-06-02T16:04:14Z'
+updated: '2026-11-30T18:15:40Z'
 generated_by: claude-sonnet
-workflow_run: 26830287227
+workflow_run: 46480768903
 issue: 4569
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/tree-decision/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'Semantic Imprint palette assignments are conceptually coherent: green=decision
-    agency, lavender=chance uncertainty, blue=positive payoff, red=negative payoff'
-  - Opacity hierarchy (active 100% / pruned 30%) with dashed lines and red X marks
-    creates immediately readable visual stratification between optimal and pruned
-    paths
-  - EMV rollback calculations are mathematically correct (C1=130K, C2=80K, D1=130K)
-    and clearly labeled inside each non-terminal node
-  - Creative use of seaborn units= aesthetic for multi-segment branch drawing, combining
-    all four seaborn aesthetics (hue, style, size, units) in one lineplot call
-  - Both light and dark themes render correctly with proper chrome adaptation — no
-    dark-on-dark failures, no pure-white/black backgrounds
-  - Title font dynamically scales with string length per style guide rules
-  - No bbox_inches='tight'; canvas dimensions correct at 3200x1800
+  - sns.lineplot with units=, estimator=None and sort=False draws every elbowed branch
+    from a tidy branch table, one call per branch state
+  - sns.scatterplot with hue/style plus marker and palette dicts renders squares,
+    circles and right-pointing triangles from the node table; pruned X marks are one
+    more scatterplot
+  - EMV rollback values verified correct at every node; two decision stages with pruned
+    options at both
+  - Probability labels sit right-aligned just ahead of each child marker, clear of
+    the horizontal runs, and payoffs start clear of the triangles
+  - Theme tokens threaded through all chrome; pruned text stays readable at alpha
+    0.85 in the dark render
   weaknesses:
-  - 'Legend uses uniform colored rectangles only — the actual node shapes (square/circle/triangle)
-    are not shown in the legend swatches, missing an opportunity to reinforce the
-    shape encoding central to reading the diagram. Fix: use Line2D with marker styles
-    (marker=''s'', marker=''o'', marker=''>'') for Decision/Chance/Terminal handles'
-  - 'Pruned branch labels rendered at alpha=0.30 are slightly below legibility comfort
-    zone at thumbnail sizes. Fix: raise pruned label alpha from 0.30 to 0.45–0.50
-    to better balance legibility with visual de-emphasis'
+  - 'VQ-02 (both): the decision-branch label chips sit on their diagonal branches
+    (''Partner'', ''Hold'', ''Expand'' mask the line they label) and the ''Expand''
+    chip touches the D2 square''s top-right corner → place each option label beside
+    its diagonal with clearance (about 0.3 data units off the line, perpendicular).
+    Likely cause: label_x/label_y at 0.65 of the way along the parent-to-elbow diagonal
+    with ha=''center''.'
+  - 'Suggestion: write payoffs as +$400K / -$125K instead of $+400K / $-125K.'
+  - 'Suggestion: stop the pruned dashed branches at the edge of the faded terminal
+    triangles so the dash does not show through them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "tree-decision · python · seaborn · anyplot.ai" in dark INK (#1A1A17) — clearly readable. No axis labels (axis off, appropriate for tree diagram). Branch labels in dark INK with warm-white bbox backgrounds — readable. Payoff labels in semantic Imprint colors — readable.
-      Data: Decision node = #009E73 (brand green) square. Chance node = #C475FD (lavender) circle. Positive terminal = #4467A3 (blue) right-triangle. Negative terminal = #AE3030 (red) right-triangle. Pruned path at ~30% opacity with dashed lines and red X marks.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, axes off.
+      Chrome: title 'tree-decision · python · seaborn · anyplot.ai' in dark ink at top centre; bold dark branch labels on elevated chips; legend upper left (payoff triangles, decision square, chance circle, red X, pruned dash). All readable.
+      Data: decision squares #009E73 with white 'EMV $118K' / 'EMV $280K', chance circles #C475FD with white EMV, right-pointing triangles blue #4467A3 (positive) and red #AE3030 (-$125K); optimal path solid dark grey; pruned Partner subtree and Hold branch dashed, faded and crossed with red X marks; payoffs right of every triangle. Decision labels Invest/Partner/Hold/Expand sit on their diagonals; Expand chip touches the D2 square.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light #F0EFE8 — clearly readable. Branch labels in light INK with dark elevated (#242420) bbox backgrounds — readable. Legend box in #242420 with light text — readable. No dark-on-dark failures detected.
-      Data: All node colors identical to light render — #009E73, #C475FD, #4467A3, #AE3030. Pruned path similarly faded. Data colors unchanged between themes as required.
-      Legibility verdict: PASS — all text readable against dark background, chrome adaptation correct
+      Background: warm near-black #1A1A17.
+      Chrome: title, labels and legend text in light ink, chips #242420, light legend frame; no dark-on-dark text.
+      Data: categorical colors identical to the light render; pruned triangles dim but their payoff text ($+220K, $+150K, $-25K) and 'EMV $80K' stay readable at alpha 0.85.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -55,79 +55,77 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; readable in both themes. Minor: pruned
-          labels at alpha=0.30 are intentionally faded but slightly hard to read at
-          thumbnail sizes.'
+        comment: 'Explicit 8-10 pt sizes; all text readable in both themes, pruned
+          labels at alpha 0.85 stay legible on #1A1A17'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Clean layout with no text collisions in either render.
+        passed: false
+        comment: The Expand label chip touches the D2 square and the Expand, Hold
+          and Partner chips sit on their diagonal branches (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Node markers at s=1800 are prominently visible; optimal branches
-          at 2.5pt are clear.
+        comment: Large node markers, solid optimal branches, legend glyphs match node
+          shapes and X marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with redundant shape encoding (square/circle/triangle)
-          — CVD-safe.
+        comment: Shape encodes node type redundantly; pruning carried by dashes plus
+          X marks, not color alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills 70-80% of canvas with balanced margins; legend cleanly
-          positioned lower right.
+        comment: 'plt.tight_layout() and fitted limits: the tree fills the canvas,
+          nothing cut off'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Correct title format; no axis labels needed (axis off appropriate
-          for tree diagram).
+        comment: N/A - layout positions, axes off; title in the mandated format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Decision node #009E73 (first series). Imprint positions 2,3,5 with
-          semantic justification. Correct backgrounds. Identical data colors between
-          renders.'
+        comment: 'Decision #009E73 first, chance #C475FD, payoffs #4467A3/#AE3030;
+          #FAF8F1/#1A1A17 backgrounds; data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Strong design with semantic color assignments and opacity hierarchy.
-          Clearly above defaults.
+        passed: false
+        comment: Bold warm-white EMV text set inside the node markers and elevated
+          rounded label chips form a typographic hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Axis fully off, branch label boxes polished. Deduction: legend uses
-          uniform rectangles, not actual node shapes.'
+        passed: false
+        comment: Elbowed branches with probability labels right-aligned just ahead
+          of each child marker, above or below the run by branch direction
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Viewer immediately identifies optimal path via opacity contrast and
-          X marks. EMV values support quantitative story.
+        passed: false
+        comment: Payoff values colored by sign so the -$125K loss on the chosen path
+          stands out next to the solid optimal route
     spec_compliance:
       score: 15
       max: 15
@@ -137,27 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Decision tree with squares/circles/triangles, left-to-right layout.
+        comment: Decision tree, squares/circles/right-pointing triangles, left to
+          right
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: node types, EMV rollback, probabilities, payoffs,
-          pruned branches with X marks.'
+        comment: 'C1-C5 met: shapes and distinct colors, L-R layout without axes,
+          every branch labeled, EMV at every decision/chance node and payoff at every
+          terminal, pruned branches dashed, faded and crossed'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Correct topology D1->C1/C2->T1/T2/T3/T4. Probabilities sum to 1.0.
+        comment: Topology D1->C1/C2, C1->D2/T1, D2->C3/T4, C3->T5/T6, C2->T2/T3 drawn
+          correctly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Correct title format. Legend with all 5 elements: Decision Node,
-          Chance Node, Positive Payoff, Negative Payoff, Pruned Branch.'
+        comment: Title format correct; legend keys every node shape/color, the X mark
+          and the pruned dash
     data_quality:
       score: 15
       max: 15
@@ -167,21 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All decision tree components shown: decision, chance, terminal nodes,
-          probabilities, EMV rollback, pruned paths.'
+        comment: 11 nodes, two decision stages, pruned branches at both decision nodes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Two-stage R&D investment (Invest vs Partner). Neutral business-strategy
-          scenario.
+        comment: Neutral, plausible R&D invest/partner and expand/hold business decision
+          in $K
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'EMV calculations verified correct: C1=130K, C2=80K, D1=130K.'
+        comment: 'Checked: C3 = 0.6*400+0.4*100 = 280, D2 = max(280,220) = 280, C1
+          = 0.6*280+0.4*(-125) = 118, C2 = 0.6*150+0.4*(-25) = 80, D1 = 118; probabilities
+          sum to 1.0 at every chance node'
     code_quality:
       score: 10
       max: 10
@@ -191,62 +193,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; clean Imports->Data->Plot->Save.
+        comment: Imports -> tokens -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded tree data.
+        comment: Deterministic hard-coded table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake interactivity. Purposeful use of units= aesthetic and branch
-          DataFrame.
+        comment: X marks via one sns.scatterplot(marker='X'), branch style via per-state
+          lineplot kwargs
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png, no bbox_inches='tight', current API.
+        comment: Saves plot-{THEME}.png, no bbox_inches, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: units= for grouped segments, hue+style+markers for categorical nodes
-          — idiomatic seaborn patterns.
+        passed: false
+        comment: Tidy branch table drawn by sns.lineplot(units=, estimator=None, sort=False);
+          nodes by sns.scatterplot with hue/style and marker/palette dicts
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: All four seaborn aesthetics in one lineplot call is distinctive.
-          Heavy reliance on matplotlib primitives for labels/X marks limits score.
+        passed: false
+        comment: units= with estimator=None to draw unaggregated per-branch polylines
+          is a seaborn-specific idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T18:12:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
-  - patches
+  - layer-composition
   patterns:
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
