@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spectrum-nmr: NMR Spectrum (Nuclear Magnetic Resonance)
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-03
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-11-30
 """
 
 import os
