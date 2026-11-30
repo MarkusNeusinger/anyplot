@@ -18,7 +18,9 @@ implementation, ``review.last_kept`` (``{pr, code, note}``, from the gate
 record's ``keep_note``), so the pair's next regeneration learns why this one
 failed; a write-back whose record has no note removes an older one. A keep
 that writes nothing back (no re-score, or a follow-up) leaves the stored note
-as it leaves the stored review.
+as it leaves the stored review. ``review.score_cap`` (``{max, reason}``, from
+the record's ``draw_route``) says in the same way why a live file that draws its
+data itself is held at 79.
 
 ``main`` takes changes only through a merged pull request, so the write-back
 travels as one:
@@ -28,8 +30,8 @@ travels as one:
   ``review-writeback/{spec}/{library}/{kept PR}`` (label ``review-writeback``,
   ``GITHUB_TOKEN`` only) and dispatches ``impl-merge.yml``.
 - ``impl-merge.yml``'s ``writeback`` job runs ``check-pr`` (the pull request is
-  the bot's, it targets ``main``, and its score, review model, rules version
-  and ``last_kept`` are the ones the kept PR's gate record holds),
+  the bot's, it targets ``main``, and its score, review model, rules version,
+  ``last_kept`` and ``score_cap`` are the ones the kept PR's gate record holds),
   ``verify-diff`` (only the pair's review keys and header number change) and,
   before every merge attempt, ``check-fresh`` (it still targets ``main``, and
   ``main`` did not change the pair's files since the branch was cut), then
@@ -97,7 +99,10 @@ PROVENANCE_FIELDS = ("model", "criteria_version")
 # Why the gate kept the live implementation (regen_gate.last_kept_entry): set,
 # replaced or removed from the gate record by every write-back given one.
 LAST_KEPT_KEY = "last_kept"
-WRITABLE_REVIEW_KEYS = frozenset(REVIEW_FIELDS + ("verdict",) + PROVENANCE_FIELDS + (LAST_KEPT_KEY,))
+# Why the stored score is held at 79 (regen_gate.score_cap_entry): set, replaced
+# or removed from the gate record's draw_route block, in the same way.
+SCORE_CAP_KEY = "score_cap"
+WRITABLE_REVIEW_KEYS = frozenset(REVIEW_FIELDS + ("verdict",) + PROVENANCE_FIELDS + (LAST_KEPT_KEY, SCORE_CAP_KEY))
 # Set on a review that a review-free adapt merge carried over unchanged
 # (impl-review.yml). A write-back may remove it, never add or change it.
 CARRIED_KEY = "carried"
@@ -180,6 +185,14 @@ def dump_metadata(data: Mapping[str, Any]) -> str:
     return yaml.dump(dict(data), Dumper=_WriterDumper, default_flow_style=False, sort_keys=False, allow_unicode=True)
 
 
+def record_score_cap(record: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The ``review.score_cap`` of the live file, from a keep's gate record."""
+    route = record.get("draw_route")
+    if not isinstance(route, Mapping):
+        return None
+    return regen_gate.score_cap_entry(str(route.get("prev_signal") or ""), str(route.get("prev") or ""))
+
+
 def apply_review(
     data: Mapping[str, Any],
     prev_review: Mapping[str, Any],
@@ -198,7 +211,9 @@ def apply_review(
     kept PR's ``gate_record``, sets ``review.last_kept`` to its note
     (``regen_gate.last_kept_entry``) or, for a keep without one, removes an
     older note, which was about an attempt before this one; without it,
-    ``last_kept`` stays as it is. Every other key keeps its value and its
+    ``last_kept`` stays as it is. ``review.score_cap`` follows the record's
+    ``draw_route`` block in the same way: it says why a live file that draws
+    its data itself is held at 79. Every other key keeps its value and its
     place.
     """
     missing = [key for key in REVIEW_FIELDS if key not in prev_review]
@@ -228,6 +243,11 @@ def apply_review(
             review.pop(LAST_KEPT_KEY, None)
         else:
             review[LAST_KEPT_KEY] = entry
+        cap = record_score_cap(gate_record)
+        if cap is None:
+            review.pop(SCORE_CAP_KEY, None)
+        else:
+            review[SCORE_CAP_KEY] = cap
     out["review"] = review
     return out
 
@@ -296,8 +316,9 @@ def _load_yaml(text: str, where: str) -> tuple[dict[str, Any] | None, list[str]]
 def metadata_diff_problems(old_text: str, new_text: str) -> list[str]:
     """Parsed-YAML comparison: only ``quality_score`` and the writable review keys may differ.
 
-    ``review.last_kept`` may come, change or go; when the head has one, it
-    must have the shape ``apply`` writes (``regen_gate.last_kept_problems``).
+    ``review.last_kept`` and ``review.score_cap`` may come, change or go; when
+    the head has one, it must have the shape ``apply`` writes
+    (``regen_gate.last_kept_problems``, ``score_cap_problems``).
     """
     old, problems = _load_yaml(old_text, "the metadata at the merge base")
     new, more = _load_yaml(new_text, "the metadata at the head")
@@ -328,6 +349,8 @@ def metadata_diff_problems(old_text: str, new_text: str) -> list[str]:
             )
     if LAST_KEPT_KEY in new_review:
         problems += regen_gate.last_kept_problems(new_review[LAST_KEPT_KEY])
+    if SCORE_CAP_KEY in new_review:
+        problems += regen_gate.score_cap_problems(new_review[SCORE_CAP_KEY])
     return problems
 
 
@@ -580,6 +603,10 @@ def anchor_to_gate_record(
         actual = provenance.get(LAST_KEPT_KEY)
         same = actual == expected and (expected is not None or LAST_KEPT_KEY not in provenance)
         checks += ((same, f"the metadata's review.{LAST_KEPT_KEY} is not the one its keep_note gives"),)
+    if "draw_route" in record:
+        cap = record_score_cap(record)
+        same = provenance.get(SCORE_CAP_KEY) == cap and (cap is not None or SCORE_CAP_KEY not in provenance)
+        checks += ((same, f"the metadata's review.{SCORE_CAP_KEY} is not the one its draw_route gives"),)
     for ok, why in checks:
         if not ok:
             return "fail", f"the gate record on #{kept_pr}: {why}"

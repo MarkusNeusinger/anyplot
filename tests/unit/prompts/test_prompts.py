@@ -16,12 +16,18 @@ from pathlib import Path
 
 import pytest
 
-from automation.scripts import contract_check
+from automation.scripts import contract_check, regen_gate
 from automation.scripts.regen_gate import DEFECT_RE, SUGGESTION_RE
 from automation.scripts.spec_characteristics_lint import check_contract
 from core.adaptability import LIBRARIES as PYTHON_LIBRARIES
 from core.adaptability import check_source, spec_context
-from core.constants import INTERACTIVE_LIBRARIES, LANGUAGE_FILE_EXTENSIONS, LIBRARIES_METADATA, SUPPORTED_LANGUAGES
+from core.constants import (
+    INTERACTIVE_LIBRARIES,
+    LANGUAGE_FILE_EXTENSIONS,
+    LIBRARIES_METADATA,
+    SUPPORTED_LANGUAGES,
+    SUPPORTED_LIBRARIES,
+)
 
 
 # Base paths
@@ -1650,6 +1656,134 @@ class TestAdaptableCode:
             content.index("### Step 5b: Adaptability self-check (Python only)") : content.index("## Step 6:")
         ]
         assert "python -m core.smoke_run selfcheck" in step and "At most three attempts" in step
+
+
+class TestTheDrawingRoute:
+    """Who draws a file's data: the rubric, the review, the generator and the library prompts say the same."""
+
+    CRITERIA = PROMPTS_DIR / "quality-criteria.md"
+    REVIEW = PROMPTS_DIR / "workflow-prompts" / "ai-quality-review.md"
+    EVALUATOR = PROMPTS_DIR / "quality-evaluator.md"
+    GENERATOR = PROMPTS_DIR / "plot-generator.md"
+    REPAIR = PROMPTS_DIR / "workflow-prompts" / "impl-repair-claude.md"
+    PYGAL = PROMPTS_DIR / "library" / "pygal.md"
+
+    def _route(self) -> str:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        return rubric[rubric.index("**The drawing route.**") : rubric.index("**No credit for a class, or for")]
+
+    def test_the_rubric_asks_one_question_and_names_three_outcomes(self) -> None:
+        route = self._route()
+        assert "**who draws its data, the library or the file itself?**" in route
+        assert "1. The file hands the values to the library as data" in route
+        assert "2. The marks that show the values" in route
+        for outcome in (
+            "**The library draws the data.**",
+            "**A small extra around it.**",
+            "**The file draws the data.**",
+        ):
+            assert outcome in route, outcome
+        assert f"**a file that draws its data itself scores at most {regen_gate.ROUTE_CAP}**" in route
+        # A small extra is design, never library mastery, and it costs nothing.
+        assert "earns no LM-01 and no LM-02 credit, however much it shows, and it costs none" in route
+
+    def test_the_question_is_asked_of_the_file_and_no_plot_is_exempt(self) -> None:
+        """A chessboard or a maze needs no exception: a library that is handed its squares or walls draws it."""
+        route = self._route()
+        assert "The question is asked of the file, never of the plot." in route
+        assert "No plot is exempt, and none is ruled out." in route
+        for text in (self.REVIEW, self.EVALUATOR):
+            assert "the question is asked of the file" in text.read_text(encoding="utf-8").lower(), text.name
+        # No list of specs anywhere, and nothing left of the question that was asked of the plot.
+        for path in (self.CRITERIA, self.REVIEW, self.EVALUATOR, self.GENERATOR, self.REPAIR, self.PYGAL):
+            text = path.read_text(encoding="utf-8")
+            assert not re.search(r"\b(maze-printable|chessboard-basic|sudoku-basic)\b", text), path.name
+            assert not re.search(r"built plot|built one|5g|chart_types|NO DATA PASSES", text), path.name
+
+    def test_the_table_names_every_library_once(self) -> None:
+        rows = [line for line in self._route().splitlines() if line.startswith("| ") and "|" in line[2:]]
+        table = rows[rows.index("| Library | The library draws the data | The file draws it itself |") + 1 :]
+        table = table[: next(i for i, row in enumerate(table) if row.startswith("| What the file does"))]
+        named = [name for row in table for name in row.split("|")[1].strip().split(", ")]
+        assert sorted(named) == sorted(SUPPORTED_LIBRARIES)
+        assert all(len(row.split("|")) == 5 for row in table)
+
+    def test_the_review_asks_before_it_scores_and_the_source_is_never_overruled(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        mastery = review[review.index("#### Library Mastery (10 pts)") : review.index("### 8. Apply Score Caps")]
+        assert mastery.index("**First the route**") < mastery.index("**Defaults:** LM-01=3, LM-02=1.")
+        assert (
+            "`signal THE FILE DRAWS THE DATA: yes` is the answer for that side, and you do not overrule it" in mastery
+        )
+        assert "In doubt, the library draws the data." in mastery
+        # The predecessor is asked the same, or a painted live file keeps its old score against every successor.
+        assert (
+            "when the predecessor draws its data itself, the limits on its LM items and the cap of 79 apply" in review
+        )
+
+    def test_the_route_never_scores_0(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert "### 6. Check for Auto-Reject (AR-08, AR-09)" in review
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        assert "A file that draws the chart the spec asks for itself is never this one" in rubric
+        assert "A file that does not use its library is not rejected" in rubric
+        assert "AR-05 → " not in rubric and "AR-05: Library not used" not in self.EVALUATOR.read_text(encoding="utf-8")
+
+    def test_the_answer_file_is_the_one_the_gate_reads(self) -> None:
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert f"Write the answer to `{regen_gate.ROUTE_FILE}`" in review
+        assert f"--route {regen_gate.ROUTE_FILE} --score-file quality_score.txt" in review
+        # The form in step 10 answers nothing, so a session that copies it unchanged caps nothing and is told so.
+        form = re.search(r"cat > review_route\.json << 'EOF'\n(.*)\nEOF", review)
+        assert form
+        payload = json.loads(form.group(1))
+        assert set(payload) == {"new", "prev"} and all(set(side) == {"draws", "why"} for side in payload.values())
+        assert regen_gate.route_word(payload, "new") == "" and regen_gate.route_problems(payload, {})
+        answered = {side: {"draws": "library", "why": "ax.imshow in line 40"} for side in payload}
+        assert regen_gate.route_problems(answered, {}) == []
+
+    def test_the_answer_is_never_changed_to_fit_the_scores(self) -> None:
+        """The self-check names an item above its limit; the way out must not be the other answer."""
+        review = self.REVIEW.read_text(encoding="utf-8")
+        assert "who draws the data is never changed to fit the scores" in review
+        assert "lower that item (with its category and the score) or that score" in review
+
+    def test_the_generator_lets_the_library_draw(self) -> None:
+        generator = self.GENERATOR.read_text(encoding="utf-8")
+        rule = generator[generator.index("**Let the library draw the data**") :].split("\n>\n")[0]
+        assert f"scores at most {regen_gate.ROUTE_CAP}, documented way or not" in rule
+        assert "a hidden or placeholder series beside the drawing changes nothing" in rule
+        assert "A small extra the file draws beside the library's marks costs nothing." in rule
+        repair = self.REPAIR.read_text(encoding="utf-8")
+        assert "Never fix it by giving the chart a hidden or placeholder series next to the drawing" in repair
+
+    @pytest.mark.parametrize("library", ["chartjs", "highcharts", "muix", "pygal"])
+    def test_the_libraries_that_paint_most_name_the_cap(self, library) -> None:
+        text = (PROMPTS_DIR / "library" / f"{library}.md").read_text(encoding="utf-8")
+        assert f"scores at most {regen_gate.ROUTE_CAP}" in " ".join(text.split())
+
+    def test_the_class_rule_names_the_route(self) -> None:
+        rubric = self.CRITERIA.read_text(encoding="utf-8")
+        rule = rubric[rubric.index("**No credit for a class, or for what only internals reach.**") :]
+        assert "`self.svg.node(...)` inside it earns nothing" in rule
+        assert "(`chart.svg.node(...)`) earns nothing either, because the route decides and not the class" in rule
+
+    def test_the_pygal_prompt_lists_every_chart_type(self) -> None:
+        pygal = pytest.importorskip("pygal")
+        base = {"Graph", "BaseMap"}
+        types = {
+            name for name, value in vars(pygal).items() if isinstance(value, type) and issubclass(value, pygal.Graph)
+        }
+        text = self.PYGAL.read_text(encoding="utf-8")
+        section = text[text.index("## Chart Types") : text.index("## What pygal does not draw")]
+        missing = [name for name in sorted(types - base) if not re.search(rf"\b{name}\b", section)]
+        assert types and missing == []
+
+    def test_the_pygal_prompt_names_the_drawing_as_the_last_resort(self) -> None:
+        text = self.PYGAL.read_text(encoding="utf-8")
+        section = text[text.index("## What pygal does not draw") : text.index("## Add Data")]
+        assert "**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.**" in section
+        assert "Draw the chart yourself only when no type above and no form of it can carry the data" in section
 
 
 class TestTextSizeIsJudgedAtFullSize:

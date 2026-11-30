@@ -758,6 +758,9 @@ class TestMaterialize:
         # The review's step-10 self-check runs the rules-under-test gate, as impl-review's copy.
         assert tmp.regen_gate == tmp.base / "anyplot-regen-gate.py"
         assert tmp.regen_gate.read_bytes() == GATE_SCRIPT.read_bytes()
+        # And the drawing-route note, at the path impl-review writes it to.
+        assert tmp.draw_route == tmp.base / "anyplot-draw-route.txt"
+        assert "Predecessor: no file" in tmp.draw_route.read_text(encoding="utf-8")
 
     @pytest.mark.parametrize(
         ("order", "subject_marker", "prev_marker"),
@@ -796,6 +799,23 @@ class TestMaterialize:
         ).read_bytes()
         assert tmp.prev_dark.read_bytes() == (bundle / other / "plot-dark.png").read_bytes()
 
+    @pytest.mark.parametrize("order", ["forward", "reversed"])
+    def test_the_drawing_route_note_follows_the_order(self, bundles, workspace, tmp_path, order):
+        tmp = rt.TmpPaths(tmp_path / "tmp")
+        bundle = bundles["out"] / "r-bubble-basic-matplotlib-v1-v0"
+        drawn = bundle / "new" / "matplotlib.py"
+        before = drawn.read_text(encoding="utf-8")
+        drawn.write_text(before + "\nclass Own(Base):\n    pass\n", encoding="utf-8")
+        try:
+            cell = _cell("r-bubble-basic-matplotlib-v1-v0", "regen", order)
+            rt.materialize(bundle, workspace, cell, GATE_SCRIPT, tmp=tmp)
+        finally:
+            drawn.write_text(before, encoding="utf-8")
+        new, prev = tmp.draw_route.read_text(encoding="utf-8").split("Predecessor:")
+        own = new if order == "forward" else prev
+        assert "classes derived from another class: 1 (line " in own
+        assert "classes derived from another class: none" in (prev if order == "forward" else new)
+
     def test_the_stored_score_does_not_stay_beside_the_predecessors_files(self, bundles, workspace, tmp_path):
         """The reviewer's Read tool covers these files, and the metadata copy holds the stored score."""
         tmp = rt.TmpPaths(tmp_path / "tmp")
@@ -812,6 +832,7 @@ class TestMaterialize:
             tmp.prev_weaknesses.name,
             tmp.prev_impl(".py").name,
             tmp.regen_gate.name,
+            tmp.draw_route.name,
         }
         for path in tmp.base.iterdir():
             if path.name in (tmp.regen_gate.name, tmp.prev_light.name, tmp.prev_dark.name):
@@ -941,6 +962,7 @@ class TestCollect:
         assert record["checklist_sum"] == 11  # canonical items only
         assert record["weaknesses"] == ["Legend circles invisible", "Add a subtitle"]
         assert record["gate"] is None and record["order"] is None
+        assert record["route"] == {"new": "", "prev": ""}  # rules that write no review_route.json
         assert record["spec_characteristics"] is None  # regen cells only
         assert record["comment_written"] is True
         assert record["rules_sha"] == B and record["criteria_version"] == "qc-a"
@@ -953,6 +975,32 @@ class TestCollect:
             "review_strengths.json",
             "review_weaknesses.json",
         ]
+
+    @pytest.mark.parametrize(
+        ("answer", "route"),
+        [
+            ('{"new": {"draws": "file", "why": "lines 3 to 9"}}', {"new": "file", "prev": ""}),
+            ('{"new": {"draws": "library"}, "prev": {"draws": "file"}}', {"new": "library", "prev": "file"}),
+            ("not json", {"new": "", "prev": ""}),
+        ],
+    )
+    def test_the_record_holds_who_draws_the_data(self, workspace, tmp_path, answer, route):
+        """So that an arm shows whether the cells of one item agree on it; the score stays what was typed."""
+        _write_review(workspace, score=88)
+        (workspace / "review_route.json").write_text(answer, encoding="utf-8")
+        cell = _cell("f-bubble-basic-matplotlib", "fresh")
+        record = rt.collect(
+            workspace,
+            cell,
+            tmp_path / "cell",
+            execution_file=str(_execution(tmp_path, OK_RESULT)),
+            review_outcome="success",
+            materialize_ok=True,
+            gate_script=GATE_SCRIPT,
+            prev_stored="n/a",
+        )
+        assert record["route"] == route and record["score_typed"] == 88
+        assert (tmp_path / "cell" / "files" / "review_route.json").is_file()
 
     @pytest.mark.parametrize("init", [None, {"type": "system", "subtype": "init", "model": "not a model id!"}])
     def test_unresolved_model_is_none_never_the_alias(self, workspace, tmp_path, capsys, init):

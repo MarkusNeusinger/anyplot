@@ -56,6 +56,7 @@ interface SpecTabsProps {
   generatedAt?: string;
   // Common
   libraryId: string;
+  libraryName?: string;
   language?: string;
   onTrackEvent?: TrackEventFn;
   // The agent chat's entry beside the code tab's copy button, for an eligible pair only
@@ -86,6 +87,7 @@ export function SpecTabs({
   criteriaChecklist,
   generatedAt,
   libraryId,
+  libraryName,
   language,
   onTrackEvent,
   onUseWithMyData,
@@ -330,6 +332,7 @@ export function SpecTabs({
           <QualityTab
             qualityScore={qualityScore}
             criteriaChecklist={criteriaChecklist}
+            libraryName={libraryName || libraryId}
             expandedCategories={expandedCategories}
             onToggleCategory={toggleCategory}
           />

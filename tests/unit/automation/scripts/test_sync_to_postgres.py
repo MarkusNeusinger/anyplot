@@ -3,6 +3,8 @@
 from datetime import datetime
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from automation.scripts.sync_to_postgres import (
     _chunked,
     convert_datetimes_to_strings,
@@ -13,6 +15,7 @@ from automation.scripts.sync_to_postgres import (
     parse_spec_markdown,
     parse_timestamp,
     scan_plot_directory,
+    stored_checklist,
     sync_to_database,
 )
 
@@ -808,6 +811,32 @@ review:
         assert "scatter chart" in impl["review_image_description"]
         assert impl["review_criteria_checklist"]["visual_quality"]["score"] == 36
         assert impl["review_verdict"] == "APPROVED"
+
+
+class TestStoredChecklist:
+    """Why a score is held at 79 travels beside the checklist, because it is shown with it."""
+
+    CHECKLIST = {"visual_quality": {"score": 28, "max": 30, "items": []}}
+    CAP = {"max": 79, "reason": "file"}
+
+    @pytest.mark.parametrize(
+        ("review", "stored"),
+        [
+            ({}, None),
+            ({"criteria_checklist": CHECKLIST}, CHECKLIST),
+            ({"criteria_checklist": CHECKLIST, "score_cap": CAP}, {**CHECKLIST, "score_cap": CAP}),
+            ({"score_cap": CAP}, {"score_cap": CAP}),
+            ({"criteria_checklist": CHECKLIST, "score_cap": None}, CHECKLIST),
+            ({"criteria_checklist": CHECKLIST, "score_cap": "79"}, CHECKLIST),
+        ],
+    )
+    def test_the_reason_is_a_key_beside_the_categories(self, review, stored):
+        assert stored_checklist(review) == stored
+
+    def test_the_review_itself_is_not_changed(self):
+        review = {"criteria_checklist": dict(self.CHECKLIST), "score_cap": self.CAP}
+        stored_checklist(review)
+        assert review["criteria_checklist"] == self.CHECKLIST
 
 
 class TestScanSources:

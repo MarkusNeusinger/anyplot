@@ -217,7 +217,7 @@ def nothing_to_repair(score: int | None, checklist: Mapping[str, int], weaknesse
 
     A missing or incomplete checklist never qualifies, nor does one that does
     not add up to the score: no score cap can apply here (each needs a
-    technical item at 0, or lands at 75), so a typed score off the sum is a
+    technical item at 0, or lands at 79 or below), so a typed score off the sum is a
     deduction the checklist does not carry. A weakness list that is not a
     list of strings never qualifies either.
     """

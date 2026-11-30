@@ -25,6 +25,9 @@ ECharts, a plugin, or any other library.** Chart.js ships eight core chart
 types (bar, line, scatter, bubble, pie, doughnut, radar, polarArea) plus mixed
 charts. If a spec genuinely cannot be expressed with core Chart.js, return
 `NOT_FEASIBLE` rather than reaching for a sibling library or an unpinned plugin.
+A chart your own inline plugin paints beside empty datasets is possible but
+scores at most 79 (`plot-generator.md` → "Let the library draw the data"), so
+look for a form the datasets can carry first.
 
 Out of scope for this entry:
 - D3-style bespoke/low-level SVG layouts → that is the `d3` entry.

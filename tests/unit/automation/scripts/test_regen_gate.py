@@ -34,6 +34,7 @@ from automation.scripts.regen_gate import (
     WRITEBACK_CODES,
     AdaptAssessment,
     AdaptInput,
+    DrawRoute,
     GateInput,
     GateResult,
     adapt_assess,
@@ -2301,6 +2302,7 @@ class TestRecordCounts:
                 "writeback",
                 "adapt",
                 "readiness",
+                "draw_route",
                 "defect_lines",
                 "follow_up_trigger",
                 "follow_up_of",
@@ -3684,6 +3686,20 @@ class TestAdaptDecision:
         result = decide(_adapt_inp(score=None, regen=None, adapt=_adapt(review_skipped=True), **{flag: True}))
         assert (result.verdict, result.code) == (KEEP, flag)
         assert result.adapt is not None and result.adapt.review == "skipped"
+
+    @pytest.mark.parametrize(
+        ("new", "prev", "verdict"),
+        [("no_data", "", KEEP), ("unused", "", KEEP), ("no_data", "no_data", MERGE), ("", "no_data", MERGE)],
+    )
+    @pytest.mark.parametrize("review", ["skipped", "ran"])
+    def test_the_route_regression_holds_for_the_adapt_route_too(self, review, new, prev, verdict):
+        """``decide`` checks it after ``_decide`` returned, so the review-free exit doesn't get around it."""
+        skipped = {"score": None, "regen": None, "adapt": _adapt(review_skipped=True)} if review == "skipped" else {}
+        route = DrawRoute(status="ok", new_signal=new, prev_signal=prev, new_marks=0, prev_marks=0)
+        assert decide(_adapt_inp(**skipped)).code == "adapt_identity"
+        result = decide(_adapt_inp(**skipped, draw_route=route))
+        assert (result.verdict, result.adapt.review) == (verdict, review)
+        assert result.code == ("route_regression" if verdict == KEEP else "adapt_identity")
 
     def test_the_review_free_exit_needs_the_flag(self):
         result = decide(_adapt_inp(score=None, regen=None))

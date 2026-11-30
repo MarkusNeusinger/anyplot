@@ -159,7 +159,15 @@ with `adapt_regression`, and so does one whose predecessor passes the static
 check with an unknown smoke run while the new source fails the static check.
 With `--readiness`, the verdict file of `readiness_record.py`, a merge also
 becomes keep with `readiness_regression` when that verdict is `regression`;
-every other status changes nothing. With `--render-mismatch` it keeps with
+every other status changes nothing. Two sources say who draws each side's data:
+`--draw-route`, the record of `draw_route.py`, and the review's answer in
+`review_route.json`, next to `--regen-json`. A `prev_rescored` of a live file
+that draws its data itself is held at 79, and a chart the library draws replaces
+such a file without a carrier and without the criterion floor (the native
+route). The other way round a merge becomes keep with `route_regression`.
+`route-cap` puts the same cap on the review's score, before the workflow
+reads it, writes why (`--cap-out`), and with `--answer-required` names a review
+at 80 or more in which nobody says who drew the data. With `--render-mismatch` it keeps with
 `render_mismatch` before anything else is read, and with `--render-unverified`
 with `render_unverified`: impl-review's render-hash check stopped the review
 (the renders were made from other code, the hash is missing or couldn't be
@@ -214,12 +222,13 @@ implementation, written by the review as `review_prev.json` (step 8b of
   settings (an empty provenance value removes the key), and with `--impl` the
   score into the `Quality: N/100` header, and removes `review.carried`. With
   `--gate-record` (the kept PR's record) it sets `review.last_kept` to the
-  record's keep note, or removes an older one when the record has none; a
+  record's keep note, or removes an older one when the record has none, and
+  `review.score_cap` in the same way from the record's `draw_route`; a
   missing or invalid record fails the write-back. Nothing else changes.
 - `verify-diff` — against the merge base: only the pair's metadata (as parsed
   YAML, `quality_score` and those review keys) and its header number change;
-  `review.carried` may only be removed, and `review.last_kept` may come,
-  change, or go, in the shape `apply` writes.
+  `review.carried` may only be removed, and `review.last_kept` and
+  `review.score_cap` may come, change, or go, in the shape `apply` writes.
 - `check-pr` — the PR is an open `review-writeback/{spec}/{library}/{kept PR}`
   PR with the `review-writeback` label by `app/github-actions` (otherwise a
   no-op), and its score equals the `prev_rescored` of the first gate record
@@ -227,7 +236,8 @@ implementation, written by the review as `review_prev.json` (step 8b of
   (keep, same pair, `writeback: opened`, the same number in the header, and
   the record's `model` and `criteria_version` in the metadata's `review`; for a
   record with a `keep_note`, the `review.last_kept` it gives, or none for an
-  empty note; a record written before the key existed fixes none). It
+  empty note; a record written before the key existed fixes none; the same
+  holds for `draw_route` and `review.score_cap`). It
   waits up to `--wait` seconds for that record, because `impl-review.yml`
   dispatches the merge before it closes the kept PR.
 - `check-fresh` — `main` still holds the merge base's blobs of the pair's two
@@ -285,6 +295,23 @@ step is fatal: a run that can't stage the hash fails before its review.
 the hash couldn't be downloaded. The script itself never fails the review; the
 step "Stop on the render hash" acts on those outputs. See
 [Renders tied to their code](../../docs/workflows/overview.md#renders-tied-to-their-code).
+
+### `draw_route.py`
+Reads by which route one implementation file draws its chart (stdlib only).
+It lists the series that hold data, the placeholder series, and the marks the
+file draws itself, for Python also the classes derived from another class and
+the private attributes. It also decides the signal, that the file draws its
+data itself: no series holds data while the file draws marks of its own
+(`no_data`: pygal, plotly, Chart.js, Highcharts, ECharts, MUI X), or the file
+never loads its library or uses nothing of it that draws (`unused`, every
+library). It reads the file and never runs it, and it knows nothing of the spec.
+
+`impl-review.yml` ("Drawing route") runs the workflow-ref copy on the file at
+the PR head and on `main`'s. `--note` writes the reviewer's text, `--out` the
+record that `regen_gate.py decide` and `route-cap` read (`--draw-route`). Both
+hold counts, line numbers, and fixed words, never text from the file. It prints
+a `draw_route` notice and always exits 0. See
+[The drawing route](../../docs/workflows/overview.md#the-drawing-route).
 
 ### `contract_check.py`
 Checks the static contract of one implementation file (stdlib only): the

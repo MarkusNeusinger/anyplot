@@ -250,7 +250,10 @@ Pro-only. If the spec's core value is a chart
 type the **community** surface genuinely can't express (and it isn't a Pro-only
 feature you're tempted to reach for), return **`NOT_FEASIBLE`** with a one-line
 reason — **do not** shell out to Recharts/D3/Chart.js or reach into
-`@mui/x-charts-pro`.
+`@mui/x-charts-pro`. A chart your own layer component draws beside `series={[]}`
+is possible but scores at most 79, also when it reads the chart's scales
+(`plot-generator.md` → "Let the library draw the data"), so look for a form the
+series can carry first.
 
 ## Output Files
 

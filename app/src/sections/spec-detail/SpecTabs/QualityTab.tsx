@@ -11,16 +11,66 @@ import { colors, semanticColors, typography } from 'src/theme';
 interface QualityTabProps {
   qualityScore: number | null;
   criteriaChecklist?: Record<string, unknown>;
+  libraryName?: string;
   expandedCategories: Record<string, boolean>;
   onToggleCategory: (category: string) => void;
+}
+
+interface Category {
+  score?: number;
+  max?: number;
+  items?: Array<{
+    id: string;
+    name: string;
+    score: number;
+    max: number;
+    passed: boolean;
+    comment?: string;
+  }>;
+}
+
+// The key beside the six categories that says why a score is lower than what
+// the categories add up to (sync_to_postgres.py, stored_checklist).
+const SCORE_CAP_KEY = 'score_cap';
+
+/**
+ * From what the score was reduced, and why, or null when it wasn't: the code draws the data
+ * itself instead of handing it to the library. The first number is the sum of the points shown
+ * below, so whoever adds them up finds it.
+ */
+function reductionText(
+  cap: unknown,
+  qualityScore: number | null,
+  categories: Array<[string, Category]>,
+  libraryName: string
+): string | null {
+  if (!cap || typeof cap !== 'object') return null;
+  const { max, reason } = cap as { max?: unknown; reason?: unknown };
+  const points = categories.reduce((sum, [, category]) => sum + (category.score ?? 0), 0);
+  if (typeof max !== 'number' || qualityScore !== max || points <= max) return null;
+  return reason === 'unused'
+    ? `Reduced from ${points} to ${max}: the code doesn't use ${libraryName} to draw the data.`
+    : `Reduced from ${points} to ${max}: the code paints the data itself instead of handing it to ${libraryName}.`;
 }
 
 export function QualityTab({
   qualityScore,
   criteriaChecklist,
+  libraryName = 'the library',
   expandedCategories,
   onToggleCategory,
 }: QualityTabProps) {
+  const categories = Object.entries(criteriaChecklist ?? {}).filter(
+    (entry): entry is [string, Category] =>
+      entry[0] !== SCORE_CAP_KEY && typeof entry[1] === 'object' && entry[1] !== null
+  );
+  const reduction = reductionText(
+    criteriaChecklist?.[SCORE_CAP_KEY],
+    qualityScore,
+    categories,
+    libraryName
+  );
+
   return (
     <Box
       sx={{
@@ -47,25 +97,25 @@ export function QualityTab({
       >
         {qualityScore !== null ? `${Math.round(qualityScore)}/100` : 'N/A'}
       </Typography>
+      {reduction && (
+        <Typography
+          sx={{
+            fontFamily: typography.fontFamily,
+            fontSize: '0.95rem',
+            color: semanticColors.labelText,
+            maxWidth: '60ch',
+          }}
+        >
+          {reduction}
+        </Typography>
+      )}
 
       {/* Criteria Checklist */}
-      {criteriaChecklist && Object.keys(criteriaChecklist).length > 0 && (
+      {categories.length > 0 && (
         <>
           <MdHeading level={2}>Breakdown</MdHeading>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            {Object.entries(criteriaChecklist).map(([category, data]) => {
-              const catData = data as {
-                score?: number;
-                max?: number;
-                items?: Array<{
-                  id: string;
-                  name: string;
-                  score: number;
-                  max: number;
-                  passed: boolean;
-                  comment?: string;
-                }>;
-              };
+            {categories.map(([category, catData]) => {
               const score = catData.score ?? 0;
               const max = catData.max ?? 0;
               const pct = max > 0 ? (score / max) * 100 : 0;
@@ -219,18 +269,17 @@ export function QualityTab({
       )}
 
       {/* No data message */}
-      {qualityScore === null &&
-        (!criteriaChecklist || Object.keys(criteriaChecklist).length === 0) && (
-          <Typography
-            sx={{
-              fontFamily: typography.fontFamily,
-              fontSize: '0.85rem',
-              color: 'var(--ink-muted)',
-            }}
-          >
-            No quality data available.
-          </Typography>
-        )}
+      {qualityScore === null && categories.length === 0 && (
+        <Typography
+          sx={{
+            fontFamily: typography.fontFamily,
+            fontSize: '0.85rem',
+            color: 'var(--ink-muted)',
+          }}
+        >
+          No quality data available.
+        </Typography>
+      )}
     </Box>
   );
 }

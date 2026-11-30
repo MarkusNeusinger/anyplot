@@ -30,15 +30,39 @@ chart = pygal.Bar(
 
 ## Chart Types
 
+pygal draws the data, through one of these types. The list is complete for pygal 3.1; the map packages (`pygal_maps_*`) are not installed.
+
 ```python
-pygal.Bar()          # Vertical bars
-pygal.HorizontalBar()# Horizontal bars
-pygal.Line()         # Lines
-pygal.XY()           # Scatter (XY coordinates)
-pygal.Pie()          # Pie chart
-pygal.Box()          # Boxplot
-pygal.Histogram()    # Histogram
+pygal.Bar()                   # vertical bars; pygal.HorizontalBar() lying down
+pygal.StackedBar()            # stacked bars; pygal.HorizontalStackedBar() lying down
+pygal.Histogram()             # bars of any width: (height, start, end)
+pygal.Line()                  # lines; pygal.HorizontalLine() on its side
+pygal.StackedLine(fill=True)  # stacked areas; pygal.HorizontalStackedLine() on its side
+pygal.XY()                    # scatter and curves: (x, y); stroke=False for points only
+pygal.DateLine()              # XY with dates on x; also DateTimeLine, TimeLine, TimeDeltaLine
+pygal.Pie()                   # pie; inner_radius for a donut, half_pie=True
+pygal.Box()                   # box plots; box_mode="tukey" | "1.5IQR" | "stdev" | "pstdev" | "extremes"
+pygal.Dot()                   # a grid of dots sized by value, one row per series
+pygal.Radar()                 # radar
+pygal.Funnel()                # funnel
+pygal.Gauge()                 # gauge with needles; pygal.SolidGauge() one ring per series
+pygal.Pyramid()               # population pyramid; pygal.VerticalPyramid() upright
+pygal.Treemap()               # treemap, two levels: series, then values
 ```
+
+A value can be a dict with a style of its own: `{"value": 3, "color": "#009E73", "label": "…", "formatter": f}`. With it, some charts pygal has no type for are still pygal's own drawing:
+
+- **Heatmap, matrix, calendar grid:** `StackedBar` with one series per row, every value 1 and colored by the datum, `{"value": 1, "color": ramp_color(SEQ_FIELDS, t), "formatter": lambda _, v=v: f"{v:.2f}"}`, `print_values=True` for numbers in the cells, `Style(opacity="1")`, and `y_labels=[{"value": i + 0.5, "label": row} for i, row in enumerate(rows)]` for the row names.
+- **Gantt, waterfall, floating or range bars:** a stacked bar whose first series is the offset, `{"value": start, "color": "transparent"}`.
+- **Bars of unequal width:** `Histogram` with `(height, start, end)`.
+
+## What pygal does not draw
+
+**The data goes in through `chart.add(...)`, and pygal draws the marks that show it.** A chart the file draws around pygal scores at most 79 (`prompts/quality-criteria.md` → "The drawing route"): an empty, zero or invisible series that only starts the rendering, a `Graph` subclass or a replaced `_plot` that calls `svg.node(...)`, elements written into the finished SVG (`add_xml_filter` included), or an SVG built by hand and handed to `cairosvg`. That holds for every plot, and a plot without a pygal type needs no drawing for it: a maze is line runs in an `XY`, a chessboard equal stacked bars.
+
+A small extra is fine (a reference line, a label, a circle or a frame added to the SVG) while pygal draws the data. It earns no Library Mastery point and costs none.
+
+Draw the chart yourself only when no type above and no form of it can carry the data (a sankey, a network, a filled contour).
 
 ## Add Data
 

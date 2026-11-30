@@ -103,6 +103,20 @@ def _validate_quality_score(score) -> float | None:
         return None
 
 
+def stored_checklist(review: dict) -> dict | None:
+    """The review's checklist as the database holds it: with ``score_cap`` beside the six categories.
+
+    ``review.score_cap`` says why a score is held at 79 (the file draws its data
+    itself). It travels in this JSON column, because it is shown with the
+    checklist and nowhere else.
+    """
+    checklist = review.get("criteria_checklist")
+    cap = review.get("score_cap")
+    if not isinstance(cap, dict):
+        return checklist
+    return {**(checklist if isinstance(checklist, dict) else {}), "score_cap": cap}
+
+
 def parse_bullet_points(text: str) -> list[str]:
     """Extract bullet points from a markdown section."""
     bullets = []
@@ -419,7 +433,7 @@ def scan_plot_directory(plot_dir: Path) -> dict | None:
                     "review_weaknesses": review.get("weaknesses") or [],
                     # Extended review data
                     "review_image_description": review.get("image_description"),
-                    "review_criteria_checklist": review.get("criteria_checklist"),
+                    "review_criteria_checklist": stored_checklist(review),
                     "review_verdict": review_verdict,
                     # Implementation-level tags
                     "impl_tags": impl_meta.get("impl_tags"),

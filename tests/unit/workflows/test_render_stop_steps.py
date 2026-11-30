@@ -582,6 +582,7 @@ class TestWiring:
         assert sorted(set(still_running) - set(review_keyed)) == [
             "Contract check (record-only)",
             "Download previous production renders (regen)",
+            "Drawing route",
             "Record review start time",
             "Record rules version",
             "Restore the stored review",
