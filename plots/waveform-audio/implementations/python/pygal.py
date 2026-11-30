@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 waveform-audio: Audio Waveform Plot
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 87/100 | Updated: 2026-06-03
@@ -9,6 +9,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Prevent this file (pygal.py) from shadowing the installed pygal package
@@ -40,12 +41,21 @@ CHART_COLORS = (
     INK_MUTED,  # Zero reference line — neutral chrome
 )
 
-# Data - synthesized A3 note (220 Hz) with harmonics and decay envelope
-np.random.seed(42)
-sample_rate = 44100
-duration = 0.15
-t = np.linspace(0, duration, int(sample_rate * duration))
+# Constants
+SAMPLE_RATE = 44100  # Hz, standard audio rate
+N_POINTS = 1200  # points drawn per series, enough for a smooth SVG waveform
+TICK_STEP = 0.02  # seconds between x tick labels
 
+# Columns: set these to your table's column names
+TIME = "Time (s)"  # role: time
+AMPLITUDE = "Amplitude"  # role: amplitude
+ENVELOPE = "Decay envelope"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("clip.csv")
+# Synthesized A3 note (220 Hz) with harmonics and a decay envelope
+np.random.seed(42)
+duration = 0.15
+t = np.linspace(0, duration, int(SAMPLE_RATE * duration))
 fundamental = 220
 attack_time = 0.005
 envelope = np.exp(-2.0 * t / duration) * (1.0 - np.exp(-t / attack_time))
@@ -58,15 +68,18 @@ signal = (
 signal = signal / np.max(np.abs(signal))
 amplitude = signal * envelope
 amplitude = amplitude / np.max(np.abs(amplitude)) * 0.92
+df = pd.DataFrame({TIME: t, AMPLITUDE: amplitude, ENVELOPE: envelope / np.max(np.abs(envelope)) * 0.92})
 
-# Downsample for pygal SVG rendering — enough points for smooth waveform shape
-n_points = 1200
-indices = np.linspace(0, len(t) - 1, n_points, dtype=int)
-t_down = t[indices]
-amp_down = amplitude[indices]
-env_down = envelope[indices] / np.max(np.abs(envelope)) * 0.92
+# Plot
+# Downsample for pygal SVG rendering
+clean = df.dropna()
+view = clean.iloc[np.linspace(0, len(clean) - 1, min(N_POINTS, len(clean)), dtype=int)]
+t_down = view[TIME].to_numpy()
+amp_down = view[AMPLITUDE].to_numpy()
+env_down = view[ENVELOPE].to_numpy()
+n_points = len(view)
 
-# Per-point dict format for rich interactive tooltips — pygal-distinctive feature
+# Per-point dict format for rich interactive tooltips - pygal-distinctive feature
 waveform_data = [
     {
         "value": (round(float(t_down[i]), 5), round(float(amp_down[i]), 4)),
@@ -90,7 +103,7 @@ envelope_lower = [
     for i in range(n_points)
 ]
 
-# Peak amplitude marker — highlights the attack transient
+# Peak amplitude marker - highlights the attack transient
 peak_idx = int(np.argmax(np.abs(amp_down)))
 peak_marker = [
     {
@@ -101,11 +114,10 @@ peak_marker = [
 
 # Zero reference line
 zero_line = [
-    {"value": (0.0, 0.0), "label": "zero baseline"},
+    {"value": (round(float(t_down[0]), 5), 0.0), "label": "zero baseline"},
     {"value": (round(float(t_down[-1]), 5), 0.0), "label": "zero baseline"},
 ]
 
-# Title — 44 chars, under 67-char baseline, so default font size applies
 title = "waveform-audio · python · pygal · anyplot.ai"
 
 custom_style = Style(
@@ -114,9 +126,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=CHART_COLORS,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -126,15 +140,15 @@ custom_style = Style(
     transition="200ms ease-in",
 )
 
-x_labels = [round(i * 0.02, 2) for i in range(8)]
+x_labels = [round(float(x), 2) for x in np.arange(0, t_down[-1], TICK_STEP)]
 
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Time (s)",
-    y_title="Amplitude",
+    x_title=TIME,
+    y_title=AMPLITUDE,
     show_dots=False,
     fill=True,
     stroke_style={"width": 2.5},
@@ -162,7 +176,7 @@ chart = pygal.XY(
 
 chart.add("Waveform", waveform_data)
 chart.add(
-    "Decay envelope",
+    ENVELOPE,
     envelope_upper,
     stroke_style={"width": 4.5, "dasharray": "12,6", "linecap": "round"},
     show_dots=False,
