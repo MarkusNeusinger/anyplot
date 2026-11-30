@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: waveform-audio
 created: '2026-03-07T14:58:47Z'
-updated: '2026-11-30T18:54:29Z'
+updated: '2026-11-30T19:02:05Z'
 generated_by: claude-sonnet
-workflow_run: 46488267936
+workflow_run: 46489703361
 issue: 4563
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,51 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
   - 'seaborn-native min/max envelope: a long-form table and sns.lineplot(errorbar=(''pi'',
     100)) make the 0th-100th percentile band the waveform outline, free of subsampling
-    moiré (C5)'
+    moiré (C5), with the mean line hidden (linewidth=0)'
   - 'Theme-adaptive chrome throughout: title, labels, ticks, legend frame and zero
     line flip cleanly between #FAF8F1 and #1A1A17 with no dark-on-dark text'
   - The zero line stays visible through the densest fill in both themes (C3), and
     the y axis spans the full -1 to +1 scale (C2)
+  - The Quiet legend entry is a layered tuple handle (green + grey) that matches how
+    the quiet stretches render
   - 'Plausible synthetic clip: 220 Hz tone with harmonics at 22,050 Hz and an attack/sustain/decay/second-phrase
     envelope'
   weaknesses:
-  - 'VQ-02 (both): the ''Second Phrase'' label at axes fraction (0.72, 0.819) sits
-    on the waveform''s upper peaks around x = 0.66-0.70 s, its letters crossing the
-    green fill and outline → no text on the data; the label is an unrequested callout,
-    so removing it is the fix. Likely cause: the annotation loop''s ''Second Phrase''
-    entry.'
-  - 'VQ-03 (both): the ''Quiet'' legend swatch is plain grey at alpha 0.35, while
-    the quiet stretches render as that grey laid over the green seaborn band (a grey-green
-    mix), so the key does not match the marks → a swatch that shows what the quiet
-    marks look like, or quiet bins left out of the green band. Likely cause: the Patch(facecolor=INK_MUTED)
-    handle while sns.lineplot fills every bin.'
-  - 'SC-03 (both): the seaborn mean line draws a regular sawtooth of about ±0.15 through
-    the loud stretches; it is an aliasing artefact of averaging 80-sample bins of
-    a 220 Hz tone, values the waveform does not trace → no mean line, only the min/max
-    envelope (linewidth=0 on the lineplot). Likely cause: sns.lineplot linewidth=0.8
-    with the default mean estimator.'
-  - 'Suggestion: drop the Loud/Quiet overlay and let the envelope alone show the dynamics;
-    the classification is not asked for by the spec.'
+  - 'Suggestion: place the ''Decay'' label a little higher so it has more air above
+    the decaying outline around x = 0.36 s.'
+  - 'Suggestion: a light y grid at ±0.5 would make the headroom against full scale
+    quicker to read.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'waveform-audio · python · seaborn · anyplot.ai' centered, dark; 'Time (s)' and 'Amplitude' axis titles and 8 pt ticks (0.0-1.0, -1.00-1.00) in dark soft ink; top and right spines removed; no grid. Legend upper right on an elevated frame (Loud / Quiet). Italic phase labels 'Attack + Sustain', 'Decay', 'Second Phrase'; 'Second Phrase' touches the waveform peaks.
-      Data: semi-transparent #009E73 min/max envelope mirrored around zero, peaks about ±0.74; quiet stretches (0-0.03 s, 0.26-0.57 s, 0.79-1.0 s) overlaid in muted grey; a green mean line zigzags through the band; grey zero line visible.
+      Chrome: title 'waveform-audio · python · seaborn · anyplot.ai' centered in dark ink; 'Time (s)' and 'Amplitude' axis titles and 8 pt ticks (0.0-1.0, -1.00-1.00) in soft dark ink; top and right spines removed; no grid. Legend upper right on an elevated frame (Loud green swatch, Quiet green+grey swatch). Italic phase labels 'Attack + Sustain' and 'Decay', both clear of the waveform.
+      Data: semi-transparent #009E73 min/max envelope mirrored around zero, peaks about ±0.74; quiet stretches (0-0.03 s, 0.26-0.57 s, 0.79-1.0 s) overlaid in muted grey; no mean line; grey zero line visible through the fill.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title, axis titles, ticks, legend text and annotations in light ink; no dark-on-dark text.
-      Data: same #009E73 envelope (reads darker at alpha 0.4 on the dark page) and the dark-theme muted grey overlay; identical categorical color; zero line visible in light grey.
+      Data: the same #009E73 envelope at alpha 0.4 (reads deeper on the dark page), dark-theme muted grey overlay on quiet stretches; identical categorical color; zero line visible in light grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,50 +53,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and annotations 8 pt, all set
-          explicitly; every text readable in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and annotations 8 pt,
+          all set explicitly; every text readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The 'Second Phrase' label sits on the waveform's upper peaks around
-          x=0.66-0.70 in both renders (defect line).
+        passed: true
+        comment: No text on data or text; the phase labels sit clear of the envelope.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Min/max envelope suits 22,050 samples; but the 'Quiet' legend swatch
-          (plain grey) does not match the quiet marks, which render as grey over green
-          (defect line).
+        passed: true
+        comment: Min/max envelope suits 22,050 samples; the Quiet legend swatch layers
+          grey over green, matching the quiet marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs muted grey distinguished by lightness too; no red-green
-          signal.
+        comment: Green vs muted grey also differ in lightness; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, tight_layout, plot fills the canvas with balanced margins;
-          nothing cut off.
+        comment: 3200x1800, tight_layout; the waveform fills the canvas with balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time (s)'' with unit; ''Amplitude'' is normalized and unitless.'
+        comment: '''Time (s)'' with unit; ''Amplitude'' normalized and unitless.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Waveform in #009E73; quiet overlay uses the theme-adaptive muted
-          anchor; backgrounds #FAF8F1 / #1A1A17; data colors identical across themes.'
+        comment: 'Waveform in #009E73; quiet overlay in the theme-adaptive muted ink;
+          backgrounds #FAF8F1 / #1A1A17; data color identical across themes.'
     design_excellence:
       score: 10
       max: 20
@@ -130,10 +116,10 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Loud/quiet dynamics split and the phase labels (Attack + Sustain,
-          Decay, Second Phrase) give the signal a chosen structure beyond the Notes.
+        comment: The Loud/Quiet dynamics split and the phase labels give the envelope
+          a chosen structure beyond the Notes.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,18 +133,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Semi-transparent fill, zero line visible in both themes, time in
-          s, y from -1 to +1, min/max envelope, synthetic data: every Notes and ''A
-          good version shows'' bullet (C1-C5) met.'
+        comment: 'Semi-transparent fill, zero line visible through the fill in both
+          themes, time in s, y from -1 to +1, min/max envelope, synthetic data: all
+          Notes and C1-C5 met.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Envelope at the true per-bin min/max, axes -1.05..1.05 and 0..1 s;
-          but the seaborn mean line draws a sawtooth that is an aliasing artefact
-          of averaging 80-sample bins of a 220 Hz tone, values the signal does not
-          trace (defect line).
+        passed: true
+        comment: Envelope at the true per-bin min/max, no mean line; axes -1.05..1.05
+          and 0..1 s.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,22 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Attack, sustain, decay, near-silent gap, second phrase: dynamics,
+        comment: 'Attack, sustain, decay, near-silent gap and a second phrase: dynamics,
           quiet stretches and transients all shown.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: A 220 Hz tone with harmonics at 22,050 Hz, a plausible short musical
+        comment: 220 Hz tone with harmonics at 22,050 Hz, a plausible short musical
           clip; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22,050 samples over 1.0 s (inside the 5,000-50,000 range); peaks
-          about ±0.74 within full scale; no Check values in the Notes.
+        comment: 22,050 samples over 1.0 s (inside 5,000-50,000); peaks about ±0.74
+          within full scale; no Check values in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -226,7 +210,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png without bbox_inches='tight'; current API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -234,11 +218,11 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Long-form table handed to sns.lineplot with seaborn's own estimator/errorbar
-          machinery building the band.
+        comment: Long-form table handed to sns.lineplot, seaborn's estimator/errorbar
+          machinery builds the band.
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: errorbar=('pi', 100) turns seaborn's percentile interval into the
@@ -246,7 +230,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-11-30T18:51:12Z'
+  rendered_at: '2026-11-30T18:58:48Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -255,9 +239,9 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
   dataprep:
   - binning
   - rolling-window
   styling:
   - alpha-blending
+  - minimal-chrome
