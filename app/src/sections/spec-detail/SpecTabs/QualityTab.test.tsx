@@ -133,7 +133,7 @@ describe('QualityTab', () => {
       ],
       [
         'file',
-        'Library mastery 0 of 10: the code paints the data itself instead of handing it to seaborn.',
+        'Library mastery 0 of 10: the code draws the data past seaborn, by itself or with another library.',
       ],
     ])('says so under the score, and why (%s)', (reason, text) => {
       renderPlot({ ...points(0), drawn_by_file: reason });

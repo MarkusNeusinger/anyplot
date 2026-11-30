@@ -46,9 +46,13 @@ function noMasteryText(
   const mastery = categories.find(([name]) => name === MASTERY_KEY)?.[1];
   if (typeof reason !== 'string' || !reason || mastery?.score !== 0) return null;
   const points = `Library mastery 0 of ${mastery.max ?? 10}`;
-  return reason === 'unused'
-    ? `${points}: the code doesn't use ${libraryName} to draw the data.`
-    : `${points}: the code paints the data itself instead of handing it to ${libraryName}.`;
+  if (reason === 'unused') {
+    return `${points}: the code doesn't use ${libraryName} to draw the data.`;
+  }
+  // 'file' is the review's word, and it may mean that another library draws the main content.
+  return reason === 'no_data'
+    ? `${points}: the code paints the data itself instead of handing it to ${libraryName}.`
+    : `${points}: the code draws the data past ${libraryName}, by itself or with another library.`;
 }
 
 export function QualityTab({
