@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:21:37Z'
-updated: '2026-11-30T19:34:58Z'
+updated: '2026-11-30T19:42:45Z'
 generated_by: claude-sonnet
-workflow_run: 46495525801
+workflow_run: 46497029148
 issue: 4667
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,53 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotly/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - Wavy Z and photon lines generated as go.Scatter traces with endpoint tapering,
+  - Wavy Z and photon lines generated as go.Scatter traces with tapered amplitude,
     so they meet the vertex dots cleanly
-  - Antiparticle convention implemented by reversing the arrow direction for e⁺ and
-    μ⁺, so fermion flow runs unbroken through each vertex
-  - Line-style key with real miniature wavy, dashed and arrow samples matching the
+  - Antiparticle convention implemented by reversing the arrow for e⁺ and μ⁺, so fermion
+    flow runs unbroken through each vertex
+  - Line-style key with real miniature wavy, dashed and arrowed samples matching the
     marks
   - Theme tokens threaded through title, time arrow and vertex dots; both renders
     theme-correct
   - Per-propagator hovertemplate labels for the HTML view
   weaknesses:
-  - 'VQ-02 (both): the e⁻ and e⁺ labels sit on their own incoming fermion lines, the
-    line running through the letter and its superscript at the left edge → place each
-    label clear of its line (at least ~0.03 data units perpendicular to it). Likely
-    cause: label_offsets (-0.07, ±0.07) for e⁻/e⁺ shift the label almost along the
-    line direction instead of perpendicular to it.'
-  - 'VQ-02 (both): the upper γ label touches the crest of its photon wave near the
-    H→γγ vertex → clear it of the wave by a few px. Likely cause: label offset (-0.04,
-    0.05) is smaller than the wave amplitude 0.030 plus the glyph height.'
-  - 'VQ-03 (both): the two photon waves overlap each other for roughly their first
-    sixth from the H→γγ vertex, forming a red knot where neither line can be followed
-    → keep the waves apart at the vertex. Likely cause: photon endpoints (1.0, 0.38)/(1.0,
-    0.04) leave a narrow opening angle at v4 (0.78, 0.22) for amp=0.030 at freq=10;
-    widen the angle in the layout or lower the amplitude.'
-  - 'VQ-07 (both): photons are drawn in matte red #AE3030, the bad/loss anchor, although
-    nothing in the diagram means bad, while four particle types without such meaning
-    leave slot 4 ochre #BD8233 unused → photon in #BD8233 (or the canonical slots
-    1–4). Likely cause: COLORS[''photon''].'
+  - 'VQ-02 (both): the μ⁻ label touches the left barb of its own arrowhead, the barb
+    tip running into the base of the superscript minus → clear the label from the
+    arrowhead by a few px. Likely cause: label_offsets (-0.04, 0.05) for μ⁻ put the
+    label just above the arrow drawn at the line midpoint.'
+  - 'VQ-07 (both): the first category, fermion, is drawn in Imprint blue #4467A3 under
+    a semantic exception no category label implies (fermion has no widely shared blue
+    association), while brand green #009E73 goes to the Z boson → fermion in #009E73
+    and the other types in canonical order (#C475FD, #4467A3, #BD8233). Likely cause:
+    COLORS dict.'
   - 'Suggestion: give the bottom key a little more air above the time arrow, whose
-    shaft runs just under the fermion sample.'
+    shaft starts right under the fermion sample''s lower barb.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: dark serif title 'Higgs-strahlung · feynman-basic · python · plotly · anyplot.ai' centered at top (~50% width); no data axes; gray time arrow with italic 'time' label at the bottom; bottom key row 'Fermion (solid)', 'Z boson (wavy)', 'Photon (wavy)', 'Higgs (dashed)' in the line colors. All text readable.
-      Data: blue #4467A3 solid fermion lines with moderate arrowheads (e- in, e+ reversed, mu- out, mu+ reversed); green #009E73 wavy Z* and Z lines; lavender #C475FD dashed H; red #AE3030 tight wavy photons from the lower-right vertex; near-black vertex dots with page-colored rings. e-/e+ labels sit on their lines at the left edge; the two photon waves tangle next to their vertex.
+      Chrome: dark serif title 'Higgs-strahlung · feynman-basic · python · plotly · anyplot.ai' centered at the top (~50% width); no data axes; gray time arrow with italic 'time' label at the bottom; key row 'Fermion (solid)', 'Z boson (wavy)', 'Photon (wavy)', 'Higgs (dashed)' in the line colors. All text readable.
+      Data: blue #4467A3 solid fermion lines with arrowheads (e⁻ in, e⁺ reversed, μ⁻ out, μ⁺ reversed); green #009E73 wavy Z* and Z; lavender #C475FD dashed H; ochre #BD8233 photon waves leaving the lower-right vertex well apart; near-black vertex dots with page-colored rings. e⁻/e⁺ and γ labels sit clear of their lines; the μ⁻ label touches its arrowhead barb.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, time label and arrow flip to light tokens and read clearly; no dark-on-dark text.
-      Data: blue, green, lavender and red line colors identical to the light render; vertex dots flip to off-white #F0EFE8. Same label-on-line and photon knot issues as light.
+      Data: blue, green, ochre and lavender line colors identical to the light render; vertex dots flip to off-white #F0EFE8. Same layout as light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -66,29 +58,29 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px (x4), particle labels 22 px bold serif, legend 14 px,
-          time label 18 px; all readable at full size in both themes
+        comment: Title 16 px (x4), particle labels 22 px bold serif, key 14 px, time
+          label 18 px; all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: false
-        comment: e- and e+ labels sit on their own fermion lines; the upper gamma
-          label touches its photon wave (defect lines)
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: The two photon waves overlap into a red knot next to the H->gamma
-          gamma vertex (defect line)
+        comment: e and gamma labels now clear of their lines; the mu- label still
+          touches the left barb of its own arrowhead (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 6
+        max: 6
+        passed: true
+        comment: 4 px lines, 16 px vertex dots with page-colored rings; the two photon
+          waves stay apart from the vertex; key samples visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Particle types carry redundant shape encoding (solid+arrow / wavy
-          / dashed) beside color; no red-green as sole signal
+          / dashed); no red-green as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -101,41 +93,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: No data axes (permitted by the spec); the time direction is labeled;
-          descriptive title prefix
+        comment: No data axes (permitted by the spec); time direction labeled; descriptive
+          title prefix
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Backgrounds correct and colors theme-invariant, but photons take
-          matte red #AE3030 (bad/loss anchor) without that meaning while slot 4 ochre
-          is unused (defect line)'
+        comment: 'Backgrounds and chrome theme-correct, colors theme-invariant, photon
+          now ochre; but the first category (fermion) takes Imprint blue under a semantic
+          exception no category label implies, with #009E73 moved to the Z boson (defect
+          line)'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: Serif typography for a physics context and particle labels colored
-          like their lines, beyond the baseline
+        passed: true
+        comment: Serif typography chosen for the physics context; particle labels
+          set bold in the color of their own line
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
-        comment: Tapered wave ends and page-colored rings around vertex dots so lines
-          meet the dots cleanly
+        passed: true
+        comment: Wave amplitudes tapered to zero at the ends and page-colored rings
+          around the vertex dots so lines meet the dots cleanly
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: Data displayed as a symmetric process; no hierarchy chosen beyond
-          what the Notes prescribe
+        comment: Data displayed as a symmetric left-to-right process; no hierarchy
+          chosen beyond what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -145,15 +138,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Feynman diagram; the key and time label are permitted by
-          the spec; no unasked layers
+        comment: Correct Feynman diagram; line-style key and time label are allowed
+          by the spec; no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Line styles per type, arrows with antiparticle reversal, vertex dots,
-          particle labels, time direction all present
+        comment: C1 line styles per type, C2 arrows with antiparticle reversal, C3
+          vertex dots and a label next to every propagator, C4 time left to right,
+          C5 no extra layers
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -191,8 +185,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Topology and charge flow are physically consistent; 4 vertices /
-          9 propagators within the spec range
+        comment: 'Checked charge flow: e- in, e+ arrow reversed, mu- out, mu+ arrow
+          reversed, unbroken through v1 and v3; 4 vertices / 9 propagators within
+          the spec range'
     code_quality:
       score: 10
       max: 10
@@ -220,7 +215,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; custom key is needed because plotly's legend
+        comment: Appropriate complexity; custom key needed because plotly's legend
           cannot draw wavy samples
       - id: CQ-05
         name: Output & API
@@ -236,19 +231,19 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
-        comment: 'go.Scatter traces for every propagator, add_annotation arrows with
-          axref/ayref: the standard plotly route, nothing beyond'
+        passed: true
+        comment: 'go.Scatter traces for every propagator and add_annotation arrows
+          with axref/ayref: the standard plotly route, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-propagator hovertemplate labels in the HTML export
+        comment: Per-propagator and per-vertex hovertemplates in the HTML export
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-11-30T19:30:52Z'
+  rendered_at: '2026-11-30T19:38:45Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -257,8 +252,8 @@ impl_tags:
   - hover-tooltips
   - html-export
   patterns:
+  - data-generation
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
+  - publication-ready
