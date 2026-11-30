@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: pygal 3.1.0 | Python 3.13.13
-Quality: 82/100 | Updated: 2026-06-03
+Quality: 82/100 | Updated: 2026-11-30
 """
 
 import os
@@ -17,6 +17,7 @@ del _this_dir, _sys
 
 import numpy as np
 import pygal
+from cairosvg import svg2png
 from pygal.style import Style
 
 
@@ -42,13 +43,33 @@ PALETTE = (
 )
 
 # Data — e⁻e⁺ → γ / Z⁰ → μ⁻μ⁺  (QED + electroweak s-channel annihilation)
+# Schematic layout: only which lines meet at which vertex carries meaning.
 v1 = (3.0, 5.0)  # annihilation vertex
 v2 = (7.0, 5.0)  # pair creation vertex
-
 e_minus_ep = (0.2, 8.8)
 e_plus_ep = (0.2, 1.2)
 mu_minus_ep = (9.8, 8.8)
 mu_plus_ep = (9.8, 1.2)
+
+# Plot
+# Arrowhead V-shape per fermion line, drawn from p_from toward p_to.
+# Convention: particle flows left→right (forward in time), antiparticle right→left.
+ARROW_FRAC, ARROW_SIZE, ARROW_HALF_WIDTH = 0.60, 0.34, 0.22  # position, size, half-width
+
+
+def arrowhead(p_from, p_to, tip_label):
+    d = np.array(p_to) - np.array(p_from)
+    u = d / np.linalg.norm(d)
+    q = np.array([-u[1], u[0]])
+    tip = np.array(p_from) + ARROW_FRAC * d
+    base = tip - ARROW_SIZE * u
+    wing_a, wing_b = base + ARROW_HALF_WIDTH * q, base - ARROW_HALF_WIDTH * q
+    return [
+        {"value": (float(wing_a[0]), float(wing_a[1])), "label": "wing"},
+        {"value": (float(tip[0]), float(tip[1])), "label": tip_label},
+        {"value": (float(wing_b[0]), float(wing_b[1])), "label": "wing"},
+    ]
+
 
 # Fermion propagator lines (2-point series)
 e_minus_line = [
@@ -68,65 +89,10 @@ mu_plus_line = [
     {"value": mu_plus_ep, "label": "μ⁺ outgoing antifermion"},
 ]
 
-# Arrowhead V-shapes — inline numpy computation per fermion line
-# Convention: particle flows left→right (forward in time), antiparticle right→left
-_frac, _sz, _hw = 0.60, 0.34, 0.22  # arrow position, size, half-width
-
-# e⁻ arrowhead: (e_minus_ep → v1), particle flows forward
-_p1, _p2 = np.array(e_minus_ep), np.array(v1)
-_d = _p2 - _p1
-_l = float(np.linalg.norm(_d))
-_u = _d / _l
-_q = np.array([-_u[1], _u[0]])
-_tp = _p1 + _frac * _d
-_bs = _tp - _sz * _u
-e_minus_arrow = [
-    {"value": (float(_bs[0] + _hw * _q[0]), float(_bs[1] + _hw * _q[1])), "label": "wing"},
-    {"value": (float(_tp[0]), float(_tp[1])), "label": "→ tip"},
-    {"value": (float(_bs[0] - _hw * _q[0]), float(_bs[1] - _hw * _q[1])), "label": "wing"},
-]
-
-# e⁺ arrowhead: (v1 → e_plus_ep), antiparticle flows backward in time
-_p1, _p2 = np.array(v1), np.array(e_plus_ep)
-_d = _p2 - _p1
-_l = float(np.linalg.norm(_d))
-_u = _d / _l
-_q = np.array([-_u[1], _u[0]])
-_tp = _p1 + _frac * _d
-_bs = _tp - _sz * _u
-e_plus_arrow = [
-    {"value": (float(_bs[0] + _hw * _q[0]), float(_bs[1] + _hw * _q[1])), "label": "wing"},
-    {"value": (float(_tp[0]), float(_tp[1])), "label": "← tip"},
-    {"value": (float(_bs[0] - _hw * _q[0]), float(_bs[1] - _hw * _q[1])), "label": "wing"},
-]
-
-# μ⁻ arrowhead: (v2 → mu_minus_ep), particle flows forward
-_p1, _p2 = np.array(v2), np.array(mu_minus_ep)
-_d = _p2 - _p1
-_l = float(np.linalg.norm(_d))
-_u = _d / _l
-_q = np.array([-_u[1], _u[0]])
-_tp = _p1 + _frac * _d
-_bs = _tp - _sz * _u
-mu_minus_arrow = [
-    {"value": (float(_bs[0] + _hw * _q[0]), float(_bs[1] + _hw * _q[1])), "label": "wing"},
-    {"value": (float(_tp[0]), float(_tp[1])), "label": "→ tip"},
-    {"value": (float(_bs[0] - _hw * _q[0]), float(_bs[1] - _hw * _q[1])), "label": "wing"},
-]
-
-# μ⁺ arrowhead: (mu_plus_ep → v2), antiparticle flows backward in time
-_p1, _p2 = np.array(mu_plus_ep), np.array(v2)
-_d = _p2 - _p1
-_l = float(np.linalg.norm(_d))
-_u = _d / _l
-_q = np.array([-_u[1], _u[0]])
-_tp = _p1 + _frac * _d
-_bs = _tp - _sz * _u
-mu_plus_arrow = [
-    {"value": (float(_bs[0] + _hw * _q[0]), float(_bs[1] + _hw * _q[1])), "label": "wing"},
-    {"value": (float(_tp[0]), float(_tp[1])), "label": "← tip"},
-    {"value": (float(_bs[0] - _hw * _q[0]), float(_bs[1] - _hw * _q[1])), "label": "wing"},
-]
+e_minus_arrow = arrowhead(e_minus_ep, v1, "→ tip")  # particle, forward in time
+e_plus_arrow = arrowhead(v1, e_plus_ep, "← tip")  # antiparticle, backward in time
+mu_minus_arrow = arrowhead(v2, mu_minus_ep, "→ tip")
+mu_plus_arrow = arrowhead(mu_plus_ep, v2, "← tip")
 
 # Photon propagator — sinusoidal wavy path slightly above centre
 t = np.linspace(0, 1, 300)
@@ -164,7 +130,7 @@ custom_style = Style(
     opacity_hover=0.9,
     title_font_size=_title_fs,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=48,
     value_font_size=36,
     stroke_width=3.0,
@@ -244,9 +210,9 @@ def _process_svg_for_png(svg_bytes):
         y_scale = x_scale
         mid_sx = sv1[0] + 2.0 * x_scale  # data x=5.0 → midpoint
         mid_sy = sv1[1]  # sv1[1] corresponds to data y=5.0
-        font_px = max(60, int(x_scale * 1.0))
-        g_sy = mid_sy - 1.05 * y_scale  # above wavy γ line
-        z_sy = mid_sy + 1.05 * y_scale  # below dashed Z⁰ line
+        font_px = max(60, int(x_scale * 0.7))
+        g_sy = mid_sy - 1.0 * y_scale  # above wavy γ line
+        z_sy = mid_sy + 1.85 * y_scale  # below dashed Z⁰ line
         svg = svg.replace(
             "</svg>",
             f'<text x="{mid_sx:.0f}" y="{g_sy:.0f}" font-family="sans-serif" '
@@ -260,9 +226,6 @@ def _process_svg_for_png(svg_bytes):
         )
 
     return svg.encode("utf-8")
-
-
-from cairosvg import svg2png
 
 
 svg_bytes = chart.render()
