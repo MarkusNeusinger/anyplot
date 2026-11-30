@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-02
@@ -10,6 +10,7 @@ import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.collections import LineCollection
 
 
@@ -19,263 +20,283 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — positions 1→7 assigned across all tracks
-GENE_COLOR = "#009E73"  # position 1 — gene exons (★ first categorical series)
-SNP_COLOR = "#C475FD"  # position 2 — SNP variants
-COVERAGE_COLOR = "#4467A3"  # position 3 — read depth (blue: semantic fit for sequencing flow)
-INDEL_COLOR = "#BD8233"  # position 4 — indel variants
-PROMOTER_COLOR = "#AE3030"  # position 5 — promoter elements (active regulation)
-ENHANCER_COLOR = "#2ABCCD"  # position 6 — enhancer elements
-INSULATOR_COLOR = "#954477"  # position 7 — insulator elements
+# Imprint palette (all eight positions, canonical order)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+GENE_COLOR = IMPRINT_PALETTE[0]  # gene exons (first categorical series)
+COVERAGE_COLOR = IMPRINT_PALETTE[2]  # read depth (blue: semantic fit for sequencing flow)
 
-# Data: chr7 HOXA gene cluster region
+# Constants
+TRACK_NAMES = {"coverage": "Coverage\n(depth)", "variants": "Variants\n(quality)"}
+VARIANT_COLORS = [IMPRINT_PALETTE[1], IMPRINT_PALETTE[3]] + IMPRINT_PALETTE[4:]  # SNP lavender, indel ochre, then rest
+VARIANT_MARKERS = ["o", "D", "s", "^", "v", "P"]  # shape repeats the color encoding for color-vision safety
+REGULATORY_COLORS = IMPRINT_PALETTE[4:]  # promoter red, enhancer cyan, insulator rose, then rest
+HEIGHT_RATIOS = {"structure": 2, "depth": 2.5, "lollipop": 1.5, "interval": 1.9}
+
+# Columns: set these to your table's column names
+CHROMOSOME = "chromosome"  # role: chromosome
+START = "start"  # role: start
+END = "end"  # role: end
+TRACK = "track"  # role: track
+FEATURE_TYPE = "feature_type"  # role: feature_type
+VALUE = "value"  # role: value
+STRAND = "strand"  # role: strand
+LABEL = "label"  # role: label
+
+# Data: replace this block with your own table, for example df = pd.read_csv("features.csv")
+# Example: chr7 HOXA gene cluster region, one row per feature
 np.random.seed(42)
-chrom = "chr7"
-region_start = 27_200_000
-region_end = 27_280_000
-
+region_start, region_end = 27_200_000, 27_280_000
 genes = [
-    {
-        "name": "HOXA1",
-        "start": 27_204_000,
-        "end": 27_214_000,
-        "strand": "+",
-        "exons": [(27_204_000, 27_205_500), (27_207_000, 27_208_200), (27_211_000, 27_214_000)],
-    },
-    {
-        "name": "HOXA2",
-        "start": 27_220_000,
-        "end": 27_232_000,
-        "strand": "+",
-        "exons": [(27_220_000, 27_221_800), (27_225_000, 27_226_500), (27_229_500, 27_232_000)],
-    },
-    {
-        "name": "HOXA3",
-        "start": 27_240_000,
-        "end": 27_258_000,
-        "strand": "-",
-        "exons": [(27_240_000, 27_242_500), (27_247_000, 27_249_000), (27_254_000, 27_258_000)],
-    },
-    {
-        "name": "HOXA4",
-        "start": 27_262_000,
-        "end": 27_275_000,
-        "strand": "+",
-        "exons": [(27_262_000, 27_264_000), (27_268_000, 27_270_500), (27_273_000, 27_275_000)],
-    },
+    (
+        "HOXA1",
+        "+",
+        27_204_000,
+        27_214_000,
+        [(27_204_000, 27_205_500), (27_207_000, 27_208_200), (27_211_000, 27_214_000)],
+    ),
+    (
+        "HOXA2",
+        "+",
+        27_220_000,
+        27_232_000,
+        [(27_220_000, 27_221_800), (27_225_000, 27_226_500), (27_229_500, 27_232_000)],
+    ),
+    (
+        "HOXA3",
+        "-",
+        27_240_000,
+        27_258_000,
+        [(27_240_000, 27_242_500), (27_247_000, 27_249_000), (27_254_000, 27_258_000)],
+    ),
+    (
+        "HOXA4",
+        "+",
+        27_262_000,
+        27_275_000,
+        [(27_262_000, 27_264_000), (27_268_000, 27_270_500), (27_273_000, 27_275_000)],
+    ),
 ]
+rows = []
+for name, strand, _g_start, _g_end, exons in genes:
+    rows += [("chr7", e_s, e_e, "genes", "exon", np.nan, strand, name) for e_s, e_e in exons]
 
-# Coverage: simulated RNA-seq read depth
-coverage_positions = np.linspace(region_start, region_end, 800)
-coverage_base = np.random.exponential(5, 800)
-for gene in genes:
-    for exon_start, exon_end in gene["exons"]:
-        mask = (coverage_positions >= exon_start) & (coverage_positions <= exon_end)
-        coverage_base[mask] += np.random.exponential(40, mask.sum())
-coverage_depth = np.convolve(coverage_base, np.ones(5) / 5, mode="same")
+# Coverage: simulated RNA-seq read depth, enriched inside exons
+cov_pos = np.linspace(region_start, region_end, 800)
+cov_base = np.random.exponential(5, 800)
+for _, _, _, _, exons in genes:
+    for e_s, e_e in exons:
+        mask = (cov_pos >= e_s) & (cov_pos <= e_e)
+        cov_base[mask] += np.random.exponential(40, mask.sum())
+cov_depth = np.convolve(cov_base, np.ones(5) / 5, mode="same")
+rows += [("chr7", int(p), int(p), "coverage", "read_depth", d, "", "") for p, d in zip(cov_pos, cov_depth, strict=True)]
 
-# Variants: SNPs and indels with quality scores
-variant_positions = np.array(
-    [
-        27_205_200,
-        27_208_100,
-        27_215_000,
-        27_221_500,
-        27_226_200,
-        27_233_000,
-        27_241_800,
-        27_248_500,
-        27_255_500,
-        27_263_500,
-        27_269_000,
-        27_274_200,
-        27_237_000,
-        27_260_000,
-        27_270_800,
-    ]
-)
-variant_types = ["SNP"] * 10 + ["indel"] * 5
-variant_quality = np.random.uniform(20, 100, len(variant_positions))
+# Variants: SNPs and indels with Phred-like quality scores
+var_pos = [27_205_200, 27_208_100, 27_215_000, 27_221_500, 27_226_200, 27_233_000, 27_241_800, 27_248_500]
+var_pos += [27_255_500, 27_263_500, 27_269_000, 27_274_200, 27_237_000, 27_260_000, 27_270_800]
+var_type = ["SNP"] * 10 + ["indel"] * 5
+var_qual = np.random.uniform(20, 100, len(var_pos))
+rows += [("chr7", p, p, "variants", t, q, "", "") for p, t, q in zip(var_pos, var_type, var_qual, strict=True)]
 
 # Regulatory elements
-regulatory_elements = [
-    {"type": "Promoter", "start": 27_202_000, "end": 27_204_000},
-    {"type": "Enhancer", "start": 27_216_000, "end": 27_219_000},
-    {"type": "Promoter", "start": 27_218_500, "end": 27_220_000},
-    {"type": "Enhancer", "start": 27_234_000, "end": 27_238_000},
-    {"type": "Promoter", "start": 27_238_500, "end": 27_240_000},
-    {"type": "Insulator", "start": 27_258_500, "end": 27_261_000},
-    {"type": "Promoter", "start": 27_260_500, "end": 27_262_000},
-    {"type": "Enhancer", "start": 27_276_000, "end": 27_279_000},
+regulatory = [
+    ("Promoter", 27_202_000, 27_204_000),
+    ("Enhancer", 27_216_000, 27_219_000),
+    ("Promoter", 27_218_500, 27_220_000),
+    ("Enhancer", 27_234_000, 27_238_000),
+    ("Promoter", 27_238_500, 27_240_000),
+    ("Insulator", 27_258_500, 27_261_000),
+    ("Promoter", 27_260_500, 27_262_000),
+    ("Enhancer", 27_276_000, 27_279_000),
 ]
-reg_colors = {"Promoter": PROMOTER_COLOR, "Enhancer": ENHANCER_COLOR, "Insulator": INSULATOR_COLOR}
+rows += [("chr7", s, e, "regulatory", t, np.nan, "", "") for t, s, e in regulatory]
 
-# Exon positions collected for cross-track guide bands
-all_exons = [exon for gene in genes for exon in gene["exons"]]
+df = pd.DataFrame(rows, columns=[CHROMOSOME, START, END, TRACK, FEATURE_TYPE, VALUE, STRAND, LABEL])
 
-# Title (53 chars — within 67-char baseline, no scaling needed)
+# Plot: reads only df and the constants above
+chrom = df[CHROMOSOME].iloc[0]
+x_min, x_max = df[START].min(), df[END].max()
 title = "genome-track-multi · python · matplotlib · anyplot.ai"
 
-# Figure — 3200×1800 landscape canvas
-fig, axes = plt.subplots(
-    4, 1, figsize=(8, 4.5), dpi=400, sharex=True, facecolor=PAGE_BG, gridspec_kw={"height_ratios": [2, 2.5, 1.5, 1.5]}
-)
-fig.subplots_adjust(left=0.115, right=0.97, top=0.90, bottom=0.14, hspace=0.08)
+# Classify each track by the shape of its rows: strand -> gene structure, no value -> intervals,
+# value -> read depth (the track with most rows) or lollipops (the other value tracks)
+tracks = [(name, rows) for name, rows in df.groupby(TRACK, sort=False)]
+value_sizes = [len(rows) for _, rows in tracks if rows[VALUE].notna().any()]
+kinds = []
+for _, rows in tracks:
+    if rows[STRAND].fillna("").astype(str).str.strip().ne("").any():
+        kinds.append("structure")
+    elif not rows[VALUE].notna().any():
+        kinds.append("interval")
+    else:
+        kinds.append("depth" if len(rows) == max(value_sizes) else "lollipop")
+exon_rows = pd.concat([rows for (_, rows), kind in zip(tracks, kinds, strict=True) if kind == "structure"])
 
-# Subtle exon guide bands across all four tracks — connects peaks/variants/elements to gene exons
+fig, axes = plt.subplots(
+    len(tracks),
+    1,
+    figsize=(8, 4.5),
+    dpi=400,
+    sharex=True,
+    facecolor=PAGE_BG,
+    gridspec_kw={"height_ratios": [HEIGHT_RATIOS[kind] for kind in kinds]},
+    squeeze=False,
+)
+axes = axes[:, 0]
+fig.subplots_adjust(left=0.115, right=0.97, top=0.90, bottom=0.14, hspace=0.12)
+
+# Subtle exon guide bands across all tracks connect peaks, variants and elements to the gene exons
 for ax in axes:
     ax.set_facecolor(PAGE_BG)
-    for exon_s, exon_e in all_exons:
+    for exon_s, exon_e in zip(exon_rows[START], exon_rows[END], strict=True):
         ax.axvspan(exon_s, exon_e, alpha=0.05, color=GENE_COLOR, zorder=0)
 
-# Track 1: Gene annotations
-ax_genes = axes[0]
-for gene in genes:
-    yc = 0.5
-    ax_genes.plot(
-        [gene["start"], gene["end"]], [yc, yc], color=GENE_COLOR, linewidth=1.5, solid_capstyle="butt", alpha=0.45
-    )
-    n_chevrons = max(2, int((gene["end"] - gene["start"]) / 3000))
-    for cx in np.linspace(gene["start"] + 1500, gene["end"] - 1500, n_chevrons):
-        dx = 600 if gene["strand"] == "+" else -600
-        ax_genes.plot([cx - dx, cx, cx - dx], [yc - 0.12, yc, yc + 0.12], color=GENE_COLOR, linewidth=1.0, alpha=0.55)
-    for exon_start, exon_end in gene["exons"]:
-        rect = mpatches.FancyBboxPatch(
-            (exon_start, yc - 0.28),
-            exon_end - exon_start,
-            0.56,
-            boxstyle="round,pad=0,rounding_size=200",
-            facecolor=GENE_COLOR,
-            edgecolor=PAGE_BG,
-            linewidth=0.8,
-        )
-        ax_genes.add_patch(rect)
-    arrow_char = "▶" if gene["strand"] == "+" else "◀"
-    txt = ax_genes.text(
-        (gene["start"] + gene["end"]) / 2,
-        yc + 0.48,
-        f"{gene['name']} {arrow_char}",
-        fontsize=8,
-        va="bottom",
-        ha="center",
+for ax, (track_name, rows), kind in zip(axes, tracks, kinds, strict=True):
+    ax.set_ylabel(
+        TRACK_NAMES.get(track_name, str(track_name).capitalize()),
+        fontsize=10,
+        fontweight="medium",
+        labelpad=6,
         color=INK,
-        fontweight="semibold",
     )
-    txt.set_path_effects([pe.withStroke(linewidth=2, foreground=PAGE_BG)])
+    ax.tick_params(axis="x", which="both", bottom=False)
 
-ax_genes.set_ylim(-0.15, 1.35)
-ax_genes.set_ylabel("Genes", fontsize=10, fontweight="medium", labelpad=6, color=INK)
-ax_genes.set_yticks([])
-for spine in ax_genes.spines.values():
-    spine.set_visible(False)
-ax_genes.tick_params(axis="x", which="both", bottom=False)
+    if kind == "structure":
+        # Exons as rectangles, introns as thin lines spanning each gene, chevrons for strand direction
+        yc = 0.5
+        for name, exons in rows.groupby(LABEL, sort=False):
+            g_start, g_end, strand = exons[START].min(), exons[END].max(), exons[STRAND].iloc[0]
+            ax.plot([g_start, g_end], [yc, yc], color=GENE_COLOR, linewidth=1.5, solid_capstyle="butt", alpha=0.45)
+            n_chevrons = max(2, int((g_end - g_start) / 3000))
+            dx = 600 if strand == "+" else -600
+            for cx in np.linspace(g_start + 1500, g_end - 1500, n_chevrons):
+                ax.plot([cx - dx, cx, cx - dx], [yc - 0.12, yc, yc + 0.12], color=GENE_COLOR, linewidth=1.0, alpha=0.55)
+            for exon_s, exon_e in zip(exons[START], exons[END], strict=True):
+                ax.add_patch(
+                    mpatches.FancyBboxPatch(
+                        (exon_s, yc - 0.28),
+                        exon_e - exon_s,
+                        0.56,
+                        boxstyle="round,pad=0,rounding_size=200",
+                        facecolor=GENE_COLOR,
+                        edgecolor=PAGE_BG,
+                        linewidth=0.8,
+                    )
+                )
+            txt = ax.text(
+                (g_start + g_end) / 2,
+                yc + 0.48,
+                f"{name} {'▶' if strand == '+' else '◀'}",
+                fontsize=8,
+                va="bottom",
+                ha="center",
+                color=INK,
+                fontweight="semibold",
+            )
+            txt.set_path_effects([pe.withStroke(linewidth=2, foreground=PAGE_BG)])
+        ax.set_ylim(yc - 0.65, yc + 0.85)
+        ax.set_yticks([])
+        for spine in ax.spines.values():
+            spine.set_visible(False)
 
-# Track 2: Coverage (RNA-seq depth)
-ax_cov = axes[1]
-ax_cov.set_axisbelow(True)
-ax_cov.yaxis.grid(True, alpha=0.12, linewidth=0.6, color=INK)
-ax_cov.fill_between(coverage_positions, coverage_depth, alpha=0.28, color=COVERAGE_COLOR, linewidth=0)
-ax_cov.plot(coverage_positions, coverage_depth, color=COVERAGE_COLOR, linewidth=1.2, alpha=0.85)
-ax_cov.set_ylabel("Coverage\n(depth)", fontsize=10, fontweight="medium", labelpad=6, color=INK)
-ax_cov.set_ylim(0, coverage_depth.max() * 1.15)
-ax_cov.tick_params(axis="y", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
-ax_cov.tick_params(axis="x", which="both", bottom=False)
-ax_cov.spines["top"].set_visible(False)
-ax_cov.spines["right"].set_visible(False)
-ax_cov.spines["bottom"].set_visible(False)
-ax_cov.spines["left"].set_color(INK_SOFT)
+    elif kind == "depth":
+        # Filled area of read depth rising from the track's zero baseline
+        ax.set_axisbelow(True)
+        ax.yaxis.grid(True, alpha=0.12, linewidth=0.6, color=INK)
+        ax.fill_between(rows[START], rows[VALUE], alpha=0.28, color=COVERAGE_COLOR, linewidth=0)
+        ax.plot(rows[START], rows[VALUE], color=COVERAGE_COLOR, linewidth=1.2, alpha=0.85)
+        ax.set_ylim(0, rows[VALUE].max() * 1.15)
 
-# Track 3: Variants (lollipop chart)
-ax_var = axes[2]
-ax_var.set_axisbelow(True)
-ax_var.yaxis.grid(True, alpha=0.12, linewidth=0.6, color=INK)
-stem_lines, stem_colors_list = [], []
-snp_x, snp_y, indel_x, indel_y = [], [], [], []
-for pos, vtype, qual in zip(variant_positions, variant_types, variant_quality, strict=False):
-    h = qual / 100
-    stem_lines.append([(pos, 0), (pos, h)])
-    stem_colors_list.append(SNP_COLOR if vtype == "SNP" else INDEL_COLOR)
-    if vtype == "SNP":
-        snp_x.append(pos)
-        snp_y.append(h)
-    else:
-        indel_x.append(pos)
-        indel_y.append(h)
-
-ax_var.add_collection(LineCollection(stem_lines, colors=stem_colors_list, linewidths=1.5, alpha=0.55))
-ax_var.scatter(
-    snp_x, snp_y, color=SNP_COLOR, marker="o", s=55, edgecolors=PAGE_BG, linewidth=0.6, zorder=3, label="SNP"
-)
-ax_var.scatter(
-    indel_x, indel_y, color=INDEL_COLOR, marker="D", s=45, edgecolors=PAGE_BG, linewidth=0.6, zorder=3, label="Indel"
-)
-leg_var = ax_var.legend(
-    fontsize=8, loc="upper right", framealpha=0.9, edgecolor=INK_SOFT, handletextpad=0.4, borderpad=0.4
-)
-if leg_var:
-    leg_var.get_frame().set_facecolor(ELEVATED_BG)
-    plt.setp(leg_var.get_texts(), color=INK_SOFT)
-ax_var.set_ylabel("Variants\n(quality)", fontsize=10, fontweight="medium", labelpad=6, color=INK)
-ax_var.set_ylim(0, 1.3)
-ax_var.set_yticks([0, 0.5, 1.0])
-ax_var.set_yticklabels(["0", "50", "100"])
-ax_var.tick_params(axis="y", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
-ax_var.tick_params(axis="x", which="both", bottom=False)
-ax_var.spines["top"].set_visible(False)
-ax_var.spines["right"].set_visible(False)
-ax_var.spines["bottom"].set_visible(False)
-ax_var.spines["left"].set_color(INK_SOFT)
-
-# Track 4: Regulatory elements
-ax_reg = axes[3]
-for elem in regulatory_elements:
-    c = reg_colors[elem["type"]]
-    rect = mpatches.FancyBboxPatch(
-        (elem["start"], 0.15),
-        elem["end"] - elem["start"],
-        0.7,
-        boxstyle="round,pad=0,rounding_size=300",
-        facecolor=c,
-        edgecolor=PAGE_BG,
-        linewidth=0.8,
-        alpha=0.88,
-    )
-    ax_reg.add_patch(rect)
-    if elem["end"] - elem["start"] > 2000:
-        txt = ax_reg.text(
-            (elem["start"] + elem["end"]) / 2,
-            0.5,
-            elem["type"][0],
+    elif kind == "lollipop":
+        # Lollipops: stem height is the quality score measured from the track baseline
+        ax.set_axisbelow(True)
+        ax.yaxis.grid(True, alpha=0.12, linewidth=0.6, color=INK)
+        variant_types = list(rows[FEATURE_TYPE].unique())
+        stem_colors = [VARIANT_COLORS[variant_types.index(t)] for t in rows[FEATURE_TYPE]]
+        stems = [[(p, 0), (p, q / 100)] for p, q in zip(rows[START], rows[VALUE], strict=True)]
+        ax.add_collection(LineCollection(stems, colors=stem_colors, linewidths=1.5, alpha=0.55))
+        for i, vtype in enumerate(variant_types):
+            group = rows[rows[FEATURE_TYPE] == vtype]
+            ax.scatter(
+                group[START],
+                group[VALUE] / 100,
+                color=VARIANT_COLORS[i],
+                marker=VARIANT_MARKERS[i],
+                s=55 if i == 0 else 45,
+                edgecolors=PAGE_BG,
+                linewidth=0.6,
+                zorder=3,
+                label=str(vtype)[0].upper() + str(vtype)[1:],
+            )
+        leg = ax.legend(
             fontsize=8,
-            ha="center",
-            va="center",
-            color="white",
-            fontweight="bold",
+            loc="upper center",
+            ncol=len(variant_types),
+            framealpha=0.9,
+            edgecolor=INK_SOFT,
+            handletextpad=0.4,
+            borderpad=0.4,
         )
-        txt.set_path_effects([pe.withStroke(linewidth=2, foreground=c)])
+        leg.get_frame().set_facecolor(ELEVATED_BG)
+        plt.setp(leg.get_texts(), color=INK_SOFT)
+        ax.set_ylim(0, max(1.0, rows[VALUE].max() / 100) * 1.6)
+        ax.set_yticks([0, 0.5, 1.0])
+        ax.set_yticklabels(["0", "50", "100"])
 
-reg_patches = [mpatches.Patch(color=c, label=t) for t, c in reg_colors.items()]
-leg_reg = ax_reg.legend(handles=reg_patches, fontsize=8, loc="upper right", framealpha=0.9, edgecolor=INK_SOFT, ncol=3)
-if leg_reg:
-    leg_reg.get_frame().set_facecolor(ELEVATED_BG)
-    plt.setp(leg_reg.get_texts(), color=INK_SOFT)
-ax_reg.set_ylim(0, 1.2)
-ax_reg.set_ylabel("Regulatory", fontsize=10, fontweight="medium", labelpad=6, color=INK)
-ax_reg.set_yticks([])
-ax_reg.spines["top"].set_visible(False)
-ax_reg.spines["right"].set_visible(False)
-ax_reg.spines["left"].set_visible(False)
-ax_reg.spines["bottom"].set_color(INK_SOFT)
+    else:
+        # Regulatory elements as rounded rectangles coloured by element type
+        element_types = list(rows[FEATURE_TYPE].unique())
+        for r_type, r_start, r_end in zip(rows[FEATURE_TYPE], rows[START], rows[END], strict=True):
+            color = REGULATORY_COLORS[element_types.index(r_type)]
+            ax.add_patch(
+                mpatches.FancyBboxPatch(
+                    (r_start, 0.15),
+                    r_end - r_start,
+                    0.7,
+                    boxstyle="round,pad=0,rounding_size=300",
+                    facecolor=color,
+                    edgecolor=PAGE_BG,
+                    linewidth=0.8,
+                    alpha=0.88,
+                )
+            )
+            if r_end - r_start > 0.025 * (x_max - x_min):
+                txt = ax.text(
+                    (r_start + r_end) / 2,
+                    0.5,
+                    str(r_type)[0],
+                    fontsize=8,
+                    ha="center",
+                    va="center",
+                    color="white",
+                    fontweight="bold",
+                )
+                txt.set_path_effects([pe.withStroke(linewidth=2, foreground=color)])
+        patches = [mpatches.Patch(color=REGULATORY_COLORS[i], label=t) for i, t in enumerate(element_types)]
+        leg = ax.legend(
+            handles=patches, fontsize=8, loc="upper right", framealpha=0.9, edgecolor=INK_SOFT, ncol=len(patches)
+        )
+        leg.get_frame().set_facecolor(ELEVATED_BG)
+        plt.setp(leg.get_texts(), color=INK_SOFT)
+        ax.set_ylim(0, 1.7)
+        ax.set_yticks([])
 
-# Shared x-axis (displayed on bottom track only)
-ax_reg.set_xlim(region_start, region_end)
-ax_reg.set_xlabel(f"Genomic Position — {chrom} (Mb)", fontsize=10, color=INK)
-ax_reg.tick_params(axis="x", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
-ax_reg.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x / 1e6:.2f}"))
+    if kind in ("depth", "lollipop"):
+        ax.tick_params(axis="y", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
+        for side in ("top", "right", "bottom"):
+            ax.spines[side].set_visible(False)
+        ax.spines["left"].set_color(INK_SOFT)
+    elif kind == "interval":
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+        ax.spines["bottom"].set_color(INK_SOFT)
 
-# Title
+# Shared x-axis (labelled on the bottom track only)
+ax_bottom = axes[-1]
+ax_bottom.set_xlim(x_min, x_max)
+ax_bottom.set_xlabel(f"Genomic Position — {chrom} (Mb)", fontsize=10, color=INK)
+ax_bottom.tick_params(axis="x", which="both", bottom=True, labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
+ax_bottom.xaxis.set_major_formatter(plt.FuncFormatter(lambda x, _: f"{x / 1e6:.2f}"))
+
 fig.suptitle(title, fontsize=12, fontweight="medium", color=INK, y=0.97)
-
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
