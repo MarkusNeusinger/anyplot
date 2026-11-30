@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Band, ColumnDataSource, HoverTool, Label, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
 from scipy import stats
 from selenium import webdriver
@@ -92,20 +92,12 @@ b10_life = eta_fit * (-np.log(1 - B_LIFE_PROB)) ** (1 / beta_fit)
 # 63.2% characteristic life reference
 char_life_y = weibull_scale(CHAR_LIFE_PROB)
 
-# Censored plotting positions from adjusted ranks (Johnson): suspensions shift the later failure ranks
-is_censored_sorted = df.sort_values(TIME)[CENSORED].to_numpy()
-adjusted_rank = np.zeros(n_total)
-prev_adj = 0.0
-for i, suspended in enumerate(is_censored_sorted):
-    if suspended:
-        prev_adj += (n_total + 1 - prev_adj) / (n_total - i + 1)
-    else:
-        prev_adj += 1
-    adjusted_rank[i] = prev_adj
-
-censored_median_rank = np.clip((adjusted_rank[is_censored_sorted] - 0.3) / (n_total + 0.4), 0.001, 0.999)
-censored_weibull_y = weibull_scale(censored_median_rank)
+# Censored plotting positions: halfway between the ranks of the failures either side of the suspension,
+# so every point sits at or below the next later one in cumulative probability
 censored_times = censored[TIME].to_numpy()
+failures_before = np.searchsorted(failure_times, censored_times)
+censored_median_rank = (failures_before + 0.5 - 0.3) / (n_total + 0.4)
+censored_weibull_y = weibull_scale(censored_median_rank)
 
 # Data sources
 failure_source = ColumnDataSource(
@@ -179,19 +171,16 @@ char_life_span = Span(
 )
 p.add_layout(char_life_span)
 
-# 95% confidence band
-band = Band(
-    base="log_time",
-    lower="lower",
-    upper="upper",
+# Approximate ±2 SE band around the fit
+p.varea(
+    x="log_time",
+    y1="lower",
+    y2="upper",
     source=band_source,
     fill_color=BRAND,
-    fill_alpha=0.1,
-    line_color=BRAND,
-    line_alpha=0.2,
-    line_width=1,
+    fill_alpha=0.15,
+    legend_label="±2 SE band",
 )
-p.add_layout(band)
 
 # Fitted line
 p.line("log_time", "weibull_y", source=line_source, line_color=BRAND, line_width=4, legend_label="Weibull Fit")
@@ -201,7 +190,7 @@ failure_renderer = p.scatter(
     "log_time",
     "weibull_y",
     source=failure_source,
-    size=18,
+    size=30,
     color=BRAND,
     alpha=0.9,
     line_color=PAGE_BG,
@@ -214,7 +203,7 @@ censored_renderer = p.scatter(
     "log_time",
     "weibull_y",
     source=censored_source,
-    size=20,
+    size=32,
     marker="triangle",
     color=PAGE_BG,
     alpha=0.95,
@@ -253,13 +242,13 @@ p.add_layout(param_label)
 
 # 63.2% characteristic life label
 char_label = Label(
-    x=log_t_line.max() - 0.5,
-    y=char_life_y + 0.15,
+    x=log_t_line.min() + 0.1,
+    y=char_life_y + 0.12,
     text="63.2% (Characteristic Life)",
     text_font_size="26pt",
-    text_color=ANYPLOT_AMBER,
+    text_color=INK_SOFT,
     text_font_style="italic",
-    text_align="right",
+    text_align="left",
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.9,
 )
@@ -267,12 +256,13 @@ p.add_layout(char_label)
 
 # B10 life annotation (10% failure probability)
 b10_label = Label(
-    x=np.log(b10_life) + 0.1,
-    y=b10_weibull_y - 0.28,
+    x=np.log(b10_life) - 0.08,
+    y=b10_weibull_y - 0.1,
     text=f"B10 = {b10_life:.0f} h",
     text_font_size="27pt",
     text_color=INK_SOFT,
     text_font_style="italic",
+    text_align="right",
 )
 p.add_layout(b10_label)
 
@@ -280,7 +270,7 @@ p.add_layout(b10_label)
 p.scatter(
     [np.log(b10_life)],
     [b10_weibull_y],
-    size=18,
+    size=30,
     marker="diamond",
     color=INK_SOFT,
     alpha=0.8,
@@ -327,8 +317,8 @@ p.legend.background_fill_color = ELEVATED_BG
 p.legend.background_fill_alpha = 0.92
 p.legend.border_line_color = INK_SOFT
 p.legend.border_line_alpha = 0.4
-p.legend.glyph_height = 40
-p.legend.glyph_width = 40
+p.legend.glyph_height = 50
+p.legend.glyph_width = 50
 p.legend.padding = 25
 p.legend.spacing = 15
 p.legend.margin = 20
