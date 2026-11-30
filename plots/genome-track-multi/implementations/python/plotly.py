@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 genome-track-multi: Genome Track Viewer
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-02
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
