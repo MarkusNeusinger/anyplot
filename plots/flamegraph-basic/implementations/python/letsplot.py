@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-30
+Quality: 83/100 | Updated: 2026-11-30
 """
 
 import os
