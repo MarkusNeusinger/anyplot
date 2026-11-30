@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-03
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -38,11 +38,7 @@ IMPRINT_PALETTE = [FERMION, PHOTON, GLUON, SCALAR, "#AE3030", "#2ABCCD", "#95447
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 sns.set_palette(IMPRINT_PALETTE)
 
-# Canvas — landscape 3200 × 1800 px
-fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-ax.set_facecolor(PAGE_BG)
-
-# === Main Diagram: Compton Scattering (e⁻ + γ → e⁻ + γ) ===
+# Data: the diagram's schematic geometry — Compton scattering (e⁻ + γ → e⁻ + γ)
 # t-channel: incoming electron absorbs the photon (v1), propagates as a virtual
 # electron, then emits the scattered photon at v2
 v1 = np.array([0.30, 0.58])  # absorption vertex
@@ -52,6 +48,11 @@ e_in = np.array([0.05, 0.90])  # incoming electron endpoint
 e_out = np.array([0.95, 0.90])  # outgoing electron endpoint
 g_in = np.array([0.05, 0.22])  # incoming photon endpoint
 g_out = np.array([0.95, 0.22])  # outgoing photon endpoint
+
+# Plot: reads only the geometry above
+# Canvas — landscape 3200 × 1800 px
+fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
+ax.set_facecolor(PAGE_BG)
 
 arrow_kw = {"arrowstyle": "-|>", "color": FERMION, "lw": 2.5, "mutation_scale": 18}
 

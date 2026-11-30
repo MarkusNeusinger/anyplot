@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:21:57Z'
-updated: '2026-11-30T19:24:45Z'
+updated: '2026-11-30T19:31:33Z'
 generated_by: claude-sonnet
-workflow_run: 46493888583
+workflow_run: 46495125269
 issue: 4667
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,85 +12,77 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 73
+quality_score: 82
 review:
   strengths:
-  - 'Each particle type in its own line style, distinguishable by shape: solid fermions,
-    wavy photon, looped gluon, dashed boson in the key'
-  - Antiparticle arrows (e⁺) point backward in time, following the Notes' convention
-  - Line-style key drawn with the actual propagator shapes in Imprint positions 1–4
-  - 'Full theme adaptation: vertex dots and chrome flip via INK tokens while particle
-    colors stay identical'
+  - 'Each particle type drawn in its own line style, distinguishable by shape alone:
+    solid fermions with arrows, a wavy photon, looped gluon and dashed boson glyphs
+    in the key (C1)'
+  - 'Every fermion arrowhead sits at its line''s midpoint, clear of the vertex dots:
+    e⁻ and μ⁺ point into their vertices, e⁺ and μ⁻ point away, so the fermion flow
+    runs unbroken through both vertices (C2)'
+  - Lines meet exactly at the vertex dots, every propagator carries its symbol (e⁻,
+    e⁺, μ⁻, μ⁺, γ) next to its own line, and a left-to-right time arrow is labelled
+    (C3, C4)
+  - 'Full theme adaptation: vertex dots, time arrow and key labels flip via INK tokens
+    while the Imprint particle colors stay identical in both renders'
+  - Layered plotnine geoms from small data frames (geom_segment with arrow(), geom_path
+    for the wave, geom_point for vertices) with coord_fixed and theme_void
   weaknesses:
-  - 'VQ-01 (both): geom_text sizes are points, so the particle labels render at 5
-    pt and the key labels and time label at 3.5 pt, far below the style guide''s 8
-    pt reference for legend text → at least 8 pt (+3 to +4.5 pt). Likely cause: geom_text
-    size=5 and size=3.5.'
-  - 'VQ-03, SC-02 (both): the arrowheads of the e⁻ and μ⁺ lines sit at the vertex
-    end and are covered by the vertex dots, so only small green stubs show and those
-    two lines carry no visible arrow (C1, C2) → every fermion arrow fully visible,
-    for example drawn at the line''s midpoint or ending short of the dot. Likely cause:
-    geom_segment arrow at xend/yend = vertex position under geom_point(size=8).'
-  - 'SC-01 (both): the reaction formula ''e⁻e⁺ → γ → μ⁻μ⁺'' above the diagram is a
-    formula the basic variant excludes (C5) → remove it. Likely cause: the annotate(''text'',
-    …) process subtitle.'
-  - 'CQ-04 (code): the vertex dots map a constant ''ptype'' column through scale_color_manual(values={''vertex'':
-    INK}) to draw one color → geom_point(color=INK) and drop the column and the scale.
-    Likely cause: aes(color=KIND) on the vertex layer.'
-  - 'Suggestion: thinner fermion lines and smaller vertex dots would give the arrows
-    and labels more room.'
+  - 'Suggestion: the gluon key glyph''s loops overlap tightly; slightly wider loop
+    spacing would read more clearly as a coil.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: bold dark title 'feynman-basic · python · plotnine · anyplot.ai' readable; small italic reaction formula, 'time' label and key labels in INK_SOFT/INK_MUTED are readable but tiny.
-      Data: four green #009E73 fermion lines meeting two near-black vertex dots joined by a lavender #C475FD wavy photon; arrows visible on μ⁻ (forward) and e⁺ (backward), the e⁻ and μ⁺ arrowheads hidden under the dots; key row shows fermion, photon, blue #4467A3 gluon loops and ochre #BD8233 dashed boson.
-      Legibility verdict: PASS (text small, see VQ-01)
+      Background: warm off-white #FAF8F1, no axes, ticks or grid (theme_void).
+      Chrome: bold near-black title 'feynman-basic · python · plotnine · anyplot.ai' centred at the top; italic 'time' label above a dark-grey left-to-right arrow; key labels Fermion / Photon / Gluon / Scalar Boson in INK_SOFT — all clearly readable.
+      Data: s-channel e⁻e⁺ → γ → μ⁻μ⁺ diagram: four green #009E73 fermion lines with closed arrowheads at their midpoints (e⁻ and μ⁺ pointing into the vertices, e⁺ and μ⁻ away), two near-black vertex dots joined by a lavender #C475FD wavy photon labelled γ; bold green particle labels at the line ends. Key row: green arrow line, lavender wave, blue #4467A3 looped gluon, ochre #BD8233 dashed boson.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title near-white; formula, time label and key labels light grey, no dark-on-dark.
-      Data: line colors identical to light; vertex dots flip to near-white #F0EFE8.
-      Legibility verdict: PASS (text small, see VQ-01)
+      Chrome: title in near-white, time label and arrow and key labels in light grey; no dark-on-dark text anywhere.
+      Data: the particle and key colors are identical to the light render; only the vertex dots flip to near-white #F0EFE8, which stays visible against the background and the lines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 4
+        score: 8
         max: 8
-        passed: false
-        comment: 'Title 12 pt is fine, but geom_text sizes are points: particle labels
-          at 5 pt, key labels, the time label and the reaction formula at 3.5 pt,
-          far below the 8 pt reference (defect line)'
+        passed: true
+        comment: 'Title 12 pt, particle labels 14 pt bold, key and time labels 9 pt:
+          all at or above the style-guide references and readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or with lines in either render
+        comment: No text collides with lines or other text; the γ label sits clear
+          above the wave
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The arrowheads of e⁻ and μ⁺ end at the vertices and are hidden under
-          the vertex dots, only green stubs show (defect line); other lines, dots
-          and key glyphs clearly visible in both themes
+        passed: true
+        comment: All four fermion arrowheads visible at the line midpoints; vertex
+          dots, wave and key glyphs clear in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line styles distinguishable by shape alone; Imprint colors CVD-safe
+        comment: Line styles carry the particle type by shape alone; Imprint colors
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, diagram centred and fits with title and key; empty side
-          space is permitted by the spec
+        comment: 3200x1800, diagram centred with title and key fitting; side space
+          is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -120,7 +112,8 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: theme_void and whitespace meet the baseline, nothing beyond
+        comment: theme_void and whitespace meet the baseline; midpoint arrows are
+          the spec's convention, not extra refinement
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -128,37 +121,36 @@ review:
         passed: false
         comment: The diagram is displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
-        passed: false
-        comment: Correct Feynman diagram, but adds the reaction formula 'e⁻e⁺ → γ
-          → μ⁻μ⁺' that C5 excludes on the basic variant (defect line)
+        passed: true
+        comment: Standard basic Feynman diagram; only the allowed time label and line-style
+          key beside it
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Wavy photon, vertex dots, particle labels, time arrow and line-style
-          key present; C1/C2 missed on e⁻ and μ⁺, whose arrows are not visible (defect
-          line)
+        passed: true
+        comment: Line styles, arrows by convention, vertex dots, propagator labels,
+          time direction and key all present (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Schematic layout, lines meet at the vertices, time left to right
+        comment: Schematic, symmetric layout; lines meet exactly at the vertices;
+          time left to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in exact format; key labels Fermion/Photon/Gluon/Scalar Boson
-          match the glyphs
+        comment: Title in exact format; key labels match the glyphs
     data_quality:
       score: 15
       max: 15
@@ -168,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: s-channel process with particle and antiparticle arrows; key covers
-          all four line styles
+        comment: Particle and antiparticle arrows on both sides, a photon propagator,
+          and a key for all four styles; unused styles are permitted
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,9 +173,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 2 vertices, 5 propagators, inside the spec's ranges; no Check values
+        comment: 2 vertices and 5 propagators, inside the spec's ranges; no Check
+          values; arrow directions checked against the convention
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -191,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script with a marked Data block, no functions
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,11 +199,11 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Vertex dots map a constant column through scale_color_manual instead
-          of color=INK (defect line)
+        passed: true
+        comment: Vertex dots use color=INK directly; midpoint split of the fermion
+          segments is short and clear
       - id: CQ-05
         name: Output & API
         score: 1
@@ -225,7 +218,7 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: false
+        passed: true
         comment: 'Layered geoms from data frames, coord_fixed, theme_void: the default
           level'
       - id: LM-02
@@ -238,14 +231,17 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T19:21:39Z'
+  rendered_at: '2026-11-30T19:28:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
+  - manual-legend
+  - custom-shapes
   patterns:
   - data-generation
+  - layer-composition
   dataprep: []
   styling:
   - minimal-chrome
+  - theme-adaptive
