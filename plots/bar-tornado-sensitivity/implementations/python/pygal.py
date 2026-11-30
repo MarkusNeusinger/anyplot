@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-11-30
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import importlib.util
@@ -92,6 +92,8 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=IMPRINT_PALETTE,
     opacity="1",
     value_colors=("#1A1A17", "#1A1A17"),
@@ -115,7 +117,7 @@ chart = pygal.HorizontalStackedBar(
     height=1800,
     style=custom_style,
     title=title_text,
-    x_title="Change in NPV ($M)  |  * = top driver",
+    x_title=f"Change in NPV ($M) from base case ${base_value:.1f}M  |  * = top driver",
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
