@@ -2,125 +2,123 @@ library: matplotlib
 language: python
 specification_id: waveform-audio
 created: '2026-03-07T14:57:54Z'
-updated: '2026-06-03T01:09:17Z'
+updated: '2026-11-30T18:52:08Z'
 generated_by: claude-sonnet
-workflow_run: 26857156916
+workflow_run: 46487455300
 issue: 4563
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'Full spec compliance: filled envelope, semi-transparent fill, zero reference
-    line, min/max envelope rendering, synthetic data — every requirement met'
-  - 'Excellent theme adaptation: INK/INK_SOFT/INK_MUTED tokens applied to all chrome
-    elements; both renders pass legibility check'
-  - 'Strong data storytelling: seismic narrative with phase regions, arrival markers,
-    and color-coded labels creates a highly readable visualization'
-  - 'Correct palette usage: brand green #009E73 as primary data series; Imprint positions
-    2-4 for semantic phase regions; no custom hexes'
-  - 'Clean code: seed set, no functions/classes, all imports used, no bbox_inches=tight'
+  - Waveform drawn with ax.fill_between over a true per-chunk min/max envelope (250
+    chunks of 40 samples), so every stretch shows its real peaks without subsampling
+    moiré
+  - 'Theme tokens (INK, INK_SOFT, INK_MUTED, PAGE_BG) reach every chrome element;
+    both renders pass the legibility check and the green #009E73 is identical in both'
+  - Zero line in INK_SOFT stays visible through the densest S-wave stretch in both
+    themes
+  - Clean linear script with column constants and a tidy DataFrame, seeded synthetic
+    data
   weaknesses:
-  - Phase region labels (fontsize=6) are at the lower bound of readability; at mobile
-    thumbnail scale (~400 px) these may become illegible — consider fontsize=7 or
-    8
+  - 'Suggestion: a finer envelope (about 500-600 chunks) would trace the 10 Hz P-wave
+    cycles more evenly instead of the alternating saw pattern the 40-sample chunks
+    give.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "waveform-audio · python · matplotlib · anyplot.ai" in dark ink, fully readable; X-axis label "Time (s)" and Y-axis label "Amplitude" in dark ink, readable; tick labels in INK_SOFT (#4A4A44), readable; phase region labels in palette colors at fontsize=6 with path_effects stroke, readable at full resolution
-      Data: Green (#009E73) filled min/max envelope waveform with alpha=0.5; four phase region background tints (muted for Background Noise, blue #4467A3 for P-wave, lavender #C475FD for S-wave, ochre #BD8233 for Coda); dashed vertical arrival markers at t=2s and t=4s; zero reference line in INK_SOFT
-      Legibility verdict: PASS — all text readable against the light background; first series correctly uses brand green #009E73
+      Background: warm off-white #FAF8F1
+      Chrome: title 'waveform-audio · python · matplotlib · anyplot.ai' in dark ink; 'Time (s)' and 'Amplitude' axis titles and 8 pt ticks (0-10 s every 2 s with 0.5 s minors; -1.0..1.0 every 0.5) dark and readable; four semibold 8 pt phase labels (Background Noise, P-wave, S-wave, Coda) in band colors with halo, all above the waveform peaks
+      Data: green #009E73 min/max envelope fill at alpha 0.5 with thin outlines, symmetric around a grey zero line; faint Imprint-tinted phase bands; dashed blue (t=2 s) and lavender (t=4 s) arrival lines; y range ±1.2
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title in light cream text (#F0EFE8), clearly readable; axis labels in light ink, readable; tick labels in INK_SOFT (#B8B7B0), readable; phase region labels with path_effects stroke readable against dark background
-      Data: Green (#009E73) waveform fill — identical color to light render; phase region tints subtle; arrival markers visible; zero reference line subtle
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures; data colors identical to light render
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and ticks in light ink, readable; phase labels readable (P-wave blue is the dimmest but legible with its halo); no dark-on-dark text
+      Data: identical green #009E73 envelope and identical band hues; zero line light grey and visible through the waveform
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All title/axis/tick text readable in both themes; phase region labels
-          at fontsize=6 are small but visible at full resolution; minor mobile-readability
-          concern at 400px width
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, phase labels 8 pt (at
+          the tick reference); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render
+        comment: Phase labels sit above the +1.0 peaks thanks to the ±1.2 limits;
+          no text touches data or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dense waveform correctly rendered as min/max envelope with fill_between;
-          semi-transparent alpha=0.5 fill; zero reference line present
+        comment: Min/max envelope fill (alpha 0.5) with 0.8 px outlines reads clearly
+          in both themes; zero line visible through the densest S-wave stretch
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; phase colors use blue+lavender (no red/green
-          pair); redundant text labels reinforce region identity
+        comment: Single green data series; phase tints carry redundant text labels,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800px confirmed (canvas gate passed); title proportions correct;
-          no overflow; tight_layout without bbox_inches=tight
+        comment: 3200x1800 canvas, plot fills it with balanced margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (s) and Amplitude are descriptive with units; title matches
-          required format
+        comment: '''Time (s)'' with unit, ''Amplitude'' (normalized, unitless)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Primary data series = #009E73; phase region tints use Imprint positions
-          2-4; backgrounds #FAF8F1/#1A1A17 correct; both renders theme-correct'
+        comment: 'Waveform #009E73; phase tints use Imprint positions 2-4 plus the
+          muted token; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Above default: semantic phase region backgrounds with Imprint palette
-          tints, path_effects stroke on phase labels for dual-theme readability, intentional
-          visual hierarchy between envelope/arrivals/regions'
+        passed: false
+        comment: 'Above baseline: Imprint-tinted phase bands at 7 % alpha with semibold
+          labels in the band color and a page-colored halo, so the chrome hierarchy
+          reads in both themes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed; y-axis-only grid at alpha=0.15; minor tick
-          locator for x-axis precision; path_effects add polish
+        passed: false
+        comment: Y-only grid chosen for an amplitude reading, minor x ticks every
+          0.5 s, halo strokes keep labels crisp over grid lines
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Clear narrative arc (background noise -> P-wave -> S-wave -> coda);
-          arrival markers anchor the temporal story; color-coded regions guide the
-          viewer through the seismogram
+        passed: false
+        comment: 'Self-chosen narrative: background noise -> P-wave -> S-wave -> coda
+          bands with dashed arrival markers guide the eye to the S-wave maximum'
     spec_compliance:
       score: 15
       max: 15
@@ -130,28 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct time-domain waveform visualization
+        comment: Time-domain waveform as filled mirrored envelope
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled area (fill_between), semi-transparent fill (alpha=0.5), horizontal
-          zero-line (axhline), min/max envelope rendering — all present
+        comment: 'Semi-transparent fill, zero line, seconds on x, -1..+1 on y, min/max
+          envelope, synthetic data: C1-C5 all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on X-axis (0-10s), normalized amplitude on Y-axis (-1 to +1);
-          axes show full data range
+        comment: Time on x over the full recording, amplitude on y; envelope points
+          at their chunk min/max values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is waveform-audio · python · matplotlib · anyplot.ai; single-series
-          plot correctly omits redundant legend
+        comment: Mandated title format; single series, no legend needed (N/A); bands
+          directly labelled
     data_quality:
       score: 15
       max: 15
@@ -161,24 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Comprehensive: amplitude envelope, zero baseline, phase structure,
-          wave arrival markers, coda decay; all aspects of waveform visualization
-          demonstrated'
+        comment: 'Quiet stretch, transient onset, high-amplitude peaks near full scale,
+          decaying coda: the range of waveform behavior'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic seismic trace with realistic P-wave (10 Hz, 2s) and S-wave
-          (3 Hz, 4s) characteristics; seismology is explicitly listed as an application
-          in the spec; non-controversial
+        comment: Synthetic seismogram (P/S arrivals, coda) - seismology is a listed
+          application; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10,000 samples at 1000 Hz; within spec 5,000-50,000 sample range;
-          amplitude normalized to [-1, 1]; time scale appropriate for seismogram
+        comment: 10,000 samples at 1 kHz (inside 5k-50k), amplitude normalized so
+          the peak is exactly 1.0; no Check values in Notes
     code_quality:
       score: 10
       max: 10
@@ -188,7 +184,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear procedural script
+        comment: Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,49 +196,50 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, patheffects, pyplot, ticker, numpy) are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-organized, appropriate complexity; no fake UI
+        comment: Envelope via reshape + min/max, no hand-rolled algorithm a call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches=tight; current matplotlib
-          API
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Axes methods throughout; ax.get_xaxis_transform() for mixed-coordinate
-          text; ticker.MultipleLocator for tick precision; idiomatic use of fill_between
-          for waveform
+        passed: false
+        comment: fill_between for the envelope, axvspan bands, blended get_xaxis_transform()
+          text placement, ticker.MultipleLocator major/minor ticks
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: matplotlib.patheffects (pe.withStroke) for label readability on colored
-          regions; ax.get_xaxis_transform() for blended coordinate text; fill_between
-          min/max envelope pattern
+        passed: false
+        comment: matplotlib.patheffects withStroke halos and blended axis transforms
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T18:48:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - normalization
+  - binning
   styling:
   - alpha-blending
-  - grid-styling
+  - minimal-chrome
