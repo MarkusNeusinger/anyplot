@@ -1,7 +1,7 @@
 """anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: plotly 6.7.0 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-02
+Quality: pending | Updated: 2026-06-02
 """
 
 import os
