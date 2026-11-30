@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -28,6 +28,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 SYMBOLS = ["circle", "square", "diamond", "triangle-up", "cross", "star", "x", "hexagon"]  # redundant shape per family
 GUIDE_VALUES = [0.001, 0.01, 0.1, 1, 10]  # E/rho levels of the guide lines
+HULL_PAD = 0.06  # envelope padding beyond the outermost points, in decades
 LABEL_BESIDE = {"Polymers", "Elastomers", "Composites"}  # families whose label sits right of the envelope
 
 # Columns: set these to your table's column names
@@ -84,10 +85,14 @@ for i, (family, rows) in enumerate(df.groupby(FAMILY, sort=False)):
     log_pts = np.column_stack([np.log10(d), np.log10(m)])
     hull = ConvexHull(log_pts) if len(rows) >= 3 else None
     hull_indices = np.append(hull.vertices, hull.vertices[0]) if hull is not None else []
+    # Pad the hull outward from its centroid so the envelope encloses the marker outlines
+    hull_pts = log_pts[hull_indices]
+    offsets = hull_pts - log_pts.mean(axis=0)
+    hull_pts = hull_pts + HULL_PAD * offsets / np.linalg.norm(offsets, axis=1, keepdims=True)
     fig.add_trace(
         go.Scatter(
-            x=10 ** log_pts[hull_indices, 0],
-            y=10 ** log_pts[hull_indices, 1],
+            x=10 ** hull_pts[:, 0],
+            y=10 ** hull_pts[:, 1],
             mode="lines",
             line={"color": color, "width": 2},
             fill="toself",
