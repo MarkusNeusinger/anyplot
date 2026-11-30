@@ -25,7 +25,6 @@ departments <- c(
   "Marketing", "Finance", "Design", "HR"
 )
 budgets     <- c(48.5, 42.1, 35.7, 31.2, 22.8, 18.4, 14.9, 11.3)
-mean_budget <- mean(budgets)
 
 df <- data.frame(
   department = factor(departments, levels = departments),
@@ -38,22 +37,6 @@ plot_title <- "bar-basic · r · ggplot2 · anyplot.ai"
 
 p <- ggplot(df, aes(x = department, y = budget, fill = highlight)) +
   geom_col(width = 0.70) +
-  geom_hline(
-    yintercept = mean_budget,
-    linetype   = "dashed",
-    color      = INK_SOFT,
-    linewidth  = 0.5
-  ) +
-  annotate(
-    "text",
-    x      = 5,
-    y      = mean_budget,
-    label  = sprintf("avg $%.1fM", mean_budget),
-    vjust  = -0.4,
-    hjust  = 0,
-    size   = 2.5,
-    color  = INK_SOFT
-  ) +
   geom_text(
     aes(label = sprintf("$%.1fM", budget)),
     vjust = -0.5,
@@ -63,7 +46,7 @@ p <- ggplot(df, aes(x = department, y = budget, fill = highlight)) +
   scale_fill_manual(
     values = c(
       "top"  = IMPRINT_PALETTE[1],
-      "rest" = adjustcolor(IMPRINT_PALETTE[1], alpha.f = 0.45)
+      "rest" = adjustcolor(IMPRINT_PALETTE[1], alpha.f = 0.6)
     ),
     guide = "none"
   ) +
