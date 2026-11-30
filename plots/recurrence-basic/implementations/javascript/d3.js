@@ -8,10 +8,10 @@
 const t = window.ANYPLOT_TOKENS;
 const { width, height } = window.ANYPLOT_SIZE;
 
-// Extended right and bottom margins for structural annotations
-const margin = { top: 70, right: 180, bottom: 200, left: 90 };
-const iw = width - margin.left - margin.right;   // 930 (square plot area)
-const ih = height - margin.top - margin.bottom;  // 930
+const margin = { top: 80, right: 60, bottom: 100, left: 100 };
+const side = Math.min(width - margin.left - margin.right, height - margin.top - margin.bottom);
+const iw = side;  // square plot area
+const ih = side;
 
 // --- Data: logistic map (deterministic, r=3.85 → chaotic regime) ----------
 const R = 3.85, TAU = 3, N_STEPS = 350, N_BURN = 50;
@@ -70,16 +70,7 @@ const svg = d3.select("#container").append("svg")
 
 svg.append("rect").attr("width", width).attr("height", height).attr("fill", t.pageBg);
 
-// Arrowhead marker for annotation leader lines
-svg.append("defs").append("marker")
-  .attr("id", "arr")
-  .attr("viewBox", "0 0 6 6")
-  .attr("markerWidth", 6).attr("markerHeight", 6)
-  .attr("refX", 5).attr("refY", 3)
-  .attr("orient", "auto")
-  .append("path").attr("d", "M0,0 L0,6 L6,3 z").attr("fill", t.inkSoft);
-
-const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+const g = svg.append("g").attr("transform", `translate(${margin.left + (width - margin.left - margin.right - side) / 2},${margin.top})`);
 
 // Recurrence image — pixelated rendering keeps cell edges crisp
 g.append("image")
@@ -106,72 +97,24 @@ const yAxisG = g.append("g")
   .call(d3.axisLeft(yScale).ticks(6).tickSize(4));
 
 for (const ax of [xAxisG, yAxisG]) {
-  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "14px");
+  ax.selectAll("text").attr("fill", t.inkSoft).style("font-size", "16px");
   ax.selectAll("line").attr("stroke", t.inkSoft);
   ax.select(".domain").attr("stroke", "none");  // border rect handles the edge
 }
 
 // --- Axis labels -----------------------------------------------------------
 g.append("text")
-  .attr("x", iw / 2).attr("y", ih + 65)
+  .attr("x", iw / 2).attr("y", ih + 55)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "16px")
+  .attr("fill", t.inkSoft).style("font-size", "18px")
   .text("Time Index (i)");
 
 g.append("text")
   .attr("transform", "rotate(-90)")
-  .attr("x", -(ih / 2)).attr("y", -68)
+  .attr("x", -(ih / 2)).attr("y", -62)
   .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "16px")
+  .attr("fill", t.inkSoft).style("font-size", "18px")
   .text("Time Index (j)");
-
-// --- ε threshold annotation (analytical context) --------------------------
-g.append("text")
-  .attr("x", iw / 2).attr("y", ih + 40)
-  .attr("text-anchor", "middle")
-  .attr("fill", t.inkSoft).style("font-size", "13px").style("font-style", "italic")
-  .text(`ε = ${eps.toFixed(3)}  ·  15% recurrence rate  ·  logistic map r = 3.85, τ = 3`);
-
-// --- Structural annotations (D3 text + leader lines into matrix) -----------
-// Pixel positions of annotation targets inside the 930×930 plot area
-const diagTargetX = Math.round(ih * 0.10);  // point on main diagonal (i=j≈30)
-const diagTargetY = diagTargetX;
-const stripeTargetX = Math.round(iw * 0.505); // offset-stripe at i≈150, j≈137
-const stripeTargetY = Math.round(ih * 0.461);
-
-const annX = iw + 18;  // start of annotation text in right margin
-
-// Annotation 1: main diagonal — leader from text region into diagonal
-g.append("line")
-  .attr("x1", annX - 10).attr("y1", diagTargetY)
-  .attr("x2", diagTargetX + 4).attr("y2", diagTargetY)
-  .attr("stroke", t.inkSoft).attr("stroke-width", 0.7)
-  .attr("stroke-dasharray", "4,3")
-  .attr("marker-end", "url(#arr)");
-g.append("text")
-  .attr("x", annX).attr("y", diagTargetY - 5)
-  .attr("fill", t.ink).style("font-size", "13px").style("font-weight", "600")
-  .text("Main diagonal");
-g.append("text")
-  .attr("x", annX).attr("y", diagTargetY + 12)
-  .attr("fill", t.inkSoft).style("font-size", "12px").style("font-style", "italic")
-  .text("i = j  (identity)");
-
-// Annotation 2: parallel off-diagonal stripe — quasi-periodicity indicator
-g.append("line")
-  .attr("x1", annX - 10).attr("y1", stripeTargetY)
-  .attr("x2", stripeTargetX + 4).attr("y2", stripeTargetY)
-  .attr("stroke", t.inkSoft).attr("stroke-width", 0.7)
-  .attr("stroke-dasharray", "4,3")
-  .attr("marker-end", "url(#arr)");
-g.append("text")
-  .attr("x", annX).attr("y", stripeTargetY - 5)
-  .attr("fill", t.ink).style("font-size", "13px").style("font-weight", "600")
-  .text("Parallel stripes");
-g.append("text")
-  .attr("x", annX).attr("y", stripeTargetY + 12)
-  .attr("fill", t.inkSoft).style("font-size", "12px").style("font-style", "italic")
-  .text("quasi-periodicity");
 
 // --- Title -----------------------------------------------------------------
 svg.append("text")
