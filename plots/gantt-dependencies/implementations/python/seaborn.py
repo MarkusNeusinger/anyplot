@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gantt-dependencies: Gantt Chart with Dependencies
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-11-30
@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 from matplotlib.patches import FancyArrowPatch
+from matplotlib.path import Path
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -182,8 +183,9 @@ sns.lineplot(
     units=TASK,
     estimator=None,
     palette=phase_colors,
-    linewidth=10,
+    linewidth=7,
     alpha=0.85,
+    solid_capstyle="butt",
     ax=ax,
     legend=False,
 )
@@ -195,9 +197,9 @@ for group in groups:
         [start_num[in_group].min(), end_num[in_group].max()],
         [y_positions[group], y_positions[group]],
         color=phase_colors[group],
-        linewidth=8,
+        linewidth=7,
         alpha=0.35,
-        solid_capstyle="round",
+        solid_capstyle="butt",
     )
 
 # Phase completion milestones via sns.scatterplot — diamond markers sized for 3200×1800
@@ -218,27 +220,45 @@ sns.scatterplot(
     legend=False,
 )
 
-# Dependency arrows: predecessor end → successor start, theme-adaptive ink color
-# Cross-phase arrows use larger arc radius to reduce clutter in busy transition zones
+# Dependency arrows: predecessor end → successor start, routed through the gaps between rows.
+# Each link leaves the predecessor's right edge, runs along the half-row gap next to it, drops
+# in a column that no bar of the rows in between occupies, and enters the successor from the left.
 task_end = dict(zip(df[TASK], end_num, strict=True))
-task_group = dict(zip(df[TASK], df[GROUP], strict=True))
+row_span = {task_to_y[t]: (s, e) for t, s, e in zip(df[TASK], start_num, end_num, strict=True)}
+for group in groups:
+    in_group = df[GROUP] == group
+    row_span[y_positions[group]] = (start_num[in_group].min(), end_num[in_group].max())
+
 for i in range(len(df)):
+    succ_y = task_to_y[df[TASK].iloc[i]]
+    succ_x = start_num.iloc[i]
     for dep in df[DEPENDS_ON].iloc[i]:
         if dep not in task_end:  # a dependency that names no row of the table draws no arrow
             continue
-        same_phase = task_group[dep] == df[GROUP].iloc[i]
-        rad = 0.15 if same_phase else 0.3
-        arrow = FancyArrowPatch(
-            (task_end[dep], task_to_y[dep]),
-            (start_num.iloc[i], task_to_y[df[TASK].iloc[i]]),
-            connectionstyle=f"arc3,rad={rad}",
-            arrowstyle="->,head_width=0.4,head_length=0.3",
-            color=INK_SOFT,
-            linewidth=1.2,
-            alpha=0.8,
-            zorder=5,
+        pred_x, pred_y = task_end[dep], task_to_y[dep]
+        step = 1 if succ_y > pred_y else -1
+        gap_y = pred_y + step * 0.5
+        leave_x = pred_x + 0.4
+        between = [row_span[y] for y in range(pred_y + step, succ_y, step) if y in row_span]
+        drop_x = succ_x - 0.4
+        for candidate in np.arange(succ_x - 0.4, leave_x, -0.5):
+            if all(not (lo - 0.3 <= candidate <= hi + 0.3) for lo, hi in between):
+                drop_x = candidate
+                break
+        drop_x = max(drop_x, leave_x)
+        route = [
+            (pred_x, pred_y),
+            (leave_x, pred_y),
+            (leave_x, gap_y),
+            (drop_x, gap_y),
+            (drop_x, succ_y),
+            (succ_x, succ_y),
+        ]
+        ax.add_patch(
+            FancyArrowPatch(
+                path=Path(route), arrowstyle="-|>", mutation_scale=7, color=INK_SOFT, linewidth=1.0, alpha=0.9, zorder=5
+            )
         )
-        ax.add_patch(arrow)
 
 # Y-axis: hierarchical labels with bold group headers
 all_labels = []
@@ -251,7 +271,7 @@ for group in groups:
         all_y.append(task_to_y[task])
 
 ax.set_yticks(all_y)
-ax.set_yticklabels(all_labels, fontsize=7.5)
+ax.set_yticklabels(all_labels, fontsize=8)
 ax.invert_yaxis()
 
 for label in ax.get_yticklabels():
@@ -273,7 +293,7 @@ last_quarter = (df[END].max().month - 1) // 3 + 1
 span_label = f"Q{first_quarter}–Q{last_quarter} {ref_date.year}"
 ax.set_title("gantt-dependencies · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=22)
 ax.annotate(
-    f"Software Development Project  ·  {span_label}",
+    f"Software Release Plan  ·  {span_label}",
     xy=(0.5, 1.02),
     xycoords="axes fraction",
     ha="center",
@@ -297,7 +317,7 @@ arrow_legend = plt.Line2D([0], [0], color=INK_SOFT, linewidth=1.5, marker=">", m
 ax.legend(
     handles=legend_patches + [divider, arrow_legend],
     loc="upper right",
-    fontsize=7.5,
+    fontsize=8,
     framealpha=0.9,
     title="Phases & Flow",
     title_fontsize=8,
