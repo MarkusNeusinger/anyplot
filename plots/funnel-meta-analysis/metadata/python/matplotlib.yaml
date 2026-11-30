@@ -12,50 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - 'Semantically meaningful color assignment: brand green (#009E73) for inside-funnel
-    studies and matte red (#AE3030) for outside-funnel studies correctly leverages
-    the Imprint palette semantic anchor for bad/error — making the publication-bias
-    signal immediately readable'
-  - 'Redundant encoding: circles for inside-funnel vs diamonds for outside-funnel
-    provides CVD-safe distinguishability even without hue differentiation'
-  - Weight-proportional marker sizing (80–520 area range based on inverse-variance
-    weights) adds an informative data dimension following standard meta-analysis conventions
-  - Targeted annotation with curved arrow points directly to the most prominent outlier,
-    transforming raw data into an explicit narrative about publication bias
-  - 'Excellent theme adaptation: all chrome tokens (INK, INK_SOFT, PAGE_BG, ELEVATED_BG)
-    correctly flip between light and dark renders with no dark-on-dark failures'
-  - Path effects on the summary line (halo stroke) and title create visual depth and
-    hierarchy without chartjunk
-  - No bbox_inches='tight' on savefig preserves exact canvas dimensions — correct
-    per library rules
+  - 'Inside/outside funnel status is double-encoded by hue (#009E73 vs the #AE3030
+    bad anchor) and by shape (circle vs diamond), so the bias signal survives colour-vision
+    deficiency'
+  - Marker area grows with inverse-variance weight, so the precise studies near the
+    apex dominate as a meta-analyst expects
+  - Funnel limits, summary line and fill are computed from the data (summary_effect
+    ± 1.96·SE) and the SE axis is inverted with set_ylim, matching every characteristic
+    bullet
+  - matplotlib patheffects give the summary line and title a page-coloured halo, and
+    fill_betweenx tints the funnel region
+  - All chrome threads the theme tokens; both renders are readable with identical
+    data colours
   weaknesses:
-  - 'DE-01 (6/8): While clearly above defaults, the design does not quite reach FiveThirtyEight-level
-    publication polish — could benefit from more refined typography hierarchy (e.g.,
-    slightly bolder axis labels relative to tick labels) and tighter visual identity'
-  - 'DE-02 (5/6): Minor: the annotation background uses path_effects with PAGE_BG
-    stroke rather than a proper bbox with ELEVATED_BG fill — a small inconsistency
-    with the style guide''s callout convention (ax.annotate with bbox=dict(facecolor=ELEVATED_BG))'
-  - 'LM-02 (3/5): Uses patheffects.Stroke which is distinctly matplotlib, but does
-    not demonstrate any truly unique matplotlib feature that would be hard to replicate
-    elsewhere (e.g., custom transforms, blended transforms, or figure-level artists)'
+  - 'VQ-02 (both): the legend''s ''Inside funnel'' circle and ''Outside funnel'' diamond
+    are drawn at the largest study''s marker size and overlap each other inside the
+    legend → equal, smaller legend glyphs that do not touch (about half the current
+    size). Likely cause: ax.legend() without markerscale or per-handle set_sizes,
+    so the handles inherit marker_sizes of the first point.'
+  - 'Suggestion: the spec calls the null reference line ''dashed''; a dashed linestyle
+    would match the wording, though the dotted line is already distinguishable from
+    the solid summary line.'
+  - 'Suggestion: line 137''s title_fontsize computation is constant for this title;
+    a fixed fontsize=12 would read simpler.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "funnel-meta-analysis · python · matplotlib · anyplot.ai" in near-black INK at ~12pt, fills ~75% of width (expected for this title length). X-axis label "Log Odds Ratio" and Y-axis label "Standard Error" in INK at 10pt, clearly readable. Tick labels in INK_SOFT at 8pt, readable. Legend in upper right with ELEVATED_BG (#FFFDF6) frame and INK_SOFT text — all four entries (Summary effect, Null effect OR=1, Inside funnel, Outside funnel) visible and readable.
-      Data: 12 green (#009E73) circles inside the funnel, 3 red (#AE3030) diamond markers outside. Marker sizes range from small to large (weight-proportional: 80–520 area). Funnel region filled with semi-transparent green (#009E73, alpha=0.06) bounded by dashed green lines. Solid near-black summary effect vertical line with halo path effect. Dotted INK_SOFT null-effect line at x=0. Annotation "Potential / publication bias" in red with curved arrow pointing to lower-left outlier.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background, no light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'funnel-meta-analysis · python · matplotlib · anyplot.ai' in near-black INK at 12 pt (about 56 % of the width); axis titles 'Log Odds Ratio' and 'Standard Error' in INK at 10 pt; tick labels in INK_SOFT at 8 pt; y-only grid at low alpha; top and right spines removed. Legend upper right on an #FFFDF6 frame: Summary effect (solid line), Null effect (OR=1) (dotted line), Inside funnel (green circle), Outside funnel (red diamond). The two scatter glyphs are drawn at the size of the largest study, so the circle and the diamond touch and overlap each other inside the legend. All text readable.
+      Data: 15 studies; 12 #009E73 circles inside the pseudo 95 % funnel and 3 #AE3030 diamonds outside it, sized by inverse-variance weight, with a page-colored edge. Inverted SE axis (0 at the top, 0.65 at the bottom). Solid INK summary line at about -0.47 with a halo, dotted INK_SOFT null line at 0, two dashed green funnel limits from the apex at SE 0 to SE 0.6 over a 6 % green fill. A red 'Potential publication bias' callout with a curved arrow points at the lower-left outlier.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light #F0EFE8 text, clearly readable. Axis labels and tick labels in light INK_SOFT tones (#B8B7B0). Legend with ELEVATED_BG (#242420) frame and light text — all entries visible. Spines in INK_SOFT light color, visible against dark background.
-      Data: Green (#009E73) circles and red (#AE3030) diamonds — colors are identical to the light render (only chrome flipped). Funnel dashed lines in same green, funnel fill still visible. Summary effect line with halo adapted to dark background. Annotation "Potential / publication bias" in same red with arrow, readable.
-      Legibility verdict: PASS — all text clearly readable against near-black background. No dark-on-dark failures. tick_params colors correctly set from INK_SOFT token which flips to #B8B7B0 in dark theme.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light #F0EFE8, ticks and legend text in #B8B7B0, spines light, legend frame #242420. No dark-on-dark text. The same glyph overlap inside the legend.
+      Data: identical #009E73 circles and #AE3030 diamonds as the light render; summary line flips to light ink; funnel limits read as a dimmer teal at alpha 0.5 but stay visible; the red callout text stays readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -63,86 +60,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 12pt (computed), axis labels
-          10pt, tick labels 8pt, legend 8pt. Well-proportioned in both themes, title
-          fills ~75% of width (expected). Readable at desktop and mobile widths.'
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text or data element overlaps. Annotation placement avoids crowding.
-          Legend in upper right does not overlap funnel data.
+        passed: false
+        comment: The two scatter glyphs overlap each other inside the legend (defect
+          line); no other collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 studies, weight-proportional sizes 80–520 area. All markers clearly
-          visible. Funnel boundary lines dashed and semi-transparent but legible.
-          Study outside lower-right still clearly a diamond.
+        comment: 15 weight-sized markers clearly visible; funnel limits visible in
+          both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) vs red (#AE3030) has different luminance and is semantically
-          clear. Redundant encoding via marker shape (circles vs diamonds) makes this
-          CVD-safe without relying on hue alone.
+        comment: Green/red backed by circle/diamond shape
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Explicit subplots_adjust (left=0.10, right=0.95,
-          top=0.91, bottom=0.13) fills the canvas well. Plot region uses ~85% of canvas
-          area with balanced margins. No content cut off.
+        comment: Canvas gate passed; balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log Odds Ratio'' and ''Standard Error'' are descriptive and domain-appropriate
-          for meta-analysis. Units are implicit in the statistical context.'
+        comment: Log Odds Ratio / Standard Error, descriptive for the domain
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Inside funnel = #009E73 (position 1, brand green) as primary series.
-          Outside funnel = #AE3030 (semantic anchor for bad/error) — correctly used
-          intentionally. Backgrounds #FAF8F1 / #1A1A17 correct. Data colors identical
-          across themes. Chrome correctly flips.'
+        comment: '#009E73 first series, #AE3030 semantic bad anchor, correct backgrounds,
+          data colours identical across themes'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design clearly above defaults: semantic color assignment,
-          weight-proportional sizing, shape redundancy, path effects on summary line
-          and title. Not quite FiveThirtyEight-level (typography hierarchy could be
-          more refined).'
+        passed: false
+        comment: 'Beyond baseline: halo path effects on the summary line and title,
+          a tinted funnel region and a shape/colour hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: L-shaped spine frame, y-axis-only subtle grid (alpha=0.15), explicit
-          margins, elevated legend frame. Annotation uses path_effects stroke (slight
-          inconsistency with bbox=ELEVATED_BG convention) but overall highly refined.
+        passed: false
+        comment: Y-only grid chosen for an SE-reading chart and an elevated legend
+          frame; otherwise baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: 'Excellent narrative: inverted y-axis positions precise studies at
-          top (conventional), color/shape encoding distinguishes funnel position,
-          size encodes weight, direct annotation with arrow points to publication-bias
-          outlier. Viewer is guided to the insight immediately.'
+        passed: false
+        comment: 'Outside-funnel studies singled out in red diamonds and the bias
+          outlier called out: a focal point the implementation chose'
     spec_compliance:
       score: 15
       max: 15
@@ -152,32 +135,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct funnel plot with inverted y-axis (SE=0 at top), pseudo 95%
-          CI funnel lines, summary effect line, null effect reference line, and scatter
-          of studies.
+        comment: Correct funnel plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: inverted y-axis, vertical summary effect
-          line, pseudo 95% CI funnel (diagonal lines), individual study scatter, null
-          effect dashed reference line at x=0, weight-proportional marker sizing.'
+        comment: Inverted SE axis, summary line, diagonal pseudo-95% limits, weight-sized
+          points, null line at 0 distinguishable from the summary (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = log odds ratio (effect size), Y-axis = standard error (inverted).
-          All 15 studies visible. Funnel correctly centered on summary effect.
+        comment: Effect on x, SE on y, marks at their values, all studies in range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exactly ''funnel-meta-analysis · python · matplotlib · anyplot.ai''.
-          Legend correctly labels all four series: Summary effect, Null effect (OR=1),
-          Inside funnel, Outside funnel.'
+        comment: Mandated title; legend entries readable and matching
     data_quality:
       score: 15
       max: 15
@@ -187,23 +164,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all funnel plot features: studies inside and outside funnel,
-          asymmetry simulating publication bias, varying study precisions (different
-          SEs), weight-proportional sizing.'
+        comment: Studies inside and outside the limits, precision spread, mild asymmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 15 RCTs comparing drug vs placebo with log odds ratios — real, neutral
-          medical research scenario. Appropriate for Cochrane-style meta-analysis.
+        comment: 15 drug-vs-placebo RCTs with log odds ratios, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log odds ratios range ~-1.5 to 0.75, SEs 0.05–0.55, summary effect
-          -0.4 — all factually plausible for a beneficial drug effect in an RCT meta-analysis.
+        comment: LORs about -1.5 to 0.7, SEs 0.05–0.55, pooled about -0.47; checked
+          on the axes; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -213,53 +187,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → data → plot → save. No functions
-          or classes.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patheffects, matplotlib.pyplot, numpy — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Appropriate complexity. No fake functionality.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Current API.
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Uses Axes methods throughout (ax.scatter, ax.plot, ax.axvline, ax.fill_betweenx,
-          ax.annotate). Correct matplotlib OO API.
+        passed: false
+        comment: OO Axes API with fill_betweenx, axvline, annotate with offset points,
+          scatter per class
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses matplotlib.patheffects.Stroke + Normal for halo effect on the
-          summary line (distinctive matplotlib feature). fill_betweenx for funnel
-          region. However, no use of truly unique matplotlib capabilities (e.g., custom
-          transforms, blended transforms, or figure-level compositing).
+        passed: false
+        comment: matplotlib.patheffects Stroke/withStroke halos
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15597
+    code: no_visible_improvement
+    note: '#15597 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
