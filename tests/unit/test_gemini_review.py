@@ -386,8 +386,9 @@ def test_keepalive_probes_start_well_before_a_silent_connection_is_dropped(gr):
 
         assert sock.getsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE)
         idle = getattr(socket, "TCP_KEEPIDLE", None) or getattr(socket, "TCP_KEEPALIVE", None)
-        if idle is not None:
-            assert sock.getsockopt(socket.IPPROTO_TCP, idle) <= 60
+        for option in (idle, getattr(socket, "TCP_KEEPINTVL", None)):
+            if option is not None:
+                assert sock.getsockopt(socket.IPPROTO_TCP, option) <= 60
 
 
 def test_other_flex_errors_are_raised(gr, types, monkeypatch, tmp_path, repo):

@@ -185,10 +185,11 @@ git worktree remove --force "$W"
   second or third attempt. A connection without traffic was dropped on the way after about
   four minutes, and the request then sat out its 900 seconds, up to three times over. That is
   why Carbon "hung" on most briefings. The script now sends TCP keepalive probes. The proof was one prompt sent three times at the same
-  moment: with probes it answered after 412 seconds, streamed after 496 seconds, and
-  without probes nothing had arrived after 900 seconds. A run without output for ten
-  minutes is therefore not yet a hang. A `ReadTimeout` after that is a real one: say so and
-  fall back to Argon.
+  moment: with probes it answered after 412 seconds, streamed after 496 seconds, and without
+  probes nothing had arrived after 1,500 seconds, so a longer timeout doesn't help. The review
+  that had failed three times then answered, its last turn after 489 seconds. A turn of ten
+  minutes is therefore no hang. A `ReadTimeout` comes after 15 minutes and is a real one: say
+  so and fall back to Argon.
 - **Flash is on probation.** The owner's decision on 2026-10-22: measure it on real PRs,
   with no extra test runs. On every PR Flash reviewed, once Copilot's review is in, add
   `copilot_findings` (the real ones) and `matched_copilot` (how many of those Flash also
