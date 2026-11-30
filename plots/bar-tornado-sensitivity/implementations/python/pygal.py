@@ -1,12 +1,15 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-02
 """
 
 import importlib.util
+import math
 import os
 import sys
+
+import pandas as pd
 
 
 # Prevent this file (pygal.py) from shadowing the installed pygal package
@@ -33,41 +36,49 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — canonical order; first series always #009E73
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data — NPV sensitivity analysis for a capital investment project
-# Base case NPV = $2.5M; each parameter varied between its low and high scenarios
-parameters = [
-    "Discount Rate",
-    "Revenue Growth",
-    "Material Cost",
-    "Labor Cost",
-    "Tax Rate",
-    "Salvage Value",
-    "Initial Investment",
-    "Operating Margin",
-    "Inflation Rate",
-]
-base_value = 2.5  # $2.5M base case NPV
+# Columns: set these to your table's column names
+PARAMETER = "Parameter"  # role: parameter
+LOW_VALUE = "NPV at low input ($M)"  # role: low_value
+HIGH_VALUE = "NPV at high input ($M)"  # role: high_value
+BASE_VALUE = "Base case NPV ($M)"  # role: base_value
 
-low_values = [3.8, 1.6, 2.9, 2.7, 2.9, 2.3, 2.8, 1.9, 2.3]
-high_values = [1.4, 3.6, 2.0, 2.2, 2.1, 2.7, 2.2, 3.2, 2.6]
+# Data: NPV sensitivity analysis for a capital investment project (base case NPV = $2.5M);
+# replace this block with your own table, for example df = pd.read_csv("sensitivity.csv")
+df = pd.DataFrame(
+    {
+        PARAMETER: [
+            "Discount Rate",
+            "Revenue Growth",
+            "Material Cost",
+            "Labor Cost",
+            "Tax Rate",
+            "Salvage Value",
+            "Initial Investment",
+            "Operating Margin",
+            "Inflation Rate",
+        ],
+        LOW_VALUE: [3.8, 1.6, 2.9, 2.7, 2.9, 2.3, 2.8, 1.9, 2.3],
+        HIGH_VALUE: [1.4, 3.6, 2.0, 2.2, 2.1, 2.7, 2.2, 3.2, 2.6],
+        BASE_VALUE: [2.5] * 9,
+    }
+)
 
-# Compute deviations from base and sort by total range (widest bar at top)
-deviations = []
-for i, param in enumerate(parameters):
-    low_dev = low_values[i] - base_value
-    high_dev = high_values[i] - base_value
-    total_range = abs(high_values[i] - low_values[i])
-    deviations.append((param, low_dev, high_dev, total_range))
-
+# Plot: reads only df and the constants above
+base_value = df[BASE_VALUE].iloc[0]
+table = df.assign(
+    low_dev=df[LOW_VALUE] - df[BASE_VALUE],
+    high_dev=df[HIGH_VALUE] - df[BASE_VALUE],
+    total_range=(df[HIGH_VALUE] - df[LOW_VALUE]).abs(),
+)
 # Ascending sort: pygal draws the last-added x_label at the top
-deviations.sort(key=lambda x: x[3], reverse=False)
-
-sorted_params = [d[0] for d in deviations]
-sorted_low_devs = [d[1] for d in deviations]
-sorted_high_devs = [d[2] for d in deviations]
+table = table.sort_values("total_range", kind="stable").reset_index(drop=True)
 
 # Mark the top driver (last in ascending sort = widest bar = top of chart)
-sorted_params[-1] = f"* {sorted_params[-1]}"
+labels = table[PARAMETER].tolist()
+labels[-1] = f"* {labels[-1]}"
+
+# Symmetric value axis, rounded up to 0.1 above the largest deviation
+axis_limit = math.ceil(max(table["low_dev"].abs().max(), table["high_dev"].abs().max()) * 1.05 * 10) / 10
 
 # Title with length-based fontsize scaling (67-char baseline at size 66)
 title_text = "NPV Sensitivity Analysis · bar-tornado-sensitivity · python · pygal · anyplot.ai"
@@ -82,9 +93,11 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     colors=IMPRINT_PALETTE,
+    opacity="1",
+    value_colors=("#1A1A17", "#1A1A17"),
     title_font_size=title_fs,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     value_label_font_size=36,
@@ -110,7 +123,7 @@ chart = pygal.HorizontalStackedBar(
     show_x_guides=False,
     show_y_guides=False,
     y_labels_major=[0],
-    range=(-1.4, 1.4),
+    range=(-axis_limit, axis_limit),
     print_values=True,
     print_values_position="center",
     value_formatter=lambda x: f"{x:+.1f}" if x else "",
@@ -124,16 +137,16 @@ chart = pygal.HorizontalStackedBar(
     zero=0,
 )
 
-chart.x_labels = sorted_params
+chart.x_labels = labels
 
 # Dict-based values provide rich interactive tooltips — distinctive pygal feature
 low_series = [
     {"value": v, "label": f"{p}: NPV ${base_value + v:.1f}M (base ${base_value}M)"}
-    for v, p in zip(sorted_low_devs, sorted_params, strict=True)
+    for v, p in zip(table["low_dev"], labels, strict=True)
 ]
 high_series = [
     {"value": v, "label": f"{p}: NPV ${base_value + v:.1f}M (base ${base_value}M)"}
-    for v, p in zip(sorted_high_devs, sorted_params, strict=True)
+    for v, p in zip(table["high_dev"], labels, strict=True)
 ]
 
 chart.add("Low Input Effect", low_series)
