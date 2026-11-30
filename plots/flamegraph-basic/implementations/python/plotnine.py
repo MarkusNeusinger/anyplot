@@ -1,7 +1,7 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-08
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-11-30
 """
 
 import os
@@ -18,10 +18,8 @@ for entry in (script_dir, "", "."):
 
 from plotnine import (  # noqa: E402
     aes,
-    annotate,
     coord_cartesian,
     element_blank,
-    element_line,
     element_rect,
     element_text,
     geom_rect,
@@ -53,7 +51,24 @@ BAR_EDGE = PAGE_BG  # subtle gap between siblings, theme-aware
 # on those leaves so the function name stays high-contrast.
 AMBER_LABEL_INK = "#1A1A17"
 
-# Data — simulated CPU profiling stacks (web request handling, 59 unique stacks)
+# Columns: set these to your table's column names
+STACK = "stack"  # role: stack
+FUNCTION = "function"  # role: function
+VALUE = "samples"  # role: value
+
+# Derived columns of the layout below the Data block
+DEPTH = "depth"
+PARENT = "parent"
+XMIN = "xmin"
+XMAX = "xmax"
+YMIN = "ymin"
+YMAX = "ymax"
+LABEL = "label"
+LABEL_X = "label_x"
+LABEL_Y = "label_y"
+LABEL_COLOR = "label_color"
+
+# Data: simulated CPU profiling stacks (web request handling, 59 unique stacks); replace with your own table
 stacks = {
     "main": 1000,
     "main;request_handler": 800,
@@ -115,81 +130,43 @@ stacks = {
     "main;heartbeat": 15,
     "main;heartbeat;ping_monitoring": 10,
 }
+df = pd.DataFrame(
+    {STACK: list(stacks), FUNCTION: [path.split(";")[-1] for path in stacks], VALUE: list(stacks.values())}
+)
 
-# Compute x positions level by level, children laid out within their parent's extent
-total_samples = stacks["main"]
-depth_children: dict[tuple[int, str | None], list[tuple[str, str, int]]] = {}
-for stack_path, samples in stacks.items():
-    parts = stack_path.split(";")
-    depth = len(parts) - 1
-    parent = ";".join(parts[:-1]) if depth > 0 else None
-    depth_children.setdefault((depth, parent), []).append((parts[-1], stack_path, samples))
+# Plot: reads only df and the constants above
+df[DEPTH] = df[STACK].str.count(";")
+df[PARENT] = df[STACK].str.rsplit(";", n=1).str[0].where(df[DEPTH] > 0, "")
+total_samples = df.loc[df[DEPTH] == 0, VALUE].sum()
 
-positions: dict[str, tuple[int, int]] = {"main": (0, total_samples)}
-max_stack_depth = max(len(p.split(";")) - 1 for p in stacks)
-for current_depth in range(1, max_stack_depth + 1):
-    for (d, parent), children in sorted(depth_children.items()):
-        if d != current_depth or parent not in positions:
-            continue
-        x_cursor = positions[parent][0]
-        for _func_name, stack_path, samples in children:
-            positions[stack_path] = (x_cursor, x_cursor + samples)
-            x_cursor += samples
+# x positions: each frame starts at its parent's left edge, siblings laid out side by side;
+# frames without a parent in the table (several roots) start side by side at zero
+start: dict[str, float] = {}
+cursor: dict[str, float] = {"": 0.0}
+for stack_path, parent, value in df.sort_values(DEPTH, kind="stable")[[STACK, PARENT, VALUE]].itertuples(index=False):
+    key = parent if parent in start else ""
+    start[stack_path] = cursor.setdefault(key, start.get(key, 0.0))
+    cursor[key] += value
+df[XMIN] = df[STACK].map(start)
+df[XMAX] = df[XMIN] + df[VALUE]
+df[YMIN] = df[DEPTH] + 0.05
+df[YMAX] = df[DEPTH] + 0.95
 
-# Identify the hottest call path (greedy descend by max-sample child) for emphasis
-hottest_path: set[str] = set()
-cursor_stack = "main"
-while True:
-    hottest_path.add(cursor_stack)
-    cursor_depth = cursor_stack.count(";")
-    kids = depth_children.get((cursor_depth + 1, cursor_stack), [])
-    if not kids:
-        break
-    cursor_stack = max(kids, key=lambda c: c[2])[1]
+# Labels only where the name fits inside its bar; dark text on the light amber bars in dark mode
+fits = df[VALUE] / total_samples >= (0.0078 * df[FUNCTION].str.len()).clip(lower=0.04)
+df[LABEL] = df[FUNCTION].where(fits, "")
+df[LABEL_X] = (df[XMIN] + df[XMAX]) / 2
+df[LABEL_Y] = df[DEPTH] + 0.5
+df[LABEL_COLOR] = INK
+if THEME == "dark":
+    df.loc[df[VALUE] < 200, LABEL_COLOR] = AMBER_LABEL_INK
+max_depth = df[DEPTH].max()
 
-# Build dataframe. Label color flips to dark INK on amber bars in dark mode so
-# the function name stays readable on the lightest fills (~samples < 200 sit in
-# the amber stop of the warm gradient).
-records = []
-for stack_path, (xmin, xmax) in positions.items():
-    parts = stack_path.split(";")
-    depth = len(parts) - 1
-    func_name = parts[-1]
-    samples = xmax - xmin
-    width_frac = samples / total_samples
-    is_amber = samples < 200
-    label_color = AMBER_LABEL_INK if (THEME == "dark" and is_amber) else INK
-    # Suppress labels that won't fit within the bar (~0.5% canvas per glyph at size 6 mm)
-    fits = width_frac >= max(0.04, 0.005 * len(func_name))
-    records.append(
-        {
-            "xmin": xmin,
-            "xmax": xmax,
-            "ymin": depth + 0.05,
-            "ymax": depth + 0.95,
-            "depth": depth,
-            "func": func_name,
-            "samples": samples,
-            "label": func_name if fits else "",
-            "label_x": (xmin + xmax) / 2,
-            "label_y": depth + 0.5,
-            "label_color": label_color,
-            "on_hot_path": stack_path in hottest_path,
-        }
-    )
-
-df = pd.DataFrame(records)
-hot_df = df[df["on_hot_path"]].copy()
-max_depth = int(df["depth"].max())
-
-# Plot — geom_rect grammar with sample-count fill mapping (data storytelling: hotspots glow)
 plot = (
     ggplot(df)
-    + geom_rect(aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="samples"), color=BAR_EDGE, size=0.4)
-    # Outline the hottest call path so the eye lands on the bottleneck immediately
-    + geom_rect(hot_df, aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), fill=None, color=INK, size=0.9)
+    + geom_rect(aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=VALUE), color=BAR_EDGE, size=0.4)
     + geom_text(
-        aes(x="label_x", y="label_y", label="label", color="label_color"),
+        aes(x=LABEL_X, y=LABEL_Y, label=LABEL, color=LABEL_COLOR),
         size=6,
         fontweight="bold",
         family="DejaVu Sans",
@@ -201,19 +178,8 @@ plot = (
     )
     + scale_x_continuous(expand=(0, 0))
     + scale_y_continuous(expand=(0, 0.1))
-    + coord_cartesian(ylim=(0, max_depth + 1.3))
+    + coord_cartesian(ylim=(0, max_depth + 1.1))
     + labs(title="flamegraph-basic · python · plotnine · anyplot.ai")
-    + annotate(
-        "text",
-        x=total_samples,
-        y=max_depth + 1.1,
-        label=f"Total: {total_samples:,} samples  ·  outlined = hottest call path",
-        ha="right",
-        va="top",
-        size=7,
-        color=INK_SOFT,
-        family="DejaVu Sans",
-    )
     + theme_void()
     + theme(
         figure_size=(8, 4.5),
@@ -230,7 +196,6 @@ plot = (
         legend_key_width=70,
         legend_key_height=8,
         legend_box_margin=4,
-        legend_ticks=element_line(color=PAGE_BG, size=0.6),
     )
 )
 
