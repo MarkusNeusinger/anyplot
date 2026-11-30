@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-07
@@ -16,6 +16,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+import pandas as pd
 from matplotlib.patheffects import withStroke
 from scipy import stats
 
@@ -33,27 +34,34 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BRAND = IMPRINT_PALETTE[0]  # "#009E73" — failures + fit (first categorical series)
 RED = IMPRINT_PALETTE[4]  # "#AE3030" — 63.2% reference (semantic alarm threshold)
 
-# Data — turbine blade fatigue-life (hours)
-np.random.seed(42)
-shape_true, scale_true = 2.5, 8000
-n_total = 30
-n_failures = 24
-n_censored = n_total - n_failures
+# Constants
+CHARACTERISTIC_LIFE_P = 0.632  # Weibull CDF at the scale parameter eta: 1 - 1/e
+EARLY_CENSOR_P = 0.05  # plotting position of a suspension before the first failure
 
-failure_times = np.sort(stats.weibull_min.rvs(shape_true, scale=scale_true, size=n_failures))
+# Column constants
+TIME = "Time to Failure (hours)"  # role: time_to_failure
+CENSORED = "Right-censored"  # role: is_censored
+
+# Data: replace this block with your own table, for example df = pd.read_csv("failures.csv")
+# Turbine blade fatigue-life (hours): 24 failures and 6 right-censored suspensions
+np.random.seed(42)
+failure_times = np.sort(stats.weibull_min.rvs(2.5, scale=8000, size=24))
 failure_times[2] *= 0.75  # early outlier — adds diagnostic interest
 failure_times[-3] *= 1.25  # late outlier
-censored_times = np.sort(np.random.uniform(2000, 10000, size=n_censored))
+censored_times = np.sort(np.random.uniform(2000, 10000, size=6))
+df = pd.DataFrame(
+    {
+        TIME: np.concatenate([failure_times, censored_times]),
+        CENSORED: np.concatenate([np.zeros(len(failure_times), dtype=bool), np.ones(len(censored_times), dtype=bool)]),
+    }
+)
 
-all_times = np.concatenate([failure_times, censored_times])
-is_censored = np.concatenate([np.zeros(n_failures, dtype=bool), np.ones(n_censored, dtype=bool)])
-sort_idx = np.argsort(all_times)
-all_times = all_times[sort_idx]
-is_censored = is_censored[sort_idx]
+# Plot
+df = df.dropna(subset=[TIME]).sort_values(TIME).reset_index(drop=True)
+failure_times_sorted = df.loc[~df[CENSORED], TIME].to_numpy()
+censored_times_vals = df.loc[df[CENSORED], TIME].to_numpy()
 
 # Median rank plotting positions (Benard's approximation)
-failure_indices = np.where(~is_censored)[0]
-failure_times_sorted = all_times[failure_indices]
 ranks = np.arange(1, len(failure_times_sorted) + 1)
 median_rank = (ranks - 0.3) / (len(failure_times_sorted) + 0.4)
 
@@ -61,19 +69,15 @@ median_rank = (ranks - 0.3) / (len(failure_times_sorted) + 0.4)
 weibull_y = np.log(-np.log(1 - median_rank))
 
 # Least-squares fit on log(time) vs Weibull_y
-log_times = np.log(failure_times_sorted)
-slope, intercept = np.polyfit(log_times, weibull_y, 1)
-beta = slope
+beta, intercept = np.polyfit(np.log(failure_times_sorted), weibull_y, 1)
 eta = np.exp(-intercept / beta)
 
 # Censored plotting positions (interpolated from adjacent median ranks)
-censored_indices = np.where(is_censored)[0]
-censored_times_vals = all_times[censored_indices]
 censored_y_positions = []
 for ct in censored_times_vals:
     idx = np.searchsorted(failure_times_sorted, ct, side="right")
     if idx == 0:
-        f_val = 0.05
+        f_val = EARLY_CENSOR_P
     elif idx >= len(median_rank):
         f_val = median_rank[-1]
     else:
@@ -86,7 +90,7 @@ fit_x = np.linspace(np.min(failure_times_sorted) * 0.5, np.max(failure_times_sor
 fit_y = beta * np.log(fit_x) - beta * np.log(eta)
 
 # 63.2% reference — characteristic life (where Weibull CDF = 1 - 1/e)
-y_632 = np.log(-np.log(1 - 0.632))
+y_632 = np.log(-np.log(1 - CHARACTERISTIC_LIFE_P))
 
 # Explicit y range for reliable twinx sync
 all_y = np.concatenate([weibull_y, censored_y_positions, fit_y])
@@ -152,7 +156,7 @@ ax.text(
 ax.set_ylim(y_min, y_max)
 
 # Secondary y-axis — cumulative probability labels (bridges raw Weibull scale)
-prob_levels = [0.01, 0.05, 0.10, 0.20, 0.50, 0.632, 0.90, 0.99]
+prob_levels = [0.01, 0.05, 0.10, 0.20, 0.50, CHARACTERISTIC_LIFE_P, 0.90, 0.99]
 prob_y_ticks = [np.log(-np.log(1 - p)) for p in prob_levels]
 ax2 = ax.twinx()
 ax2.set_ylim(y_min, y_max)
@@ -173,7 +177,7 @@ ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad
 
 # Primary axes labels and ticks
 ax.set_xscale("log")
-ax.set_xlabel("Time to Failure (hours)", fontsize=10, color=INK, labelpad=4)
+ax.set_xlabel(TIME, fontsize=10, color=INK, labelpad=4)
 ax.set_ylabel("ln(−ln(1−F))", fontsize=10, color=INK, labelpad=4)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.xaxis.set_major_formatter(ticker.FuncFormatter(lambda x, _: f"{x:,.0f}"))
