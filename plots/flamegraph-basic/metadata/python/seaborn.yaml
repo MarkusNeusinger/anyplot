@@ -2,155 +2,134 @@ library: seaborn
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:34Z'
-updated: '2026-06-08T20:43:23Z'
-generated_by: claude-opus
-workflow_run: 27164611384
+updated: '2026-11-30T22:43:52Z'
+generated_by: claude-sonnet
+workflow_run: 46528372791
 issue: 4665
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - Theme-adaptive chrome correctly threaded through sns.set_theme rc params — both
-    light (#FAF8F1) and dark (#1A1A17) backgrounds render with appropriate ink colors,
-    no dark-on-dark or light-on-light failures.
-  - Imprint warm palette via sns.blend_palette([AMBER, OCHRE, RED]) — stays inside
-    the Imprint identity while honoring the flame-graph warm-palette convention from
-    the spec.
-  - 'Hot path highlighted with brand-green #009E73 outline (main → process_request
-    → handle_route → query_database → execute → send_query) creates an unmistakable
-    focal point and elevates DE-03 storytelling beyond a generic flame graph.'
-  - 'Luminance-based per-bar text color (INK on light bars, #FAF8F1 on dark bars)
-    keeps in-bar labels readable across the entire warm gradient.'
-  - 'Smart label sizing/truncation: bars >9% get 7pt, >4.5% get 6pt, narrow bars skip
-    labels entirely — avoids the tiny-truncated-5pt clutter that was flagged in attempt
-    1.'
-  - RES=4 column expansion of the heatmap substrate eliminates the antialiased seams
-    between sibling bars at the same depth, giving the directly-adjacent look the
-    spec requires.
-  - hashlib.md5 instead of Python hash() — deterministic colors across PYTHONHASHSEED-randomised
-    processes, so light/dark renders match exactly.
-  - Realistic and neutral CPU-profiling dataset (web service request handler with
-    auth, DB query, serialization, logging) — domain-plausible and free of controversial
-    content.
-  - Title exactly matches mandated format 'flamegraph-basic · python · seaborn · anyplot.ai'.
-    Canvas at figsize=(8, 4.5)·dpi=400 hits 3200×1800 cleanly (no canvas gate failure).
+  - sns.heatmap with a mask over a snapped column grid gives seam-free adjacent sibling
+    bars, exactly as the spec's adjacency Note asks.
+  - 'sns.blend_palette(as_cmap=True) builds the warm flame ramp from the Imprint warm
+    members #DDCC77, #BD8233, #AE3030.'
+  - Label ink follows the bar's fill luminance, not the theme, so in-bar labels on
+    light fills stay dark in both renders.
+  - Single profile with no highlighted path or callouts — clean basic variant.
+  - Theme chrome threaded through sns.set_theme rc; both renders correct.
   weaknesses:
-  - The continuous warm colormap is built from Imprint warm anchors via sns.blend_palette
-    rather than from imprint_seq/imprint_div. This is a justified deviation (spec
-    explicitly mandates a warm flame palette), but a future reviewer should note that
-    the canonical Imprint continuous cmaps are not used.
-  - color_for() helper function adds a small abstraction that bumps the implementation
-    slightly off pure KISS — it's reused twice (grid fill + label luminance), so the
-    abstraction is warranted, but a stricter reading docks 1 pt on CQ-01.
-  - The brand-green hot-path outline overlaps with the warm red-tones for any viewer
-    with red-green CVD — semantic context (focal-point outline, not categorical encoding)
-    keeps this acceptable, but a CVD-strict pass would prefer a non-green emphasis
-    (e.g., heavier black outline + label callout).
+  - 'VQ-01 (both): in-bar labels are set at 6–7 pt, below the 8 pt reference, and
+    white 6 pt text on mid-ochre fills (''verify_t…'', ''send_q…'') sits near 3:1
+    contrast → 8 pt where the label fits, and dark #1A1A17 ink on fills above about
+    0.40 luminance. Likely cause: fs = 7 if fraction > 0.09 else 6, and the 0.55 luminance
+    threshold for text_color.'
+  - 'SC-02 (both): C3 — handle_route and its sibling log_request at depth 2 (about
+    820–835 samples) get near-identical amber fills with no separator and read as
+    one bar → a thin page-colored separator between adjacent frames or a hue step
+    between neighbors. Likely cause: color_for() hashes each name independently of
+    its neighbor, and sns.heatmap(linewidths=0).'
+  - 'Suggestion: when a label must be truncated, drop the percentage before cutting
+    the name, so ''cleanup (…'' reads ''cleanup…''.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white at #FAF8F1 — correct, not pure white, not dark.
-      Chrome: title "flamegraph-basic · python · seaborn · anyplot.ai" rendered in dark INK and clearly readable at the top of the canvas. Axis labels "Samples" (x) and "Stack depth" (y) in dark INK, readable. Tick labels D0–D6 (y) and 0/200/400/600/800 (x) in INK_SOFT — visible and subtle. Subtle vertical grid lines at alpha=0.12 visible without dominating.
-      Data: warm flame palette (amber #DDCC77 → ochre #BD8233 → red #AE3030) blended via seaborn.blend_palette. First series role (focal hot path) uses brand green #009E73 as outline only. In-bar labels use dark INK on light amber bars and near-white #FAF8F1 on dark red bars (luminance-gated), all readable. Stacked layout with D0 main(100%) at bottom, ascending through process_request → handle_route → query_database → execute → send_query.
-      Legibility verdict: PASS — every text element clearly visible against the off-white surface, no light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'flamegraph-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Samples' and 'Stack depth', ticks 0–800 and D0–D6 in soft ink, faint vertical grid — all readable.
+      Data: 7 rows of adjacent warm bars (amber/ochre/red) with main (100%) at the bottom, process_request (63%), handle_route (37%), query_database (21%), execute (13%) climbing to a 7-deep tower; in-bar labels dark on light fills, white on red fills; no highlighted path. No categorical series, so no #009E73 needed.
+      Legibility verdict: PASS (small 6 pt white labels on mid-ochre are the weakest text)
 
     Dark render (plot-dark.png):
-      Background: warm near-black at #1A1A17 — correct, not pure black.
-      Chrome: same title in light INK (#F0EFE8), clearly readable. Axis labels and tick labels in INK_SOFT (#B8B7B0), readable. Vertical grid hint visible at the same alpha — chrome flipped to light tones.
-      Data: identical warm flame palette to the light render — confirmed amber/ochre/red bars in the same positions with the same hash-derived shading. Brand-green #009E73 hot-path outline identical and equally visible against the warm bars. In-bar labels keep the same luminance-gated dark/light text color (the bar fill colors are theme-invariant, so the per-bar text colors don't flip either — correct behavior).
-      Legibility verdict: PASS — no dark-on-dark text failures, ticks/labels/title all sit in light INK against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink, readable; no dark-on-dark.
+      Data: bar fills and label inks identical to the light render (label ink follows the fill, which is correct on theme-invariant fills).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Title, axes, ticks, and in-bar labels readable in both themes. Luminance-gated
-          per-bar text color keeps in-bar labels legible across the warm gradient.
-          Narrow bars (<4.5% fraction) intentionally skip labels.
+        passed: false
+        comment: Chrome readable in both themes; in-bar labels at 6-7 pt below the
+          8 pt reference and white 6 pt text on mid-ochre fills has low contrast (defect
+          line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text. Bars are directly adjacent (RES=4 grid expansion)
-          with no antialiased seams. In-bar labels truncate with ellipsis when too
-          long for their bar width.
+        comment: No text collisions; in-bar labels clip to their bars and truncate
+          with an ellipsis.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 'All ~63 stack frames visible across 7 depth levels. Hot path stands
-          out via #009E73 outline. Bar heights consistent.'
+        comment: All ~63 frames visible at uniform row height; narrow frames unlabeled,
+          as the spec permits.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm palette has good contrast. Green outline overlaps with red-tones
-          for CVD viewers but used semantically as a focal-point outline, not as categorical
-          encoding.
+        comment: Warm fills differ in lightness as well as hue; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate file does not exist — 3200×1800 dimensions met. Title
-          ~35% width, axis labels balanced, no overflow. fig.subplots_adjust used
-          (not bbox_inches='tight').
+        comment: 3200x1800 (no canvas gate file); the flame fills the axes, title
+          and labels fit, no overflow.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Samples'' and ''Stack depth'' are descriptive; samples is implicitly
-          the count unit.'
+        comment: '''Samples'' and ''Stack depth'' with D0-D6 ticks read as samples
+          and depth, not a time sequence.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Warm cmap built from Imprint warm anchors (#DDCC77, #BD8233, #AE3030)
-          via sns.blend_palette. Hot path uses brand green #009E73. Backgrounds correct
-          on both themes. Justified deviation from imprint_seq because spec explicitly
-          mandates warm flame palette.'
+        comment: 'Warm flame palette built from the Imprint warm members #DDCC77/#BD8233/#AE3030,
+          as the spec''s warm-palette Note asks; backgrounds #FAF8F1/#1A1A17 correct.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Above default. Custom blend_palette, theme-adaptive chrome, hot-path
-          emphasis, luminance-based text color, smart label sizing — multiple intentional
-          design choices.
+        comment: 'Beyond baseline: luminance-gated label ink per fill and a semibold
+          weight for the widest frames.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed via sns.despine, subtle vertical-only grid at alpha=0.12,
-          generous whitespace via subplots_adjust.
+        comment: 'Beyond baseline: bar edges snapped to shared heatmap columns so
+          siblings meet with no antialiased seam; vertical-only grid chosen for a
+          stacked chart.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Brand-green hot-path outline creates a clear focal point. Bold semibold
-          weight + percentages on larger bars establishes visual hierarchy.
+        comment: Percentages on frames above 7 % with bold weight above 12 % give
+          a self-chosen hierarchy of the heavy frames.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,29 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correctly rendered as a flame graph with stacked bars layered bottom-to-top
-          (D0 root at bottom).
+        comment: Correct flame graph; single profile with no highlighted path or callouts.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Warm palette ✓, layered rows ✓, adjacent bars with no gaps (RES=4
-          expansion) ✓, in-bar function-name labels with percentage ✓.
+        passed: false
+        comment: Rows per depth, adjacent siblings, warm palette, in-bar labels present;
+          C3 missed where handle_route and log_request share one amber fill (defect
+          line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis is sample count, Y-axis is stack depth, bar width proportional
-          to samples in that frame.
+        comment: x is samples (0-950), y depth with root at bottom; every callee within
+          its caller's span at its sample width.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'flamegraph-basic · python · seaborn · anyplot.ai'.
-          Legend correctly omitted (no categorical series to label).
+        comment: Title in the mandated format; no legend needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -190,94 +168,91 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 63 stack traces across 7 depth levels — demonstrates hierarchy, varied
-          widths, deep nesting, and clear hot path.
+        comment: '63 stacks over 7 depths: wide and narrow frames, deep tower, flat
+          stretches, self-time gaps.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web service request handler (auth, DB query, serialization, logging,
-          cleanup) — plausible and neutral.
+        comment: Web-service request handler profile (auth, DB query, serialization,
+          logging) — plausible and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sample counts from 8 to 950 (main). main(950) > process_request(600)
-          > handle_route(350) > query_database(200) > execute(120) follows realistic
-          profiling proportions.
+        comment: 'Checked children sums never exceed parents: main 950 = 50+600+80+180+40;
+          process_request 595<=600; handle_route 345<=350; query_database 195<=200;
+          execute 115<=120; send_query 50<=55.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper (color_for) — justified by reuse for grid fill + label
-          luminance, but adds a small abstraction over pure procedural style.
+        comment: Imports -> data -> layout -> heatmap -> save top to bottom; color_for
+          is a short helper above first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: hashlib.md5 keeps colors deterministic across PYTHONHASHSEED-randomised
-          processes.
+        comment: Deterministic data and a deterministic name hash.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: hashlib, os, matplotlib.pyplot, numpy, seaborn, matplotlib.patches.Rectangle
-          — all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complexity is intrinsic to the flame-graph layout problem. No fake
-          interactivity (AR-08 clean).
+        comment: Layout loop and grid are proportionate to the flame layout; no fake
+          UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. bbox_inches stays default. facecolor=PAGE_BG.
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: sns.set_theme with rc dict, sns.heatmap as the substrate with mask,
-          sns.blend_palette for the warm cmap, sns.despine — all idiomatic seaborn
-          patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: sns.blend_palette for perceptually smooth multi-stop interpolation
-          is a seaborn-distinctive feature (vs matplotlib's LinearSegmentedColormap).
-          Mask-aware heatmap also seaborn-flavored.
+        comment: 'Default: sns.set_theme rc, sns.heatmap with mask as substrate, sns.despine.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: sns.blend_palette(..., as_cmap=True) builds the warm ramp from Imprint
+          anchors — seaborn-distinctive.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T22:40:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - patches
+  - custom-colormap
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
   - explicit-figure
-  - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
-  - grid-styling
+  - publication-ready
+  - minimal-chrome
