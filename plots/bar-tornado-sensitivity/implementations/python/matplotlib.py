@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-02
@@ -10,6 +10,7 @@ import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens — Imprint palette chrome
@@ -19,48 +20,59 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint categorical palette — positions 1 and 2 for dual-series tornado
-COLOR_LOW = "#009E73"  # Imprint position 1 — brand green (Low Scenario)
-COLOR_HIGH = "#C475FD"  # Imprint position 2 — lavender   (High Scenario)
+# Imprint palette: all eight positions; Low and High Scenario take positions 1 and 2
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — NPV sensitivity analysis for a capital investment project ($M)
-base_npv = 12.5
+# Constants
+TOP_DRIVERS = 3  # how many of the widest bars get bold labels
+NARROW_RANGE_SHARE = 0.14  # bars narrower than this share of the widest get wider label nudges
 
-parameters = [
-    "Discount Rate",
-    "Revenue Growth",
-    "Initial CapEx",
-    "Operating Costs",
-    "Tax Rate",
-    "Terminal Value",
-    "Working Capital",
-    "Inflation Rate",
-    "Project Duration",
-    "Salvage Value",
-]
-low_npv = np.array([17.0, 7.6, 14.7, 15.2, 14.0, 10.3, 13.2, 13.4, 11.4, 11.9])
-high_npv = np.array([8.9, 18.4, 10.8, 10.1, 11.1, 15.6, 11.6, 11.7, 13.9, 13.1])
+# Columns: set these to your table's column names
+PARAMETER = "Parameter"  # role: parameter
+LOW = "NPV at low input ($M)"  # role: low_value
+HIGH = "NPV at high input ($M)"  # role: high_value
+BASE = "Base-case NPV ($M)"  # role: base_value
 
-# Sort by total range — widest bar at top
-total_range = np.abs(high_npv - low_npv)
-sort_idx = np.argsort(total_range)
-parameters = [parameters[i] for i in sort_idx]
-low_npv = low_npv[sort_idx]
-high_npv = high_npv[sort_idx]
+# Data: replace this block with your own table, for example df = pd.read_csv("sensitivity.csv")
+# NPV sensitivity analysis for a capital investment project ($M)
+df = pd.DataFrame(
+    {
+        PARAMETER: [
+            "Discount Rate",
+            "Revenue Growth",
+            "Initial CapEx",
+            "Operating Costs",
+            "Tax Rate",
+            "Terminal Value",
+            "Working Capital",
+            "Inflation Rate",
+            "Project Duration",
+            "Salvage Value",
+        ],
+        LOW: [17.0, 7.6, 14.7, 15.2, 14.0, 10.3, 13.2, 13.4, 11.4, 11.9],
+        HIGH: [8.9, 18.4, 10.8, 10.1, 11.1, 15.6, 11.6, 11.7, 13.9, 13.1],
+        BASE: [12.5] * 10,
+    }
+)
+
+# Plot: reads only df and the constants above
+base_npv = df[BASE].iloc[0]
+table = df.assign(_range=(df[HIGH] - df[LOW]).abs()).sort_values("_range", kind="stable").reset_index(drop=True)
+parameters = table[PARAMETER].tolist()
+low_npv = table[LOW].to_numpy()
+high_npv = table[HIGH].to_numpy()
+sorted_range = table["_range"].to_numpy()  # widest bar last, so it lands at the top
 
 low_delta = low_npv - base_npv
 high_delta = high_npv - base_npv
 
-y_pos = np.arange(len(parameters))
-n = len(parameters)
-top_k = 3
+n = len(table)
+y_pos = np.arange(n)
 
 # Intensity gradient — wider bars are more saturated; floor at 0.55 keeps narrow bars visible
-sorted_range = np.abs(high_npv - low_npv)
-range_norm = sorted_range / sorted_range.max()
+range_norm = np.nan_to_num(sorted_range / np.nanmax(sorted_range), nan=0.0)
 alphas = 0.55 + 0.45 * range_norm
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -70,7 +82,7 @@ for i in range(n):
         low_delta[i],
         left=base_npv,
         height=0.62,
-        color=COLOR_LOW,
+        color=IMPRINT_PALETTE[0],
         alpha=alphas[i],
         label="Low Scenario" if i == n - 1 else None,
         edgecolor=PAGE_BG,
@@ -81,7 +93,7 @@ for i in range(n):
         high_delta[i],
         left=base_npv,
         height=0.62,
-        color=COLOR_HIGH,
+        color=IMPRINT_PALETTE[1],
         alpha=alphas[i],
         label="High Scenario" if i == n - 1 else None,
         edgecolor=PAGE_BG,
@@ -92,12 +104,12 @@ for i in range(n):
 label_halo = [pe.withStroke(linewidth=2.5, foreground=PAGE_BG)]
 
 for i in range(n):
-    is_top = i >= n - top_k
+    is_top = i >= n - TOP_DRIVERS
     lsize = 9 if is_top else 8
     lweight = "bold" if is_top else "medium"
 
     # Wider nudge for narrow bars so label pairs don't crowd together
-    nudge = 0.30 if sorted_range[i] < 1.5 else 0.12
+    nudge = 0.30 if sorted_range[i] < NARROW_RANGE_SHARE * np.nanmax(sorted_range) else 0.12
 
     lx = low_npv[i]
     lo = -nudge if low_delta[i] < 0 else nudge
@@ -110,7 +122,7 @@ for i in range(n):
         ha=lh,
         fontsize=lsize,
         fontweight=lweight,
-        color=COLOR_LOW,
+        color=IMPRINT_PALETTE[0],
         path_effects=label_halo,
     )
 
@@ -125,7 +137,7 @@ for i in range(n):
         ha=hh,
         fontsize=lsize,
         fontweight=lweight,
-        color=COLOR_HIGH,
+        color=IMPRINT_PALETTE[1],
         path_effects=label_halo,
     )
 
@@ -150,7 +162,7 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:.0f}M"))
 ax.set_yticks(y_pos)
 ytick_labels = ax.set_yticklabels(parameters, fontsize=8, color=INK_SOFT)
 for i in range(n):
-    if i >= n - top_k:
+    if i >= n - TOP_DRIVERS:
         ytick_labels[i].set_fontweight("bold")
         ytick_labels[i].set_fontsize(9)
         ytick_labels[i].set_color(INK)
@@ -176,8 +188,8 @@ ax.spines["bottom"].set_color(INK_SOFT)
 ax.xaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
 # Tight x-limits — minimize excess padding while leaving room for bar-end labels
-x_min = min(low_npv.min(), high_npv.min())
-x_max = max(low_npv.max(), high_npv.max())
+x_min = min(np.nanmin(low_npv), np.nanmin(high_npv))
+x_max = max(np.nanmax(low_npv), np.nanmax(high_npv))
 x_span = x_max - x_min
 ax.set_xlim(x_min - 0.14 * x_span, x_max + 0.14 * x_span)
 
