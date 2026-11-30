@@ -2,62 +2,50 @@ library: letsplot
 language: python
 specification_id: heatmap-rainflow
 created: '2026-03-02T21:09:10Z'
-updated: '2026-06-02T10:06:53Z'
+updated: '2026-11-30T14:49:49Z'
 generated_by: claude-sonnet
-workflow_run: 26812024593
+workflow_run: 46441646494
 issue: 4465
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-rainflow/python/letsplot/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Perfect spec compliance — 2D heatmap with amplitude on Y-axis, mean stress on
-    X-axis, colorbar with log₁₀-spaced tick labels, and physical units (MPa) on both
-    axes
-  - Correct Imprint sequential colormap (low=#009E73 → high=#4467A3) applied to pre-computed
-    log₁₀ cycle counts — single-polarity data matched to imprint_seq exactly
-  - Both light (#FAF8F1) and dark (#1A1A17) themes render correctly with full theme-adaptive
-    chrome — all text colors, legend box fill, axis lines, and backgrounds flip properly
-    between themes
-  - Two meaningful annotations (peak count location + resonance cluster label) create
-    visual hierarchy and guide the reader to the key insights in the fatigue matrix
-  - 'Realistic engineering data: exponential amplitude decay (high cycles at low amplitude)
-    plus a secondary resonance cluster at 80 MPa / 55 MPa mean — matches real-world
-    rainflow matrix physics'
-  - All font sizes explicitly set (title=16, subtitle=11, caption=9, axis_title=12,
-    axis_text=10, legend_text=10, legend_title=12) — well-proportioned at 2400×2400
-    px
-  - Idiomatic letsplot usage with layer_tooltips using .format()/.line() chain — a
-    letsplot-distinctive tooltip customization pattern; also produces both PNG and
-    HTML outputs correctly
+  - Every occupied bin is its own geom_tile cell at its amplitude and mean, with relative
+    width/height 0.92 leaving page-colored seams so individual bins read cleanly
+  - Correct imprint_seq fields ramp per theme (pale mint → green → deep blue → violet
+    on light, olive → green → pale blue on dark), sampled with ramp_color into scale_fill_gradientn
+    exactly as the library prompt prescribes
+  - Log10 fill with colorbar breaks and labels derived from the data range (5 … 1,000),
+    so the color bar names the count and matches the scale
+  - Empty bins are left out of the data and show the page color, clearly distinct
+    from the lowest-count cells in both themes; the narrowing occupied region is visible
+  - coord_cartesian limits derived from the bin steps fit the matrix to the panel;
+    theme tokens threaded through every chrome element in both renders
+  - Custom layer_tooltips lines with units for amplitude, mean and cycles in the HTML
+    output
   weaknesses:
-  - 'DE-01 at 5/8: Aesthetic sophistication is above defaults but not exceptional
-    — design is driven largely by mandatory style-guide requirements (Imprint colormap,
-    warm backgrounds); voluntary design choices (annotations, typography) are solid
-    but not FiveThirtyEight-level'
-  - 'DE-02 at 4/6: Axis spines (axis_line) are still rendered; for a heatmap with
-    a full data grid, removing all four spines would improve visual cleanliness —
-    consider element_blank() for axis_line to let the tiles stand without a frame'
-  - 'LM-02 at 3/5: layer_tooltips is used but the tooltip template is straightforward;
-    more advanced letsplot features such as custom theme objects or the use of geom_point/layer
-    composition on top of the heatmap for cluster markers could demonstrate deeper
-    library mastery'
+  - 'Suggestion: the ''Resonance cluster'' and ''Peak'' label boxes cover several
+    data cells; placing them over empty corners or shrinking them would keep every
+    bin visible.'
+  - 'Suggestion: format the tooltip values (e.g. .format for the amplitude and mean
+    to 0 decimals) so hover shows 80 MPa rather than raw float centers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Bold title "heatmap-rainflow · python · letsplot · anyplot.ai" in dark ink (#1A1A17), spanning ~80% of canvas width — fully readable. Subtitle "Variable-amplitude fatigue load spectrum · resonance-induced secondary cluster" in INK_SOFT, clearly legible. Caption "Simulated rainflow matrix · cycle counts on log₁₀ scale" at bottom in INK_MUTED, small (9pt) but readable. Axis labels "Mean Stress (MPa)" and "Stress Amplitude (MPa)" in bold dark ink, well-proportioned. Tick labels in INK_SOFT — all readable. Legend "Cycle Count" in dark ink with elevated-background box (#FFFDF6).
-      Data: 2D heatmap using Imprint sequential colormap (low=#009E73 teal-green → high=#4467A3 blue). Low-amplitude tiles (bottom) appear blue-ish (high cycle count ~600-1000), high-amplitude tiles (top) appear teal-green (low cycle count ~5-50). Resonance cluster patch (~80-120 MPa amplitude, 55-70 MPa mean) shows a distinct brighter teal band indicating secondary elevation of cycle counts. Zero-count bins (filtered out) appear as #FAF8F1 background — visually distinct. Two annotations: "Peak: 1,128 cycles" (bold) near bottom and "Resonance cluster" in lighter text near center-right.
-      Legibility verdict: PASS — all text clearly readable against light background, no light-on-light failures.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold title "heatmap-rainflow · python · letsplot · anyplot.ai" (~75% width), subtitle in INK_SOFT, caption in INK_MUTED, axis titles "Mean Stress (MPa)" / "Stress Amplitude (MPa)" bold dark, ticks readable; colorbar "Cycle Count" with labels 5…1,000 in an elevated box. All readable.
+      Data: 20x20 grid of separated tiles; imprint_seq fields ramp pale mint (rare, top/edges) → brand green → deep blue → dark violet (peak near amplitude 10, mean 5–35). Empty bins show page color in top corners (occupied region narrows upward). Secondary darker patch near amplitude 80 / mean 50–60. Two boxed labels "Peak: 1,128 cycles" and "Resonance cluster" sit over cells.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title and subtitle render in light text (#F0EFE8 / INK), fully readable against dark background. Tick labels and axis titles in INK_SOFT (#B8B7B0) — clearly visible. Caption in INK_MUTED (#A8A79F) — readable. Legend box uses ELEVATED_BG (#242420) with INK_SOFT border, readable.
-      Data: Heatmap data colors are identical to the light render — same teal-green (#009E73) to blue (#4467A3) gradient; the Imprint palette positions do not shift between themes. The resonance cluster patch and overall amplitude-decay pattern are visually identical. Colorbar tick labels in light text, fully readable.
-      Legibility verdict: PASS — no dark-on-dark failures; all text is light-colored against the near-black background; data colors unchanged from light render.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, axis titles and ticks in light ink, colorbar box #242420 with light labels; no dark-on-dark.
+      Data: same grid with the dark fields stops: dark olive (rare) → brand green → pale blue (peak); empty bins show the page and differ from the olive low end. Labels boxed in elevated dark with light text.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -68,85 +56,68 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, subtitle=11, caption=9,
-          axis_title=12, axis_text=10, legend=10/12). Well-proportioned at 2400x2400
-          px. Readable in both themes.
+        comment: All sizes set (16/11/9/12/10); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap. Annotations are placed in empty areas of the heatmap.
-          Tick labels well-spaced.
+        comment: No text collisions; callout boxes over cells are an unrequested layer
+          (suggestion only)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All heatmap tiles clearly visible with full Imprint sequential colormap
-          coverage. Zero-count bins appear as background — visually distinct per spec.
+        comment: Every bin a distinct cell with page-colored seams; colorbar visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap (green→blue) is CVD-safe per palette
-          design. No red-green sole-signal dependency.
+        comment: Lightness-ordered ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas appropriately chosen for symmetric heatmap.
-          Heatmap body fills 65-70% of canvas width, colorbar on right, balanced margins.
-          Good canvas utilization.
+        comment: Square canvas used well; matrix plus colorbar fill it, nothing cut
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Mean Stress (MPa)'', Y-axis: ''Stress Amplitude (MPa)''
-          — both descriptive with physical units.'
+        comment: Both axes descriptive with MPa
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'scale_fill_gradient(low=''#009E73'', high=''#4467A3'') — correct
-          imprint_seq for single-polarity continuous data. Plot backgrounds #FAF8F1
-          (light) / #1A1A17 (dark). Full theme-adaptive chrome in both renders.'
+        comment: imprint_seq fields stops per theme via ramp_color; correct backgrounds
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above well-configured defaults: voluntary design choices include
-          meaningful annotations, log₁₀ colorbar with human-readable labels (5, 10,
-          50, 100, 500, 1,000), subtitle + caption narrative. Not yet FiveThirtyEight-level
-          — mandatory style-guide elements (Imprint cmap, warm bg) do much of the
-          visual work.'
+        comment: Style-guide baseline typography and hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled (element_blank()) — correct for heatmap. Legend has
-          elevated background and border. Generous margins (40/20/20/20). theme_minimal()
-          base. Axis spines still rendered (axis_line=element_line) — removing them
-          would improve cleanliness.
+        comment: 'Raised by one: page-colored seams between tiles and coord limits
+          fitted to the bin extent, chosen for this matrix'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Two annotations guide viewer to key insights: peak count location
-          and resonance cluster. Subtitle describes the physical scenario. Log scale
-          on colorbar enables clear separation across 3 orders of magnitude. Viewer
-          is directed to the two dominant features of the rainflow matrix.'
+        passed: false
+        comment: Default; callouts are an annotation layer and earn no credit
     spec_compliance:
       score: 15
       max: 15
@@ -156,31 +127,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 2D heatmap using geom_tile with amplitude on Y-axis and mean
-          stress on X-axis.
+        comment: Rainflow heatmap with geom_tile
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: 2D heatmap, colorbar with cycle count
-          values, axis labels with MPa units, log scale treatment, zero-count bins
-          show background. Tick labels at bin centers.'
+        comment: Amplitude y, mean x, log sequential colormap, colorbar naming count,
+          MPa units, zero bins distinct (C1–C3); ticks are continuous values (C4 N/A)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Amplitude on Y-axis, mean value on X-axis, cycle count encoded as
-          color — exactly per spec. Axes show full data range.
+        comment: Cells at bin centers, axes fitted to the data, readable colorbar
+          ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''heatmap-rainflow · python · letsplot · anyplot.ai'' — correct
-          format. Legend labeled ''Cycle Count'' with human-readable log-scale tick
-          labels.'
+        comment: Correct title; colorbar titled 'Cycle Count'
     data_quality:
       score: 15
       max: 15
@@ -190,26 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all rainflow matrix features: exponential amplitude decay
-          (dominant low-amplitude cycles), Gaussian mean distribution, secondary resonance
-          cluster, and zero-count sparsity at extremes.'
+        comment: Low-amplitude pile-up, narrowing region, empty bins, secondary cluster
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world fatigue engineering scenario with MPa stress units, physically
-          plausible amplitude (10-200 MPa) and mean stress (-50 to 100 MPa) ranges.
-          Secondary resonance cluster is a realistic feature of variable-amplitude
-          fatigue data.
+        comment: Plausible fatigue load spectrum in MPa
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cycle counts (max ~1,128) are factually plausible for a binned rainflow
-          matrix. Amplitude range, mean stress range, and the exponential decay model
-          (1000*exp(-0.022*amplitude)) reflect correct fatigue physics.
+        comment: 'Checked: amplitudes 10–200 MPa, means -50–100 MPa, peak 1,128 cycles
+          from the computation; plausible'
     code_quality:
       score: 10
       max: 10
@@ -219,72 +181,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → theme tokens → data generation → DataFrame
-          → plot → save. No functions or classes.'
+        comment: Linear; ramp_color is the library-prompt helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at the top of data generation section.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports are used: LetsPlot, aes, coord_cartesian, element_blank,
-          element_line, element_rect, element_text, geom_text, geom_tile, ggplot,
-          ggsize, guide_colorbar, labs, layer_tooltips, scale_fill_gradient, scale_x_continuous,
-          scale_y_continuous, theme, theme_minimal, ggsave.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. No over-engineering. Clever pre-computation of log10
-          with manual breaks/labels is appropriate complexity for the log scale requirement.
-          No fake interactive elements.
+        comment: Vectorised DataFrame build, appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses ggsave() with
-          scale=4. Current lets_plot API.
+        comment: Saves plot-{THEME}.png and .html with ggsave
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of ggplot grammar: geom_tile with aes mapping, scale_fill_gradient
-          with custom breaks/labels, guide_colorbar with custom dimensions (barwidth=18,
-          barheight=280, nbin=256), coord_cartesian for view clipping, theme() system
-          for all chrome customization.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses layer_tooltips() with .format() and .line() chain — a letsplot-distinctive
-          interactive tooltip customization not available in ggplot2/plotnine. Produces
-          both PNG and HTML outputs exploiting letsplot's interactive rendering. Pre-computed
-          log10 approach with custom break labels is a sophisticated data-prep pattern.
+        comment: 'Default: grammar with geom_tile, gradientn, guide_colorbar, coord_cartesian'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Custom layer_tooltips lines written for the values shown
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
+  rendered_at: '2026-11-30T14:46:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - matrix-construction
   dataprep:
+  - log-transform
   - binning
   styling:
   - custom-colormap
+  - minimal-chrome
