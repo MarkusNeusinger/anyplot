@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 genome-track-multi: Genome Track Viewer
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-11-30
+Quality: 88/100 | Updated: 2026-11-30
 """
 
 import os
