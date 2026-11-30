@@ -12,138 +12,128 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/pygal/plot-dark.html
-quality_score: 85
+quality_score: 80
 review:
   strengths:
-  - Correct HR diagram with reversed X-axis using -log10(T) transformation following
-    astrophysical convention
-  - All four stellar regions labeled (Main Sequence, Red Giants, Supergiants, White
-    Dwarfs) with bold, CSS stroke-outlined text readable in both themes
-  - Full Imprint palette compliance with theme-adaptive chrome — backgrounds, ink
-    tokens, and CSS-injected label fills all adapt correctly
-  - Sun reference point distinctly marked with prominent marker (dots_size=16) and
-    descriptive tooltip label
-  - Excellent data quality — all stellar populations represented with physically realistic
-    parameters; np.random.seed(42) ensures reproducibility
-  - Creative use of pygal null-series technique (chart.add(None, ...)) for region
-    labels — a genuinely library-specific pattern
+  - Reversed temperature axis built natively from -log10(T) with dict x_labels in
+    Kelvin
+  - Sun drawn as a distinct INK marker whose legend swatch matches it in both themes
+  - Region and Sun labels through pygal's print_labels, bold with a page-colored halo
+  - Grid softened and frame removed through pygal's inline CSS hook
+  - Seeded synthetic populations with a realistic main-sequence relation
   weaknesses:
-  - '"Main Sequence" and "Red Giants" region labels are placed horizontally adjacent
-    in the lower-right quadrant, close to K/M star scatter points; the crowding makes
-    the region boundary unclear — move "Red Giants" label further right (toward cooler
-    temperatures, e.g. rx=-log10(3500)) to separate the two labels visually'
-  - 'Spectral type colors deviate from the conventional astrophysical assignment (spec
-    requested blue for O/B, white for A, yellow for F/G); while the Imprint first-series
-    hard rule correctly forces O/B→#009E73, the remaining assignments could better
-    exploit available Imprint members that are closer to the astronomical convention
-    (e.g. A Stars could use #4467A3 blue instead of cyan, which reads more like the
-    A-type white/blue)'
-  - 'The plot area retains a visible bounding box frame from pygal — add CSS rule
-    `.chart-background { stroke: none !important; } .plot { stroke: none !important;
-    }` and consider removing the top/right portions via `.y.axis line, .x.axis line`
-    overrides to achieve the L-shaped or frameless aesthetic expected by the style
-    guide (DE-02)'
+  - 'VQ-05 (both): y tick labels render in two sizes, 0.0 and -5.0 at 44 px and the
+    other ticks at 56 px → one size, 44 px (-12 px). Likely cause: label_font_size=56
+    against major_label_font_size=44.'
+  - 'VQ-02 (both): the ''Red Giants'' label is printed over M-star dots, ''Main Sequence''
+    over F/G and K dots, and ''The Sun (5,778 K, 1 L☉)'' over a K-star dot → labels
+    in empty space beside their populations. Likely cause: region_labels coordinates
+    (4000 K, 2.6) and (6000 K, 2.5).'
+  - 'SC-02 (both): C3 missed: the ''Main Sequence'' label sits among the giants at
+    6,000 K / 2.5, beside ''Red Giants'', not at the diagonal band → place it at the
+    band. Likely cause: region_labels entry (''Main Sequence'', -log10(6000), 2.5).'
+  - 'SC-02 (both): C2 missed: O/B stars are green #009E73 and F/G lavender #C475FD,
+    so the colors do not run blue at the hot end to red at the cool end → semantic-exception
+    order, e.g. O/B #4467A3, A #2ABCCD, F/G #99B314, K #BD8233, M #AE3030. Likely
+    cause: SPECTRAL_COLORS.'
+  - 'CQ-04 (code): a sys.path filter (lines 11-14) and os.path.join(_here, ...) saves
+    are a workaround with no effect on the render → remove them and save to plot-{THEME}.png
+    directly. Likely cause: a guard against the file shadowing the pygal package.'
+  - 'Suggestion: drop the tiny dots that carry the region labels by giving the label
+    series dots_size=0.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct; clearly not pure white.
-      Chrome: Title "scatter-hr-diagram · python · pygal · anyplot.ai" in dark ink, fully readable. X-axis label "Hot ← Surface Temperature (K) → Cool" and Y-axis label "log₁₀ Luminosity (L☉)" both visible and clearly legible. Tick labels (40,000 K down to 2,500 K on X; -5 to 7 on Y) readable. All font sizes explicitly set.
-      Data: O/B Stars in #009E73 brand green (upper-left, high-temp high-lum), A Stars in #2ABCCD cyan, F/G Stars in #C475FD lavender, K Stars in #BD8233 ochre, M Stars in #AE3030 matte red (lower-right). Sun marker in near-black INK (#1A1A17) at (5778 K, 0 log-lum) with label "The Sun (5,778 K, 1 L☉)". Region labels "Supergiants" (upper-middle), "White Dwarfs" (lower-middle), "Main Sequence" and "Red Giants" (lower-right, somewhat crowded). Main sequence diagonal clearly visible. Bottom legend shows all 6 series.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title, axis titles 'Hot ← Surface Temperature (K) → Cool' and 'log₁₀ Luminosity (L☉)', x ticks 40,000 K to 2,500 K rotated; y ticks in two sizes (0.0 and -5.0 smaller than the rest). All dark ink and readable.
+      Data: O/B green, A cyan, F/G lavender, K ochre, M red along the main sequence; white dwarfs low on the hot side; giants upper right. Sun as a large black dot at 5,778 K / 0 labelled 'The Sun (5,778 K, 1 L☉)'. 'Main Sequence' and 'Red Giants' labels side by side among the giants, 'Red Giants' over red dots. Legend of six entries with a black Sun swatch.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct; clearly not pure black.
-      Chrome: Title in near-white ink (#F0EFE8), clearly visible. Axis labels and tick labels rendered in light color against dark background — all readable. Region labels use CSS fill:{INK} where INK=#F0EFE8 in dark mode with dark stroke outline — legible. No dark-on-dark failures observed.
-      Data: All Imprint palette data colors identical to light render (#009E73, #2ABCCD, #C475FD, #BD8233, #AE3030). Sun marker appears as near-white dot (INK in dark mode = #F0EFE8), still distinct. Brand green #009E73 clearly visible on dark background.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: all text near-white and readable; no dark-on-dark.
+      Data: categorical colors identical to the light render; Sun dot and its swatch near-white.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=66, label=56, major_label=44,
-          legend=44, region labels CSS 38px). Readable in both themes. Minor crowding
-          in lower-right where region labels and data points compete.
+        comment: Title 66, ticks 44-56, legend 44, region labels 38 px bold with halo;
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 4
         max: 6
-        passed: true
-        comment: '''Main Sequence'' and ''Red Giants'' region labels placed horizontally
-          adjacent in lower-right quadrant near K/M star scatter points. Not fully
-          overlapping but crowded enough to reduce clarity.'
+        passed: false
+        comment: '''Red Giants'' is printed over M-star dots, ''Main Sequence'' over
+          F/G and K dots, and the Sun label over a K dot (defect line)'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 285 total data points (medium density). Per-series dot sizes 7-16.
-          Opacity=0.70. All spectral groups and Sun marker clearly visible.
+        comment: Star dots 7-10 px at 0.70 opacity suit 285 points; the Sun legend
+          swatch matches the INK marker
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Adequate luminance contrast between
-          all 5 spectral groups.
+        comment: Imprint hues distinguishable, lightness differs; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 confirmed. Balanced margins (margin_bottom=120, margin_left=90).
-          Bottom legend with 6 columns doesn't crowd data. No content cut off.
+        passed: false
+        comment: 'y tick labels render in two sizes: 0.0 and -5.0 at 44, the others
+          at 56 (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Hot ← Surface Temperature (K) → Cool'' — descriptive with direction
-          indicator. Y: ''log₁₀ Luminosity (L☉)'' — descriptive with units. Both excellent.'
+        comment: '''Hot ← Surface Temperature (K) → Cool'' and ''log₁₀ Luminosity
+          (L☉)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series O/B Stars = #009E73 brand green. All other series from
-          Imprint palette. Backgrounds #FAF8F1 (light) / #1A1A17 (dark). Theme-adaptive
-          chrome via Style object and CSS injection. Both renders pass.'
+        comment: 'First series #009E73, others Imprint members, #FAF8F1 / #1A1A17
+          backgrounds, chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above library defaults: custom Imprint palette, theme-adaptive chrome,
-          bold region labels with paint-order stroke for dual-theme readability, subtle
-          grid via CSS. Not quite publication-ready but clearly above configured defaults.'
+        passed: false
+        comment: Bold region labels with a paint-order halo in the page color form
+          a clear second typographic level above the ticks
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid softened via CSS inline (stroke-opacity:0.18, stroke-width:1.5px).
-          Background frame stroke removed via CSS (.background,.chart-background {stroke:none}).
-          Moderate refinement but visible axis bounding box remains; L-shaped or frameless
-          aesthetic not achieved.
+        passed: false
+        comment: Grid set to solid 1.5 px lines at 0.18 opacity and the plot frame
+          removed through inline CSS; region labels placed in empty zones
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Main sequence diagonal immediately apparent. All four stellar populations
-          labeled. Sun reference creates a personal anchor point. Temperature gradient
-          across spectral types creates natural visual flow from hot-blue (upper-left)
-          to cool-red (lower-right). Clear astrophysical narrative.
+        passed: false
+        comment: 'Default: the regions and the Sun are what the Notes require; no
+          further hierarchy chosen'
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -151,33 +141,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: XY scatter (pygal.XY) is the correct chart type for a Hertzsprung-Russell
-          diagram.
+        comment: pygal.XY scatter, the correct form for an HR diagram
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: X-axis reversed ✅ (via -log10(T) transformation). Y-axis log scale
-          ✅ (via log10 pre-transform of luminosity). Four regions labeled ✅. Sun position
-          marked ✅. Spec requested 'conventional colors (blue O/B, white A, yellow
-          F/G, orange K, red M)' — implementation uses Imprint palette instead (first-series
-          hard rule forces green for O/B). Correct per style guide but deviates from
-          explicit spec requirement.
+        passed: false
+        comment: 'Reversed x, log luminosity, Sun marked; C3 missed: ''Main Sequence''
+          label sits among the giants beside ''Red Giants'', not at the band; C2 missed:
+          O/B green and F/G lavender (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = -log10(T) for reversed temperature axis (hot left, cool right).
-          Y = log10(luminosity). All stellar populations and Sun correctly mapped.
+        comment: x = -log10(T) reverses the axis, y = log10 L; every star at its own
+          values; axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'scatter-hr-diagram · python · pygal · anyplot.ai' — exact
-          required format. Legend shows all 6 series with correct labels.
+        comment: Title exact; legend keys match the marks
     data_quality:
       score: 15
       max: 15
@@ -187,27 +172,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All four stellar populations shown: main sequence (200 stars), red
-          giants (40), supergiants (15), white dwarfs (30). Sun as reference. Spectral
-          classification O/B/A/F/G/K/M all represented.'
+        comment: Main sequence, red giants, supergiants, white dwarfs and the Sun
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Standard astronomical HR diagram data. Neutral scientific context.
-          No controversial topics.
+        comment: Synthetic stellar populations, neutral scientific context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range 2500-40000K physically correct for stellar populations.
-          Sun at T=5778K, L=1 solar luminosity — correct. Main sequence luminosity
-          follows realistic T-L relation via np.interp. Log luminosity range -4 to
-          5.8 covers all populations appropriately.
+        comment: 'Checked: Sun at 5,778 K and log L = 0 on the main sequence; main
+          sequence from about -2 at 3,000 K to 5.5 at 35,000 K; white dwarfs hot and
+          dim'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -215,58 +197,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clear imports → data generation → style
-          → chart → save flow.
+        comment: Imports, data, style, chart, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random operations.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'Only used imports: os, sys (for path manipulation), numpy, pygal,
-          pygal.style.Style.'
+        comment: os, sys, numpy, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity. CSS injection for label styling is a legitimate
-          pygal technique. No fake UI or over-engineering.
+        passed: false
+        comment: A sys.path filter (lines 11-14) and os.path.join saves are workaround
+          code with no effect on the render (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (render_to_png) and plot-{THEME}.html (render()).
-          Correct for interactive pygal library.
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses pygal.XY for scatter, custom Style with all theme tokens, x_labels
-          as list of {value, label} dicts, print_labels, per-series dots_size override
-          in chart.add(), xrange/range for axis bounds, x_value_formatter and value_formatter.
-          Good idiomatic pygal patterns.
+        passed: false
+        comment: pygal.XY with dict x_labels, xrange/range, value formatters and per-value
+          dicts carrying color and label
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: CSS injection for custom label styles (pygal-specific). Null-series
-          technique (chart.add(None, ...)) for region annotation labels is a creative
-          pygal-specific pattern. HTML export for interactive output. legend_at_bottom
-          with column control. x_value_formatter for custom tick display.
+        passed: false
+        comment: print_labels with per-point label dicts for the region and Sun annotations,
+          inline CSS injection
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15354
+    code: regression
+    note: '#15354 was kept because the review found it worse than the live version
+      here: The Sun legend swatch no longer matches the Sun marker: it is a blue palette
+      color instead of the black/near-white INK (bottom legend ''Sun ☉'', both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

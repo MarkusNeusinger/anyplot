@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: scatter-hr-diagram
 created: '2026-03-07T06:46:56Z'
-updated: '2026-11-30T18:23:29Z'
+updated: '2026-11-30T18:31:25Z'
 generated_by: claude-sonnet
-workflow_run: 46482235011
+workflow_run: 46483970467
 issue: 4558
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-h
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - 'Correct HR conventions: scale_x_reverse puts hot stars left, scale_y_log10 spans
-    ten decades'
-  - Conventional spectral-type colors O→M blue to red, distinguishable in both themes,
-    legend glyphs at full alpha via guide_legend(override_aes=...)
-  - Region labels at a readable 9 pt, placed from the data just above or below each
-    population
-  - Sun marked as a gold diamond with an ink outline that stands out on both backgrounds
-  - Full theme-adaptive chrome; data colors identical in both renders
+  - 'Correct HR conventions with native scales: scale_x_reverse puts hot stars on
+    the left and scale_y_log10 spans ten decades of luminosity'
+  - Main sequence now follows a steep mass-luminosity relation, so O dwarfs reach
+    about 10^5 L☉ while the Sun sits at 5778 K, 1 L☉
+  - Conventional spectral-type colors O→M from indigo/blue to red, neighbors distinguishable
+    in both themes, legend glyphs at full alpha via guide_legend(override_aes=...)
+  - The main-sequence fit line is directly labeled 'Linear fit, main sequence', so
+    it no longer reads like a region boundary
+  - Region labels placed from the data above or below each population, Sun as a gold
+    diamond with an ink outline that stands out in both themes
+  - Full theme-adaptive chrome with an elevated legend box; data colors identical
+    in both renders
   weaknesses:
-  - 'SC-04 (both): the gray main-sequence regression line with its ribbon has no key
-    or direct label, so a reader cannot tell it is a linear fit and it reads like
-    a region boundary → key or label the line, or drop it. Likely cause: geom_smooth(method="lm")
-    drawn with fixed color and no legend entry.'
-  - 'DQ-03 (both): the main sequence spans only about 0.08 to 700 L☉, so the O dwarfs
-    at 30 000–38 000 K sit near 10^2.5–10^3 L☉ where real O dwarfs reach about 10^5
-    L☉ and the spec''s range runs to 10^6 → a steeper relation (about log L ≈ 7 ×
-    log(T/5778)) so the hot end reaches about 10^5 L☉ (+2 decades). Likely cause:
-    main_log_lum = 3.5 * (main_log_temp - np.log10(5778)).'
   - 'Suggestion: the fit is a straight line in log-L versus linear-T space, so it
-    runs a decade above the O stars and below the mid-B band; fitting in log-log space
-    would follow the band''s curve.'
-  - 'Suggestion: y tick labels in 10⁻², 10¹, 10⁴ notation (or one tick per two decades)
-    would read more naturally than 1e-2 / 1e1 / 1e4.'
+    now runs about a decade below the mid-B band; fitting in log-log space would follow
+    the band''s curve.'
+  - 'Suggestion: y tick labels in 10⁻², 10¹, 10⁴ notation would read more naturally
+    than 1e-2 / 1e1 / 1e4.'
+  - 'Suggestion: the optional secondary x axis with spectral letters O–M would tie
+    the color legend to the temperature axis.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title 'scatter-hr-diagram · python · plotnine · anyplot.ai' at ~60 % width; axis titles 'Surface Temperature (K)' and 'Luminosity (L☉)' in dark ink; ticks 30000/20000/10000 and 1e-2/1e1/1e4 in soft ink; legend box 'Spectral Type' O–M on an elevated fill; italic bold muted labels 'Supergiants', 'Red Giants', 'Main Sequence', 'White Dwarfs' and bold 'Sun', all readable.
-      Data: ~376 stars colored O indigo, B blue, A light cyan, F yellow, G amber, K orange, M red; main-sequence diagonal with a gray linear fit and ribbon; gold diamond Sun near 5778 K, 1 L☉. Brand green not applicable (semantic spectral colors).
+      Chrome: bold dark title 'scatter-hr-diagram · python · plotnine · anyplot.ai' at about 60 % width; axis titles 'Surface Temperature (K)' and 'Luminosity (L☉)' in dark ink; reversed x ticks 30000/20000/10000 and log y ticks 1e-2/1e1/1e4 in soft ink; legend 'Spectral Type' O–M on an elevated box; italic bold muted region labels 'Supergiants', 'Red Giants', 'Main Sequence', 'White Dwarfs'; italic 'Linear fit, main sequence' beside the gray fit line; bold 'Sun'. All readable.
+      Data: about 376 stars colored O indigo, B blue, A light cyan, F yellow, G amber, K orange, M red (semantic spectral exception to Imprint); main sequence a steep diagonal from about 10^5 L☉ at 38 000 K to about 10^-3 at 2800 K; giants above it at the cool end, supergiants along the top, white dwarfs below toward the hot side; gold diamond Sun at 5778 K, 1 L☉.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles, ticks, legend text and region labels flip to light ink; no dark-on-dark text; legend on #242420 elevated fill; subtle grid.
-      Data: spectral colors identical to the light render; fit line in light gray; Sun diamond with a light outline, clearly visible.
+      Chrome: title, axis titles, ticks, legend text, region and fit labels flip to light ink; no dark-on-dark text; legend on #242420; subtle grid.
+      Data: spectral colors identical to the light render; fit line light gray; Sun diamond with a light outline, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,28 +64,27 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Region labels and the Sun label sit in clear space beside their populations;
-          no text collisions
+        comment: Region, fit and Sun labels sit in clear space; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 376 points at size 2.5, alpha 0.65 suit the density; Sun diamond
+        comment: About 376 points at size 2.5, alpha 0.65 suit the density; Sun diamond
           prominent; legend glyphs at full alpha
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Color is redundant with the temperature axis; K/M neighbors also
-          separated by position
+        comment: Color is redundant with the temperature axis; neighbors also separated
+          by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200×1800 canvas well; legend on the right balanced;
+        comment: Plot fills the 3200x1800 canvas well; legend balanced on the right;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -104,7 +100,7 @@ review:
         comment: 'Spectral colors are the spec''s conventional semantic exception;
           backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -112,24 +108,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Italic bold muted region labels form a clear secondary text tier;
-          gold diamond Sun with ink outline
+        comment: Italic bold muted region labels form a secondary text tier beside
+          the bold title; gold diamond Sun with ink outline (+1)
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Region labels placed from the data just above or below each population;
-          elevated legend box
+        comment: Region labels placed from the data above or below each population;
+          elevated legend box (+1)
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: Main-sequence fit plus the Sun anchor give a focal path along the
-          band
+        comment: 'Default: the Sun anchor is required by the spec; no further hierarchy'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,7 +139,7 @@ review:
         max: 4
         passed: true
         comment: Reversed x, log y, conventional spectral colors, four region labels,
-          Sun marked; all C1–C4 met (C5 optional, not drawn)
+          Sun marked; C1–C4 met (C5 optional, not drawn)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,13 +149,13 @@ review:
           data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct and legend 'Spectral Type' fine, but the fit line has
-          no key (defect line)
+        passed: true
+        comment: Title correct, legend 'Spectral Type' matches, fit line directly
+          labeled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,11 +173,11 @@ review:
         comment: Neutral astrophysics context
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Main sequence too flat: O dwarfs at ~10^3 L☉ instead of ~10^5 (defect
-          line); giants, supergiants, white dwarfs plausible'
+        passed: true
+        comment: 'Checked: Sun at 5778 K, 1 L☉ (read off both axes); O dwarfs at about
+          10^5 L☉; giants 10–1000 L☉, white dwarfs 10^-4–10^-1.5 L☉'
     code_quality:
       score: 10
       max: 10
@@ -228,28 +223,33 @@ review:
         max: 5
         passed: false
         comment: Layered grammar with per-layer data, inherit_aes=False, scale_x_reverse,
-          scale_y_log10, guide_legend(override_aes=...)
+          scale_y_log10 (+1)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: geom_smooth stat layer with confidence ribbon on the log scale
+        comment: guide_legend(override_aes=...) and a geom_smooth stat layer with
+          confidence ribbon on the log scale (+1)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T18:19:47Z'
+  rendered_at: '2026-11-30T18:27:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
+  - log-scale
+  - reversed-axis
+  - regression-line
+  - custom-legend
   patterns:
   - data-generation
-  - iteration-over-groups
+  - layered-composition
   dataprep:
-  - regression
   - binning
+  - regression
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - theme-adaptive
