@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-06-02
@@ -41,18 +41,32 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Spectral type colors — closest Imprint palette members to astrophysical convention
-spectral_colors = {
-    "O": "#C475FD",  # lavender — nearest Imprint member to hot-violet O-type
-    "B": "#4467A3",  # blue
-    "A": "#2ABCCD",  # cyan — lighter blue-white A-type
-    "F": "#BD8233",  # ochre — nearest to yellow-white F-type
-    "G": "#99B314",  # lime — nearest to solar-yellow G-type
-    "K": "#954477",  # rose — closest Imprint member to orange K-type
-    "M": "#AE3030",  # matte red — cool red M-type
-}
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — synthetic stellar populations
+# Constants
+SPECTRAL_CLASSES = ["O", "B", "A", "F", "G", "K", "M"]  # hot to cool, the HR-diagram convention
+SPECTRAL_FLOORS = [30000, 10000, 7500, 6000, 5200, 3700, 0]  # lower temperature bound (K) of each class
+# Semantic colors: Imprint members nearest to the astrophysical colour of each class
+SPECTRAL_COLORS = {
+    "O": "#C475FD",  # lavender, hot violet O-type
+    "B": "#4467A3",  # blue
+    "A": "#2ABCCD",  # cyan, blue-white A-type
+    "F": "#BD8233",  # ochre, yellow-white F-type
+    "G": "#99B314",  # lime, solar-yellow G-type
+    "K": "#954477",  # rose, orange K-type
+    "M": "#AE3030",  # matte red, cool M-type
+}
+SUN_NAME = "Sun"
+
+# Columns: set these to your table's column names
+TEMPERATURE = "Surface Temperature (K)"  # role: temperature
+LUMINOSITY = "Luminosity (L☉)"  # role: luminosity
+SPECTRAL_TYPE = "Spectral Type"  # role: spectral_type
+STAR_NAME = "Star"  # role: star_name
+REGION = "Region"  # role: region
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
 # Main sequence (diagonal band from hot/bright to cool/dim)
@@ -77,89 +91,86 @@ n_dwarfs = 30
 dwarf_temp = np.random.uniform(5000, 30000, n_dwarfs)
 dwarf_luminosity = 10 ** np.random.uniform(-4, -1.5, n_dwarfs)
 
-temperature = np.concatenate([main_temp, giant_temp, super_temp, dwarf_temp])
-luminosity = np.concatenate([main_luminosity, giant_luminosity, super_luminosity, dwarf_luminosity])
+# The Sun closes the table as a named reference star
+temperature = np.concatenate([main_temp, giant_temp, super_temp, dwarf_temp, [5778]])
+luminosity = np.concatenate([main_luminosity, giant_luminosity, super_luminosity, dwarf_luminosity, [1.0]])
 region = (
-    ["Main Sequence"] * n_main + ["Red Giants"] * n_giants + ["Supergiants"] * n_super + ["White Dwarfs"] * n_dwarfs
+    ["Main Sequence"] * n_main
+    + ["Red Giants"] * n_giants
+    + ["Supergiants"] * n_super
+    + ["White Dwarfs"] * n_dwarfs
+    + ["Main Sequence"]
 )
+star_name = [""] * (len(temperature) - 1) + [SUN_NAME]
 
 spectral_type = np.select(
-    [
-        temperature >= 30000,
-        temperature >= 10000,
-        temperature >= 7500,
-        temperature >= 6000,
-        temperature >= 5200,
-        temperature >= 3700,
-    ],
-    ["O", "B", "A", "F", "G", "K"],
-    default="M",
+    [temperature >= floor for floor in SPECTRAL_FLOORS[:-1]], SPECTRAL_CLASSES[:-1], default=SPECTRAL_CLASSES[-1]
 )
 
 df = pd.DataFrame(
-    {"temperature": temperature, "luminosity": luminosity, "region": region, "spectral_type": spectral_type}
-)
-
-sun_df = pd.DataFrame({"temperature": [5778], "luminosity": [1.0]})
-sun_label_df = pd.DataFrame({"temperature": [7800], "luminosity": [4.0], "label": ["☉ Sun"]})
-
-region_labels = pd.DataFrame(
     {
-        "temperature": [25000, 4500, 14000, 18000],
-        "luminosity": [0.012, 8000, 120000, 0.0005],
-        "label": ["Main Sequence", "Red Giants", "Supergiants", "White Dwarfs"],
-    }
-)
-
-# Spectral class markers — staggered y-positions to avoid bunching on the linear scale
-spectral_axis_labels = pd.DataFrame(
-    {
-        "temperature": [35000, 18000, 8500, 6800, 5500, 4200, 3100],
-        "luminosity": [1200000, 500000, 1200000, 500000, 1200000, 500000, 1200000],
-        "label": ["O", "B", "A", "F", "G", "K", "M"],
+        TEMPERATURE: temperature,
+        LUMINOSITY: luminosity,
+        SPECTRAL_TYPE: spectral_type,
+        STAR_NAME: star_name,
+        REGION: region,
     }
 )
 
 # Plot
+stars = df[df[STAR_NAME] != SUN_NAME]
+sun = df[df[STAR_NAME] == SUN_NAME]
+sun_label = sun.assign(label="☉ " + sun[STAR_NAME])
+sun_label[TEMPERATURE] *= 1.35  # the label sits right of the marker on the reversed axis
+sun_label[LUMINOSITY] *= 4
+
+# Region labels: temperature quantile of the population, luminosity as a statistic of it times a factor
+LABEL_ANCHORS = {
+    "Main Sequence": (0.85, "median", 0.006),
+    "Red Giants": (0.5, "max", 2.5),
+    "Supergiants": (0.45, "median", 0.3),
+    "White Dwarfs": (0.5, "min", 5),
+}
+label_rows = []
+for name, (t_quantile, lum_stat, factor) in LABEL_ANCHORS.items():
+    members = stars[stars[REGION] == name]
+    label_rows.append((members[TEMPERATURE].quantile(t_quantile), members[LUMINOSITY].agg(lum_stat) * factor, name))
+region_labels = pd.DataFrame(label_rows, columns=[TEMPERATURE, LUMINOSITY, "label"])
+
+# Spectral class letters along the top: at each class's temperature range, staggered to avoid bunching
+upper = [stars[TEMPERATURE].max() * 1.15] + SPECTRAL_FLOORS[:-1]
+lower = SPECTRAL_FLOORS[:-1] + [stars[TEMPERATURE].min()]
+class_x = np.sqrt(np.array(upper) * np.array(lower))
+top_lum = stars[LUMINOSITY].max()
+spectral_axis_labels = pd.DataFrame(
+    {
+        TEMPERATURE: class_x,
+        LUMINOSITY: [top_lum * (1.6 if i % 2 == 0 else 0.6) for i in range(len(class_x))],
+        "label": SPECTRAL_CLASSES,
+    }
+)
+
 TITLE = "scatter-hr-diagram · python · letsplot · anyplot.ai"
 title_size = round(16 * 67 / len(TITLE)) if len(TITLE) > 67 else 16
 
 plot = (
-    ggplot(df, aes(x="temperature", y="luminosity"))
+    ggplot(stars, aes(x=TEMPERATURE, y=LUMINOSITY))
     + geom_point(
         size=4.5,
         alpha=0.75,
         shape=21,
         stroke=1.0,
-        mapping=aes(fill="spectral_type"),
+        mapping=aes(fill=SPECTRAL_TYPE),
         color=INK_MUTED,
         tooltips=layer_tooltips()
-        .line("@region")
-        .line("Temperature|@temperature K")
-        .line("Luminosity|@luminosity L☉")
-        .line("Spectral Type|@spectral_type"),
-    )
-    + geom_point(
-        data=sun_df,
-        mapping=aes(x="temperature", y="luminosity"),
-        color="#FFD700",
-        fill="#FFD700",
-        size=9,
-        shape=21,
-        stroke=2.0,
-        inherit_aes=False,
-    )
-    + geom_text(
-        data=sun_label_df,
-        mapping=aes(x="temperature", y="luminosity", label="label"),
-        size=5,
-        color="#FFD700",
-        fontface="bold",
-        inherit_aes=False,
+        .line(f"@{{{REGION}}}")
+        .line(f"Temperature|@{{{TEMPERATURE}}} K")
+        .line(f"Luminosity|@{{{LUMINOSITY}}} L☉")
+        .line(f"Spectral Type|@{{{SPECTRAL_TYPE}}}"),
     )
     + geom_text(
         data=region_labels,
-        mapping=aes(x="temperature", y="luminosity", label="label"),
+        mapping=aes(x=TEMPERATURE, y=LUMINOSITY, label="label"),
         size=4,
         color=INK_MUTED,
         fontface="bold_italic",
@@ -167,23 +178,17 @@ plot = (
     )
     + geom_text(
         data=spectral_axis_labels,
-        mapping=aes(x="temperature", y="luminosity", label="label"),
+        mapping=aes(x=TEMPERATURE, y=LUMINOSITY, label="label"),
         size=4.5,
         color=INK_SOFT,
         fontface="bold",
         inherit_aes=False,
     )
-    + scale_x_continuous(
-        trans="reverse",
-        name="Surface Temperature (K)",
-        breaks=[40000, 30000, 20000, 10000, 5000, 3000],
-        labels=["40,000", "30,000", "20,000", "10,000", "5,000", "3,000"],
-    )
-    + scale_y_log10(name="Luminosity (L☉)", limits=[0.00005, 2000000])
+    + scale_x_continuous(trans="reverse", expand=[0.04, 0], format=",d")
+    + scale_y_log10(limits=[stars[LUMINOSITY].min() / 3, top_lum * 6])
     + scale_fill_manual(
-        values=[spectral_colors[k] for k in ["O", "B", "A", "F", "G", "K", "M"]],
-        limits=["O", "B", "A", "F", "G", "K", "M"],
-        name="Spectral Type",
+        values=[SPECTRAL_COLORS.get(k, IMPRINT_PALETTE[i]) for i, k in enumerate(SPECTRAL_CLASSES)],
+        limits=SPECTRAL_CLASSES,
     )
     + guides(color="none")
     + labs(title=TITLE)
@@ -205,6 +210,30 @@ plot = (
         plot_margin=[30, 40, 20, 20],
     )
 )
+
+# The Sun is drawn only when the table holds it
+if not sun.empty:
+    plot = (
+        plot
+        + geom_point(
+            data=sun,
+            mapping=aes(x=TEMPERATURE, y=LUMINOSITY),
+            color="#FFD700",
+            fill="#FFD700",
+            size=9,
+            shape=21,
+            stroke=2.0,
+            inherit_aes=False,
+        )
+        + geom_text(
+            data=sun_label,
+            mapping=aes(x=TEMPERATURE, y=LUMINOSITY, label="label"),
+            size=5,
+            color="#FFD700",
+            fontface="bold",
+            inherit_aes=False,
+        )
+    )
 
 # Save
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
