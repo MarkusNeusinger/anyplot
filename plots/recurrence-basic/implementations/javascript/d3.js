@@ -1,7 +1,7 @@
 // anyplot.ai
 // recurrence-basic: Recurrence Plot for Nonlinear Time Series
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-11-30
+// Quality: 83/100 | Updated: 2026-11-30
 
 //# anyplot-orientation: square
 
