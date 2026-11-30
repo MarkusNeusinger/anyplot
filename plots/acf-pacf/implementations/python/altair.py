@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -129,7 +129,10 @@ chart = (
         background=PAGE_BG,
         title=alt.Title(
             text="acf-pacf · python · altair · anyplot.ai",
-            subtitle=f"Seasonal period ≈ {SEASON} months · Amber stems mark seasonal lags",
+            subtitle=(
+                f"Seasonal period ≈ {SEASON} months · Amber stems mark seasonal lags · "
+                f"Dashed red lines: 95 % confidence bounds (±{CI_Z}/√N = ±{ci_bound:.2f})"
+            ),
             fontSize=16,
             subtitleFontSize=10,
             color=INK,
@@ -154,6 +157,7 @@ chart = (
         titleColor=INK,
         labelFontSize=10,
         titleFontSize=10,
+        padding=8,
     )
 )
 
