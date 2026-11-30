@@ -2,129 +2,131 @@ library: bokeh
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:33Z'
-updated: '2026-06-08T06:21:18Z'
+updated: '2026-11-30T22:14:38Z'
 generated_by: claude-sonnet
-workflow_run: 27118844682
+workflow_run: 46522959981
 issue: 4670
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Full spec compliance: all required swimmer plot features implemented (sorted
-    bars, event markers with shapes, ongoing indicators, treatment arm color coding,
-    legend)'
-  - Excellent semantic color + shape redundant encoding for event markers — both CVD-safe
-    and clinically intuitive (blue=response, lime=recovery, red=progression, amber=warning)
-  - Dual HoverTool with renderer-scoped tooltips is an exemplary use of Bokeh interactive
-    capabilities
-  - Median reference line with italic label provides clinical statistical context
-  - Fully theme-adaptive chrome with all tokens correctly threaded through; both renders
-    pass readability check
+  - 'All five characteristic properties shown: one row per patient sorted with the
+    longest at the bottom, event markers at their week, right-pointing ongoing arrows,
+    arm colors and a legend for every symbol'
+  - Event types encoded twice, by shape and by semantic Imprint color (blue partial
+    response, lime complete response, red progression, amber adverse event), CVD-safe
+  - Two renderer-scoped HoverTools give bars (duration, status) and event markers
+    (type, week) their own tooltips in the HTML
+  - Theme tokens threaded through every chrome element; both renders readable
   weaknesses:
-  - Tick label font sizes deviate below style-guide defaults (28pt x-axis, 24pt y-axis
-    vs recommended 34pt); y-axis reduction is justified for 25 labels but x-axis could
-    be closer to 34pt
-  - Visual refinement stops short of thinning axis spines; a thinner INK_SOFT spine
-    would add polish
-  - Legend label text at 28pt is smaller than the 34pt style-guide recommendation
+  - 'VQ-01 (both): the italic ''Median: 16.3 wk'' label is at 22pt and reads small
+    beside the 34pt tick labels → 30-34pt (+8 to +12 pt). Likely cause: p.text(text_font_size="22pt").'
+  - 'VQ-03 (both): event markers at 17-24 px are small on the 3200x1800 canvas, about
+    a third of the bar height, and their shapes are hard to tell apart at a glance
+    → about 30-36 px (+12 px). Likely cause: the size values in EVENT_STYLE.'
+  - 'VQ-03 (both): the Ongoing legend key is drawn as an upward triangle, the same
+    shape as Partial Response, while the marks on the chart point right → a key that
+    matches the right-pointing arrows. Likely cause: the scatter angle is not applied
+    to the legend glyph; use marker="triangle" with a dedicated renderer whose angle
+    the legend honours, or an arrow-shaped marker such as a rotated glyph via a separate
+    LegendItem renderer.'
+  - 'Suggestion: a legend title or a gap between the arm entries and the event entries
+    would separate the two encodings.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "swimmer-clinical-timeline · python · bokeh · anyplot.ai" in dark INK (#1A1A17), ~75% width — expected for long mandated format. X-axis label "Time on Study (Weeks)" and Y-axis label "Patient" in dark INK, readable. Tick labels in INK_SOFT (#4A4A44), readable at 28pt (x) and 24pt (y). Legend labels in INK_SOFT at 28pt.
-      Data: Arm A (Combo) bars in brand green #009E73, Arm B (Mono) in lavender #C475FD. Event markers: blue triangles (Partial Response), lime-green stars (Complete Response), red diamonds (Progressive Disease), amber squares (Adverse Event). Ongoing right-pointing triangles at bar ends. Median dashed vertical line visible.
-      Legibility verdict: PASS — all text readable against warm off-white background
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: bold title 'swimmer-clinical-timeline · python · bokeh · anyplot.ai' at ~62 % width in dark ink; italic axis titles 'Time on Study (Weeks)' and 'Patient'; 34pt tick labels PT-018 (top) to PT-010 (bottom) and 0-50; subtle horizontal row grid; legend top right on an elevated panel; small italic 'Median: 16.3 wk' label next to a dashed vertical line. All readable.
+      Data: 25 horizontal bars, Arm A (Combo) #009E73 green, Arm B (Mono) #C475FD lavender, sorted shortest at top to longest at bottom; blue triangles (partial response), lime stars (complete response), red diamonds (progressive disease), amber squares (adverse event) at their weeks; dark grey right-pointing arrows past the five ongoing bars (PT-001, 011, 019, 009, 010). Legend Ongoing key is an upward triangle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and axis labels in light INK (#F0EFE8), clearly readable against dark background. Tick labels in INK_SOFT (#B8B7B0), readable. Legend box uses elevated dark surface #242420 with light-ink border. No dark-on-dark failures.
-      Data: All data colors identical to light render — green and lavender bars, blue/lime/red/amber event markers unchanged. Only chrome flips between themes.
-      Legibility verdict: PASS — all text readable against warm near-black background; no dark-on-dark issues
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles, tick and legend labels in light ink, readable; legend panel #242420 with soft border; grid subtle; median label light grey and readable. No dark-on-dark text.
+      Data: arm and event colors identical to the light render; marker outlines and ongoing arrows flip to light ink so they read on the dark bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set and readable in both themes. X-axis
-          major labels at 28pt and y-axis at 24pt are below the 34pt style-guide default;
-          y-axis reduction justified for 25 labels.
+        passed: false
+        comment: Title 50pt, axis titles 42pt, ticks and legend 34pt in both themes;
+          the italic median label at 22pt reads small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or marker overlaps in either render.
+        comment: No text collisions; legend sits in the empty top-right area beside
+          the short bars
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Bars prominent; event markers 17-24pt well-adapted to low-density
-          overlay; ongoing triangles clearly visible.
+        passed: false
+        comment: Event markers at 17-24 px are small beside the 65 % bars; the Ongoing
+          legend key is an upward triangle unlike the right-pointing arrows (defect
+          lines)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with redundant marker-shape encoding for all event
-          types; fully CVD-safe.
+        comment: Events carry shape and color redundantly; arms green vs lavender
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well with generous min_border reservations; legend
-          positioned inside without crowding data; no content cut off.
+        comment: Plot fills the 3200x1800 canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Time on Study (Weeks)' carries units; Y-axis 'Patient' is
-          descriptive; title follows mandated format.
+        comment: '''Time on Study (Weeks)'' with unit, ''Patient'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; second #C475FD; event markers use semantic
-          Imprint positions; backgrounds #FAF8F1/#1A1A17; all chrome theme-adaptive.'
+        comment: 'Arm A #009E73, Arm B #C475FD; semantic Imprint event colors; #FAF8F1/#1A1A17
+          backgrounds'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong intentional design: semantic color per event type, redundant
-          shape+color encoding, median reference line. Professional but not FiveThirtyEight
-          level.'
+        comment: Semantic event color matched to clinical meaning (blue response,
+          lime complete response, red progression, amber adverse) on top of distinct
+          shapes
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: X-grid off, y-grid at alpha=0.15, no outline line, alpha=0.80 on
-          bars, clean legend border. Good but could improve spine refinement.
+        comment: Page-colored bar outlines with 0.8 alpha separate the rows; legend
+          placed in the empty region the short top bars leave
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Duration-sorted layout creates visual ranking; median line contextualizes
-          cohort; semantic event symbols guide clinical narrative. Above data-dump
-          level.
+        comment: Labelled median-duration line gives the cohort a reference against
+          which each bar reads as above/below median
     spec_compliance:
       score: 15
       max: 15
@@ -134,30 +136,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct swimmer plot with horizontal bars for individual patient
-          timelines.
+        comment: Swimmer plot with horizontal per-patient bars
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: sorted bars, distinct event markers with shapes,
-          ongoing indicators, legend, time-unit x-axis, patient IDs on y-axis, treatment
-          arm color coding.'
+        comment: 'C1-C5 all present: rows per patient, sorted longest at bottom, distinct
+          event markers at their times, ongoing arrows, arm colors and full legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time in weeks, Y=patient IDs, all 25 patients rendered, full duration
-          range shown.
+        comment: Bars from 0 to duration, events at their times, x axis 0-57 covers
+          all data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'swimmer-clinical-timeline · python · bokeh · anyplot.ai';
-          legend shows all seven categories.
+        comment: Mandated title; legend explains both arms, four events and Ongoing;
+          median line directly labelled
     data_quality:
       score: 15
       max: 15
@@ -167,24 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all swimmer plot features: two treatment arms, four event
-          types, ongoing vs completed patients, wide duration variation.'
+        comment: Two arms, all four event types, patients without events, five ongoing
+          patients
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial with 25 patients, realistic IDs,
-          two treatment arms (Combo/Mono), clinically valid event types. Neutral scientific
-          domain.
+        comment: Simulated Phase II oncology trial, combo vs mono arms
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations 4-52 weeks realistic for Phase II; response/progression
-          rates clinically plausible; exponential duration distribution matches real-world
-          patterns.
+        comment: Durations 4-52 weeks, responses within the first 12-24 weeks, progression
+          near the end of the bar; no Check values in spec
     code_quality:
       score: 10
       max: 10
@@ -194,65 +191,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes, clear data->plot->save flow.
+        comment: Flat top-to-bottom script with constants, one Data block and loops;
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path manipulation is a legitimate workaround.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and Pythonic; loops over arm_colors and event_marker_config
-          avoid repetition.
+        comment: Dict-driven event styling, loops per arm and per event type
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Bokeh 3.x API.
+        comment: plot-{THEME}.png and .html, current Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Exemplary Bokeh patterns: ColumnDataSource throughout, FactorRange
-          for categorical Y, HoverTool with renderer-scoped tooltips, LegendItem construction,
-          Span+Label annotations.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Dual HoverTool instances with separate renderer lists providing distinct
-          tooltip content per element type — impossible to replicate in static libraries.
-          Interactive HTML artifact alongside static PNG.
+        comment: ColumnDataSource per renderer, FactorRange categorical y, hbar, explicit
+          Legend/LegendItem built from renderers, Span annotation
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Two renderer-scoped HoverTools with different tooltips for bars (duration,
+          status) and events (type, week)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T22:11:07Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - hover-tooltips
-  - html-export
   - custom-legend
   - annotations
+  - html-export
   patterns:
   - data-generation
-  - columndatasource
   - iteration-over-groups
+  - columndatasource
   dataprep: []
   styling:
   - alpha-blending
