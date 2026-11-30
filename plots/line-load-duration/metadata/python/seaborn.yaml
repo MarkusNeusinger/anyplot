@@ -2,47 +2,55 @@ library: seaborn
 language: python
 specification_id: line-load-duration
 created: '2026-03-15T21:41:24Z'
-updated: '2026-06-10T04:45:58Z'
+updated: '2026-11-30T23:42:40Z'
 generated_by: claude-sonnet
-workflow_run: 27253218204
+workflow_run: 46537880542
 issue: 4586
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Complete spec compliance: all four required features (region fills, capacity
-    lines, zone labels, total energy annotation) are present and well-executed'
-  - 'Strong theme-adaptive implementation: all chrome tokens (INK, INK_SOFT, PAGE_BG,
-    ELEVATED_BG) correctly applied throughout both light and dark renders with no
-    dark-on-dark failures'
-  - Creative use of seaborn hue-mapped line segments to color the load curve by region,
-    with matching Imprint palette assignment (brand green as Base load)
-  - The silhouette overlay line (INK, linewidth=0.8, alpha=0.3) elegantly unifies
-    the hue-segment color transitions where regions meet
-  - Canvas exactly 3200x1800 px with no bbox_inches='tight' drift
+  - 'All required features present: three filled load regions, labeled dashed capacity
+    tiers, direct region labels and a total-energy callout consistent with the area
+    under the curve (6,493 GWh)'
+  - Capacity tier labels hang below their lines at a common x and stay clear of the
+    curve, the legend and the region labels in both themes
+  - 'Idiomatic seaborn: sns.lineplot on the tidy df with hue=REGION, hue_order and
+    a palette dict colors the curve by region, with sns.move_legend and sns.despine'
+  - Theme tokens threaded through all chrome; Imprint positions 1-3 with brand green
+    on base load; canvas fills 3200x1800 with tight_layout
   weaknesses:
-  - Capacity tier text labels at fontsize=7 are slightly small; bumping to 8pt would
-    improve legibility at smaller display sizes
-  - Minor visual crowding between the 'Base cap. (500 MW)' dashed-line label and the
-    passing load curve in the hours 6000-7500 range where the curve descends toward
-    500 MW
+  - 'VQ-01 (both): the region labels are drawn in their own region''s hue at alpha
+    0.85 on a fill of that same hue, so they read faint on it: INTERMEDIATE (#C475FD)
+    on the lavender fill in the light render, PEAK (#4467A3) on the navy fill in the
+    dark render → a color that contrasts with its fill (INK, or a darker/lighter tone
+    of the hue per theme) at full opacity. Likely cause: the three ax.text region
+    labels use color=REGION_COLORS[...] with alpha=0.85.'
+  - 'DQ-03 (both): the peak capacity tier is drawn at 1,100 MW while the curve peaks
+    at about 1,260 MW, so the plotted generation stack cannot cover the year''s peak
+    (about -160 MW short) → a peak tier at or above the maximum load (about 1,300
+    MW). Likely cause: TIER_SHARES[''peak''] = 0.875 of the peak load.'
+  - 'Suggestion: format the y ticks with thousands separators (1,000 / 1,200) to match
+    the 1,100 MW style of the tier labels.'
+  - 'Suggestion: the legend repeats what the direct region labels already say; dropping
+    it would free the top-right corner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "line-load-duration · python · seaborn · anyplot.ai" in dark ink, clearly readable. X-axis label "Hours of Year (ranked)" and Y-axis label "Power Demand (MW)" in dark ink at 10pt, readable. Tick labels at 8pt in INK_SOFT (#4A4A44), readable. Capacity tier labels at 7pt in matching region colors — slightly small but legible. Zone labels ("PEAK", "INTERMEDIATE", "BASE") in bold 9pt, clearly visible.
-      Data: Load duration curve colored by region — Base load in brand green (#009E73), Intermediate load in lavender (#C475FD), Peak load in blue (#4467A3). Filled regions with alpha=0.25 clearly differentiate the three load zones. Dashed horizontal lines at 1100, 850, and 500 MW. Total energy callout box with dark border on elevated background.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1.
+      Chrome: title "line-load-duration · python · seaborn · anyplot.ai" in dark ink at the top; axis titles "Hours of Year (ranked)" and "Power Demand (MW)" and tick labels (0-8000, 0-1200) in dark/soft ink, all readable; subtle horizontal grid; legend top right on an elevated box (Base / Intermediate / Peak load).
+      Data: one monotonically decreasing curve from ~1,260 MW at hour 0 to a ~360 MW floor at 8,760, colored blue (#4467A3) above 850 MW, lavender (#C475FD) between 500 and 850 MW and green (#009E73) below 500 MW. Filled bands at alpha 0.25: green base band 0-500 MW across the year, lavender intermediate band 500-850 MW, grey-blue peak area above 850 MW at the left. Dashed tier lines at 1,100 / 850 / 500 MW with labels hung below them at x ~6,100, clear of the curve. Region labels PEAK, INTERMEDIATE, BASE in bold; INTERMEDIATE in lavender reads faint on its lavender fill. Callout "Total Energy: 6,493 GWh/year" at top center.
+      Legibility verdict: PASS (region labels low-contrast on their fills)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface
-      Chrome: Title and axis labels rendered in light text (#F0EFE8), clearly readable against dark background. Tick labels in INK_SOFT (#B8B7B0, light gray), readable. Capacity tier labels and zone labels in matching region colors, legible. No dark-on-dark text failures. Legend in upper right with dark elevated background (#242420) and light gray border.
-      Data: Data colors identical to light render — green/lavender/blue regions unchanged. Fills appear deeper due to dark background but regions are clearly distinct. Brand green (#009E73) clearly visible in base load region and legend.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink, readable; no dark-on-dark text; legend on #242420 with light border.
+      Data: identical categorical colors to the light render (green, lavender, blue); fills appear as deep green, plum and navy bands. Tier labels in their tier colors stay readable; the PEAK label in #4467A3 on the navy fill is dim. Brand green clearly visible.
+      Legibility verdict: PASS (PEAK label low-contrast on its fill)
   criteria_checklist:
     visual_quality:
       score: 28
@@ -50,52 +58,56 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: All text readable in both themes; capacity tier labels at fontsize=7
-          slightly small for mobile
+        comment: 'Sizes explicitly set (12/10/8 pt, tier labels 8 pt, region labels
+          9 pt); chrome readable in both themes, but the region labels share their
+          fill''s hue and read faint on it: INTERMEDIATE on the lavender fill (light),
+          PEAK on the navy fill (dark) (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor visual crowding where load curve approaches Base cap. dashed
-          line around hours 6000-7500
+        comment: Tier labels sit below their dashed lines, clear of the curve, the
+          legend and the region labels; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All elements clearly visible; 8760-point line renders as smooth curve
+        comment: 8,760-point curve at 2.5 px reads as one smooth line; fills at alpha
+          0.25 distinct in both themes; legend line samples visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; no red-green sole-signal pairing
+        comment: Green / lavender / blue are CVD-separable; regions also carry direct
+          labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed 3200x1800; no text overflow; title fits well at
-          12pt
+        comment: 3200x1800, tight_layout fills the canvas, balanced axis labels, no
+          overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units; correct spec title format
+        comment: Power Demand (MW), Hours of Year (ranked)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Base load) = #009E73; positions 1-3 canonical order;
-          backgrounds #FAF8F1/#1A1A17 correct'
+        comment: 'Imprint positions 1-3, first series #009E73; backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -103,22 +115,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Professional engineering plot; silhouette overlay line unifies hue-segment
-          transitions; region fills with alpha enhance depth
+        comment: 'Deliberate text hierarchy: bold uppercase region labels, semibold
+          tier labels in their tier color, an elevated-surface callout box for the
+          energy total'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: sns.despine() applied; y-axis grid at alpha=0.15; sns.move_legend()
-          cleans legend title; theme-adaptive chrome throughout
+        comment: Tier labels hung below their lines at a common x, kept clear of the
+          curve and the legend; INTERMEDIATE placed in the empty lower part of its
+          band
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Three distinct load zones with direct region labels, capacity tier
-          reference lines, and total energy callout create clear narrative
+        comment: The curve itself is colored by region, tying the line to the fills
+          and the tier lines into one reading of the capacity mix
     spec_compliance:
       score: 15
       max: 15
@@ -128,29 +142,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct load duration curve; monotonically decreasing sorted values
+        comment: Load duration curve, monotonically decreasing
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Region fills, horizontal dashed capacity lines with labels, zone
-          annotations, total energy annotation — all present
+        comment: Three filled regions, labeled dashed tier lines, direct region labels,
+          total energy annotation; C1-C5 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=ranked hours 0-8759, Y=power demand MW, 8760 points
+        comment: Load axis from 0, duration axis 0-8,760 h
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: line-load-duration · python · seaborn · anyplot.ai; legend labels
-          match region names
+        comment: Mandated title; legend entries are reader text (Base / Intermediate
+          / Peak load)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -158,21 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full load duration curve showing all three regions, capacity tiers,
-          and area metric
+        comment: Steep left spike, long sloping middle, drop at the right, all three
+          regions populated
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mid-sized utility load profile; peak ~1200 MW, base ~400 MW; total
-          6493 GWh/year is physically plausible
+        comment: Mid-sized utility, neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 8760 hours (one year); MW values appropriate for regional utility
+        comment: 'Checked: total 6,493 GWh = trapezoid of the curve (mean ~741 MW
+          x 8,760 h), consistent with the area. But the peak capacity tier (1,100
+          MW) sits below the ~1,260 MW peak load (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +197,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions or classes
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,39 +209,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib, numpy, pandas, seaborn — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; well-structured
+        comment: Tiers derived from the data; np.trapezoid for the area; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'
+        comment: plot-{THEME}.png, no bbox_inches
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: sns.set_theme() with RC dict; sns.lineplot() with hue/palette; sns.move_legend();
-          sns.despine() — fully idiomatic seaborn
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Hue-mapped line segmentation by region is a seaborn-specific feature;
-          layer composition with fill_between and silhouette overlay shows library
-          mastery
+        comment: sns.lineplot(data=df, hue=REGION, hue_order, palette dict) on the
+          tidy df with column constants; sns.set_theme rc; sns.despine
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Hue-segmented line from a derived region column and sns.move_legend
+          for the legend
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T23:38:46Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -234,8 +251,9 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep: []
+  - columns-constants
+  dataprep:
+  - sorting
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready
