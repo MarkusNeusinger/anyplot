@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:25:11Z'
-updated: '2026-11-30T19:39:16Z'
+updated: '2026-11-30T19:47:41Z'
 generated_by: claude-sonnet
-workflow_run: 46496354736
+workflow_run: 46497805974
 issue: 4667
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,55 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 87
 review:
   strengths:
-  - 'Arrow convention correct: e⁻ and μ⁻ arrows point forward in time, e⁺ and μ⁺ backward,
-    so the fermion flow runs unbroken through both vertices'
-  - 'Imprint palette in canonical order with #009E73 first; vertex dots from the INK
-    token flip correctly between themes'
-  - On-diagram γ and Z⁰ labels in their line colors sit clear of the propagators
-  - Arrowhead geometry computed once in a short arrowhead() helper
-  - Per-point dict labels give native pygal SVG tooltips in the HTML output
+  - 'Every propagator in its particle''s line style: solid straight fermions with
+    open V arrowheads, a wavy photon whose sine starts and ends exactly at the two
+    vertex dots'
+  - 'Arrow convention correct and continuous: e⁻ and μ⁻ arrows point forward in time,
+    e⁺ and μ⁺ backward, so the fermion flow runs unbroken through both vertices'
+  - Every line carries its particle symbol (e⁻, e⁺, μ⁻, μ⁺ at the outer ends in their
+    line colors, γ above the wave), placed with pygal's own per-point formatter and
+    print_values rather than SVG post-processing
+  - Strokes at about 6 px and 26 px vertex dots read clearly on the 2400 px canvas;
+    vertex dots from the INK token flip correctly between themes
+  - 'Imprint palette in canonical order with #009E73 first; chrome flips cleanly,
+    no dark-on-dark text'
+  - Compact top-to-bottom file (132 lines) with one short arrowhead() helper; the
+    arrowhead is folded into each line's own series so the legend needs no editing
   weaknesses:
-  - 'VQ-03 (both): propagator lines and the open V arrowheads render at about 2-3
-    px on the 2400 px canvas and read faint beside the 90 px labels → visibly heavier
-    strokes, about 6-8 px for fermions and the photon (+4 px). Likely cause: pygal
-    scales stroke_width=7/5/4 down at this canvas; raise the per-series stroke_width
-    values.'
-  - 'SC-02 (both): the four fermion lines (e⁻, e⁺, μ⁻, μ⁺) carry no particle symbol
-    next to their own line; they are identified only through the legend (C3) → a symbol
-    label beside each external line. Likely cause: only γ and Z⁰ text nodes are added.'
-  - 'SC-02 (both): the wavy γ line is centred 0.3 units above and the dashed Z⁰ line
-    0.3 units below the vertex height, so both end visibly off the vertex dots instead
-    of meeting them (C3) → propagator endpoints exactly at v1 and v2. Likely cause:
-    photon_y = 5.3 + … and z_y = 4.7.'
-  - 'DQ-03 (both): Z⁰, a vector boson, is drawn in the dashed scalar-boson style and
-    in parallel with γ between the same two vertices, so the picture reads as a two-boson
-    exchange rather than the tree-level s-channel annihilation → one mediator per
-    diagram (the wavy γ), or a genuinely scalar particle for the dashed style. Likely
-    cause: the γ/Z⁰ superposition in the data block.'
-  - 'CQ-01 (code): `def _process_svg_for_png` (about 40 lines) holds the on-diagram
-    label drawing and the legend edits inside the save step → write the label placement
-    and legend edit at the top level. Likely cause: post-processing wrapped in one
-    function.'
-  - 'Suggestion: the 90 px bold γ and Z⁰ labels could be somewhat smaller so they
-    no longer outweigh the thin lines they name.'
+  - 'Suggestion: the comment above the line dict says a None point lifts the pen,
+    but no None is used (the arrowhead path retraces the line); the comment could
+    describe what the code does.'
+  - 'Suggestion: the legend''s color squares could be replaced by short line samples
+    so the key also shows the solid versus wavy style.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: two-line title "e⁻e⁺ → γ/Z⁰ → μ⁻μ⁺ · feynman-basic · python · pygal · anyplot.ai" in dark ink; "Time →" label above a 3-column bottom legend (e⁻ fermion, e⁺ antifermion, μ⁻ fermion, μ⁺ antifermion, γ virtual photon, Z⁰ virtual boson, Vertices); no axes or grid. All readable.
-      Data: green e⁻ and lavender e⁺ lines enter a black vertex dot at left; blue μ⁻ and ochre μ⁺ leave a right vertex dot; open V arrowheads (e⁻/μ⁻ forward, e⁺/μ⁺ backward). Red wavy photon slightly above and cyan dashed Z⁰ slightly below the vertex line, both ending off the dots. Bold red γ above and cyan Z⁰ below the propagators, clear of all lines. Lines are thin (~2-3 px). First series #009E73.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid (permitted).
+      Chrome: two-line title "e⁻e⁺ → γ → μ⁻μ⁺ · feynman-basic · python · pygal · anyplot.ai" in dark ink; "Time →" label above a 3-column bottom legend (e⁻ fermion, e⁺ antifermion, μ⁻ fermion, μ⁺ antifermion, γ photon, Vertices). All readable.
+      Data: green #009E73 e⁻ and lavender e⁺ lines enter a black vertex dot at left; blue μ⁻ and ochre μ⁺ leave a black vertex dot at right; open V arrowheads (e⁻ and μ⁻ forward in time, e⁺ and μ⁺ backward). A red wavy photon runs between the two dots, starting and ending exactly at them. Particle symbols e⁻, e⁺, μ⁻, μ⁺ sit at the outer ends of their lines in the line colors, γ in ink above the wave. Strokes about 6 px. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, Time label and legend text in light ink; no dark-on-dark text.
-      Data: identical categorical colors to the light render; vertex dots flip to light ink; γ and Z⁰ labels in the same colors and readable.
+      Chrome: title, Time label, legend and γ label in light ink; no dark-on-dark text.
+      Data: same categorical line colors as the light render; vertex dots flip to light ink; line symbols in their line colors stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -68,35 +57,33 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, Time label, legend and on-diagram labels explicitly sized
-          and readable in both themes
+        comment: Title, legend, Time label and particle symbols explicitly sized and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Z⁰ and γ labels sit clear of all lines; no text collisions
+        comment: Particle symbols sit clear of their lines; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Propagator lines and open V arrowheads render at about 2-3 px on
-          the 2400 px canvas and read faint (defect line)
+        comment: Lines about 6 px, arrowheads and 26 px vertex dots clearly visible;
+          legend swatches match line colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Particle types separated by line style as well as color; no red-green-only
-          signal
+        comment: Particle types separated by line shape as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Symmetric diagram fills the square canvas; empty space is permitted
-          by the spec
+        comment: Symmetric diagram fills the square canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -109,9 +96,9 @@ review:
         max: 2
         passed: true
         comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 backgrounds,
-          chrome flips, vertex dots from INK'
+          vertex dots from INK'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,23 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: on-diagram propagator labels colored to match their
-          lines, proper particle notation (e⁻, μ⁺, Z⁰) in legend and title'
+        comment: 'Above baseline: particle symbols colored to match their lines, proper
+          particle notation in title and legend'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: Axis and grid removal is the spec baseline; nothing beyond
+        passed: true
+        comment: Symbols placed at the outer line ends and γ lifted above the wave;
+          stroke weight matched to the dot size
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Process prefix e⁻e⁺ → γ/Z⁰ → μ⁻μ⁺ plus incoming-left/outgoing-right
-          layout guides the reading of the interaction
+        comment: Process prefix e⁻e⁺ → γ → μ⁻μ⁺ plus incoming-left/outgoing-right
+          layout guides the reading
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,30 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Feynman diagram with fermion, wavy and dashed propagators
+        comment: Feynman diagram, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: 'C3 missed: the four fermion lines carry no particle label next to
-          their line (legend only), and the γ and Z⁰ propagators end 0.3 units above/below
-          the vertex dots instead of meeting them (defect lines)'
+        comment: Line styles, arrows, vertex dots, a symbol next to every line, time
+          label all present (C1–C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Schematic positions, time left to right, marks where laid out
+        comment: Schematic positions, time left to right, lines meet exactly at the
+          dots
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend keys every color;
-          helper arrow series removed from the legend
+        comment: Mandated title with descriptive prefix; legend keys every color
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -174,33 +161,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fermions with arrows, antiparticle backward arrows, wavy and dashed
-          propagators, vertices; gluon absence permitted (C6)
+        comment: Fermions, antifermions with backward arrows, photon, two vertices;
+          absent gluon/scalar styles permitted (C6)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: e⁺e⁻ → μ⁺μ⁻ is a textbook process
+        comment: e⁺e⁻ → μ⁺μ⁻ via a virtual photon is the textbook QED process
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Checked arrow convention (correct). Z⁰ is a vector boson drawn in
-          the scalar dashed style, in parallel with γ between the same vertices (defect
-          line)
+        comment: Checked the arrow convention for all four fermions and the single
+          mediator; correct
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: _process_svg_for_png (about 40 lines) holds label drawing and legend
-          edits inside the save step (defect line)
+        comment: Top to bottom; short arrowhead() and tag() helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -218,13 +203,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Arrowhead geometry in one helper; appropriate complexity
+        comment: Arrowhead folded into each line's path; labels by native formatter
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current pygal API
+        comment: render_to_png plot-{THEME}.png and plot-{THEME}.html, current pygal
+          API
     library_mastery:
       score: 6
       max: 10
@@ -234,27 +220,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with dict values carrying labels, per-series stroke_width
-          and stroke_style dasharray
+        comment: pygal.XY with dict values carrying per-point formatter and node overrides
+          (r=0 for the γ tag point)
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-point labels become native SVG tooltips in the HTML output
+        comment: print_values with per-point formatters prints the particle symbols
+          as pygal's own value labels; native SVG tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T19:35:18Z'
+  rendered_at: '2026-11-30T19:43:48Z'
 impl_tags:
-  dependencies:
-  - cairosvg
+  dependencies: []
   techniques:
-  - custom-legend
   - annotations
+  - hover-tooltips
+  - html-export
   patterns:
-  - data-generation
-  - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome

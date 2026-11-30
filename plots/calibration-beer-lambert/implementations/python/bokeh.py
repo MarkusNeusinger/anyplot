@@ -1,7 +1,7 @@
 """ anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
-Library: bokeh 3.9.0 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-03
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 79/100 | Updated: 2026-11-30
 """
 
 import os
@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Band, ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
@@ -36,44 +37,62 @@ STANDARDS_COLOR = BRAND  # #009E73 — Imprint position 1
 FIT_COLOR = IMPRINT_PALETTE[2]  # #4467A3 — blue for the regression line
 UNKNOWN_COLOR = IMPRINT_PALETTE[4]  # #AE3030 — semantic red for unknown sample
 
-# Data — UV-Vis calibration standards for copper sulfate at 810 nm
+# Constants
+UNKNOWN_ABSORBANCE = 0.32  # measured reading of the example unknown sample
+
+# Columns: set these to your table's column names
+CONC = "Concentration (mg/L)"  # role: concentration
+ABSORBANCE = "Absorbance"  # role: absorbance
+
+# Data: replace this block with your own table, for example df = pd.read_csv("standards.csv")
+# UV-Vis calibration standards for copper sulfate at 810 nm
 np.random.seed(42)
-concentrations = np.array([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
-epsilon_l = 0.045  # molar absorptivity × path length
-true_absorbance = epsilon_l * concentrations
-noise = np.random.normal(0, 0.008, len(concentrations))
-noise[0] = np.random.normal(0, 0.003)  # blank has less noise
-absorbance = true_absorbance + noise
-absorbance[0] = max(0.001, absorbance[0])
+_conc = np.array([0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+_noise = np.random.normal(0, 0.008, len(_conc))
+_noise[0] = np.random.normal(0, 0.003)  # blank has less noise
+_absorbance = 0.045 * _conc + _noise  # epsilon x path length = 0.045
+_absorbance[0] = max(0.001, _absorbance[0])
+df = pd.DataFrame({CONC: _conc, ABSORBANCE: _absorbance})
+
+# Plot: reads only df and the constants above
+conc = df[CONC].to_numpy()
+absorbance = df[ABSORBANCE].to_numpy()
 
 # Linear regression
-slope, intercept, r_value, p_value, std_err = stats.linregress(concentrations, absorbance)
+slope, intercept, r_value, p_value, std_err = stats.linregress(conc, absorbance)
 r_squared = r_value**2
 
+# Axis ranges derived from the data
+x_span = conc.max() - conc.min()
+x_lo, x_hi = conc.min() - 0.04 * x_span, conc.max() + 0.125 * x_span
+
 # Regression line and 95% prediction interval
-conc_line = np.linspace(-0.5, 13.5, 200)
+conc_line = np.linspace(x_lo, x_hi, 200)
 abs_line = slope * conc_line + intercept
 
-n = len(concentrations)
-conc_mean = np.mean(concentrations)
-residuals = absorbance - (slope * concentrations + intercept)
+n = len(conc)
+conc_mean = np.mean(conc)
+residuals = absorbance - (slope * conc + intercept)
 se = np.sqrt(np.sum(residuals**2) / (n - 2))
 t_val = stats.t.ppf(0.975, n - 2)
 
-se_pred = se * np.sqrt(1 + 1 / n + (conc_line - conc_mean) ** 2 / np.sum((concentrations - conc_mean) ** 2))
+se_pred = se * np.sqrt(1 + 1 / n + (conc_line - conc_mean) ** 2 / np.sum((conc - conc_mean) ** 2))
 pi_upper = abs_line + t_val * se_pred
 pi_lower = abs_line - t_val * se_pred
 
+y_hi = max(pi_upper.max(), UNKNOWN_ABSORBANCE) * 1.03
+y_lo = -0.045 * y_hi
+
 # Unknown sample back-calculated concentration
-unknown_absorbance = 0.32
+unknown_absorbance = UNKNOWN_ABSORBANCE
 unknown_concentration = (unknown_absorbance - intercept) / slope
 
 # ColumnDataSources
 scatter_source = ColumnDataSource(
     data={
-        "conc": concentrations,
+        "conc": conc,
         "abs": absorbance,
-        "conc_fmt": [f"{c:.1f}" for c in concentrations],
+        "conc_fmt": [f"{c:.1f}" for c in conc],
         "abs_fmt": [f"{a:.4f}" for a in absorbance],
     }
 )
@@ -92,11 +111,11 @@ unknown_source = ColumnDataSource(
 p = figure(
     width=3200,
     height=1800,
-    title="calibration-beer-lambert · bokeh · anyplot.ai",
-    x_axis_label="Concentration (mg/L)",
-    y_axis_label="Absorbance",
-    x_range=(-0.5, 13.5),
-    y_range=(-0.03, 0.65),
+    title="calibration-beer-lambert · python · bokeh · anyplot.ai",
+    x_axis_label=CONC,
+    y_axis_label=ABSORBANCE,
+    x_range=(x_lo, x_hi),
+    y_range=(y_lo, y_hi),
     toolbar_location=None,  # prevents the toolbar from adding ~30–50 px above the canvas
     min_border_bottom=160,
     min_border_left=180,
@@ -107,7 +126,7 @@ p = figure(
 # Backgrounds
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 # 95% prediction interval band
 band = Band(
@@ -154,14 +173,11 @@ unknown_renderer = p.scatter(
 )
 
 # Hover tooltips
-hover_standards = HoverTool(
-    renderers=[standards_renderer], tooltips=[("Concentration", "@conc_fmt mg/L"), ("Absorbance", "@abs_fmt")]
-)
+hover_standards = HoverTool(renderers=[standards_renderer], tooltips=[(CONC, "@conc_fmt"), (ABSORBANCE, "@abs_fmt")])
 p.add_tools(hover_standards)
 
 hover_unknown = HoverTool(
-    renderers=[unknown_renderer],
-    tooltips=[("Unknown Sample", ""), ("Concentration", "@conc_fmt mg/L"), ("Absorbance", "@abs_fmt")],
+    renderers=[unknown_renderer], tooltips=[("Unknown Sample", ""), (CONC, "@conc_fmt"), (ABSORBANCE, "@abs_fmt")]
 )
 p.add_tools(hover_unknown)
 
@@ -186,8 +202,8 @@ p.line(
 # Regression equation annotation
 eq_text = f"y = {slope:.4f}x + {intercept:.4f}\nR² = {r_squared:.4f}"
 eq_label = Label(
-    x=0.8,
-    y=0.48,
+    x=x_lo + 0.1 * (x_hi - x_lo),
+    y=y_hi * 0.74,
     text=eq_text,
     text_font_size="28pt",
     text_color=FIT_COLOR,
@@ -213,8 +229,8 @@ p.add_layout(unknown_label)
 
 # 95% PI label
 pi_label = Label(
-    x=10.5,
-    y=float(pi_upper[160]) + 0.012,
+    x=x_hi - 0.22 * (x_hi - x_lo),
+    y=float(np.interp(x_hi - 0.22 * (x_hi - x_lo), conc_line, pi_upper)) + 0.012,
     text="95% PI",
     text_font_size="22pt",
     text_color=FIT_COLOR,
@@ -286,6 +302,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
