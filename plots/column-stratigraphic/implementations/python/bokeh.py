@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -18,7 +18,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
 
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, FixedTicker, HoverTool, Label, Legend, LegendItem, Range1d, Span
+from bokeh.models import ColumnDataSource, FixedTicker, HoverTool, Label, Legend, LegendItem, Range1d
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -89,7 +89,7 @@ p = figure(
     title=title,
     y_axis_label="Depth (m)",
     toolbar_location=None,
-    x_range=Range1d(-1.8, 3.9),
+    x_range=Range1d(-1.8, 4.9),
     y_range=Range1d(depth_max + pad, depth_min - pad),
     min_border_left=180,
     min_border_top=110,
@@ -174,23 +174,20 @@ above = df.loc[df[AGE] == KPG_ABOVE, BOTTOM]
 below = df.loc[df[AGE] == KPG_BELOW, TOP]
 if not above.empty and not below.empty and above.max() == below.min():
     kpg_depth = above.max()
-    p.add_layout(Span(location=kpg_depth, dimension="width", line_color=IMPRINT_RED, line_width=5, line_dash="dashed"))
+    kpg_end = COL_RIGHT + 1.25  # the rule runs past the formation labels and ends at its label
+    p.line(
+        x=[COL_LEFT - 0.3, kpg_end], y=[kpg_depth, kpg_depth], line_color=IMPRINT_RED, line_width=5, line_dash="dashed"
+    )
     p.add_layout(
         Label(
-            x=col_center,
+            x=kpg_end + 0.1,
             y=kpg_depth,
-            text="K–Pg Boundary  (~66 Ma)",
+            text="K–Pg  (~66 Ma)",
             text_font_size="30pt",
             text_font_style="bold",
-            text_color=IMPRINT_RED,
-            text_align="center",
-            text_baseline="bottom",
-            y_offset=10,
-            background_fill_color=ELEVATED_BG,
-            background_fill_alpha=0.92,
-            border_line_color=IMPRINT_RED,
-            border_line_alpha=0.5,
-            padding=6,
+            text_color=INK,
+            text_align="left",
+            text_baseline="middle",
         )
     )
 
