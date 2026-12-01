@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-01
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -11,6 +11,7 @@ import pandas as pd
 from lets_plot import (
     LetsPlot,
     aes,
+    coord_fixed,
     element_blank,
     element_rect,
     element_text,
@@ -18,6 +19,7 @@ from lets_plot import (
     geom_rect,
     geom_segment,
     geom_text,
+    gggrid,
     ggplot,
     ggsize,
     labs,
@@ -51,8 +53,8 @@ TRACE = "#009E73"
 # Constants: ECG paper standard (25 mm/s, 10 mm/mV) and the clinical layout
 MINOR_S, MAJOR_S = 0.04, 0.2  # 1 mm and 5 mm of paper in seconds
 MINOR_MV, MAJOR_MV = 0.1, 0.5  # 1 mm and 5 mm of paper in mV
-ROW_SPACING = 3.5  # vertical distance between strip baselines, in mV
-LABEL_RAISE = 1.6  # lead label height above its baseline, in mV
+ROW_SPACING = 3.0  # vertical distance between strip baselines, in mV
+LABEL_RAISE = 1.75  # lead label height above its baseline, in mV
 PULSE_MV = 1.0  # calibration pulse height
 
 # Columns: set these to your table's column names
@@ -127,11 +129,11 @@ strip_duration = len(df) / rate
 n_cols = max(len(row) for row in LAYOUT)
 n_rows = len(LAYOUT)
 total_time = n_cols * strip_duration
-margin = 0.12 * strip_duration
+margin = 0.32 * strip_duration
 y_rhythm = 0.0  # baseline of the full-width rhythm strip
 y_base = [(n_rows - r) * ROW_SPACING for r in range(n_rows)]  # baseline of each grid row
-y_min = y_rhythm - 1.9
-y_max = y_base[0] + 2.0
+y_min = y_rhythm - 1.7
+y_max = y_base[0] + 2.2
 
 
 def lead_name(column):
@@ -173,7 +175,7 @@ scale_df = pd.DataFrame({X: [total_time - 0.05], Y: [y_rhythm - 1.4], LABEL: ["2
 # Paper regions behind each strip
 row_rects_df = pd.DataFrame(
     [
-        {XMIN: 0, XMAX: total_time, YMIN: base - 1.7, YMAX: base + 1.8, REGION: name}
+        {XMIN: 0, XMAX: total_time, YMIN: base - 1.2, YMAX: base + 1.8, REGION: name}
         for base, name in zip(
             [*y_base, y_rhythm], [f"Row {r + 1}" for r in range(n_rows)] + ["Rhythm strip"], strict=True
         )
@@ -257,8 +259,12 @@ plot = (
         plot_margin=[28, 22, 16, 22],
         legend_position="none",
     )
+    + coord_fixed(ratio=MINOR_S / MINOR_MV)  # 1 mm square cells: 25 mm/s against 10 mm/mV
     + ggsize(800, 450)
 )
+
+# A fixed aspect leaves the canvas outside the plot box transparent: a one-panel grid paints it
+plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
 # Save (scale 4x -> 3200 x 1800 px)
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
