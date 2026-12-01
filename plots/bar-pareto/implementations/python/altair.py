@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: altair 6.2.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-20
@@ -19,13 +19,24 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-VITAL_COLOR = "#009E73"  # Imprint position 1 — vital few bars
-LINE_COLOR = "#BD8233"  # Imprint position 4 — cumulative % line
+# Imprint palette: position 1 for the vital few, position 4 for the cumulative line
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+VITAL_COLOR = IMPRINT_PALETTE[0]
+LINE_COLOR = IMPRINT_PALETTE[3]
 
-# Data — manufacturing defect analysis
-defects = pd.DataFrame(
+# Constants
+THRESHOLD = 80  # the 80/20 rule of a Pareto chart, in percent
+
+# Columns: set these to your table's column names
+CATEGORY = "Defect Type"  # role: category
+COUNT = "Frequency"  # role: count
+CUMULATIVE = "Cumulative Percentage (%)"  # role: extra
+VITAL = "Vital few"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("defects.csv")
+df = pd.DataFrame(
     {
-        "category": [
+        CATEGORY: [
             "Scratches",
             "Dents",
             "Misalignment",
@@ -37,81 +48,80 @@ defects = pd.DataFrame(
             "Missing Parts",
             "Wrong Dimensions",
         ],
-        "count": [187, 128, 95, 72, 54, 38, 27, 19, 12, 8],
+        COUNT: [187, 128, 95, 72, 54, 38, 27, 19, 12, 8],
     }
 )
 
-defects = defects.sort_values("count", ascending=False).reset_index(drop=True)
-total = defects["count"].sum()
-defects["cumulative_pct"] = defects["count"].cumsum() / total * 100
-defects["vital_few"] = defects["cumulative_pct"].shift(1, fill_value=0) < 80
-sort_order = defects["category"].tolist()
-
-threshold_df = pd.DataFrame({"pct": [80]})
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+table = df.sort_values(COUNT, ascending=False).reset_index(drop=True)
+table[CUMULATIVE] = table[COUNT].cumsum() / table[COUNT].sum() * 100
+table[VITAL] = table[CUMULATIVE].shift(1, fill_value=0) < THRESHOLD
+sort_order = table[CATEGORY].tolist()
 
 # Title with length-scaled fontsize (floor 11, default 16 at 67 chars)
 title_text = "Manufacturing Defect Analysis · bar-pareto · python · altair · anyplot.ai"
 n = len(title_text)
 title_fs = max(11, round(16 * 67 / n)) if n > 67 else 16
 
+x_axis = alt.X(CATEGORY.translate(ESCAPE), type="nominal", title=CATEGORY, sort=sort_order)
+pct_scale = alt.Scale(domain=[0, 100])
+
 # Bars: vital few → Imprint green, trivial many → theme-adaptive muted
 bars = (
-    alt.Chart(defects)
+    alt.Chart(table)
     .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
     .encode(
-        x=alt.X(
-            "category:N",
-            title="Defect Type",
-            sort=sort_order,
-            axis=alt.Axis(labelAngle=-45, labelFontSize=10, titleFontSize=12),
+        x=x_axis.axis(labelAngle=-45, labelFontSize=10, titleFontSize=12),
+        y=alt.Y(
+            COUNT.translate(ESCAPE), type="quantitative", title=COUNT, axis=alt.Axis(labelFontSize=10, titleFontSize=12)
         ),
-        y=alt.Y("count:Q", title="Frequency", axis=alt.Axis(labelFontSize=10, titleFontSize=12)),
-        color=alt.condition(alt.datum.vital_few, alt.value(VITAL_COLOR), alt.value(INK_MUTED)),
+        color=alt.condition(f"datum['{VITAL}']", alt.value(VITAL_COLOR), alt.value(INK_MUTED)),
         tooltip=[
-            alt.Tooltip("category:N", title="Defect"),
-            alt.Tooltip("count:Q", title="Count"),
-            alt.Tooltip("cumulative_pct:Q", title="Cumulative %", format=".1f"),
+            alt.Tooltip(CATEGORY.translate(ESCAPE), type="nominal", title=CATEGORY),
+            alt.Tooltip(COUNT.translate(ESCAPE), type="quantitative", title=COUNT),
+            alt.Tooltip(CUMULATIVE.translate(ESCAPE), type="quantitative", title=CUMULATIVE, format=".1f"),
         ],
     )
 )
 
-# Cumulative % line on secondary y-axis (Imprint ochre)
+# Cumulative % line on the secondary y-axis (Imprint ochre)
 line = (
-    alt.Chart(defects)
+    alt.Chart(table)
     .mark_line(
         color=LINE_COLOR,
         strokeWidth=3,
         point=alt.OverlayMarkDef(color=LINE_COLOR, size=80, filled=True, stroke=PAGE_BG, strokeWidth=1.5),
     )
     .encode(
-        x=alt.X("category:N", sort=sort_order),
+        x=x_axis,
         y=alt.Y(
-            "cumulative_pct:Q",
-            title="Cumulative Percentage (%)",
-            scale=alt.Scale(domain=[0, 105]),
+            CUMULATIVE.translate(ESCAPE),
+            type="quantitative",
+            title=CUMULATIVE,
+            scale=pct_scale,
             axis=alt.Axis(
                 labelFontSize=10, titleFontSize=12, titleColor=LINE_COLOR, labelColor=LINE_COLOR, format=".0f"
             ),
         ),
         tooltip=[
-            alt.Tooltip("category:N", title="Defect"),
-            alt.Tooltip("cumulative_pct:Q", title="Cumulative %", format=".1f"),
+            alt.Tooltip(CATEGORY.translate(ESCAPE), type="nominal", title=CATEGORY),
+            alt.Tooltip(CUMULATIVE.translate(ESCAPE), type="quantitative", title=CUMULATIVE, format=".1f"),
         ],
     )
 )
 
-# 80% reference line
+# Threshold reference line, labelled above the last (shortest) bar where the area is free
+threshold_df = pd.DataFrame({"pct": [THRESHOLD], "label": [f"{THRESHOLD}%"], CATEGORY: [sort_order[-1]]})
 rule = (
     alt.Chart(threshold_df)
     .mark_rule(strokeDash=[8, 6], strokeWidth=1.5, color=INK_MUTED)
-    .encode(y=alt.Y("pct:Q", scale=alt.Scale(domain=[0, 105])))
+    .encode(y=alt.Y("pct:Q", scale=pct_scale))
 )
-
-# 80% label
 rule_label = (
-    alt.Chart(pd.DataFrame({"pct": [80], "label": ["80%"]}))
-    .mark_text(align="left", dx=5, dy=-8, fontSize=10, fontWeight="bold", color=INK_MUTED)
-    .encode(x=alt.value(10), y=alt.Y("pct:Q", scale=alt.Scale(domain=[0, 105])), text="label:N")
+    alt.Chart(threshold_df)
+    .mark_text(align="center", dy=-9, fontSize=11, fontWeight="bold", color=INK_SOFT)
+    .encode(x=x_axis, y=alt.Y("pct:Q", scale=pct_scale), text="label:N")
 )
 
 # Compose: bars + cumulative line + reference line, independent y-scales
@@ -119,12 +129,14 @@ chart = (
     alt.layer(bars, line + rule + rule_label)
     .resolve_scale(y="independent")
     .properties(
-        width=620,
-        height=308,
+        width=800,
+        height=450,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             text=title_text,
-            subtitle="Vital few categories (green) account for 80% of all defect occurrences",
+            subtitle=f"Vital few categories (green) account for {THRESHOLD}% of all defect occurrences",
             fontSize=title_fs,
             subtitleFontSize=10,
             subtitleColor=INK_SOFT,
@@ -137,19 +149,15 @@ chart = (
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Save and pad to exact 3200 × 1800
-TW, TH = 3200, 1800
+# Save at 3200 × 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
