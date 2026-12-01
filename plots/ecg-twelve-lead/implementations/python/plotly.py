@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-17
@@ -7,6 +7,7 @@ Quality: 93/100 | Updated: 2026-06-17
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -36,16 +37,37 @@ else:
 
 # Imprint palette position 1 — the brand green doubles as the classic
 # green cardiac-monitor trace, so the single data series stays on-brand.
-TRACE = "#009E73"
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+TRACE = IMPRINT_PALETTE[0]
 
-# Data — synthetic ECG via a simplified Gaussian P-QRS-T model
+# Constants: ECG paper standard (25 mm/s, 10 mm/mV): 1 mm = 0.04 s = 0.1 mV, 5 mm = 0.2 s = 0.5 mV
+X_MAJOR, X_MINOR = 0.2, 0.04  # seconds per 5 mm / 1 mm
+Y_MAJOR, Y_MINOR = 0.5, 0.1  # mV per 5 mm / 1 mm
+Y_RANGE = (-1.6, 1.8)  # mV shown in every panel
+X_LEAD_IN = 0.12  # seconds left of the first sample, holds the calibration pulse
+CAL_MV = 1.0  # calibration pulse height
+CAL_START = -0.085  # calibration pulse start, seconds
+CAL_WIDTH = 0.02  # calibration pulse step width, seconds
+
+# Columns: set these to your table's column names
+TIME = "Time (s)"  # role: time
+LEAD_I = "I"  # role: lead_I
+LEAD_II = "II"  # role: lead_II
+LEAD_III = "III"  # role: lead_III
+LEAD_AVR = "aVR"  # role: lead_aVR
+LEAD_AVL = "aVL"  # role: lead_aVL
+LEAD_AVF = "aVF"  # role: lead_aVF
+LEAD_V = ["V1", "V2", "V3", "V4", "V5", "V6"]  # role: lead_V
+
+# Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
+# (one row per sample: the time column plus one voltage column in mV per lead)
 np.random.seed(42)
 
 sampling_rate = 1000
 duration = 2.5
 t = np.linspace(0, duration, int(sampling_rate * duration))
 
-# Base Lead II signal built inline (KISS — no helper functions)
+# Base Lead II signal: simplified Gaussian P-QRS-T model, repeated every beat
 beat_interval = 0.8
 lead_II_signal = np.zeros_like(t)
 for beat_start in np.arange(0, duration, beat_interval):
@@ -65,21 +87,21 @@ lead_II_signal += np.random.normal(0, 0.005, len(t))
 # Per-lead transforms deriving all 12 leads from Lead II.
 # r_ratio < 0 → precordial leads with deeper S-waves (V1-V2 deepest).
 lead_transforms = {
-    "I": {"scale": 0.65, "t_inv": False},
-    "II": {"scale": 1.0, "t_inv": False},
-    "III": {"scale": 0.45, "t_inv": False},
-    "aVR": {"scale": 0.75, "t_inv": True},
-    "aVL": {"scale": 0.35, "t_inv": False},
-    "aVF": {"scale": 0.70, "t_inv": False},
-    "V1": {"scale": 0.55, "r_ratio": -1.0},
-    "V2": {"scale": 0.80, "r_ratio": -0.7},
-    "V3": {"scale": 0.95, "r_ratio": 0.3},
-    "V4": {"scale": 1.10, "r_ratio": 0.7},
-    "V5": {"scale": 0.90, "r_ratio": 0.9},
-    "V6": {"scale": 0.70, "r_ratio": 1.0},
+    LEAD_I: {"scale": 0.65, "t_inv": False},
+    LEAD_II: {"scale": 1.0, "t_inv": False},
+    LEAD_III: {"scale": 0.45, "t_inv": False},
+    LEAD_AVR: {"scale": 0.75, "t_inv": True},
+    LEAD_AVL: {"scale": 0.35, "t_inv": False},
+    LEAD_AVF: {"scale": 0.70, "t_inv": False},
+    LEAD_V[0]: {"scale": 0.55, "r_ratio": -1.0},
+    LEAD_V[1]: {"scale": 0.80, "r_ratio": -0.7},
+    LEAD_V[2]: {"scale": 0.95, "r_ratio": 0.3},
+    LEAD_V[3]: {"scale": 1.10, "r_ratio": 0.7},
+    LEAD_V[4]: {"scale": 0.90, "r_ratio": 0.9},
+    LEAD_V[5]: {"scale": 0.70, "r_ratio": 1.0},
 }
 
-leads = {}
+leads = {TIME: t}
 for name, params in lead_transforms.items():
     signal = lead_II_signal * params["scale"]
     if params.get("t_inv"):
@@ -97,32 +119,28 @@ for name, params in lead_transforms.items():
                 signal[mask] += s_extra[mask] * abs(r_ratio)
     leads[name] = signal
 
-# Standard clinical 3x4 column order + Lead II rhythm strip
-grid_layout = [["I", "aVR", "V1", "V4"], ["II", "aVL", "V2", "V5"], ["III", "aVF", "V3", "V6"]]
+df = pd.DataFrame(leads)
 
-# Plot
+# Plot: reads only df and the constants above
+# Standard clinical 3x4 column order + Lead II rhythm strip
+grid_layout = [
+    [LEAD_I, LEAD_AVR, LEAD_V[0], LEAD_V[3]],
+    [LEAD_II, LEAD_AVL, LEAD_V[1], LEAD_V[4]],
+    [LEAD_III, LEAD_AVF, LEAD_V[2], LEAD_V[5]],
+]
+n_rows = len(grid_layout)
+n_cols = len(grid_layout[0])
+rhythm_row = n_rows + 1
+x_end = df[TIME].max()
+
 fig = make_subplots(
-    rows=4,
-    cols=4,
-    specs=[[{}, {}, {}, {}], [{}, {}, {}, {}], [{}, {}, {}, {}], [{"colspan": 4}, None, None, None]],
-    row_heights=[0.23, 0.23, 0.23, 0.31],
+    rows=rhythm_row,
+    cols=n_cols,
+    specs=[[{}] * n_cols] * n_rows + [[{"colspan": n_cols}] + [None] * (n_cols - 1)],
+    row_heights=[0.23] * n_rows + [0.31],
     vertical_spacing=0.055,
     horizontal_spacing=0.035,
-    subplot_titles=[
-        "I",
-        "aVR",
-        "V1",
-        "V4",
-        "II",
-        "aVL",
-        "V2",
-        "V5",
-        "III",
-        "aVF",
-        "V3",
-        "V6",
-        "Lead II — Rhythm Strip",
-    ],
+    subplot_titles=[lead for row in grid_layout for lead in row] + [f"Lead {LEAD_II} — Rhythm Strip"],
 )
 
 # ECG signal traces with interactive hover detail
@@ -130,8 +148,8 @@ for row_idx, row_leads in enumerate(grid_layout):
     for col_idx, lead_name in enumerate(row_leads):
         fig.add_trace(
             go.Scatter(
-                x=t,
-                y=leads[lead_name],
+                x=df[TIME],
+                y=df[lead_name],
                 mode="lines",
                 line={"color": TRACE, "width": 1.6},
                 showlegend=False,
@@ -145,24 +163,24 @@ for row_idx, row_leads in enumerate(grid_layout):
 # Full-length Lead II rhythm strip
 fig.add_trace(
     go.Scatter(
-        x=t,
-        y=leads["II"],
+        x=df[TIME],
+        y=df[LEAD_II],
         mode="lines",
         line={"color": TRACE, "width": 1.9},
         showlegend=False,
-        name="Lead II",
-        hovertemplate="<b>Lead II</b><br>Time: %{x:.3f} s<br>Voltage: %{y:.2f} mV<extra></extra>",
+        name=f"Lead {LEAD_II}",
+        hovertemplate=f"<b>Lead {LEAD_II}</b><br>Time: %{{x:.3f}} s<br>Voltage: %{{y:.2f}} mV<extra></extra>",
     ),
-    row=4,
+    row=rhythm_row,
     col=1,
 )
 
 # 1 mV / 0.2 s calibration pulse at the left margin of every panel
-cal_t = np.array([0.0, 0.0, 0.02, 0.02, 0.04, 0.04]) - 0.085
-cal_v = np.array([0.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+cal_t = np.array([0.0, 0.0, 1.0, 1.0, 2.0, 2.0]) * CAL_WIDTH + CAL_START
+cal_v = np.array([0.0, 1.0, 1.0, 0.0, 0.0, 0.0]) * CAL_MV
 
-for row_idx in range(4):
-    cols = [1, 2, 3, 4] if row_idx < 3 else [1]
+for row_idx in range(1, rhythm_row + 1):
+    cols = range(1, n_cols + 1) if row_idx <= n_rows else [1]
     for col_idx in cols:
         fig.add_trace(
             go.Scatter(
@@ -173,32 +191,32 @@ for row_idx in range(4):
                 showlegend=False,
                 hoverinfo="skip",
             ),
-            row=row_idx + 1,
+            row=row_idx,
             col=col_idx,
         )
 
 # Style — medical ECG grid on every axis
-for row_idx in range(1, 5):
-    cols = [1, 2, 3, 4] if row_idx <= 3 else [1]
+for row_idx in range(1, rhythm_row + 1):
+    cols = range(1, n_cols + 1) if row_idx <= n_rows else [1]
     for col_idx in cols:
         fig.update_xaxes(
-            range=[-0.12, duration],
-            dtick=0.2,
-            minor={"dtick": 0.04, "gridcolor": GRID_MINOR, "gridwidth": 1, "showgrid": True},
+            range=[-X_LEAD_IN, x_end],
+            dtick=X_MAJOR,
+            minor={"dtick": X_MINOR, "gridcolor": GRID_MINOR, "gridwidth": 1, "showgrid": True},
             gridcolor=GRID_MAJOR,
             gridwidth=1.2,
             showgrid=True,
             zeroline=False,
-            showticklabels=(row_idx == 4),
+            showticklabels=(row_idx == rhythm_row),
             tickfont={"size": 9, "color": INK_SOFT},
             ticks="",
             row=row_idx,
             col=col_idx,
         )
         fig.update_yaxes(
-            range=[-1.6, 1.8],
-            dtick=0.5,
-            minor={"dtick": 0.1, "gridcolor": GRID_MINOR, "gridwidth": 1, "showgrid": True},
+            range=list(Y_RANGE),
+            dtick=Y_MAJOR,
+            minor={"dtick": Y_MINOR, "gridcolor": GRID_MINOR, "gridwidth": 1, "showgrid": True},
             gridcolor=GRID_MAJOR,
             gridwidth=1.2,
             showgrid=True,
@@ -212,27 +230,27 @@ for row_idx in range(1, 5):
         )
 
 # Voltage / time axis labels on the reference panels
-fig.update_yaxes(
-    showticklabels=True,
-    tickfont={"size": 9, "color": INK_SOFT},
-    title_text="mV",
-    title_font={"size": 12, "color": INK},
-    row=1,
-    col=1,
-)
-fig.update_yaxes(
-    showticklabels=True,
-    tickfont={"size": 9, "color": INK_SOFT},
-    title_text="mV",
-    title_font={"size": 12, "color": INK},
-    row=4,
-    col=1,
-)
+for ref_row in (1, rhythm_row):
+    fig.update_yaxes(
+        showticklabels=True,
+        tickfont={"size": 9, "color": INK_SOFT},
+        title_text="mV",
+        title_font={"size": 12, "color": INK},
+        row=ref_row,
+        col=1,
+    )
 fig.update_xaxes(
-    title_text="Time (s)", title_font={"size": 12, "color": INK}, tickfont={"size": 9, "color": INK_SOFT}, row=4, col=1
+    title_text=TIME,
+    title_font={"size": 12, "color": INK},
+    tickfont={"size": 9, "color": INK_SOFT},
+    row=rhythm_row,
+    col=1,
 )
 
 fig.update_layout(
+    autosize=False,
+    width=800,
+    height=450,
     title={
         "text": "ecg-twelve-lead · python · plotly · anyplot.ai",
         "font": {"size": 17, "color": INK},
