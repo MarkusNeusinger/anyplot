@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -12,6 +12,7 @@ sys.path.pop(0)  # prevent this file (plotnine.py) from shadowing the plotnine l
 import os
 
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, to_hex
 from plotnine import (
     aes,
     element_blank,
@@ -52,16 +53,20 @@ ANYPLOT_AMBER = "#DDCC77"  # speech frequency range indicator
 # Constants
 OCTAVES = [125, 250, 500, 1000, 2000, 4000, 8000]  # standard audiometric test frequencies
 OCTAVE_LABELS = ["125", "250", "500", "1k", "2k", "4k", "8k"]
-FREQ_LIMITS = (100, 20000)  # headroom right of 8 kHz for the band labels
+FREQ_LIMITS = (100, 32000)  # headroom right of 8 kHz for the band labels
 LEVEL_LIMITS = (-10, 120)  # dB HL, standard audiogram range
 SEVERITY = ["Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"]
 SEVERITY_EDGES = [-10, 25, 40, 55, 70, 90, 120]  # dB HL boundaries of the six bands
 LEVEL_TICKS = list(range(-10, 130, 10))  # gridline every 10 dB
 SPEECH_RANGE = (500, 4000)  # Hz, clinically critical for speech intelligibility
+BAND_ALPHA = 0.22  # severity tints stay light so markers and lines read on top
+# Imprint continuous ramp (marks stops): the ordered severity bands take evenly spaced steps of it
 if THEME == "light":
-    BAND_FILLS = ["#DFF2EC", "#ECF4D9", "#F5EDD6", "#F2E3CE", "#F0D7D7", "#EDD7EC"]
+    RAMP_STOPS = [(0, "#009E73"), (0.687, "#024582"), (1, "#351E45")]
 else:
-    BAND_FILLS = ["#14291E", "#1C2414", "#242012", "#241A12", "#241212", "#20121E"]
+    RAMP_STOPS = [(0, "#6F7E20"), (0.21, "#009E73"), (1, "#CDD9FF")]
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", RAMP_STOPS)
+BAND_FILLS = [to_hex(imprint_seq(i / (len(SEVERITY) - 1))) for i in range(len(SEVERITY))]
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
@@ -107,7 +112,12 @@ title_fontsize = max(8, round(12 * ratio))
 plot = (
     ggplot(long, aes(x=FREQUENCY, y=LEVEL))
     # Severity shading (drawn first so data sits on top)
-    + geom_rect(data=bands, mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=BAND), inherit_aes=False)
+    + geom_rect(
+        data=bands,
+        mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=BAND),
+        inherit_aes=False,
+        alpha=BAND_ALPHA,
+    )
     + scale_fill_manual(values=dict(zip(SEVERITY, BAND_FILLS)), limits=SEVERITY)
     + guides(fill=False)
     # Speech frequency range: subtle amber vertical band highlighting clinically important region
@@ -127,7 +137,7 @@ plot = (
         data=band_labels,
         mapping=aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
         inherit_aes=False,
-        size=3.5,
+        size=8,
         color=INK_MUTED,
         ha="right",
     )
@@ -136,7 +146,7 @@ plot = (
         data=speech_label,
         mapping=aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
         inherit_aes=False,
-        size=3.0,
+        size=8,
         color=INK_MUTED,
         ha="center",
     )
@@ -145,9 +155,9 @@ plot = (
     + scale_shape_manual(values=dict(zip(ears, ["o", "x"])), limits=ears, name=" ")
     + scale_linetype_manual(values=dict(zip(ears, ["solid", "dashed"])), limits=ears, name=" ")
     # Logarithmic frequency axis with standard audiometric ticks
-    + scale_x_log10(breaks=OCTAVES, labels=OCTAVE_LABELS, limits=FREQ_LIMITS)
+    + scale_x_log10(breaks=OCTAVES, labels=OCTAVE_LABELS, limits=FREQ_LIMITS, expand=(0, 0))
     # Inverted hearing level axis: 0 dB at top, loss increases downward
-    + scale_y_reverse(limits=LEVEL_LIMITS[::-1], breaks=LEVEL_TICKS)
+    + scale_y_reverse(limits=LEVEL_LIMITS[::-1], breaks=LEVEL_TICKS, expand=(0, 0))
     + labs(title=title)
     + theme_minimal()
     + theme(
