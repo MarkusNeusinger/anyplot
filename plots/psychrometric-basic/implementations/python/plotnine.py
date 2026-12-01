@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -147,14 +147,40 @@ def levels_of(family):
     return sorted(df.loc[df[FAMILY] == family, LEVEL].unique())
 
 
-# Relative-humidity labels sit on their curves, spread over the dry-bulb range to clear the comfort zone and states
+# Label spots: each RH and enthalpy label sits where the other line families stay farthest from its text box
+others = df[~df[FAMILY].isin([SATURATION, COMFORT, PROCESS])]
 t_lo, t_hi = df[DRY_BULB].min(), df[DRY_BULB].max()
+
+
+def clearance(curve_t, curve_w, own_family, box_dt=4.0):
+    """Distance in axes-scaled units from each candidate label box to the nearest foreign line point."""
+    foreign = others[others[FAMILY] != own_family]
+    foreign = foreign.assign(dist=np.nan)
+    fx, fy = foreign[DRY_BULB].to_numpy(), foreign[HUMIDITY].to_numpy()
+    comfort_pts = comfort[[DRY_BULB, HUMIDITY]].to_numpy()
+    out = []
+    for t, w in zip(curve_t, curve_w, strict=True):
+        cx, cy = t + box_dt / 2, w + 0.3
+        d = np.hypot((fx - cx) / (t_hi - t_lo), (fy - cy) / W_MAX * 0.56).min()
+        dc = np.hypot((comfort_pts[:, 0] - cx) / (t_hi - t_lo), (comfort_pts[:, 1] - cy) / W_MAX * 0.56).min()
+        out.append(min(d, dc * 1.5))
+    return np.array(out)
+
+
 rh_levels = levels_of(REL_HUMIDITY)
-rh_t = dict(zip(rh_levels, [47, 43, 39, 34, 16, 30, 12, 8, 4], strict=True))
 rh_label_rows = []
-for rh, t_l in rh_t.items():
+taken = []
+for rh in rh_levels:
     curve = rh_curves[rh_curves[LEVEL] == rh].sort_values(DRY_BULB)
-    rh_label_rows.append({"t": t_l, "w": np.interp(t_l, curve[DRY_BULB], curve[HUMIDITY]) + 1.1, "label": f"{rh:g}%"})
+    cand = np.arange(-8, 47.5, 0.5)
+    cw = np.interp(cand, curve[DRY_BULB], curve[HUMIDITY]) + 1.1
+    score = clearance(cand, cw, REL_HUMIDITY)
+    score[cw > W_MAX - 1] = -1
+    for tt in taken:
+        score[np.abs(cand - tt) < 4.5] = -1
+    best = int(np.argmax(score))
+    taken.append(cand[best])
+    rh_label_rows.append({"t": cand[best], "w": cw[best], "label": f"{rh:g}%"})
 df_rh_labels = pd.DataFrame(rh_label_rows)
 
 # Wet-bulb labels: lower-right end of every other line
@@ -164,14 +190,16 @@ for twb in levels_of(WET_BULB)[1::2]:
     wb_label_rows.append({"t": end[DRY_BULB] + 1.4, "w": max(end[HUMIDITY] - 0.2, 1.7), "label": f"{twb:g}°C wb"})
 df_wb_labels = pd.DataFrame(wb_label_rows)
 
-# Enthalpy labels: upper-left (high-humidity) end of each line, clear of the lower-right label cluster
+# Enthalpy labels: a clear stretch along each line
 enth_label_rows = []
-for h in levels_of(ENTHALPY)[1:]:
-    end = end_of(ENTHALPY, h, lowest=True)
-    if end[HUMIDITY] < W_MAX - 1.5:
-        enth_label_rows.append(
-            {"t": end[DRY_BULB] - 0.5, "w": min(end[HUMIDITY] + 1.0, W_MAX - 0.5), "label": f"{h:g} kJ/kg"}
-        )
+for h in levels_of(ENTHALPY):
+    line = df[(df[FAMILY] == ENTHALPY) & (df[LEVEL] == h)].sort_values(DRY_BULB)
+    cand = line[DRY_BULB].to_numpy()[::3]
+    cw = line[HUMIDITY].to_numpy()[::3] + 0.9
+    score = clearance(cand, cw, ENTHALPY)
+    score[(cw > W_MAX - 0.8) | (cand > t_hi - 5)] = -1
+    best = int(np.argmax(score))
+    enth_label_rows.append({"t": cand[best], "w": cw[best], "label": f"{h:g} kJ/kg"})
 df_enth_labels = pd.DataFrame(enth_label_rows)
 
 # Specific-volume labels: along the bottom edge, below the wet-bulb labels
