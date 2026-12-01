@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: plotnine 0.15.7 | Python 3.13.13
 Quality: 89/100 | Created: 2026-06-15
@@ -44,67 +44,59 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Audiogram uses strict clinical color conventions (semantic exception)
-RIGHT_COLOR = "#AE3030"  # Imprint matte red — right ear standard
-LEFT_COLOR = "#4467A3"  # Imprint blue — left ear standard
+# Audiogram uses strict clinical color conventions (semantic exception, Imprint members)
+RIGHT_COLOR = "#AE3030"  # Imprint matte red - right ear standard
+LEFT_COLOR = "#4467A3"  # Imprint blue - left ear standard
 ANYPLOT_AMBER = "#DDCC77"  # speech frequency range indicator
 
-# Data: noise-induced high-frequency sensorineural hearing loss pattern
-frequencies = [125, 250, 500, 1000, 2000, 4000, 8000]
-right_thresh = [10, 10, 15, 20, 30, 55, 65]
-left_thresh = [15, 15, 20, 25, 40, 60, 75]
-
-df = pd.concat(
-    [
-        pd.DataFrame({"frequency": frequencies, "threshold": right_thresh, "ear": "Right Ear (O)"}),
-        pd.DataFrame({"frequency": frequencies, "threshold": left_thresh, "ear": "Left Ear (X)"}),
-    ],
-    ignore_index=True,
-)
-
-# Severity bands — contiguous boundaries for clean shading
-bands = pd.DataFrame(
-    {
-        "xmin": [100] * 6,
-        "xmax": [10000] * 6,
-        "ymin": [-10, 25, 40, 55, 70, 90],
-        "ymax": [25, 40, 55, 70, 90, 120],
-        "severity": ["Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"],
-    }
-)
-
-# Subtle severity band fills per theme
+# Constants
+OCTAVES = [125, 250, 500, 1000, 2000, 4000, 8000]  # standard audiometric test frequencies
+OCTAVE_LABELS = ["125", "250", "500", "1k", "2k", "4k", "8k"]
+FREQ_LIMITS = (100, 20000)  # headroom right of 8 kHz for the band labels
+LEVEL_LIMITS = (-10, 120)  # dB HL, standard audiogram range
+SEVERITY = ["Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"]
+SEVERITY_EDGES = [-10, 25, 40, 55, 70, 90, 120]  # dB HL boundaries of the six bands
+LEVEL_TICKS = list(range(-10, 130, 10))  # gridline every 10 dB
+SPEECH_RANGE = (500, 4000)  # Hz, clinically critical for speech intelligibility
 if THEME == "light":
-    band_colors = {
-        "Normal": "#DFF2EC",
-        "Mild": "#ECF4D9",
-        "Moderate": "#F5EDD6",
-        "Mod. Severe": "#F2E3CE",
-        "Severe": "#F0D7D7",
-        "Profound": "#EDD7EC",
-    }
+    BAND_FILLS = ["#DFF2EC", "#ECF4D9", "#F5EDD6", "#F2E3CE", "#F0D7D7", "#EDD7EC"]
 else:
-    band_colors = {
-        "Normal": "#14291E",
-        "Mild": "#1C2414",
-        "Moderate": "#242012",
-        "Mod. Severe": "#241A12",
-        "Severe": "#241212",
-        "Profound": "#20121E",
-    }
+    BAND_FILLS = ["#14291E", "#1C2414", "#242012", "#241A12", "#241212", "#20121E"]
 
-# Severity band labels: midpoint y positions, placed near right edge
-band_labels = pd.DataFrame(
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (Hz)"  # role: frequency
+THRESHOLD_RIGHT = "Right Ear (O)"  # role: threshold_right
+THRESHOLD_LEFT = "Left Ear (X)"  # role: threshold_left
+EAR = "Ear"  # role: extra
+LEVEL = "Hearing Level (dB HL)"  # role: extra
+BAND = "Severity"  # role: extra
+XMIN, XMAX, YMIN, YMAX = "xmin", "xmax", "ymin", "ymax"  # role: extra
+LABEL_X, LABEL_Y, LABEL = "label_x", "label_y", "label"  # role: extra
+
+# Data: noise-induced high-frequency sensorineural hearing loss; replace with your own table
+df = pd.DataFrame(
     {
-        "x": [9400] * 6,
-        "y": [7.5, 32.5, 47.5, 62.5, 80.0, 105.0],
-        "label": ["Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"],
+        FREQUENCY: [125, 250, 500, 1000, 2000, 4000, 8000],
+        THRESHOLD_RIGHT: [10, 10, 15, 20, 30, 55, 65],
+        THRESHOLD_LEFT: [15, 15, 20, 25, 40, 60, 75],
     }
 )
 
-# Speech frequency reference band (500–4000 Hz is clinically critical for speech intelligibility)
-speech_ref = pd.DataFrame({"xmin": [500], "xmax": [4000], "ymin": [-10], "ymax": [120]})
-speech_label = pd.DataFrame({"x": [1414], "y": [-7.0], "label": ["Speech range"]})
+# Plot: reads only df and the constants above
+long = df.melt(id_vars=FREQUENCY, var_name=EAR, value_name=LEVEL)
+ears = [THRESHOLD_RIGHT, THRESHOLD_LEFT]
+
+# Severity bands span the full frequency width
+bands = pd.DataFrame(
+    {XMIN: FREQ_LIMITS[0], XMAX: FREQ_LIMITS[1], YMIN: SEVERITY_EDGES[:-1], YMAX: SEVERITY_EDGES[1:], BAND: SEVERITY}
+)
+band_labels = pd.DataFrame({LABEL_X: FREQ_LIMITS[1] * 0.94, LABEL_Y: (bands[YMIN] + bands[YMAX]) / 2, LABEL: SEVERITY})
+speech_ref = pd.DataFrame(
+    {XMIN: [SPEECH_RANGE[0]], XMAX: [SPEECH_RANGE[1]], YMIN: [LEVEL_LIMITS[0]], YMAX: [LEVEL_LIMITS[1]]}
+)
+speech_label = pd.DataFrame(
+    {LABEL_X: [(SPEECH_RANGE[0] * SPEECH_RANGE[1]) ** 0.5], LABEL_Y: [LEVEL_LIMITS[0] + 3], LABEL: ["Speech range"]}
+)
 
 # Title font scaling
 title = "audiogram-clinical · python · plotnine · anyplot.ai"
@@ -112,58 +104,51 @@ n = len(title)
 ratio = 67 / n if n > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
 
-# Plot
 plot = (
-    ggplot(df, aes(x="frequency", y="threshold"))
+    ggplot(long, aes(x=FREQUENCY, y=LEVEL))
     # Severity shading (drawn first so data sits on top)
-    + geom_rect(
-        data=bands, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax", fill="severity"), inherit_aes=False
-    )
-    + scale_fill_manual(values=band_colors)
+    + geom_rect(data=bands, mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX, fill=BAND), inherit_aes=False)
+    + scale_fill_manual(values=dict(zip(SEVERITY, BAND_FILLS)), limits=SEVERITY)
     + guides(fill=False)
     # Speech frequency range: subtle amber vertical band highlighting clinically important region
     + geom_rect(
         data=speech_ref,
-        mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
+        mapping=aes(xmin=XMIN, xmax=XMAX, ymin=YMIN, ymax=YMAX),
         inherit_aes=False,
         fill=ANYPLOT_AMBER,
         alpha=0.12,
     )
     # Connecting lines per ear
-    + geom_line(aes(color="ear", linetype="ear"), size=1.0)
+    + geom_line(aes(color=EAR, linetype=EAR), size=1.0)
     # Threshold markers: O for right, X for left
-    + geom_point(aes(color="ear", shape="ear"), size=3.5, stroke=0.8)
+    + geom_point(aes(color=EAR, shape=EAR), size=4.5, stroke=0.9)
     # Severity band labels inside plot near right edge
     + geom_text(
         data=band_labels,
-        mapping=aes(x="x", y="y", label="label"),
+        mapping=aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
         inherit_aes=False,
         size=3.5,
         color=INK_MUTED,
         ha="right",
     )
-    # Speech range label near top of band (y=-7 is near the top of the inverted axis)
+    # Speech range label near top of band (inverted axis: the lowest dB value is at the top)
     + geom_text(
         data=speech_label,
-        mapping=aes(x="x", y="y", label="label"),
+        mapping=aes(x=LABEL_X, y=LABEL_Y, label=LABEL),
         inherit_aes=False,
-        size=2.5,
+        size=3.0,
         color=INK_MUTED,
         ha="center",
     )
     # Color: right=red, left=blue (clinical convention); same name merges legend entries
-    + scale_color_manual(values={"Right Ear (O)": RIGHT_COLOR, "Left Ear (X)": LEFT_COLOR}, name=" ")
-    + scale_shape_manual(values={"Right Ear (O)": "o", "Left Ear (X)": "x"}, name=" ")
-    + scale_linetype_manual(values={"Right Ear (O)": "solid", "Left Ear (X)": "dashed"}, name=" ")
+    + scale_color_manual(values=dict(zip(ears, [RIGHT_COLOR, LEFT_COLOR])), limits=ears, name=" ")
+    + scale_shape_manual(values=dict(zip(ears, ["o", "x"])), limits=ears, name=" ")
+    + scale_linetype_manual(values=dict(zip(ears, ["solid", "dashed"])), limits=ears, name=" ")
     # Logarithmic frequency axis with standard audiometric ticks
-    + scale_x_log10(
-        breaks=[125, 250, 500, 1000, 2000, 4000, 8000],
-        labels=["125", "250", "500", "1k", "2k", "4k", "8k"],
-        limits=[100, 10000],
-    )
+    + scale_x_log10(breaks=OCTAVES, labels=OCTAVE_LABELS, limits=FREQ_LIMITS)
     # Inverted hearing level axis: 0 dB at top, loss increases downward
-    + scale_y_reverse(limits=(-10, 120), breaks=list(range(-10, 130, 10)))
-    + labs(x="Frequency (Hz)", y="Hearing Level (dB HL)", title=title)
+    + scale_y_reverse(limits=LEVEL_LIMITS[::-1], breaks=LEVEL_TICKS)
+    + labs(title=title)
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
@@ -173,7 +158,7 @@ plot = (
         axis_text=element_text(size=8, color=INK_SOFT),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_text(size=9, color=INK),
-        legend_background=element_rect(fill=ELEVATED_BG, color=None),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
         legend_key=element_blank(),
         panel_background=element_rect(fill=PAGE_BG, color=None),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
