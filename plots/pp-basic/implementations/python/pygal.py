@@ -1,10 +1,9 @@
-""" anyplot.ai
+"""anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
 """
 
-import math
 import os
 import sys
 
@@ -18,6 +17,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import pygal  # noqa: E402
 from pygal.style import Style  # noqa: E402
+from scipy.stats import norm  # noqa: E402
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -52,7 +52,7 @@ sigma = observed.std(ddof=1)
 
 # Empirical CDF with plotting position i/(n+1); theoretical CDF Phi((x - mu) / sigma)
 empirical_cdf = np.arange(1, n + 1) / (n + 1)
-theoretical_cdf = np.array([0.5 * (1.0 + math.erf((x - mu) / (sigma * math.sqrt(2)))) for x in observed])
+theoretical_cdf = norm.cdf(observed, mu, sigma)
 points = [
     {"value": (float(t), float(e)), "label": f"#{i} · {x:.0f} MPa"}
     for i, (x, t, e) in enumerate(zip(observed, theoretical_cdf, empirical_cdf, strict=True), start=1)
