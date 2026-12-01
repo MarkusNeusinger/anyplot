@@ -2,48 +2,43 @@ library: pygal
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:45:18Z'
-updated: '2026-06-16T19:40:59Z'
-generated_by: claude-opus
-workflow_run: 27642774625
+updated: '2026-12-01T12:46:55Z'
+generated_by: claude-sonnet
+workflow_run: 46648628216
 issue: 1011
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Faithful, minimalist sparkline: no axes, ticks, gridlines or legend — exactly
-    the chrome-free ''pure visualization'' the spec demands.'
-  - Implements every optional feature — min/max highlight dots, soft area fill under
-    the line, thin clean cubic-interpolated stroke.
-  - 'Perfect palette + theme compliance: trend line is brand green #009E73, peak dot
-    Imprint blue #4467A3, trough dot semantic matte-red #AE3030; backgrounds are #FAF8F1
-    (light) / #1A1A17 (dark) and data colors are identical across both renders.'
-  - Title 'sparkline-basic · python · pygal · anyplot.ai' is exact, legible in both
-    themes, well-proportioned (~55% width).
-  - Clean KISS code, deterministic hardcoded data, idiomatic pygal Style usage and
-    a neat None-padded overlay-series trick to place single extrema dots.
+  - 'Faithful minimalist sparkline: no axes, ticks, gridlines, frame or legend, exactly
+    the chrome-free form the spec asks for'
+  - Straight segments join the values in sequence, so every vertex and the min/max
+    dots sit exactly at their data values
+  - 'Imprint palette and theme chrome correct in both renders: #009E73 line, #4467A3
+    max dot, #AE3030 min dot, #FAF8F1 / #1A1A17 backgrounds'
+  - 'Idiomatic pygal: Style object, config-driven chrome suppression, and None-padded
+    overlay series with per-series add() overrides for single dots'
+  - Data in a tidy DataFrame with a column constant, converted with .tolist() as the
+    library prompt asks
   weaknesses:
-  - Large top/bottom whitespace is intrinsic to fitting a ~4.5:1 sparkline inside
-    the mandated 16:9 canvas — acceptable here, but the band could optionally be slightly
-    taller to use a touch more vertical space.
-  - Realistic context ('daily sales trend') lives only in a code comment; sparklines
-    carry no visible labels so the scenario is not conveyed to the viewer (inherent
-    to the form).
+  - 'Suggestion: the Notes allow the first and last points as dots, or the series
+    name and last value beside the line; either would anchor the endpoints.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — not pure white. Correct.
-      Chrome: only the title "sparkline-basic · python · pygal · anyplot.ai" in dark ink, centered at top, fully readable. No axes/ticks/grid/legend by design.
-      Data: brand green #009E73 trend line with a subtle green area fill (~18% opacity); one blue dot (#4467A3) marks the high point, one matte-red dot (#AE3030) marks the low point. First series is #009E73. Confirmed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: only the title "sparkline-basic · python · pygal · anyplot.ai" in dark ink at the top center, fully readable; no axes, ticks, grid or legend by design.
+      Data: thin #009E73 polyline of straight segments across the full width in a ~5:1 band centered vertically, with a ~18% green fill below; a blue #4467A3 dot on the maximum (center) and a red #AE3030 dot on the minimum (left third), both sitting on the line. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — not pure black. Correct.
-      Chrome: title in light ink, fully readable against the dark surface — no dark-on-dark issue.
-      Data: identical colors to the light render — same green line, same green-tinted fill (darker due to surface), same blue peak dot and red trough dot. Only chrome flipped.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, fully readable; no dark-on-dark text.
+      Data: same green line, blue max dot and red min dot as the light render; the translucent fill reads as a dark green tint on the dark surface. Only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,74 +50,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: title_font_size=66 explicitly set; title legible in both themes,
-          ~55% width, no clipping. Other text intentionally hidden (no axes for a
-          sparkline).
+        comment: title_font_size=66 as the library prompt sets it; the title is the
+          only text and reads clearly in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements.
+        comment: Nothing overlaps; the extrema dots sit on the line without covering
+          text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line, fill and extrema dots prominent and well sized for sparse data.
+        comment: 8 px line, 28 px extrema dots and a light fill are all clearly visible
+          on both surfaces for 30 points
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/red are CVD-safe and also separated by position; good
-          contrast on both surfaces.
+        comment: Green line, blue max dot and red min dot are CVD-separable and also
+          distinguished by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Full width used; symmetric top/bottom margins produce the required
-          ~4.5:1 sparkline band inside the 16:9 canvas. Whitespace is intrinsic to
-          the form, balanced, nothing cut off.
+        comment: Full-width ~5:1 band centered in the 16:9 canvas; the empty space
+          above and below follows from the spec's wide, short aspect; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels by spec design; descriptive mandated title present.
+        comment: N/A for axis labels (a sparkline has none by spec); mandated title
+          present
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; dots use Imprint #4467A3 and #AE3030; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes.'
+        comment: 'Line #009E73, dots Imprint #4467A3 and #AE3030, backgrounds #FAF8F1
+          / #1A1A17, data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong, intentional minimalism: custom palette, soft fill, semantic
-          extrema dots, tuned margins — clearly above defaults.'
+        passed: false
+        comment: Low-opacity fill (0.18) keeps the thin line dominant and gives the
+          shape a quiet body; extrema dots sized to read without crowding the stroke
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No spines/grid/chrome, subtle fill, generous whitespace — refined
-          for the sparkline form.
+        passed: false
+        comment: Symmetric margins center the band with even side gutters; nothing
+          but line, fill and two dots on the page
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Min/max dots create a clear focal hierarchy; viewer instantly reads
-          the high and low.
+        passed: false
+        comment: 'Default: the min/max dots are an option the Notes offer; no further
+          hierarchy chosen'
     spec_compliance:
       score: 15
       max: 15
@@ -132,28 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Condensed line chart = correct sparkline.
+        comment: A single-line sparkline with no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'No chrome, compact aspect, plus all optional features: min/max dots,
-          area fill, thin clean line.'
+        comment: No axes, labels or gridlines; wide short band; thin line; optional
+          min/max dots and fill drawn as the Notes allow
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sequential values rendered as a continuous trend line.
+        comment: Straight segments join the 30 values in order; extrema dots sit exactly
+          on the line at those values; no overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend correctly omitted for a single-trend sparkline.
+        comment: Title format exact; legend N/A for a single sparkline
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -161,21 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple peaks/troughs, clear distinct min and max — shows the trend
-          shape well.
+        comment: '30 points with two secondary peaks, one clear max and one clear
+          min: the trend shape reads at a glance'
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible daily-sales scenario but conveyed only via code comment
-          (sparklines carry no labels).
+        comment: Daily sales in units, a plausible neutral KPI
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values 45-105 plausible for daily sales.
+        comment: Values 45-105 units/day are sensible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -185,56 +182,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → data → plot → save; no functions/classes.
+        comment: Imports, data, plot, save top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pygal, Style all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and well-commented; tidy overlay-series approach for extrema.
+        comment: Appropriate complexity; None-padded overlay series for single dots
+          is concise
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png plus interactive plot-{THEME}.html.
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
+          API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: High-level pygal.Line + Style object; idiomatic config-driven chrome
-          suppression.
+        passed: false
+        comment: High-level pygal.Line with a Style object and config-driven chrome
+          suppression (show_x_labels, show_y_guides, show_legend=False)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Cubic interpolation, fill, Style system and native interactive HTML
-          export — pygal-specific.
+        passed: false
+        comment: Per-series keyword overrides on add() (stroke=False, show_dots=True,
+          fill=False) turn None-padded series into single-point markers, a pygal-specific
+          idiom; native interactive HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T12:43:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
   - layer-composition
-  patterns: []
+  - html-export
+  patterns:
+  - data-generation
   dataprep: []
   styling:
   - minimal-chrome
