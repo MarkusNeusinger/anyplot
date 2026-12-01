@@ -2,131 +2,136 @@ library: pygal
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:44:57Z'
-updated: '2026-06-17T23:34:50Z'
+updated: '2026-12-01T17:33:08Z'
 generated_by: claude-sonnet
-workflow_run: 27725449255
+workflow_run: 46703063135
 issue: 4412
-language_version: 3.13.14
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 80
 review:
   strengths:
-  - Critical point (−1, 0) prominently marked with semantic red (#AE3030) — creates
-    immediate visual focus on the stability-critical element
-  - G(s) = 2/[s(s+1)(s+2)] is a textbook-quality transfer function with realistic
-    control engineering context
-  - 'All six spec requirements implemented: critical point, unit circle, frequency
-    annotations, direction indicators, 1:1 square canvas, correct axis labels'
-  - Per-point tooltip labels on every data point leverage pygal native SVG interactivity
-    in the HTML output
-  - 'Full Code Quality score: deterministic data, clean imports, KISS structure, all
-    font sizes explicitly set'
+  - Frequency values typeset in the static render with print_labels and per-point
+    label dicts, placed at the gain crossover (ω=0.75, |G|≈1) and phase crossover
+    (ω=1.414, -1/3 on the real axis)
+  - Direction arrows drawn as connected chevron series pointing along increasing ω,
+    sharing one legend entry
+  - Both curves trimmed to the ±2.5 window so nothing crosses the title, tick labels
+    or legend
+  - Theme tokens thread through every chrome element; both renders read cleanly
   weaknesses:
-  - Direction arrows implemented as 3-dot V-chevron clusters are subtle; in the static
-    PNG they are hard to read as directional indicators — larger arrow_scale/arrow_wing
-    or a simpler approach would better satisfy the spec requirement
-  - Marker crowding near the (−1, 0) to (0.2, 0) corridor where critical point, frequency
-    annotation dots, direction arrow clusters, and the curve all overlap — reduce
-    dots_size for frequency markers (14→10) and direction arrows (12→8)
-  - 'Design refinement limited by pygal API: no spine removal, limited grid alpha
-    control'
+  - 'SC-02 (both): the unit circle renders as a horizontal ellipse (~671 px wide ×
+    ~608 px tall), so the 1:1 aspect the Notes ask for (C1, C3) is not met → equal
+    pixels per unit on both axes (height/width ratio of the circle 1.0, now ~0.91).
+    Likely cause: equal range/xrange of ±2.5 on a plot area that is wider than tall
+    because the bottom legend and x title take height; widen the y range (or narrow
+    the x range) by the plot area''s aspect, or move the legend off the bottom.'
+  - 'VQ-02 (both): the vertical zero axis runs through the ''1'' of the ''ω = 1.414''
+    label, and the ω=1.7 and ω=3 chevrons pile onto each other and the curve next
+    to the ω=1.414 marker near the origin → labels and arrows clear of each other
+    and of the axis line. Likely cause: ARROW_FREQUENCIES 1.7 and 3.0 fall in the
+    high-frequency tail bunched at the origin; the label''s default offset to the
+    right of its dot.'
+  - 'VQ-03 (both): the response curve and the chevrons render about 2-3 px wide, barely
+    heavier than the dashed unit circle, and the #4467A3 chevrons are faint on the
+    dark page → main curve clearly the heaviest line (about 2× the circle). Likely
+    cause: stroke_style width 6/7 not taking effect over Style stroke_width=2.5 at
+    this scale; raise the series stroke widths.'
+  - 'Suggestion: reading the gain margin (GM = 3) and phase margin into the crossover
+    labels would carry the stability story the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "nyquist-basic · python · pygal · anyplot.ai" clearly visible, spans ~60–65% of plot width. X-axis label "Real" and Y-axis label "Imaginary" readable. Tick labels (−2.4 to 2.4) legible.
-      Data: Positive-frequency Nyquist curve in brand green #009E73 (stroke-width=6). Negative-frequency mirror in lavender #C475FD (dashed). Critical point at (−1, 0) in large red dot (#AE3030, dots_size=28). Unit circle in dashed muted gray. Ochre frequency annotation markers at six key ω values. Blue V-chevron direction indicators.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title 'nyquist-basic · python · pygal · anyplot.ai' at top, 'Real' / 'Imaginary' axis titles, ticks -2.4..2.4 every 0.4, dotted grid, solid zero axes through the origin; legend at bottom in three columns. All text dark and readable.
+      Data: #009E73 positive-frequency curve from the bottom of the window up to the origin, dashed lilac #C475FD mirror from the top, large red #AE3030 dot at (-1,0), dashed grey unit circle (slightly wider than tall), four ochre markers with labels ω = 0.5, 0.75, 1, 1.414, four blue chevron arrows along the curve pointing toward the origin. The y=0 axis crosses the 'ω = 1.414' label; two chevrons crowd near the origin. Lines are thin.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title and all axis/tick labels appear in light text, clearly readable against the dark background. No dark-on-dark failures observed. Legend text is light-colored and legible.
-      Data: Colors identical to light render — green curve, lavender mirror, red critical point, muted gray unit circle, ochre frequency markers, blue direction arrows. Direction arrow clusters slightly more visible on dark background due to higher contrast.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend in light ink, readable; grid subtle. No dark-on-dark text.
+      Data: identical series colors to the light render (green curve, lilac mirror, red critical point, ochre markers, blue chevrons); unit circle in the light muted grey. Blue chevrons are faint on the dark page but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style (title=66, label=56, major_label=44,
-          legend=44, value=36). Readable in both themes.
+        comment: Title 66, ticks/legend 44, value labels 40 px; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: true
-        comment: Moderate crowding near (-1,0) to (0.2,0) where critical point, frequency
-          markers, direction arrows, and curve converge.
+        passed: false
+        comment: The y=0 axis line runs through the 'ω = 1.414' label, and the ω=1.7
+          and ω=3 chevrons pile onto the curve beside that label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: All elements visible; direction arrow V-chevrons subtle as directional
-          cue in static PNG.
+        passed: false
+        comment: Response curve and chevrons render about 2-3 px wide, barely heavier
+          than the dashed unit circle; blue chevrons are faint on the dark page (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; distinct hue families; semantic red for
-          critical point provides high contrast.
+        comment: Green curve, red critical point, ochre markers, dashed lines distinguish
+          series beyond hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas correct for 1:1 aspect ratio. Plot fills
-          ~70-75% of canvas with balanced margins.
+        comment: Square canvas, plot fills it; the empty right half is the plane the
+          curve does not reach (C6 permission)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Real and Imaginary are correct complex-plane domain labels. No units
-          required.
+        comment: Real / Imaginary as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series brand green #009E73. All colors from Imprint palette
-          or semantic anchors. Backgrounds #FAF8F1/#1A1A17 correct. Chrome theme-adaptive
-          in both renders.'
+        comment: 'First series #009E73, Imprint order, semantic red for the critical
+          point, correct page colors, identical data colors in both themes'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Custom Imprint palette with intentional hierarchy. Well-configured
-          but not exceptional — pygal SVG rendering limits refinement ceiling.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Some refinement: dashed strokes for mirror/unit circle, foreground_subtle
-          for grid, legend_at_bottom. Spine control not available in pygal.'
+        passed: false
+        comment: Default pygal grid and legend; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Large semantic-red critical point creates unmistakable focal point.
-          Frequency annotations add context. Clear visual hierarchy communicating
-          stability analysis.
+        passed: false
+        comment: The annotated crossovers are what the Notes ask for; no hierarchy
+          chosen beyond them
     spec_compliance:
       score: 14
       max: 15
@@ -136,53 +141,54 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot on complex plane using pygal.XY.
+        comment: Nyquist curve on pygal.XY with only the elements the Notes ask for
+          plus the allowed faint mirror and origin axes
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: Critical point, unit circle, frequency annotations, 1:1 aspect ratio,
-          axis labels all present. Direction arrows as V-chevron dot clusters are
-          subtle in static PNG.
+        passed: false
+        comment: 'C1/C3 missed: the plot area is wider than tall with equal ±2.5 ranges,
+          so the unit circle is an ellipse (~671×608 px) and the aspect is not 1:1
+          (defect line). Critical point, unit circle, arrows and frequency labels
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on X, Imaginary on Y. G(s)=2/[s(s+1)(s+2)] correctly computed.
-          Both frequency contours shown. Range -2.5 to 2.5 appropriate.
+        comment: Real on x, imaginary on y; marks at computed values; curve trimmed
+          to the window rather than displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title correct format. All six series clearly labeled in legend.
+        comment: Mandated title; legend names every series, arrows share one entry
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Positive/negative curves, critical point, unit circle, frequency
-          annotations, direction indicators all present. Direction cue slightly subtle.
+        comment: Stable third-order loop passing near (-1,0), real-axis crossing inside
+          the unit circle, low-frequency asymptote leaving the window
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s)=2/[s(s+1)(s+2)] is a textbook third-order control system transfer
-          function — genuinely realistic engineering context.
+        comment: G(s) = 2/[s(s+1)(s+2)], a textbook control loop
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Logarithmic frequency span 0.01-100 rad/s with 800 points. Axis range
-          -2.5 to 2.5 captures critical region and unit circle.
+        comment: 'Checked: ω=0.75 marker at (-0.84,-0.54), |G|≈1.00 (gain crossover);
+          ω=1.414 marker at (-1/3, 0) (phase crossover, GM=3); computed from G(jω)'
     code_quality:
       score: 10
       max: 10
@@ -192,60 +198,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports -> constants -> data -> style -> chart -> series
-          -> save. No functions or classes.'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Transfer function data is mathematically deterministic. No random
-          seed needed.
+        comment: Deterministic transfer function
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math, os, numpy, pygal, pygal.style.Style — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vector math for V-chevron arrows appropriately complex. No fake UI
-          elements.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current pygal API.
+        comment: plot-{THEME}.png and .html, current pygal API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct pygal.XY usage, Style object for theming, per-series stroke_style
-          and dots_size, render_to_png and render().
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Per-point interactive tooltip labels, HTML SVG output, per-series
-          dasharray stroke styling — genuinely pygal-distinctive features.
+        passed: false
+        comment: pygal.XY with Style and per-series options; baseline
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: print_labels with per-point label dicts typesets the ω values in
+          the static render; per-series stroke_style dasharray; title=None series
+          share one legend entry
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T17:29:20Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
   - html-export
-  - hover-tooltips
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
