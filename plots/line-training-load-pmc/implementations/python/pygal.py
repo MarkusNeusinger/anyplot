@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -62,14 +62,9 @@ tss[155] = 0.0
 # EWMA: CTL (fitness) and ATL (fatigue); TSB is previous-day CTL minus previous-day ATL
 a_ctl = 1.0 - np.exp(-1.0 / CTL_DAYS)
 a_atl = 1.0 - np.exp(-1.0 / ATL_DAYS)
-ctl = np.zeros(n_days)
-atl = np.zeros(n_days)
-tsb = np.zeros(n_days)
-ctl[0] = atl[0] = tss[0]
-for i in range(1, n_days):
-    ctl[i] = ctl[i - 1] + a_ctl * (tss[i] - ctl[i - 1])
-    atl[i] = atl[i - 1] + a_atl * (tss[i] - atl[i - 1])
-    tsb[i] = ctl[i - 1] - atl[i - 1]
+ctl = pd.Series(tss).ewm(alpha=a_ctl, adjust=False).mean()
+atl = pd.Series(tss).ewm(alpha=a_atl, adjust=False).mean()
+tsb = (ctl.shift() - atl.shift()).fillna(0.0)
 
 df = pd.DataFrame({DATE: dates, TSS: tss, CTL: ctl, ATL: atl, TSB: tsb})
 
@@ -89,9 +84,9 @@ peak_marker[peak_idx] = float(df[CTL].iloc[peak_idx])
 x_labels = [d.strftime("%d %b") for d in df[DATE]]
 x_major = [d.strftime("%d %b") for d in df[DATE] if d.day == 1]
 
-# Axis range from the data: room under the lowest form, above the highest load line
+# Axis range from the data: room under the lowest form, above the largest daily TSS
 y_low = float(np.floor(df[TSB].min() * 1.2 / 5) * 5)
-y_high = float(np.ceil(df[[CTL, ATL]].to_numpy().max() * 1.2 / 5) * 5)
+y_high = float(np.ceil(df[[TSS, CTL, ATL]].to_numpy().max() * 1.12 / 5) * 5)
 
 # Style
 title = "line-training-load-pmc · python · pygal · anyplot.ai"
@@ -118,14 +113,14 @@ chart = pygal.Line(
     style=custom_style,
     title=title,
     x_title=f"{DATE} ({df[DATE].dt.year.iloc[0]})",
-    y_title="Training Load (TSS pts)",
+    y_title="Load / Form (TSS pts)",
     show_x_guides=False,
     show_y_guides=True,
     show_dots=False,
     fill=False,
     legend_at_bottom=True,
     truncate_label=-1,  # keep month labels whole
-    range=(y_low, y_high),  # clips the highest daily TSS spikes so CTL/ATL dominate
+    range=(y_low, y_high),
 )
 chart.x_labels = x_labels
 chart.x_labels_major = x_major
