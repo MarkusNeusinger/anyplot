@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 84/100 | Created: 2026-06-15
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -41,69 +41,94 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — semantic mapping: temperature=red, precipitation=blue
-TEMP_COLOR = "#AE3030"  # matte red (pos 5) — heat/temperature semantic
-PRECIP_COLOR = "#4467A3"  # blue (pos 3) — water/precipitation semantic
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Semantic exception: temperature = red (pos 5), precipitation = blue (pos 3)
+TEMP_COLOR = IMPRINT_PALETTE[4]
+PRECIP_COLOR = IMPRINT_PALETTE[2]
 
-# Ribbon alpha: higher in dark mode for visibility on near-black background
-ribbon_alpha = 0.28 if THEME == "light" else 0.50
+# Constants
+MM_PER_DEGREE = 2.0  # Walter-Lieth scale: 10 °C on the left axis lines up with 20 mm on the right
+RIGHT_TICKS_MM = [0, 20, 40, 60, 100]  # conventional precipitation ticks
+FREEZING_C = 0  # frost reference line
+RIBBON_ALPHA = 0.28 if THEME == "light" else 0.50  # stronger fills on the near-black page
 
-# Athens, Greece — classic Mediterranean climate, 1991-2020 normals
-month_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-month_num = np.arange(1, 13)
-temp_c = np.array([9.3, 10.2, 12.5, 16.4, 21.4, 26.1, 29.0, 28.8, 24.4, 19.3, 14.4, 10.7])
-precip_mm = np.array([57, 37, 37, 23, 15, 7, 6, 7, 15, 51, 56, 71])
+# Columns: set these to your table's column names
+STATION = "Station"  # role: station_name
+ELEVATION = "Elevation (m)"  # role: elevation
+PERIOD = "Normals period"  # role: extra
+MONTH = "Month"  # role: month
+TEMPERATURE = "Temperature (°C)"  # role: temperature
+PRECIPITATION = "Precipitation (mm)"  # role: precipitation
 
-# Walter-Lieth 1:2 convention: 20 mm precipitation ↔ 10°C (precip_scaled = precip / 2)
-precip_scaled = precip_mm / 2.0
-
-# Fill regions — zero-height ribbons are invisible, so no masking needed
-humid_top = np.maximum(temp_c, precip_scaled)  # = precip_scaled where humid, else = temp_c
-arid_bottom = np.minimum(temp_c, precip_scaled)  # = precip_scaled where arid, else = temp_c
-
+# Data: replace this block with your own table, for example df = pd.read_csv("climate.csv")
 df = pd.DataFrame(
     {
-        "month": month_num,
-        "temp": temp_c,
-        "precip_scaled": precip_scaled,
-        "humid_top": humid_top,
-        "arid_bottom": arid_bottom,
+        STATION: "Athens, Greece",
+        ELEVATION: 107,
+        PERIOD: "1991–2020",
+        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        TEMPERATURE: [9.3, 10.2, 12.5, 16.4, 21.4, 26.1, 29.0, 28.8, 24.4, 19.3, 14.4, 10.7],
+        PRECIPITATION: [57, 37, 37, 23, 15, 7, 6, 7, 15, 51, 56, 71],
     }
 )
 
-# Long-format data for legend-mapped lines and points
+# Plot: reads only df and the constants above
+n_months = len(df)
+month_pos = np.arange(1, n_months + 1)
+temp = df[TEMPERATURE].to_numpy(dtype=float)
+precip_scaled = df[PRECIPITATION].to_numpy(dtype=float) / MM_PER_DEGREE
+
+# Humid / arid fills on a fine grid so they switch exactly where the two curves cross
+x_fine = np.linspace(1, n_months, n_months * 60)
+t_fine = np.interp(x_fine, month_pos, temp)
+p_fine = np.interp(x_fine, month_pos, precip_scaled)
+df_fill = pd.DataFrame(
+    {"x": x_fine, "temp": t_fine, "humid_top": np.maximum(t_fine, p_fine), "arid_bottom": np.minimum(t_fine, p_fine)}
+)
+
+# Long format so the two lines share one color + linetype legend
 df_lines = pd.concat(
     [
-        pd.DataFrame({"month": month_num, "y": temp_c, "series": "Temperature"}),
-        pd.DataFrame({"month": month_num, "y": precip_scaled, "series": "Precipitation"}),
+        pd.DataFrame({"x": month_pos, "y": temp, "series": TEMPERATURE}),
+        pd.DataFrame({"x": month_pos, "y": precip_scaled, "series": PRECIPITATION}),
     ],
     ignore_index=True,
 )
 
-# Manual right y-axis (precipitation scale) — sec_axis not available in lets-plot 4.x
-x_rax = 12.55  # right axis vertical line
-x_rtick = 12.72  # tick mark end and label start
-# Walter-Lieth convention: 0, 20, 40, 60, 100 mm ticks
-right_y = [0, 10, 20, 30, 50]  # °C-scale positions (mm/2)
-right_labels = ["0", "20", "40", "60", "100"]  # mm values
+# Left axis spans the data (and the frost line); ticks every 10 °C
+y_low = min(np.nanmin(temp), np.nanmin(precip_scaled), FREEZING_C) - 4
+right_pos = [mm / MM_PER_DEGREE for mm in RIGHT_TICKS_MM]
+y_high = max(np.nanmax(temp), max(right_pos)) * 1.06
+left_breaks = list(np.arange(np.floor(min(np.nanmin(temp), FREEZING_C) / 10) * 10, np.nanmax(temp) + 10, 10))
 
-df_rax_line = pd.DataFrame({"x": [x_rax], "xend": [x_rax], "y": [-4], "yend": [51]})
-df_rtick_marks = pd.DataFrame({"x": [x_rax] * 5, "xend": [x_rax + 0.13] * 5, "y": right_y, "yend": right_y})
-df_rtick_labels = pd.DataFrame({"x": [x_rtick] * 5, "y": right_y, "label": right_labels})
-df_rax_title = pd.DataFrame({"x": [14.2], "y": [23.0], "label": ["Precipitation (mm)"]})
+# Manual right axis (lets-plot has no secondary axis)
+x_rax = n_months + 0.55
+df_rax_line = pd.DataFrame({"x": [x_rax], "xend": [x_rax], "y": [y_low], "yend": [max(right_pos) + 1]})
+df_rtick_marks = pd.DataFrame(
+    {"x": [x_rax] * len(right_pos), "xend": [x_rax + 0.13] * len(right_pos), "y": right_pos, "yend": right_pos}
+)
+df_rtick_labels = pd.DataFrame(
+    {"x": [x_rax + 0.2] * len(right_pos), "y": right_pos, "label": [str(mm) for mm in RIGHT_TICKS_MM]}
+)
+df_rax_title = pd.DataFrame({"x": [x_rax + 1.75], "y": [(y_low + max(right_pos)) / 2], "label": [PRECIPITATION]})
 
-# Title fontsize: scaled for long title string
-title_text = "Athens, Greece · climograph-walter-lieth · python · letsplot · anyplot.ai"
+# Title and header computed from the table
+station = df[STATION].iloc[0]
+title_text = f"{station} · climograph-walter-lieth · python · letsplot · anyplot.ai"
 title_fs = max(11, round(16 * 67 / len(title_text)))
-
-subtitle_text = "107 m a.s.l. │ Tmean = 18.5°C │ P = 383 mm yr⁻¹ │  1991–2020 normals"
+subtitle_text = (
+    f"{df[ELEVATION].iloc[0]} m a.s.l. │ Tmean = {np.nanmean(temp):.1f}°C │ "
+    f"P = {df[PRECIPITATION].sum():.0f} mm yr⁻¹ │ {df[PERIOD].iloc[0]} normals"
+)
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_border=element_blank(),
-    panel_grid_major=element_line(color=INK_SOFT, size=0.2),
+    panel_grid_major=element_line(color=GRID, size=0.3),
     panel_grid_minor=element_blank(),
     axis_title=element_text(color=INK, size=12),
     axis_text=element_text(color=INK_SOFT, size=10),
@@ -112,33 +137,29 @@ anyplot_theme = theme(
     plot_subtitle=element_text(color=INK_SOFT, size=9),
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_text=element_text(color=INK_SOFT, size=10),
-    legend_title=element_text(color=PAGE_BG, size=1),
+    legend_title=element_blank(),
     legend_position="bottom",
 )
 
 plot = (
-    ggplot(df, aes(x="month"))
-    # Humid fill (blue): precipitation curve above temperature curve (Jan-Mar, Oct-Dec)
-    + geom_ribbon(aes(ymin="temp", ymax="humid_top"), fill=PRECIP_COLOR, alpha=ribbon_alpha)
-    # Arid fill (red): temperature curve above precipitation curve (Apr-Sep)
-    + geom_ribbon(aes(ymin="arid_bottom", ymax="temp"), fill=TEMP_COLOR, alpha=ribbon_alpha)
-    # Freezing-point reference
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.5, linetype="dashed")
-    # Temperature and precipitation curves (color + linetype → CVD-safe combined legend)
-    + geom_line(data=df_lines, mapping=aes(x="month", y="y", color="series", linetype="series"), size=1.2)
-    + geom_point(data=df_lines, mapping=aes(x="month", y="y", color="series"), size=2.2)
-    + scale_color_manual(values={"Temperature": TEMP_COLOR, "Precipitation": PRECIP_COLOR}, name=" ")
-    + scale_linetype_manual(values={"Temperature": "solid", "Precipitation": "dashed"}, name=" ")
-    # X-axis: month labels; extended range accommodates manual right axis
-    + scale_x_continuous(breaks=list(range(1, 13)), labels=month_labels, limits=(0.4, 15.5))
-    # Left y-axis: temperature (°C) — extended to 53 to show 100mm right-axis tick
-    + scale_y_continuous(name="Temperature (°C)", breaks=[0, 10, 20, 30, 40], limits=(-5, 53))
-    # Manual right y-axis — precipitation (mm), color-coded blue
+    ggplot(df_fill, aes(x="x"))
+    # Humid fill (blue): precipitation curve above temperature curve
+    + geom_ribbon(aes(ymin="temp", ymax="humid_top"), fill=PRECIP_COLOR, alpha=RIBBON_ALPHA, size=0)
+    # Arid fill (red): temperature curve above precipitation curve
+    + geom_ribbon(aes(ymin="arid_bottom", ymax="temp"), fill=TEMP_COLOR, alpha=RIBBON_ALPHA, size=0)
+    + geom_hline(yintercept=FREEZING_C, color=INK_SOFT, size=0.5, linetype="dashed")
+    # Curves: color + linetype keep the legend readable without hue alone
+    + geom_line(data=df_lines, mapping=aes(x="x", y="y", color="series", linetype="series"), size=1.2)
+    + geom_point(data=df_lines, mapping=aes(x="x", y="y", color="series"), size=2.2)
+    + scale_color_manual(values={TEMPERATURE: TEMP_COLOR, PRECIPITATION: PRECIP_COLOR}, name=" ")
+    + scale_linetype_manual(values={TEMPERATURE: "solid", PRECIPITATION: "dashed"}, name=" ")
+    + scale_x_continuous(breaks=list(month_pos), labels=list(df[MONTH]), limits=(0.4, n_months + 3.4))
+    + scale_y_continuous(name=TEMPERATURE, breaks=left_breaks, limits=(y_low, y_high))
     + geom_segment(data=df_rax_line, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.4)
     + geom_segment(data=df_rtick_marks, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.4)
-    + geom_text(data=df_rtick_labels, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=3.0, hjust=0)
+    + geom_text(data=df_rtick_labels, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=3.5, hjust=0)
     + geom_text(
-        data=df_rax_title, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=3.5, angle=270, hjust=0.5
+        data=df_rax_title, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=4.2, angle=270, hjust=0.5
     )
     + labs(x="", title=title_text, subtitle=subtitle_text)
     + anyplot_theme
@@ -146,4 +167,4 @@ plot = (
 )
 
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
-ggsave(plot, f"plot-{THEME}.html", path=".")
+ggsave(plot, f"plot-{THEME}.html")
