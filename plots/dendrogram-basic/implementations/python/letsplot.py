@@ -63,7 +63,7 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 labels = list(df.index)
 features = df.to_numpy()
-species = [label.rsplit("-", 1)[0] for label in labels]
+species = [label.rpartition("-")[0] or label for label in labels]
 groups = list(dict.fromkeys(species))
 linkage_matrix = linkage(features, method="ward")
 
@@ -106,7 +106,7 @@ label_df = pd.DataFrame(
     {
         "x": [leaf_positions[i] for i in range(n)],
         "y": 0.0,
-        "label": [f"{s[:3]}-{label.rsplit('-', 1)[1]}" for s, label in zip(species, labels, strict=True)],
+        "label": [f"{s[:3]}{label[len(s) :]}" for s, label in zip(species, labels, strict=True)],
         "cluster": species,
     }
 )
