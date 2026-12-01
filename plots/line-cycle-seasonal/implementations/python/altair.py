@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -85,7 +85,10 @@ lines = (
     .mark_line(strokeWidth=1.8, opacity=0.60)
     .encode(
         x=alt.X(
-            "x_pos:Q", title=MONTH, axis=alt.Axis(values=x_ticks, labelExpr=month_label_expr, gridOpacity=0, tickSize=6)
+            "x_pos:Q",
+            title=MONTH,
+            scale=alt.Scale(domain=[-GAP / 2, means["x_end"].max() + GAP / 2], nice=False),
+            axis=alt.Axis(values=x_ticks, labelExpr=month_label_expr, gridOpacity=0, tickSize=6),
         ),
         y=alt.Y(TEMPERATURE.translate(ESCAPE), type="quantitative", title=TEMPERATURE),
         detail=alt.Detail(MONTH.translate(ESCAPE), type="nominal"),
