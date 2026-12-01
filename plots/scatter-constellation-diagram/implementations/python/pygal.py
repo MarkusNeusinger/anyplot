@@ -1,11 +1,10 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 84/100 | Updated: 2026-06-18
 """
 
 import os
-import re
 import sys
 
 
@@ -15,58 +14,67 @@ _here = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 del _here
 
-import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
 
-# Theme — Imprint palette, theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+
+# Imprint palette: all eight positions, plus amber (caution) outside the categorical pool
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"
 
-# Data — 16-QAM constellation with received symbols under additive Gaussian noise
+# Columns: set these to your table's column names
+I_COMP = "In-Phase (I)"  # role: i
+Q_COMP = "Quadrature (Q)"  # role: q
+IDEAL_I = "Ideal in-phase"  # role: ideal_i
+IDEAL_Q = "Ideal quadrature"  # role: ideal_q
+
+# Data: replace this block with your own table, for example df = pd.read_csv("symbols.csv")
+# 16-QAM at SNR 20 dB: one row per received symbol with its ideal point and a slight phase offset
 np.random.seed(42)
+levels = np.array([-3, -1, 1, 3])
+grid_i, grid_q = np.meshgrid(levels, levels, indexing="ij")
+grid_i, grid_q = grid_i.ravel(), grid_q.ravel()
+sent = np.random.randint(0, len(grid_i), 1000)
+sym_power = np.mean(grid_i**2 + grid_q**2)
+noise_std = np.sqrt(sym_power * 10 ** (-20 / 10))
+rx_i = grid_i[sent] + np.random.normal(0, noise_std, len(sent))
+rx_q = grid_q[sent] + np.random.normal(0, noise_std, len(sent))
+radius = np.hypot(grid_i[sent], grid_q[sent])
+rx_i += -0.015 * rx_q * (radius / radius.max())
+rx_q += 0.015 * rx_i * (radius / radius.max())
+df = pd.DataFrame({I_COMP: rx_i, Q_COMP: rx_q, IDEAL_I: grid_i[sent], IDEAL_Q: grid_q[sent]})
 
-ideal_vals = [-3, -1, 1, 3]
-ideal_i = np.array([i for i in ideal_vals for _ in ideal_vals])
-ideal_q = np.array([q for _ in ideal_vals for q in ideal_vals])
+# Plot: reads only df and the constants above
+ideal = df[[IDEAL_I, IDEAL_Q]].drop_duplicates()
+rms = np.sqrt(np.mean(ideal[IDEAL_I] ** 2 + ideal[IDEAL_Q] ** 2))
+evm = np.hypot(df[I_COMP] - df[IDEAL_I], df[Q_COMP] - df[IDEAL_Q]) / rms * 100
+evm_mean = evm.mean()
+tier = np.digitize(evm, np.percentile(evm, [50, 85]))
+tier_names = ["Low EVM", "Mid EVM", "High EVM"]
+tier_colors = [IMPRINT_PALETTE[0], ANYPLOT_AMBER, IMPRINT_PALETTE[4]]
+tier_dots = [7, 9, 11]
 
-n_symbols = 1000
-symbol_indices = np.random.randint(0, 16, n_symbols)
-snr_db = 20
-signal_power = np.mean(ideal_i**2 + ideal_q**2)
-noise_std = np.sqrt(signal_power * 10 ** (-snr_db / 10))
-received_i = ideal_i[symbol_indices] + np.random.normal(0, noise_std, n_symbols)
-received_q = ideal_q[symbol_indices] + np.random.normal(0, noise_std, n_symbols)
+# Symmetric square axes, boundaries midway between neighbouring ideal levels
+peak = float(np.nanmax(np.abs(ideal.to_numpy(dtype=float))))
+step = peak / 3
+lim = 5 * step
+ticks = [{"value": k * step, "label": "0" if k == 0 else f"{k * step:+g}"} for k in range(-5, 6)]
+edges = np.unique(ideal[IDEAL_I])
+mid_i = (edges[:-1] + edges[1:]) / 2
+edges_q = np.unique(ideal[IDEAL_Q])
+mid_q = (edges_q[:-1] + edges_q[1:]) / 2
+span = lim * 0.96
 
-# Slight phase offset for realistic impairment
-phase_offset = 0.015
-r = np.sqrt(ideal_i[symbol_indices] ** 2 + ideal_q[symbol_indices] ** 2)
-received_i += -phase_offset * received_q * (r / r.max())
-received_q += phase_offset * received_i * (r / r.max())
-
-# EVM per symbol
-error_vectors = np.sqrt((received_i - ideal_i[symbol_indices]) ** 2 + (received_q - ideal_q[symbol_indices]) ** 2)
-avg_power = np.sqrt(signal_power)
-evm_percent = float(np.mean(error_vectors) / avg_power * 100)
-
-evm_per_symbol = error_vectors / avg_power * 100
-p50, p85 = np.percentile(evm_per_symbol, 50), np.percentile(evm_per_symbol, 85)
-low_mask = evm_per_symbol <= p50
-mid_mask = (evm_per_symbol > p50) & (evm_per_symbol <= p85)
-high_mask = evm_per_symbol > p85
-
-# Imprint palette with semantic EVM severity coloring:
-# Low EVM = good → #009E73 (brand green), Mid EVM = caution → #DDCC77 (amber),
-# High EVM = error → #AE3030 (matte red). Decision boundaries → INK_MUTED (subtle).
-# Ideal reference points → INK (theme-adaptive neutral).
-font = "DejaVu Sans, Helvetica, Arial, sans-serif"
+# Boundary lines: one two-point series per line (pygal draws a series as one polyline)
+boundaries = [[(x, -span), (x, span)] for x in mid_i] + [[(-span, y), (span, y)] for y in mid_q]
 
 custom_style = Style(
     background=PAGE_BG,
@@ -75,158 +83,73 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     guide_stroke_dasharray="2, 6",
-    colors=(
-        INK_MUTED,  # boundary vertical 1
-        INK_MUTED,  # boundary vertical 2
-        INK_MUTED,  # boundary vertical 3
-        INK_MUTED,  # boundary horizontal 1
-        INK_MUTED,  # boundary horizontal 2
-        INK_MUTED,  # boundary horizontal 3
-        "#009E73",  # Low EVM — green (good)
-        ANYPLOT_AMBER,  # Mid EVM — amber (caution)
-        "#AE3030",  # High EVM — red (error)
-        INK,  # Ideal 16-QAM — neutral reference
-    ),
-    font_family=font,
-    title_font_family=font,
-    title_font_size=66,
-    label_font_size=56,
+    colors=(*[INK_MUTED] * len(boundaries), *tier_colors, INK, INK),
+    # Ideal points: hollow rings drawn over the symbol clouds
+    custom_css=f".serie-{len(boundaries) + len(tier_names)} circle.dot {{fill: none; stroke: {INK}; stroke-width: 7; stroke-opacity: 1}}",
+    value_colors=(INK,) * (len(boundaries) + len(tier_names) + 2),
+    title_font_size=54,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
-    legend_font_family=font,
-    value_font_size=36,
+    value_font_size=48,
+    value_label_font_size=56,
     tooltip_font_size=30,
-    tooltip_font_family=font,
     opacity=0.52,
     opacity_hover=0.95,
     stroke_opacity=1,
     stroke_opacity_hover=1,
 )
 
-axis_labels = [{"value": v, "label": "0" if v == 0 else f"{v:+.0f}"} for v in [-4, -3, -2, -1, 0, 1, 2, 3, 4]]
-
-# Chart — square canvas for equal aspect ratio (2400×2400 canonical)
 chart = pygal.XY(
     width=2400,
     height=2400,
     style=custom_style,
     title="scatter-constellation-diagram · python · pygal · anyplot.ai",
-    x_title="In-Phase (I)",
-    y_title="Quadrature (Q)",
+    x_title=I_COMP,
+    y_title=Q_COMP,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=4,
+    legend_at_bottom_columns=3,
     legend_box_size=26,
     stroke=False,
-    dots_size=5,
     show_x_guides=True,
     show_y_guides=True,
-    x_labels=axis_labels,
-    y_labels=axis_labels,
-    x_value_formatter=lambda x: f"{x:+.1f}",
-    value_formatter=lambda y: f"{y:+.1f}",
-    margin_bottom=140,
-    margin_left=90,
-    margin_right=55,
-    margin_top=65,
-    range=(-5, 5),
-    xrange=(-5, 5),
+    x_labels=ticks,
+    y_labels=ticks,
+    range=(-lim, lim),
+    xrange=(-lim, lim),
     print_values=False,
-    print_zeroes=False,
+    print_labels=True,
     truncate_legend=-1,
+    margin_bottom=100,
+    margin_left=60,
+    margin_right=60,
     js=[],
 )
 
-# Decision boundaries — dashed lines at +/-2, 0 (6 series consuming first 6 color slots)
-boundary_vals = [-2.0, 0.0, 2.0]
-for bv in boundary_vals:
+dashes = {"width": 2, "dasharray": "12, 8", "linecap": "butt"}
+for seg in boundaries:
+    chart.add(None, seg, stroke=True, show_dots=False, stroke_style=dashes)
+
+# Received symbols per EVM tier: colour and size encode severity
+for k, name in enumerate(tier_names):
+    rows = df[tier == k]
     chart.add(
-        None,
-        [{"value": (bv, -4.8)}, {"value": (bv, 4.8)}],
-        stroke=True,
-        show_dots=False,
-        stroke_style={"width": 2, "dasharray": "12, 8", "linecap": "butt"},
-    )
-    chart.add(
-        None,
-        [{"value": (-4.8, bv)}, {"value": (4.8, bv)}],
-        stroke=True,
-        show_dots=False,
-        stroke_style={"width": 2, "dasharray": "12, 8", "linecap": "butt"},
+        f"{name} (n={len(rows)})",
+        list(zip(rows[I_COMP], rows[Q_COMP], strict=True)),
+        stroke=False,
+        dots_size=tier_dots[k],
     )
 
-# Received symbols split by EVM magnitude (semantic Imprint colors, size encodes severity)
-low_points = [
-    {
-        "value": (float(received_i[i]), float(received_q[i])),
-        "label": f"I={received_i[i]:+.2f}  Q={received_q[i]:+.2f}  EVM={evm_per_symbol[i]:.1f}%",
-    }
-    for i in range(n_symbols)
-    if low_mask[i]
-]
-mid_points = [
-    {
-        "value": (float(received_i[i]), float(received_q[i])),
-        "label": f"I={received_i[i]:+.2f}  Q={received_q[i]:+.2f}  EVM={evm_per_symbol[i]:.1f}%",
-    }
-    for i in range(n_symbols)
-    if mid_mask[i]
-]
-high_points = [
-    {
-        "value": (float(received_i[i]), float(received_q[i])),
-        "label": f"I={received_i[i]:+.2f}  Q={received_q[i]:+.2f}  EVM={evm_per_symbol[i]:.1f}%",
-    }
-    for i in range(n_symbols)
-    if high_mask[i]
-]
+chart.add("Ideal 16-QAM", [tuple(p) for p in ideal.to_numpy()], stroke=False, dots_size=16)
 
-chart.add(f"Low EVM (n={len(low_points)})", low_points, stroke=False, dots_size=5)
-chart.add(f"Mid EVM (n={len(mid_points)})", mid_points, stroke=False, dots_size=7)
-chart.add(f"High EVM (n={len(high_points)})", high_points, stroke=False, dots_size=9)
-
-# Ideal constellation points — dots_size=15 → r="15" circles, replaced with crosses below
-ideal_points = [
-    {"value": (float(ideal_i[k]), float(ideal_q[k])), "label": f"Ideal ({int(ideal_i[k]):+d}, {int(ideal_q[k]):+d})"}
-    for k in range(16)
-]
-chart.add("Ideal 16-QAM", ideal_points, stroke=False, dots_size=15)
-
-svg_content = chart.render(is_unicode=True)
-
-
-# Replace ideal point circles (r=15) with cross markers via SVG post-processing
-# pygal's SVG-native architecture makes this the idiomatic way to use custom marker shapes
-def replace_circle_with_cross(m):
-    full = m.group(0)
-    coords = re.search(r'cx="([^"]+)".*?cy="([^"]+)"', full)
-    if not coords:
-        return full
-    cx, cy = float(coords.group(1)), float(coords.group(2))
-    arm = 20
-    return (
-        f'<g><line x1="{cx - arm}" y1="{cy}" x2="{cx + arm}" y2="{cy}" '
-        f'stroke="{INK}" stroke-width="6" stroke-linecap="round"/>'
-        f'<line x1="{cx}" y1="{cy - arm}" x2="{cx}" y2="{cy + arm}" '
-        f'stroke="{INK}" stroke-width="6" stroke-linecap="round"/></g>'
-    )
-
-
-svg_content = re.sub(r'<circle[^>]*r="15"[^>]*/>', replace_circle_with_cross, svg_content)
-
-# Theme-adaptive EVM annotation box
-evm_box = (
-    f'<g transform="translate(260, 150)">'
-    f'<rect x="0" y="0" width="230" height="50" rx="6" ry="6" '
-    f'fill="{ELEVATED_BG}" fill-opacity="0.92" stroke="{INK_SOFT}" stroke-width="2"/>'
-    f'<text x="115" y="35" font-size="30" font-family="{font}" '
-    f'font-weight="bold" fill="{INK}" text-anchor="middle">'
-    f"EVM = {evm_percent:.1f}%</text></g>"
+# EVM label: one point at the top left, clear of the symbol clouds, drawn as printed text
+chart.add(
+    "Mean EVM", [{"value": (-lim * 0.94, lim * 0.88), "label": f"EVM = {evm_mean:.1f}%"}], stroke=False, dots_size=0.1
 )
-svg_content = svg_content.replace("</svg>", f"{evm_box}</svg>")
 
-# Save PNG and interactive HTML
-cairosvg.svg2png(bytestring=svg_content.encode("utf-8"), write_to=f"plot-{THEME}.png")
-with open(f"plot-{THEME}.html", "w") as f:
-    f.write(f"<!DOCTYPE html><html><body style='margin:0;background:{PAGE_BG}'>{svg_content}</body></html>")
+chart.render_to_png(f"plot-{THEME}.png")
+with open(f"plot-{THEME}.html", "wb") as f:
+    f.write(chart.render())
