@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -30,7 +30,9 @@ MAJOR_S, MINOR_S = 0.2, 0.04  # 5 mm and 1 mm of paper along time
 MAJOR_MV, MINOR_MV = 0.5, 0.1  # 5 mm and 1 mm of paper along voltage
 STRIP_SHARE = 0.25  # share of the recording shown in each of the 12 lead panels (2.5 s of 10 s)
 CAL_MV, CAL_S = 1.0, 0.2  # calibration pulse: 1 mV tall, 5 mm wide
-Y_MIN, Y_MAX = -1.5, 1.8  # voltage window of every strip, in mV
+Y_MIN, Y_MAX = -1.5, 1.5  # voltage window of every strip, in mV
+FIG_W, FIG_H = 8, 4.5  # figure size in inches
+ROW_GAP = 0.09  # vertical gap between strip rows, in inches
 
 # Columns: set these to your table's column names
 TIME = "time"  # role: time
@@ -48,6 +50,7 @@ np.random.seed(42)
 sampling_rate = 1000
 t = np.arange(10 * sampling_rate) / sampling_rate
 beat_period = 0.8  # ~75 bpm
+beat_offset = 0.35  # first beat starts after the lead label, so no R wave sits under it
 # Beat parameters: (amplitude mV, center within beat s, width s)
 wave_params = [
     (0.15, 0.16, 0.025),  # P wave
@@ -57,9 +60,9 @@ wave_params = [
     (0.25, 0.40, 0.040),  # T wave
 ]
 template = np.zeros_like(t)
-for beat in range(int(np.ceil(t[-1] / beat_period)) + 1):
+for beat in range(-1, int(np.ceil(t[-1] / beat_period)) + 1):
     for amp, center, width in wave_params:
-        template += amp * np.exp(-((t - beat * beat_period - center) ** 2) / (2 * width**2))
+        template += amp * np.exp(-((t - beat_offset - beat * beat_period - center) ** 2) / (2 * width**2))
 template += 0.02 * np.sin(2 * np.pi * 0.3 * t) + np.random.normal(0, 0.01, len(t))
 # Lead-specific scaling, negative where the lead looks at the heart from the opposite side
 lead_scale = {
@@ -91,16 +94,44 @@ sample_dt = df[TIME].diff().median()
 strip = df[TIME] < df[TIME].min() + STRIP_SHARE * (df[TIME].max() - df[TIME].min())
 label_box = {"boxstyle": "square,pad=0.15", "facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.85}
 
-fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-gs = fig.add_gridspec(4, 4, hspace=0.10, wspace=0.06, left=0.025, right=0.99, top=0.90, bottom=0.04)
+fig = plt.figure(figsize=(FIG_W, FIG_H), dpi=400, facecolor=PAGE_BG)
+
+# One paper scale for every strip: a 5 mm cell is the same square size in time and voltage
+rhythm_s = df[TIME].max() - df[TIME].min() + sample_dt
+strip_s = rhythm_s * STRIP_SHARE
+rows_n = len(layout) + 1
+cells_high = (Y_MAX - Y_MIN) / MAJOR_MV
+panel_left, panel_top, panel_bottom = 0.025 * FIG_W, 0.90 * FIG_H, 0.04 * FIG_H
+cell = (panel_top - panel_bottom - (rows_n - 1) * ROW_GAP) / (rows_n * cells_high)  # inches per 5 mm cell
+rhythm_w = min(rhythm_s / MAJOR_S * cell, FIG_W - 2 * panel_left)  # capped to the page for very long recordings
+strip_w, strip_h = rhythm_w * STRIP_SHARE, cells_high * cell
+
 
 # Each panel: (axes, lead column, rows shown, label text, label x position in axes fractions)
-panels = [
-    (fig.add_subplot(gs[r, c]), lead, strip, lead.removeprefix("lead_"), 0.025)
+# Axes sit in inches: columns touch, rows are ROW_GAP apart, the rhythm strip is the fourth row
+slots = [
+    (r, c, strip_w, lead, strip, lead.removeprefix("lead_"), 0.025)
     for r, row in enumerate(layout)
     for c, lead in enumerate(row)
 ]
-panels.append((fig.add_subplot(gs[3, :]), LEAD_II, df[TIME] == df[TIME], "II (rhythm)", 0.004))
+slots.append((len(layout), 0, rhythm_w, LEAD_II, df[TIME] == df[TIME], "II (rhythm)", 0.004))
+panels = [
+    (
+        fig.add_axes(
+            [
+                (panel_left + c * strip_w) / FIG_W,
+                (panel_top - (r + 1) * strip_h - r * ROW_GAP) / FIG_H,
+                w / FIG_W,
+                strip_h / FIG_H,
+            ]
+        ),
+        lead,
+        rows,
+        label,
+        label_x,
+    )
+    for r, c, w, lead, rows, label, label_x in slots
+]
 
 for ax, lead, rows, label, label_x in panels:
     shown = df[rows]
@@ -146,7 +177,7 @@ ax_rhythm.plot(
     linewidth=1.6,
 )
 ax_rhythm.text(
-    cal_x + CAL_S + MINOR_S,
+    cal_x + CAL_S + 3 * MINOR_S,
     cal_y + CAL_MV / 2,
     "1 mV",
     fontsize=10,
@@ -157,15 +188,15 @@ ax_rhythm.text(
 )
 r_wave = df[LEAD_II] > 0.5 * df[LEAD_II].max()  # QRS samples; each rising edge is one beat
 beat_times = df[TIME][r_wave & ~r_wave.shift(fill_value=False)]
-bpm = round(60 / beat_times.diff().median())
+bpm = round(60 / beat_times.diff().median()) if len(beat_times) > 1 else None
 ax_rhythm.text(
     0.996,
-    0.94,
-    f"HR: ~{bpm} bpm",
+    0.06,
+    f"HR: ~{bpm} bpm" if bpm else "",
     transform=ax_rhythm.transAxes,
     fontsize=10,
     ha="right",
-    va="top",
+    va="bottom",
     color=INK_MUTED,
     fontstyle="italic",
 )
@@ -180,6 +211,14 @@ fig.suptitle(
     ha="left",
     color=INK,
 )
-fig.text(0.99, 0.962, "25 mm/s · 10 mm/mV · Normal Sinus Rhythm", fontsize=10, ha="right", va="top", color=INK_SOFT)
+fig.text(
+    (panel_left + rhythm_w) / FIG_W,
+    0.962,
+    "25 mm/s · 10 mm/mV · Normal Sinus Rhythm",
+    fontsize=10,
+    ha="right",
+    va="top",
+    color=INK_SOFT,
+)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
