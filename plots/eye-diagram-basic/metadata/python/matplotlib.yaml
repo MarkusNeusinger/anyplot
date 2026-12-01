@@ -2,128 +2,124 @@ library: matplotlib
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:34:18Z'
-updated: '2026-06-18T02:18:51Z'
+updated: '2026-12-01T17:50:17Z'
 generated_by: claude-sonnet
-workflow_run: 27731504659
+workflow_run: 46706439813
 issue: 4561
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 3-stop Imprint sequential colormap (green→cyan→blue) produces richer heatmap depth
-    than the basic 2-stop version while staying within palette constraints
-  - Log-scaled histogram with Gaussian smoothing and masked low-density background
-    delivers a crisp, professional eye diagram with clean eye openings
-  - Eye height and width annotations are well-placed in the second eye opening without
-    crowding the visualization
-  - 'Perfect spec compliance: all required features (noise, jitter, sigmoid transitions,
-    measurements) correctly implemented'
-  - Reproducible seed, clean imports, correct canvas dimensions, theme-adaptive chrome
-    in both renders
+  - Density field uses the theme-specific imprint_seq fields stops, so the signal
+    levels read as the densest bands in both themes (dark navy on light, pale blue
+    on dark)
+  - Eye height and eye width are measured from the samples and drawn inside the middle
+    eye, between the two crossings
+  - fig.colorbar keys the log trace density with round ticks
+  - np.histogram2d + log1p + gaussian_filter produce a smooth field where rare excursions
+    still show
+  - Long-format DataFrame with named columns, reproducible seed, all text sized and
+    theme-adaptive
   weaknesses:
-  - Annotation text at 7pt may be too small for mobile-scaled views (~400 px); consider
-    raising to 8–9pt
-  - Y-axis grid alpha at 0.10 falls below the style guide target of 15–25%; marginally
-    too faint on both renders
+  - 'Suggestion: colorbar ticks are log1p of a smoothed count; labelling them in traces
+    per bin would let a reader read a count off a color.'
+  - 'Suggestion: the y-grid drawn over the field darkens the dense bands slightly
+    at 0 V and 1 V; drawing it below the image would keep the bands clean.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "eye-diagram-basic · python · matplotlib · anyplot.ai" in dark INK (#1A1A17) at 12pt, clearly readable. Axis labels "Time (UI)" and "Voltage (V)" in dark ink at 10pt, readable. Tick labels (0.0–2.0 and 0–1.0) in INK_SOFT (#4A4A44) at 8pt, readable. Colorbar label "Trace density (log)" and tick labels in INK_SOFT, readable.
-      Data: Density heatmap with 3-stop Imprint sequential cmap — brand green #009E73 at low density, cyan #2ABCCD at medium density, blue #4467A3 at high density. Signal rails at 0 V and 1 V are deep blue; transition arcs are green/cyan; eye openings are clear transparent voids showing the background. Eye height annotation arrow (vertical, t=1.62) and "Eye H = 0.80V" label box visible. Eye width annotation arrow (horizontal, y=0.44) and "Eye W = 0.88 UI" label box visible. Dashed reference lines at 0 V and 1 V are subtle.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title "eye-diagram-basic · python · matplotlib · anyplot.ai" in dark ink, axis titles "Time (UI)" / "Voltage (V)", ticks 0.0–2.0 and 0.00–1.00, colorbar "Trace density (log)" with ticks 0.25–1.75; all dark text, readable.
+      Data: density field on the imprint_seq light fields ramp — pale mint at low density, brand green #009E73 in the crossings, deep navy/violet in the 0 V and 1 V levels. Two crossings near 0.5 and 1.5 UI, an open middle eye and partial eyes at both edges. Black <-> arrows for eye height (0.11–0.88 V at 1.0 UI) and eye width (0.57–1.42 UI at 0.5 V) with boxed labels "Eye H = 0.79 V" and "Eye W = 0.87 UI" inside the eye.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title in light INK (#F0EFE8) — clearly readable on dark background. Axis labels in light ink, readable. Tick labels in INK_SOFT (#B8B7B0) — readable, no dark-on-dark failures. Annotation boxes use ELEVATED_BG (#242420) fill with INK_SOFT text, both readable. Colorbar label and ticks in INK_SOFT, readable.
-      Data: Data colors are identical to light render — same green #009E73 → cyan #2ABCCD → blue #4467A3 gradient. Eye openings show dark background (#1A1A17). Signal rails remain deep blue, transition arcs green/cyan — confirming only chrome flipped.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks and colorbar text in light ink, all readable; no dark-on-dark text. Arrows and label text light, label boxes on the elevated dark fill.
+      Data: the dark fields stops — dark olive at low density, brand green #009E73 mid, pale blue at the dense levels — so the levels stand out brightest; same geometry as the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12pt, axes=10pt, ticks=8pt,
-          colorbar=8pt). Minor deduction: annotation text at 7pt may be too small
-          at mobile scale (~400 px).'
+        comment: Title 12pt, axis labels 10pt, ticks 8pt, colorbar label 10pt, annotations
+          9pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Eye height and width annotations in distinct quadrants, no collisions
-          with each other or the colorbar.
+        comment: Eye H and Eye W labels sit inside the open eye, clear of the crossings,
+          the arrows and each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap density crisp; signal rails in deep blue, transition arcs
-          in green/cyan, eye openings as transparent voids.
+        comment: Log-scaled, smoothed density field; levels, crossings and rare excursions
+          all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential cmap is CVD-safe; eye opening distinguished by
-          absence of color rather than hue alone.
+        comment: Density carried by lightness of imprint_seq; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good canvas utilization, top/right
-          spines removed, colorbar fits cleanly.
+        comment: Canvas gate passed (3200x1800); field, colorbar and labels fill the
+          canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (UI) and Voltage (V) both include units.
+        comment: Time (UI), Voltage (V), Trace density (log)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq 3-stop extension using Imprint palette members only
-          (#009E73 → #2ABCCD → #4467A3). Backgrounds correct. Chrome theme-adaptive
-          in both renders.'
+        comment: 'imprint_seq fields stops for each theme (mint→green→deep blue→violet
+          light; olive→green→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom 3-stop colormap, Gaussian smoothing with log-scaling, masked
-          low-density background, rounded annotation boxes with semi-transparent elevated
-          fills.
+        passed: false
+        comment: 'Typographic hierarchy beyond baseline: 9pt boxed measurement labels
+          on elevated rounded fills between the 8pt ticks and 10pt titles; log1p +
+          Gaussian smoothing turns the levels into graded bands'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, y-axis-only grid at alpha=0.10 (slightly
-          below 15-25% target), dashed reference lines, refined annotation boxstyle.
+        passed: false
+        comment: Measurement labels offset into separate quadrants of the eye away
+          from both arrows; y ticks fitted to the measured signal levels (0.00–1.00)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Eye measurements (H=0.80V, W=0.88 UI) quantify signal quality. Log-scale
-          density reveals signal concentration. Reference lines provide nominal-level
-          context.
+        passed: false
+        comment: Data displayed with the spec's optional measurements; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,29 +129,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Eye diagram correctly implemented as 2D density heatmap with overlaid
-          periods.
+        comment: Eye diagram as a density field; only the colorbar and the allowed
+          eye height/width annotations beside it
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density coloring, UI time axis, voltage axis with signal levels,
-          NRZ simulation, noise+jitter, sigmoid transitions, eye H and W annotations.
+        comment: C1 folded crossings on a UI axis, C2 density rising to the dense
+          end in both themes, C3 levels as densest bands with an open eye, C4 sigmoid
+          transitions crossing, C5 no extra layers — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time [0,2] UI; Y: voltage [-0.3,1.3] V. 400 traces x 150 samples
-          via 2D histogram.'
+        comment: Time 0–2 UI, voltage covering all samples, colorbar with round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'eye-diagram-basic · python · matplotlib · anyplot.ai'.
-          Colorbar labeled 'Trace density (log)'.
+        comment: Exact mandated title; colorbar keys the density coloring
     data_quality:
       score: 15
       max: 15
@@ -165,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All required features: overlaid traces, noise, jitter, bandwidth-limited
-          transitions, density coloring, optional measurements.'
+        comment: Noise-thickened levels, jittered crossings, an open middle eye and
+          partial eyes at both edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NRZ signal simulation with realistic telecom parameters (noise_sigma=0.05,
-          jitter_sigma=0.03, 400 traces, 150 samples/UI).
+        comment: Simulated NRZ link with 5 % noise and 3 % UI jitter, as the spec
+          asks
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Voltage [-0.3,1.3] V with noise margin. Eye H=0.80V and W=0.88 UI
-          physically realistic for given sigma parameters.
+        comment: Levels at 0 and 1 V; Eye H = 0.79 V and Eye W = 0.87 UI are computed
+          from the samples (2σ bounds) and match the arrows' ends in the render
     code_quality:
       score: 10
       max: 10
@@ -190,68 +185,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: Imports → Tokens → Data → Histogram → Plot → Save. No functions
-          or classes.'
+        comment: Imports → tokens → data → measurements → plot → save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) present.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, pyplot, numpy, LinearSegmentedColormap, gaussian_filter)
-          actively used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex for a 2D density heatmap. No fake UI
-          elements.
+        comment: np.histogram2d + gaussian_filter for the density; measurements with
+          pandas filters
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as f'plot-{THEME}.png' with no bbox_inches argument. Current
-          API throughout.
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Consistent Axes methods (ax.imshow, ax.axhline, ax.annotate, ax.text,
-          ax.yaxis.grid, fig.colorbar, ax.tick_params, ax.spines).
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: scipy.ndimage gaussian_filter on 2D histogram, np.log1p log-scaling,
-          np.ma.masked_where for background clipping, LinearSegmentedColormap construction.
+        passed: false
+        comment: 'Axes API: imshow, annotate with arrowprops, fig.colorbar; the style-guide
+          baseline'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T17:46:29Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - colorbar
   - annotations
-  - manual-ticks
+  - heatmap
   patterns:
   - data-generation
   - iteration-over-groups
-  - matrix-construction
   dataprep:
   - binning
+  - smoothing
   styling:
-  - custom-colormap
   - alpha-blending
-  - grid-styling
