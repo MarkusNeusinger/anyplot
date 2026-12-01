@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: pending | Updated: 2026-06-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-01
 """
 
 import os
