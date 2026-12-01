@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-06-20
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -9,6 +9,7 @@ import os
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens (Imprint palette — theme-adaptive chrome)
@@ -24,41 +25,65 @@ BRAND = "#009E73"  # position 1: main data line (first series)
 OOC_COLOR = "#AE3030"  # matte red: out-of-control points (semantic bad/error)
 AMBER = "#DDCC77"  # semantic amber: warning limits
 
-# Data — CNC shaft diameter measurements (subgroups of n=5)
-np.random.seed(42)
-n_samples = 30
-subgroup_size = 5
-target_diameter = 25.0
-process_std = 0.05
-
-# Control chart constants for n=5
+# Constants
+SUBGROUP_SIZE = 5  # control chart constants below are tabulated for n=5
 A2 = 0.577
 D3 = 0.0
 D4 = 2.114
 
-# Generate subgroup measurements (mostly in-control with injected shifts)
-measurements = np.random.normal(target_diameter, process_std, (n_samples, subgroup_size))
+# Columns: set these to your table's column names
+SAMPLE = "Sample Number"  # role: sample_id
+MEAN = "Sample Mean, X̄ (mm)"  # role: sample_mean
+RANGE = "Sample Range, R (mm)"  # role: sample_range
+UCL = "X-bar UCL (mm)"  # role: ucl
+LCL = "X-bar LCL (mm)"  # role: lcl
+CENTER = "X-bar center line (mm)"  # role: center_line
+R_UCL = "R UCL (mm)"  # role: extra
+R_LCL = "R LCL (mm)"  # role: extra
+R_CENTER = "R center line (mm)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
+# CNC shaft diameter measurements (subgroups of n=5), mostly in control with injected shifts
+np.random.seed(42)
+measurements = np.random.normal(25.0, 0.05, (30, SUBGROUP_SIZE))
 measurements[7] += 0.15
 measurements[18] -= 0.18
 measurements[24] += 0.20
+means = measurements.mean(axis=1)
+ranges = measurements.max(axis=1) - measurements.min(axis=1)
+df = pd.DataFrame(
+    {
+        SAMPLE: np.arange(1, len(measurements) + 1),
+        MEAN: means,
+        RANGE: ranges,
+        UCL: means.mean() + A2 * ranges.mean(),
+        LCL: means.mean() - A2 * ranges.mean(),
+        CENTER: means.mean(),
+        R_UCL: D4 * ranges.mean(),
+        R_LCL: D3 * ranges.mean(),
+        R_CENTER: ranges.mean(),
+    }
+)
 
-sample_ids = np.arange(1, n_samples + 1)
-sample_means = measurements.mean(axis=1)
-sample_ranges = measurements.max(axis=1) - measurements.min(axis=1)
+# Plot: limits derived from df and the control chart constants
+sample_ids = df[SAMPLE].to_numpy()
+sample_means = df[MEAN].to_numpy()
+sample_ranges = df[RANGE].to_numpy()
+x_last = sample_ids.max()
 
-# X-bar chart limits
-xbar_bar = sample_means.mean()
-r_bar = sample_ranges.mean()
-xbar_ucl = xbar_bar + A2 * r_bar
-xbar_lcl = xbar_bar - A2 * r_bar
-xbar_upper_warn = xbar_bar + (2 / 3) * A2 * r_bar
-xbar_lower_warn = xbar_bar - (2 / 3) * A2 * r_bar
-xbar_1sigma_upper = xbar_bar + (1 / 3) * A2 * r_bar
-xbar_1sigma_lower = xbar_bar - (1 / 3) * A2 * r_bar
+# X-bar chart limits (the 1-sigma and 2-sigma zones are thirds of the distance to the control limits)
+xbar_bar = df[CENTER].iloc[0]
+xbar_ucl = df[UCL].iloc[0]
+xbar_lcl = df[LCL].iloc[0]
+xbar_upper_warn = xbar_bar + (2 / 3) * (xbar_ucl - xbar_bar)
+xbar_lower_warn = xbar_bar - (2 / 3) * (xbar_bar - xbar_lcl)
+xbar_1sigma_upper = xbar_bar + (1 / 3) * (xbar_ucl - xbar_bar)
+xbar_1sigma_lower = xbar_bar - (1 / 3) * (xbar_bar - xbar_lcl)
 
 # R chart limits
-r_ucl = D4 * r_bar
-r_lcl = D3 * r_bar
+r_bar = df[R_CENTER].iloc[0]
+r_ucl = df[R_UCL].iloc[0]
+r_lcl = df[R_LCL].iloc[0]
 r_upper_warn = r_bar + (2 / 3) * (r_ucl - r_bar)
 r_lower_warn = r_bar - (2 / 3) * (r_bar - r_lcl)
 r_1sigma_upper = r_bar + (1 / 3) * (r_ucl - r_bar)
@@ -68,7 +93,7 @@ r_1sigma_lower = r_bar - (1 / 3) * (r_bar - r_lcl)
 xbar_ooc = (sample_means > xbar_ucl) | (sample_means < xbar_lcl)
 r_ooc = (sample_ranges > r_ucl) | (sample_ranges < r_lcl)
 
-# Plot — landscape 3200×1800 px (figsize × dpi, no bbox_inches='tight')
+# Figure — landscape 3200×1800 px (figsize × dpi, no bbox_inches='tight')
 fig, (ax1, ax2) = plt.subplots(
     2, 1, figsize=(8, 4.5), dpi=400, sharex=True, facecolor=PAGE_BG, gridspec_kw={"height_ratios": [3, 2]}
 )
@@ -111,12 +136,38 @@ ax1.axhline(xbar_lcl, color=OOC_COLOR, linewidth=1.5, linestyle="--", zorder=2)
 ax1.axhline(xbar_upper_warn, color=AMBER, linewidth=1.0, linestyle=":", alpha=0.9, zorder=2)
 ax1.axhline(xbar_lower_warn, color=AMBER, linewidth=1.0, linestyle=":", alpha=0.9, zorder=2)
 
-ax1.text(n_samples + 0.6, xbar_ucl, "UCL", fontsize=8, color=OOC_COLOR, va="center", fontweight="bold")
-ax1.text(n_samples + 0.6, xbar_lcl, "LCL", fontsize=8, color=OOC_COLOR, va="center", fontweight="bold")
-ax1.text(n_samples + 0.6, xbar_bar, f"CL={xbar_bar:.3f}", fontsize=8, color=INK_SOFT, va="center")
+ax1.text(
+    x_last + 0.6,
+    xbar_ucl,
+    "UCL",
+    fontsize=8,
+    color=OOC_COLOR,
+    va="center",
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    fontweight="bold",
+)
+ax1.text(
+    x_last + 0.6,
+    xbar_lcl,
+    "LCL",
+    fontsize=8,
+    color=OOC_COLOR,
+    va="center",
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    fontweight="bold",
+)
+ax1.text(
+    x_last + 0.6,
+    xbar_bar,
+    f"CL={xbar_bar:.3f}",
+    fontsize=8,
+    color=INK_SOFT,
+    va="center",
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+)
 
-ax1.set_xlim(0.5, n_samples + 3.5)
-ax1.set_ylabel("Sample Mean, X̄ (mm)", fontsize=10, color=INK)
+ax1.set_xlim(sample_ids.min() - 0.5, x_last + 3.5)
+ax1.set_ylabel(MEAN, fontsize=10, color=INK)
 ax1.set_title("spc-xbar-r · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=8)
 ax1.set_facecolor(PAGE_BG)
 ax1.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
@@ -172,11 +223,28 @@ ax2.axhline(r_upper_warn, color=AMBER, linewidth=1.0, linestyle=":", alpha=0.9, 
 if r_lower_warn > 0:
     ax2.axhline(r_lower_warn, color=AMBER, linewidth=1.0, linestyle=":", alpha=0.9, zorder=2)
 
-ax2.text(n_samples + 0.6, r_ucl, "UCL", fontsize=8, color=OOC_COLOR, va="center", fontweight="bold")
-ax2.text(n_samples + 0.6, r_bar, f"CL={r_bar:.3f}", fontsize=8, color=INK_SOFT, va="center")
+ax2.text(
+    x_last + 0.6,
+    r_ucl,
+    "UCL",
+    fontsize=8,
+    color=OOC_COLOR,
+    va="center",
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    fontweight="bold",
+)
+ax2.text(
+    x_last + 0.6,
+    r_bar,
+    f"CL={r_bar:.3f}",
+    fontsize=8,
+    color=INK_SOFT,
+    va="center",
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+)
 
-ax2.set_xlabel("Sample Number", fontsize=10, color=INK)
-ax2.set_ylabel("Sample Range, R (mm)", fontsize=10, color=INK)
+ax2.set_xlabel(SAMPLE, fontsize=10, color=INK)
+ax2.set_ylabel(RANGE, fontsize=10, color=INK)
 ax2.set_facecolor(PAGE_BG)
 ax2.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax2.spines["top"].set_visible(False)
