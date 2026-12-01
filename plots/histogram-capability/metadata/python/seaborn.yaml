@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:44:15Z'
-updated: '2026-12-01T22:20:58Z'
+updated: '2026-12-01T22:28:11Z'
 generated_by: claude-sonnet
-workflow_run: 46757579365
+workflow_run: 46758981158
 issue: 4552
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,32 +12,24 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 88
 review:
   strengths:
-  - Histogram drawn by sns.histplot(data=df, x=MEASUREMENT, stat="density") with the
+  - Histogram drawn by sns.histplot(data=df, x=MEASUREMENT, stat='density') with the
     scipy normal fit from the sample mean and sigma laid over it, following the bar
     outline in both themes
-  - LSL/USL in red dashed and target in a dash-dot line, all labelled with their values
-    in the legend, on an x-axis that spans both limits with room to spare
-  - Metrics box and legend sit in the empty bands between the limit lines, covering
-    no bar, curve or limit line; tight_layout lets the drawing use the 3200x1800 canvas
-  - Cp and Cpk computed from the data (1.28 / 1.27) and shown with mean, sigma and
-    a capability status; status-colored box border ties the verdict to the value
+  - LSL/USL in red dashed and target in an ochre dash-dot line, all labelled with
+    their values in the legend, on an x-axis that spans both limits with room to spare
+  - Imprint positions taken in canonical order (green bars, lavender fit, blue KDE,
+    ochre target) with red reserved for the specification limits
+  - Metrics box (Cp, Cpk, μ, σ, status) is one left-aligned monospace column with
+    aligned '=' signs, placed with the legend in the empty bands so neither covers
+    a bar, curve or limit line
+  - Cp and Cpk computed from the data (1.28 / 1.27); the status-colored box border
+    ties the verdict to the value
   - 'Theme tokens threaded through every chrome element: no dark-on-dark or light-on-light
     text in either render'
   weaknesses:
-  - 'VQ-07 (both): the second and third series take Imprint positions 3 (#4467A3,
-    normal fit) and 6 (#2ABCCD, KDE), skipping position 2, and the target line uses
-    the amber warning anchor #DDCC77 for a role that is not a warning → positions
-    in canonical order (fit #C475FD or keep blue only with a semantic reason, KDE
-    next in order) and the target in a categorical position. Likely cause: the BLUE/CYAN/AMBER
-    constants picked for looks.'
-  - 'DE-02 (both): the metrics box''s five lines are right-aligned monospace, so the
-    labels Cp, Cpk, μ, σ start at different x positions and the ''='' signs do not
-    line up (μ sits at the far left, Cp indented) → one left-aligned column with padded
-    labels. Likely cause: ax.text horizontalalignment="right" without multialignment="left"
-    and uneven spaces in annotation_text.'
   - 'Suggestion: the red out-of-spec shading stops at about 484.6 and 515.4 mg while
     the axis runs from 483 to 517 mg, leaving unshaded slivers at both edges; capturing
     xlim after setting it explicitly would close them.'
@@ -45,19 +37,19 @@ review:
     density (KDE)'' reads better for a quality engineer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 page and axes; faint green in-spec band between 490 and 510 mg and faint red out-of-spec bands outside.
-      Chrome: title "histogram-capability · python · seaborn · anyplot.ai" in dark ink at top, about 55% of the width; x label "Tablet Weight (mg)", y label "Density", ticks 485–515 and 0.00–0.25 in INK_SOFT; subtle horizontal grid; top/right spines removed. Legend (5 entries) on an elevated off-white box between LSL and target; metrics box (Cp = 1.28, Cpk = 1.27, μ = 500.09 mg, σ = 2.61 mg, Status: Adequate) with amber border between target and USL — its right-aligned monospace lines are ragged. All text readable.
-      Data: 25 contiguous brand-green #009E73 bars (alpha 0.7) with page-colored edges, blue normal-fit curve, cyan dotted KDE, red dashed LSL/USL at 490/510, amber dash-dot target at 500. Nothing overlaps the bars, curves or limit lines.
+      Background: warm off-white #FAF8F1 page and axes; faint green in-spec band between 490 and 510 mg, faint red out-of-spec bands outside.
+      Chrome: title "histogram-capability · python · seaborn · anyplot.ai" in dark ink, about 55% of the width; x label "Tablet Weight (mg)", y label "Density", ticks 485-515 and 0.00-0.25 in INK_SOFT; subtle horizontal grid; top/right spines removed. Legend (5 entries) on an elevated off-white box between LSL and target; metrics box (Cp = 1.28, Cpk = 1.27, μ = 500.09 mg, σ = 2.61 mg, Status: Adequate) with amber border between target and USL, left-aligned with '=' signs lined up. All text readable.
+      Data: 25 contiguous brand-green #009E73 bars (alpha 0.7) with page-colored edges, lavender #C475FD normal-fit curve, blue #4467A3 dotted KDE, red #AE3030 dashed LSL/USL at 490/510, ochre #BD8233 dash-dot target at 500.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; faint green and red bands as in light.
       Chrome: title, axis labels, tick labels, legend text and metrics text in light ink, all readable; legend and metrics box on #242420; grid subtle. No dark-on-dark text.
-      Data: identical categorical colors to the light render (green bars, blue fit, cyan KDE, red limits, amber target); bars read darker because of alpha over the dark page but stay clearly visible; brand green visible.
+      Data: categorical colors identical to the light render (green bars, lavender fit, blue dotted KDE, red limits, ochre target); bars read darker through alpha over the dark page but stay clearly visible; the blue dotted KDE is softer on the dark page but traceable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -65,71 +57,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, labels 10 pt, ticks/legend/metrics 8 pt per the seaborn
-          sizing reference; readable in both themes
+        comment: Title 12 pt, axis labels 10 pt, ticks/legend/metrics 8 pt per the
+          seaborn sizing reference; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend and metrics box sit in empty bands; no text collides with
-          text, bars, curves or limit lines
+        comment: Legend and metrics box sit in the empty bands between the limit lines;
+          no text collides with text, bars, curves or limit lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars, two curves and three reference lines all distinct in both themes;
-          legend glyphs match the lines
+        comment: 25 bars, two curves and three reference lines all distinct in both
+          themes; legend glyphs match the line colors and styles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Limits vs target separated by line style as well as color; no red-green-only
-          signal
+        comment: Limits and target are separated by line style (dashed vs dash-dot)
+          as well as color; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 'tight_layout: drawing fills the canvas with balanced margins'
+        comment: tight_layout on the 3200x1800 canvas; drawing fills the canvas with
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Tablet Weight (mg)'' with unit, ''Density'''
+        comment: '''Tablet Weight (mg)'' with unit and ''Density'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 and correct backgrounds, but positions 3 and
-          6 skip position 2 and amber anchor used for the target (defect line)'
+        comment: 'First series #009E73; fit, KDE and target take Imprint positions
+          2, 3, 4 in order; red #AE3030 for the spec limits (semantic); amber only
+          for the ''Adequate'' warning border; backgrounds correct'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: semantic in-spec/out-of-spec zone shading and status-colored
-          metrics border'
+        passed: true
+        comment: 'Beyond baseline: semantic in-spec/out-of-spec zone shading and a
+          status-colored metrics border'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: false
+        passed: true
         comment: Legend and metrics box deliberately placed in the empty bands between
-          limit lines; ragged right-aligned metrics text holds it back (defect line)
+          limit lines; metrics box is one left-aligned monospace column with '=' signs
+          lined up
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: 'Zone shading plus the ''Status: Adequate'' verdict give a focal
           reading of capability'
     spec_compliance:
@@ -141,28 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Histogram with fitted normal, spec limits, target and capability
+        comment: Histogram with fitted normal curve, LSL/USL/target lines and capability
           indices
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C4 all met: contiguous bars with fitted normal, labelled LSL/USL/target
-          on an axis spanning both limits, distinct styles, Cp/Cpk box clear of bars,
-          curve and lines'
+        comment: C1 contiguous bars with fitted normal following the outline; C2 labelled
+          LSL/USL/target on an axis spanning 483-517 mg; C3 red dashed limits vs dash-dot
+          target; C4 Cp/Cpk box clear of bars, curve and lines; all Notes bullets
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Density axis from 0, x spans 483–517 mg; marks at their values
+        comment: Density axis from 0, x axis spans both limits; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend names every line with its value
+        comment: Mandated title 'histogram-capability · python · seaborn · anyplot.ai';
+          legend names every line with its value
     data_quality:
       score: 15
       max: 15
@@ -172,8 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Process slightly off target, tails within limits, bars deviating
-          from the curve
+        comment: 'Process slightly off target, tails within limits, bars deviating
+          from the curve: all aspects of a capability plot shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,7 +183,8 @@ review:
         max: 4
         passed: true
         comment: Checked Cp = 20/(6·2.61) = 1.28 and Cpk = min(9.91, 10.09)/(3·2.61)
-          = 1.27, computed from the data in code
+          = 1.27, both computed from the data in code (lines 63-66) and matching the
+          box
     code_quality:
       score: 10
       max: 10
@@ -214,14 +212,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; scipy norm.pdf for the fit, seaborn for KDE
-          and binning
+        comment: Appropriate complexity; scipy norm.pdf for the fit, seaborn for binning
+          and KDE
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
     library_mastery:
       score: 6
       max: 10
@@ -231,18 +230,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Long-form sns.histplot(data=df, x=...) and sns.kdeplot(data=df, x=...),
-          sns.set_theme rc dict
+        comment: Long-form sns.histplot(data=df, x=..., stat='density') and sns.kdeplot(data=df,
+          x=...) with sns.set_theme rc dict
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: histplot stat='density' with seaborn's KDE overlay; rest is matplotlib
+        comment: histplot stat='density' paired with seaborn's KDE overlay; the rest
+          is matplotlib
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T22:16:58Z'
+  rendered_at: '2026-12-01T22:24:39Z'
 impl_tags:
   dependencies:
   - scipy
@@ -252,12 +252,11 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - kde
   - binning
-  - normalization
   styling:
   - alpha-blending
   - edge-highlighting
   - grid-styling
-  - publication-ready
