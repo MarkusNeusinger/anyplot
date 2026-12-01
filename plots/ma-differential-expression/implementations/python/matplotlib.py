@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: pending | Updated: 2026-06-21
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
