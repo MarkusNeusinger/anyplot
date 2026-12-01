@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -109,15 +109,15 @@ plot = (
         shape="o",
     )
     # AQL / LTPD axis labels
-    + annotate("text", x=AQL + 0.002, y=0.05, label="AQL", size=6.5, color=INK_MUTED, fontstyle="italic", ha="left")
-    + annotate("text", x=LTPD + 0.002, y=0.30, label="LTPD", size=6.5, color=INK_MUTED, fontstyle="italic", ha="left")
+    + annotate("text", x=AQL + 0.002, y=0.05, label="AQL", size=8, color=INK_MUTED, fontstyle="italic", ha="left")
+    + annotate("text", x=LTPD + 0.002, y=0.30, label="LTPD", size=8, color=INK_MUTED, fontstyle="italic", ha="left")
     # Risk annotations
     + annotate(
         "text",
         x=AQL + 0.004,
         y=1.03,
         label=f"α = {alpha_risk:.2f}",
-        size=6.5,
+        size=8,
         color=IMPRINT_PALETTE[0],
         fontweight="bold",
         ha="left",
@@ -127,7 +127,7 @@ plot = (
         x=LTPD + 0.004,
         y=beta_risk + 0.07,
         label=f"β = {beta_risk:.2f}",
-        size=6.5,
+        size=8,
         color=IMPRINT_PALETTE[0],
         fontweight="bold",
         ha="left",
@@ -139,7 +139,7 @@ plot = (
     )
     + scale_y_continuous(breaks=np.arange(0, 1.1, 0.2), limits=(0, 1.05))
     + labs(title="curve-oc · python · plotnine · anyplot.ai")
-    + guides(color=guide_legend(override_aes={"size": 4, "alpha": 1}))
+    + guides(color=guide_legend(override_aes={"alpha": 1}))
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -150,7 +150,8 @@ plot = (
         legend_title=element_text(size=8, color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position=(0.78, 0.78),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         panel_grid_major_y=element_line(color=INK, size=0.3, alpha=0.15),
