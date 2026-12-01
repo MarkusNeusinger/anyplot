@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -20,7 +20,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-SCORE_TEXT = "rgba(0,0,0,0.20)" if THEME == "light" else "rgba(255,255,255,0.28)"
+SCORE_TEXT_DARK, SCORE_TEXT_LIGHT = "#1A1A17", "#FAF8F1"  # digit colors on light and on the red zone fills
 
 # Imprint palette: all eight positions, one per category in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -90,6 +90,7 @@ df = pd.DataFrame(
 n_likelihood, n_impact = len(LIKELIHOOD_LEVELS), len(IMPACT_LEVELS)
 SCORE, ZONE, SCORE_LABEL = "score", "zone", "score_label"
 X_JITTER, Y_JITTER, LABEL_Y = "x_jitter", "y_jitter", "label_y"
+CORNER_X, CORNER_Y = "corner_x", "corner_y"
 
 zone_names = [z[0] for z in ZONES]
 
@@ -105,6 +106,7 @@ grid = pd.DataFrame(
 grid[SCORE] = grid[LIKELIHOOD] * grid[IMPACT]
 grid[ZONE] = pd.Categorical(grid[SCORE].map(zone_of), categories=zone_names, ordered=True)
 grid[SCORE_LABEL] = grid[SCORE].astype(str)
+grid[CORNER_X], grid[CORNER_Y] = grid[LIKELIHOOD] - 0.38, grid[IMPACT] + 0.40  # digits sit in the top-left corner
 
 # Risk items: score and a per-cell jitter that keeps co-located risks inside their cell
 risks = df.copy()
@@ -116,7 +118,7 @@ risks[Y_JITTER] = risks[IMPACT] + slot.map(lambda s: JITTER_PATTERN[s][1])
 # Per-impact-row alternating label nudge (sorted by likelihood) to reduce horizontal overlap:
 # even rank within each impact row nudges below the point, odd rank above it
 rank = risks.groupby(IMPACT)[LIKELIHOOD].rank(method="first").astype(int) - 1
-nudge = np.where(rank % 2 == 0, -0.28, 0.28)
+nudge = np.where(rank % 2 == 0, -0.27, 0.27)
 risks[LABEL_Y] = np.minimum(risks[Y_JITTER] + nudge, n_impact + 0.35)
 
 # Rich tooltips for interactive HTML
@@ -150,10 +152,26 @@ title = "heatmap-risk-matrix · python · letsplot · anyplot.ai"
 plot = (
     ggplot()
     + geom_tile(aes(x=LIKELIHOOD, y=IMPACT, fill=ZONE), data=grid, color=PAGE_BG, size=1.5, tooltips="none")
-    + geom_text(aes(x=LIKELIHOOD, y=IMPACT, label=SCORE_LABEL), data=grid, size=11, color=SCORE_TEXT, fontface="bold")
-    + geom_point(
-        aes(x=X_JITTER, y=Y_JITTER, color=CATEGORY, size=SCORE), data=risks, alpha=0.92, tooltips=risk_tooltips
+    + geom_text(
+        aes(x=CORNER_X, y=CORNER_Y, label=SCORE_LABEL),
+        data=grid[grid[ZONE] != "Critical"],
+        size=5,
+        color=SCORE_TEXT_DARK,
+        fontface="bold",
+        tooltips="none",
     )
+    + geom_text(
+        aes(x=CORNER_X, y=CORNER_Y, label=SCORE_LABEL),
+        data=grid[grid[ZONE] == "Critical"],
+        size=5,
+        color=SCORE_TEXT_LIGHT,
+        fontface="bold",
+        tooltips="none",
+    )
+    + geom_point(
+        aes(x=X_JITTER, y=Y_JITTER, size=SCORE), data=risks, shape=21, fill=INK, color=INK, stroke=1, tooltips="none"
+    )
+    + geom_point(aes(x=X_JITTER, y=Y_JITTER, color=CATEGORY, size=SCORE), data=risks, stroke=0, tooltips=risk_tooltips)
     + geom_label(
         aes(x=X_JITTER, y=LABEL_Y, label=RISK_NAME),
         data=risks,
