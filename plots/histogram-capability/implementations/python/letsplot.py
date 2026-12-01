@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-20
@@ -40,64 +40,77 @@ THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-# Pre-blended grid color: 15% INK over PAGE_BG (rgba() avoids dependency on CSS parser)
-GRID_COLOR = "#D8D7D0" if THEME == "light" else "#3A3A37"
+# element_line has no alpha argument; lets-plot reads it from an rgba() color (INK at 15 %)
+GRID_COLOR = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # #009E73 — always first series (histogram bars + curve)
 LIMIT_COLOR = IMPRINT_PALETTE[4]  # #AE3030 — matte red, semantic: out-of-spec danger
 
-# Data — shaft diameter measurements (mm), Six Sigma precision machining
-np.random.seed(42)
-lsl = 9.95
-usl = 10.05
-target = 10.00
-margin = 0.015
+# Columns: set these to your table's column names
+MEASUREMENT = "Shaft Diameter (mm)"  # role: measurement
+LSL = "LSL (mm)"  # role: lsl
+USL = "USL (mm)"  # role: usl
+TARGET = "Target (mm)"  # role: target
 
-measurements = np.random.normal(loc=10.002, scale=0.012, size=200)
+# Data: replace this block with your own table, for example df = pd.read_csv("shafts.csv")
+# (the three limits are one constant per row)
+np.random.seed(42)
+df = pd.DataFrame(
+    {MEASUREMENT: np.random.normal(loc=10.002, scale=0.012, size=200), LSL: 9.95, USL: 10.05, TARGET: 10.00}
+)
+
+# Plot
+lsl = float(df[LSL].iloc[0])
+usl = float(df[USL].iloc[0])
+target = float(df[TARGET].iloc[0])
+spec_width = usl - lsl
+measurements = df[MEASUREMENT].to_numpy()
 sample_mean = float(np.mean(measurements))
 sample_std = float(np.std(measurements, ddof=1))
 
 # Capability indices per Six Sigma formulas
-cp = (usl - lsl) / (6 * sample_std)
+cp = spec_width / (6 * sample_std)
 cpk = min((usl - sample_mean) / (3 * sample_std), (sample_mean - lsl) / (3 * sample_std))
 
-df = pd.DataFrame({"measurement": measurements})
+# Visible x range: a margin of 15 % of the tolerance band beyond each limit,
+# widened if the data reaches further
+x_lo = min(lsl - 0.15 * spec_width, measurements.min())
+x_hi = max(usl + 0.15 * spec_width, measurements.max())
 
 # Compute bins matching lets-plot's geom_histogram(bins=30) behavior:
 # lets-plot bins the data over the visible x range (limits from scale_x_continuous)
-lp_bins = np.linspace(lsl - margin, usl + margin, 31)
+lp_bins = np.linspace(x_lo, x_hi, 31)
 hist_counts, _ = np.histogram(measurements, bins=lp_bins)
 y_max = float(hist_counts.max())
 lp_bin_width = float(lp_bins[1] - lp_bins[0])
 
-# Normal distribution curve fitted to sample mean and std
+# Normal distribution curve fitted to sample mean and std, scaled to the bar heights
+CURVE_X, CURVE_Y, TEXT_LABEL = "curve_x", "curve_y", "label"
 x_curve = np.linspace(sample_mean - 4 * sample_std, sample_mean + 4 * sample_std, 300)
-y_curve = stats.norm.pdf(x_curve, sample_mean, sample_std)
-y_curve_scaled = y_curve * lp_bin_width * len(measurements)
-df_curve = pd.DataFrame({"x": x_curve, "y": y_curve_scaled})
+df_curve = pd.DataFrame(
+    {CURVE_X: x_curve, CURVE_Y: stats.norm.pdf(x_curve, sample_mean, sample_std) * lp_bin_width * len(measurements)}
+)
 
 cap_text = f"Cp = {cp:.2f}  |  Cpk = {cpk:.2f}"
-stats_text = f"Mean = {sample_mean:.4f} mm  |  Std = {sample_std:.4f} mm"
+stats_text = f"Mean = {sample_mean:.4f} mm\nStd = {sample_std:.4f} mm"
 
-# Place capability text in upper-left tail region (above low-count bars)
-ann_x = lsl + 0.004
-ann_df = pd.DataFrame({"x": [ann_x], "y": [y_max * 0.92], "label": [cap_text]})
-stats_ann_df = pd.DataFrame({"x": [ann_x], "y": [y_max * 0.78], "label": [stats_text]})
+# Capability callout in the upper-left tail region (above low-count bars), clear of the LSL line
+ann_x = lsl + 0.06 * spec_width
+box_pad = 0.03 * spec_width
+box_width = 0.30 * spec_width
+label_gap = 0.04 * spec_width
 
-# Spec limit labels — symmetric margins, labels outside bars
-lsl_label_df = pd.DataFrame({"x": [lsl - 0.004], "y": [y_max * 0.70], "label": ["LSL\n9.950"]})
-usl_label_df = pd.DataFrame({"x": [usl + 0.004], "y": [y_max * 0.70], "label": ["USL\n10.050"]})
-# Target label above histogram top (clear of bars and curve)
-target_label_df = pd.DataFrame({"x": [target], "y": [y_max * 1.05], "label": ["Target\n10.000"]})
 
-# Title (53 chars < 67 baseline, no scaling needed)
+def text_df(x, y, label):
+    return pd.DataFrame({CURVE_X: [x], CURVE_Y: [y], TEXT_LABEL: [label]})
+
+
 title = "histogram-capability · python · letsplot · anyplot.ai"
 
-# Plot
 plot = (
-    ggplot(df, aes(x="measurement"))
+    ggplot(df, aes(x=MEASUREMENT))
     + geom_histogram(
         bins=30,
         fill=BRAND,
@@ -107,7 +120,13 @@ plot = (
         tooltips=layer_tooltips().format("..count..", "d").line("Count|@..count.."),
     )
     + geom_area(
-        data=df_curve, mapping=aes(x="x", y="y"), fill=BRAND, alpha=0.15, color=BRAND, size=1.5, inherit_aes=False
+        data=df_curve,
+        mapping=aes(x=CURVE_X, y=CURVE_Y),
+        fill=BRAND,
+        alpha=0.15,
+        color=BRAND,
+        size=1.5,
+        inherit_aes=False,
     )
     # Specification limits: matte red = out-of-spec semantic anchor
     + geom_vline(xintercept=lsl, color=LIMIT_COLOR, size=1.5, linetype="dashed")
@@ -115,8 +134,8 @@ plot = (
     # Target: INK neutral = reference/baseline semantic anchor (theme-adaptive)
     + geom_vline(xintercept=target, color=INK, size=1.5, linetype="dashed")
     + geom_text(
-        data=lsl_label_df,
-        mapping=aes(x="x", y="y", label="label"),
+        data=text_df(lsl - label_gap, y_max * 0.70, f"LSL\n{lsl:.3f}"),
+        mapping=aes(x=CURVE_X, y=CURVE_Y, label=TEXT_LABEL),
         size=4,
         color=LIMIT_COLOR,
         fontface="bold",
@@ -124,8 +143,8 @@ plot = (
         inherit_aes=False,
     )
     + geom_text(
-        data=usl_label_df,
-        mapping=aes(x="x", y="y", label="label"),
+        data=text_df(usl + label_gap, y_max * 0.70, f"USL\n{usl:.3f}"),
+        mapping=aes(x=CURVE_X, y=CURVE_Y, label=TEXT_LABEL),
         size=4,
         color=LIMIT_COLOR,
         fontface="bold",
@@ -133,19 +152,19 @@ plot = (
         inherit_aes=False,
     )
     + geom_text(
-        data=target_label_df,
-        mapping=aes(x="x", y="y", label="label"),
+        data=text_df(target - 0.03 * spec_width, y_max * 0.92, f"Target\n{target:.3f}"),
+        mapping=aes(x=CURVE_X, y=CURVE_Y, label=TEXT_LABEL),
         size=4,
         color=INK_SOFT,
         fontface="bold",
-        hjust=0.5,
+        hjust=1,
         inherit_aes=False,
     )
     # Subtle callout box behind capability indices for visual anchoring
     + geom_rect(
-        xmin=ann_x - 0.003,
-        xmax=ann_x + 0.030,
-        ymin=y_max * 0.72,
+        xmin=ann_x - box_pad,
+        xmax=ann_x - box_pad + box_width,
+        ymin=y_max * 0.76,
         ymax=y_max * 0.98,
         fill=ELEVATED_BG,
         color=INK_SOFT,
@@ -155,8 +174,8 @@ plot = (
     )
     # Capability indices — most prominent annotation
     + geom_text(
-        data=ann_df,
-        mapping=aes(x="x", y="y", label="label"),
+        data=text_df(ann_x, y_max * 0.92, cap_text),
+        mapping=aes(x=CURVE_X, y=CURVE_Y, label=TEXT_LABEL),
         size=5,
         color=INK,
         fontface="bold",
@@ -164,15 +183,15 @@ plot = (
         inherit_aes=False,
     )
     + geom_text(
-        data=stats_ann_df,
-        mapping=aes(x="x", y="y", label="label"),
+        data=text_df(ann_x, y_max * 0.84, stats_text),
+        mapping=aes(x=CURVE_X, y=CURVE_Y, label=TEXT_LABEL),
         size=4.5,
         color=INK_SOFT,
         hjust=0,
         inherit_aes=False,
     )
-    + scale_x_continuous(name="Shaft Diameter (mm)", format=".3f", limits=[lsl - margin, usl + margin])
-    + scale_y_continuous(name="Frequency", format="d", expand=[0, 0, 0.15, 0])
+    + scale_x_continuous(name=MEASUREMENT, format=".3f", limits=[x_lo, x_hi])
+    + scale_y_continuous(name="Frequency", format="d", limits=[0, y_max * 1.12], expand=[0, 0])
     + labs(title=title)
     + theme_minimal()
     + theme(
@@ -184,7 +203,7 @@ plot = (
         panel_grid_minor=element_blank(),
         panel_grid_major_y=element_line(color=GRID_COLOR, size=0.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         axis_line=element_line(color=INK_SOFT),
     )
     + ggsize(800, 450)
