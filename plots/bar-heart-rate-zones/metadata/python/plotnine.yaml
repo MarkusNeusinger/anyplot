@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: bar-heart-rate-zones
 created: '2026-06-14T21:41:04Z'
-updated: '2026-12-01T10:51:56Z'
+updated: '2026-12-01T10:59:12Z'
 generated_by: claude-sonnet
-workflow_run: 46629836321
+workflow_run: 46631003196
 issue: 8649
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,124 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 83
 review:
   strengths:
-  - 'Zone colors follow the fitness convention in the nearest Imprint hues (gray,
-    #4467A3 blue, #009E73 green, #BD8233 orange, #AE3030 red), identical hexes in
-    both themes, with theme-adaptive chrome tokens'
-  - Two-line tick labels pair each Z-code with its zone name, so readers who don't
-    know the Z1-Z5 shorthand can still read the chart
-  - 'Idiomatic grammar of graphics: ordered pd.Categorical keeps Z1-Z5 order, fill
-    and alpha mapped through manual scales, y-limit derived from the data'
-  - Realistic 75-minute endurance session with plausible bpm zone boundaries
+  - 'Zone colors follow the fitness convention in the nearest Imprint hues (muted
+    gray, #4467A3 blue, #009E73 green, #BD8233 orange, #AE3030 red), opaque and identical
+    in both themes, with theme-adaptive chrome tokens'
+  - Three-line tick labels pair each Z-code with its zone name and bpm range, so the
+    HR boundaries sit on their axis tick and readers new to the Z1-Z5 shorthand can
+    read the chart
+  - Duration labels at the tick size sit clear above every bar in both themes
+  - Ordered pd.Categorical keeps Z1-Z5 order, fill mapped through scale_fill_manual,
+    y-limit derived from the data with zero expansion
   weaknesses:
-  - 'VQ-01 (both): duration labels at geom_text size 6 read smaller than the 8 pt
-    tick labels beside them → about 8 pt (+2). Likely cause: geom_text(size=6).'
-  - 'VQ-07 (both): four bars at alpha 0.7 blend with the page, so the zone hues shift
-    per theme (Z4 reads brown and Z5 maroon on #1A1A17, pastel on #FAF8F1) instead
-    of keeping identical categorical colors → full opacity, or emphasis by an outline
-    instead of transparency. Likely cause: scale_alpha_manual(values={''secondary'':
-    0.7}).'
-  - 'SC-02 (both): the HR boundary ranges are in a caption under the plot, not on
-    their bar or axis tick as the spec''s C4 bullet asks → put each zone''s range
-    in its x tick label or on its bar. Likely cause: hr ranges joined into labs(caption=...).'
   - 'Suggestion: format the durations as MM:SS to match fitness-app summaries.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'bar-heart-rate-zones · python · plotnine · anyplot.ai' centered in dark ink; y-axis title 'Duration (minutes)', ticks 0-40, two-line zone ticks (Z1 Recovery ... Z5 Maximum) in INK_SOFT; muted HR-bounds caption bottom right; subtle horizontal grid; all readable.
-      Data: five bars Z1 gray, Z2 blue #4467A3 (full opacity, 38 min), Z3 green #009E73, Z4 orange #BD8233, Z5 red #AE3030 (the four non-dominant at alpha 0.7, pastel on the light page); dark duration labels '12 min' ... '2 min' above each bar, a little smaller than the ticks.
+      Chrome: centered title 'bar-heart-rate-zones · python · plotnine · anyplot.ai' in dark ink; y-axis title 'Duration (minutes)', ticks 0-40; three-line x ticks (Z1 / Recovery / < 120 bpm ... Z5 / Maximum / ≥ 170 bpm) in INK_SOFT; subtle horizontal grid and a single baseline; all readable.
+      Data: five opaque bars Z1 gray #6B6A63 (12 min), Z2 blue #4467A3 (38 min), Z3 green #009E73 (14 min), Z4 orange #BD8233 (9 min), Z5 red #AE3030 (2 min); dark duration labels '12 min' ... '2 min' above each bar at tick size.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, y-axis title, ticks and caption in light tokens, all readable; no dark-on-dark text.
-      Data: same hexes as light; through alpha 0.7 Z1 reads dark gray, Z3 deep green, Z4 brown and Z5 maroon, all still distinct from the page; light duration labels above every bar.
+      Chrome: title, y-axis title, ticks and the three-line zone ticks in light tokens, all readable; baseline light; no dark-on-dark text.
+      Data: the same five hexes as the light render, opaque; the gray Z1 bar still clearly distinct from the page; light duration labels above every bar.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis title 10 pt, ticks 8 pt, all readable in both themes;
-          the duration labels at geom_text size 6 read smaller than the 8 pt tick
-          reference (defect line).
+        comment: Title 12 pt, y-axis title 10 pt, ticks 8 pt, duration labels at geom_text
+          size 8 level with the ticks; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; duration labels sit clear above every bar, caption
-          clear of the zone tick labels.
+        comment: 'No collisions: duration labels sit clear above every bar, three-line
+          tick labels clear of each other'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five wide bars, all distinguishable from the page in both themes;
-          five labels fit their bar slots.
+        comment: Five wide opaque bars, all distinct from the page in both themes;
+          five labels fit their slots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Zone names on the x-axis carry the identity redundantly; no color-only
-          signal.
+        comment: Zone names and bpm ranges on the axis carry the identity redundantly;
+          no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas with headroom
-          above the tallest bar; nothing cut off.
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas with headroom
+          for the top label; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Duration (minutes)' with unit; zone names on the x ticks
-          make an x title unnecessary.
+        comment: Y-axis 'Duration (minutes)' with unit; zone ticks make an x title
+          unnecessary
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Semantic zone exception in nearest Imprint hues and correct backgrounds,
-          but alpha 0.7 on four bars blends them into the page, so Z4/Z5 read brown/maroon
-          on dark (defect line).
+        passed: true
+        comment: 'Semantic zone exception in nearest Imprint hues (muted gray, #4467A3,
+          #009E73, #BD8233, #AE3030), opaque and identical in both themes; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: false
-        comment: Two-line zone tick labels (code + name) and a muted right-aligned
-          caption form a deliberate text hierarchy beyond the baseline.
+        passed: true
+        comment: 'The style-guide baseline: token text hierarchy, nothing beyond it'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Axis ticks and y-axis line dropped, only a baseline axis line and
-          y-grid; headroom chosen for the value labels.
+        passed: true
+        comment: Axis ticks and y-axis line dropped for a single baseline, and the
+          y-limit set to 1.18x the maximum with zero expansion so the labels get exactly
+          the headroom they need
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: false
-        comment: The dominant zone is chosen as focal point via full opacity against
-          the others.
+        passed: true
+        comment: Data displayed with the spec's labels; no hierarchy or focal point
+          chosen beyond the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,29 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical bar chart, one bar per zone.
+        comment: Vertical bar chart, one bar per zone
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Fixed Z1-Z5 order, zone colors, duration labels and zone names present;
-          HR ranges are drawn but in a caption, not on their bar or tick as C4 asks
-          (defect line).
+        comment: Fixed Z1-Z5 order, conventional zone colors, duration labels, zone
+          names and HR ranges on their axis ticks (C1-C4 all shown)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
         comment: Bars from a zero baseline, untruncated time axis with readable 10-minute
-          ticks.
+          ticks; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; no legend needed, zones are named on
-          the axis.
+          the axis
     data_quality:
       score: 15
       max: 15
@@ -169,21 +158,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All five zones with a realistic skew; a near-empty Z5 is permitted
-          (C5).
+        comment: All five zones with a realistic skew toward Z2; a near-empty Z5 is
+          permitted (C5)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 75-minute endurance run with threshold intervals, plausible bpm boundaries.
+        comment: 75-minute endurance run with threshold intervals, plausible bpm boundaries
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations sum to 75 min; bpm bounds 120/140/155/170 plausible; no
-          Check values in the spec.
+        comment: Durations sum to 75 min; bpm bounds 120/140/155/170 plausible; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -193,61 +182,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script; only a short formatting helper above its
-          use.
+        comment: Flat top-to-bottom script; hr_range is a short formatting helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded data.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity.
+        comment: Appropriate complexity; nothing a shorter form replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save.
+        comment: Saves plot-{THEME}.png via plot.save with the current API
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Grammar-of-graphics mapping: aes(fill, alpha) with scale_fill_manual/scale_alpha_manual,
-          ordered pd.Categorical for the axis order, labs(caption=).'
+        comment: Grammar-of-graphics mapping with geom_bar(stat='identity'), geom_text
+          and scale_fill_manual; the default, nothing beyond the library prompt
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: Mapped alpha aesthetic with a manual scale for emphasis is a ggplot-grammar
-          idiom.
+        passed: true
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T10:48:42Z'
+  rendered_at: '2026-12-01T10:55:59Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
   patterns: []
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
