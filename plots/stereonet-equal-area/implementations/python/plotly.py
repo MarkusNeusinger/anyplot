@@ -1,7 +1,7 @@
 """anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
