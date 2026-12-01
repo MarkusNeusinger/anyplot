@@ -1,12 +1,13 @@
 """ anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-16
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy import stats
 
@@ -23,43 +24,34 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette
 BRAND = "#009E73"  # brand green — within-range points (first categorical series)
-DEVIATION = "#AE3030"  # matte red — semantic anchor for deviation / poor fit
 NEUTRAL = INK  # totals / baseline / reference line (theme-adaptive)
 MUTED = INK_MUTED  # confidence-band fill (theme-adaptive)
 
-# Data: mixture of normal + exponential simulating process drift
-np.random.seed(42)
-observed = np.random.normal(loc=50, scale=10, size=200) + np.random.exponential(scale=2, size=200)
+# Column constants
+OBSERVED = "Observed value"  # role: observed
+DISTRIBUTION = "Theoretical distribution"  # role: theoretical_distribution
 
-observed_sorted = np.sort(observed)
+# Data: replace this block with your own table, for example df = pd.read_csv("sample.csv")
+rng = np.random.default_rng(42)
+sample = rng.normal(loc=50, scale=10, size=200) + rng.exponential(scale=2, size=200)
+df = pd.DataFrame({OBSERVED: sample, DISTRIBUTION: "normal"})
+
+# Plot
+observed_sorted = np.sort(df[OBSERVED].dropna().to_numpy())
 n = len(observed_sorted)
 
-# Fit normal distribution to observed data
-mu, sigma = stats.norm.fit(observed_sorted)
-
-# Empirical CDF using plotting position formula i/(n+1)
+# Empirical CDF with the plotting position i/(n+1); theoretical CDF of the fitted normal
 empirical_cdf = np.arange(1, n + 1) / (n + 1)
-
-# Theoretical CDF from fitted normal
+mu, sigma = stats.norm.fit(observed_sorted)
 theoretical_cdf = stats.norm.cdf(observed_sorted, loc=mu, scale=sigma)
 
-# Deviation threshold for storytelling — confine flagged points to the genuine
-# right tail (theoretical CDF > 0.8), where the added exponential mass makes the
-# data depart from the fitted normal. This keeps the red diamonds in the tail
-# region the annotation describes, rather than the distribution body.
-deviation = np.abs(empirical_cdf - theoretical_cdf)
-in_right_tail = theoretical_cdf > 0.8
-threshold = np.percentile(deviation, 75)
-is_deviant = in_right_tail & (deviation > threshold)
-
-# 95% confidence band (Kolmogorov-Smirnov)
+# 95% Kolmogorov-Smirnov envelope around the diagonal
 ks_band = 1.36 / np.sqrt(n)
 diag = np.linspace(0, 1, 200)
 
-# Plot
 fig = go.Figure()
 
-# Confidence band
+# Confidence envelope, fainter than the points
 fig.add_trace(
     go.Scatter(
         x=np.concatenate([diag, diag[::-1]]),
@@ -72,84 +64,30 @@ fig.add_trace(
     )
 )
 
-# Reference line (perfect fit = structural baseline → neutral)
+# 45-degree reference line of perfect fit
 fig.add_trace(
     go.Scatter(
         x=[0, 1],
         y=[0, 1],
         mode="lines",
         line={"color": NEUTRAL, "width": 2.5, "dash": "dash"},
-        name="Perfect normal fit",
+        name="Perfect fit",
         hoverinfo="skip",
     )
 )
 
-# Data points: within expected range
+# One point per observation
 fig.add_trace(
     go.Scatter(
-        x=theoretical_cdf[~is_deviant],
-        y=empirical_cdf[~is_deviant],
+        x=theoretical_cdf,
+        y=empirical_cdf,
         mode="markers",
-        marker={"size": 6.5, "color": BRAND, "opacity": 0.6, "line": {"width": 0.6, "color": PAGE_BG}},
-        name="Within expected range",
-        customdata=np.column_stack([observed_sorted[~is_deviant], deviation[~is_deviant]]),
-        hovertemplate=(
-            "Theoretical: %{x:.3f}<br>"
-            "Empirical: %{y:.3f}<br>"
-            "Value: %{customdata[0]:.1f}<br>"
-            "Deviation: %{customdata[1]:.3f}"
-            "<extra></extra>"
-        ),
+        marker={"size": 8, "color": BRAND, "opacity": 0.75, "line": {"width": 0.6, "color": PAGE_BG}},
+        name="Observations",
+        customdata=observed_sorted,
+        hovertemplate="Theoretical: %{x:.3f}<br>Empirical: %{y:.3f}<br>Value: %{customdata:.1f}<extra></extra>",
     )
 )
-
-# Data points: tail deviations
-fig.add_trace(
-    go.Scatter(
-        x=theoretical_cdf[is_deviant],
-        y=empirical_cdf[is_deviant],
-        mode="markers",
-        marker={
-            "size": 11,
-            "color": DEVIATION,
-            "symbol": "diamond",
-            "opacity": 0.9,
-            "line": {"width": 0.8, "color": PAGE_BG},
-        },
-        name="Tail deviation",
-        customdata=np.column_stack([observed_sorted[is_deviant], deviation[is_deviant]]),
-        hovertemplate=(
-            "Theoretical: %{x:.3f}<br>"
-            "Empirical: %{y:.3f}<br>"
-            "Value: %{customdata[0]:.1f}<br>"
-            "Deviation: %{customdata[1]:.3f}"
-            "<extra></extra>"
-        ),
-    )
-)
-
-# Annotation pointing to right-tail deviation
-tail_idx = np.where(is_deviant & (theoretical_cdf > 0.8))[0]
-if len(tail_idx) > 0:
-    ax_pt = theoretical_cdf[tail_idx[len(tail_idx) // 2]]
-    ay_pt = empirical_cdf[tail_idx[len(tail_idx) // 2]]
-    fig.add_annotation(
-        x=ax_pt,
-        y=ay_pt,
-        ax=-55,
-        ay=-45,
-        text="Heavier right tail<br>→ process drift detected",
-        showarrow=True,
-        arrowhead=2,
-        arrowsize=1.2,
-        arrowwidth=1.6,
-        arrowcolor=DEVIATION,
-        font={"size": 11, "color": INK_SOFT},
-        bgcolor=ELEVATED_BG,
-        bordercolor=DEVIATION,
-        borderwidth=1.2,
-        borderpad=5,
-    )
 
 # Layout
 fig.update_layout(
