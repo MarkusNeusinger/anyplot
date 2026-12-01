@@ -12,126 +12,130 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 71
 review:
   strengths:
-  - 'Idiomatic and comprehensive Bokeh usage: ColumnDataSource, BoxAnnotation, Span,
-    HoverTool, CustomJS, NumeralTickFormatter all used correctly'
-  - 'Full spec compliance: all required features (area fills, 50% reference line,
-    quarter markers, event annotations, final score) present'
-  - Excellent data storytelling through visual hierarchy — area fills, quarter bands,
-    and annotation layer together tell the game narrative clearly
-  - Theme-adaptive chrome correctly implemented for both light and dark renders
-  - CDP screenshot approach correctly captures exact 3200x1800 canvas dimensions
-  - Realistic, neutral sports scenario (Eagles vs. Cowboys NFL game) with plausible
-    score progression
+  - 'Idiomatic Bokeh layers: ColumnDataSource-driven varea fills and line, Span reference
+    and quarter lines, BoxAnnotation quarter bands, Legend with LegendItem'
+  - CustomJS callback moves a crosshair Span with the HoverTool for interactive inspection
+    in the HTML
+  - Neutral, realistic NFL scenario with a consistent score progression ending 27–24
+  - Y axis fixed to 0–100% with percent ticks and a dashed 50% reference line
   weaknesses:
-  - 'EAGLES watermark label (text_color=#004C54) is invisible in dark render due to
-    dark-on-dark contrast failure (#004C54 on #1A1A17). Fix: use INK_MUTED for watermark
-    text color in dark theme, or remove supplementary watermarks since legend already
-    labels the fills.'
-  - 'Area fill colors #004C54 (Eagles) and #869397 (Cowboys) are custom hexes outside
-    the Imprint palette. Semantic exceptions must use the closest Imprint palette
-    member (#009E73 for Eagles, muted anchor for Cowboys) per style guide constraints.'
+  - 'VQ-01 (dark): the final score ''Final: Eagles 27 — Cowboys 24'' in #004C54 and
+    the EAGLES label are near-invisible on #1A1A17 → draw the final score in INK and
+    remove or recolor the team labels. Likely cause: text_color=EAGLES_COLOR on the
+    final-score and team Labels.'
+  - 'VQ-01 (both): event labels at 19pt and quarter labels at 22pt read small beside
+    the 34pt ticks → about 28pt (+9 / +6 pt). Likely cause: Label text_font_size="19pt"
+    and "22pt".'
+  - 'VQ-07 (both): fills use custom hexes #004C54 (Eagles) and #869397 (Cowboys) outside
+    the Imprint palette → #009E73 for the home team and an Imprint member (e.g. #4467A3)
+    for the away team. Likely cause: EAGLES_COLOR / COWBOYS_COLOR constants.'
+  - 'VQ-02 (both): the ''TD Cowboys 20-24'', ''TD Eagles 27-24'' and ''TD Eagles 17-10''
+    labels sit on line segments, and the EAGLES label crosses the line near plays
+    2–6 → offset each label to the side away from the continuing line. Likely cause:
+    hand-set x/y offsets in the annotations list.'
+  - 'VQ-03 (dark): the Eagles fill and its legend swatch (#004C54 at alpha 0.25) nearly
+    vanish on #1A1A17 → a palette color that reads on both pages. Likely cause: EAGLES_COLOR
+    with fill_alpha=0.25.'
+  - 'SC-02 (both): the fills taper across the 50% line between plays instead of switching
+    exactly at the crossings (e.g. near plays 20, 34 and 104) → insert the interpolated
+    crossing points before building upper/lower (C2). Likely cause: varea over the
+    raw play grid with np.maximum/np.minimum.'
+  - 'SC-02 (both): the final score sits at the bottom center of the plot, not in a
+    corner or a subtitle (C5) → a corner annotation or subtitle. Likely cause: Label
+    x=50, y=0.07.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "line-win-probability · python · bokeh · anyplot.ai" in bold dark ink, clearly readable. Y-axis label "Win Probability (%)" and X-axis label "Play Number" in dark ink, readable. Y-axis ticks (0%, 25%, 50%, 75%, 100%) formatted as percentages, readable. Quarter labels Q1–Q4 in muted text. All primary chrome elements readable against light background.
-      Data: Eagles area fill in dark teal (#004C54) above 50%; Cowboys fill in silver-grey (#869397) below 50%. Win probability line in dark ink (INK = #1A1A17). Event markers (size=14 scatter) at key plays. Annotation labels with off-white elevated backgrounds. Final score annotation in Eagles teal at bottom-center. "EAGLES"/"COWBOYS" watermark labels near 50% line at alpha=0.6 — faintly visible.
+      Background: warm off-white #FAF8F1 with faint Q2/Q4 bands.
+      Chrome: bold title, italic axis titles, percent ticks, dotted quarter boundaries with Q1–Q4 labels, legend top-left; all readable. Small 'EAGLES'/'COWBOYS' labels near the 50% line at play ~2.
+      Data: dark ink line from 50% to 100%; dashed 50% line; above-50% fill in desaturated teal (#004C54 at alpha 0.25), below-50% fill in grey (#869397); fills taper across the 50% line at crossings. Four labelled TD markers; 'Final: Eagles 27 — Cowboys 24' in teal at the bottom center.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title in near-white (#F0EFE8), clearly readable. Axis labels and tick labels in light secondary text (#B8B7B0), readable. Quarter labels in muted light text, readable. Legend with dark elevated background (#242420) and light label text. Annotation boxes with dark elevated backgrounds and white text — all readable.
-      Data: Area fill colors (Eagles #004C54, Cowboys #869397) are identical to the light render — only chrome flips. Win probability line in white/near-white (INK = #F0EFE8 in dark theme). DARK-ON-DARK FAILURE: "EAGLES" watermark label rendered in #004C54 (midnight green) with alpha=0.6 on #1A1A17 background — essentially zero contrast, label is invisible. "COWBOYS" watermark in #869397 barely visible. These are supplementary decorative labels; legend provides the same information.
-      Legibility verdict: PASS (all primary text readable; minor dark-on-dark failure on supplementary watermark labels only)
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend text in light ink, readable. The 'EAGLES' label and the teal final-score text are near-invisible dark-on-dark.
+      Data: white line; Eagles fill and legend swatch almost vanish into the background, Cowboys fill mid grey; event labels on dark elevated boxes readable; fill colors identical to light.
+      Legibility verdict: FAIL (final score and EAGLES label unreadable)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 16
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 0
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (50pt title, 42pt axis labels, 34pt
-          ticks). Minor: EAGLES watermark label invisible in dark render (#004C54
-          on #1A1A17 with alpha=0.6).'
+        passed: false
+        comment: 'Dark render: the final score in #004C54 and the EAGLES label are
+          unreadable on #1A1A17; event (19pt) and quarter (22pt) labels read small.'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No overlapping text, annotations, legend, or data elements in either
-          render.
+        comment: Event labels 'TD Cowboys 20-24', 'TD Eagles 27-24' and 'TD Eagles
+          17-10' sit on line segments; the EAGLES label crosses the line near play
+          2–6.
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Win probability line (width=4) and area fills clearly visible; event
-          markers (size=14) well-adapted to 121 data points.
+        comment: 'Dark render: Eagles fill and its legend swatch (#004C54 at alpha
+          0.25) nearly vanish into the background.'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Eagles teal vs Cowboys silver are perceptually distinct; no red-green
-          sole-signal issue.
+        comment: Teal vs grey fills separable and split by position.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Min_border reservations match canonical
-          bokeh values. Good layout balance.
+        comment: 3200x1800, well-used canvas, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Win Probability (%) includes units; Play Number is descriptive; title
-          in correct format.
+        comment: Descriptive axis titles with units.
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 0
         max: 2
         passed: false
-        comment: 'Backgrounds correct (#FAF8F1/#1A1A17), chrome theme-adaptive. Area
-          fills use custom hexes #004C54 (Eagles) and #869397 (Cowboys) outside Imprint
-          palette. Semantic exceptions must use closest Imprint member (#009E73 for
-          Eagles, muted anchor for Cowboys).'
+        comment: 'Fills use custom hexes #004C54 and #869397 outside the Imprint palette;
+          first series is not #009E73.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Thoughtful design: semantic team colors, quarter-band shading, styled
-          annotation callouts with elevated backgrounds. Above well-configured default.
-          Not FiveThirtyEight publication level.'
+        comment: Style-guide baseline with elevated label backgrounds; team colors
+          are off-palette and muddy.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Tick marks suppressed, no outline border, subtle grid (alpha 0.08-0.12
-          with dash), elevated legend background, quarter boundary dotted lines. L-shaped
-          axis frame retained.
+        comment: Quarter bands and a dashed horizontal grid, but fill wedges spill
+          across the 50% line at crossings.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Visual hierarchy clear: area fills show who is winning at every
-          moment; quarters provide temporal context; annotations guide to inflection
-          points; final score closes the narrative. Game story visually legible.'
+        comment: Four labelled turning points guide the eye; final score adds closure.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -139,29 +143,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: line chart with area fills above/below 50% baseline.'
+        comment: Win probability line with fills around 50%.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Y-axis 0-100% with 50% dashed reference line; Eagles fill above 50%;
-          Cowboys fill below 50%; key scoring event annotations; final score annotation;
-          Q1-Q4 quarter markers all present.
+        comment: 'C2 missed: fills do not switch exactly at the crossings; C5 missed:
+          final score bottom-center rather than corner or subtitle.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Play Number 0-120; Y: Win Probability 0-100% formatted as percentage;
-          all 121 data points visible.'
+        comment: Correct axes, 0–100% y range, marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. Legend labels Eagles/Cowboys match
-          data.
+        comment: Correct title format; legend names both teams.
     data_quality:
       score: 15
       max: 15
@@ -171,23 +172,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: probability from 50%, multiple lead changes,
-          both teams leading, final win at 100%. Quarter structure, event annotations,
-          final score all present.'
+        comment: Lead changes, jumps, flat stretches and a final pin at 100%.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Eagles vs. Cowboys is a real, well-known NFL division rivalry. Neutral,
-          non-controversial sports content.
+        comment: Neutral NFL scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 120 plays realistic for NFL game. Score progression (FG/TD swings)
-          and probability values are factually plausible.
+        comment: Score progression to 27–24 consistent with the event labels; probabilities
+          plausible.
     code_quality:
       score: 10
       max: 10
@@ -197,54 +195,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Plot -> Save with no functions or classes.
+        comment: Linear script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Seeded.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names are used. base64 placed mid-file is a minor style
-          point but harmless.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Selenium CDP screenshot matches recommended bokeh.md
-          pattern. No fake UI elements.
+        comment: No fake UI; straightforward code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png correctly; current Bokeh
-          API throughout.
+        comment: Saves plot-{THEME}.html and .png.
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert: ColumnDataSource, BoxAnnotation, Span, NumeralTickFormatter,
-          Label, Legend, LegendItem, HoverTool, CustomJS — all canonical Bokeh patterns.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: CustomJS crosshair callback, HTML-template HoverTool, BoxAnnotation
-          quarter shading, CDP screenshot for exact dimensions — strong Bokeh identity
-          features.
+        comment: ColumnDataSource, varea, Span, BoxAnnotation, Legend/LegendItem,
+          NumeralTickFormatter.
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: CustomJS callback drives a crosshair Span from the HoverTool; HTML-template
+          tooltip.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 16210
+    code: criterion_below
+    note: '#16210 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 2 < 3: HoverTool in vline mode on an invisible hover layer
+      with a percent tooltip format; BoxAnnotation quarter bands.. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies:
   - selenium
