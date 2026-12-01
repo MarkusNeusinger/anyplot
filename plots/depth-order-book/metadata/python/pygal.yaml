@@ -2,130 +2,129 @@ library: pygal
 language: python
 specification_id: depth-order-book
 created: '2026-06-15T02:46:27Z'
-updated: '2026-06-15T03:12:32Z'
+updated: '2026-12-01T11:51:26Z'
 generated_by: claude-sonnet
-workflow_run: 27520588428
+workflow_run: 46639191902
 issue: 8657
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/pygal/plot-dark.html
-quality_score: 83
+quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (cumulative step curves, staircase
-    shape, bid/ask colors, spread gap, mid-price dashed line with annotation, synthetic
-    order walls) correctly implemented'
-  - 'Semantic Imprint palette usage: #009E73 for bids (financial buy convention) and
-    #AE3030 for asks (financial sell convention) — both from Imprint palette with
-    appropriate semantic exception'
-  - Realistic, neutral BTC/USD scenario with plausible order book mechanics (exponential
-    distribution, wall multipliers, tick size)
-  - Full theme adaptation with explicit font size hierarchy in both renders
-  - Clean KISS code with reproducible seed and correct dual-output (PNG + HTML)
+  - 'Both staircases are built so every plateau sits at its true cumulative quantity:
+    a bid plateau between two levels carries the volume at that price or better, the
+    best bid''s 1.5 BTC level and the walls step exactly at their own price levels
+    on both sides'
+  - 'Semantic Imprint colors as the spec asks: bids #009E73 and asks #AE3030 as 0.5-opacity
+    fills with solid outlines of the same hue, distinguishable in both themes'
+  - Visible bid-ask spread gap at the center with a dashed INK_MUTED mid-price line
+    drawn through pygal's per-series stroke_style dasharray, and mid price plus spread
+    named in the legend
+  - Wall markers are computed from the data (argmax of each side's resting quantity)
+    and sit exactly at the top of their wall step, with the quantity carried as a
+    per-value label in the HTML tooltip
+  - Clean tidy-data structure (column constants, df, sides split and cumulated with
+    pandas cumsum) with a fixed seed and theme tokens threaded through one pygal Style
   weaknesses:
-  - 'Legend overlaps with bid area fill: 5-item pygal legend placed in chart viewport
-    upper-left where the bid staircase top is at max cumulative volume. Fix: add legend_at_bottom=True
-    to chart constructor or set explicit chart margins to push legend outside the
-    data area'
-  - 'Wall callout dots are subtle: dots_size=12 creates small markers relative to
-    the 3200px canvas. Fix: increase dots_size to 18-22 in the Style object to make
-    the 8x and 9x markers more prominent'
+  - 'VQ-03 (both): the bottom legend''s swatches are about 13 px squares beside 44
+    px legend text, so they read as specks, and the dashed mid line and the large
+    wall dots are keyed by the same tiny squares → legend boxes of about 36-44 px
+    (+25 px). Likely cause: pygal''s default legend_box_size (12) left unset.'
+  - 'Suggestion: format the price ticks with thousands separators (x_value_formatter)
+    and drop the 30° rotation, which five-digit labels 100 USD apart do not need.'
+  - 'Suggestion: print the wall quantities (e.g. "16 BTC") next to the wall dots in
+    the static PNG, where they now live only in the HTML tooltip.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "BTC/USD Order Book · depth-order-book · python · pygal · anyplot.ai" fully visible in dark ink at top. Y-axis label "Cumulative Volume (BTC)" and X-axis label "Price (USD)" readable. Tick labels (price 59600–60400, volume 0–160) readable. 5-item legend (Bids, Asks, Mid $60,000 · ..., 8x Bid Wall, 9x Ask Wall) in upper-left.
-      Data: Green (#009E73) filled staircase area for bids, descending from ~160 BTC cumulative at leftmost price to near-zero at mid-price. Red (#AE3030) filled staircase area for asks, ascending from near-zero at mid-price to ~160 BTC at rightmost price. Semi-transparent fill (opacity 0.5) shows staircase steps cleanly. Dashed vertical line at mid-price $60,000. Wall callout dots present (small).
-      Legibility verdict: PASS — all text dark on light background, no contrast failures
+      Background: warm off-white #FAF8F1 throughout, no pure white.
+      Chrome: title "BTC/USD Order Book · depth-order-book · python · pygal · anyplot.ai" in dark ink across ~84% of the width; y-axis title "Cumulative Volume (BTC)", x-axis title "Price (USD)", y ticks 0-160 and x ticks 59600-60400 (rotated 30°) all dark and readable; dotted muted y-grid; one-row legend at the bottom (Bids, Asks, Mid $60,000 (Δ$10), Bid wall, Ask wall) with small square swatches.
+      Data: green #009E73 bid staircase area (0.5 opacity fill, solid green outline) falling from ~163 BTC at 59505 to 1.5 BTC at the best bid 59995; red #AE3030 ask staircase rising from ~9 BTC at 60005 to ~158 BTC at 60495; empty spread gap with a dashed grey mid line at 60000; a large green dot at the 59905 bid wall (~45 BTC) and a red dot at the 60405 ask wall (~141 BTC).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title, axis labels, tick labels all in near-white (#F0EFE8) ink — clearly readable against dark background. Legend text light-colored. Dashed mid-price line visible. No dark-on-dark failures detected.
-      Data: Colors identical palette assignment (#009E73 bids, #AE3030 asks) — visual appearance slightly more muted due to semi-transparent fill mixing with dark background (expected SVG opacity behavior, not a palette change). Staircase structure clearly visible.
-      Legibility verdict: PASS — no dark-on-dark failures, all chrome elements readable
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels and legend text in light ink (#F0EFE8), all readable; no dark-on-dark text; grid dotted in the muted light grey.
+      Data: identical green #009E73 / red #AE3030 assignments; fills read darker because the 0.5 opacity mixes with the dark page, outlines stay bright; mid line and wall dots visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 24
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=66, labels=56, major_labels=44,
-          legend=44, value=36); title formula correct at 67 chars. Minor: legend truncates
-          Mid $60,000 · Spread $10 label with ellipsis.'
+        comment: 'Title 66, ticks 48 on both axes, legend 44: all readable in both
+          themes'
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 6
         max: 6
-        passed: false
-        comment: 5-item legend in upper-left overlaps with top of bid step area fill.
-          Pygal positions legend inside chart viewport.
+        passed: true
+        comment: No text collisions; legend in its own row below the axis title
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Step areas very prominent. Dashed mid-price line visible. Wall callout
-          dots present but subtle at dots_size=12.
+        comment: Areas, outlines, mid line and wall dots clearly visible; legend swatches
+          are ~13 px specks (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red financial convention with redundant positional encoding
-          (left vs right of mid-price) and legend labels.
+        comment: Green/red backed by position (left/right of the mid line) and legend
+          labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 gate passed. Step areas fill plot area well. Minor
-          deduction for legend positioning reducing effective plot area.
+        comment: Plot area fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) and Cumulative Volume (BTC) — descriptive with units.
+        comment: Price (USD), Cumulative Volume (BTC)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'BID_COLOR=#009E73 (first series = brand green); ASK_COLOR=#AE3030
-          (semantic exception for financial sell convention); mid-price uses INK_MUTED
-          anchor; backgrounds #FAF8F1/#1A1A17; chrome fully theme-adaptive.'
+        comment: 'Bids #009E73, asks #AE3030 (semantic buy/sell, as the spec asks),
+          mid line INK_MUTED; correct backgrounds'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: Intentional semantic color choices, explicit font hierarchy, custom
-          Style. Well-configured above defaults, not publication-ready.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-only grid guides, semi-transparent fill (0.5 opacity), dashed mid-price
-          line with custom stroke_style, x_label_rotation=30, explicit stroke_width.
-          Above default baseline.
+        passed: false
+        comment: x guides switched off for the stepped areas and the legend moved
+          into one row below the axis, freeing the plot area
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: V-shape focal point at bid-ask spread gap, dashed mid-price annotation,
-          wall callout dots (8x, 9x) add quantitative storytelling.
+        passed: false
+        comment: 'The implementation chose its own focal points: the largest resting
+          order on each side, found by argmax and marked at the top of its wall step'
     spec_compliance:
       score: 15
       max: 15
@@ -135,30 +134,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct market depth chart with two filled cumulative step areas
-          around mid-price.
+        comment: Two cumulative step areas around the mid price
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cumulative sum from best price outward, staircase curves, green bids
-          + red asks with semi-transparent fill, spread gap, dashed mid-price line
-          with spread annotation, Y-axis from zero, synthetic data.
+        comment: 'C1-C5 all met: cumulated from the best price outward, step curves,
+          green/red semi-transparent fills with solid outlines, spread gap with dashed
+          mid line, y from 0 and x centered on 60000'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on X-axis, Cumulative Volume on Y-axis. Bids left of $60,000,
-          asks right. All 50 levels per side.
+        comment: Every plateau at the cumulative quantity for its price interval on
+          both sides; y axis from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format: {Descriptive Title} · {spec-id} · python · pygal ·
-          anyplot.ai. Legend labels descriptive.'
+        comment: Title with descriptive prefix in the mandated format; legend entries
+          readable
     data_quality:
       score: 15
       max: 15
@@ -168,23 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: cumulative step curves both sides, multiple visible
-          order walls (6x, 8x, 5x bid; 7x, 9x, 4x ask), bid-ask spread gap, asymmetry
-          between sides.'
+        comment: 50 levels per side, several walls, spread gap, unequal sides
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: BTC/USD order book snapshot near $60,000 with $10 tick, exponential
-          order sizes, wall multipliers — consistent with real liquid crypto exchange.
+        comment: BTC/USD snapshot at $60,000 with $10 tick
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: $60,000 BTC price, cumulative depth ~160 BTC per side, $10 tick realistic,
-          exponential distribution with scale=2.5 plausible.
+        comment: ~160 BTC cumulative per side over ±$500 is plausible; no Check values
+          in the Notes
     code_quality:
       score: 10
       max: 10
@@ -194,37 +189,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: Imports → Theme tokens → Data generation → Staircase
-          construction → Style → Chart → Add series → Save.'
+        comment: Imports, theme, data block ending in df, plot, save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, pygal, pygal.style.Style — all used. sys.path manipulation
-          necessary to prevent shadowing.
+        comment: os, sys, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and Pythonic. Staircase loop construction appropriate for plot
-          type. Title scaling formula concise.
+        comment: pygal has no step interpolation, so the staircase loops are the call-free
+          way
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html (pygal is interactive;
-          HTML expected per library guide).
+        comment: plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -232,26 +224,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses pygal.XY with fill=True, per-series show_dots/fill/stroke/stroke_style
-          overrides — idiomatic pygal patterns. Generates both PNG and interactive
-          HTML.
+        comment: pygal.XY with fill, per-series fill/stroke/show_dots/dots_size overrides,
+          dict values with labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: stroke_style with dasharray for dashed mid-price line, per-series
-          fill=False/stroke=False/show_dots=True overrides, interactive HTML export
-          — features distinctive to pygal vs static libraries.
+        passed: false
+        comment: stroke_style dasharray for the mid line and per-value labels shown
+          in pygal's HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T11:46:57Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling

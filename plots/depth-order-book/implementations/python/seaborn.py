@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -97,9 +97,9 @@ ax.set_facecolor(PAGE_BG)
 FILL_ALPHA = 0.22 if THEME == "light" else 0.35
 
 # Bid area: semi-transparent fill + solid step outline via seaborn lineplot
-ax.fill_between(bids[PRICE], bids[CUMULATIVE], step="post", alpha=FILL_ALPHA, color=BID_COLOR)
+ax.fill_between(bids[PRICE], bids[CUMULATIVE], step="pre", alpha=FILL_ALPHA, color=BID_COLOR)
 sns.lineplot(
-    data=bids, x=PRICE, y=CUMULATIVE, drawstyle="steps-post", ax=ax, color=BID_COLOR, linewidth=1.8, label="Bids (Buy)"
+    data=bids, x=PRICE, y=CUMULATIVE, drawstyle="steps-pre", ax=ax, color=BID_COLOR, linewidth=1.8, label="Bids (Buy)"
 )
 
 # Ask area: semi-transparent fill + solid step outline via seaborn lineplot
