@@ -12,38 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (grid, gradient, labels, zone
-    annotation, jitter) present and working'
-  - 'Excellent theme-adaptive implementation: both renders fully correct with no chrome
-    failures'
-  - 'Intentional design hierarchy: four-layer visual stack (gradient, borders, labels,
-    scores) with strategic alpha'
-  - Smart shared-cell offset logic handles overlapping risk items cleanly
-  - Realistic, recognizable project management risk context
-  - 'Perfect code quality: clean KISS structure, seed set, all imports used, correct
-    output filename'
+  - Green-to-ochre-to-red fill computed from likelihood x impact, green at the low
+    corner and matte red at the opposite corner
+  - Secondary score numbers in the cell corners and a zone legend line make the gradient
+    readable without color
+  - Theme tokens threaded through every chrome element and the elevated label boxes;
+    both renders fully readable
+  - Items sharing a cell are offset inside it and never leave it
   weaknesses:
-  - 'Continuous color gradient (green to ochre to red) deviates from the two mandated
-    Imprint cmaps (imprint_seq: green to blue; imprint_div: red to neutral to blue)
-    — uses Imprint stops but non-standard arrangement'
-  - Zone annotation text (size=3.5mm) is the smallest readable element — increase
-    to 4.0-4.5 for better mobile legibility
-  - VQ-02 tight in shared-cell situations (Possible/Major has two stacked labels)
-    — larger cell expand or smaller label_padding could add breathing room
+  - 'VQ-01 (both): the risk labels, the cell score numbers and the zone legend render
+    at about 4 pt, half the 8 pt tick labels beside them → at least 8 pt for labels
+    and the zone line, about 7 pt for the secondary score numbers (+3 to +4 pt). Likely
+    cause: geom_label size=3.8, geom_text size=3.2 and annotate size=3.5 are in points
+    in plotnine, not mm.'
+  - 'VQ-05 (both): the panel border encloses an empty band about half a cell wide
+    on every side of the 5x5 grid, so the grid fills only about 60 % of the canvas
+    width → let the grid reach the panel edge (expand about 0.05, or drop panel_border).
+    Likely cause: scale_x/y_continuous expand=(0, 0.55)/(0, 0.65) together with panel_border.'
+  - 'CQ-03 (code): numpy is imported only for np.random.seed(42) at line 72, and no
+    random call follows → remove both. Likely cause: a leftover from a random data
+    generator that was replaced by fixed lists.'
+  - 'Suggestion: plot a small marker point under each label so the risk items read
+    as markers as well as labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "heatmap-risk-matrix · python · plotnine · anyplot.ai" in bold dark ink (#1A1A17), readable. Axis labels "Impact →" and "Likelihood →" in dark ink bold 10pt. Tick labels ("Negligible", "Minor", "Moderate", "Major", "Catastrophic"; "Rare", "Unlikely", "Possible", "Likely", "Almost Certain") in secondary dark (#4A4A44) 8pt, all readable. Zone annotation in tertiary muted color, small but legible. Legend "Risk Score" with dark ink text. All chrome readable against light background.
-      Data: 5×5 heatmap with green→ochre→red gradient (Imprint stops #009E73 → #BD8233 → #AE3030). First series / low-risk cells in brand green #009E73. Risk item labels in rounded elevated boxes (cream #FFFDF6 fill). Semi-transparent risk score numbers (alpha=0.45) in cell corners. Critical-zone overlay borders in #AE3030.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark mandated title, bold 'Impact →' / 'Likelihood →', descriptive tick labels in INK_SOFT, Risk Score colorbar in an elevated box; all readable. Risk labels, score numbers and the italic zone line are small (~4 pt and below).
+      Data: 5x5 tiles with dark grid borders, fill from Imprint green #009E73 at score 1 through olive and ochre to matte red at 25; thick red outline around the Critical cells; 12 risk labels in cream boxes, two stacked in Possible/Major.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in near-white (#F0EFE8), fully readable. Axis labels and tick labels in secondary light (#B8B7B0), all readable against dark background. Zone annotation in tertiary muted light (#A8A79F). Legend text in theme-adaptive light colors. No dark-on-dark failures detected.
-      Data: Heatmap gradient colors identical to light render — #009E73 (green), #BD8233 (ochre), #AE3030 (red) unchanged. Risk item label boxes use elevated dark fill (#242420). Data colors confirmed identical between themes; only chrome flips.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: near-white title and axis titles, light grey ticks and cell borders, dark colorbar box; no dark-on-dark text.
+      Data: tile colors identical to the light render; label boxes dark elevated with light text.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -52,81 +56,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; zone annotation at size=3.5mm is slightly
-          small for mobile but legible at canvas scale. Both themes readable.
+        passed: false
+        comment: Title, axis titles and ticks readable in both themes, but the risk
+          labels, the cell score numbers and the zone legend render at about 4 pt,
+          half the 8 pt tick labels (defect line) ; the zone legend sits at 3.5
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Offset logic handles shared-cell items; Possible/Major cell with
-          two stacked labels is tight but readable. No text-on-text collisions.
+        comment: No text collides; the two labels sharing Possible/Major sit apart
+          inside the cell
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap tiles fully visible, risk labels have solid elevated backgrounds,
-          critical-zone overlay adds emphasis.
+        comment: Tiles, grid lines and label boxes clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good luminance contrast; redundant text labels mitigate green-to-red
-          CVD concern; alpha=0.92 on labels ensures readability.
+        comment: Score numbers, zone legend and colorbar make the green-red ramp redundant
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Square 2400x2400 appropriate for 5x5 matrix. Canvas gate passed.
-          Well-balanced margins and legend placement.
+        passed: false
+        comment: The bordered panel holds an empty band about half a cell wide around
+          the grid (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with directional arrows. Full descriptive
-          tick labels from spec.
+        comment: '''Impact →'' / ''Likelihood →'' with the descriptive level names'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds correct, chrome theme-adaptive. Deduction: continuous
-          gradient uses green-ochre-red (all Imprint stops) but not one of the two
-          mandated cmaps (imprint_seq: green-blue; imprint_div: red-neutral-blue).'
+        passed: true
+        comment: 'Backgrounds #FAF8F1 / #1A1A17; the spec''s green-yellow-orange-red
+          ramp is built from Imprint green, ochre and matte red (traffic-light semantic
+          convention); chrome theme-adaptive'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design above defaults: intentional four-layer hierarchy,
-          strategic alpha, semantic color gradient, bolded arrow axis labels. Not
-          publication-ready but well above generic.'
+        passed: false
+        comment: 'Typographic hierarchy chosen beyond the baseline: secondary score
+          numbers at alpha 0.45 in the cell corners, elevated label boxes with rounded
+          corners, italic muted zone line'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid removed, panel border appropriate for enclosed heatmap, legend
-          sized explicitly, expand parameters add breathing room. Good refinement.
+        passed: false
+        comment: Theme-colored cell borders as the grid, label boxes on the elevated
+          surface; the empty band inside the panel border holds it back
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Color gradient communicates risk severity immediately. Critical zone
-          borders create focal point. Zone annotation provides context. Visual hierarchy
-          guides viewer.
+        passed: false
+        comment: A thicker matte-red outline around the Critical cells gives the matrix
+          a focal corner beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,26 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 5x5 risk matrix heatmap with labeled risk items.
+        comment: 5x5 risk matrix heatmap with labeled risk items
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: gradient, descriptive tick labels, labeled
-          markers with offset, zone labels, cell delineation.'
+        comment: 'All Notes and C1-C4 met: gradient green at the low corner, descriptive
+          axis terms, zone legend, labeled items offset within shared cells, cell
+          grid lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Y=Likelihood, X=Impact, risk score=L*I, all 12 items plotted correctly.
+        comment: Impact on x, likelihood on y, every item inside its own cell; the
+          in-cell offset is the jitter the Notes ask for
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct. Legend Risk Score colorbar with 6 breaks present.
+        comment: Mandated title; 'Risk Score' colorbar plus the zone legend line
     data_quality:
       score: 15
       max: 15
@@ -165,24 +168,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 25 cells shown, all four risk zones represented, 12 risks spread
-          across matrix demonstrating full range.
+        comment: All 25 cells, items across Low, Medium and High, one shared cell
+          showing the jitter
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world project management risks (Supply Delay, Budget Overrun,
-          Data Breach, etc.) in neutral business context.
+        comment: Neutral project-risk register (Supply Delay, Budget Overrun, Data
+          Breach…)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard 1-5 scales, risk scores 1-25, zone thresholds align with
-          ISO 31000. Gap from 16 to 20 mathematically correct.
+        comment: 'Checked: cell numbers equal likelihood x impact (1…25), zone ranges
+          1–4 / 5–9 / 10–16 / 20–25 computed from the grid'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,53 +193,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports -> sys.path fix -> theme tokens -> grid data ->
-          risk data -> label offsets -> plot -> save.'
+        comment: Imports → constants → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before risk item generation.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: All plotnine symbols and stdlib imports are used.
+        passed: false
+        comment: numpy is imported only for np.random.seed(42), which seeds nothing
+          (defect line)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and Pythonic; offset logic is appropriate; no fake functionality.
+        comment: Grid, scores and offsets computed with pandas, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, width=6, height=6 units=in.
+        comment: plot-{THEME}.png at 2400x2400 via plot.save
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Expert use of plotnine grammar: geom_tile + scale_fill_gradient2,
-          geom_label with label_padding/label_size/label_r, geom_text with ha/va,
-          annotate, full theme() customization.'
+        passed: false
+        comment: Layered grammar with per-layer data= (two geom_tile layers, geom_text,
+          geom_label) and scale_fill_gradient2 with breaks/limits
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_label() rounded corners (label_r) and padding are distinctly
-          plotnine. Multiple geom layers with independent data= arguments show grammar-of-graphics
-          mastery.
+        passed: false
+        comment: geom_label with label_r / label_padding / label_size, plotnine's
+          ggplot-style label boxes
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 16085
+    code: regression
+    note: '#16085 was kept because the review found it worse than the live version
+      here: The low-score corner lost its green: score 1 moved from Imprint green
+      to olive and the Low cells now blend into the Medium ones (C2) (lower-left cells,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
