@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:47:22Z'
-updated: '2026-12-01T17:05:55Z'
+updated: '2026-12-01T17:13:05Z'
 generated_by: claude-sonnet
-workflow_run: 46697591509
+workflow_run: 46699356780
 issue: 4412
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 89
 review:
   strengths:
   - 'Every Notes feature present: red critical-point x, dashed unit circle, three
@@ -24,30 +24,29 @@ review:
     annotation arrows'
   - hovertemplate over customdata reads out ω, |G| and ∠G for every point of the curve
     in the HTML
-  - Annotation text color-matched to its crossover marker, faint dotted mirror keeps
+  - Annotation text color-matched to its crossover marker; faint dotted mirror keeps
     the hierarchy on the main curve
   weaknesses:
-  - 'VQ-02 (both): the unit circle''s dashes run through the ''12'' of the ''GM=12.0
-    dB'' label at about (−0.95, 0.5) → place the label in open space off the circle
-    (e.g. above Im=0.6). Likely cause: phase-crossover annotation ax=-95, ay=-50 sets
-    the label right on the unit circle.'
-  - 'Suggestion: the third direction arrow''s shaft drawn as a straight 30 px segment
-    leaves the bending curve slightly; a shorter shaft would hug it.'
+  - 'Suggestion: the third direction arrow''s straight 30 px shaft leaves the bending
+    curve near (−0.5, −0.35); a shorter shaft would hug it.'
+  - 'Suggestion: the GM label''s leader runs about 1.7 units across the mirror curve
+    and the unit circle; a spot in open space closer to the diamond, e.g. right of
+    the imaginary axis near Im=0.6, would shorten it.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, square 2400x2400 canvas.
       Chrome: title 'nyquist-basic · python · plotly · anyplot.ai' in dark ink, grey monospace caption 'G(s) = 2 / (s+1)³', 'Real Axis' / 'Imaginary Axis' titles, ticks −1..2 and −2..1.5 in INK_SOFT, framed legend top-left on #FFFDF6 — all readable.
-      Data: thick #009E73 Nyquist curve from (2,0) clockwise to the origin with three green arrowheads, faint dotted green mirror, dashed grey unit circle, large red #AE3030 x at (−1,0), blue circle at the gain crossover with 'ω=0.76 PM=68°' in blue lower-left, ochre diamond at the phase crossover with 'ω=1.73 GM=12.0 dB' upper-left, grey labels ω=0.1, 0.5, 1.0, 3.0 with leaders. Only overlap: the unit circle dashes cross the '12' of the GM label.
+      Data: thick #009E73 Nyquist curve from (2,0) clockwise into the origin with three green arrowheads, faint dotted green mirror, dashed grey unit circle, large red #AE3030 x at (−1,0), blue circle at the gain crossover with 'ω=0.76 PM=68°' lower-left, ochre diamond at the phase crossover with 'ω=1.73 GM=12.0 dB' up top right of the imaginary axis on a long ochre leader, grey labels ω=0.1, 0.5, 1.0, 3.0 with leaders. No text overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks/legend text in light grey, legend on #242420 with light border — no dark-on-dark text.
-      Data: same #009E73 curve, #AE3030 x, #4467A3 circle and #BD8233 diamond as the light render; mirror darker green at opacity 0.4, still visible; unit circle mid-grey; zero lines light grey.
+      Chrome: title and axis titles in light ink, ticks and legend text light grey, legend on #242420 with a light border — no dark-on-dark text.
+      Data: same #009E73 curve, #AE3030 x, #4467A3 circle, #BD8233 diamond and label placement as the light render; mirror a darker green at opacity 0.4, still visible; unit circle mid-grey.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,49 +55,49 @@ review:
         max: 8
         passed: true
         comment: Font sizes set explicitly (title 16, axis titles 12, ticks/legend
-          10, annotations 11–12 px); all text readable in both themes
+          10, annotations 11-12 px at scale 4); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: The unit circle's dashes cross the '12' of the 'GM=12.0 dB' label
-          (defect line); all other labels sit clear of the curve and of each other
+        passed: true
+        comment: No text collides with other text or data; the GM label sits in open
+          space above the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px curve, faint dotted mirror, 24 px red critical-point x, 15/17
-          px crossover markers; all visible in both themes, legend glyphs match
+        comment: 3.5 px main curve, faint dotted mirror, 24 px red x, 15/17 px crossover
+          markers; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Crossovers told apart by shape (circle, diamond, x) as well as hue;
-          good contrast in both themes
+        comment: Critical point, gain and phase crossovers told apart by shape (x,
+          circle, diamond) as well as hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas suits the 1:1 complex plane; plot fills it with balanced
-          margins; nothing cut off
+        comment: Square 2400x2400 canvas suits the 1:1 complex plane; drawing fills
+          it, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real Axis'' / ''Imaginary Axis'' — the spec''s labels; the complex
-          plane has no unit (N/A)'
+        comment: '''Real Axis'' / ''Imaginary Axis''; the complex plane has no unit
+          (N/A)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Curve #009E73; crossover markers Imprint #4467A3/#BD8233; critical
-          point #AE3030 as semantic red; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
+        comment: 'Curve #009E73, crossovers Imprint #4467A3/#BD8233, critical point
+          semantic red #AE3030; backgrounds #FAF8F1/#1A1A17, chrome theme-correct'
     design_excellence:
       score: 12
       max: 20
@@ -107,24 +106,23 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: annotation text color-matched to its marker with
-          bold frequency and regular margin, monospace transfer-function caption,
-          emphasized zero lines'
+          bold frequency and regular margin, monospace transfer-function caption'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Label offsets chosen per point so every frequency label sits in open
-          space with a thin leader line; grid subtle, only left/bottom axis lines
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Thick main curve against a faint mirror, red critical point as focal
-          anchor, crossover markers colored to tie legend and labels together
+        passed: false
+        comment: Per-point label offsets put every frequency label in open space with
+          a thin leader; only left/bottom axis lines, subtle grid
+      - id: DE-03
+        name: Data Storytelling
+        score: 4
+        max: 6
+        passed: false
+        comment: Thick main curve against a faint dotted mirror; red critical point
+          as focal anchor; crossover markers tie legend and labels together
     spec_compliance:
       score: 15
       max: 15
@@ -134,23 +132,23 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot; mirror, axes through origin and frequency/margin
-          labels are all allowed by the basic variant
+        comment: Nyquist plot; mirror, axes through origin and crossover labels with
+          margins are allowed by the basic variant
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Critical point, unit circle, direction arrows, frequency labels at
-          gain/phase crossovers, 1:1 aspect, Real/Imaginary labels all present (C1–C5
-          met)
+        comment: Critical point, unit circle, direction arrows, labels at gain/phase
+          crossovers plus selected frequencies, 1:1 aspect, Real/Imaginary labels
+          (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Re on x, Im on y; marks at their values; critical point inside the
-          window; ticks at 0.5 steps
+        comment: Re on x, Im on y, marks at their values, critical point inside the
+          window, ticks at 0.5 steps
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -174,17 +172,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Classic third-order plant G(s)=2/(s+1)^3 — a real textbook control
-          example
+        comment: Textbook third-order plant G(s)=2/(s+1)^3
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'checked: phase crossover at ω=1.73 (√3) on the negative real axis
-          at Re=−0.25, GM=12.0 dB (−20·log10 0.25 = 12.04); gain crossover ω=0.76
-          (exact 0.766), PM=68° (exact 67.6°); DC point at Re=2 (DC gain 2). All fall
-          out of the computation of G(s)=2/(s+1)^3, not placed.'
+        comment: 'Checked: phase crossover ω=1.73 (√3) at Re=-0.25, GM=-20·log10(0.25)=12.04
+          dB; gain crossover ω=0.766, PM=180-3·atan(0.766)=67.6°; DC point Re=2. All
+          computed from G, not placed'
     code_quality:
       score: 10
       max: 10
@@ -194,7 +190,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → constants → Data → Plot → Save, no functions or classes
+        comment: Flat Imports -> constants -> Data -> Plot -> Save, no functions or
+          classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,20 +203,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects — all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; arrow and label loops short and justified
+        comment: Appropriate complexity; arrow and label loops short
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image plot-{THEME}.png at 600×600×4 and write_html plot-{THEME}.html;
-          current API
+        comment: write_image plot-{THEME}.png (600x600 at scale 4) and write_html
+          plot-{THEME}.html
     library_mastery:
       score: 7
       max: 10
@@ -228,29 +225,30 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic go: add_shape(type=''circle''), scaleanchor/scaleratio
-          for 1:1, annotations with arrowheads, constrain=''domain'''
+        passed: false
+        comment: go traces, add_shape(type='circle') for the unit circle, scaleanchor/scaleratio
+          for 1:1, constrain='domain', annotation arrows
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: hovertemplate over customdata reading out ω, |G| and ∠G per point,
-          plus PM/GM on the crossover markers in the HTML
+        passed: false
+        comment: hovertemplate over customdata reads out ω, |G| and ∠G per point,
+          PM/GM on the crossover markers in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T17:01:27Z'
+  rendered_at: '2026-12-01T17:10:00Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
-  - layer-composition
-  patterns: []
+  patterns:
+  - data-generation
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
