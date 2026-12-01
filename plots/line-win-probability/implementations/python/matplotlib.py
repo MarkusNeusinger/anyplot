@@ -41,7 +41,8 @@ EVENT = "Scoring event"  # role: event
 np.random.seed(42)
 n_plays = 120
 swings = {8: 0.12, 22: -0.10, 35: 0.15, 48: 0.08, 58: -0.18, 72: 0.14, 85: -0.06, 95: 0.12, 110: -0.05}
-labelled = {8: "FG 3-0", 22: "TD 7-3", 35: "TD 10-7", 58: "TD 14-13", 72: "TD 20-14", 95: "TD 27-17"}
+# Running score as home-away; the unlabelled swings are a 13-7 field goal (play 48) and a 20-17 field goal (play 85)
+labelled = {8: "FG 3-0", 22: "TD 3-7", 35: "TD 10-7", 58: "TD 13-14", 72: "TD 20-14", 95: "TD 27-17"}
 noise = np.random.normal(0, 0.012, n_plays + 1)
 win_prob = np.full(n_plays + 1, 0.50)
 prob = 0.50

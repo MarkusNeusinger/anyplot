@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-win-probability: Win Probability Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import importlib
@@ -189,6 +189,35 @@ event_labels_early = (
     )
 )
 
+# Page-colored halos under the labels knock the quarter rules out behind the text
+halo_style = {"color": PAGE_BG, "stroke": PAGE_BG, "strokeWidth": 6}
+event_halo = event_labels.mark_text(fontSize=13, fontWeight="bold", align="right", dx=-10, **halo_style)
+event_halo_early = event_labels_early.mark_text(fontSize=13, fontWeight="bold", align="left", dx=10, **halo_style)
+
+# Key for the two fills: a swatch and the team name, top left inside the plot
+key = pd.DataFrame({GAME_TIME: [0.8, 0.8], WIN_PROB: [92, 85], EVENT: [f"{home_team} (home)", f"{away_team} (away)"]})
+key["color"] = [HOME_COLOR, AWAY_COLOR]
+
+team_swatches = (
+    alt.Chart(key)
+    .mark_square(size=170, opacity=0.6)
+    .encode(
+        x=alt.X(TIME_F, type="quantitative"),
+        y=alt.Y(PROB_F, type="quantitative"),
+        color=alt.Color("color", type="nominal", scale=None, legend=None),
+    )
+)
+
+team_names = (
+    alt.Chart(key)
+    .mark_text(fontSize=13, fontWeight="bold", align="left", dx=12, color=INK)
+    .encode(
+        x=alt.X(TIME_F, type="quantitative"),
+        y=alt.Y(PROB_F, type="quantitative"),
+        text=alt.Text(EVENT_F, type="nominal"),
+    )
+)
+
 quarter_rules = (
     alt.Chart(boundaries[1:-1])
     .mark_rule(strokeDash=[4, 3], strokeWidth=1.5, color=INK_MUTED)
@@ -208,11 +237,15 @@ chart = (
         area_home,
         area_away,
         baseline,
+        quarter_rules,
+        event_halo,
+        event_halo_early,
         line,
         event_points,
         event_labels,
         event_labels_early,
-        quarter_rules,
+        team_swatches,
+        team_names,
         quarter_text,
         selectors,
         crosshair_rule,
