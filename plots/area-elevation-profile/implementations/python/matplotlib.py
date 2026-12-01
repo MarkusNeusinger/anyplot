@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: matplotlib 3.10.9 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-10
@@ -15,6 +15,7 @@ if _this_dir in sys.path:
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
 
@@ -26,80 +27,87 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — Alpine hiking trail profile (120 km)
-np.random.seed(42)
-num_points = 480
-distance = np.linspace(0, 120, num_points)
+# Imprint palette: position 1 is the brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Build realistic terrain with multiple peaks and valleys
-base = 1200
-elevation = base + np.zeros(num_points)
-elevation += 600 * np.exp(-((distance - 25) ** 2) / 80)
-elevation += 900 * np.exp(-((distance - 55) ** 2) / 120)
-elevation += 450 * np.exp(-((distance - 85) ** 2) / 60)
-elevation += 700 * np.exp(-((distance - 105) ** 2) / 90)
-elevation += 200 * np.sin(distance * 0.15) * np.exp(-((distance - 40) ** 2) / 300)
-elevation += 150 * np.cos(distance * 0.25)
-elevation += np.cumsum(np.random.normal(0, 1.5, num_points))
-elevation = np.maximum(elevation, 800)
+# Constants
+LABEL_CROWDING_KM = 15  # landmarks closer than this share of the transect stagger their labels
 
-# Landmarks
-landmark_labels = ["Bergdorf", "Sonnalm", "Hoher Kamm", "Talbach", "Gipfelkreuz", "Seefeld Hut", "Felsgrat", "Alpstadt"]
-landmark_distances = [0, 18, 28, 42, 55, 72, 88, 120]
-landmark_elevations = [
-    elevation[0],
-    elevation[np.argmin(np.abs(distance - 18))],
-    elevation[np.argmin(np.abs(distance - 28))],
-    elevation[np.argmin(np.abs(distance - 42))],
-    elevation[np.argmin(np.abs(distance - 55))],
-    elevation[np.argmin(np.abs(distance - 72))],
-    elevation[np.argmin(np.abs(distance - 88))],
-    elevation[-1],
-]
-landmark_names = [
-    f"{name}\n{int(round(elev))} m" for name, elev in zip(landmark_labels, landmark_elevations, strict=True)
-]
+# Columns: set these to your table's column names
+DISTANCE = "Distance (km)"  # role: distance
+ELEVATION = "Elevation (m)"  # role: elevation
+START_NAME = "Start"  # role: start_name
+END_NAME = "End"  # role: end_name
+LANDMARK = "Landmark"  # role: landmark_name
 
-# Plot
+# Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
+# Alpine hiking trail profile (120 km), 480 samples; landmarks are named samples
+rng = np.random.default_rng(42)
+n_samples = 480
+km = np.linspace(0, 120, n_samples)
+terrain = np.full(n_samples, 1200.0)
+terrain += 600 * np.exp(-((km - 25) ** 2) / 80)
+terrain += 900 * np.exp(-((km - 55) ** 2) / 120)
+terrain += 450 * np.exp(-((km - 85) ** 2) / 60)
+terrain += 700 * np.exp(-((km - 105) ** 2) / 90)
+terrain += 200 * np.sin(km * 0.15) * np.exp(-((km - 40) ** 2) / 300)
+terrain += 150 * np.cos(km * 0.25)
+terrain += np.cumsum(rng.normal(0, 1.5, n_samples))
+terrain = np.maximum(terrain, 800)
+landmarks = {
+    "Bergdorf": 0,
+    "Sonnalm": 18,
+    "Hoher Kamm": 28,
+    "Talbach": 42,
+    "Gipfelkreuz": 55,
+    "Seefeld Hut": 72,
+    "Felsgrat": 88,
+    "Alpstadt": 120,
+}
+landmark_names = np.full(n_samples, None, dtype=object)
+for place, at_km in landmarks.items():
+    landmark_names[np.argmin(np.abs(km - at_km))] = place
+df = pd.DataFrame(
+    {DISTANCE: km, ELEVATION: terrain, START_NAME: "Bergdorf", END_NAME: "Alpstadt", LANDMARK: landmark_names}
+)
+
+# Plot: reads only df and the constants above
+distance = df[DISTANCE].to_numpy()
+elevation = df[ELEVATION].to_numpy()
+span = np.nanmax(elevation) - np.nanmin(elevation)
+y_min = np.nanmin(elevation) - 0.12 * span
+y_max = np.nanmax(elevation)
+x_min, x_max = np.nanmin(distance), np.nanmax(distance)
+marks = df.dropna(subset=[LANDMARK]).reset_index(drop=True)
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-y_min = 600
-y_max = elevation.max()
-
 # Gradient fill — terrain silhouette (imprint_seq: brand green → blue)
-cmap = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
-gradient_resolution = 200
-y_levels = np.linspace(y_min, y_max, gradient_resolution)
+cmap = LinearSegmentedColormap.from_list("imprint_seq", [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]])
+y_levels = np.linspace(y_min, y_max, 200)
 for i in range(len(y_levels) - 1):
-    y_lo = y_levels[i]
-    y_hi = y_levels[i + 1]
-    clipped = np.clip(elevation, y_lo, y_hi)
-    color = cmap(i / (len(y_levels) - 1))
-    ax.fill_between(distance, y_lo, clipped, color=color, alpha=0.9, linewidth=0)
+    clipped = np.clip(elevation, y_levels[i], y_levels[i + 1])
+    ax.fill_between(distance, y_levels[i], clipped, color=cmap(i / (len(y_levels) - 2)), alpha=0.9, linewidth=0)
 
 # Profile line — brand green primary data element
-ax.plot(distance, elevation, color="#009E73", linewidth=2.0, zorder=3)
+ax.plot(distance, elevation, color=IMPRINT_PALETTE[0], linewidth=2.5, zorder=3)
 
-# Landmark annotations — stagger to separate the 18–28 km cluster
-# Sonnalm pushed up high (horiz-centered) so it clears Hoher Kamm without going left into Bergdorf
-label_configs = [
-    ("left", (6, 12)),  # Bergdorf    (0 km)  — text right
-    ("center", (0, 42)),  # Sonnalm     (18 km) — pushed up, clears Hoher Kamm below
-    ("left", (6, 12)),  # Hoher Kamm  (28 km) — text right, at normal height
-    ("center", (0, 12)),  # Talbach     (42 km)
-    ("center", (0, 28)),  # Gipfelkreuz (55 km) — pushed up as focal peak
-    ("center", (0, 12)),  # Seefeld Hut (72 km)
-    ("center", (0, 12)),  # Felsgrat    (88 km)
-    ("right", (-6, 12)),  # Alpstadt    (120 km) — text left
-]
-for (ha, (dx, dy)), name, d, e in zip(
-    label_configs, landmark_names, landmark_distances, landmark_elevations, strict=True
-):
+# Landmarks: start and end labels sit inward of their ends; crowded neighbours alternate in height
+raised = False
+previous_km = -np.inf
+for k, row in marks.iterrows():
+    d, e = row[DISTANCE], row[ELEVATION]
+    is_start, is_end = k == 0, k == len(marks) - 1
+    raised = (not raised) if d - previous_km < LABEL_CROWDING_KM and not is_start else False
+    previous_km = d
+    ha = "left" if is_start else "right" if is_end else "center"
+    dx = 6 if is_start else -6 if is_end else 0
+    dy = 34 if raised else 12
     ax.plot([d, d], [y_min, e], color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.4, zorder=2)
-    ax.plot(d, e, "o", color=INK, markersize=5, zorder=4, markeredgecolor=PAGE_BG, markeredgewidth=1)
+    ax.plot(d, e, "o", color=INK, markersize=7, zorder=4, markeredgecolor=PAGE_BG, markeredgewidth=1)
     ax.annotate(
-        name,
+        f"{row[LANDMARK]}\n{round(e):d} m",
         xy=(d, e),
         xytext=(dx, dy),
         textcoords="offset points",
@@ -112,25 +120,28 @@ for (ha, (dx, dy)), name, d, e in zip(
 
 # Style
 title = "Alpine Trail Profile · area-elevation-profile · python · matplotlib · anyplot.ai"
-title_len = len(title)
-title_fontsize = max(8, round(12 * 67 / title_len)) if title_len > 67 else 12
-ax.set_xlabel("Distance (km)", fontsize=10, color=INK)
-ax.set_ylabel("Elevation (m)", fontsize=10, color=INK)
+title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
+ax.set_xlabel(DISTANCE, fontsize=10, color=INK)
+ax.set_ylabel(ELEVATION, fontsize=10, color=INK)
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
-ax.set_xlim(0, 120)
-ax.set_ylim(y_min, y_max + 350)
+ax.set_xlim(x_min, x_max)
+ax.set_ylim(y_min, y_max + 0.3 * span)
 ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
+fig.subplots_adjust(left=0.09, right=0.98, top=0.91, bottom=0.12)
 
-# Vertical exaggeration note
+# Vertical exaggeration: on-paper metres per metre of height over the same for width, from the drawn axes
+box = ax.get_position()
+x_scale = box.width * fig.get_figwidth() / ((x_max - x_min) * 1000)
+y_scale = box.height * fig.get_figheight() / (ax.get_ylim()[1] - ax.get_ylim()[0])
 ax.text(
     0.99,
     0.02,
-    "Vertical exaggeration ≈ 10×",
+    f"Vertical exaggeration ≈ {y_scale / x_scale:.0f}×",
     transform=ax.transAxes,
     fontsize=8,
     ha="right",
@@ -139,8 +150,6 @@ ax.text(
     fontstyle="italic",
     bbox={"boxstyle": "round,pad=0.3", "facecolor": ELEVATED_BG, "edgecolor": INK_SOFT, "alpha": 0.85},
 )
-
-fig.subplots_adjust(left=0.09, right=0.98, top=0.91, bottom=0.12)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
