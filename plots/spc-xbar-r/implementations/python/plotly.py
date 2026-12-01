@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-Library: plotly 6.8.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-20
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 90/100 | Updated: 2026-12-01
 """
 
 import os
@@ -13,6 +13,7 @@ _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _this_dir]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -38,45 +39,64 @@ OOC_COLOR = "#AE3030"  # matte red — out-of-control markers
 ZONE_ALERT = "rgba(174,48,48,0.07)"
 ZONE_WARN = "rgba(221,204,119,0.09)"
 
-# Data
-np.random.seed(42)
-n_samples = 30
-subgroup_size = 5
-
-# Control chart constants for subgroup size n=5
+# Constants
+# Standard control chart constants for subgroup size n=5
 A2 = 0.577
 D3 = 0.0
 D4 = 2.114
 
+# Columns: set these to your table's column names
+SAMPLE_ID = "Sample number"  # role: sample_id
+SAMPLE_MEAN = "Sample mean (mm)"  # role: sample_mean
+SAMPLE_RANGE = "Sample range (mm)"  # role: sample_range
+UCL = "Upper control limit (mm)"  # role: ucl
+LCL = "Lower control limit (mm)"  # role: lcl
+CENTER_LINE = "Grand mean (mm)"  # role: center_line
+
+# Data: replace this block with your own table, for example df = pd.read_csv("subgroups.csv")
+np.random.seed(42)
+n_samples = 30
+subgroup_size = 5
+
 # Realistic shaft diameter measurements (mm) from a CNC machining process
-process_mean = 25.0
-process_std = 0.05
-measurements = np.random.normal(process_mean, process_std, (n_samples, subgroup_size))
+measurements = np.random.normal(25.0, 0.05, (n_samples, subgroup_size))
 
 # Inject out-of-control signals
 measurements[7] += 0.15
 measurements[18] -= 0.12
 measurements[24] += 0.18
 
-# Calculate X-bar and R for each subgroup
-sample_means = measurements.mean(axis=1)
-sample_ranges = measurements.max(axis=1) - measurements.min(axis=1)
+df = pd.DataFrame(
+    {
+        SAMPLE_ID: np.arange(1, n_samples + 1),
+        SAMPLE_MEAN: measurements.mean(axis=1),
+        SAMPLE_RANGE: measurements.max(axis=1) - measurements.min(axis=1),
+    }
+)
+# X-bar chart limits: X-double-bar +/- A2 * R-bar, one value repeated per row
+df[CENTER_LINE] = df[SAMPLE_MEAN].mean()
+df[UCL] = df[CENTER_LINE] + A2 * df[SAMPLE_RANGE].mean()
+df[LCL] = df[CENTER_LINE] - A2 * df[SAMPLE_RANGE].mean()
+
+# Plot
+sample_ids = df[SAMPLE_ID].to_numpy()
+sample_means = df[SAMPLE_MEAN].to_numpy()
+sample_ranges = df[SAMPLE_RANGE].to_numpy()
+x_min, x_max = sample_ids.min() - 0.5, sample_ids.max() + 0.5
 
 # X-bar chart control limits
-x_bar_bar = sample_means.mean()
+x_bar_bar = df[CENTER_LINE].iloc[0]
+ucl_xbar = df[UCL].iloc[0]
+lcl_xbar = df[LCL].iloc[0]
 r_bar = sample_ranges.mean()
-ucl_xbar = x_bar_bar + A2 * r_bar
-lcl_xbar = x_bar_bar - A2 * r_bar
-upper_warn_xbar = x_bar_bar + (2 / 3) * A2 * r_bar
-lower_warn_xbar = x_bar_bar - (2 / 3) * A2 * r_bar
+upper_warn_xbar = x_bar_bar + (2 / 3) * (ucl_xbar - x_bar_bar)
+lower_warn_xbar = x_bar_bar - (2 / 3) * (x_bar_bar - lcl_xbar)
 
 # R chart control limits
 ucl_r = D4 * r_bar
 lcl_r = D3 * r_bar
 upper_warn_r = r_bar + (2 / 3) * (ucl_r - r_bar)
 lower_warn_r = max(0, r_bar - (2 / 3) * (r_bar - lcl_r))
-
-sample_ids = np.arange(1, n_samples + 1)
 
 # Identify out-of-control points
 ooc_xbar = (sample_means > ucl_xbar) | (sample_means < lcl_xbar)
@@ -105,8 +125,8 @@ for y0, y1, color in [
 ]:
     fig.add_shape(
         type="rect",
-        x0=0.5,
-        x1=n_samples + 0.5,
+        x0=x_min,
+        x1=x_max,
         y0=min(y0, y1),
         y1=max(y0, y1),
         fillcolor=color,
@@ -125,8 +145,8 @@ for y0, y1, color in [
 ]:
     fig.add_shape(
         type="rect",
-        x0=0.5,
-        x1=n_samples + 0.5,
+        x0=x_min,
+        x1=x_max,
         y0=min(y0, y1),
         y1=max(y0, y1),
         fillcolor=color,
@@ -287,10 +307,10 @@ fig.add_annotation(
     ),
     xref="x domain",
     yref="y domain",
-    x=0.98,
-    y=0.02,
-    xanchor="right",
-    yanchor="bottom",
+    x=0.5,
+    y=0.98,
+    xanchor="center",
+    yanchor="top",
     font={"size": 11, "color": INK},
     bgcolor=ELEVATED_BG,
     bordercolor=WARN_AMBER,
@@ -300,16 +320,12 @@ fig.add_annotation(
 )
 
 # Layout
-title_text = (
-    "<b>CNC Shaft Diameter Monitoring</b>"
-    f"<br><span style='font-size:12px;color:{INK_MUTED}'>"
-    f"spc-xbar-r · python · plotly · anyplot.ai"
-    f" | n=5 per subgroup, A₂=0.577, D₃=0, D₄=2.114</span>"
-)
+title_text = "CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotly · anyplot.ai"
+title_size = round(16 * min(1.0, 67 / len(title_text)))
 
 fig.update_layout(
     autosize=False,
-    title={"text": title_text, "font": {"size": 16, "color": INK}, "x": 0.02, "xanchor": "left"},
+    title={"text": title_text, "font": {"size": title_size, "color": INK}, "x": 0.02, "xanchor": "left"},
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
@@ -322,7 +338,7 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
     },
-    margin={"l": 80, "r": 60, "t": 80, "b": 60},
+    margin={"l": 80, "r": 60, "t": 60, "b": 60},
 )
 
 # Subplot title font — match INK color for theme adaptation
@@ -330,46 +346,56 @@ for ann in fig.layout.annotations:
     if "Chart" in (ann.text or ""):
         ann.font = {"size": 14, "color": INK}
 
-# Spike lines for cross-chart sample comparison
+# Axes with spike lines for cross-chart sample comparison
 fig.update_xaxes(
     tickfont={"size": 10, "color": INK_SOFT},
     gridcolor=GRID,
     linecolor=INK_SOFT,
+    showline=True,
+    mirror=False,
     zerolinecolor=GRID,
     spikemode="across",
     spikethickness=1,
     spikecolor=INK_MUTED,
     spikedash="dot",
+    range=[x_min, x_max],
     row=1,
     col=1,
 )
 fig.update_xaxes(
-    title={"text": "Sample Number", "font": {"size": 12, "color": INK}},
+    title={"text": SAMPLE_ID, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     gridcolor=GRID,
     linecolor=INK_SOFT,
+    showline=True,
+    mirror=False,
     zerolinecolor=GRID,
     spikemode="across",
     spikethickness=1,
     spikecolor=INK_MUTED,
     spikedash="dot",
+    range=[x_min, x_max],
     row=2,
     col=1,
 )
 fig.update_yaxes(
-    title={"text": "Sample Mean (mm)", "font": {"size": 12, "color": INK}},
+    title={"text": SAMPLE_MEAN, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     gridcolor=GRID,
     linecolor=INK_SOFT,
+    showline=True,
+    mirror=False,
     zerolinecolor=GRID,
     row=1,
     col=1,
 )
 fig.update_yaxes(
-    title={"text": "Sample Range (mm)", "font": {"size": 12, "color": INK}},
+    title={"text": SAMPLE_RANGE, "font": {"size": 12, "color": INK}},
     tickfont={"size": 10, "color": INK_SOFT},
     gridcolor=GRID,
     linecolor=INK_SOFT,
+    showline=True,
+    mirror=False,
     zerolinecolor=GRID,
     row=2,
     col=1,
