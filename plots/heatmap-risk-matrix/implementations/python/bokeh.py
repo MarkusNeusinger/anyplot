@@ -1,22 +1,16 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-20
 """
 
 import os
-import sys
-
-
-# Prevent this file (bokeh.py) from shadowing the installed bokeh package
-_here = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
-
 import time
-from collections import defaultdict
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, Label, LabelSet, LinearColorMapper, Range1d
 from bokeh.plotting import figure
@@ -33,106 +27,106 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_WATERMARK = "#1A1A1720" if THEME == "light" else "#F0EFE820"
 
-# Imprint categorical palette — positions 1-4 for risk categories
+# Imprint palette: all eight positions, one per risk category in order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap (green→blue) for continuous heatmap — colorblind-safe
-_c0 = np.array([0x00, 0x9E, 0x73])  # #009E73 brand green
-_c1 = np.array([0x44, 0x67, 0xA3])  # #4467A3 blue
-ANYPLOT_SEQ256 = ["#{:02X}{:02X}{:02X}".format(*(_c0 + (_c1 - _c0) * t / 255).round().astype(int)) for t in range(256)]
+# Imprint sequential ramp for filled cells (fields stops), low -> high risk score
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
 
-# Pre-computed zone swatch colors sampled from the gradient at representative t values
-# Low(t≈0.06), Medium(t≈0.25), High(t≈0.50), Critical(t≈0.88)
-zone_swatches = ["#049B76", "#11907F", "#22838B", "#3C6E9D"]
 
-# Data
-np.random.seed(42)
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
 
-# Build 5×5 background grid with risk scores (likelihood × impact)
-grid_x, grid_y, risk_scores, score_text = [], [], [], []
-for i in range(5):
-    for j in range(5):
-        grid_x.append(j + 0.5)
-        grid_y.append(i + 0.5)
-        score = (i + 1) * (j + 1)
-        risk_scores.append(score)
-        score_text.append(str(score))
 
-grid_source = ColumnDataSource(data={"x": grid_x, "y": grid_y, "score": risk_scores, "text": score_text})
-mapper = LinearColorMapper(palette=ANYPLOT_SEQ256, low=1, high=25)
-
-# Risk items: (name, likelihood 1-5, impact 1-5, category)
-risks = [
-    ("Server Outage", 3, 4, "Technical"),
-    ("Data Breach", 2, 5, "Technical"),
-    ("Budget Overrun", 4, 3, "Financial"),
-    ("Key Staff Loss", 3, 3, "Operational"),
-    ("Vendor Failure", 2, 4, "Operational"),
-    ("Scope Creep", 4, 2, "Financial"),
-    ("Regulatory Change", 2, 3, "Legal"),
-    ("Market Shift", 3, 5, "Financial"),
-    ("Power Failure", 1, 4, "Technical"),
-    ("Supply Delay", 3, 2, "Operational"),
-    ("Cyber Attack", 2, 5, "Technical"),
-    ("Contract Dispute", 1, 3, "Legal"),
-    ("Skill Gap", 4, 2, "Operational"),
-    ("Currency Risk", 3, 3, "Financial"),
-    ("System Migration", 2, 4, "Technical"),
-]
-
-cat_order = ["Technical", "Financial", "Operational", "Legal"]
-cat_colors = {cat: IMPRINT_PALETTE[i] for i, cat in enumerate(cat_order)}
-
-# Group risks by cell to apply structured position offsets (avoids marker/label overlap)
-cell_groups = defaultdict(list)
-for idx, (name, likelihood, impact, category) in enumerate(risks):
-    cell_groups[(impact, likelihood)].append((idx, name, category))
-
-cell_offsets = {
+# Constants
+LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost Certain"]  # ordered rating scale 1-5
+IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]  # ordered rating scale 1-5
+ZONES = [("Low", 1, 4), ("Medium", 5, 9), ("High", 10, 16), ("Critical", 20, 25)]  # name, lowest, highest score
+# Several risks in one cell: jitter offsets in cell units, by the number sharing the cell
+CELL_OFFSETS = {
     1: [(0, 0)],
     2: [(-0.12, 0.2), (0.12, -0.2)],
     3: [(-0.18, 0.22), (0.18, 0.22), (0, -0.22)],
     4: [(-0.18, 0.22), (0.18, 0.22), (-0.18, -0.22), (0.18, -0.22)],
 }
 
-risk_x = [0.0] * len(risks)
-risk_y = [0.0] * len(risks)
-risk_names = [""] * len(risks)
-risk_marker_colors = [""] * len(risks)
-risk_sizes = [0] * len(risks)
+# Columns: set these to your table's column names
+RISK_NAME = "Risk"  # role: risk_name
+LIKELIHOOD = "Likelihood"  # role: likelihood
+IMPACT = "Impact"  # role: impact
+CATEGORY = "Category"  # role: category
 
-for (impact, likelihood), items in cell_groups.items():
-    offsets = cell_offsets.get(len(items), cell_offsets[4][: len(items)])
-    for pos, (idx, name, category) in enumerate(items):
-        ox, oy = offsets[pos]
-        risk_x[idx] = impact - 1 + 0.5 + ox
-        risk_y[idx] = likelihood - 1 + 0.5 + oy
-        risk_names[idx] = name
-        risk_marker_colors[idx] = cat_colors[category]
-        score = likelihood * impact
-        if score >= 20:
-            risk_sizes[idx] = 44
-        elif score >= 10:
-            risk_sizes[idx] = 36
-        elif score >= 5:
-            risk_sizes[idx] = 28
-        else:
-            risk_sizes[idx] = 22
-
-risk_source = ColumnDataSource(
-    data={"x": risk_x, "y": risk_y, "label": risk_names, "color": risk_marker_colors, "size": risk_sizes}
+# Data: replace this block with your own table, for example df = pd.read_csv("risks.csv")
+df = pd.DataFrame(
+    [
+        ("Server Outage", 3, 4, "Technical"),
+        ("Data Breach", 2, 5, "Technical"),
+        ("Budget Overrun", 4, 3, "Financial"),
+        ("Key Staff Loss", 3, 3, "Operational"),
+        ("Vendor Failure", 2, 4, "Operational"),
+        ("Scope Creep", 4, 2, "Financial"),
+        ("Regulatory Change", 2, 3, "Legal"),
+        ("Market Shift", 3, 5, "Financial"),
+        ("Power Failure", 1, 4, "Technical"),
+        ("Supply Delay", 3, 2, "Operational"),
+        ("Cyber Attack", 2, 5, "Technical"),
+        ("Contract Dispute", 1, 3, "Legal"),
+        ("Skill Gap", 4, 2, "Operational"),
+        ("Currency Risk", 3, 3, "Financial"),
+        ("System Migration", 2, 4, "Technical"),
+    ],
+    columns=[RISK_NAME, LIKELIHOOD, IMPACT, CATEGORY],
 )
 
-# Plot — 2400×2400 square canvas; x_range extended to 6.5 to hold legend area
-W, H = 2400, 2400
-title_str = "heatmap-risk-matrix · python · bokeh · anyplot.ai"
+# Plot: reads only df and the constants above
+CELL_X, CELL_Y, CELL_SCORE, CELL_TEXT = "cell_x", "cell_y", "cell_score", "cell_text"
+MARK_X, MARK_Y, MARK_SIZE, MARK_COLOR = "mark_x", "mark_y", "mark_size", "mark_color"
 
+n_like, n_imp = len(LIKELIHOOD_LEVELS), len(IMPACT_LEVELS)
+max_score = n_like * n_imp
+
+# Background cells: one per likelihood x impact pair, scored by their product
+li, im = np.meshgrid(np.arange(1, n_like + 1), np.arange(1, n_imp + 1), indexing="ij")
+cells = pd.DataFrame({CELL_X: (im - 0.5).ravel(), CELL_Y: (li - 0.5).ravel(), CELL_SCORE: (li * im).ravel()})
+cells[CELL_TEXT] = cells[CELL_SCORE].astype(str)
+mapper = LinearColorMapper(palette=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)], low=1, high=max_score)
+
+# Risk markers: jitter inside the cell when several risks share it, size grows with the score
+marks = df.copy()
+marks[MARK_X] = marks[IMPACT] - 0.5
+marks[MARK_Y] = marks[LIKELIHOOD] - 0.5
+for _, rows in marks.groupby([IMPACT, LIKELIHOOD], sort=False):
+    offsets = CELL_OFFSETS.get(len(rows), CELL_OFFSETS[max(CELL_OFFSETS)])
+    for (idx, _row), (ox, oy) in zip(rows.iterrows(), offsets, strict=False):
+        marks.loc[idx, MARK_X] += ox
+        marks.loc[idx, MARK_Y] += oy
+marks_score = (marks[LIKELIHOOD] * marks[IMPACT]).to_numpy(dtype=float)
+marks[MARK_SIZE] = np.select(
+    [marks_score >= 0.8 * max_score, marks_score >= 0.4 * max_score, marks_score >= 0.2 * max_score], [44, 36, 28], 22
+)
+categories = list(df[CATEGORY].unique())
+marks[MARK_COLOR] = marks[CATEGORY].map(
+    {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
+)
+
+W, H = 2400, 2400
+legend_x = n_imp + 0.15  # legend column right of the matrix
 p = figure(
     width=W,
     height=H,
-    x_range=Range1d(0, 6.5),
-    y_range=Range1d(0, 5),
-    title=title_str,
+    x_range=Range1d(0, n_imp + 1.5),
+    y_range=Range1d(0, n_like),
+    title="heatmap-risk-matrix · python · bokeh · anyplot.ai",
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -141,23 +135,24 @@ p = figure(
 )
 
 # Background heatmap cells
+cell_source = ColumnDataSource(cells)
 p.rect(
-    x="x",
-    y="y",
+    x=CELL_X,
+    y=CELL_Y,
     width=1,
     height=1,
-    source=grid_source,
-    fill_color=transform("score", mapper),
+    source=cell_source,
+    fill_color=transform(CELL_SCORE, mapper),
     line_color=PAGE_BG,
     line_width=3,
 )
 
-# Risk score watermarks in each cell (low alpha)
+# Risk score watermark in each cell
 p.text(
-    x="x",
-    y="y",
-    text="text",
-    source=grid_source,
+    x=CELL_X,
+    y=CELL_Y,
+    text=CELL_TEXT,
+    source=cell_source,
     text_align="center",
     text_baseline="middle",
     text_font_size="24pt",
@@ -165,51 +160,71 @@ p.text(
     text_font_style="bold",
 )
 
-# Risk item markers (size varies by risk score for visual hierarchy)
-p.scatter(x="x", y="y", source=risk_source, size="size", color="color", line_color=INK, line_width=2, alpha=0.9)
-
-# Risk name labels below each marker
-labels = LabelSet(
-    x="x",
-    y="y",
-    text="label",
-    source=risk_source,
-    x_offset=0,
-    y_offset=-22,
-    text_align="center",
-    text_baseline="top",
-    text_font_size="18pt",
-    text_color=INK,
-    text_font_style="bold",
-    background_fill_color=ELEVATED_BG,
-    background_fill_alpha=0.8,
-    border_line_color=None,
+# Risk markers, outlined in ink so every category color stands out on any cell color
+mark_source = ColumnDataSource(marks)
+p.scatter(x=MARK_X, y=MARK_Y, source=mark_source, size=MARK_SIZE, color=MARK_COLOR, line_color=INK, line_width=3)
+p.add_layout(
+    LabelSet(
+        x=MARK_X,
+        y=MARK_Y,
+        text=RISK_NAME,
+        source=mark_source,
+        y_offset=-24,
+        text_align="center",
+        text_baseline="top",
+        text_font_size="22pt",
+        text_color=INK,
+        text_font_style="bold",
+        background_fill_color=ELEVATED_BG,
+        background_fill_alpha=0.8,
+        border_line_color=None,
+    )
 )
-p.add_layout(labels)
 
-# Axis tick overrides — descriptive categorical labels per spec
-p.xaxis.ticker = [0.5, 1.5, 2.5, 3.5, 4.5]
-p.yaxis.ticker = [0.5, 1.5, 2.5, 3.5, 4.5]
-p.xaxis.major_label_overrides = {0.5: "Negligible", 1.5: "Minor", 2.5: "Moderate", 3.5: "Major", 4.5: "Catastrophic"}
-p.yaxis.major_label_overrides = {0.5: "Rare", 1.5: "Unlikely", 2.5: "Possible", 3.5: "Likely", 4.5: "Almost Certain"}
+# Descriptive rating terms on both axes
+p.xaxis.ticker = list(np.arange(n_imp) + 0.5)
+p.yaxis.ticker = list(np.arange(n_like) + 0.5)
+p.xaxis.major_label_overrides = {i + 0.5: label for i, label in enumerate(IMPACT_LEVELS)}
+p.yaxis.major_label_overrides = {i + 0.5: label for i, label in enumerate(LIKELIHOOD_LEVELS)}
 
-# Separator between grid and legend area
-p.line([5.05, 5.05], [0.1, 4.9], line_color=INK_SOFT, line_width=1, line_alpha=0.4)
+# Separator between matrix and legend column
+p.line([n_imp + 0.05] * 2, [0.1, n_like - 0.1], line_color=INK_SOFT, line_width=1, line_alpha=0.4)
 
-# Zone legend — swatch colors sampled from the actual imprint_seq gradient
-zone_labels = ["Low (1–4)", "Medium (5–9)", "High (10–16)", "Critical (20–25)"]
-p.add_layout(Label(x=5.15, y=4.72, text="Risk Zones", text_font_size="22pt", text_font_style="bold", text_color=INK))
-for idx, (zone_label, swatch_color) in enumerate(zip(zone_labels, zone_swatches, strict=True)):
-    py = 4.3 - idx * 0.42
-    p.rect(x=[5.35], y=[py], width=0.2, height=0.24, color=swatch_color, line_color=None)
-    p.add_layout(Label(x=5.52, y=py, text=zone_label, text_font_size="17pt", text_color=INK_SOFT, y_offset=-9))
+# Zone legend: swatches take the cell color at the middle of each zone's score range
+p.add_layout(
+    Label(x=legend_x, y=n_like - 0.28, text="Risk Zones", text_font_size="22pt", text_font_style="bold", text_color=INK)
+)
+for i, (zone, low, high) in enumerate(ZONES):
+    zone_y = n_like - 0.7 - i * 0.42
+    swatch = ramp_color(SEQ_FIELDS, ((low + high) / 2 - 1) / (max_score - 1))
+    p.rect(x=[legend_x + 0.2], y=[zone_y], width=0.2, height=0.24, color=swatch, line_color=None)
+    p.add_layout(
+        Label(
+            x=legend_x + 0.37,
+            y=zone_y,
+            text=f"{zone} ({low}–{high})",
+            text_font_size="20pt",
+            text_color=INK_SOFT,
+            y_offset=-9,
+        )
+    )
 
 # Category legend
-p.add_layout(Label(x=5.15, y=2.5, text="Categories", text_font_size="22pt", text_font_style="bold", text_color=INK))
-for idx, cat_name in enumerate(cat_order):
-    py = 2.1 - idx * 0.38
-    p.scatter(x=[5.35], y=[py], size=20, color=cat_colors[cat_name], line_color=INK, line_width=1.5)
-    p.add_layout(Label(x=5.52, y=py, text=cat_name, text_font_size="17pt", text_color=INK_SOFT, y_offset=-9))
+cat_top = n_like - 2.5
+p.add_layout(Label(x=legend_x, y=cat_top, text=CATEGORY, text_font_size="22pt", text_font_style="bold", text_color=INK))
+for i, cat_name in enumerate(categories):
+    cat_y = cat_top - 0.4 - i * 0.38
+    p.scatter(
+        x=[legend_x + 0.2],
+        y=[cat_y],
+        size=20,
+        color=IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)],
+        line_color=INK,
+        line_width=1.5,
+    )
+    p.add_layout(
+        Label(x=legend_x + 0.37, y=cat_y, text=cat_name, text_font_size="20pt", text_color=INK_SOFT, y_offset=-9)
+    )
 
 # Style — theme-adaptive chrome
 p.background_fill_color = PAGE_BG
@@ -256,6 +271,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so the canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
