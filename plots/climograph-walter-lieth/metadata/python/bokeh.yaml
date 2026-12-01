@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:14:03Z'
-updated: '2026-12-01T11:36:00Z'
+updated: '2026-12-01T11:44:16Z'
 generated_by: claude-sonnet
-workflow_run: 46636350358
+workflow_run: 46638159954
 issue: 8656
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,79 +12,75 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Correct Walter-Lieth 1:2 scaling: the precipitation axis is an extra_y_range
-    at twice the temperature range with ticks generated from the left ones, so 10
-    °C, 20 mm and both zeros align'
+    at twice the temperature range with ticks derived from the left ones, so 10 °C,
+    20 mm and both zeros align'
   - Fills computed on a fine np.interp grid switch exactly at the curve crossings
     (Apr/May and Sep)
   - Each y-axis is colored like its series, so every curve is attributable to its
     scale in both themes
   - Station header (name, elevation, annual mean, annual total, period) is computed
     from the data and set clear of the curves
-  - Frost blocks and axis range derive from the data, so the code adapts to colder
+  - Frost blocks and the axis range derive from the data, so the code adapts to colder
     stations
   weaknesses:
-  - 'VQ-01 (dark): the 30pt italic ''humid'' and ''arid'' labels in #4467A3 / #AE3030
-    at text_alpha 0.70 read faint on the #1A1A17 page → full opacity, or a lighter
-    tint of each color on the dark theme. Likely cause: text_alpha=0.70 applied in
-    both themes.'
   - 'Suggestion: blue hatching and red dotting inside the fills (bokeh hatch_pattern)
     would echo the classic Walter-Lieth look.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: bold dark title "climograph-walter-lieth · python · bokeh · anyplot.ai" at top left; left axis "Temperature (°C)" with ticks 0–50 in red; right axis "Precipitation (mm)" with ticks 0–100 in blue, aligned with the left ticks; x-axis "Month" with Jan–Dec; header box "Valora · 85 m a.s.l. · T = 17.4°C · P = 467 mm/yr · 1991-2020" at top left; legend top right with 40 px line samples; dashed zero line; italic "humid" and "arid" labels below the curves. All readable.
-      Data: red temperature line and blue precipitation line with month dots; light blue fill Jan–Apr and Sep–Dec where precipitation is above, light red fill May–Sep where temperature is above, switching at the crossings. Imprint #AE3030 / #4467A3 as semantic pair.
+      Chrome: bold dark title "climograph-walter-lieth · python · bokeh · anyplot.ai" top left; left axis "Temperature (°C)" ticks 0–50 in red; right axis "Precipitation (mm)" ticks 0–100 in blue aligned with the left ticks; x-axis "Month" Jan–Dec; header box "Valora · 85 m a.s.l. · T = 17.4°C · P = 467 mm/yr · 1991-2020" top left; legend top right; dashed zero line; italic "humid" (blue) and "arid" (red) labels below the zero line. All readable.
+      Data: red #AE3030 temperature line and blue #4467A3 precipitation line with month dots; light blue fill Jan–Apr and Sep–Dec, light red fill May–Sep, switching at the crossings.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, header and legend text light; tick labels in the same red and blue as the light render, readable; x tick labels light grey. The "humid"/"arid" labels at alpha 0.7 are faint (dark blue / dark red on near-black) but still legible.
-      Data: same line colors as light; fills at higher alpha (deep navy and deep red) remain clearly visible; no dark-on-dark failure.
-      Legibility verdict: PASS (humid/arid labels faint)
+      Chrome: title, header and legend text light; tick labels in the same red/blue as light, readable; x ticks light grey; humid/arid labels at full opacity and legible. No dark-on-dark text.
+      Data: identical line colors to the light render; fills at higher alpha (deep navy, deep red) clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (50/42/34/32pt); the 30pt 'humid'/'arid'
-          labels at alpha 0.7 read faint on the dark page (defect line)
+        comment: All sizes set (50/42/34/32/30pt); humid/arid labels at full opacity
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Header box and legend sit in the empty band above the data; no text
-          collides with lines or other text
+        comment: Header box and legend sit in the empty band above the data; humid/arid
+          labels sit below the zero line clear of the curves; no text collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 5 px lines with 16 px month markers suit 12 points; legend line samples
-          sized 40 px and visible in both themes
+        comment: 5 px lines with 16 px month markers suit 12 points; 40 px legend
+          line samples visible in both themes; fills visible on both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/blue pair differs in luminance and hue, not red-green; each series
+        comment: Red/blue pair differs in hue and luminance, not red-green; each series
           also tied to its own colored axis
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the landscape canvas with balanced margins for both axis
-          stacks
+        comment: Plot fills the 3200x1800 landscape canvas with balanced margins for
+          both axis stacks; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +92,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint #AE3030 / #4467A3 as semantic red-heat and blue-water assignment;
-          #FAF8F1 / #1A1A17 backgrounds; theme-correct chrome'
+        comment: 'Imprint #AE3030 / #4467A3 as semantic heat/water pair; #FAF8F1 /
+          #1A1A17 backgrounds; chrome theme-correct; line colors identical across
+          themes'
     design_excellence:
       score: 11
       max: 20
@@ -107,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Each y-axis (line, ticks, title) is colored like its series, tying
-          curve to scale; header set in an elevated box
+        comment: Each y-axis (line, ticks, title) colored like its series, tying curve
+          to scale; header set in an elevated box with dot separators
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Fill alpha raised for the dark theme; top headroom chosen so header
-          and legend sit clear of the data
+        comment: Fill alpha raised for the dark theme; headroom chosen so header and
+          legend sit clear of the data
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: '''humid'' / ''arid'' labels placed at the centre of the longest
-          stretch of each period guide the reading of the fills'
+        comment: humid/arid labels placed at the centre of the longest stretch of
+          each period guide the reading of the fills
     spec_compliance:
       score: 15
       max: 15
@@ -138,10 +135,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'C1 10 °C ↔ 20 mm, shared zero; C2 red line / blue line on own axes;
-          C3 fills switch at the crossings (Apr/May, Sep); C5 header with name, elevation,
-          T, P; frost and perhumid band coded but not triggered (permitted: no month
-          <0 °C or >100 mm)'
+        comment: C1 10 °C ↔ 20 mm with shared zero; C2 red line / blue line on own
+          axes; C3 fills switch at crossings (Apr/May, Sep); C5 header with name,
+          elevation, T, P; frost and >100 mm band coded but not triggered (permitted
+          by C6)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -154,8 +151,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; legend entries name both series; fills keyed by direct
-          humid/arid labels
+        comment: Mandated title; legend names both series; fills keyed by direct humid/arid
+          labels
     data_quality:
       score: 15
       max: 15
@@ -166,21 +163,21 @@ review:
         max: 6
         passed: true
         comment: Humid winter and arid summer with two crossings; frost and perhumid
-          not required by this data
+          band not required by this data
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mediterranean coastal station with 1991–2020 normals, as the spec's
-          example
+        comment: Fictional Mediterranean coastal station with 1991–2020 normals, as
+          the spec's example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: header T = 17.4 °C equals the mean of the 12 values (208.9/12),
-          P = 467 mm equals their sum; Nov 72 mm sits at 36 °C on the left axis (1:2)'
+        comment: 'Checked: header T = 17.4 °C is the mean of the 12 values (208.9/12),
+          P = 467 mm their sum; Nov 72 mm sits at 36 on the left axis (1:2)'
     code_quality:
       score: 10
       max: 10
@@ -209,45 +206,45 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Proportionate; np.interp for the crossing-exact fills
+        comment: Proportionate; np.interp for crossing-exact fills
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html; current Bokeh 3 API
+        comment: plot-{THEME}.png and .html via the Selenium route the library prompt
+          prescribes; current Bokeh 3 API
     library_mastery:
-      score: 4
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 3
+        score: 4
         max: 5
         passed: true
-        comment: figure + extra_y_ranges + LinearAxis, varea, line, scatter, Label,
-          Span, major_label_overrides — correct, standard usage
+        comment: figure + extra_y_ranges + LinearAxis for the 2x precipitation scale,
+          varea between curves, Label/Span annotations, major_label_overrides for
+          month names
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt and the dual-axis spec require
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T11:31:57Z'
+  rendered_at: '2026-12-01T11:41:23Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - twin-axes
-  - fill-between
   - annotations
   - html-export
   patterns:
-  - explicit-figure
-  - iteration-over-groups
+  - data-generation
   dataprep:
   - interpolation
   styling:
