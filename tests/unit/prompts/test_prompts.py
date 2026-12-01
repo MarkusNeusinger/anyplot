@@ -2000,33 +2000,30 @@ class TestGeneratorSelfChecks:
         assert step.index("This step has one fix round of its own") < contract < step.index("run Step 3c once more")
         assert "before the run of the next bullet" in step
 
-    def test_the_commit_body_carries_both_lines_in_every_language(self) -> None:
+    def test_the_commit_body_carries_the_contract_line_in_every_language(self) -> None:
         content = GENERATE_PROMPT.read_text()
         commit = content[content.index("## Step 7:") : content.index("## Final Check")]
-        assert "Two more lines follow it in every language, as the last lines of the body:" in commit
-        assert (
-            '-m "Visual self-check: fixed (canvas, legend)\nContract self-check: pass\nClaims self-check: pass (3 checked)"'
-        ) in commit
-        assert (
-            "Readiness self-check: accepted\nContract self-check: fixed (bokeh-page-paint)\n"
-            "Claims self-check: fixed (peak label), 4 checked"
-        ) in commit
+        assert "One more line follows it in every language, as the last line of the body:" in commit
+        assert '-m "Visual self-check: fixed (canvas, legend)\nContract self-check: pass"' in commit
+        assert 'Readiness self-check: accepted\nContract self-check: fixed (bokeh-page-paint)"' in commit
         for form in (
             "Contract self-check: pass; palette kept: #C0C0C0, the silver medal the spec names",
             "Contract self-check: open (pygal-tick-sizes)",
             "Contract self-check: not run (exit 2, the file is not UTF-8 text)",
-            "Claims self-check: fixed (maze route, legend entry), 5 checked",
-            "Claims self-check: open (change indicator), 6 checked",
-            "Claims self-check: none",
         ):
             assert form in commit, form
-        # The regeneration example carries them too, after the Python lines.
-        assert (
-            "Readiness self-check: accepted\nContract self-check: fixed (bbox-tight)\nClaims self-check: pass" in commit
-        )
+        # The regeneration example carries it too, after the Python lines.
+        assert "Readiness self-check: accepted\nContract self-check: fixed (bbox-tight)\n```" in commit
         final = content[content.index("## Final Check") :]
         assert "11. ✅ Step 2b ran on the file" in final and "its `Contract self-check:` line" in final
-        assert "12. ✅ Every claim the plot states" in final and "its `Claims self-check:` line" in final
+        assert "12. ✅ Every claim the plot states" in final
         # Every key the examples name is one the script knows.
         named = set(re.findall(r"Contract self-check: (?:fixed|open) \(([a-z-]+)\)", content))
         assert named and named <= set(contract_check.RULES)
+
+    def test_no_line_reports_a_claims_check_that_nothing_proves(self) -> None:
+        """Sessions wrote "pass (N checked)" without a computation, so the body has no such line to fill in."""
+        content = GENERATE_PROMPT.read_text()
+        assert "Claims self-check" not in content
+        assert "The body carries no line about the claims of Step 4" in content
+        assert "Count the claims you checked" not in content

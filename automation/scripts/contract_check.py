@@ -59,6 +59,8 @@ these rules make the read lines checkable:
 - ``plotly-autosize``: the layout turns autosize on.
 - ``letsplot-wrap``: a fixed-aspect plot is not wrapped in a grid that
   paints the canvas.
+- ``letsplot-panel-frame``: the panel background keeps lets-plot's default
+  stroke, a dark frame on all four sides.
 - ``bbox-tight``: matplotlib or seaborn saves with ``bbox_inches="tight"``.
 - ``animation``: Chart.js, ECharts, Highcharts or MUI X leave the entrance
   animation on. A switch counts as a literal ``false``, as a name bound to
@@ -169,6 +171,7 @@ RULES = (
     "altair-autosize",
     "plotly-autosize",
     "letsplot-wrap",
+    "letsplot-panel-frame",
     "bbox-tight",
     "animation",
     "data-block",
@@ -540,6 +543,7 @@ def _animation_switches(code: str) -> int | None:
 
 _FIXED_ASPECT_CALLS = frozenset({"coord_fixed", "coord_polar", "coord_map"})
 _WRAPPER_CALLS = frozenset({"gggrid", "ggbunch"})
+_STROKE_KEYWORDS = frozenset({"color", "size", "linetype", "blank"})
 
 
 def _call_name(node: ast.AST) -> str | None:
@@ -633,6 +637,39 @@ def _letsplot_unwrapped(code: str) -> bool:
     return any_fixed and not (wrapped and painted)
 
 
+def _is_none(node: ast.AST) -> bool:
+    return isinstance(node, ast.Constant) and node.value is None
+
+
+def _letsplot_framed(code: str) -> bool:
+    """A ``panel_background`` rectangle that leaves its stroke at lets-plot's default, a frame on four sides.
+
+    A color, a size, a linetype or ``blank`` is the file's own choice of a stroke (``None`` is the default again),
+    and so are a second positional argument and arguments the call unpacks. Themes add up, so one
+    ``panel_background`` with a choice, such as ``element_blank()``, leaves the file unflagged.
+    """
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return False
+    framed = False
+    for node in ast.walk(tree):
+        if _call_name(node) != "theme" or not isinstance(node, ast.Call):
+            continue
+        for keyword in node.keywords:
+            if keyword.arg != "panel_background":
+                continue
+            if _call_name(keyword.value) != "element_rect" or not isinstance(keyword.value, ast.Call):
+                return False
+            given = {inner.arg: inner.value for inner in keyword.value.keywords}
+            chosen = any(not _is_none(given[name]) for name in _STROKE_KEYWORDS & given.keys())
+            args = keyword.value.args
+            if chosen or None in given or len(args) > 1 or any(isinstance(arg, ast.Starred) for arg in args):
+                return False
+            framed = True
+    return framed
+
+
 def _too_few_animation_switches(needed: int) -> Callable[[str], bool]:
     def breaks(code: str) -> bool:
         switches = _animation_switches(code)
@@ -705,6 +742,14 @@ MANDATES: tuple[Mandate, ...] = (
         "(`theme(plot_background=element_rect(fill=PAGE_BG, ...))` on the wrapper), so the canvas outside its "
         "plot box stays transparent",
         "Wrap the finished plot in a one-panel `gggrid` of the canvas size that carries the page color.",
+    ),
+    Mandate(
+        "letsplot-panel-frame",
+        "letsplot",
+        _letsplot_framed,
+        "`panel_background=element_rect(fill=...)` leaves the stroke at its default, so the panel gets a dark frame "
+        "on all four sides",
+        "**Give `panel_background` `size=0`.**",
     ),
     Mandate(
         "bbox-tight",
