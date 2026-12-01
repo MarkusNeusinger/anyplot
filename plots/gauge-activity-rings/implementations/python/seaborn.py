@@ -1,7 +1,7 @@
 """ anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 85/100 | Created: 2026-06-14
+Quality: 79/100 | Created: 2026-06-14
 """
 
 import os
