@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: pygal 3.1.0 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-17
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import io
@@ -9,6 +9,7 @@ import os
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from PIL import Image, ImageDraw, ImageFont
 from pygal.style import Style
@@ -26,65 +27,90 @@ BRAND = "#009E73"  # Imprint position 1 — ALWAYS first series
 IMPRINT_RED = "#AE3030"  # Imprint position 5 — stability-critical thresholds
 IMPRINT_BLUE = "#4467A3"  # Imprint position 3 — margin indicators
 
-# Data — Third-order system: G(s) = K·ωn² / ((s+p)·(s²+2ζωn·s+ωn²))
-# Natural frequency 5 Hz, damping 0.2 (clear resonance), extra pole at 50 Hz
-frequency_hz = np.logspace(-1, 3, 500)
-omega = 2 * np.pi * frequency_hz
-wn = 2 * np.pi * 5.0
-zeta = 0.2
-p = 2 * np.pi * 50.0
-s = 1j * omega
-G = (wn**2 * p) / ((s + p) * (s**2 + 2 * zeta * wn * s + wn**2))
+# Imprint palette: all eight positions, first series always BRAND
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-magnitude_db = 20 * np.log10(np.abs(G))
-phase_deg = np.degrees(np.unwrap(np.angle(G)))
+# Constants
+REF_GAIN_DB = 0.0  # unity-gain line of the magnitude panel
+REF_PHASE_DEG = -180.0  # instability line of the phase panel
+X_TICKS_MAJOR = [0.1, 1, 10, 100, 1000]  # decade ticks (Hz)
+X_TICKS_MINOR = [0.5, 5, 50, 500]  # half-decade ticks (Hz)
+
+# Columns: set these to your table's column names
+FREQUENCY = "frequency_hz"  # role: frequency_hz
+MAGNITUDE = "magnitude_db"  # role: magnitude_db
+PHASE = "phase_deg"  # role: phase_deg
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Third-order system: G(s) = K·ωn² / ((s+p)·(s²+2ζωn·s+ωn²)), ωn = 5 Hz, ζ = 0.2, extra pole at 50 Hz
+freq = np.logspace(-1, 3, 500)
+s = 1j * 2 * np.pi * freq
+wn, zeta, pole = 2 * np.pi * 5.0, 0.2, 2 * np.pi * 50.0
+G = (wn**2 * pole) / ((s + pole) * (s**2 + 2 * zeta * wn * s + wn**2))
+df = pd.DataFrame({FREQUENCY: freq, MAGNITUDE: 20 * np.log10(np.abs(G)), PHASE: np.degrees(np.unwrap(np.angle(G)))})
+
+# Plot: reads only df and the constants above
+frequency_hz = df[FREQUENCY].to_numpy()
+magnitude_db = df[MAGNITUDE].to_numpy()
+phase_deg = df[PHASE].to_numpy()
 log_freq = np.log10(frequency_hz)
 
-# Gain crossover: where magnitude crosses 0 dB (after resonance peak)
-peak_idx = np.argmax(magnitude_db)
-peak_db = magnitude_db[peak_idx]
-peak_freq = frequency_hz[peak_idx]
-zero_crossings = np.where(np.diff(np.sign(magnitude_db[peak_idx:])))[0]
+# Gain crossover: first 0 dB crossing after the resonance peak
+peak_idx = int(np.nanargmax(magnitude_db))
+zero_crossings = np.where(np.diff(np.sign(magnitude_db[peak_idx:] - REF_GAIN_DB)))[0]
 if len(zero_crossings) > 0:
     gc_idx = peak_idx + zero_crossings[0]
     gc_freq = frequency_hz[gc_idx]
     gc_phase = phase_deg[gc_idx]
-    phase_margin = 180 + gc_phase
+    phase_margin = gc_phase - REF_PHASE_DEG
 else:
     gc_freq = None
     phase_margin = None
 
-# Phase crossover: where phase crosses −180°
-pc_indices = np.where(np.diff(np.sign(phase_deg + 180)))[0]
-gain_margin = -magnitude_db[pc_indices[0]] if len(pc_indices) > 0 else None
+# Phase crossover: where phase crosses the -180° line
+pc_indices = np.where(np.diff(np.sign(phase_deg - REF_PHASE_DEG)))[0]
+gain_margin = REF_GAIN_DB - magnitude_db[pc_indices[0]] if len(pc_indices) > 0 else None
 pc_freq = frequency_hz[pc_indices[0]] if len(pc_indices) > 0 else None
 
-# X-axis tick positions — major decades + minor half-decades
-x_ticks_major = [0.1, 1, 10, 100, 1000]
-x_ticks_minor = [0.5, 5, 50, 500]
-x_tick_major_log = [np.log10(v) for v in x_ticks_major]
-x_tick_all_log = sorted([np.log10(v) for v in x_ticks_major + x_ticks_minor])
+# X-axis tick positions on the log10 scale
+x_tick_major_log = [float(np.log10(v)) for v in X_TICKS_MAJOR]
+x_tick_all_log = sorted(float(np.log10(v)) for v in X_TICKS_MAJOR + X_TICKS_MINOR)
 
 # Subsample for performance
-step = 2
-mag_pts = [(float(log_freq[i]), float(magnitude_db[i])) for i in range(0, len(log_freq), step)]
-phase_pts = [(float(log_freq[i]), float(phase_deg[i])) for i in range(0, len(log_freq), step)]
+step = max(2, len(log_freq) // 250)
+mag_pts = [
+    (float(log_freq[i]), float(magnitude_db[i])) for i in range(0, len(log_freq), step) if np.isfinite(magnitude_db[i])
+]
+phase_pts = [
+    (float(log_freq[i]), float(phase_deg[i])) for i in range(0, len(log_freq), step) if np.isfinite(phase_deg[i])
+]
 
 x_lo, x_hi = float(log_freq[0]), float(log_freq[-1])
-ref_0db = [(x_lo, 0.0), (x_hi, 0.0)]
-ref_neg180 = [(x_lo, -180.0), (x_hi, -180.0)]
+ref_0db = [(x_lo, REF_GAIN_DB), (x_hi, REF_GAIN_DB)]
+ref_neg180 = [(x_lo, REF_PHASE_DEG), (x_hi, REF_PHASE_DEG)]
 
-# Margin visual lines — vertical segments between signal and reference
+# Panel limits from the data, with headroom
+mag_pad = 0.1 * (np.nanmax(magnitude_db) - np.nanmin(magnitude_db))
+phase_pad = 0.05 * (np.nanmax(phase_deg) - np.nanmin(phase_deg))
+mag_range = (
+    float(min(np.nanmin(magnitude_db), REF_GAIN_DB) - mag_pad),
+    float(max(np.nanmax(magnitude_db), REF_GAIN_DB) + mag_pad),
+)
+phase_range = (float(min(np.nanmin(phase_deg), REF_PHASE_DEG) - phase_pad), float(np.nanmax(phase_deg) + phase_pad))
+mag_ticks = [float(v) for v in np.arange(np.ceil(mag_range[0] / 20) * 20, mag_range[1], 20)]
+phase_ticks = [float(v) for v in np.arange(np.ceil(phase_range[0] / 45) * 45, phase_range[1], 45)]
+
+# Margin visual lines: vertical segments between the curve and its reference
 phase_margin_line = None
 if gc_freq is not None and phase_margin is not None:
     gc_log = np.log10(gc_freq)
-    phase_margin_line = [(float(gc_log), float(gc_phase)), (float(gc_log), -180.0)]
+    phase_margin_line = [(float(gc_log), float(gc_phase)), (float(gc_log), REF_PHASE_DEG)]
 
 gain_margin_line = None
 if pc_freq is not None and gain_margin is not None:
     pc_log = np.log10(pc_freq)
     pc_mag = magnitude_db[pc_indices[0]]
-    gain_margin_line = [(float(pc_log), float(pc_mag)), (float(pc_log), 0.0)]
+    gain_margin_line = [(float(pc_log), float(pc_mag)), (float(pc_log), REF_GAIN_DB)]
 
 # Shared pygal style — Imprint palette + canonical sizing for 3200×1800 canvas
 _style = Style(
@@ -95,8 +121,10 @@ _style = Style(
     foreground_subtle=INK_MUTED,
     colors=(BRAND, IMPRINT_RED, IMPRINT_BLUE, INK_MUTED),
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
@@ -135,7 +163,8 @@ mag_chart = pygal.XY(
     title="bode-basic · python · pygal · anyplot.ai",
     x_title="",
     y_title="Magnitude (dB)",
-    range=(-100.0, 20.0),
+    range=mag_range,
+    y_labels=mag_ticks,
     interpolate="cubic",
     show_minor_x_labels=True,
 )
@@ -157,9 +186,6 @@ if gain_margin_line:
         dots_size=8,
         stroke_style={"width": 3, "dasharray": "8,5"},
     )
-# −3 dB reference — slightly more visible than previous (width 2 vs 1.5)
-bw_3db = [(x_lo, -3.0), (x_hi, -3.0)]
-mag_chart.add("−3 dB", bw_3db, show_dots=False, stroke_style={"width": 2, "dasharray": "5,8"})
 
 # Phase chart — bottom panel (3200×900)
 phase_chart = pygal.XY(
@@ -186,7 +212,8 @@ phase_chart = pygal.XY(
     title="",
     x_title="Frequency (Hz)",
     y_title="Phase (°)",
-    range=(-280.0, 10.0),
+    range=phase_range,
+    y_labels=phase_ticks,
     interpolate="cubic",
     show_minor_x_labels=True,
 )
@@ -208,8 +235,6 @@ if phase_margin_line:
         dots_size=8,
         stroke_style={"width": 3, "dasharray": "8,5"},
     )
-ref_neg90 = [(x_lo, -90.0), (x_hi, -90.0)]
-phase_chart.add("−90° ref", ref_neg90, show_dots=False, stroke_style={"width": 2, "dasharray": "5,8"})
 
 # Render each panel to PNG via cairosvg — each panel 3200×900
 mag_png = cairosvg.svg2png(bytestring=mag_chart.render(), output_width=3200, output_height=900)
@@ -228,46 +253,20 @@ draw.line([(140, 900), (3070, 900)], fill=INK_MUTED, width=1)
 
 # Annotation fonts
 try:
-    font_bold = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 32)
-    font_reg = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 26)
+    font_bold = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 52)
 except OSError:
     font_bold = ImageFont.load_default()
-    font_reg = font_bold
 
-# Magnitude annotation panel — upper right of top panel, below title area
-ann_x, ann_y = 1900, 130
-ann_w, ann_h = 1250, 195
-draw.rounded_rectangle(
-    [(ann_x, ann_y), (ann_x + ann_w, ann_y + ann_h)], radius=12, fill=ELEVATED_BG, outline=INK_MUTED, width=1
-)
-draw.text((ann_x + 20, ann_y + 14), f"▲ Peak: {peak_db:.1f} dB @ {peak_freq:.1f} Hz", fill=BRAND, font=font_reg)
-if gain_margin is not None and pc_freq is not None:
-    draw.text(
-        (ann_x + 20, ann_y + 60),
-        f"◆ Gain Margin: {gain_margin:.1f} dB @ {pc_freq:.1f} Hz",
-        fill=IMPRINT_BLUE,
-        font=font_bold,
+# Margin annotations: lower left of each panel, clear of the curve and reference lines
+gm_text = f"◆ Gain Margin: {gain_margin:.1f} dB @ {pc_freq:.1f} Hz" if gain_margin is not None else "◆ Gain Margin: ∞"
+pm_text = f"◆ Phase Margin: {phase_margin:.1f}° @ {gc_freq:.1f} Hz" if phase_margin is not None else "◆ Phase Margin: ∞"
+for text, top in ((gm_text, 260), (pm_text, 900 + 420)):
+    box_w = int(draw.textlength(text, font=font_bold)) + 60
+    box_x = 560
+    draw.rounded_rectangle(
+        [(box_x, top), (box_x + box_w, top + 100)], radius=12, fill=ELEVATED_BG, outline=IMPRINT_BLUE, width=4
     )
-else:
-    draw.text((ann_x + 20, ann_y + 60), "◆ Gain Margin: ∞", fill=IMPRINT_BLUE, font=font_bold)
-draw.text((ann_x + 20, ann_y + 118), "H(s): 3rd-order · ωₙ=5 Hz · ζ=0.2", fill=INK_MUTED, font=font_reg)
-
-# Phase annotation panel — upper right of bottom panel
-ann2_x, ann2_y = 1900, 912
-ann2_w, ann2_h = 1250, 120
-draw.rounded_rectangle(
-    [(ann2_x, ann2_y), (ann2_x + ann2_w, ann2_y + ann2_h)], radius=12, fill=ELEVATED_BG, outline=INK_MUTED, width=1
-)
-if phase_margin is not None and gc_freq is not None:
-    draw.text(
-        (ann2_x + 20, ann2_y + 14),
-        f"◆ Phase Margin: {phase_margin:.1f}° @ {gc_freq:.1f} Hz",
-        fill=IMPRINT_BLUE,
-        font=font_bold,
-    )
-    stability = "Stable" if phase_margin > 0 else "Unstable"
-    stability_color = BRAND if phase_margin > 0 else IMPRINT_RED
-    draw.text((ann2_x + 20, ann2_y + 68), f"Status: {stability}", fill=stability_color, font=font_reg)
+    draw.text((box_x + 30, top + 18), text, fill=INK, font=font_bold)
 
 combined.save(f"plot-{THEME}.png", dpi=(300, 300))
 
