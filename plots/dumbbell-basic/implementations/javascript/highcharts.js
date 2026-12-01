@@ -25,6 +25,7 @@ const afterData  = vAfter.map((v,  i) => [v, i]);
 const beforeData = vBefore.map((v, i) => [v, i]);
 
 const chart = Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
@@ -63,6 +64,10 @@ const chart = Highcharts.chart("container", {
     title: { text: null },
     min: -0.5,
     max: n - 0.5,
+    startOnTick: false,
+    endOnTick: false,
+    minPadding: 0,
+    maxPadding: 0,
     tickPositions: labels.map((_, i) => i),
     labels: {
       formatter() { return labels[this.value] || ""; },
@@ -76,6 +81,7 @@ const chart = Highcharts.chart("container", {
     verticalAlign: "top",
     align: "right",
     layout: "vertical",
+    borderWidth: 0,
     itemStyle: { color: t.inkSoft, fontSize: "14px" },
     itemHoverStyle: { color: t.ink },
   },
@@ -133,7 +139,7 @@ chart.series[0].data.forEach((afterPt) => {
     const midY = plotTop + afterPt.plotY - 14;
     renderer.text(`+${diffs[afterPt.y].toFixed(1)}`, midX, midY)
       .attr({ align: "center", zIndex: 6, fill: t.inkSoft })
-      .css({ fontSize: "11px", fontWeight: "700" })
+      .css({ fontSize: "13px", fontWeight: "700" })
       .add();
   }
 });
