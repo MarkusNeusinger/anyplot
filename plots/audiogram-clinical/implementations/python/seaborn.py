@@ -1,13 +1,14 @@
 """ anyplot.ai
 audiogram-clinical: Clinical Audiogram
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-15
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
+import pandas as pd
 import seaborn as sns
 from matplotlib.transforms import blended_transform_factory
 
@@ -24,13 +25,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 RIGHT_COLOR = "#AE3030"  # Imprint matte red
 LEFT_COLOR = "#4467A3"  # Imprint blue
 
-# Pure-tone audiometry — high-frequency sensorineural notch (noise-induced pattern)
-frequencies = [125, 250, 500, 1000, 2000, 4000, 8000]
-threshold_right = [10, 10, 15, 15, 20, 55, 65]  # dB HL, right ear
-threshold_left = [10, 15, 15, 20, 30, 65, 75]  # dB HL, left ear
-
-# Severity bands [dB HL lo, hi, fill color, label]
-BANDS = [
+# Constants
+BANDS = [  # severity bands: dB HL lo, hi, fill color, label
     (-10, 25, "#009E73", "Normal"),
     (25, 40, "#99B314", "Mild"),
     (40, 55, "#BD8233", "Moderate"),
@@ -39,6 +35,27 @@ BANDS = [
     (90, 120, "#954477", "Profound"),
 ]
 BAND_ALPHA = 0.09 if THEME == "light" else 0.16
+Y_MIN, Y_MAX = BANDS[0][0], BANDS[-1][1]  # clinical dB HL range
+
+# Columns
+FREQUENCY = "Frequency (Hz)"  # role: frequency
+RIGHT_EAR = "Right Ear (O)"  # role: threshold_right
+LEFT_EAR = "Left Ear (X)"  # role: threshold_left
+THRESHOLD = "Hearing Level (dB HL)"  # axis title of the stacked thresholds
+EAR = "Ear"  # legend key of the stacked thresholds
+
+# Data
+# Pure-tone audiometry: high-frequency sensorineural notch (noise-induced pattern)
+df = pd.DataFrame(
+    {
+        FREQUENCY: [125, 250, 500, 1000, 2000, 4000, 8000],
+        RIGHT_EAR: [10, 10, 15, 15, 20, 55, 65],  # dB HL
+        LEFT_EAR: [10, 15, 15, 20, 30, 65, 75],  # dB HL
+    }
+)
+
+# Plot
+long = df.melt(id_vars=FREQUENCY, var_name=EAR, value_name=THRESHOLD)
 
 # Global seaborn theme
 sns.set_theme(
@@ -70,48 +87,41 @@ for y_lo, y_hi, color, _ in BANDS:
 
 # Log x-scale and inverted y-axis
 ax.set_xscale("log")
-ax.set_xlim(100, 9000)
-ax.set_ylim(120, -10)
+ax.set_xlim(df[FREQUENCY].min() * 0.8, df[FREQUENCY].max() * 1.125)
+ax.set_ylim(Y_MAX, Y_MIN)
 
-# Right ear: red open circles, solid line
+# One seaborn call: hue, marker and dash style all keyed on the ear
 sns.lineplot(
-    x=frequencies,
-    y=threshold_right,
-    color=RIGHT_COLOR,
+    data=long,
+    x=FREQUENCY,
+    y=THRESHOLD,
+    hue=EAR,
+    style=EAR,
+    palette={RIGHT_EAR: RIGHT_COLOR, LEFT_EAR: LEFT_COLOR},
+    markers={RIGHT_EAR: "o", LEFT_EAR: "X"},
+    dashes={RIGHT_EAR: "", LEFT_EAR: (4, 2)},
     linewidth=2.0,
-    linestyle="-",
-    marker="o",
     markersize=9,
     markerfacecolor=PAGE_BG,
-    markeredgecolor=RIGHT_COLOR,
     markeredgewidth=2.0,
-    label="Right Ear (O)",
     zorder=4,
     ax=ax,
 )
 
-# Left ear: blue crosses, dashed line
-sns.lineplot(
-    x=frequencies,
-    y=threshold_left,
-    color=LEFT_COLOR,
-    linewidth=2.0,
-    linestyle="--",
-    marker="x",
-    markersize=10,
-    markeredgewidth=2.5,
-    label="Left Ear (X)",
-    zorder=4,
-    ax=ax,
-)
+# seaborn paints marker edges white; give each ear's markers its own line color
+for line in ax.lines:
+    line.set_markeredgecolor(line.get_color())
+    if line.get_marker() == "X":
+        line.set_markerfacecolor(line.get_color())
 
 # x-axis: audiometric frequencies only, log scale
-ax.set_xticks(frequencies)
-ax.xaxis.set_major_formatter(ticker.FixedFormatter(["125", "250", "500", "1k", "2k", "4k", "8k"]))
+test_freqs = sorted(df[FREQUENCY].unique())
+ax.set_xticks(test_freqs)
+ax.xaxis.set_major_formatter(ticker.FixedFormatter([f"{f / 1000:g}k" if f >= 1000 else f"{f:g}" for f in test_freqs]))
 ax.xaxis.set_minor_locator(ticker.NullLocator())
 
 # y-axis: 10 dB steps from -10 to 120
-ax.set_yticks(range(-10, 121, 10))
+ax.set_yticks(range(Y_MIN, Y_MAX + 1, 10))
 
 # Grid on both axes (standard clinical audiogram appearance)
 ax.set_axisbelow(True)
@@ -135,8 +145,8 @@ for y_lo, y_hi, _, label in BANDS:
     )
 
 # Axis labels and tick styling
-ax.set_xlabel("Frequency (Hz)", fontsize=10, color=INK, labelpad=8)
-ax.set_ylabel("Hearing Level (dB HL)", fontsize=10, color=INK, labelpad=8)
+ax.set_xlabel(FREQUENCY, fontsize=10, color=INK, labelpad=8)
+ax.set_ylabel(THRESHOLD, fontsize=10, color=INK, labelpad=8)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, top=False, right=False)
 
 # Title
@@ -144,7 +154,7 @@ title = "audiogram-clinical · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
 
 # Legend
-legend = ax.legend(fontsize=8, loc="lower left", facecolor=ELEVATED_BG, edgecolor=INK_SOFT, framealpha=0.9)
+legend = ax.legend(title=None, fontsize=8, loc="lower left", facecolor=ELEVATED_BG, edgecolor=INK_SOFT, framealpha=0.9)
 for text in legend.get_texts():
     text.set_color(INK_SOFT)
 
