@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -127,7 +127,12 @@ plot = (
     + geom_point(aes(x=PHASE, y=FLUX, color=SERIES), data=obs, alpha=0.65, size=1.5, stroke=0)
     + geom_line(aes(x=PHASE, y=FLUX, color=SERIES), data=fine, size=1.2)
     + scale_color_manual(values=IMPRINT_PALETTE, limits=["Observations", "Transit Model"])
-    + guides(color=guide_legend(title=None))
+    + guides(
+        color=guide_legend(
+            title=None,
+            override_aes={"linetype": ["None", "solid"], "alpha": [1, 1], "size": [3, 1.2], "shape": ["o", " "]},
+        )
+    )
     + annotate(
         "text",
         x=TRANSIT_CENTER + 0.13,
@@ -151,7 +156,7 @@ plot = (
     + annotate(
         "text",
         x=phase_min + 0.08 * span,
-        y=BASELINE + 0.0013,
+        y=df[FLUX].max() + 0.0015,
         label="Baseline",
         size=9,
         color=INK_MUTED,
