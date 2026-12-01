@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:35:47Z'
-updated: '2026-12-01T22:07:08Z'
+updated: '2026-12-01T22:26:52Z'
 generated_by: claude-sonnet
-workflow_run: 46753187636
+workflow_run: 46756531695
 issue: 4553
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,40 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Binomial OC curves for four plans that show the effect of n and c on discrimination,
-    with curves crossing as expected
-  - AQL and LTPD put on the x tick set and drawn as muted dashed references, with
-    risk points on the reference plan labeled with their computed alpha (7.9%) and
-    beta (1.1%)
+    including the expected crossing of n=50, c=1 and n=100, c=3
+  - 'Stroke widths now render as intended: 7 px plans with a 13 px reference plan,
+    set through pygal''s inline css config, so the plan carrying the risk points stands
+    out'
+  - AQL and LTPD placed on the x tick set and drawn as muted dashed references, with
+    risk points on the reference plan labeled with computed alpha (7.9%) and beta
+    (1.1%)
   - 'Theme threading via pygal Style tokens: correct surfaces, readable chrome and
     a visible grid in both themes, identical Imprint data colors'
   - Per-series tooltip formatters give P(accept), alpha and beta on hover in the interactive
     SVG
   weaknesses:
-  - 'VQ-03 (both): the four OC curves render as hairlines about 3 px wide on the 3200
-    px canvas, and the dotted n=50, c=2 curve reads faint; the intended 12 px reference
-    plan is no thicker than the others → strokes about 6-8 px, reference plan about
-    10-12 px (+3 to +9 px). Likely cause: the per-series stroke_style width is not
-    reaching the rendered path (check the rendered SVG stroke-width; Style stroke_width=2.5
-    may be winning).'
+  - 'VQ-03 (both): the curve paths carry a visible ripple/sawtooth texture instead
+    of a clean smooth stroke, most visible along the 13 px n=100, c=2 line between
+    1% and 5% → a clean continuous stroke. Likely cause: cardinal hermite interpolation
+    (interpolate="hermite", c=0.75) applied on top of 151 already-dense points; drop
+    interpolate, the data is smooth by itself.'
   - 'Suggestion: write the alpha and beta values next to their red dots so the risks
     read without the legend.'
-  - 'Suggestion: an evenly spaced x tick set (every 2-3 %) besides the 1 % and 8 %
-    marks would ease reading values; 8 % and 9 % sit close together.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1
-      Chrome: title 'curve-oc · python · pygal · anyplot.ai' centred in dark ink; axis titles 'Fraction Defective (p)' / 'P(accept)'; y ticks 0.00-1.00, x ticks 0%,1%,3%,6%,8%,9%,12%,15% all same size; muted dotted y grid; 8-entry legend in two rows below
-      Data: four OC curves - n=50,c=1 green #009E73 dashed, n=50,c=2 lavender dotted, n=100,c=2 blue solid, n=100,c=3 ochre solid - all drawn as thin hairlines; gray dashed verticals at 1% (AQL) and 8% (LTPD); two red dots on the blue curve at (1%, 0.92) and (8%, 0.011)
+      Chrome: title 'curve-oc · python · pygal · anyplot.ai' centred in dark ink; axis titles 'Fraction Defective (p)' / 'P(accept)'; y ticks 0.00-1.00, x ticks 0%,1%,3%,6%,8%,9%,12%,15% at equal size; muted dotted y grid; 8-entry legend in two rows of four below the axis title
+      Data: four OC curves - n=50,c=1 green #009E73 dashed, n=50,c=2 lavender dotted, n=100,c=2 blue solid and thick (~13 px), n=100,c=3 ochre solid (~7 px) - all clearly visible; strokes show a slight ripple texture; gray dashed verticals at 1% (AQL) and 8% (LTPD); two red dots on the blue curve at (1%, 0.92) and (8%, 0.011)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
-      Chrome: title, axis titles, ticks and legend in light ink, all readable; grid dotted in muted gray and visible; no dark-on-dark
-      Data: curve, reference-line and risk-dot colors identical to the light render; brand green visible
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; dotted grid muted gray and visible; no dark-on-dark
+      Data: curve, reference-line and risk-dot colors identical to the light render; brand green visible; same stroke widths
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,34 +57,37 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 66, labels/ticks/legend 44); all text readable
-          in both themes
+        comment: Explicit sizes (title 66, ticks/legend 44); all text readable in
+          both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend in clean 4-column rows below the plot
+        comment: No text collisions; legend in clean 4-column rows below the plot;
+          risk dots sit on their curve without covering text
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: false
-        comment: OC curves render as hairlines (~3 px on 3200 px) despite stroke_style
-          widths 6/12; dotted lavender plan faint (defect line)
+        passed: true
+        comment: Curves now 7 px with a 13 px reference plan, clearly visible in both
+          themes; the drawn paths carry a visible ripple/sawtooth texture, most visible
+          on the thick n=100, c=2 line (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus dash/dot patterns per plan; risk red is not the
-          only signal
+        comment: Imprint hues backed by dash/dot patterns and stroke width per plan;
+          red risk dots also identified by position and legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas; y and x tick labels balanced at 44 px
+        comment: Plot fills the 3200x1800 canvas; balanced axis labels; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,10 +99,11 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint positions 1-4, muted reference lines,
-          semantic red risk; grid in INK_MUTED visible in both themes; correct backgrounds'
+        comment: 'First series #009E73, Imprint positions 1-4 in order, muted references,
+          red for risk; #FAF8F1 / #1A1A17 backgrounds; data colors identical across
+          themes'
     design_excellence:
-      score: 9
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -114,15 +118,17 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: AQL and LTPD positions put on the x tick set (1%, 8%) so the reference
-          lines read off the axis; frame stripped
+        comment: AQL and LTPD placed on the x tick set with even steps dropped where
+          they would crowd a mark; x guides off so only the two reference verticals
+          stand; frame stripped
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Risk dots and reference lines are what the Notes prescribe; no further
-          hierarchy (the intended thick reference plan does not show)
+        comment: The reference plan (lowest consumer's risk) is chosen in code and
+          drawn at 13 px against 7 px for the others, so the eye lands on the plan
+          the risk dots belong to
     spec_compliance:
       score: 15
       max: 15
@@ -138,22 +144,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Four plans, AQL/LTPD vertical lines named in legend and on the axis,
-          alpha and beta points labeled in the legend; C1-C5 met
+        comment: Binomial CDF; four plans; AQL/LTPD verticals named in legend and
+          on the axis ticks; alpha and beta points labeled with values in the legend;
+          0-15% x range; C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x 0-15%, y 0-1.05; curves start at 1.0 and never rise; marks at computed
-          values
+        comment: x 0-15%, y 0-1.05 with 0 included; curves start at 1.0 and fall;
+          risk dots at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names every plan, reference line and
-          risk point
+        comment: Title format correct; legend names every plan, both reference lines
+          and both risk points
     data_quality:
       score: 15
       max: 15
@@ -163,22 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Four plans showing the effect of n and c, crossing curves, AQL/LTPD,
-          alpha/beta
+        comment: Four plans showing effect of n and c, a crossing (n=50,c=1 vs n=100,c=3),
+          shoulder and tail, AQL/LTPD, alpha/beta
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Acceptance sampling with AQL 1%, LTPD 8%, n=50/100 - realistic and
-          neutral
+        comment: 'Acceptance sampling with AQL 1%, LTPD 8%, n=50/100 plans: realistic
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: P(accept) at 1% for n=100,c=2 = 0.921 (alpha 7.9%), at
-          8% = 0.011 (beta 1.1%) from the binomial sum; matches legend and dot heights'
+        comment: 'Checked by recomputing the binomial sum: n=100,c=2 gives P(accept)=0.921
+          at 1% (alpha 7.9%) and 0.0113 at 8% (beta 1.1%), matching legend and dot
+          heights; at 8% n=50,c=2 reads ~0.23 (computed 0.226), n=50,c=1 ~0.08 (0.083)'
     code_quality:
       score: 10
       max: 10
@@ -200,13 +208,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (pandas for the tidy table)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; frame-removal CSS is a documented pygal gap
+        comment: Appropriate complexity; the inline CSS width override and frame CSS
+          are documented pygal gaps
       - id: CQ-05
         name: Output & API
         score: 1
@@ -221,30 +230,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
-        comment: pygal.XY with Style object, per-series stroke_style, x_value_formatter/value_formatter,
-          legend_at_bottom_columns
+        passed: true
+        comment: 'pygal.XY with Style, per-series stroke_style, x_value_formatter/value_formatter,
+          legend_at_bottom_columns, and pygal''s css config list with inline: entries
+          to make the per-series widths stick'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Per-series tooltip formatters for the interactive SVG (P(accept),
-          alpha, beta on hover), hermite cardinal interpolation
+        comment: Per-series tooltip formatters (P(accept), alpha, beta on hover in
+          the interactive SVG)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T22:03:42Z'
+  rendered_at: '2026-12-01T22:23:05Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
-  - manual-ticks
+  - reference-lines
+  - custom-legend
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - binomial-cdf
   styling:
-  - grid-styling
+  - minimal-chrome
+  - line-dash-patterns
