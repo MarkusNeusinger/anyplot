@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-01
@@ -49,7 +49,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 COLOR_FATIGUED = "#AE3030"  # Imprint red — semantic: negative form (fatigued)
 
 # Constants
-TSS_CAP = 35  # daily TSS bars are clipped here so they stay near the baseline
 FORM_FRESH = "TSB > 0 (Fresh)"
 FORM_FATIGUED = "TSB < 0 (Fatigued)"
 TAU_CTL = 42  # days, standard PMC time constant for fitness
@@ -57,7 +56,7 @@ TAU_ATL = 7  # days, standard PMC time constant for fatigue
 
 # Columns: set these to your table's column names
 DATE = "Date"  # role: date
-TSS = "Daily TSS (capped at 35)"  # role: tss
+TSS = "Daily TSS"  # role: tss
 CTL = "CTL (Fitness)"  # role: ctl
 ATL = "ATL (Fatigue)"  # role: atl
 TSB = "TSB (Form)"  # role: tsb
@@ -104,8 +103,8 @@ SERIES, LOAD, FORM, LO, HI, LABEL, Y = "Series", "Load", "Form", "lo", "hi", "La
 lines = df.melt(id_vars=DATE, value_vars=[CTL, ATL], var_name=SERIES, value_name=LOAD)
 lines[SERIES] = pd.Categorical(lines[SERIES], categories=[CTL, ATL], ordered=True)
 
-# Daily TSS bars, clipped so they stay near the baseline; their legend entry shares the fill scale
-bars = pd.DataFrame({DATE: df[DATE], TSS: np.minimum(df[TSS], TSS_CAP), FORM: TSS})
+# Daily TSS bars at their values; their legend entry shares the fill scale
+bars = pd.DataFrame({DATE: df[DATE], TSS: df[TSS], FORM: TSS})
 # TSB ribbon split at zero: fresh above, fatigued below
 ribbon = pd.concat(
     [
@@ -118,12 +117,16 @@ fill_order = [FORM_FRESH, FORM_FATIGUED, TSS]
 ribbon[FORM] = pd.Categorical(ribbon[FORM], categories=fill_order, ordered=True)
 bars[FORM] = pd.Categorical(bars[FORM], categories=fill_order, ordered=True)
 
-# Callouts: peak ATL, deepest TSB, peak CTL, chosen by rule over df
+# Callouts: peak ATL, deepest TSB, peak CTL (placed below its line), chosen by rule over df
 rise = 0.08 * df[ATL].max()
 events = pd.DataFrame(
     {
-        DATE: [df.loc[df[ATL].idxmax(), DATE], df.loc[df[TSB].idxmin(), DATE], df.loc[df[CTL].idxmax(), DATE]],
-        Y: [df[ATL].max() + rise, df[TSB].min() - rise, df[CTL].max() + rise],
+        DATE: [
+            df.loc[df[ATL].idxmax(), DATE],
+            df.loc[df[TSB].idxmin(), DATE],
+            df.loc[df[CTL].idxmax(), DATE] - 0.09 * (df[DATE].max() - df[DATE].min()),
+        ],
+        Y: [df[ATL].max() + rise, df[TSB].min() - rise, df[CTL].max() - 4 * rise],
         LABEL: ["Peak Fatigue", "Deepest Fatigue", "Peak Fitness"],
     }
 )
@@ -145,7 +148,7 @@ plot = (
     + geom_label(
         aes(x=DATE, y=Y, label=LABEL),
         data=events,
-        size=6,
+        size=8,
         color=INK_SOFT,
         fill=ELEVATED_BG,
         label_padding=0.15,
