@@ -1,7 +1,7 @@
 // anyplot.ai
 // feynman-basic: Feynman Diagram for Particle Interactions
 // Library: chartjs 4.6.1 | JavaScript 22.23.5
-// Quality: 79/100 | Updated: 2026-12-01
+// Quality: pending | Updated: 2026-12-01
 
 const t = window.ANYPLOT_TOKENS;
 
