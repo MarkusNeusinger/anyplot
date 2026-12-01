@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
@@ -87,7 +87,7 @@ y_top = df[STATE].max()
 y_low = df[STATE].min()
 y_span = y_top - y_low
 x_gap = (r_max - r_min) * 0.012
-label_size = 5.5
+label_size = 8
 period_labels = [f"Period-{2 ** (i + 1)}\nr ≈ {r:g}" for i, r in enumerate(BIFURCATION_R)]
 
 plot = (
