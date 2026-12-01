@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-06-20
@@ -38,83 +38,68 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap — brand green → blue (single-polarity, direction of t)
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
+# Imprint palette (marks ramp for colored lines on the page), single-polarity along t
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Marker fills from Imprint palette: green = start (matches gradient low), red = end (contrast)
-MARKER_START = "#009E73"  # brand green
-MARKER_END = "#AE3030"  # matte red — semantic contrast against blue path end
+# Constants
+START_LABEL = "Start (t = 0)"
+END_LABEL = "End (t = tmax)"
+MARKER_FILLS = [IMPRINT_PALETTE[0], IMPRINT_PALETTE[4]]  # green = start, matte red = end
 
-# Data — normalize t to [0, 1] per curve so both panels use the full color gradient
+# Columns: set these to your table's column names
+CURVE = "Curve"  # role: extra
+T = "Parameter t"  # role: t
+X = "Horizontal position x(t)"  # role: x
+Y = "Vertical position y(t)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("curves.csv")
 n_points = 1000
-t_lissajous = np.linspace(0, 2 * np.pi, n_points)
-x_lissajous = np.sin(3 * t_lissajous)
-y_lissajous = np.sin(2 * t_lissajous)
-t_norm_liss = np.linspace(0, 1, n_points)
-
+t_liss = np.linspace(0, 2 * np.pi, n_points)
 t_spiral = np.linspace(0, 4 * np.pi, n_points)
-x_spiral = t_spiral * np.cos(t_spiral) / (4 * np.pi)
-y_spiral = t_spiral * np.sin(t_spiral) / (4 * np.pi)
-t_norm_spiral = np.linspace(0, 1, n_points)
-
-df = pd.concat(
-    [
-        pd.DataFrame(
-            {"x": x_lissajous, "y": y_lissajous, "t_norm": t_norm_liss, "curve": "Lissajous · x = sin(3t), y = sin(2t)"}
-        ),
-        pd.DataFrame(
-            {"x": x_spiral, "y": y_spiral, "t_norm": t_norm_spiral, "curve": "Spiral · x = t·cos(t), y = t·sin(t)"}
-        ),
-    ],
-    ignore_index=True,
+df = pd.DataFrame(
+    {
+        CURVE: ["Lissajous · x = sin(3t), y = sin(2t)"] * n_points + ["Spiral · x = t·cos(t), y = t·sin(t)"] * n_points,
+        T: np.concatenate([t_liss, t_spiral]),
+        X: np.concatenate([np.sin(3 * t_liss), t_spiral * np.cos(t_spiral) / (4 * np.pi)]),
+        Y: np.concatenate([np.sin(2 * t_liss), t_spiral * np.sin(t_spiral) / (4 * np.pi)]),
+    }
 )
 
-# Start and end markers for direction cues
-markers = pd.concat(
-    [
-        pd.DataFrame(
-            {
-                "x": [x_lissajous[0], x_spiral[0]],
-                "y": [y_lissajous[0], y_spiral[0]],
-                "curve": ["Lissajous · x = sin(3t), y = sin(2t)", "Spiral · x = t·cos(t), y = t·sin(t)"],
-                "endpoint": ["Start (t = 0)", "Start (t = 0)"],
-            }
-        ),
-        pd.DataFrame(
-            {
-                "x": [x_lissajous[-1], x_spiral[-1]],
-                "y": [y_lissajous[-1], y_spiral[-1]],
-                "curve": ["Lissajous · x = sin(3t), y = sin(2t)", "Spiral · x = t·cos(t), y = t·sin(t)"],
-                "endpoint": ["End (t = tmax)", "End (t = tmax)"],
-            }
-        ),
-    ],
-    ignore_index=True,
-)
+# Plot: reads only df and the constants above
+curves = df[CURVE].unique().tolist()
+# Normalize t to [0, 1] per curve so every panel uses the full color gradient
+t_by_curve = df.groupby(CURVE, sort=False)[T]
+df["t_norm"] = (df[T] - t_by_curve.transform("min")) / (t_by_curve.transform("max") - t_by_curve.transform("min"))
 
-# Plot
+# Start and end markers sit on each curve's true first and last point
+first = df.loc[t_by_curve.idxmin()].assign(endpoint=START_LABEL)
+last = df.loc[t_by_curve.idxmax()].assign(endpoint=END_LABEL)
+markers = pd.concat([first, last], ignore_index=True)
+
 plot = (
-    ggplot(df, aes(x="x", y="y", color="t_norm"))
-    + geom_path(aes(group="curve"), size=1.0, alpha=0.94)
+    ggplot(df, aes(x=X, y=Y, color="t_norm"))
+    + geom_path(aes(group=CURVE), size=1.0, alpha=0.94)
     + geom_point(
         aes(shape="endpoint", fill="endpoint"), data=markers, color=INK, size=3.5, stroke=0.8, show_legend=True
     )
-    + scale_shape_manual(name="Direction", values={"Start (t = 0)": "o", "End (t = tmax)": "D"})
-    + scale_fill_manual(name="Direction", values={"Start (t = 0)": MARKER_START, "End (t = tmax)": MARKER_END})
-    + facet_wrap("curve", scales="free")
+    + scale_shape_manual(name="Direction", values={START_LABEL: "o", END_LABEL: "D"})
+    + scale_fill_manual(name="Direction", values={START_LABEL: MARKER_FILLS[0], END_LABEL: MARKER_FILLS[1]})
+    + facet_wrap(CURVE, scales="free")
     + scale_color_gradientn(
-        name="Parameter t",
-        colors=IMPRINT_SEQ,
+        name=T,
+        colors=[c for _, c in SEQ_MARKS],
+        values=[p for p, _ in SEQ_MARKS],
         breaks=[0.0, 0.25, 0.5, 0.75, 1.0],
         labels=["0", "¼", "½", "¾", "tmax"],
         guide=guide_colorbar(nbin=200),
     )
     + coord_equal()
-    + labs(
-        title="line-parametric · python · plotnine · anyplot.ai",
-        x="Horizontal Position  x(t)",
-        y="Vertical Position  y(t)",
-    )
+    + labs(title="line-parametric · python · plotnine · anyplot.ai", x=X, y=Y)
     + guides(shape=guide_legend(order=2), fill=guide_legend(order=2))
     + theme_void()
     + theme(
