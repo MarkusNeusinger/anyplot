@@ -1,13 +1,14 @@
 """ anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: pygal 3.1.0 | Python 3.13.14
-Quality: 82/100 | Updated: 2026-06-17
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 76/100 | Updated: 2026-12-01
 """
 
 import math
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -18,24 +19,40 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — canonical order; semantic exceptions noted
-# Critical point gets semantic red (#AE3030) — valid danger/critical exception
+# Imprint palette — all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Series colors: critical point takes semantic red (danger-marker exception), unit circle the muted anchor
 CHART_COLORS = (
-    "#009E73",  # Imprint pos 1 — positive frequency curve
-    "#C475FD",  # Imprint pos 2 — negative frequency curve (canonical order)
-    "#AE3030",  # Semantic red — critical point (danger marker exception)
-    INK_MUTED,  # Muted anchor — unit circle (reference element, not categorical)
-    "#BD8233",  # Imprint pos 4 — frequency annotation markers
-    "#4467A3",  # Imprint pos 3 — direction arrows
+    IMPRINT_PALETTE[0],  # positive frequency curve
+    IMPRINT_PALETTE[1],  # negative frequency mirror
+    "#AE3030",  # critical point
+    INK_MUTED,  # unit circle
+    IMPRINT_PALETTE[3],  # frequency markers
+    IMPRINT_PALETTE[2],  # direction arrows
 )
 
-# Data — Transfer function G(s) = 2 / [s(s+1)(s+2)]
+# Constants
+CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist criterion's critical point
+WINDOW = 2.5  # half-width of the square plot window on the complex plane
+KEY_FREQUENCIES = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0]  # rad/s annotated on the curve
+ARROW_FREQUENCIES = [0.4, 0.7, 1.2, 2.0]  # rad/s where a direction arrow sits
+
+# Columns: set these to your table's column names
+REAL = "Real"  # role: real
+IMAGINARY = "Imaginary"  # role: imaginary
+FREQUENCY = "Frequency (rad/s)"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Open-loop transfer function G(s) = 2 / [s(s+1)(s+2)] evaluated on s = jω
 omega = np.logspace(-2, 2, 800)
 s = 1j * omega
 G = 2.0 / (s * (s + 1) * (s + 2))
+df = pd.DataFrame({REAL: G.real, IMAGINARY: G.imag, FREQUENCY: omega})
 
-real_part = G.real
-imag_part = G.imag
+# Plot: reads only df and the constants above
+real_part = df[REAL].to_numpy()
+imag_part = df[IMAGINARY].to_numpy()
+omega = df[FREQUENCY].to_numpy()
 
 # Mirror for negative frequencies (Nyquist contour reflection)
 real_mirror = real_part[::-1]
@@ -43,9 +60,7 @@ imag_mirror = -imag_part[::-1]
 
 # Title
 title = "nyquist-basic · python · pygal · anyplot.ai"
-title_len = len(title)
-base_fontsize = 66
-title_fontsize = round(base_fontsize * 67 / title_len) if title_len > 67 else base_fontsize
+title_fontsize = 66
 
 # Style — canonical pygal sizing for 2400×2400 square canvas
 custom_style = Style(
@@ -54,9 +69,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=CHART_COLORS,
     title_font_size=title_fontsize,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -71,8 +88,8 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title=title,
-    x_title="Real",
-    y_title="Imaginary",
+    x_title=REAL,
+    y_title=IMAGINARY,
     show_legend=True,
     legend_at_bottom=True,
     legend_box_size=36,
@@ -81,8 +98,8 @@ chart = pygal.XY(
     show_x_guides=True,
     show_y_guides=True,
     explicit_size=True,
-    range=(-2.5, 2.5),
-    xrange=(-2.5, 2.5),
+    range=(-WINDOW, WINDOW),
+    xrange=(-WINDOW, WINDOW),
 )
 
 # Positive frequency curve (main)
@@ -102,7 +119,10 @@ chart.add("G(jω), ω < 0", nyquist_negative, show_dots=False, stroke_style={"wi
 
 # Critical point (-1, 0) — semantic red, large marker
 chart.add(
-    "Critical Point (−1, 0)", [{"value": (-1.0, 0.0), "label": "Critical Point: (−1, 0)"}], stroke=False, dots_size=28
+    "Critical Point (−1, 0)",
+    [{"value": CRITICAL_POINT, "label": "Critical Point: (−1, 0)"}],
+    stroke=False,
+    dots_size=28,
 )
 
 # Unit circle (reference, dashed muted)
@@ -112,22 +132,20 @@ circle_points = [
 chart.add("Unit Circle", circle_points, stroke=True, show_dots=False, stroke_style={"width": 2, "dasharray": "8,6"})
 
 # Frequency annotations at key points along the positive-freq curve
-freq_targets = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0]
 freq_annotations = [
     {"value": (float(real_part[idx]), float(imag_part[idx])), "label": f"ω = {ft} rad/s"}
-    for ft in freq_targets
+    for ft in KEY_FREQUENCIES
     for idx in [int(np.argmin(np.abs(omega - ft)))]
 ]
-chart.add("Frequency ω (rad/s)", freq_annotations, stroke=False, dots_size=14)
+chart.add("Frequency ω (rad/s)", freq_annotations, stroke=False, dots_size=10)
 
 # Direction arrows — V-chevron markers showing increasing-ω traversal direction
 # Three dots per arrow form a triangular arrowhead: tip on curve, wings back-left and back-right
-arrow_omegas = [0.4, 0.7, 1.2, 2.0]
-arrow_scale = 0.10  # back-leg length (data units)
-arrow_wing = 0.06  # half-width of arrowhead (data units)
+arrow_scale = 0.14  # back-leg length (data units)
+arrow_wing = 0.08  # half-width of arrowhead (data units)
 direction_markers = []
 
-for ao in arrow_omegas:
+for ao in ARROW_FREQUENCIES:
     idx = int(np.argmin(np.abs(omega - ao)))
     i0 = max(0, idx - 10)
     i1 = min(len(omega) - 1, idx + 10)
@@ -154,7 +172,7 @@ for ao in arrow_omegas:
         ]
     )
 
-chart.add("→ ω direction", direction_markers, stroke=False, dots_size=12)
+chart.add("→ ω direction", direction_markers, stroke=False, dots_size=9)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
