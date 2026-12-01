@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -122,11 +122,6 @@ if gain_cross and phase_cross:
     mag_at_phase_cross = magnitude_db[idx] + frac * (magnitude_db[idx + 1] - magnitude_db[idx])
     gain_margin = GAIN_REF_DB - mag_at_phase_cross
 
-    # Crossover vertical markers tying both panels together
-    for ax in [ax_mag, ax_phase]:
-        ax.axvline(gain_cross_freq, color=PM_COLOR, linewidth=0.9, linestyle=":", alpha=0.45)
-        ax.axvline(phase_cross_freq, color=GM_COLOR, linewidth=0.9, linestyle=":", alpha=0.45)
-
     # Gain margin — markers and annotation in the magnitude panel
     ax_mag.vlines(phase_cross_freq, mag_at_phase_cross, GAIN_REF_DB, color=GM_COLOR, linewidth=2.0, alpha=0.85)
     ax_mag.plot(phase_cross_freq, mag_at_phase_cross, "o", color=GM_COLOR, markersize=7, zorder=5)
@@ -135,7 +130,7 @@ if gain_cross and phase_cross:
     ax_mag.annotate(
         f"GM\n{gain_margin:.1f} dB",
         xy=(phase_cross_freq, gm_mid_y),
-        xytext=(phase_cross_freq * 6, gm_mid_y + 14),
+        xytext=(phase_cross_freq * 6, gm_mid_y - 29),
         fontsize=9,
         fontweight="bold",
         multialignment="center",

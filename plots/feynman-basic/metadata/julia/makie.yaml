@@ -2,9 +2,9 @@ library: makie
 language: julia
 specification_id: feynman-basic
 created: '2026-06-03T06:19:47Z'
-updated: '2026-12-01T15:11:18Z'
+updated: '2026-12-01T15:27:30Z'
 generated_by: claude-sonnet
-workflow_run: 46672623921
+workflow_run: 46676327710
 issue: 4667
 language_version: 1.13.4
 library_version: 0.24.16
@@ -12,41 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/julia/makie/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - 'Draws the spec''s gg -> H -> gamma gamma example as one diagram: two gluons into
     a top-quark triangle, a dashed Higgs to a second triangle, two photons out, all
     four line types together'
+  - Gluons are drawn as a trochoid coil whose turns cross themselves, so they read
+    as curly, looped lines that are clearly distinct from the wavy photons
   - Fermion arrows run around each closed top-quark loop in one direction, unbroken
     through every vertex
-  - Four propagator plot types built with Makie's @recipe system and called like native
-    plotting functions
-  - Every propagator is labelled in its own line color, and a compact line-style key
-    shares the bottom row with the time arrow
-  - 'Theme tokens thread through all chrome: vertex dots, title and time label flip
-    cleanly between the light and dark renders'
+  - Four propagator plot types built with Makie's @recipe system and reused for both
+    the diagram and the line-style key
+  - Every propagator is labelled in its own line color, and the theme tokens thread
+    through all chrome and vertex dots in both renders
   weaknesses:
-  - 'SC-02 (both): the gluon lines are one-sided |sin| arches meeting in cusps, not
-    the curly, looped lines the Notes and C1 ask for → a looped coil path (a trochoid
-    along the line, x + a·t − r·sin, y + r·cos, so each turn crosses itself). Likely
-    cause: GluonProp''s offset amp * abs(sin(nl * π * t)) at lines 115–116.'
-  - 'CQ-04 (code): ScalarProp''s plot! (lines 130–147) builds dash segments by hand
-    with NaN breaks → one lines!(sp, [x1, x2], [y1, y2]; linestyle = :dash) call.
-    Likely cause: a hand-rolled dash pattern instead of Makie''s linestyle attribute.'
   - 'Suggestion: the recipes read their arguments once with fp[1][]; lifting them
     would make the propagator types reactive like Makie''s own recipes.'
+  - 'Suggestion: the 30 pt particle labels outweigh the 20 pt title; a slightly smaller
+    label size would give the title more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the whole canvas.
-      Chrome: title 'feynman-basic · julia · makie · anyplot.ai' centred at top in dark ink; 'time' label and arrow in muted grey at bottom left; key labels Fermion/Photon/Gluon/Scalar in their line colors. All readable; no data axes, ticks or grid.
-      Data: two lavender (#C475FD) arched gluon lines enter from the left corners into a green (#009E73) top-quark triangle with arrowheads running clockwise; an ochre (#BD8233) dashed Higgs line labelled H joins it to a mirrored second triangle; two blue (#4467A3) wavy photon lines (gamma) leave to the right corners. Six near-black vertex dots; every line labelled (g, g, t x6, H, gamma, gamma). First series is #009E73.
+      Background: warm off-white #FAF8F1 across the whole 3200x1800 canvas.
+      Chrome: title 'feynman-basic · julia · makie · anyplot.ai' centred at the top in dark ink; 'time' arrow and label in muted grey at bottom left; key labels Fermion/Photon/Gluon/Scalar in their line colors. No data axes, ticks or grid (permitted). All text readable.
+      Data: two lavender (#C475FD) gluon lines drawn as looped coils enter from the left corners into a green (#009E73) top-quark triangle with arrowheads running clockwise; an ochre (#BD8233) short-dashed Higgs line labelled H joins it to a mirrored second triangle; two blue (#4467A3) wavy photon lines (gamma) leave to the right corners. Six near-black vertex dots; every line labelled (g, g, t x6, H, gamma, gamma). First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, time label and arrow in light grey, key labels in line colors; no dark-on-dark text anywhere.
-      Data: identical line colors to the light render (green, lavender, blue, ochre); vertex dots flip to off-white and stay visible; brand green reads well.
+      Chrome: title in light ink, time arrow and label in light grey, key labels in line colors; no dark-on-dark text anywhere.
+      Data: line colors identical to the light render (green, lavender, blue, ochre); vertex dots flip to off-white and stay visible; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,21 +53,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title at the Makie default titlesize 20, particle labels 28-30, key
-          and time labels 20; all readable in both themes
+        comment: Title at the library prompt's titlesize 20, particle labels 28-30,
+          key and time labels 20; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with lines, dots or other text in either render
+        comment: No text collides with lines, loops, dots or other text in either
+          render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Lines at 2.5, large filled arrowheads, vertex dots at markersize
-          14; key samples match the propagators
+          14; the key samples match the propagators, including the looped gluon
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,22 +80,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: The mirrored diagram spans the canvas; key and time arrow share one
-          bottom row; nothing cut off
+        comment: The mirrored diagram spans the 3200x1800 canvas; key and time arrow
+          share one bottom row; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes (hidden by design); time direction labelled; title
-          correct
+        comment: N/A for data axes (hidden by design, C6); time direction labelled;
+          title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermion #009E73, gluon #C475FD, photon #4467A3, scalar #BD8233 in
-          canonical Imprint order; #FAF8F1 / #1A1A17 backgrounds; theme-adaptive chrome'
+        comment: 'Fermion #009E73, gluon #C475FD, photon #4467A3, scalar #BD8233 from
+          the Imprint palette; #FAF8F1 / #1A1A17 backgrounds; theme-adaptive chrome
+          and vertex dots'
     design_excellence:
       score: 10
       max: 20
@@ -109,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Each particle label is set in its propagator's color and at a size
-          above the key labels, so the labels read as part of the lines they name
+        comment: Each particle label is set in its propagator's color and above the
+          key size, so labels read as part of the lines they name
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: The time arrow and the line-style key sit on one shared baseline
-          under the diagram, freeing the diagram of a separate legend box
+        comment: Time arrow and line-style key share one baseline under the diagram,
+          with no separate legend box
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -126,7 +123,7 @@ review:
         comment: Diagram displayed as the spec describes it; no hierarchy chosen beyond
           the Notes
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,12 +135,12 @@ review:
           time label and line-style key beside it
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Arrows, vertex dots, labels on all 11 propagators and the time label
-          are there; the gluons are one-sided arches with cusps, not curly looped
-          lines (C1; defect line)
+        passed: true
+        comment: 'C1-C5 met: solid arrowed fermions, wavy photons, looped coil gluons,
+          dashed Higgs; arrows one way round each loop; dots at all six vertices;
+          all 11 lines labelled; time labelled'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -181,10 +178,10 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: top-quark loops at both the ggH and Hgammagamma vertices,
+        comment: 'Checked: top-quark loops at both the ggH and H-gamma-gamma vertices,
           6 vertices and 11 lines as the spec''s example states'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -192,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: The four Makie.plot! recipe methods are called by Makie (a library
-          mechanism, like ggproto); the rest reads top to bottom
+        comment: The four Makie.plot! recipe methods are a library mechanism; arrowhead
+          is a short helper; the rest reads top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -208,18 +205,18 @@ review:
         comment: CairoMakie and Colors (colorant) are both used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: ScalarProp writes out a dash pattern by hand that linestyle = :dash
-          produces (defect line)
+        passed: true
+        comment: ScalarProp uses linestyle = :dash; the gluon trochoid is a compact
+          parametric curve
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); no deprecated arrows!
-          call
+        comment: save("plot-$(THEME).png", fig; px_per_unit = 2); current Makie 0.24
+          API
     library_mastery:
       score: 6
       max: 10
@@ -236,21 +233,23 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: Defines four propagator plot types with Makie's @recipe system and
-          calls them as fermionprop!/gluonprop!/photonprop!/scalarprop!
+        comment: Defines four propagator plot types with Makie's @recipe system, called
+          as fermionprop!/photonprop!/gluonprop!/scalarprop! for both diagram and
+          key
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d8fa00e2b0
-  rendered_at: '2026-12-01T15:07:18Z'
+  rendered_at: '2026-12-01T15:23:47Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - custom-legend
+  - layer-composition
+  - bezier-curves
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
   - minimal-chrome
-  - publication-ready

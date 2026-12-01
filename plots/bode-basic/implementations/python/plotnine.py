@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -47,152 +47,166 @@ GRID_MINOR = "#E8E7E0" if THEME == "light" else "#2E2E2B"
 
 # Imprint palette — first series always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-BRAND = IMPRINT_PALETTE[0]  # #009E73 — transfer function line
-MARGIN_RED = IMPRINT_PALETTE[4]  # #AE3030 — gain margin (instability distance)
-MARGIN_BLUE = IMPRINT_PALETTE[2]  # #4467A3 — phase margin
+BRAND = IMPRINT_PALETTE[0]  # transfer function line
+MARGIN_RED = IMPRINT_PALETTE[4]  # gain margin (instability distance)
+MARGIN_BLUE = IMPRINT_PALETTE[2]  # phase margin
 
-# Data — third-order open-loop TF: G(s) = 5 / [(s+1)(0.5s+1)(0.2s+1)]
-# Poles at s=-1, -2, -5; stable system with clear gain and phase margins
+# Constants
+REF_MAGNITUDE_DB = 0.0  # unity gain: the gain crossover and the gain-margin baseline
+REF_PHASE_DEG = -180.0  # the phase crossover and the phase-margin baseline
+MAGNITUDE_FLOOR_DB = -65.0  # display range that keeps both panels balanced
+MAGNITUDE_CEIL_DB = 25.0
+PHASE_FLOOR_DEG = -290.0
+PHASE_CEIL_DEG = 10.0
+
+# Columns: set these to your table's column names
+FREQUENCY_HZ = "Frequency (Hz)"  # role: frequency_hz
+MAGNITUDE_DB = "Magnitude (dB)"  # role: magnitude_db
+PHASE_DEG = "Phase (degrees)"  # role: phase_deg
+PANEL = "Panel"  # role: extra
+VALUE = "Value"  # role: extra
+VALUE_END = "Value end"  # role: extra
+LABEL = "Label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Third-order open-loop TF: G(s) = 5 / [(s+1)(0.5s+1)(0.2s+1)], poles at s=-1, -2, -5
 frequency_hz = np.logspace(-1.5, 1.5, 600)
-omega = 2 * np.pi * frequency_hz
-jw = 1j * omega
+jw = 1j * 2 * np.pi * frequency_hz
 G = 5.0 / ((jw + 1) * (0.5 * jw + 1) * (0.2 * jw + 1))
+df = pd.DataFrame(
+    {FREQUENCY_HZ: frequency_hz, MAGNITUDE_DB: 20 * np.log10(np.abs(G)), PHASE_DEG: np.degrees(np.unwrap(np.angle(G)))}
+)
 
-magnitude_db = 20 * np.log10(np.abs(G))
-phase_deg = np.degrees(np.unwrap(np.angle(G)))
+# Plot: reads only df and the constants above
+freq = df[FREQUENCY_HZ].to_numpy()
+magnitude = df[MAGNITUDE_DB].to_numpy()
+phase = df[PHASE_DEG].to_numpy()
 
-# Clip display range so both panels are visually balanced (no empty white space)
-mag_display = np.clip(magnitude_db, -65.0, 25.0)
-phase_display = np.clip(phase_deg, -290.0, 10.0)
+# Gain crossover: magnitude closest to the reference level
+gc_idx = np.nanargmin(np.abs(magnitude - REF_MAGNITUDE_DB))
+gc_freq = freq[gc_idx]
+phase_at_gc = phase[gc_idx]
+phase_margin = phase_at_gc - REF_PHASE_DEG
 
-# Gain crossover: where magnitude crosses 0 dB
-gc_idx = np.argmin(np.abs(magnitude_db))
-gc_freq = frequency_hz[gc_idx]
-phase_at_gc = phase_deg[gc_idx]
-phase_margin = 180 + phase_at_gc
+# Phase crossover: phase closest to the reference level
+pc_idx = np.nanargmin(np.abs(phase - REF_PHASE_DEG))
+pc_freq = freq[pc_idx]
+mag_at_pc = magnitude[pc_idx]
+gain_margin = REF_MAGNITUDE_DB - mag_at_pc
 
-# Phase crossover: where phase crosses -180 degrees
-pc_idx = np.argmin(np.abs(phase_deg + 180))
-pc_freq = frequency_hz[pc_idx]
-mag_at_pc = magnitude_db[pc_idx]
-gain_margin = -mag_at_pc
-
-# Panel ordering
-panels = ["Magnitude (dB)", "Phase (degrees)"]
+# One tidy long table with a panel column; panel order is the column order of df
+panels = [MAGNITUDE_DB, PHASE_DEG]
 panel_cat = pd.CategoricalDtype(categories=panels, ordered=True)
+mag_panel = pd.Categorical([MAGNITUDE_DB], dtype=panel_cat)
+phase_panel = pd.Categorical([PHASE_DEG], dtype=panel_cat)
+both_panels = pd.Categorical(panels, dtype=panel_cat)
 
-# Long-format DataFrame for faceted plot
-df = pd.concat(
+long_df = pd.concat(
     [
-        pd.DataFrame({"freq": frequency_hz, "value": mag_display, "panel": "Magnitude (dB)"}),
-        pd.DataFrame({"freq": frequency_hz, "value": phase_display, "panel": "Phase (degrees)"}),
+        pd.DataFrame(
+            {
+                FREQUENCY_HZ: freq,
+                VALUE: np.clip(magnitude, MAGNITUDE_FLOOR_DB, MAGNITUDE_CEIL_DB),
+                PANEL: pd.Categorical([MAGNITUDE_DB] * len(df), dtype=panel_cat),
+            }
+        ),
+        pd.DataFrame(
+            {
+                FREQUENCY_HZ: freq,
+                VALUE: np.clip(phase, PHASE_FLOOR_DEG, PHASE_CEIL_DEG),
+                PANEL: pd.Categorical([PHASE_DEG] * len(df), dtype=panel_cat),
+            }
+        ),
     ],
     ignore_index=True,
 )
-df["panel"] = df["panel"].astype(panel_cat)
 
-# Reference lines: 0 dB in magnitude panel, -180° in phase panel
-ref_lines = pd.DataFrame({"panel": pd.Categorical(panels, dtype=panel_cat), "yintercept": [0.0, -180.0]})
+# Reference lines: 0 dB in the magnitude panel, -180° in the phase panel
+ref_lines = pd.DataFrame({PANEL: both_panels, VALUE: [REF_MAGNITUDE_DB, REF_PHASE_DEG]})
 
-# Margin annotation segments (clipped to display range)
+# Margin segments, clipped to the display range
 gm_seg = pd.DataFrame(
     {
-        "x": [pc_freq],
-        "ymin": [max(mag_at_pc, -65.0)],
-        "ymax": [0.0],
-        "panel": pd.Categorical(["Magnitude (dB)"], dtype=panel_cat),
+        FREQUENCY_HZ: [pc_freq],
+        VALUE: [max(mag_at_pc, MAGNITUDE_FLOOR_DB)],
+        VALUE_END: [REF_MAGNITUDE_DB],
+        PANEL: mag_panel,
     }
 )
 pm_seg = pd.DataFrame(
     {
-        "x": [gc_freq],
-        "ymin": [-180.0],
-        "ymax": [min(phase_at_gc, 0.0)],
-        "panel": pd.Categorical(["Phase (degrees)"], dtype=panel_cat),
+        FREQUENCY_HZ: [gc_freq],
+        VALUE: [REF_PHASE_DEG],
+        VALUE_END: [min(phase_at_gc, REF_MAGNITUDE_DB)],
+        PANEL: phase_panel,
     }
 )
 
-# Crossover markers
-markers = pd.DataFrame(
-    {
-        "freq": [gc_freq, gc_freq, pc_freq, pc_freq],
-        "value": [0.0, phase_at_gc, mag_at_pc, -180.0],
-        "panel": pd.Categorical(
-            ["Magnitude (dB)", "Phase (degrees)", "Magnitude (dB)", "Phase (degrees)"], dtype=panel_cat
-        ),
-        "mtype": ["gc", "gc", "pc", "pc"],
-    }
+# Crossover markers: squares at the phase crossover, circles at the gain crossover
+pc_markers = pd.DataFrame({FREQUENCY_HZ: [pc_freq, pc_freq], VALUE: [mag_at_pc, REF_PHASE_DEG], PANEL: both_panels})
+gc_markers = pd.DataFrame(
+    {FREQUENCY_HZ: [gc_freq, gc_freq], VALUE: [REF_MAGNITUDE_DB, phase_at_gc], PANEL: both_panels}
 )
 
-# Annotation labels (GM/PM values placed to the right of margin segments)
+# Margin labels, placed to the right of the margin segments
 gm_label = pd.DataFrame(
-    {
-        "freq": [pc_freq * 1.8],
-        "value": [mag_at_pc / 2],
-        "label": [f"GM = {gain_margin:.1f} dB"],
-        "panel": pd.Categorical(["Magnitude (dB)"], dtype=panel_cat),
-    }
+    {FREQUENCY_HZ: [pc_freq * 2.5], VALUE: [mag_at_pc / 2], LABEL: [f"GM = {gain_margin:.1f} dB"], PANEL: mag_panel}
 )
 pm_label = pd.DataFrame(
     {
-        "freq": [gc_freq * 1.8],
-        "value": [(phase_at_gc - 180) / 2],
-        "label": [f"PM = {phase_margin:.0f}°"],
-        "panel": pd.Categorical(["Phase (degrees)"], dtype=panel_cat),
+        FREQUENCY_HZ: [gc_freq * 2.8],
+        VALUE: [(phase_at_gc + REF_PHASE_DEG) / 2],
+        LABEL: [f"PM = {phase_margin:.0f}°"],
+        PANEL: phase_panel,
     }
 )
 
 # Vertical crossover guides in both panels
 guides = pd.DataFrame(
     {
-        "xintercept": [gc_freq, gc_freq, pc_freq, pc_freq],
-        "panel": pd.Categorical(
-            ["Magnitude (dB)", "Phase (degrees)", "Magnitude (dB)", "Phase (degrees)"], dtype=panel_cat
-        ),
+        FREQUENCY_HZ: [gc_freq, gc_freq, pc_freq, pc_freq],
+        PANEL: pd.Categorical([MAGNITUDE_DB, PHASE_DEG, MAGNITUDE_DB, PHASE_DEG], dtype=panel_cat),
     }
 )
 
-# Title — 43 chars, well under the 67-char baseline, no scaling needed
+# Decade ticks and minor grid lines from the frequency range
+f_lo, f_hi = np.nanmin(freq), np.nanmax(freq)
+decades = np.arange(np.ceil(np.log10(f_lo)), np.floor(np.log10(f_hi)) + 1)
+major_breaks = (10**decades).tolist()
+minor_breaks = [
+    m * 10**d for d in np.arange(np.floor(np.log10(f_lo)), np.floor(np.log10(f_hi)) + 1) for m in range(2, 10)
+]
+minor_breaks = [b for b in minor_breaks if f_lo <= b <= f_hi]
+
 title = "bode-basic · python · plotnine · anyplot.ai"
 
-# Plot — landscape format for optimal log-frequency axis display
 plot = (
-    ggplot(df, aes(x="freq", y="value"))
+    ggplot(long_df, aes(x=FREQUENCY_HZ, y=VALUE))
     + geom_line(size=1.5, color=BRAND, alpha=0.92)
-    + geom_hline(ref_lines, aes(yintercept="yintercept"), linetype="dashed", color=INK_SOFT, size=0.6, alpha=0.65)
-    + geom_vline(guides, aes(xintercept="xintercept"), linetype="dotted", color=INK_MUTED, size=0.45, alpha=0.55)
-    + geom_segment(gm_seg, aes(x="x", xend="x", y="ymin", yend="ymax"), color=MARGIN_RED, size=4.0, alpha=0.85)
-    + geom_segment(pm_seg, aes(x="x", xend="x", y="ymin", yend="ymax"), color=MARGIN_BLUE, size=4.0, alpha=0.85)
-    + geom_point(
-        markers[markers["mtype"] == "pc"],
-        aes(x="freq", y="value"),
-        color=MARGIN_RED,
-        fill=MARGIN_RED,
-        size=5,
-        shape="s",
-        stroke=2.0,
+    + geom_hline(ref_lines, aes(yintercept=VALUE), linetype="dashed", color=INK_SOFT, size=0.6, alpha=0.65)
+    + geom_vline(guides, aes(xintercept=FREQUENCY_HZ), linetype="dotted", color=INK_MUTED, size=0.45, alpha=0.55)
+    + geom_segment(
+        gm_seg, aes(x=FREQUENCY_HZ, xend=FREQUENCY_HZ, y=VALUE, yend=VALUE_END), color=MARGIN_RED, size=4.0, alpha=0.85
+    )
+    + geom_segment(
+        pm_seg, aes(x=FREQUENCY_HZ, xend=FREQUENCY_HZ, y=VALUE, yend=VALUE_END), color=MARGIN_BLUE, size=4.0, alpha=0.85
     )
     + geom_point(
-        markers[markers["mtype"] == "gc"],
-        aes(x="freq", y="value"),
-        color=MARGIN_BLUE,
-        fill=MARGIN_BLUE,
-        size=5,
-        shape="o",
-        stroke=2.0,
+        pc_markers, aes(x=FREQUENCY_HZ, y=VALUE), color=MARGIN_RED, fill=MARGIN_RED, size=3.2, shape="s", stroke=2.0
+    )
+    + geom_point(
+        gc_markers, aes(x=FREQUENCY_HZ, y=VALUE), color=MARGIN_BLUE, fill=MARGIN_BLUE, size=3.2, shape="o", stroke=2.0
     )
     + geom_text(
-        gm_label, aes(x="freq", y="value", label="label"), color=MARGIN_RED, size=4, fontweight="bold", ha="left"
+        gm_label, aes(x=FREQUENCY_HZ, y=VALUE, label=LABEL), color=MARGIN_RED, size=7, fontweight="bold", ha="left"
     )
     + geom_text(
-        pm_label, aes(x="freq", y="value", label="label"), color=MARGIN_BLUE, size=4, fontweight="bold", ha="left"
+        pm_label, aes(x=FREQUENCY_HZ, y=VALUE, label=LABEL), color=MARGIN_BLUE, size=7, fontweight="bold", ha="left"
     )
-    + facet_wrap("~panel", ncol=1, scales="free_y")
-    + scale_x_log10(
-        breaks=[0.1, 1, 10], labels=["0.1", "1", "10"], minor_breaks=[0.03, 0.05, 0.2, 0.3, 0.5, 2, 3, 5, 20, 30]
-    )
+    + facet_wrap("~Panel", ncol=1, scales="free_y")
+    + scale_x_log10(breaks=major_breaks, labels=[f"{b:g}" for b in major_breaks], minor_breaks=minor_breaks)
     + scale_y_continuous(labels=lambda lst: [f"{v:.0f}" for v in lst])
-    + labs(x="Frequency (Hz)", y="", title=title)
+    + labs(x=FREQUENCY_HZ, y="", title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
