@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -23,6 +23,8 @@ SCOPE_COLOR = "#C475FD"  # Imprint violet — scope-change annotation
 
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_NEUTRAL = INK  # reference lines / baseline (theme-adaptive)
+AHEAD_COLOR = "#4467A3"  # Imprint blue — actual below the ideal line
+BEHIND_COLOR = "#AE3030"  # Imprint red — actual above the ideal line
 
 title = "burndown-sprint · python · pygal · anyplot.ai"
 
@@ -39,7 +41,7 @@ df = pd.DataFrame(
     {
         DAY: ["Start", "Mon", "Tue", "Wed*", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"],
         REMAINING: [40, 36, 30, 32, 27, 22, 22, 22, 16, 10, 5, 2, 0],
-        IDEAL: [40, 36, 32, 28, 24, 20, 20, 20, 16, 12, 8, 4, 0],
+        IDEAL: [round(40 - 40 * i / 12, 2) for i in range(13)],
         SCOPE_CHANGE: [0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         WEEKEND: [False, False, False, False, False, False, True, True, False, False, False, False, False],
     }
@@ -85,7 +87,12 @@ chart = pygal.Line(
 )
 
 chart.x_labels = df[DAY].tolist()
-chart.add("Actual", df[REMAINING].tolist(), stroke_style={"width": 5})
+# Each dot of the actual series is colored by its standing against the ideal line
+standing = [
+    {"value": float(r), "color": AHEAD_COLOR if r <= i else BEHIND_COLOR}
+    for r, i in zip(df[REMAINING], df[IDEAL], strict=True)
+]
+chart.add("Actual", standing, stroke_style={"width": 5})
 chart.add("Ideal", df[IDEAL].tolist(), stroke_style={"width": 3, "dasharray": "8, 6"})
 
 # Render to SVG, then add the weekend band and the scope-change marker on top of pygal's drawing
@@ -120,6 +127,12 @@ for i in scope_idx:
     )
 
 # Insert inside the plot group, immediately before the first data series
+overlays.append(
+    f'<text x="{cx_vals[-1] + step // 2 - 1180}" y="54" font-family="sans-serif" '
+    f'font-size="38" font-weight="600"><tspan fill="{AHEAD_COLOR}">● below ideal = ahead</tspan>'
+    f'<tspan fill="{INK}">   |   </tspan><tspan fill="{BEHIND_COLOR}">● above ideal = behind</tspan></text>'
+)
+
 pos = svg_str.find('<g class="series ')
 svg_str = svg_str[:pos] + "\n".join(overlays) + "\n" + svg_str[pos:]
 
