@@ -1,7 +1,7 @@
 """ anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-01
+Quality: 82/100 | Updated: 2026-12-01
 """
 
 import os
@@ -10,7 +10,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.colors import LinearSegmentedColormap
 from scipy import stats
 
 
@@ -20,20 +19,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential ramp for marks (points on the page), stops per theme
-SEQ_MARKS = (
-    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
-    if THEME == "light"
-    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
-)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
-
 # Columns: set these to your table's column names
 OBSERVED = "Tensile strength (MPa)"  # role: observed
 DISTRIBUTION = "Theoretical distribution"  # role: theoretical_distribution
 THEORETICAL_CDF = "Theoretical cumulative probability"  # role: extra
 EMPIRICAL_CDF = "Empirical cumulative probability"  # role: extra
-DEVIATION = "Absolute deviation from fit"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("strengths.csv")
 # Manufacturing QC: do steel-bolt tensile strengths (MPa) follow a normal distribution?
@@ -48,9 +38,7 @@ df = pd.DataFrame({OBSERVED: np.concatenate([main_batch, hardened_bolts]), DISTR
 sorted_values = np.sort(df[OBSERVED].dropna().to_numpy())
 empirical_cdf = np.arange(1, len(sorted_values) + 1) / (len(sorted_values) + 1)
 theoretical_cdf = stats.norm.cdf(sorted_values, *stats.norm.fit(sorted_values))
-pp = pd.DataFrame(
-    {THEORETICAL_CDF: theoretical_cdf, EMPIRICAL_CDF: empirical_cdf, DEVIATION: np.abs(empirical_cdf - theoretical_cdf)}
-)
+pp = pd.DataFrame({THEORETICAL_CDF: theoretical_cdf, EMPIRICAL_CDF: empirical_cdf})
 
 # Square canvas keeps the 45-degree diagonal meaningful (6 x 6 in @ 400 dpi = 2400 x 2400 px)
 sns.set_theme(
@@ -75,30 +63,19 @@ ax.set_facecolor(PAGE_BG)
 # 45-degree reference line — perfect distributional fit
 ax.plot([0, 1], [0, 1], color=INK_SOFT, linewidth=2.0, linestyle="--", alpha=0.7, zorder=1)
 
-# P-P scatter, coloured by absolute deviation from the fitted normal
+# P-P scatter, Imprint position 1
 sns.scatterplot(
     data=pp,
     x=THEORETICAL_CDF,
     y=EMPIRICAL_CDF,
-    hue=DEVIATION,
-    palette=imprint_seq,
+    color="#009E73",
     s=45,
     alpha=0.8,
     edgecolor=PAGE_BG,
     linewidth=0.5,
-    legend=False,
     zorder=2,
     ax=ax,
 )
-
-# Colorbar for the deviation encoding
-norm = plt.Normalize(pp[DEVIATION].min(), pp[DEVIATION].max())
-sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=norm)
-sm.set_array([])
-cbar = fig.colorbar(sm, ax=ax, shrink=0.6, aspect=22, pad=0.02)
-cbar.set_label(DEVIATION, fontsize=10, color=INK)
-cbar.ax.tick_params(labelsize=8, colors=INK_SOFT)
-cbar.outline.set_edgecolor(INK_SOFT)
 
 # Style
 ax.set_xlabel(f"{THEORETICAL_CDF} ({df[DISTRIBUTION].iloc[0]})", fontsize=10, color=INK)
