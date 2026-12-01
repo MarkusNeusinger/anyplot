@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-11-26
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
@@ -44,10 +44,10 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — particle type colors (canonical order, first series = brand green)
-FERMION_COLOR = "#009E73"  # brand green — fermions (e-, e+, q, q̄)
-BOSON_COLOR = "#C475FD"  # lavender — Z* boson (dashed propagator, key mediator)
-GLUON_COLOR = "#4467A3"  # blue — gluon (curly bremsstrahlung)
-PHOTON_COLOR = "#BD8233"  # ochre — photon γ (wavy, shown in legend)
+FERMION_COLOR = "#009E73"  # brand green — fermions (top quark loops)
+HIGGS_COLOR = "#C475FD"  # lavender — Higgs scalar boson (dashed)
+GLUON_COLOR = "#4467A3"  # blue — gluons (curly, looped)
+PHOTON_COLOR = "#BD8233"  # ochre — photons (wavy)
 
 # Columns shared by every layer's table (schematic coordinates, no data axes)
 X = "x"  # role: extra
@@ -56,96 +56,111 @@ XEND = "xend"  # role: extra
 YEND = "yend"  # role: extra
 GROUP = "grp"  # role: extra
 LABEL = "label"  # role: extra
-COLOR = "color"  # role: extra
+ARROWED = "arrowed"  # role: extra
 
-# Data: schematic layout of e+e- → Z* → qq̄g (annihilation, Z-mediated pair creation, gluon emission)
-v1x, v1y = 0.28, 0.50  # V1: e+e- annihilation vertex
-v2x, v2y = 0.58, 0.50  # V2: qq̄ pair creation vertex
-v3x, v3y = 0.76, 0.63  # V3: gluon bremsstrahlung vertex
-ext = 0.20  # external leg length
+# Data: schematic layout of gg → H → γγ on a 16 × 9 plane (time runs left to right)
+# Triangle 1 (top-quark loop): A1 and A2 take the gluons, H1 emits the Higgs
+# Triangle 2 (top-quark loop): H2 absorbs the Higgs, B1 and B2 emit the photons
+verts = {"A1": (4.2, 6.2), "A2": (4.2, 2.8), "H1": (6.4, 4.5), "H2": (9.6, 4.5), "B1": (11.8, 6.2), "B2": (11.8, 2.8)}
+loop_orders = [("A1", "H1", "A2"), ("H2", "B1", "B2")]  # arrows run clockwise around both loops
+gluon_starts = {"A1": (1.8, 7.7), "A2": (1.8, 1.3)}  # gluon in → vertex
+photon_ends = {"B1": (14.2, 7.7), "B2": (14.2, 1.3)}  # vertex → photon out
+label_off = 0.6  # distance of a particle label from its line
 
-# Fermion segments (arrow convention: particle → vertex, antiparticle ← vertex)
-# e-: arrow at V1 (electron arrives); e+: arrow at lower-left (positron arrow reversal)
-# q: arrows away from V2/V3; q̄: arrow toward V2 (antiquark fermion-flow reversal)
-fermion_df = pd.DataFrame(
-    {
-        "x": [0.11, v1x, v2x, v3x, 0.89],
-        "y": [v1y + ext, v1y, v2y, v3y, v1y - ext],
-        "xend": [v1x, 0.11, v3x, 0.89, v2x],
-        "yend": [v1y, v1y - ext, v3y, v3y + 0.14, v2y],
-        "particle": ["e⁻ (electron)", "e⁺ (positron)", "q (up quark)", "q (up quark cont.)", "q̅ (down antiquark)"],
-    }
-)
+# Fermion edges, each split in two so the arrowhead sits at the middle of the edge
+fermion_rows, quark_labels = [], []
+for order in loop_orders:
+    pts = np.array([verts[v] for v in order])
+    centroid = pts.mean(axis=0)
+    for i in range(3):
+        p0, p1 = pts[i], pts[(i + 1) % 3]
+        mid = (p0 + p1) / 2
+        fermion_rows.append((p0[0], p0[1], mid[0], mid[1], True))
+        fermion_rows.append((mid[0], mid[1], p1[0], p1[1], False))
+        out = (mid - centroid) / np.hypot(*(mid - centroid))
+        quark_labels.append((mid[0] + label_off * out[0], mid[1] + label_off * out[1], "t"))
+fermion_df = pd.DataFrame(fermion_rows, columns=[X, Y, XEND, YEND, ARROWED])
+fermion_df["particle"] = "top quark"
 
-# Z* boson propagator — the key interaction mediator (emphasized: thicker, dashed)
-boson_df = pd.DataFrame({"x": [v1x], "xend": [v2x], "y": [v1y], "yend": [v2y]})
+# Higgs propagator between the two triangles
+higgs_df = pd.DataFrame({X: [verts["H1"][0]], Y: [verts["H1"][1]], XEND: [verts["H2"][0]], YEND: [verts["H2"][1]]})
 
-# Gluon bremsstrahlung: V3 → lower-right (curly/looped via geom_path)
-t_g = np.linspace(0, 1, 600)
-gluon_dx, gluon_dy = 0.13, -0.17
-gluon_df = pd.DataFrame(
-    {
-        "x": v3x + t_g * gluon_dx + 0.011 * np.sin(t_g * 10 * 2 * np.pi),
-        "y": v3y + t_g * gluon_dy + 0.019 * np.sin(t_g * 10 * 2 * np.pi + np.pi / 2),
-        "grp": 1,
-    }
-)
+# Curly gluon lines (looped coil) and wavy photon lines, drawn as paths along each line
+gluon_rows, photon_rows, ext_labels = [], [], []
+for k, (name, start) in enumerate(gluon_starts.items()):
+    p0, p1 = np.array(start), np.array(verts[name])
+    d = p1 - p0
+    length = np.hypot(*d)
+    u, n = d / length, np.array([-d[1], d[0]]) / length
+    t = np.linspace(0, 1, 700)
+    phi = 2 * np.pi * 6 * t
+    along = t * length + 1.5 * (length / 6) / (2 * np.pi) * (1 - np.cos(phi))
+    perp = 0.3 * np.sin(phi)
+    pts = p0 + np.outer(along, u) + np.outer(perp, n)
+    gluon_rows += [(px, py, k) for px, py in pts]
+    lab = p0 - label_off * u
+    ext_labels.append((lab[0], lab[1], "g"))
+for k, (name, end) in enumerate(photon_ends.items()):
+    p0, p1 = np.array(verts[name]), np.array(end)
+    d = p1 - p0
+    length = np.hypot(*d)
+    u, n = d / length, np.array([-d[1], d[0]]) / length
+    t = np.linspace(0, 1, 500)
+    pts = p0 + np.outer(t * length, u) + np.outer(0.26 * np.sin(2 * np.pi * 5 * t), n)
+    photon_rows += [(px, py, k) for px, py in pts]
+    lab = p1 + label_off * u
+    ext_labels.append((lab[0], lab[1], "γ"))
+gluon_df = pd.DataFrame(gluon_rows, columns=[X, Y, GROUP])
+photon_df = pd.DataFrame(photon_rows, columns=[X, Y, GROUP])
 
 # Vertex dots (interactive tooltips in HTML export)
 vertex_df = pd.DataFrame(
     {
-        "x": [v1x, v2x, v3x],
-        "y": [v1y, v2y, v3y],
-        "vertex": ["V₁: e⁻e⁺ annihilation", "V₂: qq̅ pair creation", "V₃: gluon emission"],
+        X: [v[0] for v in verts.values()],
+        Y: [v[1] for v in verts.values()],
+        "vertex": [
+            f"{name}: {desc}"
+            for name, desc in zip(
+                verts, ["gluon in", "gluon in", "Higgs out", "Higgs in", "photon out", "photon out"], strict=True
+            )
+        ],
     }
 )
 
-# Particle endpoint labels
-labels_df = pd.DataFrame(
+# Particle labels: external legs, quark loop edges and the Higgs
+higgs_mid = ((verts["H1"][0] + verts["H2"][0]) / 2, verts["H1"][1] + label_off)
+labels_df = pd.DataFrame(ext_labels + quark_labels + [(*higgs_mid, "H")], columns=[X, Y, LABEL])
+
+# Time arrow
+time_df = pd.DataFrame({X: [5.8], XEND: [10.2], Y: [0.9], YEND: [0.9]})
+time_lbl = pd.DataFrame({X: [8.0], Y: [0.4], LABEL: ["time"]})
+
+# Key: one sample per line style, all four are drawn in the diagram
+key_x0, key_len = 6.4, 1.3
+key_top, key_dy = 8.5, 0.6
+key_fermion = pd.DataFrame({X: [key_x0], XEND: [key_x0 + key_len], Y: [key_top], YEND: [key_top]})
+key_higgs = pd.DataFrame({X: [key_x0], XEND: [key_x0 + key_len], Y: [key_top - key_dy], YEND: [key_top - key_dy]})
+tk = np.linspace(0, 1, 300)
+key_photon = pd.DataFrame(
+    {X: key_x0 + tk * key_len, Y: key_top - 2 * key_dy + 0.14 * np.sin(2 * np.pi * 3 * tk), GROUP: 1}
+)
+key_phi = 2 * np.pi * 3 * tk
+key_gluon = pd.DataFrame(
     {
-        "x": [0.03, 0.03, (v1x + v2x) / 2, 0.97, 0.97, 0.97],
-        "y": [v1y + ext + 0.02, v1y - ext - 0.02, v1y + 0.13, v3y + 0.15, v3y + gluon_dy + 0.04, v1y - ext - 0.02],
-        "label": ["e⁻", "e⁺", "Z*", "q", "g", "q̅"],
+        X: key_x0 + tk * key_len + 1.5 * (key_len / 3) / (2 * np.pi) * (1 - np.cos(key_phi)),
+        Y: key_top - 3 * key_dy + 0.15 * np.sin(key_phi),
+        GROUP: 1,
     }
 )
-
-# Time axis
-time_df = pd.DataFrame({"x": [0.23], "xend": [0.63], "y": [0.10], "yend": [0.10]})
-time_lbl = pd.DataFrame({"x": [0.43], "y": [0.055], "label": ["time"]})
-
-# Legend (consolidated: one DataFrame per line type, one text DataFrame)
-leg_x0, leg_len = 0.09, 0.065
-leg_top, leg_dy = 0.97, 0.054
-
-leg_fermion = pd.DataFrame({"x": [leg_x0], "xend": [leg_x0 + leg_len], "y": [leg_top], "yend": [leg_top]})
-leg_boson_seg = pd.DataFrame(
-    {"x": [leg_x0], "xend": [leg_x0 + leg_len], "y": [leg_top - leg_dy], "yend": [leg_top - leg_dy]}
-)
-
-t_lp = np.linspace(0, 1, 200)
-leg_photon = pd.DataFrame(
-    {"x": leg_x0 + t_lp * leg_len, "y": (leg_top - 2 * leg_dy) + 0.009 * np.sin(t_lp * 5 * 2 * np.pi), "grp": 1}
-)
-
-t_lg = np.linspace(0, 1, 300)
-leg_gluon = pd.DataFrame(
+key_text = pd.DataFrame(
     {
-        "x": leg_x0 + t_lg * leg_len + 0.004 * np.sin(t_lg * 9 * 2 * np.pi),
-        "y": (leg_top - 3 * leg_dy) + 0.009 * np.sin(t_lg * 9 * 2 * np.pi + np.pi / 2),
-        "grp": 1,
-    }
-)
-
-leg_text = pd.DataFrame(
-    {
-        "x": [leg_x0 + leg_len + 0.013] * 4,
-        "y": [leg_top - i * leg_dy for i in range(4)],
-        "label": ["Fermion", "Boson (Z*)", "Photon (γ)", "Gluon (g)"],
+        X: [key_x0 + key_len + 0.3] * 4,
+        Y: [key_top - i * key_dy for i in range(4)],
+        LABEL: ["Fermion (t)", "Higgs (H)", "Photon (γ)", "Gluon (g)"],
     }
 )
 
 # Plot
-fermion_df[COLOR] = FERMION_COLOR
 title = "feynman-basic · python · letsplot · anyplot.ai"
 
 anyplot_theme = theme(
@@ -156,42 +171,48 @@ anyplot_theme = theme(
     legend_position="none",
 )
 
+arrowed = fermion_df[fermion_df[ARROWED]]
+plain = fermion_df[~fermion_df[ARROWED]]
+
 plot = (
     ggplot()
     + theme_void()
-    # Z* boson: the key mediator — emphasized with thicker dashed line
+    # Higgs scalar boson: dashed
     + geom_segment(
-        data=boson_df, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), size=3.8, color=BOSON_COLOR, linetype="dashed"
+        data=higgs_df, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), size=2.5, color=HIGGS_COLOR, linetype="dashed"
     )
-    # Fermion lines with direction arrows (lets-plot distinctive: native arrow())
+    # Top-quark loops: solid lines, native arrow() at the middle of each edge
+    + geom_segment(data=plain, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), size=2.5, color=FERMION_COLOR)
     + geom_segment(
-        data=fermion_df,
-        mapping=aes(x=X, y=Y, xend=XEND, yend=YEND, color=COLOR),
+        data=arrowed,
+        mapping=aes(x=X, y=Y, xend=XEND, yend=YEND),
         size=2.5,
-        arrow=arrow(angle=20, length=10, type="closed"),
+        color=FERMION_COLOR,
+        arrow=arrow(angle=20, length=12, type="closed"),
         tooltips=layer_tooltips().line("@particle"),
     )
     + scale_color_identity()
-    # Gluon bremsstrahlung (curly loops via geom_path)
+    # Gluons (curly, looped) and photons (wavy) as paths
     + geom_path(data=gluon_df, mapping=aes(x=X, y=Y, group=GROUP), size=2.5, color=GLUON_COLOR)
-    # Vertex dots with interactive hover (lets-plot distinctive: layer_tooltips)
+    + geom_path(data=photon_df, mapping=aes(x=X, y=Y, group=GROUP), size=2.5, color=PHOTON_COLOR)
+    # Vertex dots with interactive hover
     + geom_point(
-        data=vertex_df, mapping=aes(x=X, y=Y), size=10, color=INK, shape=16, tooltips=layer_tooltips().line("@vertex")
+        data=vertex_df, mapping=aes(x=X, y=Y), size=9, color=INK, shape=16, tooltips=layer_tooltips().line("@vertex")
     )
-    # Particle labels with rounded backgrounds (lets-plot distinctive: geom_label)
+    # Particle labels with rounded backgrounds
     + geom_label(
         data=labels_df,
         mapping=aes(x=X, y=Y, label=LABEL),
         fill=ELEVATED_BG,
-        size=22,
+        size=6,
         color=INK_SOFT,
         fontface="italic",
-        label_padding=0.2,
+        label_padding=0.25,
         label_r=0.15,
         label_size=0.3,
         alpha=1.0,
     )
-    # Time axis arrow
+    # Time arrow
     + geom_segment(
         data=time_df,
         mapping=aes(x=X, y=Y, xend=XEND, yend=YEND),
@@ -199,24 +220,24 @@ plot = (
         color=INK_SOFT,
         arrow=arrow(angle=20, length=7, type="open"),
     )
-    + geom_text(data=time_lbl, mapping=aes(x=X, y=Y, label=LABEL), size=10, color=INK_SOFT, fontface="italic")
-    # Legend
+    + geom_text(data=time_lbl, mapping=aes(x=X, y=Y, label=LABEL), size=5, color=INK_SOFT, fontface="italic")
+    # Key
     + geom_segment(
-        data=leg_fermion,
+        data=key_fermion,
         mapping=aes(x=X, y=Y, xend=XEND, yend=YEND),
         size=1.8,
         color=FERMION_COLOR,
         arrow=arrow(angle=20, length=6, type="closed"),
     )
     + geom_segment(
-        data=leg_boson_seg, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), size=1.8, color=BOSON_COLOR, linetype="dashed"
+        data=key_higgs, mapping=aes(x=X, y=Y, xend=XEND, yend=YEND), size=1.8, color=HIGGS_COLOR, linetype="dashed"
     )
-    + geom_path(data=leg_photon, mapping=aes(x=X, y=Y, group=GROUP), size=1.8, color=PHOTON_COLOR)
-    + geom_path(data=leg_gluon, mapping=aes(x=X, y=Y, group=GROUP), size=1.8, color=GLUON_COLOR)
-    + geom_text(data=leg_text, mapping=aes(x=X, y=Y, label=LABEL), size=10, color=INK_SOFT, hjust=0)
-    + coord_fixed(ratio=0.5625)
-    + xlim(-0.02, 1.08)
-    + ylim(0.02, 1.05)
+    + geom_path(data=key_photon, mapping=aes(x=X, y=Y, group=GROUP), size=1.8, color=PHOTON_COLOR)
+    + geom_path(data=key_gluon, mapping=aes(x=X, y=Y, group=GROUP), size=1.8, color=GLUON_COLOR)
+    + geom_text(data=key_text, mapping=aes(x=X, y=Y, label=LABEL), size=5, color=INK_SOFT, hjust=0)
+    + coord_fixed(ratio=1)
+    + xlim(0.3, 15.7)
+    + ylim(0.0, 9.0)
     + labs(title=title)
     + anyplot_theme
     + ggsize(800, 450)
