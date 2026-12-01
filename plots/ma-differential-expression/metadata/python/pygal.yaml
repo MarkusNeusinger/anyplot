@@ -12,118 +12,136 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 77
 review:
   strengths:
-  - 'Semantic color exception applied correctly: upregulated=Imprint green (#009E73/gain),
-    downregulated=Imprint matte red (#AE3030/loss), non-significant=muted anchor —
-    with size redundancy (dots_size 10 vs 5) for CVD support'
-  - 'All required spec features implemented: M=0 solid reference line, ±1 dashed threshold
-    lines, LOESS smoothing curve (binned+smoothed), significant gene highlighting,
-    top DE gene labeling'
-  - Both light and dark renders are clean with no theme failures; Imprint backgrounds
-    (#FAF8F1/#1A1A17) and adaptive chrome used correctly throughout
-  - 'Rich interactive tooltip data: each point carries gene name, A value, M value,
-    and p-value — leveraging pygal distinctive interactive HTML output'
+  - 'Semantic Imprint exception for direction: upregulated in #009E73, downregulated
+    in #AE3030, non-significant on the theme''s muted ink token, with dot size as
+    a second cue'
+  - 'Theme-adaptive chrome threaded through pygal''s Style: correct #FAF8F1 / #1A1A17
+    backgrounds and readable text in both renders'
+  - Per-point label dicts give every gene a gene / A / M / p tooltip in the interactive
+    HTML output
   weaknesses:
-  - Global opacity=0.72 is higher than spec recommended ~0.3 — the dense non-significant
-    cluster around M=0 shows visible overplotting blob; set opacity=0.35 in the Style
-    object to reduce overplotting in the dense cloud
+  - 'SC-02 (both): only 1,800 of the ~12,700 non-significant genes are drawn, so the
+    gray cloud is a thin sample and the chart shows fewer gray than colored points,
+    against C1 (one point per gene) → draw every gene. Likely cause: MAX_NONSIG subsampling
+    with np.random.choice.'
+  - 'SC-02 (both): the M = 0 line and the two dashed threshold lines end at A about
+    16.8 while genes reach A = 25.5, against C3 (lines across the whole expression
+    range) → run them to the maximum A. Likely cause: x_max = np.percentile(mean_expression,
+    99.5).'
+  - 'SC-02 (both): the scatter points render fully opaque, so the dense bands read
+    as solid blobs instead of density, against C5 (transparency on the points) → visible
+    alpha of about 0.3 on the dots. Likely cause: Style(opacity=0.72) does not reach
+    dots; pygal''s CSS sets .dot{fill-opacity:1}.'
+  - 'VQ-05 (both): x tick labels at 56 px are visibly larger than the 44 px y tick
+    labels → the same size on both axes (-12 px on x). Likely cause: label_font_size=56
+    vs major_label_font_size=44.'
+  - 'VQ-03 (both): the LOESS curve is a faint lavender hairline hidden under the significant
+    dots near M = 0 and hard to tell from the reference line, against C4 → a curve
+    visible above the points. Likely cause: the trend series is drawn under the dense
+    dots.'
+  - 'DQ-02 (both): real gene names (BRCA1, TP53, MYC, EGFR, KRAS ...) carry invented
+    fold changes and p-values → neutral identifiers (e.g. GeneA-style or synthetic
+    names) or real published values. Likely cause: the top_names list.'
+  - 'CQ-04 (code): lines 77-97 hand-roll the smoother (percentile bins, then four
+    passes of a 3-point moving average) → statsmodels.nonparametric.smoothers_lowess.lowess(m,
+    a, frac=0.3). Likely cause: the binned smoothing loop.'
+  - 'Suggestion: print the names of the few top DE genes next to their blue dots so
+    the static render shows which genes they are.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white, consistent with #FAF8F1 — not pure white
-      Chrome: Title "ma-differential-expression · python · pygal · anyplot.ai" clearly readable in dark text spanning ~70-75% of plot width; X-axis label "Mean Expression (A)" and Y-axis label "Log₂ Fold Change (M)" both readable; tick labels visible and legible; legend at bottom with 4-column layout readable
-      Data: Green dots (#009E73) form upregulated cloud above M=0; red dots (#AE3030) form downregulated cloud below M=0; muted gray dots fill the dense non-significant background cluster; M=0 solid reference line visible; dashed ±1 threshold lines visible; lavender (#C475FD) LOESS curve runs through data; blue (#4467A3) larger dots mark top DE genes
+      Background: warm off-white consistent with #FAF8F1
+      Chrome: title in dark ink at ~70% width; axis titles readable; x tick labels noticeably larger than the y tick labels; dotted grid subtle; 4-column legend at the bottom readable
+      Data: opaque green (#009E73) upregulated dots, smaller red (#AE3030) downregulated dots, tiny gray non-significant dots (thin sample) near M = 0, ten larger blue (#4467A3) top-gene dots; the M = 0 line and the dashed ±1 lines stop at A ~16.8 while points continue to 25.5; lavender LOESS curve is a barely visible hairline near M = 0
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black, consistent with #1A1A17 — not pure black
-      Chrome: Title visible in light-colored text; axis labels and tick labels all rendered in light/off-white text, clearly readable against dark background; no dark-on-dark failures observed; legend at bottom readable with light text
-      Data: Colors are identical to light render — green upregulated, red downregulated, muted gray non-significant, lavender LOESS, blue top DE genes — only chrome (background, text) flips
+      Background: warm near-black consistent with #1A1A17
+      Chrome: title, axis titles, ticks and legend in light ink, all readable; no dark-on-dark text
+      Data: categorical colors identical to the light render; gray dots on the light muted token; reference lines stop at A ~16.8; LOESS hairline barely visible; legend swatches clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=66, labels=56, ticks=44, legend=44);
-          both themes readable and proportional; legend items compact but legible
+        comment: Title, axis titles and ticks (44 px, balanced on both axes) and legend
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text overlap; 4-column legend fits without collision
+        comment: No text collisions; the 4-column legend fits below the axis title
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
-        passed: true
-        comment: Good size hierarchy (non-sig=3, down=5, up=10, top=16); global opacity=0.72
-          higher than spec ~0.3, causing visible overplotting in dense non-significant
-          cluster
+        passed: false
+        comment: LOESS curve barely visible (defect line); legend swatches close to
+          the marks
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Red/green semantic pair follows bioinformatics convention; size redundancy
-          adds CVD support but green/red remains dominant signal
+        comment: Up/down direction is also carried by y position and dot size, not
+          by red-green alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3200x1800 canvas, data fills plot area well, legend at bottom with
-          adequate margin
+        passed: false
+        comment: x tick labels at 56 px are visibly larger than the 44 px y tick labels
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mean Expression (A) and Log2 Fold Change (M) — descriptive with domain
-          context
+        comment: Mean Expression (A) and Log2 Fold Change (M), descriptive
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception correctly applied: up=#009E73, down=#AE3030,
-          non-sig=muted anchor, LOESS=#C475FD, top DE=#4467A3; backgrounds #FAF8F1/#1A1A17;
-          chrome theme-adaptive'
+        comment: 'Semantic exception up=#009E73, down=#AE3030, non-significant on
+          the muted ink token; LOESS #C475FD, top genes #4467A3; backgrounds #FAF8F1/#1A1A17
+          correct'
     design_excellence:
-      score: 11
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Well-configured: semantic color hierarchy, size variation, custom
-          Imprint palette; reads as refined library default rather than publication-level
-          design'
+        passed: false
+        comment: 'Style-guide baseline: Imprint colors, theme tokens, explicit sizes;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Grid lines subtle in both themes; chart border frame is pygal default;
-          margin_bottom=110 adds breathing room
+        passed: false
+        comment: Grid and frame at pygal defaults with theme colors; nothing beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: muted background cloud → green/red significant
-          → blue top hits; threshold lines and LOESS add analytical layers'
+        passed: false
+        comment: 'Self-chosen hierarchy: up/down split by color and dot size, muted
+          gray background cloud, larger blue top-gene dots'
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -131,30 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: pygal.XY scatter correctly implements MA plot
+        comment: pygal.XY scatter, correct MA plot
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 1
         max: 4
-        passed: true
-        comment: 'All features present: significant highlighting, M=0 reference line,
-          ±1 dashed thresholds, LOESS curve, transparency, top DE gene labeling'
+        passed: false
+        comment: Missed C1 (only 1,800 of ~12,700 non-significant genes drawn), C3
+          (reference and threshold lines stop at A about 16.8 while data runs to 25.5)
+          and C5 (points opaque)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=mean_expression (A), Y=log_fold_change (M), both axes span correct
-          ranges
+        comment: A on x, M on y; marks at their values, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ma-differential-expression · python · pygal · anyplot.ai
-          — exact required format; legend shows all 8 series'
+        comment: Title in the required format; legend labels readable and match the
+          series
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -162,25 +180,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all MA plot aspects: non-significant cloud, up/downregulated,
-          labeled top hits, reference lines, LOESS trend'
+        comment: Shows the non-significant band, up/down significant genes, thresholds,
+          trend and top hits
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Whole-transcriptome RNA-seq (15,000 genes), real cancer gene names
-          (BRCA1, TP53, MYC, EGFR, KRAS, PTEN), typical DESeq2 structure
+        passed: false
+        comment: Plausible RNA-seq scenario, but real gene names (BRCA1, TP53, MYC...)
+          carry invented fold changes (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Mean expression via exponential distribution (typical A values 1-25),
-          LFC mostly ±0.3 SD with DE genes at ±2.2-2.5, p-value simulation matches
-          data
+        comment: 'A 1-26, M within about +/-5, DE genes near +/-2.2-2.5: sensible
+          for log-scale expression; no Check values in the spec'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -188,55 +205,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports → tokens → data → LOESS → points → style →
-          chart → save; no functions or classes'
+        comment: Flat top-to-bottom script; the short to_point helper above its first
+          use costs nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at data generation and before subsampling
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, pygal, Style — all used
+        comment: os, sys, numpy, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity; LOESS and point-building loops necessary
-          for this data type; no fake interactivity
+        passed: false
+        comment: Lines 77-97 hand-roll a binned-mean plus moving-average smoother
+          instead of statsmodels lowess (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; correct pygal 3.1.3
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the current pygal
           API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Style object for theming; per-series dots_size override; point dicts
-          with value tuples and labels; stroke/show_dots control; legend_at_bottom_columns;
-          js=[] for PNG render
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Interactive HTML output, structured point labels for hover tooltips
-          (gene+A/M/p), dasharray stroke_style for dashed lines — pygal-specific but
-          reasonably standard XY usage
+        passed: false
+        comment: 'Standard pygal XY usage: Style object, per-series dots_size/stroke
+          overrides; default'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-point label dicts give a gene / A / M / p tooltip in the interactive
+          HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 16200
+    code: regression
+    note: '#16200 was kept because the review found it worse than the live version
+      here: Legend swatches now drawn at opacity 0.4 while the marks stay opaque:
+      they no longer match the marks and the Upregulated and Top DE genes swatches
+      turn dim against the dark background (legend swatches. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
