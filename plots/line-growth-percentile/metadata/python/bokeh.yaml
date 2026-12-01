@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:52:46Z'
-updated: '2026-12-01T21:30:54Z'
+updated: '2026-12-01T21:39:16Z'
 generated_by: claude-sonnet
-workflow_run: 46748266774
+workflow_run: 46749936356
 issue: 4555
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,30 +12,24 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-grow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Bands drawn with p.varea between adjacent percentile columns with graduated alpha
     (0.55/0.40/0.22), darker at the extremes and lighter at the median, distinguishable
     in both themes
-  - P50 emphasized at line_width 5 and alpha 0.9 against 2 px / 0.5 for the other
-    curves
+  - P50 emphasized at line_width 5 / alpha 0.9 against 2 px / 0.5 for the other curves,
+    so the median reads first
   - Right-margin P3–P97 Label models placed at each curve's last value, with the x
-    range derived from the data to make room
+    range extended from the data to make room
+  - 'Reference now tracks WHO weight-for-age for boys: P50 about 9.6 kg at 12, 12.0
+    at 24 and 14.3 kg at 36 months, computed from the median formula'
   - Patient trajectory in Imprint green with white-ringed size-20 markers, clearly
     contrasting with the blue bands in both themes
   - Legend groups the line and scatter renderers into one patient entry; HoverTool
-    on the visit markers for the HTML artifact
-  - Theme tokens threaded through every chrome element; both renders fully legible
+    restricted to the visit markers for the HTML artifact
   weaknesses:
-  - 'DQ-03 (both): the synthetic reference overstates WHO weight-for-age for boys
-    after infancy: P50 reads about 18.5 kg at 36 months (WHO about 14.3, +4.2 kg),
-    14.9 kg at 24 (WHO about 12.2) and P3 about 15.9 kg at 36 (WHO about 11.3), so
-    a patient at WHO-typical weights falls below P3 → median about 9.6 kg at 12, 12.2
-    at 24, 14.3 at 36 months (-0.6, -2.7, -4.2 kg). Likely cause: the cubic median_weight
-    = 3.3 + 0.7*age - 0.012*age^2 + 0.00012*age^3, whose linear term is too steep
-    past 6 months.'
-  - 'Suggestion: the ''WHO Reference Bands'' legend swatch shows the faintest inner
+  - 'Suggestion: the ''WHO Reference Bands'' legend swatch uses the faintest inner
     band and reads as a dark smudge in the dark render; an outer-band renderer would
     represent the bands better.'
   - 'Suggestion: starting the weight axis near 2 kg instead of 0 would give the bands
@@ -43,14 +37,14 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 edge to edge.
-      Chrome: bold dark title 'line-growth-percentile · python · bokeh · anyplot.ai' (~55% width), italic dark axis titles 'Age (months)' and 'Weight (kg)', INK_SOFT ticks 0–30 and 0–20, subtle 15% grid, legend top-left on an elevated panel, P97…P3 labels in the right margin beside their curve ends. All readable.
-      Data: six Imprint-blue (#4467A3) bands graduated darker at the extremes, lighter at the median; thin percentile lines with a thicker P50; green #009E73 patient line with white-ringed markers, 12 visits, rising along P75–P97 early then crossing below P3 after ~20 months.
+      Chrome: bold dark title 'line-growth-percentile · python · bokeh · anyplot.ai' (~55% width), italic dark axis titles 'Age (months)' and 'Weight (kg)', INK_SOFT ticks 0–30 and 0–15, subtle 15% grid, legend top-left on an elevated panel, P97…P3 labels in the right margin beside their curve ends. All readable.
+      Data: six Imprint-blue (#4467A3) bands graduated darker at the extremes and lighter at the median; thin percentile lines with a thicker P50 ending near 14.3 kg at 36 months; P3 about 11.6, P97 about 17 kg at 36 months. Green #009E73 patient line with white-ringed markers, 12 visits, tracking between P50 and P75 and ending at 14.8 kg.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 edge to edge, no light frame.
       Chrome: title and axis titles in light ink, ticks and P labels in light INK_SOFT, legend on #242420 panel; no dark-on-dark text.
-      Data: identical blue and green; bands read brighter at the extremes and darker at the median against the dark page, steps distinguishable; inner legend swatch faint but visible.
+      Data: identical blue and green; bands read brighter at the extremes and darker at the median against the dark page, steps distinguishable; the inner-band legend swatch is faint but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -84,14 +78,14 @@ review:
         max: 2
         passed: true
         comment: Green patient against blue bands, separated by hue, lightness and
-          form (markers vs fills)
+          form
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the canvas with reserved margins; nothing cut off; title
-          about 55% of width
+        comment: Plot fills the 3200x1800 canvas with reserved margins; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -104,7 +98,7 @@ review:
         max: 2
         passed: true
         comment: 'Patient #009E73, bands Imprint blue #4467A3 (boys); #FAF8F1 / #1A1A17
-          backgrounds edge to edge in both renders'
+          backgrounds in both renders'
     design_excellence:
       score: 10
       max: 20
@@ -123,7 +117,7 @@ review:
         max: 6
         passed: false
         comment: Minor ticks off, no outline, right margin derived from the age range
-          so the labels sit clear of the curves at their ends
+          so the labels sit clear of the curve ends
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -147,7 +141,7 @@ review:
         max: 4
         passed: true
         comment: Graduated band fills, P50 thicker, blue boys convention, P3–P97 right-margin
-          labels, connected patient markers, months axis; all C1–C5 met
+          labels, connected patient markers, months axis; C1–C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -162,7 +156,7 @@ review:
         passed: true
         comment: Title in the mandated format; legend entries descriptive
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,23 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All seven percentiles, six bands, a 12-visit trajectory crossing
-          curves over 0–36 months
+        comment: All seven percentiles, six bands, a 12-visit trajectory over 0–36
+          months
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral pediatric well-child scenario with realistic visit schedule
+        comment: Neutral pediatric well-child scenario with a realistic visit schedule
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Curves are smooth and ordered, but the cubic median overshoots WHO
-          weight-for-age for boys: about 10.2 kg at 12 months (WHO about 9.6), 14.9
-          kg at 24 (WHO about 12.2) and 18.5 kg at 36 (WHO about 14.3); birth median
-          3.3 kg is right (defect line)'
+        passed: true
+        comment: 'Checked against WHO boys weight-for-age: P50 reads about 9.6 kg
+          at 12, 12.0 at 24, 14.3 at 36 months (WHO about 9.6/12.2/14.3); P3 about
+          11.6 and P97 about 17.0 kg at 36 months; birth median 3.3 kg; values fall
+          out of the median formula'
     code_quality:
       score: 10
       max: 10
@@ -245,15 +239,15 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T21:27:29Z'
+  rendered_at: '2026-12-01T21:36:20Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - layer-composition
+  - fill-between
   - annotations
-  - custom-legend
   - hover-tooltips
+  - custom-legend
   - html-export
   patterns:
   - data-generation
@@ -262,5 +256,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling
