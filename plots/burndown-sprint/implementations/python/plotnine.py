@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 91/100 | Created: 2026-06-14
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import sys
@@ -11,6 +11,7 @@ sys.path.pop(0)  # prevent this file (plotnine.py) from shadowing the plotnine l
 
 import os
 
+import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
@@ -29,7 +30,6 @@ from plotnine import (
     labs,
     scale_color_manual,
     scale_x_continuous,
-    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -45,28 +45,57 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"
 
-# Sprint data: 10 working days (Jan 8–19 2024), days 0–11 include weekends
-# Day 4 (Jan 12, Fri): scope +8 pushes remaining up from expected ~25 to 33
-# Days 5–6 (Jan 13–14, Sat–Sun): weekend, remaining stays flat
-days = list(range(12))
+# Constants
+TICK_WEEKDAYS = (0, 2, 4)  # label Monday, Wednesday and Friday on the x axis
+
+# Columns: set these to your table's column names
+DAY = "Sprint day"  # role: day
+REMAINING = "Remaining story points"  # role: remaining
+IDEAL = "Ideal burndown"  # role: ideal
+SCOPE_CHANGE = "Scope change (story points)"  # role: scope_change
+DAY_NO = "Day number"  # role: extra
+SERIES = "Series"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sprint.csv", parse_dates=[DAY])
+# 10 working days (Jan 8-19 2024) with weekends in between; +8 points added on day 4 (Fri Jan 12)
 remaining = [40, 36, 33, 29, 33, 33, 33, 27, 21, 15, 8, 0]
-ideal = [round(40 * (1 - d / 11), 2) for d in range(12)]
-
-actual_df = pd.DataFrame({"day": days, "value": remaining, "series": "Actual Remaining"})
-ideal_df = pd.DataFrame({"day": days, "value": ideal, "series": "Ideal Burndown"})
-weekend_df = pd.DataFrame({"xmin": [4.5], "xmax": [6.5], "ymin": [-2.0], "ymax": [50.0]})
-
-# Behind/ahead-of-schedule ribbon: fills gap between actual and ideal lines
-ribbon_df = pd.DataFrame(
+df = pd.DataFrame(
     {
-        "day": days,
-        "ymin": [min(a, i) for a, i in zip(remaining, ideal, strict=True)],
-        "ymax": [max(a, i) for a, i in zip(remaining, ideal, strict=True)],
+        DAY: pd.date_range("2024-01-08", periods=len(remaining)),
+        REMAINING: remaining,
+        IDEAL: [round(remaining[0] * (1 - d / (len(remaining) - 1)), 2) for d in range(len(remaining))],
+        SCOPE_CHANGE: [0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0],
     }
 )
 
-x_breaks = [0, 2, 4, 7, 9, 11]
-x_labels = ["Jan 8\n(Mon)", "Jan 10\n(Wed)", "Jan 12\n(Fri)", "Jan 15\n(Mon)", "Jan 17\n(Wed)", "Jan 19\n(Fri)"]
+# Plot: reads only df and the constants above
+df[DAY_NO] = np.arange(len(df))
+top = max(df[REMAINING].max(), df[IDEAL].max())
+y_max = top * 1.075
+
+actual_df = df.copy()
+actual_df[SERIES] = "Actual Remaining"
+ideal_df = df.copy()
+ideal_df[SERIES] = "Ideal Burndown"
+ideal_df[REMAINING] = df[IDEAL]
+
+# Weekend band: the run of Saturday/Sunday rows, padded half a day each side
+weekend = df[df[DAY].dt.day_of_week >= 5][DAY_NO]
+weekend_df = pd.DataFrame(
+    {"xmin": [weekend.min() - 0.5], "xmax": [weekend.max() + 0.5], "ymin": [-y_max], "ymax": [2 * y_max]}
+)
+
+# Scope-change days: where the total scope shifts
+scope_df = df[df[SCOPE_CHANGE] != 0]
+
+# Behind/ahead-of-schedule ribbon: fills gap between actual and ideal lines
+ribbon_df = pd.DataFrame(
+    {DAY_NO: df[DAY_NO], "ymin": np.minimum(df[REMAINING], df[IDEAL]), "ymax": np.maximum(df[REMAINING], df[IDEAL])}
+)
+
+ticks = df[df[DAY].dt.day_of_week.isin(TICK_WEEKDAYS)]
+x_breaks = ticks[DAY_NO].tolist()
+x_labels = ticks[DAY].dt.strftime("%b %-d\n(%a)").tolist()
 
 ACTUAL_COLOR = IMPRINT_PALETTE[0]  # #009E73 — Imprint position 1, always first series
 IDEAL_COLOR = INK_SOFT  # theme-adaptive muted reference line
@@ -80,17 +109,24 @@ plot = (
         data=weekend_df, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), fill=INK_MUTED, alpha=0.15
     )
     # Behind/ahead-of-schedule ribbon: translucent fill shows the gap
-    + geom_ribbon(data=ribbon_df, mapping=aes(x="day", ymin="ymin", ymax="ymax"), fill=ANYPLOT_AMBER, alpha=0.12)
-    # Ideal burndown: straight dashed reference from 40 → 0
-    + geom_line(data=ideal_df, mapping=aes(x="day", y="value", color="series"), linetype="dashed", size=0.9)
+    + geom_ribbon(data=ribbon_df, mapping=aes(x=DAY_NO, ymin="ymin", ymax="ymax"), fill=ANYPLOT_AMBER, alpha=0.12)
+    # Ideal burndown: straight dashed reference from total scope to 0
+    + geom_line(data=ideal_df, mapping=aes(x=DAY_NO, y=REMAINING, color=SERIES), linetype="dashed", size=0.9)
     # Actual burndown: step series (work completed in discrete chunks)
-    + geom_step(data=actual_df, mapping=aes(x="day", y="value", color="series"), size=1.4)
-    # Scope change marker: amber dotted vline on day 4 (Jan 12)
-    + geom_vline(xintercept=4.0, linetype="dotted", color=ANYPLOT_AMBER, size=0.8)
-    # Scope change label (placed left of marker)
-    + annotate("text", x=3.8, y=40.5, label="Scope\n+8 pts", color=ANYPLOT_AMBER, size=3.8, ha="right", va="top")
+    + geom_step(data=actual_df, mapping=aes(x=DAY_NO, y=REMAINING, color=SERIES), size=1.4)
+    # Scope change marker: amber dotted vline on each day the total scope shifts
+    + geom_vline(xintercept=scope_df[DAY_NO].tolist(), linetype="dotted", color=ANYPLOT_AMBER, size=0.8)
     # Weekend label inside the shaded band
-    + annotate("text", x=5.5, y=20.0, label="Weekend", color=INK_MUTED, size=3.5, ha="center", va="center")
+    + annotate(
+        "text",
+        x=(weekend.min() + weekend.max()) / 2,
+        y=top * 0.9,
+        label="Weekend",
+        color=INK_MUTED,
+        size=8,
+        ha="center",
+        va="center",
+    )
     # Color scale for legend
     + scale_color_manual(
         values={"Actual Remaining": ACTUAL_COLOR, "Ideal Burndown": IDEAL_COLOR},
@@ -98,10 +134,9 @@ plot = (
         name="",
     )
     + scale_x_continuous(breaks=x_breaks, labels=x_labels)
-    + scale_y_continuous(breaks=[0, 10, 20, 30, 40])
-    # Clip view so weekend rect (ymin=-2, ymax=50) stays within the axes
-    + coord_cartesian(xlim=(-0.5, 11.5), ylim=(0, 43))
-    + labs(x="Sprint Day", y="Remaining Story Points", title=title)
+    # Clip view so the weekend rect stays within the axes
+    + coord_cartesian(xlim=(-0.5, len(df) - 0.5), ylim=(0, y_max))
+    + labs(x=DAY, y=REMAINING, title=title)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
@@ -121,5 +156,18 @@ plot = (
         legend_position="bottom",
     )
 )
+
+# Scope change label (placed left of each marker, above the data)
+for _, row in scope_df.iterrows():
+    plot = plot + annotate(
+        "text",
+        x=row[DAY_NO] - 0.2,
+        y=top + 0.5,
+        label=f"Scope\n+{row[SCOPE_CHANGE]:g} pts",
+        color=ANYPLOT_AMBER,
+        size=9,
+        ha="right",
+        va="top",
+    )
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=8, height=4.5, units="in")
