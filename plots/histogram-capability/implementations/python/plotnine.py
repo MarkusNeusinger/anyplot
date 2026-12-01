@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -103,8 +103,8 @@ plot = (
     + annotate("text", x=usl + 0.03 * span, y=peak_density * 0.95, label=USL, size=5.0, color=RED, fontweight="bold")
     + annotate(
         "label",
-        x=target + 0.04 * span,
-        y=peak_density * 0.82,
+        x=target - 0.02 * span,
+        y=peak_density * 1.07,
         label=TARGET,
         size=5.0,
         color=BLUE,
@@ -129,7 +129,7 @@ plot = (
         label_size=0.4,
     )
     + labs(x=MEASUREMENT, y="Density", title=title)
-    + scale_x_continuous(breaks=np.round(np.arange(lsl - 0.01, usl + 0.011, 0.01), 2).tolist())
+    + scale_x_continuous(breaks=np.linspace(lsl - span / 10, usl + span / 10, 13).tolist())
     + scale_y_continuous(expand=(0, 0, 0, 0))
     # Clip y-axis to data range; spec zone extends to ymax*3 so it fills the panel
     # without a visible upper boundary edge
