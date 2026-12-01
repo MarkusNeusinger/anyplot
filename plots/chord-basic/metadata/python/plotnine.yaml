@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: chord-basic
 created: '2026-06-17T01:45:11Z'
-updated: '2026-12-01T14:12:12Z'
+updated: '2026-12-01T14:19:48Z'
 generated_by: claude-sonnet
-workflow_run: 46663430158
+workflow_run: 46664918897
 issue: 858
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 79
+quality_score: 85
 review:
   strengths:
   - 'Builds d3-style chord geometry from plotnine grammar alone: geom_polygon layers
@@ -23,92 +23,78 @@ review:
   - 'Palette and theme tokens correct: Africa #009E73 first, canonical Imprint order,
     #FAF8F1 / #1A1A17 pages, identical data colors in both themes'
   - Realistic, neutral migration scenario at a plausible scale
+  - Labels anchored by side of the circle (ha/va from the arc angle) and the legend
+    replaced by direct labels, so the ring sits centred on the square canvas
   weaknesses:
-  - 'VQ-02 (both): the ''N. America'' label''s first letter sits on the outer edge
-    of its amber arc band and ''S. America'' touches the red band → clear of the band
-    by at least ~10 px. Likely cause: geom_text centered (ha=''center'') at R_LABEL
-    = 1.22, so long labels at the 2-4 o''clock positions reach inward; anchor labels
-    by side (ha=''left'' on the right half, ''right'' on the left half) or raise R_LABEL.'
-  - 'VQ-05 (both): the legend frame sits on the right canvas edge (x ≈ 2397-2399 of
-    2400) with ''N. America'' touching the frame, while the ring spans only ~57 %
-    of the canvas height with ~480 px empty below it → legend at least ~40 px inside
-    the edge and a ring that fills more of the square. Likely cause: a right-side
-    legend squeezed onto a 6×6 figure with coord_fixed xlim/ylim=(-1.4, 1.4); the
-    arcs are directly labeled, so legend_position=''none'' or ''bottom'' frees the
-    width.'
-  - 'VQ-01 (both): entity labels render near 6.5 pt, below the style guide''s 8 pt
-    label reference and smaller than the 9 pt legend text → about 9 pt (+2.5 pt).
-    Likely cause: geom_text(size=6.5).'
+  - 'Suggestion: the ring could grow slightly into the empty bands above and below
+    it (the labels sit left and right, so the vertical margin is larger than needed).'
   - 'Suggestion: a slightly higher ribbon alpha on the dark theme would give the ribbons
     the same presence as on the light page.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "chord-basic · python · plotnine · anyplot.ai" in dark ink, centered, readable. Bold entity labels (Africa, Asia, Europe, N. America, S. America, Oceania) in dark ink outside the ring, readable but smaller than the legend text; the "N" of "N. America" sits on the outer edge of the amber arc and "S. America" touches the red arc. Legend "Continent" on an elevated off-white box with a soft frame whose right edge is on the canvas edge; "N. America" touches that frame.
-      Data: six padded outer arc bands in Imprint order (Africa #009E73, Asia #C475FD, Europe #4467A3, N. America #BD8233, S. America #AE3030, Oceania #2ABCCD), sized by outflow; translucent (alpha 0.6) ribbons through the interior, each colored by its dominant source, with ends whose widths equal each direction's flow; page-colored hairlines separate slices. The ring fills only about 57 % of the canvas height, with wide empty bands above and below.
+      Chrome: title "chord-basic · python · plotnine · anyplot.ai" centred at the top in dark ink; bold 9 pt entity labels (Africa, Oceania, S. America, N. America, Europe, Asia) in dark ink, anchored outward by side and clear of every arc band; no legend (direct labels). All text readable.
+      Data: six padded outer arc bands in Imprint order (Africa #009E73 first, Asia #C475FD, Europe #4467A3, N. America #BD8233, S. America #AE3030, Oceania #2ABCCD) sized by outflow; translucent (alpha 0.6) ribbons through the interior, colored by the dominant source, with end widths equal to each direction's flow; page-colored hairlines between slices. Ring centred on the square canvas.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, entity labels and legend title in light ink, legend entries in soft light ink on the #242420 legend box; no dark-on-dark text. Same label-on-arc contact at N. America and the same legend frame on the right canvas edge.
-      Data: arc and ribbon colors identical to the light render; ribbons read deeper over the dark page but stay distinguishable, brand green visible.
+      Chrome: title and entity labels in light ink, clearly readable; no dark-on-dark text.
+      Data: arc and ribbon colors identical to the light render; ribbons read deeper over the dark page but stay distinguishable where they cross; brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: Title and legend readable in both themes; entity labels render near
-          6.5 pt, below the 8 pt reference and smaller than the 9 pt legend text (defect
-          line)
+        passed: true
+        comment: Title 12 pt, bold entity labels 9 pt, all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The 'N. America' label overlaps its amber arc band and 'S. America'
-          touches the red band (defect line); chord pile-up in the centre is permitted
-          by the spec
+        passed: true
+        comment: Labels anchored outward by side and clear of every arc band; chord
+          pile-up in the centre is permitted (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs opaque, ribbons translucent, thin flows visible; legend swatches
-          visible in both themes
+        comment: Arc bands opaque, ribbons translucent (alpha 0.6), hair-thin flows
+          still visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe, adequate contrast
+        comment: Imprint palette, CVD-safe; entities also identified by direct labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: Legend frame on the right canvas edge, ring uses only ~57 % of canvas
-          height with large empty bands (defect line)
+        passed: true
+        comment: Ring centred, legend dropped, labels inside the canvas with margin;
+          square canvas used well
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: N/A axes (theme_void); legend title 'Continent' is reader text
+        comment: 'N/A: theme_void chart without axes; the title is the mandated format'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First entity #009E73, canonical Imprint order, correct backgrounds,
-          data colors identical across themes'
+        comment: 'Africa #009E73 first, canonical Imprint order, #FAF8F1 / #1A1A17
+          pages, data colors identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,13 +103,14 @@ review:
         max: 8
         passed: false
         comment: Page-colored hairline separators between slices and ribbons and bold
-          outward labels go beyond the baseline
+          entity labels go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Padded angular gaps between entity arcs; legend placement unrefined
+        comment: Side-aware label anchoring (ha/va by angle) and direct labels in
+          place of a redundant legend give a balanced, centred composition
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -145,7 +132,7 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 labeled arcs sized by flow, C2 flow-proportional anchored chords,
+        comment: C1 labeled arcs sized by outflow, C2 flow-proportional anchored ribbons,
           C3 entity colors with translucency, C4 both directions as ribbon end widths;
           hover N/A for static plotnine
       - id: SC-03
@@ -153,13 +140,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Ribbon ends sit on direction-specific slices of the right arcs
+        comment: Each ribbon end sits on the direction-specific slice of the correct
+          entity arc; widths proportional to flow
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries match the entities
+        comment: Title format correct; every entity color is directly labeled at its
+          arc, so no legend is needed
     data_quality:
       score: 15
       max: 15
@@ -176,7 +165,7 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Migration flows between six continents, neutral
+        comment: Annual migration flows between six continents, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -199,7 +188,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hard-coded matrix
+        comment: Deterministic hard-coded flow matrix
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -211,13 +200,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Chord geometry has no plotnine call to replace it; no fake UI
+        comment: Chord geometry has no plotnine call that computes it; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 2400x2400
+        comment: Saves plot-{THEME}.png at 2400x2400 with current API
     library_mastery:
       score: 4
       max: 10
@@ -227,8 +216,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: 'geom_polygon with group/fill aesthetics, scale_fill_manual, coord_fixed,
-          theme_void: the default level'
+        comment: 'geom_polygon with group/fill aesthetics, scale_fill_manual with
+          limits, coord_fixed, theme_void: the default level'
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -238,17 +227,19 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T14:07:56Z'
+  rendered_at: '2026-12-01T14:16:21Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - bezier-curves
+  - annotations
   patterns:
-  - matrix-construction
   - long-to-wide
+  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
+  - alpha-blending
   - edge-highlighting
