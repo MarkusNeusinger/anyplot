@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
-from matplotlib.collections import LineCollection
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import LinearSegmentedColormap, Normalize
 from matplotlib.gridspec import GridSpec
 
 
@@ -104,15 +104,11 @@ for ax, curve in zip(axes, curves, strict=True):
     t_lo, t_hi = sub[T].min(), sub[T].max()
     ax.set_facecolor(PAGE_BG)
 
-    # Gradient line: one LineCollection segment per pair of consecutive samples, colored by t
-    pts = np.column_stack([sub[X], sub[Y]]).reshape(-1, 1, 2)
-    segs = np.concatenate([pts[:-1], pts[1:]], axis=1)
-    lc = LineCollection(segs, cmap=imprint_seq, linewidths=3)
-    lc.set_array(sub[T].to_numpy()[:-1])
-    lc.set_clim(t_lo, t_hi)
-    ax.add_collection(lc)
+    # Curve: dense samples in t order, hue = t on the Imprint ramp (overlapping dots read as a line)
+    sns.scatterplot(
+        data=sub, x=X, y=Y, hue=T, hue_norm=(t_lo, t_hi), palette=imprint_seq, s=16, linewidth=0, legend=False, ax=ax
+    )
     ax.margins(x=0.08, y=0.2)
-    ax.autoscale_view()
 
     # Start marker, and an end marker unless the curve closes on its start
     first, last = sub.iloc[[0]], sub.iloc[[-1]]
@@ -146,7 +142,7 @@ for ax, curve in zip(axes, curves, strict=True):
         )
 
     # Colorbar with π-symbol tick labels
-    cb = fig.colorbar(lc, ax=ax, shrink=0.65, pad=0.04)
+    cb = fig.colorbar(ScalarMappable(norm=Normalize(t_lo, t_hi), cmap=imprint_seq), ax=ax, shrink=0.65, pad=0.04)
     cb.set_label(T, fontsize=8, color=INK)
     ticks = np.linspace(t_lo, t_hi, 3)
     cb.set_ticks(ticks)

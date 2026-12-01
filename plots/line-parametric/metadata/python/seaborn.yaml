@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:36:49Z'
-updated: '2026-12-01T22:59:58Z'
+updated: '2026-12-01T23:07:34Z'
 generated_by: claude-sonnet
-workflow_run: 46764207528
+workflow_run: 46765667745
 issue: 4424
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,43 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-para
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 81
+quality_score: 85
 review:
   strengths:
-  - imprint_seq marks ramp with the theme's own stops (light green→deep blue→violet,
-    dark olive→green→pale blue), so traversal direction reads in both renders
-  - Equal aspect on both panels; 1000 samples per curve render cusps and self-intersections
-    smoothly
-  - Closed Lissajous gets one 't = 0 / 2π (closed)' marker while the spiral gets separate
-    start circle and end square on the true first/last points
-  - π-symbol colorbar ticks and equation panel titles; legends placed in reserved
-    top margins clear of every curve
-  - sns.set_theme rc threads theme tokens through all chrome; both renders pass the
-    readability check
-  - Clean top-to-bottom structure with a tidy long-format DataFrame and a per-panel
-    loop
+  - sns.scatterplot reads the tidy long-format df with hue=t, hue_norm and the Imprint
+    imprint_seq ramp as palette, so seaborn itself draws both gradient curves; 1000
+    dense dots per curve merge into an even stroke
+  - imprint_seq marks stops per theme (light green->deep blue->violet, dark olive->green->pale
+    blue), so the direction of increasing t reads in both renders
+  - Equal aspect on both panels keeps the spiral's turns round and the Lissajous lobes
+    in true proportion
+  - The closed Lissajous gets one 't = 0 / 2π (closed)' marker, the spiral separate
+    start circle and end square on its true first and last points
+  - π-symbol colorbar ticks and equation panel titles; legends placed in a reserved
+    top margin clear of every curve
+  - sns.set_theme rc threads the theme tokens through all chrome; both renders pass
+    the readability check
   weaknesses:
-  - 'LM-01 (code): lines 110-113 draw both curves with matplotlib LineCollection +
-    ax.add_collection, and seaborn draws only the three endpoint markers (lines 120-145),
-    so the file draws the data → hand the curve samples to a seaborn call, e.g. sns.scatterplot(data=sub,
-    x=X, y=Y, hue=T, palette=imprint_seq, s=small, linewidth=0, legend=False) at the
-    1000-sample density, or sns.lineplot(sort=False) for the path. Likely cause: the
-    gradient line built by hand with LineCollection.'
   - 'Suggestion: align the two panel titles at one height (they sit at different heights
     because the equal-aspect axes differ in height).'
   - 'Suggestion: a smaller wspace (0.55) would let both equal-aspect panels grow into
     the empty bands above and below.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1.
-      Chrome: suptitle 'line-parametric · python · seaborn · anyplot.ai' dark ink; panel titles with equations; x(t)/y(t) axis labels, ticks, colorbar labels 'Parameter t' with 0/π/2π and 0/2π/4π ticks all readable; legends with elevated fill at top of each panel.
-      Data: Lissajous 3:2 and Archimedean spiral as gradient lines from #009E73 through deep blue to dark violet; green start circle at origin (closed marker on Lissajous), red #AE3030 end square at (4π, 0) on the spiral; italic 'freq. ratio 3 : 2' note bottom right.
+      Background: warm off-white #FAF8F1 on figure and both axes.
+      Chrome: suptitle 'line-parametric · python · seaborn · anyplot.ai' in dark ink; panel titles 'Lissajous: x = sin(3t), y = sin(2t)' and 'Spiral: x = t·cos(t), y = t·sin(t)'; x(t)/y(t) axis labels, tick labels, colorbar labels 'Parameter t' with 0/π/2π and 0/2π/4π ticks all readable; legends with elevated fill at the top of each panel; italic muted 'freq. ratio 3 : 2' note bottom right of the left panel.
+      Data: Lissajous 3:2 figure and Archimedean spiral as even gradient strokes from #009E73 through deep blue to dark violet; green start circle at the origin labelled 't = 0 / 2π (closed)' on the Lissajous, green start circle and red #AE3030 end square at (4π, 0) on the spiral. Equal aspect on both panels.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: suptitle, panel titles, axis labels, ticks and colorbar text in light ink; no dark-on-dark text.
-      Data: gradient uses the dark marks stops (olive → brand green → pale blue); start/end marker colors identical to light.
+      Chrome: suptitle, panel titles, axis labels, ticks, colorbar text and legend text in light ink; no dark-on-dark text; spines light grey.
+      Data: gradient uses the dark marks stops (olive -> brand green -> pale blue), as a continuous ramp should; start #009E73 and end #AE3030 markers identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,49 +55,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Explicit sizes: suptitle 12, panel titles 10, axis labels 10, ticks/colorbar/legend
-          8 pt; all text readable in both themes'
+        comment: 'Explicit sizes: suptitle 12, panel titles and axis labels 10, ticks/legend/colorbar
+          8 pt, the muted ratio note 7 pt; all text readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; both legends sit in clear space above the curves,
-          the freq.-ratio note is clear of the curve
+        comment: No text collisions; legends sit in the reserved top margin above
+          the curves, the ratio note sits clear of the Lissajous figure
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at linewidth 3 with 1000 samples each; 150-size endpoint markers
-          with page-colored outline; legend glyphs visible in both themes
+        comment: 1000 dense dots per curve (s=16, no edge) merge into an even stroke;
+          150-size start/end markers with page-colored outline; legend glyphs visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Marks ramp keeps 3:1 against the page; start/end use color and shape
-          (circle vs square)
+        comment: Marks ramp keeps contrast against both pages; start and end differ
+          by shape (circle vs square) as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); nothing clipped; empty top/bottom
-          bands are the margins equal aspect leaves (permitted by the spec)
+        comment: No canvas-gate file (3200x1800 passed); nothing clipped; the empty
+          bands above and below are the margins equal aspect leaves, which the spec
+          permits
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x(t), y(t) and 'Parameter t' colorbar label; equation panel titles
+        comment: x(t), y(t) and 'Parameter t' colorbar labels; equation panel titles
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq marks stops per theme (light green->deep blue->violet,
-          dark olive->green->pale blue); start #009E73, end #AE3030; backgrounds #FAF8F1/#1A1A17'
+        comment: 'Imprint imprint_seq marks stops per theme (light green->deep blue->violet,
+          dark olive->green->pale blue); start #009E73, end #AE3030; backgrounds #FAF8F1
+          / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -112,22 +110,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Raised one: equation-as-panel-title typography and pi-symbol colorbar
-          ticks are typographic choices beyond the baseline'
+        comment: 'Raised one: equations as panel titles and pi-symbol colorbar ticks
+          are typographic choices beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one: legends placed in a reserved top margin (y margin 0.2)
-          so no curve runs under them; panel titles still sit at different heights'
+        comment: 'Raised one: y-margin 0.2 reserves a band for the legends so no curve
+          runs under them'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Raised one: closed-curve marker labelled ''t = 0 / 2pi (closed)''
-          versus separate start/end on the spiral contrasts closed and open traversal'
+        comment: 'Raised one: one ''t = 0 / 2pi (closed)'' marker on the Lissajous
+          against separate start/end on the spiral contrasts closed and open traversal'
     spec_compliance:
       score: 15
       max: 15
@@ -137,21 +135,21 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parametric curves drawn as continuous gradient lines
+        comment: Parametric curves traced in t order with a t gradient
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C5 met: equal aspect on both axes, gradient in
-          increasing t with colorbar naming t, Lissajous + spiral each titled, start/end
-          markers on true first/last points, 1000-point density'
+        comment: 'All Notes and C1-C5: smooth continuous curves at 1000 samples, equal
+          aspect on both axes, gradient in increasing t with colorbar naming t, Lissajous
+          and spiral each titled, start/end markers on the true first/last points'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x/y map correctly; axes fitted; colorbar ticks 0/pi/2pi and 0/2pi/4pi
+        comment: x/y mapped correctly; axes fitted; colorbar ticks 0/pi/2pi and 0/2pi/4pi
           readable
       - id: SC-04
         name: Title & Legend
@@ -169,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows self-intersection, closed vs open curves, cusp-free smooth
-          rendering, traversal direction
+        comment: Self-intersections, closed vs open curve, smooth cusps, traversal
+          direction all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
         comment: Classical Lissajous 3:2 and Archimedean spiral, neutral mathematical
-          context
+          content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: x=sin(3t), y=sin(2t) over [0,2pi] spans +/-1; spiral x=t
-          cos t over [0,4pi] ends at (4pi, 0) ~ (12.57, 0), matches the end square'
+        comment: 'Checked: Lissajous spans +/-1 on both axes; spiral over [0, 4pi]
+          ends at (4pi, 0) ~ (12.57, 0), where the end square sits'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +193,7 @@ review:
         max: 3
         passed: true
         comment: Top to bottom; short pi_label helper above first use; per-panel loop
-          with drawing in its body
+          with the drawing in its body
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,35 +219,34 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at 3200x1800, current API
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'Route: the file draws the data (matplotlib LineCollection holds
-          both curves); seaborn draws only the endpoint markers (defect line)'
+        passed: true
+        comment: 'Default: sns.scatterplot reads the tidy df with hue=T, hue_norm
+          and the ramp as palette; sns.set_theme rc and sns.despine'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: 'Route: the file draws the data; LM items are 0'
+        comment: 'Default: nothing beyond what the library prompt mandates; the colorbar
+          is a matplotlib ScalarMappable'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T22:55:52Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-01T23:04:19Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - subplots
-  - annotations
   - manual-ticks
-  - layer-composition
+  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
@@ -257,5 +254,5 @@ impl_tags:
   dataprep: []
   styling:
   - custom-colormap
-  - minimal-chrome
+  - edge-highlighting
   - grid-styling
