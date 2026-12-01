@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -145,21 +145,14 @@ plot = (
     + scale_y_continuous(breaks=ticks, minor_breaks=[])
     # EVM and SNR annotations
     + annotate(
-        "text",
-        x=label_x,
-        y=-reach * 0.822,
-        label=f"EVM = {evm:.1f}%",
-        size=4.5,
-        ha="right",
-        color=INK,
-        fontweight="bold",
+        "text", x=label_x, y=-reach * 0.865, label=f"EVM = {evm:.1f}%", size=9, ha="right", color=INK, fontweight="bold"
     )
     + annotate(
         "text",
         x=label_x,
-        y=-reach * 0.922,
+        y=-reach * 0.945,
         label=f"SNR = {SNR_DB} dB  ·  {len(df)} symbols",
-        size=3.8,
+        size=7.5,
         ha="right",
         color=INK_SOFT,
     )
@@ -176,11 +169,13 @@ plot = (
         panel_grid_major=element_blank(),
         panel_grid_minor=element_blank(),
         axis_line=element_line(color=INK_SOFT, size=0.6),
-        legend_position="right",
+        legend_position="bottom",
+        legend_direction="horizontal",
+        legend_margin=3,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_blank(),
-        legend_key=element_rect(fill=PAGE_BG),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     )
 )
 
