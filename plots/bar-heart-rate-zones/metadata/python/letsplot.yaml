@@ -12,131 +12,113 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - 'Semantic zone palette: all five zone colors drawn from Imprint palette members
-    with documented semantic exception (grey/blue/green/ochre/red matching fitness-platform
-    convention)'
-  - 'Full spec compliance: dual-metric bar labels (minutes + %), multi-line x-axis
-    ticks showing zone code + name + HR boundary, subtitle contextualising the session'
-  - 'Excellent theme-adaptive chrome: PAGE_BG, INK, INK_SOFT, INK_MUTED, RULE all
-    correctly branched on ANYPLOT_THEME — both renders pass the readability checklist'
-  - 'Distinctive letsplot feature: layer_tooltips() with .title()/.line() API configuring
-    rich interactive HTML tooltips per zone'
-  - 'Clean, KISS structure: no functions/classes, all imports used, deterministic
-    hardcoded data, correct ggsize(800,450)+scale=4 canvas'
+  - Fixed Z1→Z5 order on a zero-based, untruncated time axis with conventional zone
+    colors from Imprint members and the muted anchor for Z1
+  - Two-line x ticks carry zone code, name and bpm boundary, clear of the duration
+    labels
+  - Duration + share labels above every bar, subtitle framing the 60-minute tempo
+    run
+  - layer_tooltips() with .title()/.line() structured HTML hover card
+  - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
-  - 'Z1 bar color uses theme-adaptive INK_MUTED (#6B6A63 light / #A8A79F dark), so
-    the data colour changes between renders — use a fixed grey hex (e.g. #6B6A63 or
-    #808080) so the zone identity is identical in both themes'
-  - 'Design emphasis is absent: Z2 dominance (37% of training time) is not visually
-    reinforced — consider a bolder border or a background annotation band to highlight
-    the key coaching insight'
-  - geom_text bar labels (size=4mm) may read small on mobile (~400px scaled) — size=5
-    would improve mobile legibility without crowding
+  - 'DE-02 (both): the panel is boxed on all four sides, though a bar chart needs
+    no enclosed panel → the L-shaped frame (top and right borders removed). Likely
+    cause: panel_background=element_rect(fill=PAGE_BG) without size=0 draws lets-plot''s
+    default stroke.'
+  - 'Suggestion: a slightly heavier weight on the dominant Z2 duration label could
+    give the chart a focal point without adding a layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — confirmed not pure white, correct surface colour.
-      Chrome: Title "bar-heart-rate-zones · python · letsplot · anyplot.ai" in dark INK (#1A1A17) at ~16pt — clearly readable. Subtitle "60-minute tempo run · training intensity distribution" in INK_SOFT — clearly readable. Y-axis label "Time (minutes)" in INK at 12pt. X-axis tick labels (multi-line: zone code, name, HR range) in INK_SOFT at 10pt — all readable. Bar labels ("8 min · 13%", "22 min · 37%", etc.) in INK above each bar — readable.
-      Data: Five bars in Z1→Z5 order. Z1 Recovery = medium dark grey (#6B6A63 / INK_MUTED), Z2 Endurance = blue (#4467A3), Z3 Aerobic = brand green (#009E73), Z4 Threshold = ochre (#BD8233), Z5 Maximum = matte red (#AE3030). All bars clearly distinguishable from the warm off-white background. Heights: Z1=8, Z2=22, Z3=15, Z4=12, Z5=3 min.
-      Legibility verdict: PASS — all text is clearly readable against the #FAF8F1 surface.
+      Background: warm off-white #FAF8F1; the panel is enclosed by a dark box on all four sides.
+      Chrome: title "bar-heart-rate-zones · python · letsplot · anyplot.ai" in dark ink, subtitle with session context in soft ink, y title "Time (minutes)", ticks 0–25, two-line x ticks with zone code, name and bpm range. All readable, subtle y-grid.
+      Data: five bars Z1→Z5 from zero: Z1 8 min muted grey #6B6A63, Z2 22 min blue #4467A3, Z3 15 min green #009E73, Z4 12 min ochre #BD8233, Z5 3 min red #AE3030; labels "8 min · 13%" … "3 min · 5%" above the bars at geom_text size 4.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — confirmed not pure black, correct surface colour.
-      Chrome: Title and subtitle in light INK (#F0EFE8) — clearly readable against dark background. Axis labels, tick labels, and bar labels in INK_SOFT (#B8B7B0) — clearly readable. No dark-on-dark text failures observed anywhere. Subtle grey grid lines at 15% opacity visible but non-dominant.
-      Data: Bar data colours mostly identical to light render — Z2 blue, Z3 green, Z4 ochre, Z5 red all unchanged. Z1 (INK_MUTED) shows as lighter grey (#A8A79F) in dark vs darker grey (#6B6A63) in light — the only data colour that shifts between themes due to use of theme-adaptive INK_MUTED anchor.
-      Legibility verdict: PASS — all text is readable against the #1A1A17 surface; no dark-on-dark failures.
+      Background: warm near-black #1A1A17, panel enclosed by a grey four-sided box.
+      Chrome: all text in light ink, readable; no dark-on-dark; grid subtle.
+      Data: Z2–Z5 identical to light; Z1 takes the dark stop of the muted anchor (#A8A79F), as the anchor is theme-adaptive by design.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=16, subtitle=10, axis_title_y=12,
-          axis_text=10, geom_text=4). Both renders fully readable. Minor: bar labels
-          at size=4mm may be slightly small at mobile widths.'
+        comment: Explicit sizes (title 16, axis title 12, ticks 10, bar labels geom_text
+          size 4 ≈ 11 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Bar labels positioned above bars with vjust=-0.5,
-          y-limit=27 provides adequate headroom above Z2 bar at 22 min. Multi-line
-          x-axis labels well-spaced.
+        comment: 'No collisions: bar labels clear above bars, HR ranges on the ticks'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 5 bars clearly visible in both renders. Width=0.6 provides prominent,
-          well-sized bars for 5 data points. All zone colours contrast well against
-          both backgrounds.
+        comment: Five wide bars with outlines, clearly visible on both pages; five
+          labels fit their bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Semantic zone colours from Imprint palette are CVD-safe. Adjacent
-          bars (grey/blue, blue/green, green/ochre, ochre/red) have sufficient perceptual
-          distance.
+        comment: Grey/blue/green/ochre/red sequence, adjacent bars well separated;
+          zones also named on ticks
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title occupies ~65-70% of width.
-          No overflow or clipping in either render. Generous whitespace. L-shaped
-          spine frame.
+        comment: Canvas 3200x1800, plot fills it, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title follows required format. Y-axis 'Time (minutes)' is descriptive
-          with units. X-axis blank (zone info on tick labels). Subtitle provides context.
+        comment: '''Time (minutes)'' with unit; x identified by descriptive tick labels'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Zone colours are all Imprint palette members (semantic exception
-          documented). Backgrounds correct (#FAF8F1 / #1A1A17). However Z1 uses INK_MUTED
-          which is theme-adaptive: #6B6A63 light / #A8A79F dark — data colour changes
-          between themes, violating the rule that data colours must be identical across
-          renders.'
+        passed: true
+        comment: Z1 uses the muted semantic anchor (#6B6A63/#A8A79F, theme-adaptive
+          by design); the other zones are Imprint members via semantic exception;
+          chrome correct
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Intentional semantic palette with documented exception, multi-dimensional
-          x-axis labels (code+name+HR range), dual-metric bar labels (minutes+%),
-          subtitle context. Meaningful design thought above default.
+        passed: false
+        comment: 'Beyond baseline: title/subtitle hierarchy with session context,
+          two-line ticks stacking code, name and bpm range'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 0
         max: 6
-        passed: true
-        comment: Legend suppressed (correct for this chart), y-grid only, RULE at
-          15% opacity, subtle bar edges at size=0.3, L-shaped frame. Clean execution.
+        passed: false
+        comment: 'Short of the baseline: the panel is boxed on all four sides where
+          nothing requires an enclosed panel (defect line)'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Zone colour progression (grey→blue→green→ochre→red) naturally conveys
-          intensity escalation. Dual labels give absolute and relative training load.
-          Missing: no visual emphasis on Z2 dominance (the key insight for a 60-min
-          tempo run).'
+        passed: false
+        comment: Share-of-session percentages next to each duration let the reader
+          read the intensity split; no focal point beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -146,29 +128,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical bar chart with Z1-Z5 zones in fixed order. Correct chart
-          type.
+        comment: Vertical bar chart, one bar per zone
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: conventional zone colours, Z1→Z5 order, duration
-          labels, HR boundary annotations on x-axis, zone name labels.'
+        comment: Zone colors, fixed order, duration labels, HR ranges on ticks, zone
+          names (C1–C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=zones (Z1-Z5), Y=minutes. All 5 zones present with correct durations
-          (8+22+15+12+3=60 min).
+        comment: Zones on x, minutes on y, zero baseline, untruncated axis
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-heart-rate-zones · python · letsplot · anyplot.ai' matches
-          required format. No legend needed (zone info on x-axis).
+        comment: Title in required format; no legend needed as ticks name each zone
     data_quality:
       score: 15
       max: 15
@@ -178,23 +157,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 5 zones shown. Duration + percentage annotations. HR boundary
-          ranges. Full training intensity spectrum from recovery to maximum.
+        comment: All five zones, durations, HR boundaries
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 60-minute tempo run with Z1:8, Z2:22, Z3:15, Z4:12, Z5:3 matches
-          spec example. Distribution is physiologically realistic. HR ranges are plausible.
-          Neutral fitness context.
+        comment: Plausible 60-minute tempo run matching spec example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis 0-27 with max bar at 22 min. HR ranges physiologically plausible
-          (<114 to >171 bpm). Scale is appropriate for a 60-minute session.
+        comment: 'Checked: durations sum to 60 min; percentages 13/37/25/20/5 read
+          correctly; bpm ranges plausible'
     code_quality:
       score: 10
       max: 10
@@ -204,33 +180,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Clean sequential structure.
+        comment: Imports → constants → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded as inline lists. Deterministic output.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names are used. Only necessary imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean dict for zone_axis_labels. Title size scaling formula. Theme
-          token pattern is clean and readable.
+        comment: Concise; no hand-rolled algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses ggsave with scale=4.
-          Correct.
+        comment: Saves plot-{THEME}.png and .html with current ggsave
     library_mastery:
       score: 7
       max: 10
@@ -239,18 +213,28 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: geom_bar(stat='identity'), scale_x_discrete(labels=dict), scale_fill_manual,
-          theme_classic + theme overrides — all idiomatic letsplot/ggplot2 patterns.
+          theme_classic + theme overrides — idiomatic grammar; dict-mapped tick labels
+          above default
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: layer_tooltips() with .title()/.line() is a distinctive letsplot
-          API for configuring structured HTML tooltips. HTML export via ggsave. Above
-          default.
+        passed: false
+        comment: layer_tooltips().title().line() structured hover card is lets-plot
+          specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16022
+    code: regression
+    note: '#16022 was kept because the review found it worse than the live version
+      here: Z1 bar moved from the muted semantic anchor to the custom grey #7F7E77,
+      outside the Imprint palette and anchors (VQ-07) (Z1 Recovery bar, both renders
+      (most visible in dark, now a darker grey)). Keep these as the live version has
+      them.'
 impl_tags:
   dependencies: []
   techniques:
