@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -77,9 +77,9 @@ elevation = np.clip(1200 + broad_shape + ridge1 + ridge2 + ridge3 + valley + noi
 landmark_names = [
     "Talbach Village",
     "Steinberg Pass",
-    "Grünsee Lake",
     "Hochwand Summit",
-    "Felsentor Saddle",
+    "Grünsee Lake",
+    "Felsentor Peak",
     "Alpenhof Hut",
     "Gipfelkreuz Peak",
     "Bergdorf Village",
@@ -128,16 +128,29 @@ y_top = df[ELEVATION].max() + 0.25 * y_span
 # right-aligned (hjust=1) so it does not overflow the plot.
 landmarks = df[df[LANDMARK].notna()].copy()
 n_marks = len(landmarks)
-nudge_y = np.resize([0.12, 0.27, 0.10, 0.31, 0.11, 0.23, 0.27, 0.12], n_marks) * y_span
-nudge_x = np.resize([-0.017, -0.042, 0.09, -0.042, 0.033, 0.008, 0.008, 0.0], n_marks) * x_span
+nudge_y = np.resize([0.20, 0.27, 0.21, 0.34, 0.11, 0.23, 0.27, 0.50], n_marks) * y_span
+nudge_x = np.resize([-0.017, -0.042, -0.07, -0.05, 0.033, 0.008, 0.008, 0.0], n_marks) * x_span
 landmarks["label_x"] = landmarks[DISTANCE] + nudge_x
 landmarks["label_y"] = landmarks[ELEVATION] + nudge_y
 landmarks["hjust"] = (np.arange(n_marks) == n_marks - 1).astype(int)
+# Start and end labels carry their elevation; they sit at their own end of the profile
+LABEL = "Label"
+landmarks[LABEL] = landmarks[LANDMARK]
+for pos in (0, n_marks - 1):
+    landmarks.iloc[pos, landmarks.columns.get_loc(LABEL)] = (
+        f"{landmarks[LANDMARK].iloc[pos]}\n{landmarks[ELEVATION].iloc[pos]:,.0f} m"
+    )
 landmarks["floor"] = y_floor
 
 # Title scaled for the 91-char string: round(16 × 67/91) = 12
 title = "Alpine Trail Elevation Profile · area-elevation-profile · python · letsplot · anyplot.ai"
-subtitle = f"{x_span:.0f} km Alpine hiking transect — {len(landmarks)} landmarks — vertical exaggeration ~10×"
+# Vertical exaggeration = (pixels per metre vertically) / (pixels per metre horizontally),
+# from the panel size in ggsize units (measured from the render) and the axis spans
+PANEL_W, PANEL_H = 631, 323
+exaggeration = (PANEL_H / (y_top - y_floor)) / (PANEL_W / (x_span * 1000))
+subtitle = (
+    f"{x_span:.0f} km Alpine hiking transect — {len(landmarks)} landmarks — vertical exaggeration ~{exaggeration:.0f}×"
+)
 
 plot = (
     ggplot(profile, aes(x=DISTANCE, y=ELEVATION))
@@ -185,7 +198,7 @@ plot = (
     # Landmark labels — size 5mm ≈ 14pt, upright
     + geom_text(
         data=landmarks,
-        mapping=aes(x="label_x", y="label_y", label=LANDMARK, hjust="hjust"),
+        mapping=aes(x="label_x", y="label_y", label=LABEL, hjust="hjust"),
         size=5,
         color=INK,
         fontface="bold",
@@ -217,7 +230,7 @@ plot = (
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     )
 )

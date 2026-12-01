@@ -12,135 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 76
 review:
   strengths:
-  - 'Perfect spec compliance: step series for actual burndown, dashed ideal line,
-    weekend band, scope-change annotation, and legend all present and correct'
-  - 'Rich data storytelling: weekend shading explains flat segments, red dotted scope-change
-    line with annotation tells the mid-sprint event, visual hierarchy between actual
-    (bold green) and ideal (dashed blue) is immediately clear'
-  - 'Fully theme-adaptive chrome: backgrounds, text, grid, legend box and weekend
-    annotation all flip correctly between #FAF8F1 and #1A1A17 surfaces without any
-    dark-on-dark or light-on-light failures'
-  - All font sizes explicitly set with correct proportions; rotated x-axis tick labels
-    at 45° prevent crowding across 12 day labels
-  - 'Excellent data quality: 10-working-day sprint from Oct 7–18 2024 with realistic
-    40 SP scope, +8 SP scope change on day 4, and near-complete burndown — plausible
-    real-world scenario with factually correct proportions'
-  - Clean, deterministic, KISS-structured code with no functions/classes; produces
-    both PNG and HTML outputs
+  - geom_step draws the actual remaining work as a true step series from 40 SP on
+    a y axis starting at 0, jumping at the scope change
+  - Weekend band and red dotted scope marker with a clear note placed beside its line
+  - Theme tokens threaded through the chrome; both renders readable with identical
+    series colors
+  - Clean top-to-bottom script, deterministic data, saves PNG and HTML per theme
   weaknesses:
-  - 'Palette ordering deviation: uses Imprint position 3 (#4467A3 blue) for the Ideal
-    series, skipping position 2 (#C475FD lavender). No strong real-world semantic
-    association justifies this reordering — canonical order should be followed by
-    default (Actual=#009E73, Ideal=#C475FD).'
-  - 'Design Excellence cap on first two attempts: DE-01 at 5/8 (thoughtful but not
-    FiveThirtyEight-level polish), DE-02 at 4/6 (good refinement but could push further
-    — e.g. remove all four spines for a completely open canvas, or refine legend border),
-    DE-03 at 4/6 (clear storytelling but no direct annotation calling out the team''s
-    final position vs ideal).'
-  - Weekend band label ('Weekend') appears at geom_text size=3.5mm which renders quite
-    small at the top of the band — consider increasing to 4.0–4.5mm to better match
-    annotation hierarchy.
+  - 'VQ-07 (both): the Ideal guideline uses Imprint position 3 blue #4467A3, skipping
+    position 2 with no semantic cue → canonical position 2 #C475FD. Likely cause:
+    IDEAL_COLOR = IMPRINT_PALETTE[2].'
+  - 'VQ-07 (dark): the scope note is drawn in the custom hex #D45555, outside Imprint
+    and the theme tokens → Imprint matte red #AE3030 (or a theme ink token). Likely
+    cause: SCOPE_ANNOTATION_COLOR = ''#D45555'' for dark.'
+  - 'VQ-01 (both): the ''Weekend'' band label at geom_text size 3.5 reads smaller
+    than the 9–10 pt tick labels it is measured against → about tick size (size 4,
+    +0.5). Likely cause: geom_text(size=3.5).'
+  - 'DE-02 (both): a frame encloses the panel on all four sides, short of the style
+    guide''s spine baseline → left and bottom axis lines only. Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0 draws its border.'
+  - 'SC-02 (both): the ahead/behind reading (C5) is not made obvious through color
+    or annotation → as the Notes ask, mark which side of the ideal means ahead and
+    which behind (e.g. short ''behind schedule'' / ''ahead of schedule'' text on each
+    side of the ideal line). Likely cause: no layer encodes the above/below reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface color, not pure white.
-      Chrome: Title "burndown-sprint · python · letsplot · anyplot.ai" in dark ink (#1A1A17), clearly readable ~75% of plot width. Y-axis label "Remaining Story Points" and X-axis label "Sprint Day (Oct 7 – Oct 18, 2024)" both readable in dark ink. Tick labels rotated 45° in secondary ink (#4A4A44), all readable with no crowding. Subtle horizontal grid lines visible. Legend box with elevated background, "Actual" (green) and "Ideal" (blue) entries clearly labeled.
-      Data: Actual burndown step series in brand green (#009E73), prominent at size=1.4. Ideal diagonal dashed line in Imprint blue (#4467A3). Weekend band (Oct 12–13) as a subtle gray-tinted rectangle. Red dotted vertical line at Oct 11 with "+8 pts scope added" annotation in matte red.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'burndown-sprint · python · letsplot · anyplot.ai' dark ink; y title 'Remaining Story Points', x title 'Sprint Day  (Oct 7 – Oct 18, 2024)'; 45° date ticks; subtle y grid; a dark frame encloses the panel on all four sides; legend box upper right 'Actual'/'Ideal'.
+      Data: #009E73 step series 40→4 with the +8 jump at Oct 11; dashed Imprint blue #4467A3 ideal 40→0; grey weekend band Oct 12–13 with a small 'Weekend' label; dotted red line at Oct 11 with '+8 pts scope added' to its right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title in light cream (#F0EFE8), clearly readable. Axis labels and tick labels in secondary light (#B8B7B0), all readable. Grid lines subtle. Legend box with dark elevated background (#242420), text readable.
-      Data: Actual step series remains in brand green (#009E73) — identical to light render. Ideal dashed line remains in blue (#4467A3) — identical to light render. Weekend band slightly darker against the dark background but still distinct. Scope change annotation in adjusted red (#D45555) — good contrast on dark background.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background. No dark-on-dark failures observed. Brand green #009E73 clearly visible on dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: light title and labels, soft grey ticks, subtle grid, grey frame around the panel, legend on #242420 — no dark-on-dark.
+      Data: green and blue identical to the light render; weekend band visible as a lighter tint; scope note in custom red #D45555.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set; proportions well-balanced; rotated
-          tick labels prevent crowding. Weekend label at size=3.5mm renders slightly
-          small but legible.
+        passed: false
+        comment: Title/axis/tick sizes set and readable; the 'Weekend' label at geom_text
+          size 3.5 reads smaller than the tick labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: Scope note sits right of its line, no text collision
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step series at size=1.4 and dashed ideal at size=1.0 both clearly
-          visible; weekend band subtle but distinguishable; scope line visible.
+        comment: Step line size 1.4 and dashed ideal size 1.0 clearly visible on both
+          surfaces; weekend band visible in both themes; legend line samples match
+          the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs blue pair distinguishable under CVD; scope change uses redundant
-          encoding (color + linetype + annotation).
+        comment: Green vs lavender separate under CVD; ideal also differs by dash
+          pattern
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas confirmed; canvas gate passed; plot fills ~70% of
-          canvas with balanced margins; legend in upper-right with fractional coordinates.
+        comment: 3200x1800 canvas, the panel uses the canvas, legend inside the upper
+          right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Remaining Story Points'' (story points is the unit); X-axis:
-          ''Sprint Day (Oct 7 – Oct 18, 2024)'' includes date range.'
+        comment: '''Remaining story points'' with its unit; x title carries the date
+          range'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 0
         max: 2
         passed: false
-        comment: 'First series (Actual) correctly uses #009E73. Second series (Ideal)
-          uses Imprint position 3 (#4467A3 blue) instead of canonical position 2 (#C475FD
-          lavender) — no strong semantic justification for skipping. Backgrounds and
-          chrome are correct in both renders.'
+        comment: 'Actual #009E73; Ideal skips canonical position 2 for #4467A3 without
+          a semantic cue; the dark render''s scope note uses custom hex #D45555 (defect
+          lines)'
     design_excellence:
-      score: 13
+      score: 6
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Thoughtful semantic color choices, custom theme with clear hierarchy,
-          weekend shading and scope annotation show genuine design intent. Clearly
-          above defaults but not FiveThirtyEight-level.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes; nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 0
         max: 6
-        passed: true
-        comment: Panel border removed, y-axis-only grid, subtle grid styling. Good
-          refinement visible. Could go further — fully removing spines or refining
-          legend frame border.
+        passed: false
+        comment: panel_background element_rect draws a frame on all four sides of
+          the panel in both renders — short of the spine baseline (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear visual hierarchy (bold green actual vs dashed blue ideal),
-          weekend band explains flat segments, scope annotation tells the mid-sprint
-          event. Viewer immediately reads the story.
+        passed: false
+        comment: Weekend band and scope note are what the Notes ask; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -148,30 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Sprint burndown chart with step series (geom_step) for actual and
-          dashed line for ideal.
+        comment: Burndown with geom_step actual and dashed straight ideal
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features present: step series, ideal reference line (dashed,
-          distinct), y-axis from 0, weekend shading, scope-change marker with annotation,
-          legend.'
+        passed: false
+        comment: Step series, dashed ideal, y from 0, weekend band, scope vline+note,
+          legend present; C5 ahead/behind reading not made obvious through color or
+          annotation (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: sprint days Oct 7–18; Y-axis: remaining story points from
-          0–48. All 12 calendar days shown including weekends.'
+        comment: Days 0-11 mapped to Oct 7-18; values at their days; y from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''burndown-sprint · python · letsplot · anyplot.ai'' — exact
-          format. Legend labels ''Actual'' and ''Ideal'' match series.'
+        comment: Title in mandated format; legend 'Actual'/'Ideal'
     data_quality:
       score: 15
       max: 15
@@ -181,23 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all burndown aspects: step burndown, ideal reference, scope
-          change event (jump up on day 4), weekend flat segments, and near-complete
-          sprint end.'
+        comment: Shows the burndown, the scope jump, weekend flat segments, actual
+          above the ideal
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real-world agile sprint Oct 7–18, 2024; neutral business/tech scenario;
-          specific date labels and realistic story point values.
+        comment: Two-week sprint Oct 7-18 2024 with 40 SP; neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40 SP initial scope reasonable for 2-week sprint; +8 SP (~20% increase)
-          plausible scope change; team finishes at 4 SP (realistic near-complete sprint).
+        comment: 40 SP, +8 SP on day 4, ends at 4 SP — sensible values; the Notes
+          carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -207,55 +193,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean top-level structure: imports → constants → data → theme →
-          plot → save. No functions or classes.'
+        comment: Imports → tokens → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data arrays. No random number generation
-          needed.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, lets_plot — all used.
+        comment: os, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic, well-commented with rationale. No fake UI elements.
-          Appropriate complexity.
+        comment: Weekend runs and scope markers derived from the data via groupby/filter;
+          no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current letsplot API.
+        comment: Saves plot-{THEME}.png and .html; current API
     library_mastery:
-      score: 7
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Expert use of ggplot layering with multiple geom types, proper aes()
-          mappings, scale_color_manual, scale_x_continuous with custom breaks/labels,
-          and full theme() customization.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Uses geom_step (letsplot-native step chart), fractional legend_position
-          coordinates [0.88, 0.82] for inside-legend placement, geom_rect for background
-          band shading, and HTML export alongside PNG.
+        passed: false
+        comment: Layered geoms with separate per-series frames and scale_color_manual;
+          scope vline hard-coded at xintercept=4 rather than from data
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: geom_step and HTML export are what the library prompt and spec expect;
+          nothing distinctive beyond
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16023
+    code: regression
+    note: '#16023 was kept because the review found it worse than the live version
+      here: The ''+8 pts scope added'' note moved left onto the scope line; the dotted
+      line now strikes through the text, where before the note sat clear to its right
+      (scope-change note at Oct 11, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
