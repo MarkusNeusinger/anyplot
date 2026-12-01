@@ -1,7 +1,7 @@
 """anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
