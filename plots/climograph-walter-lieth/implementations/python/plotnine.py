@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-01
@@ -77,15 +77,17 @@ precip_annual = int(np.nansum(df[PRECIPITATION]))
 station = df[STATION].iloc[0]
 elevation = df[ELEVATION].iloc[0]
 
-# Humid (blue) where scaled precipitation >= temperature, arid (red) where temperature is above it
-is_humid = precip_scaled >= temperature
+# Both curves on a fine grid, so the fills switch exactly where the curves cross
+grid = np.linspace(month_pos.min(), month_pos.max(), 40 * n_months)
+temp_grid = np.interp(grid, month_pos, temperature)
+precip_grid = np.interp(grid, month_pos, precip_scaled)
 ribbons = pd.DataFrame(
     {
-        "pos": month_pos,
-        "hum_lo": temperature,
-        "hum_hi": np.where(is_humid, precip_scaled, temperature),
-        "ari_lo": np.where(is_humid, temperature, precip_scaled),
-        "ari_hi": temperature,
+        "pos": grid,
+        "hum_lo": temp_grid,
+        "hum_hi": np.maximum(temp_grid, precip_grid),  # humid: precipitation above temperature
+        "ari_lo": np.minimum(temp_grid, precip_grid),  # arid: temperature above precipitation
+        "ari_hi": temp_grid,
     }
 )
 
@@ -158,10 +160,18 @@ plot = (
     + geom_segment(data=prec_axis_line, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.5)
     + geom_segment(data=prec_ticks, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.3)
     + geom_text(
-        data=prec_ticks, mapping=aes(x="lx", y="y", label="label"), size=3.2, color=INK_SOFT, ha="left", va="center"
+        data=prec_ticks, mapping=aes(x="lx", y="y", label="label"), size=8, color=INK_SOFT, ha="left", va="center"
     )
     + annotate(
-        "text", x=x_axis + 1.45, y=y_top / 2, label=PRECIPITATION, angle=90, size=4, color=INK, ha="center", va="bottom"
+        "text",
+        x=x_axis + 1.45,
+        y=y_top / 2,
+        label=PRECIPITATION,
+        angle=90,
+        size=10,
+        color=INK,
+        ha="center",
+        va="bottom",
     )
     + scale_x_continuous(
         breaks=month_pos.tolist(), labels=[m[0] for m in df[MONTH]], limits=(0.5, x_axis + 1.85), expand=(0, 0)
