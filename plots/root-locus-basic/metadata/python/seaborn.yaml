@@ -2,55 +2,48 @@ library: seaborn
 language: python
 specification_id: root-locus-basic
 created: '2026-03-20T21:23:06Z'
-updated: '2026-06-17T23:55:01Z'
+updated: '2026-12-01T17:30:27Z'
 generated_by: claude-sonnet
-workflow_run: 27726793724
+workflow_run: 46702069246
 issue: 4414
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - 'Perfect Imprint palette compliance — Branch 1 #009E73, Branch 2 #C475FD, Branch
-    3 #4467A3 in canonical order; stability crossings semantically assigned to matte
-    red #AE3030; warm-cream and near-black backgrounds correct in both renders'
-  - 'Comprehensive spec compliance: open-loop poles (X markers), direction arrows
-    (annotate arrowheads), real-axis locus bands, stability boundary crossings (red
-    diamonds with callout), damping ratio reference lines (dashed), natural frequency
-    semicircles (dotted), equal-aspect canvas'
-  - Full theme adaptation — open-loop poles render in INK token (dark on light, light
-    on dark); all text chrome adapts cleanly; no dark-on-dark failures in the dark
-    render
-  - Engineering context communicated through legend title 'G(s) = 1 / [s(s+1)(s+3)]',
-    annotated stability crossing 'K = 12 | jω = ±1.73', and zeta labels on reference
-    lines
-  - Square 2400×2400 px canvas is the correct choice for an equal-aspect root-locus
-    plot; all font sizes explicitly set and well-proportioned
+  - 'Correct, computed root locus of G(s) = 1/[s(s+1)(s+3)]: branches tracked by nearest-root
+    matching, crossings interpolated where a branch''s real part changes sign (K =
+    12, jω = ±1.73) rather than hard-coded'
+  - 'Every Notes feature present: pole X markers, gain arrows on each branch, real-axis
+    locus segments, prominent red crossing diamonds, dashed ζ rays and dotted ωn circles
+    behind the locus, equal scaling with the origin in view'
+  - 'Idiomatic seaborn: sns.lineplot with units= and estimator=None draws the reference
+    grid as long-form data; hue-grouped branches give the legend automatically'
+  - 'Imprint palette in canonical order with matte red for the stability boundary;
+    chrome and pole markers flip cleanly between #FAF8F1 and #1A1A17'
+  - Square canvas filled via tight_layout; legend titled with the transfer function
+    sits in the empty right half-plane clear of all marks
   weaknesses:
-  - 'Design Excellence ceiling: the center region near the origin is visually busy
-    where three branches converge, the stability diamonds, the axes, and the direction
-    arrows all cluster — DE-01 is 6/8 rather than 8/8 because the layout is polished
-    but not at FiveThirtyEight publication tier'
-  - 'Library Mastery LM-02: heavy reliance on matplotlib APIs (ax.annotate, ax.plot,
-    ax.text, ax.axhline, ax.axvline) for reference lines, direction arrows, and annotations
-    reduces seaborn distinctiveness; sns.lineplot''s hue-grouping is well-used but
-    more seaborn-native approaches for the decorative layers would raise LM-02'
+  - 'Suggestion: the branch-1 gain arrow at σ ≈ −3.5 sits close to the −3 pole marker;
+    placing it farther along the branch would read more clearly.'
+  - 'Suggestion: the near-origin real-axis segment (0 to −1) is mostly hidden beneath
+    the pole markers; slightly smaller X markers would expose it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "root-locus-basic · python · seaborn · anyplot.ai" in dark ink, approximately 60-65% of plot width, fully readable. Axis labels "Real Axis (σ)" and "Imaginary Axis (jω)" clearly visible at appropriate sizes. Tick labels small but legible.
-      Data: Branch 1 in #009E73 (brand green) as a near-horizontal line along the real axis; Branch 2 in #C475FD (lavender) rising to the upper-right; Branch 3 in #4467A3 (blue) descending to the lower-right. Open-loop poles at (0,0), (-1,0), (-3,0) as dark X markers. Stability boundary crossings at approximately (0, ±1.73) as large red diamonds (#AE3030). Annotation box "K = 12 | jω = ±1.73" with arrow pointing to upper crossing. Dashed damping ratio reference lines (ζ=0.3, 0.5, 0.7, 0.9) and dotted natural-frequency semicircles (ωn=2,4) in muted gray. Semi-transparent green bands on the real axis mark the locus segments. Legend in upper left with transfer function title.
-      Legibility verdict: PASS — all text clearly readable against the light background; no light-on-light failures.
+      Background: Warm off-white #FAF8F1, not pure white.
+      Chrome: Title 'root-locus-basic · python · seaborn · anyplot.ai' in dark ink, ~65% of the width; axis titles 'Real axis (σ)' / 'Imaginary axis (jω)' and tick labels (−8..4, −6..6) dark and readable; despined left/bottom spines; faint gray real and imaginary axis lines.
+      Data: Branch 1 #009E73 runs left along the real axis from −3 to about −7.3 over a soft green real-axis band; branch 2 #C475FD and branch 3 #4467A3 break away near −0.45 and curve up/down into the right half-plane to about (1.7, ±5). Triangular arrowheads on each branch show increasing gain. Three black X markers at 0, −1, −3. Red #AE3030 diamonds at (0, ±1.73) with a bold red boxed callout 'K = 12 | jω = ±1.73' in the upper-left, leader curving to the upper diamond. Dashed ζ rays (0.3–0.9) and dotted ωn = 2, 4 semicircles in faint gray, with italic 'ζ=0.9' and 'ζ=0.5' labels. Legend in the right half-plane titled italic 'G(s) = 1 / [s(s+1)(s+3)]' with three 'Locus branch' entries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title and axis labels now render in light cream (#F0EFE8), clearly readable against the dark background. Tick labels in secondary ink (#B8B7B0) — visible and not dark-on-dark.
-      Data: Branch colors identical to light render — #009E73, #C475FD, #4467A3. Open-loop poles now render as white X markers (INK token adapts correctly). Stability crossings remain matte red #AE3030. All data elements clearly distinguishable against the dark background.
-      Legibility verdict: PASS — all text clearly readable against the dark background; no dark-on-dark failures detected; INK token correctly applied to axis labels, ticks, and title.
+      Background: Warm near-black #1A1A17, not pure black.
+      Chrome: Title and axis titles in light cream, tick labels in light gray — all readable, no dark-on-dark; legend frame on #242420 with light text; callout box dark with red text and border, readable.
+      Data: Branch colors identical to the light render (#009E73, #C475FD, #4467A3); crossings stay #AE3030; pole X markers flip to cream; grid rays and circles dimmer but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,79 +54,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 12pt (with length-ratio scaling),
-          axis labels 10pt, tick labels 8pt, legend 8pt. Well-proportioned in both
-          renders.'
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/callout 8 pt — the style-guide
+          sizes; all text readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements. Annotation box
-          placed at (2.5, 3.53) — clear of branches.
+        comment: No text collides with text or data; the K=12 callout box sits in
+          empty upper-left space and its leader only crosses faint grid rays; legend
+          sits in the empty right half-plane clear of the branches.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Locus branches at linewidth=2.5, open-loop poles at s=350, stability
-          crossings at s=300 — all clearly visible and well-sized.
+        comment: Branches at 2.5 lw, pole X markers s=350 and crossing diamonds s=300
+          with page-colored edges are prominent; legend line samples match the branches
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; stability crossings use matte red with
-          redundant diamond shape encoding.
+        comment: Imprint green/lavender/blue branches are CVD-distinguishable; crossings
+          use shape (diamond) as well as red.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 px appropriate for equal-aspect root locus. Plot
-          fills ~70-80% of canvas with balanced margins.
+        comment: tight_layout fills the square 2400×2400 canvas; window derived from
+          the locus (−8..4 × −6..6) keeps everything in view with balanced margins.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive with units: ''Real Axis (σ)'' and ''Imaginary Axis (jω)''.'
+        comment: '''Real axis (σ)'' and ''Imaginary axis (jω)'' — descriptive, with
+          the conventional symbols.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; canonical Imprint order for branches; stability
-          crossings semantically #AE3030; warm-cream/#1A1A17 backgrounds correct;
-          full chrome adaptation in both renders.'
+        comment: 'Branch 1 #009E73, then #C475FD, #4467A3 in canonical order; crossings
+          #AE3030; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design above defaults: direction arrows, callout annotation,
-          reference lines with semantic coloring, transfer function in legend. Not
-          quite FiveThirtyEight tier but clearly polished.'
+        comment: 'Raised one: the legend is titled with the italic transfer function
+          G(s) = 1 / [s(s+1)(s+3)], derived from the poles, giving the reader the
+          system at a glance.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed via sns.despine; grid alpha=0.12; reference lines
-          at low alpha (0.35/0.3); legend styled with custom title. Good but not 'every
-          detail polished'.
+        comment: 'Raised one: dashed rays vs dotted circles at low alpha separate
+          the two grid families, the legend is placed in the empty right half-plane
+          and the axis window is derived from the locus.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point at stability boundary (red diamonds + annotation);
-          direction arrows guide the viewer on how poles move; damping reference lines
-          give engineering context. Guides viewer to key insight.
+        comment: 'Raised one: the stability boundary is the chosen focal point — bold
+          red callout with the computed critical gain K = 12 and jω = ±1.73.'
     spec_compliance:
       score: 15
       max: 15
@@ -143,30 +136,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct root locus plot: continuous curves in complex plane, equal
-          aspect, centered on origin.'
+        comment: Correct root locus of one system; no asymptotes or other variant
+          creep.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: open-loop poles (X), no zeros (system
-          has none), direction arrows, real-axis segments, imaginary axis crossings,
-          damping ratio lines, natural frequency semicircles, equal aspect.'
+        comment: Pole X markers (no zeros in the system), continuous branches with
+          gain arrows, real-axis locus segments, crossing diamonds, dashed ζ rays
+          and dotted ωn circles, equal scaling, origin in view — every Notes and C1–C5
+          bullet met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=real part, Y=imaginary part; equal axis scaling; all data visible
-          within xlim/ylim.
+        comment: X=real, Y=imaginary, equal aspect; all branch points lie in the window;
+          marks at their computed values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'root-locus-basic · python · seaborn · anyplot.ai' correct.
-          Legend labels Branch 1/2/3 with transfer function context.
+        comment: Title 'root-locus-basic · python · seaborn · anyplot.ai' correct;
+          legend keys every branch color.
     data_quality:
       score: 15
       max: 15
@@ -176,23 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: three branches, gain variation K=0..200, imaginary
-          axis crossings, damping ratio lines, frequency semicircles, direction arrows,
-          real-axis segments.'
+        comment: Shows three branches, breakaway between 0 and −1, complex branches
+          mirrored, RHP crossing, real-axis branch to −∞.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: G(s) = 1/[s(s+1)(s+3)] is a classic, real-world third-order control
-          system. Neutral engineering/science context.
+        comment: G(s) = 1/[s(s+1)(s+3)] is a standard textbook control plant — realistic
+          and neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Poles at 0, -1, -3 factually correct; K_critical=12 verified by Routh
-          criterion; jω crossings at ±√3 ≈ ±1.73 mathematically correct.
+        comment: 'Checked: crossings interpolated from the locus at K = 12 and jω
+          = ±1.73 (Routh: 4·3 = K, ω² = 3) — computed, not placed; poles at 0, −1,
+          −3.'
     code_quality:
       score: 10
       max: 10
@@ -202,34 +196,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save. No functions or classes.
+        comment: Imports → theme → constants → Data → Plot → Save, top to bottom;
+          no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic polynomial root-finding; no random data.
+        comment: Deterministic root computation; no randomness.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib, numpy, pandas, seaborn — all used.
+        comment: os, matplotlib.pyplot, numpy, pandas, seaborn — all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized, appropriate complexity. Good pandas DataFrame
-          usage.
+        comment: Appropriate complexity; crossings and real-axis segments derived
+          from df rather than hard-coded.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'; current API.
+        comment: Saves plot-{THEME}.png with tight_layout and default bbox; current
+          API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -237,28 +233,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.lineplot with hue-grouping, sns.scatterplot, sns.set_theme, sns.despine,
-          DataFrame-first API — idiomatic. Falls back to matplotlib for annotations/reference
-          lines which is acceptable but slightly reduces score.
+        comment: 'Raised one: sns.lineplot with units= and estimator=None draws the
+          reference grid as unaggregated per-line data — the seaborn idiom for many
+          lines — alongside hue-grouped branches, sns.scatterplot, set_theme rc and
+          despine.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: seaborn hue-based auto-legend for branches is distinctive; sort=False
-          preserves branch order. Many decorative elements use matplotlib APIs directly
-          rather than seaborn's more advanced features.
+        passed: false
+        comment: 'Raised one: units=/estimator=None long-form line drawing is a seaborn-specific
+          feature used for the ζ/ωn grid.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T17:26:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
   - edge-highlighting
