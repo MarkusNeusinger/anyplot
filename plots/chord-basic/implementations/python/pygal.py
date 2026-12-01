@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: pygal 3.1.0 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-06-17
@@ -9,6 +9,7 @@ import os
 import re
 
 import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -23,21 +24,20 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series ALWAYS #009E73, then canonical order.
 # Theme-independent so each continent keeps its identity across light/dark.
-IMPRINT_PALETTE = (
-    "#009E73",  # Africa     — brand green
-    "#C475FD",  # Asia       — lavender
-    "#4467A3",  # Europe     — blue
-    "#BD8233",  # N. America — ochre
-    "#AE3030",  # S. America — matte red
-    "#2ABCCD",  # Oceania    — cyan
-)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: migration flows between 6 continents (thousands of people / year).
-# Each (source, target, value) is one directed flow; both directions appear.
-continents = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
-n = len(continents)
+# Square canvas — hard rule for symmetric circular plots (prompts/library/pygal.md)
+W = H = 2400
 
-flows = [
+# Columns: set these to your table's column names
+SOURCE = "Source"  # role: source
+TARGET = "Target"  # role: target
+VALUE = "Flow (thousand people / year)"  # role: value
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
+# Migration flows between 6 continents; each row is one directed flow, both directions appear.
+names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+edges = [
     (0, 1, 8),
     (0, 2, 25),
     (0, 3, 12),
@@ -69,6 +69,17 @@ flows = [
     (5, 3, 8),
     (5, 4, 3),
 ]
+df = pd.DataFrame(
+    {SOURCE: [names[s] for s, _, _ in edges], TARGET: [names[t] for _, t, _ in edges], VALUE: [v for _, _, v in edges]}
+)
+
+# Plot: reads only df and the constants above
+df = df.dropna(subset=[VALUE])
+continents = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
+n = len(continents)
+index_of = {name: i for i, name in enumerate(continents)}
+node_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n)]  # more than 8 nodes cycle the palette
+flows = [(index_of[s], index_of[t], v) for s, t, v in zip(df[SOURCE], df[TARGET], df[VALUE], strict=True)]
 
 # Arc allocation proportional to total flow (in + out) per continent
 totals = [0] * n
@@ -77,9 +88,6 @@ for s, t, v in flows:
     totals[t] += v
 grand_total = sum(totals)
 
-# Square canvas — hard rule for symmetric circular plots (prompts/library/pygal.md)
-W = H = 2400
-
 # Style — pygal carries every theme token; sizes are native source pixels.
 custom_style = Style(
     background=PAGE_BG,
@@ -87,7 +95,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    colors=node_colors,
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     legend_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
@@ -106,7 +114,7 @@ chart = pygal.XY(
     title="chord-basic · python · pygal · anyplot.ai",
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=6,
+    legend_at_bottom_columns=n,
     legend_box_size=40,
     show_x_labels=False,
     show_y_labels=False,
@@ -190,9 +198,9 @@ for s, t, v in flows:
         f"Q {q2x:.1f},{q2y:.1f} {sx2:.1f},{sy2:.1f} "
         f"A {chord_r:.1f},{chord_r:.1f} 0 0,0 {sx1:.1f},{sy1:.1f} Z"
     )
-    tip = f"{continents[s]} → {continents[t]}: {v}k/yr"
+    tip = f"{continents[s]} → {continents[t]}: {v:g}k/yr"
     svg_elems.append(
-        f'<path d="{path}" fill="{IMPRINT_PALETTE[s]}" fill-opacity="{opacity:.2f}" '
+        f'<path d="{path}" fill="{node_colors[s]}" fill-opacity="{opacity:.2f}" '
         f'stroke="none"><title>{tip}</title></path>'
     )
 
@@ -209,10 +217,9 @@ for i in range(n):
         f"L {ix2:.1f},{iy2:.1f} "
         f"A {r_inner:.1f},{r_inner:.1f} 0 0,0 {ix1:.1f},{iy1:.1f} Z"
     )
-    tip = f"{continents[i]}: {totals[i]}k/yr total flow"
+    tip = f"{continents[i]}: {totals[i]:g}k/yr total flow"
     svg_elems.append(
-        f'<path d="{sector}" fill="{IMPRINT_PALETTE[i]}" stroke="{PAGE_BG}" '
-        f'stroke-width="3"><title>{tip}</title></path>'
+        f'<path d="{sector}" fill="{node_colors[i]}" stroke="{PAGE_BG}" stroke-width="3"><title>{tip}</title></path>'
     )
 
 # Continent labels just outside their arc, colored for identity
@@ -227,7 +234,7 @@ for i, name in enumerate(continents):
     else:
         anchor = "middle"
     svg_elems.append(
-        f'<text x="{lx:.1f}" y="{ly:.1f}" fill="{IMPRINT_PALETTE[i]}" '
+        f'<text x="{lx:.1f}" y="{ly:.1f}" fill="{node_colors[i]}" '
         f'font-size="56" font-weight="bold" text-anchor="{anchor}" '
         f'dominant-baseline="central" '
         f'font-family="DejaVu Sans, Helvetica, Arial, sans-serif">{name}</text>'
