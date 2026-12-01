@@ -2,133 +2,135 @@ library: pygal
 language: python
 specification_id: funnel-basic
 created: '2025-12-23T13:02:42Z'
-updated: '2026-06-16T19:27:21Z'
-generated_by: claude-opus
-workflow_run: 27641284032
+updated: '2026-12-01T12:31:14Z'
+generated_by: claude-sonnet
+workflow_run: 46646057125
 issue: 789
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 80
 review:
   strengths:
-  - Uses pygal's native Funnel chart — the idiomatic high-level API for this plot
-    type — with each stage added as its own single-value series so segments carry
-    distinct Imprint colors and the legend names every stage.
-  - 'Imprint palette applied correctly via the Style object: first series is brand
-    green #009E73, canonical order thereafter; chrome backgrounds #FAF8F1 (light)
-    / #1A1A17 (dark) flip cleanly while the five data colors stay identical across
+  - Uses pygal's native Funnel chart with each stage as its own single-value series,
+    so the segments take distinct Imprint colors and the legend names every stage.
+  - 'All theme tokens go through one Style object: #FAF8F1/#1A1A17 surfaces flip cleanly
+    while the five data colors stay identical, and chrome text is readable in both
     themes.'
-  - Every segment is labeled with both raw value and conversion percentage via a custom
-    value_formatter, directly satisfying the spec's value/percentage requirement;
-    the explicit symmetric range tightens pygal's default padding so the funnel commands
-    more vertical presence.
-  - Deterministic hardcoded data, KISS structure (no functions/classes), only used
-    imports, theme-suffixed PNG + interactive HTML output, exact 3200x1800 canvas
-    (dimension gate passed).
+  - A value_formatter prints each stage's count and its percentage of the first stage
+    on its segment.
   weaknesses:
-  - pygal's native Funnel renders horizontally (narrowing left->right) rather than
-    the top->bottom orientation in the spec notes. This is the library idiom and acceptable,
-    but the first two segments (Awareness 1000, Interest 600) render at near-identical
-    heights, so stage-to-stage proportionality is conveyed mainly by the printed labels
-    rather than the segment shape. Not fixable without abandoning the native Funnel
-    chart.
-  - In the dark render the on-segment value labels are dark text; on the darker blue
-    (#4467A3) and red (#AE3030) segments the value/percentage labels sit at slightly
-    reduced contrast — still readable but the least legible elements in the dark theme.
-  - Design is functional but restrained — essentially theme tokens + palette on the
-    default Funnel, with no added visual hierarchy or emphasis to direct the viewer
-    beyond the inherent narrowing.
+  - 'SC-02 (both): C1 missed - the funnel lies on its side, the largest stage at the
+    left instead of the top, and the first stage is a triangle from a point, so each
+    segment''s width runs from the previous stage''s value to its own rather than
+    showing its own value; stage names appear only in the bottom legend, not beside
+    or on the segments (C2) → stack the stages top to bottom on one vertical axis,
+    each centered with a width proportional to its value, its name beside it. Likely
+    cause: pygal.Funnel''s built-in horizontal geometry; a HorizontalStackedBar with
+    a transparent half-offset series per stage centers bars of the stage''s width
+    and takes x_labels for the names.'
+  - 'VQ-01 (both): the value labels on the blue #4467A3 and red #AE3030 segments are
+    near-black at about 3.3-3.7:1 against their fill → light text (or a halo) on the
+    dark fills, dark on the light ones. Likely cause: value labels inherit one dark
+    color for every segment.'
+  - 'VQ-02 (both): the ''1,000 (100%)'' label runs about 8 px across the seam between
+    the Awareness and Interest segments → keep each label inside its own segment.
+    Likely cause: pygal anchors the value label at the segment''s right edge.'
+  - 'Suggestion: a stage-name prefix in the value_formatter would put each stage''s
+    name on its segment.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct light surface, no pure white.
-      Chrome: title "funnel-basic · python · pygal · anyplot.ai" in dark monospace, centered top, fully visible. Bottom legend (5 entries: Awareness, Interest, Consideration, Intent, Purchase) with color swatches in dark text — all readable.
-      Data: horizontal funnel of 5 trapezoidal segments narrowing left->right. Colors in Imprint canonical order — green #009E73 (first), lavender #C475FD, blue #4467A3, ochre #BD8233, matte red #AE3030. On-segment labels "1,000 (100%)", "600 (60%)", "400 (40%)", "200 (20%)", "100 (10%)" in dark text, all readable.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: title 'funnel-basic · python · pygal · anyplot.ai' dark, centered, fully visible; bottom legend with five swatches (Awareness, Interest, Consideration, Intent, Purchase) in dark text, readable.
+      Data: horizontal funnel narrowing left to right, spanning about 70 % of the canvas height (y 180-980 of 1125 display px) and the full width; Awareness drawn as a triangle from a point, then trapezoids. Colors #009E73 (first), #C475FD, #4467A3, #BD8233, #AE3030. Value labels '1,000 (100%)' ... '100 (10%)' near-black near each segment's right edge; lower contrast on the blue and red segments; '1,000 (100%)' crosses the Awareness/Interest seam slightly.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct dark surface, no pure black.
-      Chrome: title and legend labels in light off-white (#F0EFE8), clearly readable against dark background. No dark-on-dark failure on any chrome element.
-      Data: identical five data colors to the light render (only chrome flipped). On-segment value labels are dark text on the colored segments — readable on all five, slightly lower contrast on the blue and red segments but no information lost.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title and legend text in light #F0EFE8, clearly readable; no dark-on-dark chrome.
+      Data: identical five segment colors and geometry to the light render; value labels stay near-black on the fills (readable, weakest on blue and red).
       Legibility verdict: PASS
-
-    AR-09 edge-clipping check: title, legend, funnel point and all value labels are fully within the canvas on both renders — no clipped pixels.
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All fonts explicitly set and readable in both themes; on-segment
-          dark value labels slightly lower contrast on dark-mode blue/red segments.
+        passed: false
+        comment: 'All sizes set and chrome readable in both themes; black value labels
+          on the blue #4467A3 and red #AE3030 segments sit at about 3.3-3.7:1 (defect
+          line)'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping text or data.
+        passed: false
+        comment: '''1,000 (100%)'' runs across the Awareness/Interest seam (defect
+          line); no other collisions'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All five segments clearly visible with distinct saturated colors.
+        comment: Five solid segments and legend swatches clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe with adequate contrast.
+        comment: Imprint colors are CVD-safe; stages are also named in the legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 (gate passed); good proportions, nothing cut off.
+        comment: The funnel spans about 70 % of the canvas height and its full width;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive title; funnel correctly has no axes.
+        comment: N/A for axes (funnel without axes); title correct
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical order; correct theme backgrounds;
-          identical data colors across themes.'
+        comment: 'First stage #009E73, Imprint canonical order, correct #FAF8F1/#1A1A17
+          surfaces, data colors identical across themes'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Clean custom palette + theme tokens, restrained.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Minimal chrome, no axes/grid clutter, good whitespace.
+        passed: false
+        comment: Axes, labels and guides switched off as a funnel needs; nothing beyond
+          the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Funnel narrowing + labels tell the story; no added emphasis.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the narrowing itself
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -136,25 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct funnel chart.
+        comment: Funnel chart, single funnel, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Distinct colors, value+percentage labels, ordered largest->smallest.
+        passed: false
+        comment: 'C1 missed: the funnel lies on its side (largest at left, not top)
+          and the first stage is drawn as a triangle from a point, so a segment''s
+          width runs from the previous stage''s value to its own; C2 partly missed:
+          stage names only in the bottom legend, not beside or on the segments (defect
+          line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stages and values mapped correctly.
+        comment: Stages in process order, values mapped by pygal's Funnel
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend names every stage.
+        comment: Mandated title; legend names every stage with its color
     data_quality:
       score: 15
       max: 15
@@ -164,20 +170,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects of a funnel: ordered decreasing stages with proportional
-          segments.'
+        comment: Five decreasing stages with drops of different size
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Sales conversion funnel — realistic and neutral.
+        comment: Sales conversion funnel, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 1000->100 with clean conversion percentages.
+        comment: 1,000 to 100 with percentages of the first stage; checked 600/1000=60%,
+          100/1000=10% in the labels
     code_quality:
       score: 10
       max: 10
@@ -187,49 +193,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes.
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pygal, Style — all used.
+        comment: os, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png + interactive plot-{theme}.html.
-    library_features:
-      score: 7
+        comment: plot-{THEME}.png and plot-{THEME}.html
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Native Funnel type via the high-level API, palette via Style object.
+        passed: false
+        comment: Native pygal.Funnel, one series per stage, all theming through the
+          Style object, value_formatter for value+percentage labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Native Funnel chart, custom value_formatter, bottom legend, interactive
-          HTML export.
+        passed: false
+        comment: pygal's native Funnel type with print_values and interactive HTML
+          tooltips; nothing further
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T12:27:58Z'
 impl_tags:
   dependencies: []
   techniques:
