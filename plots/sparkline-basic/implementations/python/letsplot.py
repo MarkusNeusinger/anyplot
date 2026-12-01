@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -81,6 +81,11 @@ dots = pd.concat(
 ).reset_index(level=KIND)
 dots[KIND] = pd.Categorical(dots[KIND], categories=kinds, ordered=True)
 
+# Invisible padding rows widen each free y range by 12 % so the dots are not cut at the panel edge
+span = by_metric.transform("max") - df["floor"]
+pad = pd.concat([df[[METRIC, DAY]], df[[METRIC, DAY]]], ignore_index=True)
+pad[VALUE] = pd.concat([df["floor"] - 0.12 * span, df["floor"] + 1.12 * span], ignore_index=True)
+
 # Pure sparklines: no axes, ticks, or gridlines; each panel free on y.
 # Subtle area anchored to each panel's floor, thin line, and red/blue/green dots.
 plot = (
@@ -90,7 +95,8 @@ plot = (
     # A single mapped point layer so min/max/latest get a real legend key.
     + geom_point(data=dots, mapping=aes(color=KIND), size=4.2)
     + scale_color_manual(name="", values={"minimum": LOW, "maximum": HIGH, "latest": BRAND})
-    + facet_wrap(METRIC, ncol=3, scales="free_y")
+    + geom_point(data=pad, alpha=0, size=0)
+    + facet_wrap(METRIC, ncol=1, scales="free_y")
     + labs(title="sparkline-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)  # scale=4 on export -> 3200 x 1800 px (landscape)
     + theme_void()
@@ -104,7 +110,7 @@ plot = (
         legend_text=element_text(size=12, color=INK_SOFT),
         legend_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        plot_margin=[24, 28, 24, 28],
+        plot_margin=[24, 170, 24, 170],
     )
 )
 
