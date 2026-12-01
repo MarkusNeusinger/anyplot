@@ -1,7 +1,7 @@
 """ anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 # Remove the script's own directory from sys.path so that `import bokeh` resolves
@@ -42,7 +42,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 COLOR_POS = IMPRINT_PALETTE[0]  # brand green — positive frequency arc (first series)
 COLOR_NEG = IMPRINT_PALETTE[2]  # blue — negative frequency mirror arc
 COLOR_CRITICAL = IMPRINT_PALETTE[4]  # matte red — critical point (-1, 0), semantic danger anchor
-COLOR_GM_LINE = IMPRINT_PALETTE[3]  # ochre — gain margin reference segment
 
 # Constants
 CRITICAL_POINT = -1.0  # the Nyquist critical point (-1, 0) of any open-loop response
@@ -79,19 +78,25 @@ PHASE = "Phase (°)"
 real_mirror = real_part[::-1]
 imag_mirror = -imag_part[::-1]
 
-# Gain crossover: first |G| = 1 crossing
+# Gain crossover: first |G| = 1 crossing, interpolated between the neighbouring samples
 above = magnitude > UNIT_RADIUS
 gain_hits = np.flatnonzero(above[:-1] != above[1:])
 gain_cross_idx = int(gain_hits[0]) if len(gain_hits) else None
 
-# Phase crossover: first Im(G) sign change on the negative real axis
+# Phase crossover: first Im(G) sign change on the negative real axis, interpolated the same way
 phase_hits = np.flatnonzero((imag_part[:-1] * imag_part[1:] < 0) & (real_part[:-1] < 0))
 phase_cross_idx = int(phase_hits[0]) if len(phase_hits) else None
 
-phase_margin_deg = 180 + phase_deg[gain_cross_idx] if gain_cross_idx is not None else None
-gain_margin_db = (
-    20 * np.log10(-abs(CRITICAL_POINT) / real_part[phase_cross_idx]) if phase_cross_idx is not None else None
-)
+if gain_cross_idx is not None:
+    i = gain_cross_idx
+    t = (UNIT_RADIUS - magnitude[i]) / (magnitude[i + 1] - magnitude[i])
+    gain_x, gain_y, gain_freq = (a[i] + t * (a[i + 1] - a[i]) for a in (real_part, imag_part, freq))
+    phase_margin_deg = 180 + np.degrees(np.arctan2(gain_y, gain_x))
+if phase_cross_idx is not None:
+    i = phase_cross_idx
+    t = imag_part[i] / (imag_part[i] - imag_part[i + 1])
+    phase_x, phase_freq = (a[i] + t * (a[i + 1] - a[i]) for a in (real_part, freq))
+    gain_margin_db = 20 * np.log10(abs(CRITICAL_POINT) / -phase_x)
 
 source_pos = ColumnDataSource(
     {REAL: real_part, IMAGINARY: imag_part, FREQUENCY: freq, MAGNITUDE: magnitude, PHASE: phase_deg}
@@ -142,16 +147,6 @@ p.line(
 
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width=1.5, line_alpha=0.35))
 p.add_layout(Span(location=0, dimension="height", line_color=INK_SOFT, line_width=1.5, line_alpha=0.35))
-
-if phase_cross_idx is not None:
-    p.line(
-        [real_part[phase_cross_idx], CRITICAL_POINT],
-        [0.0, 0.0],
-        line_color=COLOR_GM_LINE,
-        line_width=3,
-        line_dash="dotted",
-        line_alpha=0.75,
-    )
 
 # ── Nyquist curves ────────────────────────────────────────────────────────────
 line_pos = p.line(
@@ -213,21 +208,13 @@ for idx in [n // 6, n // 3, n * 2 // 3]:
 
 # ── Crossover annotations ─────────────────────────────────────────────────────
 if gain_cross_idx is not None:
-    p.scatter(
-        [real_part[gain_cross_idx]],
-        [imag_part[gain_cross_idx]],
-        size=28,
-        marker="circle",
-        color=COLOR_POS,
-        line_color=PAGE_BG,
-        line_width=3,
-    )
+    p.scatter([gain_x], [gain_y], size=28, marker="circle", color=COLOR_POS, line_color=PAGE_BG, line_width=3)
     pm_text = f"  PM={phase_margin_deg:.1f}°"
     p.add_layout(
         Label(
-            x=real_part[gain_cross_idx] + 1.4 * unit,
-            y=imag_part[gain_cross_idx] - 3.5 * unit,
-            text=f"Gain x-over ω={freq[gain_cross_idx]:.2f} rad/s{pm_text}",
+            x=gain_x + 2.0 * unit,
+            y=-UNIT_RADIUS * 1.5,
+            text=f"Gain x-over ω={gain_freq:.2f} rad/s{pm_text}",
             text_font_size="22pt",
             text_color=COLOR_POS,
             text_font_style="bold",
@@ -235,21 +222,13 @@ if gain_cross_idx is not None:
     )
 
 if phase_cross_idx is not None:
-    p.scatter(
-        [real_part[phase_cross_idx]],
-        [imag_part[phase_cross_idx]],
-        size=28,
-        marker="diamond",
-        color=COLOR_CRITICAL,
-        line_color=PAGE_BG,
-        line_width=3,
-    )
+    p.scatter([phase_x], [0.0], size=28, marker="diamond", color=COLOR_CRITICAL, line_color=PAGE_BG, line_width=3)
     gm_text = f"  GM={gain_margin_db:.1f} dB"
     p.add_layout(
         Label(
-            x=real_part[phase_cross_idx] - 1.4 * unit,
-            y=imag_part[phase_cross_idx] + 5.6 * unit,
-            text=f"Phase x-over ω={freq[phase_cross_idx]:.2f}{gm_text}",
+            x=phase_x + 1.0 * unit,
+            y=UNIT_RADIUS * 1.3,
+            text=f"Phase x-over ω={phase_freq:.2f}{gm_text}",
             text_font_size="22pt",
             text_color=COLOR_CRITICAL,
             text_font_style="bold",
@@ -282,10 +261,11 @@ decades = 10.0 ** np.arange(np.ceil(np.log10(np.nanmin(freq))) + 1, np.floor(np.
 for kf in decades:
     idx = int(np.argmin(np.abs(freq - kf)))
     if 0.005 * np.nanmax(magnitude) <= magnitude[idx] < 0.99 * np.nanmax(magnitude):
+        p.scatter([real_part[idx]], [imag_part[idx]], size=16, marker="circle", color=INK_MUTED)
         p.add_layout(
             Label(
-                x=real_part[idx] + 1.7 * unit,
-                y=imag_part[idx] + (2.6 if magnitude[idx] > 0.1 * np.nanmax(magnitude) else -4.3) * unit,
+                x=real_part[idx] + 1.2 * unit,
+                y=imag_part[idx] - 1.0 * unit,
                 text=f"ω={kf:g}",
                 text_font_size="22pt",
                 text_color=INK_MUTED,
