@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-retention-cohort: User Retention Curve by Cohort
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: pending | Updated: 2026-06-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
