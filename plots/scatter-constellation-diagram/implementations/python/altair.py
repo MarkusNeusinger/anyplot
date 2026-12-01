@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
@@ -27,9 +27,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap — low error (green) → high error (blue)
-SEQ_LOW = "#009E73"  # Imprint position 1
-SEQ_HIGH = "#4467A3"  # Imprint position 3
+# Imprint sequential ramp for marks (imprint_seq): low error → high error, own stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Ideal point color — semantic matte red (Imprint position 5: reference/error anchor)
 IDEAL_COLOR = "#AE3030"
@@ -52,7 +55,7 @@ grid_i, grid_q = grid_i.flatten(), grid_q.flatten()
 
 n_symbols = 1000
 symbol_indices = np.random.randint(0, len(grid_i), size=n_symbols)
-noise_std = np.sqrt(np.mean(grid_i**2 + grid_q**2) / 10 ** (SNR_DB / 10))
+noise_std = np.sqrt(np.mean(grid_i**2 + grid_q**2) / (2 * 10 ** (SNR_DB / 10)))  # per I/Q component
 
 df = pd.DataFrame(
     {
@@ -77,9 +80,9 @@ spacing = ideal_levels[1] - ideal_levels[0]
 boundary_vals = np.concatenate([[ideal_levels[0] - spacing / 2], (ideal_levels[:-1] + ideal_levels[1:]) / 2])
 boundary_vals = np.append(boundary_vals, ideal_levels[-1] + spacing / 2)
 limit = ideal_levels[-1] + 1.25 * spacing
-edge = limit * 0.95
-boundary_h = pd.DataFrame({"x": -edge, "x2": edge, "y": boundary_vals})
-boundary_v = pd.DataFrame({"y": -edge, "y2": edge, "x": boundary_vals})
+outer = boundary_vals.max()
+boundary_h = pd.DataFrame({"x": -outer, "x2": outer, "y": boundary_vals})
+boundary_v = pd.DataFrame({"y": -outer, "y2": outer, "x": boundary_vals})
 
 df_evm = pd.DataFrame({"x": [limit * 0.73], "y": [limit * 0.82], "label": [f"EVM = {evm_pct:.1f}%"]})
 
@@ -117,7 +120,11 @@ received_layer = (
         color=alt.Color(
             ERR_F,
             type="quantitative",
-            scale=alt.Scale(range=[SEQ_LOW, SEQ_HIGH], interpolate="rgb"),
+            scale=alt.Scale(
+                domain=[df[ERROR].min() + p * (df[ERROR].max() - df[ERROR].min()) for p, _ in SEQ_MARKS],
+                range=[c for _, c in SEQ_MARKS],
+                interpolate="rgb",
+            ),
             legend=alt.Legend(
                 title=ERROR,
                 titleFontSize=12,
@@ -145,7 +152,7 @@ received_layer = (
 # Layer: ideal constellation points (cross markers, Imprint matte red semantic anchor)
 ideal_layer = (
     alt.Chart(ideal)
-    .mark_point(size=400, filled=False, strokeWidth=3.5)
+    .mark_point(size=400, filled=False, strokeWidth=3.5, opacity=1)
     .encode(
         x=alt.X(IDEAL_I_F, type="quantitative", scale=scale_x),
         y=alt.Y(IDEAL_Q_F, type="quantitative", scale=scale_y),

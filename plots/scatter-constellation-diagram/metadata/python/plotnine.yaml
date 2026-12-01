@@ -2,145 +2,141 @@ library: plotnine
 language: python
 specification_id: scatter-constellation-diagram
 created: '2026-03-17T23:19:58Z'
-updated: '2026-06-18T03:45:56Z'
+updated: '2026-12-01T18:32:14Z'
 generated_by: claude-sonnet
-workflow_run: 27734083771
+workflow_run: 46714461080
 issue: 4562
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 83
 review:
   strengths:
-  - 'Excellent semantic color use: brand green (#009E73) for received symbols (first
-    series rule honored) and matte red (#AE3030) for ideal reference points — a textbook
-    semantic-exception application'
-  - Checkerboard decision-region shading clearly demarcates all 16 symbol regions
-    without overwhelming the data — subtle alternating fill is a clever, effective
-    design choice
-  - Error vector segments connecting ideal to received points go beyond spec and directly
-    illustrate the EVM concept — strong data storytelling
-  - 'Full spec compliance: decision boundaries (dashed), EVM annotation, SNR annotation,
-    equal aspect ratio (coord_fixed), correct axis labels with parenthetical units'
-  - Guide legend override with matching shapes (circle vs. X) and sizes ensures the
-    legend accurately represents what appears on the plot
-  - 'Theme-adaptive chrome fully wired: backgrounds, text, legend, borders all use
-    INK/INK_SOFT/ELEVATED_BG tokens — both renders pass readability check'
-  - Redundant shape encoding (circle for received, X for ideal) alongside color makes
-    the two series distinguishable without relying on hue alone — CVD-robust
+  - 'Received symbols in brand green #009E73 and ideal points in Imprint matte red
+    with an X shape: color plus shape keeps the two series apart in both themes.'
+  - 'Every spec feature present: large ideal markers, translucent received dots at
+    their own values, dashed decision boundaries midway between levels, coord_fixed
+    equal aspect with symmetric limits, required axis labels and a computed EVM label.'
+  - Ticks placed exactly at the constellation levels (-3, -1, 0, 1, 3) and the default
+    grid replaced by the decision boundaries.
+  - guide_legend(override_aes=...) gives the legend keys the shapes and sizes of their
+    marks.
+  - Theme tokens threaded through title, ticks, legend frame and dashed lines; both
+    renders pass the readability check.
+  - EVM is computed from the data (9.9 %), consistent with the 20 dB SNR noise.
   weaknesses:
-  - Title font size (9pt) is more conservative than optimal for a 2400×2400 canvas
-    — for a 62-char title the formula gives ~13pt; 9pt causes mild mobile-readability
-    risk when the PNG is displayed at ~400px viewport width
-  - EVM/SNR annotations at (4.2, -3.7) and (4.2, -4.15) are positioned in a relatively
-    sparse region but are in close proximity to the bottom-right constellation cluster
-    (centered at (3,-3)) — minor symbol overlap possible; consider shifting annotations
-    to a dedicated corner box or increasing their x-position
-  - SNR annotation text size (3.8mm ≈ 10.8pt source pixels) is on the small side;
-    at 400px mobile width this renders at ~1.8pt — consider increasing to 4.5mm to
-    match the EVM line
+  - 'VQ-01 (both): the EVM label is drawn at 4.5 pt and the SNR line at 3.8 pt, about
+    half the 8 pt tick labels, so the required EVM readout reads small → at least
+    8 pt for EVM (+3.5 pt) and about 7-8 pt for the SNR line (+3-4 pt). Likely cause:
+    annotate("text", size=4.5) and size=3.8 (plotnine annotate size is in points here).'
+  - 'VQ-05 (both): the equal-aspect square panel plus a right-side legend leaves empty
+    bands of roughly 12 % of the height above the title and below the x-axis title,
+    while the legend frame sits about 20 px from the right canvas edge with ''Received
+    Symbols'' touching its border → move the legend below the panel so the panel can
+    grow to the full height. Likely cause: legend_position="right" with coord_fixed
+    on a 6x6 in figure.'
+  - 'Suggestion: the 12 error-vector segments are almost entirely hidden under the
+    clouds and X markers; drop them or draw them where they can be seen.'
+  - 'Suggestion: extend the checker shading to the panel edges (or to the axis limits)
+    so no unshaded strips remain at the borders.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "scatter-constellation-diagram · python · plotnine · anyplot.ai" in bold dark ink (~9pt), spanning ~75% of panel width — readable. Axis labels "In-Phase (I)" / "Quadrature (Q)" in dark ink at 10pt — clearly readable. Tick labels at -3, -1, 0, 1, 3 in INK_SOFT — readable. EVM = 9.9% annotation in dark bold, SNR annotation in INK_SOFT — readable but small. Legend box with ELEVATED_BG fill, "Received Symbols" / "Ideal Points" labels in INK_SOFT — readable.
-      Data: 1000 received symbols in brand green (#009E73), semi-transparent (alpha=0.4), size=3.5 — clearly visible and appropriately clustered around the 16 ideal points. 16 ideal X markers in matte red (#AE3030), opaque, size=6.0 — prominent and immediately distinguishable. Alternating checker shading (PAGE_BG and CHECKER_ALT) for 16 decision regions — subtle, effective. Dashed decision boundary lines in INK_SOFT at ±2 and 0 — clearly visible. 12 error vector segments in matte red (alpha=0.75) connecting ideal to received — visible, adds storytelling.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, square 2400x2400 canvas.
+      Chrome: bold dark title 'scatter-constellation-diagram · python · plotnine · anyplot.ai' (~72 % of width), dark axis titles 'In-Phase (I)' / 'Quadrature (Q)', INK_SOFT ticks at -3,-1,0,1,3, legend box (ELEVATED_BG, INK_SOFT frame) at the right with 'Received Symbols' / 'Ideal Points'. Bold dark 'EVM = 9.9%' and a muted 'SNR = 20 dB · 1000 symbols' line in the lower-right region, both small (~4-4.5 pt). Empty bands above the title and below the x-axis title.
+      Data: 1000 translucent #009E73 dots in 16 clouds around 16 opaque #AE3030 X markers; dashed INK_SOFT decision lines at -2, 0, 2; faint checkerboard shading of the 16 regions; a few short red error-vector stubs mostly hidden under the clouds.
+      Legibility verdict: PASS (annotations small but readable)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in light text (#F0EFE8 equivalent) — clearly readable against dark background. Axis labels in light text — readable. Tick labels in INK_SOFT (#B8B7B0) — readable, no dark-on-dark failure. EVM/SNR annotations visible with appropriate contrast. Legend box with ELEVATED_BG (#242420) fill, text in INK_SOFT — readable. Dashed boundary lines use INK_SOFT dark-mode value — visible against dark background.
-      Data: Received symbols still brand green (#009E73) — identical to light render, correct. Ideal X markers still matte red (#AE3030) — identical to light render, correct. Checker shading alternates between #1A1A17 and #242420 (dark ELEVATED_BG) — subtle but distinguishable. All data colors are identical between light and dark renders; only chrome flips.
-      Legibility verdict: PASS — no dark-on-dark failures detected
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks and legend text in light grey #B8B7B0, legend box #242420 with light frame, dashed decision lines light grey; no dark-on-dark text.
+      Data: received dots and ideal X markers in the same #009E73 and #AE3030 as the light render; checker shading alternates #1A1A17/#242420.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title=9pt, axis labels=10pt, ticks=8pt,
-          annotations=4.5/3.8mm). Both renders legible at full resolution. Minor mobile-readability
-          concern for 9pt title at 400px viewport.
+        passed: false
+        comment: Title 9 pt, axis titles 10 pt, ticks and legend 8 pt, all explicit
+          and readable in both themes; the EVM label (4.5 pt) and SNR line (3.8 pt)
+          sit well below the 8 pt tick reference and read small (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: EVM/SNR annotations at (4.2,-3.7)/(4.2,-4.15) are in a relatively
-          sparse region but close to the bottom-right cluster; minor potential overlap
-          with stray symbols.
+        comment: No text collides with text or marks; the EVM label sits beside, not
+          on, a stray symbol of the (3,-3) cloud. Cloud overlap is permitted by the
+          spec.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1000 symbols at alpha=0.4, size=3.5 — appropriate for medium density.
-          X markers at size=6.0 opaque — clearly prominent. Error vectors at size=0.9,
-          alpha=0.75 — visible.
+        comment: 1000 symbols at alpha 0.4 form readable clouds; opaque red X markers
+          stand out through them; legend glyphs visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Brand green + matte red are Imprint palette members, CVD-safe. Redundant
-          shape encoding (circle vs. X) removes hue-only distinguishability concern.
+        comment: Green vs matte red is paired with a shape difference (circle vs X),
+          so hue is not the sole signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 2400x2400 square canvas, coord_fixed ratio=1 for accurate aspect
-          ratio, legend right-positioned. Canvas gate passed. No overflow.
+        passed: false
+        comment: Square 2400x2400 canvas (gate passed); the equal-aspect panel beside
+          a right legend leaves empty bands top and bottom and pushes the legend frame
+          against the right canvas edge (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes labeled 'In-Phase (I)' and 'Quadrature (Q)' with parenthetical
-          units. Title follows required format.
+        comment: Axes labelled 'In-Phase (I)' and 'Quadrature (Q)' as the spec asks.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (received symbols). Ideal points use #AE3030
-          — correct semantic exception for reference markers. Backgrounds #FAF8F1/#1A1A17.
-          Full theme-adaptive chrome.'
+        comment: 'Received symbols #009E73 (first series), ideal points Imprint matte
+          red #AE3030; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above the default 4: semantic color assignment, checkerboard region
-          shading, error vectors, guide_legend override for accurate display. Clearly
-          above configured-default level.'
+        passed: false
+        comment: 'Above baseline: a deliberate hierarchy of opaque red X over translucent
+          green clouds and a bold EVM line over a muted SNR caption.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Grid removed (replaced by domain-appropriate dashed decision boundaries),
-          checker shading, legend with ELEVATED_BG, axis lines set — good visual refinement
-          above default 2.
+        passed: false
+        comment: Grid replaced by the dashed decision lines and ticks placed at the
+          constellation levels (+1); the checker shading stops short of the panel
+          edges, leaving uneven unshaded strips.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Error vectors illustrating EVM concept, EVM+SNR annotations with
-          quantitative context, clear visual hierarchy (opaque X vs. semi-transparent
-          dots), decision regions guiding viewer. Good storytelling above default
-          2.
+        passed: false
+        comment: EVM is the bold focal readout with SNR/count context (+1); the error
+          vectors meant to illustrate it are almost entirely hidden under the clouds
+          and X markers.
     spec_compliance:
       score: 15
       max: 15
@@ -150,31 +146,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct I/Q scatter plot with 16-QAM constellation — all subtypes
-          (received scatter, ideal markers, decision regions) present.
+        comment: Correct I/Q constellation scatter for 16-QAM.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ideal X markers, semi-transparent received dots, dashed decision
-          boundaries, equal aspect ratio (coord_fixed), EVM annotation, correct axis
-          labels — all present.
+        comment: Large ideal markers, semi-transparent received dots, dashed decision
+          boundaries, equal aspect, symmetric limits, required axis labels and EVM
+          label all present; every 'A good version shows' bullet (C1-C5) met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=In-Phase, Y=Quadrature. 1000 symbols (within 500-2000 spec range).
-          16 ideal points on 4x4 grid. Symmetric limits (-4.5, 4.5).
+        comment: I on x, Q on y; marks at their own values (no snapping or jitter);
+          limits symmetric about 0 with ticks at -3,-1,0,1,3.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-constellation-diagram · python · plotnine · anyplot.ai''
-          — correct format. Legend: ''Received Symbols'' / ''Ideal Points'' with matching
-          override aesthetics.'
+        comment: Title in the mandated format; legend 'Received Symbols' / 'Ideal
+          Points' with matching shapes.
     data_quality:
       score: 15
       max: 15
@@ -184,22 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all 16 QAM points, received scatter, decision regions, error
-          vectors, EVM and SNR annotations. Complete feature coverage.
+        comment: All 16 points, noise clouds, decision regions and EVM shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 16-QAM at SNR=20 dB is a realistic and neutral wireless communications
-          scenario. 1000 symbols appropriate. Neutral technical domain.
+        comment: '16-QAM receiver at 20 dB SNR with 1000 symbols: realistic, neutral
+          engineering scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ideal points at ±1, ±3 (standard 16-QAM grid), noise_std ≈ 0.224
-          correct for 20 dB SNR, EVM=9.9% plausible. Factually correct.
+        comment: 'Checked: noise_std = sqrt(Es/(2*SNR)) = 0.224 for Es=10, 20 dB;
+          EVM computed from the error vectors = 9.9%, in keeping with 1/sqrt(SNR)
+          = 10% and the visible cloud spread.'
     code_quality:
       score: 10
       max: 10
@@ -209,64 +203,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: tokens → data → plot → save. No functions or classes.'
+        comment: Flat script, imports -> data -> plot -> save, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and np.random.default_rng(42) both set.
+        comment: np.random.seed(42) and default_rng(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported plotnine elements are used in the plot construction.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. sys.path manipulation serves a legitimate collision-prevention
-          purpose. No fake UI elements.
+        comment: Appropriate complexity, no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using plot.save() with correct dpi/width/height/units
-          parameters.
+        comment: plot.save to plot-{THEME}.png at 400 dpi, current API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic plotnine grammar-of-graphics composition with + operator,
-          aes() aesthetics, coord_fixed(), scale_color_manual(), guide_legend(override_aes=...),
-          inherit_aes=False for multi-dataset geoms.
+        passed: false
+        comment: Grammar-of-graphics composition with coord_fixed, scale_color_manual
+          and guide_legend(override_aes=...) giving each legend key its own shape,
+          size and alpha (+1); shading and error vectors go through annotate() vectors.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: coord_fixed(ratio=1) for equal aspect ratio, guide_legend(override_aes={shape,size,alpha})
-          for accurate legend rendering, geom_rect with direct fill vector for checkerboard
-          shading — these are plotnine-distinctive patterns.
+        passed: false
+        comment: Nothing distinctive beyond the composition idioms above.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T18:28:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - layer-composition
-  - custom-legend
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
