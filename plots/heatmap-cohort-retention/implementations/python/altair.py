@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -191,7 +191,7 @@ chart = (
             fontWeight="bold",
             anchor="middle",
             color=INK,
-            subtitle="Monthly SaaS user retention — earliest cohorts show strongest long-term engagement",
+            subtitle="Monthly SaaS user retention — steepest loss in the first month, then a slow decline",
             subtitleFontSize=12,
             subtitleColor=INK_MUTED,
             subtitlePadding=22,
