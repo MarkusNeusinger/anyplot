@@ -2,53 +2,56 @@ library: altair
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:30Z'
-updated: '2026-06-20T13:09:04Z'
+updated: '2026-12-01T22:06:54Z'
 generated_by: claude-sonnet
-workflow_run: 27871643761
+workflow_run: 46754781780
 issue: 4551
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Imprint palette with semantic role assignments (green=in-control, red=OOC, amber=warning,
-    neutral=center-line) is perfectly correct and intentional
-  - Zone shading (±1σ and ±2σ bands) adds professional SPC context that guides the
-    reader before they even look at the points
-  - Diamond marker shape for OOC points provides redundant encoding beyond color alone
-    — excellent CVD-safety and clear visual emphasis
-  - Inline control limit labels (UCL, +2σ, CL, −2σ, LCL) eliminate the need for a
-    legend — cleaner and more readable than a legend box
-  - Standard Shewhart constants A2/D3/D4 for n=5 used correctly — the data and statistical
-    methodology are accurate
-  - Title fontsize dynamically scaled to title length — a thoughtful detail that prevents
-    overflow
+  - Control limits are labeled at the left and the inner lines (+2σ, CL, −2σ) at the
+    right ends, so the labels no longer stack on each other
+  - Rule colour, dash and width are driven by a 'kind' field through alt.Color / alt.StrokeDash
+    / alt.StrokeWidth scales — idiomatic Vega-Lite instead of one rule layer per limit
+  - Both panels built by one loop over (column, center, UCL, LCL), so the X̄ and R
+    panels share every styling decision
+  - Out-of-control samples encoded redundantly by diamond shape, size and red color
+  - Shewhart constants A2/D3/D4 for n=5 applied correctly; limits computed from the
+    data
+  - Tooltips with the sample number and value in the HTML output
   weaknesses:
-  - 'Inline control limit labels in the X-bar chart are crowded: UCL and +2σ labels,
-    and −2σ and LCL labels, are positioned with only ~27px vertical separation at
-    output scale while each label height is ~52px — resulting in minor overlap. Consider
-    increasing the Y-axis range slightly or using a different label placement strategy
-    (e.g., anchored to the right side of the chart, or placed at sample=n_samples-1
-    with align=right)'
-  - R chart has no out-of-control points (all range values stay within UCL) — the
-    spec says to generate at least 2-3 OOC points to demonstrate detection; adding
-    one OOC range observation would better demonstrate the R chart detection capability
+  - 'VQ-01 (light): the amber ''+2σ'' and ''−2σ'' line labels (#DDCC77 on #FAF8F1,
+    about 1.5:1 contrast) are hard to read → a darker amber or INK_SOFT text for the
+    warning labels while the lines keep #DDCC77, at least 3:1. Likely cause: the label
+    layers take color from kind_color, whose ''warn'' entry is WARN_COLOR.'
+  - 'VQ-02 (both): in the X̄ panel the right-hand ''+2σ'' label sits on the UCL dashed
+    line, the two limits being only about 0.02 mm apart → place a warning label on
+    the side of its line away from the neighbouring limit (below +2σ, above −2σ) so
+    the text clears the UCL by at least 4 px. Likely cause: lines[ABOVE] is True for
+    the +2σ row (dy=-11).'
+  - 'VQ-03 (both): the red out-of-control diamonds render at Vega-Lite''s default
+    point opacity 0.7, so the green line shows through them and the signal is muted,
+    most visibly in the dark render → opacity=1 on the signal layer. Likely cause:
+    mark_point(..., filled=True) without opacity.'
+  - 'Suggestion: drop the unused CENTER column (set on panel but never encoded).'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "CNC Shaft Diameter Monitoring · spc-xbar-r · python · altair · anyplot.ai" is bold, centered, and clearly readable in dark ink. Axis labels "X̄ (mm)", "Range R (mm)", and "Sample Number" readable with correct INK color. Tick labels clearly visible in INK_SOFT.
-      Data: Two stacked panels. X-bar chart (top): green (#009E73) line connecting 30 sample means, green filled circles for in-control points, red (#AE3030) diamond markers at samples 8, 17, 24 (out-of-control). Dashed red UCL/LCL lines, dashed amber warning limit lines, solid black center line. Blue zone shading bands (±1σ and ±2σ). Inline labels UCL, +2σ, CL, −2σ, LCL on the left at sample 2. R chart (bottom): same green line for ranges, no OOC points visible in range, UCL/LCL/warning/center lines similarly drawn. Both charts clearly show control structure.
-      Legibility verdict: PASS — all text is readable. Minor crowding of inline limit labels in X-bar chart (UCL/+2σ and −2σ/LCL labels close together due to tight scale), but color coding (red/amber/dark) keeps them distinguishable.
+      Background: warm off-white #FAF8F1 across canvas and both panels.
+      Chrome: bold title 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · altair · anyplot.ai' in dark ink, centred; y titles 'X̄ (mm)' and 'Range R (mm)', x title 'Sample number'; dark grey tick labels; light dashed y-grid. All readable, but the amber '+2σ'/'−2σ' labels have low contrast on the light page, and the X̄ '+2σ' label sits on the UCL line.
+      Data: #009E73 line with green points over 30 samples; red #AE3030 diamonds at samples 8, 17, 24 (X̄ beyond limits), slightly translucent; red dashed UCL/LCL labeled at the left, amber short-dashed ±2σ and solid dark CL labeled at the right; blue ±1σ/±2σ zone shading. R panel has no signal, LCL at 0.
+      Legibility verdict: PASS (amber labels low-contrast, see weaknesses)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct.
-      Chrome: Title, axis labels, and tick labels all render in light cream/off-white (#F0EFE8 / #B8B7B0) — clearly readable against dark background. Grid lines are subtle dashed white at low opacity. No dark-on-dark failures detected. Center line (CL) renders white in dark mode (INK adaptive token working correctly).
-      Data: Data colors are identical to light render — green line/points for in-control data, red diamonds for OOC (samples 8, 17, 24 in X-bar). Zone shading bands visible as subtle blue regions on dark surface. Amber warning lines and red limit lines clearly visible. Brand green #009E73 reads well on dark surface.
-      Legibility verdict: PASS — all text is readable in dark theme. Chrome correctly flips from dark-on-light to light-on-dark. Data palette colors are identical across themes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, tick labels light grey; CL line and label flip to light ink; no dark-on-dark text.
+      Data: identical categorical colors — green data, red diamonds, red limits, amber warnings; zone bands faint blue-grey. The translucent red diamonds read darker and more muted on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 27
@@ -58,87 +61,81 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (labelFontSize=10, titleFontSize=12,
-          title fontsize dynamic, inline labels fontSize=13). Readable in both themes.
-          Minor crowding of inline limit labels in X-bar chart but color coding maintains
-          readability.
+        passed: false
+        comment: 'Font sizes set (title 15, axis titles 13, ticks 11, line labels
+          12 bold); all chrome readable in both themes, but the amber ±2σ labels in
+          the light render have very low contrast on #FAF8F1 (defect line).'
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
-        passed: true
-        comment: UCL/+2σ and −2σ/LCL inline labels in X-bar chart are very close due
-          to tight Y-scale; some visual overlap but color-coded labels remain distinguishable.
-          R chart labels have more separation.
+        passed: false
+        comment: 'Limit labels now split: UCL/LCL at the left, +2σ/CL/−2σ at the right,
+          no text-on-text collision; the X̄ panel''s ''+2σ'' label sits on the UCL
+          dashed line (defect line).'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Green line and filled points clearly visible. OOC diamonds (size=240)
-          are prominent and catch the eye. Control limit lines clearly drawn with
-          appropriate dash patterns. Zone bands subtle but visible.
+        passed: false
+        comment: Line and points clear; out-of-control diamonds drawn at Vega-Lite's
+          default point opacity 0.7, so the green line shows through and the signal
+          is muted, most in the dark render (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Diamond shape adds redundant encoding for OOC beyond red color. Amber
-          warning limits distinct from red limits. Imprint palette is CVD-optimized.
+        comment: OOC encoded by shape (diamond) and color; limit kinds also differ
+          by dash pattern; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Dual stacked panels fill canvas well. Good spacing between charts
-          (spacing=15). Balanced margins. Title centered at appropriate size.
+        comment: Two stacked panels fill the 3200×1800 canvas with balanced margins;
+          nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X̄ (mm), Range R (mm), Sample Number — all descriptive with units
-          where applicable.
+        comment: '''X̄ (mm)'', ''Range R (mm)'', ''Sample number'' — descriptive with
+          units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). OOC uses #AE3030 (semantic red).
-          Warnings use #DDCC77 (amber anchor). Zone bands use #4467A3 (Imprint position
-          3, blue). Backgrounds correct (#FAF8F1 light / #1A1A17 dark). Chrome adapts
-          correctly in both renders.'
+        comment: 'Data #009E73, OOC #AE3030 semantic red, warning #DDCC77 amber, bands
+          #4467A3; backgrounds #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Clearly above well-configured defaults. Zone shading, inline labels
-          replacing legend, semantic color roles, diamond OOC markers, and adaptive
-          center line color all demonstrate intentional design thought. Not quite
-          FiveThirtyEight-level but genuinely sophisticated.
+        passed: false
+        comment: 'Beyond baseline: a consistent role system (red limits, amber warnings,
+          ink center) carried into bold direct labels colored by kind, and graded
+          σ-zone shading.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle dashed grid (gridDash=[2,4], gridOpacity=0.15), strokeWidth=0
-          on view, careful spacing between panels, zone shading as layered background.
-          Clear refinement above defaults.
+        passed: false
+        comment: Labels split by role to the left and right ends of the lines, x-grid
+          off with a light dashed y-grid, panel spacing tuned; the +2σ label still
+          touches the UCL.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Visual hierarchy clearly guides the reader to OOC points via red
-          diamonds and prominent size. Zone shading provides contextual regions without
-          annotation text. The paired X-bar/R panel structure is the canonical SPC
-          storytelling format.
+        passed: false
+        comment: Graded ±1σ/±2σ zones give a visual hierarchy toward the limits, beyond
+          the Notes; OOC diamonds are required by the Notes.
     spec_compliance:
       score: 15
       max: 15
@@ -148,31 +145,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar chart on top, R chart on bottom, vertically stacked and sharing
-          x-axis — exactly as specified.
+        comment: X-bar/R stacked control chart — correct type.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: UCL/LCL dashed and labeled, center line solid, OOC points highlighted
-          with different color and shape, warning limits shown, standard constants
-          A2/D3/D4 used, multiple OOC points present.
+        comment: Stacked with shared sample axis (C1), points joined in order (C2),
+          solid CL and dashed labeled UCL/LCL in both panels (C3), OOC highlighted
+          (C4), lighter dashed warning limits (C5), A2/D3/D4 constants used.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sample ID on X, sample mean on X-bar Y, sample range on R Y. All
-          data visible with correct domain.
+        comment: Sample on x, X̄ and R on y; all points at their values; y axes fitted
+          to the data; R panel includes the zero LCL.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · altair
-          · anyplot.ai' — correct {Descriptive} · {spec-id} · {lang} · {lib} · anyplot.ai
-          format.
+        comment: Title 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · altair
+          · anyplot.ai' correct; no legend needed, every line labeled directly.
     data_quality:
       score: 15
       max: 15
@@ -182,24 +177,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: X-bar and R charts both shown. OOC detection in X-bar (3 points).
-          Zone shading illustrates ±1σ/±2σ regions. Warning limits and control limits
-          both present. Comprehensive feature coverage.
+        comment: Both charts, control and warning limits, three X̄ signals (samples
+          8, 17, 24); R chart in control is permitted (C6).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameter monitoring is a classic and realistic SPC application.
-          Non-controversial manufacturing context.
+        comment: CNC shaft diameter subgroups of 5 — realistic, neutral manufacturing
+          context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 25.0mm target with 0.05mm std dev is realistic for precision CNC
-          machining. Shewhart constants correctly applied for n=5 subgroups. OOC deviations
-          of 0.15-0.20mm are plausible process disturbances.
+        comment: 25.0 mm nominal, σ 0.05 mm; checked UCL ≈ 25.07 / LCL ≈ 24.93 = X̄̄
+          ± 0.577·R̄ (R̄ ≈ 0.117) and R UCL ≈ 0.245 = 2.114·R̄ on the axes; values
+          computed in code.
     code_quality:
       score: 10
       max: 10
@@ -209,67 +203,70 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Sequential Imports → Data → Plot → Save
-          structure.
+        comment: Imports → constants → Data block → Plot loop over two panels → Save;
+          no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL.Image — all used. No unused imports.
+        comment: os, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a dual-panel chart with zone shading.
-          No fake UI elements. Dynamic title fontsize computation is concise and purposeful.
+        comment: One loop builds both panels; line styles driven by a kind column
+          through scales rather than repeated rule layers.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Altair API.
+        comment: Saves plot-{THEME}.png (with the library prompt's fit block) and
+          plot-{THEME}.html; Altair 6 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of Altair's layer composition (+), vconcat, mark_rule
-          for horizontal lines, mark_rect for zone bands, alt.Scale/alt.Axis for customization,
-          alt.Color with custom Scale for semantic categories.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Layer composition via + operator is distinctly Altair grammar-of-graphics.
-          vconcat for panel arrangement, declarative tooltip encoding, HTML export
-          for interactivity, alt.Color Scale for semantic label-driven coloring —
-          several Altair-specific patterns used well.
+        passed: false
+        comment: 'Idiomatic Vega-Lite: data-driven rule styling via alt.Color/StrokeDash/StrokeWidth
+          scales on a kind field, layered composition and vconcat, mark_rect y/y2
+          bands.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Encoded strokeDash/strokeWidth scales and tooltips in the HTML output;
+          nothing further distinctive.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T22:02:50Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - subplots
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
