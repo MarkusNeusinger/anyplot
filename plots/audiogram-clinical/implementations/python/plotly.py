@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 audiogram-clinical: Clinical Audiogram
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: pending | Updated: 2026-06-15
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
