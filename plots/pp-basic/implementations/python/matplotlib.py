@@ -1,7 +1,7 @@
 """ anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
-Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-16
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -12,11 +12,11 @@ import sys
 # `import matplotlib` resolves to the installed package, not this module.
 _script_dir = os.path.abspath(os.path.dirname(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != _script_dir]
-sys.modules.pop("matplotlib", None)
 
 import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.ticker as mticker  # noqa: E402
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
 from scipy.stats import norm  # noqa: E402
 
 
@@ -29,22 +29,28 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — always the first series
 
+# Columns: set these to your table's column names
+STRENGTH = "Tensile strength (MPa)"  # role: observed
+DISTRIBUTION = "Theoretical distribution"  # role: theoretical_distribution
+
 # Data — manufacturing quality control: bolt tensile strength (MPa)
 # A small secondary-supplier batch creates a heavier upper tail, so the
 # sample departs from normality in the classic P-P S-shape.
-np.random.seed(42)
-sample_size = 200
-primary_batch = np.random.normal(loc=840, scale=35, size=160)
-secondary_batch = np.random.normal(loc=910, scale=28, size=40)
-tensile_strength = np.concatenate([primary_batch, secondary_batch])
+# Replace this block with your own table, for example df = pd.read_csv("bolts.csv")
+rng = np.random.default_rng(42)
+primary_batch = rng.normal(loc=840, scale=35, size=160)
+secondary_batch = rng.normal(loc=910, scale=28, size=40)
+df = pd.DataFrame({STRENGTH: np.concatenate([primary_batch, secondary_batch]), DISTRIBUTION: "Normal"})
 
-observed_sorted = np.sort(tensile_strength)
+# Plot
+observed_sorted = np.sort(df[STRENGTH].dropna().to_numpy())
+sample_size = len(observed_sorted)
 empirical_cdf = np.arange(1, sample_size + 1) / (sample_size + 1)
 
 mu, sigma = observed_sorted.mean(), observed_sorted.std(ddof=0)
 theoretical_cdf = norm.cdf((observed_sorted - mu) / sigma)
 
-# Plot — square canvas keeps the 45-degree diagonal meaningful (→ 2400×2400 px)
+# Square canvas keeps the 45-degree diagonal meaningful (→ 2400×2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -56,7 +62,7 @@ ax.fill_between(
 )
 
 # Perfect-fit reference diagonal (neutral structural line)
-ax.plot([0, 1], [0, 1], color=INK, linewidth=1.6, linestyle="--", zorder=1, label="Perfect normal fit")
+ax.plot([0, 1], [0, 1], color=INK, linewidth=1.6, linestyle="--", zorder=1, label="Perfect fit")
 
 # Empirical vs. theoretical cumulative probabilities
 ax.scatter(
@@ -68,33 +74,11 @@ ax.scatter(
     edgecolors=PAGE_BG,
     linewidth=0.6,
     zorder=3,
-    label="Sample (n=200)",
-)
-
-# Call out the S-shape: the secondary-supplier batch lifts the upper tail
-# above the diagonal. Annotate the point of largest positive departure.
-departure = empirical_cdf - theoretical_cdf
-tail_idx = int(np.argmax(departure))
-ax.annotate(
-    "heavier upper tail",
-    xy=(theoretical_cdf[tail_idx], empirical_cdf[tail_idx]),
-    xytext=(0.34, 0.84),
-    fontsize=8,
-    color=INK_SOFT,
-    ha="left",
-    va="center",
-    zorder=4,
-    arrowprops={
-        "arrowstyle": "->",
-        "color": INK_SOFT,
-        "linewidth": 0.9,
-        "alpha": 0.85,
-        "connectionstyle": "arc3,rad=-0.2",
-    },
+    label=f"Sample (n={sample_size})",
 )
 
 # Style
-ax.set_xlabel("Theoretical Cumulative Probability (Normal)", fontsize=10, color=INK)
+ax.set_xlabel(f"Theoretical Cumulative Probability ({df[DISTRIBUTION].iloc[0]})", fontsize=10, color=INK)
 ax.set_ylabel("Empirical Cumulative Probability", fontsize=10, color=INK)
 ax.set_title("pp-basic · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
