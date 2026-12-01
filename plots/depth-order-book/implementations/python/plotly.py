@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -154,12 +154,13 @@ fig.update_layout(
         bordercolor=INK_SOFT,
         borderwidth=1,
         font=dict(size=10, color=INK_SOFT),
-        x=0.01,
-        y=0.99,
-        xanchor="left",
+        orientation="h",
+        x=0.5,
+        y=0.80,
+        xanchor="center",
         yanchor="top",
     ),
-    margin=dict(l=80, r=40, t=80, b=60),
+    margin=dict(l=80, r=40, t=60, b=60),
     hovermode="x unified",
 )
 

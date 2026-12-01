@@ -2,121 +2,99 @@ library: altair
 language: python
 specification_id: depth-order-book
 created: '2026-06-15T02:40:54Z'
-updated: '2026-06-15T02:58:31Z'
+updated: '2026-12-01T11:50:45Z'
 generated_by: claude-sonnet
-workflow_run: 27520469519
+workflow_run: 46639543798
 issue: 8657
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'Correct semantic color usage: Bid=#009E73 (brand green) for buy pressure, Ask=#AE3030
-    (Imprint matte red / semantic sell anchor) for sell — appropriate Imprint semantic
-    exception for finance context'
-  - 'Perfect spec compliance: both cumulative step areas, bid-ask spread gap, dashed
-    mid-price rule, mid-price+spread annotation, y-axis from zero, balanced x-axis
-    centering'
-  - 'Altair canvas sizing exactly correct: width=620 height=320 scale_factor=4.0 then
-    PIL pad to 3200×1800 — canvas gate passed cleanly'
-  - Realistic BTC/USD order book snapshot with seeded random quantities, three explicit
-    liquidity walls (bid side) and two resistance walls (ask side) — visually demonstrable
-    depth features
-  - 'Full theme-adaptive chrome: all tokens (INK, INK_SOFT, INK_MUTED, PAGE_BG, ELEVATED_BG)
-    applied to every non-data element in both themes'
-  - Interactive tooltips (side, price, cumulative volume) leverage Altair distinctive
-    feature; HTML export provided alongside PNG
-  - 'Excellent code quality: KISS structure, reproducible seed(42), clean imports,
-    layer composition idiomatic to Altair grammar'
+  - Per-side interpolation (step-before for bids, step-after for asks) puts every
+    plateau at the cumulative volume available from that price outward and leaves
+    the $20 spread as an empty gap
+  - 'Bid #009E73 and ask #AE3030 with semi-transparent fills and matching solid outlines
+    from mark_area''s line overlay; fill opacity tuned per theme so dark fills keep
+    their hue'
+  - autosize fit fills the 3200x1800 canvas; y-grid only and a frameless view keep
+    the chrome quiet
+  - Mid price and spread computed from the data and annotated above the gap, with
+    the dashed rule ending below the text
+  - Interactive tooltips (side, price, cumulative volume) in the HTML output
   weaknesses:
-  - Mid-price annotation mark_text uses fontSize=9, which at scale_factor=4 gives
-    36 source-px — readable at full resolution but slightly undersized; raise to fontSize=11
-    for comfortable readability
-  - 'Dark-theme bid/ask fills with fillOpacity=0.35 over #1A1A17 produce very dark
-    tonal values (~#11483A for bid, ~#4F2220 for ask), reducing fill vibrancy in dark
-    mode; consider raising fillOpacity to 0.45-0.50 for dark theme'
-  - Design Excellence slightly limited by grid spanning both axes (X and Y) — consider
-    Y-axis grid only to reduce chartjunk (order book depth charts rarely need X-axis
-    gridlines)
-  - 'Minor: step-after interpolation makes ask side right-continuous and bid side
-    right-continuous rather than strictly left-continuous as spec specifies; functionally
-    negligible at this price-level density but step-before on bid side would be more
-    technically accurate'
+  - 'Suggestion: a slightly heavier annotation weight would set the mid/spread read-out
+    apart from the tick labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "BTC/USD Order Book · depth-order-book · python · altair · anyplot.ai" in bold dark ink, fills ~75% of width (expected for this long title). X-axis label "Price (USD)" and Y-axis label "Cumulative Volume (BTC)" clearly visible in dark INK. Tick labels (59,930–60,070 on X; 0–90 on Y) in INK_SOFT — all readable. Legend "Order Side" with green circle (Bid (Buy)) and red circle (Ask (Sell)) in top-right corner. Mid-price annotation "Mid: $60,000 | Spread: $20" in INK_SOFT just below the top, slightly small but legible.
-      Data: Bid (left) = semi-transparent #009E73 step area with solid green outline, rising steeply from best bid (~59,990) to cumulative ~80 BTC at worst bid (~59,941). Ask (right) = semi-transparent #AE3030 step area with solid red outline, rising from best ask (~60,010) to cumulative ~84 BTC. Bid-ask spread gap clearly visible as empty center. Dashed vertical rule at mid price $60,000. Multiple liquidity walls visible as sharp steps on both sides.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'BTC/USD Order Book · depth-order-book · python · altair · anyplot.ai' in bold dark INK at about 65% of the width; axis titles 'Price (USD)' and 'Cumulative volume (BTC)' in INK; ticks 59,940-60,060 every $10 and 0-90 in INK_SOFT; subtle y-grid only; legend 'Order side' at top right with green and red circles. Annotation 'Mid: $60,000 | Spread: $20' above the dashed mid rule; the rule ends below the text, no crossing. All readable.
+      Data: bid step area left of 60,000 in #009E73 (fill 0.35, solid outline) rising from about 0.6 BTC at 59,990 to 80 BTC at 59,941; ask step area in #AE3030 from about 3.5 BTC at 60,010 to 84 BTC at 60,059; tall steps at the walls; the 59,990-60,010 spread is an empty gap.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct, not pure black
-      Chrome: Same title visible in light #F0EFE8 ink. Axis labels and tick labels in #B8B7B0 (INK_SOFT dark) — all readable against dark background. Legend in top-right with same layout. Mid-price annotation readable in gray (#A8A79F INK_MUTED dark). No dark-on-dark failures observed.
-      Data: Data colors identical palette-wise to light render: Bid = #009E73 fill (darker appearance due to 0.35 opacity over dark bg) with solid green #009E73 outline; Ask = #AE3030 fill (dark maroon appearance over dark bg) with solid red outline. The outlines clearly identify both series. Colors match light render palette — only chrome flipped. Grid subtle at gridOpacity=0.12 in both themes.
-      Legibility verdict: PASS — all chrome elements readable against dark background, no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light #F0EFE8, ticks and annotation light grey; grid subtle; legend on the elevated surface with light text. No dark-on-dark text.
+      Data: identical #009E73 / #AE3030 outlines; fills at 0.5 read as deep green and deep red. Same geometry and empty spread gap.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all clearly readable in both themes.
-          Mid-price annotation fontSize=9 is slightly small at 36 source-px but readable.
-          Deduct 1 for the undersized annotation.
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
+          10, annotation 11); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Legend, annotation, axis labels all well-separated.
+        comment: 'No collisions: the dashed mid rule now ends below the ''Mid | Spread''
+          annotation'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Both step areas clearly visible with semi-transparent fills and solid
-          outlines. Dashed mid-price rule visible. Spread gap prominent.
+        comment: 2.5 px outlines over semi-transparent fills, every $1 step distinct;
+          legend glyphs match the series in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green (#009E73) and red (#AE3030) are clearly distinguishable. Semantic
-          exception applies: bid/ask in finance strongly conventionally mapped to
-          green/red.'
+        comment: Green/red backed by position left/right of the mid rule and by the
+          legend; the two differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. 3200x1800 confirmed. Good proportions. Title
-          fills ~75% width (expected for long mandated title). Balanced bid/ask areas.
+        comment: autosize fit fills 3200x1800; legend beside the plot; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title correctly formatted with optional descriptive prefix. X: Price
-          (USD), Y: Cumulative Volume (BTC) — both descriptive with units.'
+        comment: Price (USD), Cumulative volume (BTC)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bid=#009E73 (Imprint position 1, brand green). Ask=#AE3030 (Imprint
-          position 5, semantic sell/loss anchor). Correct semantic exception for financial
-          context. Backgrounds #FAF8F1/#1A1A17 correct. Data colors identical across
-          themes.'
+        comment: 'Bid #009E73, ask #AE3030 (semantic sell red); #FAF8F1/#1A1A17 backgrounds;
+          data colors identical across themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -124,26 +102,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default (4). Semantic color mapping is intentional and appropriate.
-          Mid-price rule and annotation add professional trading-chart feel. Step-area
-          with semi-transparent fills is characteristic polish.
+        comment: 'Beyond the baseline: fill opacity tuned per theme (0.35 light, 0.5
+          dark) so dark fills keep their hue; muted INK_SOFT annotation under the
+          INK title for a clear text hierarchy'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Above default (2). fillOpacity=0.35 is thoughtful. gridOpacity=0.12
-          is very subtle. stroke=None on view removes frame. Grid on both axes is
-          slightly heavy for this chart type.
+        comment: 'Grid density chosen for this chart: y-grid only, view frame removed,
+          symmetric 8% x padding keeps the mirrored areas balanced'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). Spread gap is the focal point. Liquidity walls
-          (sharp steps) are clearly visible. Mid-price annotation directly labels
-          the key data point. Viewer immediately understands buy vs sell pressure
-          imbalance.
+        comment: Planted support/resistance walls at different depths read as tall
+          single steps and give the eye focal points
     spec_compliance:
       score: 15
       max: 15
@@ -153,31 +128,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct depth order book chart: two cumulative step areas on opposite
-          sides of mid price.'
+        comment: Two cumulative step areas around the mid price
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required: green bid area, red ask area, left-continuous step
-          curves, bid-ask spread gap, dashed mid-price rule, mid-price+spread annotation,
-          y from zero, balanced x-axis.'
+        comment: C1 accumulation outward from best prices; C2 step curves; C3 green/red
+          semi-transparent fills with solid outlines; C4 empty spread gap with dashed
+          mid rule and annotation at the gap; C5 y from zero, x centered on 60,000
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on X, cumulative quantity on Y. 50 levels per side. Cumulative
-          computed from best bid/ask outward.
+        comment: Step-before bids / step-after asks put every plateau at its cumulative
+          volume; y from 0, x domain fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''BTC/USD Order Book · depth-order-book · python · altair
-          · anyplot.ai'' — correct with optional descriptive prefix. Legend: ''Order
-          Side'' with ''Bid (Buy)'' and ''Ask (Sell)''.'
+        comment: Descriptive prefix + mandated title; legend 'Order side' with Bid
+          (Buy) / Ask (Sell)
     data_quality:
       score: 15
       max: 15
@@ -187,23 +160,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Complete feature coverage: both sides, cumulative step areas, spread
-          gap, walls, mid-price annotation, semi-transparent fills with outlines.'
+        comment: Spread gap, walls, imbalance between sides, uneven steps all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: BTC/USD at $60,000 with $20 spread is realistic. Exponential quantity
-          distribution with explicit walls is domain-appropriate. Neutral financial
-          context.
+        comment: BTC/USD snapshot near 60,000, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: BTC/USD price range ~59,930–60,070, cumulative volume 0–85 BTC —
-          plausible for a real exchange order book snapshot.
+        comment: 50 levels per side at $1, $20 spread, 80-84 BTC cumulative depth
+          plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -213,36 +183,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear script, clear organization.
+        comment: Flat Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic data.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: importlib workaround for circular import, PIL used for padding. All
-          imports needed.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake functionality. Altair layer composition natural. Appropriate
-          complexity for the chart type.
+        comment: Cumulative sums via cumsum, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. No bare plot.png. Current
-          API.
+        comment: plot-{THEME}.png + .html, current Altair 6 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -250,19 +217,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: alt.layer() for multi-layer composition, alt.Color with explicit
-          domain/range for semantic mapping, alt.Tooltip for interactive info, configure_*
-          for theme adaptation — all idiomatic Altair patterns.
+        comment: Declarative layered mark_area with interpolate and the line overlay
+          property, nominal color scale with explicit domain/range, escaped fields
+          with type and title
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: step-after interpolation in mark_area leverages Vega-Lite grammar.
-          Interactive tooltips are a key Altair/Vega-Lite distinctive. HTML export
-          for interactive version. Layer composition is the Altair-specific way to
-          combine elements.
+        comment: Vega-Lite step-before/step-after interpolation per side and rich
+          tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T11:47:53Z'
 impl_tags:
   dependencies:
   - pillow
@@ -273,6 +241,7 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:

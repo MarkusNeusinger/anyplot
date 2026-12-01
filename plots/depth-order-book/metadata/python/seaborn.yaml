@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: depth-order-book
 created: '2026-06-15T02:39:13Z'
-updated: '2026-12-01T11:39:10Z'
+updated: '2026-12-01T11:46:24Z'
 generated_by: claude-sonnet
-workflow_run: 46637423007
+workflow_run: 46638699543
 issue: 8657
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,37 +12,32 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
   - Theme tokens threaded through sns.set_theme(rc=...) and every chrome element;
     both renders read cleanly with identical green/red data colors
+  - 'Both staircases are correct: bids steps-pre and asks steps-post on ascending
+    prices, so every plateau sits at its price level and cumulative quantity and both
+    best levels get a plateau next to the spread gap'
   - Data builds a bid support wall and a larger ask resistance wall, the liquidity
     features a depth chart exists to reveal
-  - 'All spec Notes met: per-side cumulative sums from the best price, step areas
-    with solid outlines, spread gap with dashed mid line and mid/spread annotation,
-    y from zero, x centered on the mid'
   - The tidy df with column constants feeds sns.lineplot(data=..., x=PRICE, y=CUMULATIVE),
     so the axis titles come from the column names
   weaknesses:
-  - 'SC-03 (both): the bid staircase holds each level''s cumulative volume to the
-    right of its price (steps-post on ascending prices), so every bid plateau sits
-    one $5 level toward the mid and the best bid at $59,995 shows only a vertical
-    stub with no plateau, while the best ask gets a full plateau → each bid plateau
-    should end at its own price level (left-continuous), e.g. drawstyle=''steps-pre''
-    and fill_between(step=''pre'') for the bid side. Likely cause: drawstyle=''steps-post''
-    / step=''post'' on the bid series.'
+  - 'Suggestion: a seaborn-native touch (e.g. a hue=''Side'' lineplot with a named
+    palette mapping instead of two separate calls) would show more of the library'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'depth-order-book · python · seaborn · anyplot.ai' in dark ink at top, 'Price (USD)' and 'Cumulative Volume (BTC)' axis titles, $-formatted x ticks $59,800-$60,200, y ticks 0-140, legend top-left 'Bids (Buy)' / 'Asks (Sell)' on an elevated box, mid/spread annotation box in the center gap; all readable
-      Data: green #009E73 bid step area on the left falling from ~119 BTC to ~2 BTC at the mid, with a support wall jump near $59,925; red #AE3030 ask step area on the right rising to ~140 BTC with a resistance wall near $60,090-60,100; semi-transparent fills with solid outlines; dashed grey mid line at $60,000 and a visible $10 spread gap
+      Chrome: title 'depth-order-book · python · seaborn · anyplot.ai' in dark ink, 'Price (USD)' and 'Cumulative Volume (BTC)' axis titles, $-formatted x ticks $59,800-$60,200, y ticks 0-140, legend top-left 'Bids (Buy)' / 'Asks (Sell)' on an elevated box, 'Mid: $60,000 / Spread: $10' box in the center gap; all readable
+      Data: green #009E73 bid step area on the left falling from ~119 BTC to ~2.5 BTC with a plateau ending at the best bid $59,995, support wall drop near $59,915-59,925; red #AE3030 ask step area rising from ~2.5 BTC at $60,005 to ~140 BTC, resistance wall near $60,090-60,100; semi-transparent fills with solid outlines; dashed grey mid line at $60,000 and a visible $10 spread gap
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
-      Chrome: title, axis titles, ticks, legend and annotation in light ink; annotation and legend boxes on #242420; no dark-on-dark text
-      Data: same #009E73 / #AE3030 strokes as the light render, fills at a higher alpha so both areas remain distinct; mid line and gap visible
+      Chrome: title, axis titles, ticks, legend and annotation in light ink; legend and annotation boxes on #242420; no dark-on-dark text
+      Data: same #009E73 / #AE3030 strokes as the light render, fills at higher alpha so both areas stay distinct; mid line and gap visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -54,8 +49,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks/legend/annotation 8 pt, all
-          set explicitly and readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and annotation 8 pt,
+          all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -68,22 +63,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Step outlines at 1.8 lw with alpha fills (0.22 light / 0.35 dark)
-          clearly visible; legend line samples match
+        comment: 1.8 lw step outlines with alpha fills (0.22 light / 0.35 dark) clearly
+          visible; legend line samples match the strokes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red mandated by the spec; the sides are also separated by position
+        comment: Green/red as the spec asks; the sides are also separated by position
           and legend labels, and differ in lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills the 3200x1800 canvas with balanced margins via subplots_adjust;
-          nothing cut off
+        comment: 3200x1800 canvas, balanced margins via subplots_adjust, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -95,8 +90,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bids #009E73, asks #AE3030 (semantic buy/sell exception); backgrounds
-          #FAF8F1 / #1A1A17; data colors identical across themes'
+        comment: 'Bids #009E73, asks #AE3030 (semantic buy/sell); backgrounds #FAF8F1
+          / #1A1A17; data colors identical across themes'
     design_excellence:
       score: 9
       max: 20
@@ -105,7 +100,7 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: Style-guide baseline (theme tokens, explicit sizes, elevated legend/annotation
           boxes); nothing decided beyond it
       - id: DE-02
@@ -118,12 +113,12 @@ review:
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The data deliberately builds a bid support wall (~$59,925) and a
-          larger ask resistance wall (~$60,090), giving the chart a liquidity-wall
-          focal point the Notes do not prescribe
+        passed: false
+        comment: The data deliberately builds a bid support wall (~$59,920) and a
+          larger ask resistance wall (~$60,090-60,100), a liquidity-wall focal point
+          the Notes do not prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,17 +132,18 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Cumulative per side from the best price, step curves, green/red fills
+        comment: Per-side cumulative from the best price, step curves, green/red fills
           with solid outlines, spread gap, dashed mid line with mid/spread annotation,
           y from zero, x centered on $60,000
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Bid staircase is drawn steps-post on ascending prices, so each bid
-          plateau sits one level to the right of its price and the best bid ($59,995)
-          has no plateau, only a stub (defect line)
+        passed: true
+        comment: 'Bid staircase drawn steps-pre on ascending prices: each bid plateau
+          ends at its own price level, the best bid at $59,995 has its plateau; asks
+          steps-post hold each level to the right of its price. y from 0, x covers
+          all levels'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: $5 ticks, $10 spread, ~120-140 BTC depth over $200 is plausible;
-          no Check values in the Notes
+        comment: $5 ticks, $10 spread, ~120-140 BTC within $200 of mid is plausible;
+          the Notes carry no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports → data → plot → save; only a lambda formatter
+        comment: Linear imports -> data -> plot -> save; only a lambda tick formatter
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,19 +195,19 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (sys for the path fix)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; cumsum and fill_between used directly
+        comment: cumsum and fill_between used directly; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches='tight', current API
+        comment: Saves plot-{THEME}.png without bbox_inches='tight'; current API
     library_mastery:
       score: 4
       max: 10
@@ -220,10 +216,10 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: sns.set_theme(style='ticks', rc=...) and sns.lineplot(data=bids,
-          x=PRICE, y=CUMULATIVE) on the tidy frame with drawstyle='steps-post'; fill
-          via matplotlib — the default
+        passed: false
+        comment: sns.set_theme(style='ticks', rc=...) and sns.lineplot(data=..., x=PRICE,
+          y=CUMULATIVE) on the tidy frame with a step drawstyle; fill via matplotlib
+          - the default
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -233,7 +229,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T11:35:47Z'
+  rendered_at: '2026-12-01T11:43:34Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,4 +242,3 @@ impl_tags:
   - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
