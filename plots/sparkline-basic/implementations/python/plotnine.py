@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -77,6 +77,8 @@ plot = (
     + labs(title="sparkline-basic · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(8, 4.5),
+        # Wide, short sparkline strip (4:1) instead of filling the 16:9 canvas
+        aspect_ratio=0.25,
         # Strip all chart chrome for the pure sparkline aesthetic
         axis_title=element_blank(),
         axis_text=element_blank(),
