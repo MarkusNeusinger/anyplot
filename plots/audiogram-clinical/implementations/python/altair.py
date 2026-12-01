@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: altair 6.2.1 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-15
@@ -19,64 +19,78 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Clinical convention (semantic exception): red=right ear, blue=left ear —
-# universally recognised audiology symbols; not the default Imprint order.
-RIGHT_COLOR = "#AE3030"  # Imprint position 5 (matte red)
-LEFT_COLOR = "#4467A3"  # Imprint position 3 (blue)
+# Imprint palette: severity band fills take the first six positions at low opacity
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint palette — first 6 positions used for severity band fills at low opacity
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Clinical convention (semantic exception): red = right ear, blue = left ear
+RIGHT_COLOR = IMPRINT_PALETTE[4]  # Imprint position 5 (matte red)
+LEFT_COLOR = IMPRINT_PALETTE[2]  # Imprint position 3 (blue)
 
-# Data — bilateral high-frequency sensorineural notch (classic noise-induced pattern)
-# Notch peaks at 4 kHz, partial recovery at 8 kHz; low frequencies largely intact
-frequencies = [125, 250, 500, 1000, 2000, 4000, 8000]
-right_thresholds = [10, 10, 15, 20, 35, 65, 55]
-left_thresholds = [15, 15, 20, 25, 40, 70, 60]
-
-right_df = pd.DataFrame({"frequency": frequencies, "threshold": right_thresholds, "ear": "Right Ear (O)"})
-left_df = pd.DataFrame({"frequency": frequencies, "threshold": left_thresholds, "ear": "Left Ear (X)"})
-df = pd.concat([right_df, left_df], ignore_index=True)
-
-# Severity band boundaries (dB HL)
-band_rows = [
-    {"y": -10, "y2": 25, "label": "Normal"},
-    {"y": 25, "y2": 40, "label": "Mild"},
-    {"y": 40, "y2": 55, "label": "Moderate"},
-    {"y": 55, "y2": 70, "label": "Mod. Severe"},
-    {"y": 70, "y2": 90, "label": "Severe"},
-    {"y": 90, "y2": 120, "label": "Profound"},
+# Constants: the standard audiometric axis and severity bands (dB HL), true for any audiogram
+DB_MIN, DB_MAX = -10, 120
+BANDS = [
+    ("Normal", -10, 25),
+    ("Mild", 25, 40),
+    ("Moderate", 40, 55),
+    ("Mod. Severe", 55, 70),
+    ("Severe", 70, 90),
+    ("Profound", 90, 120),
 ]
-band_data = pd.DataFrame(band_rows)
-band_data["mid_y"] = (band_data["y"] + band_data["y2"]) / 2
-# Labels at the low-frequency left margin where ear data is always in the Normal band;
-# all Mild-to-Profound labels sit well below (larger dB HL) the ear lines at 125-250 Hz
-band_data["x_label"] = 160
 
-bands_domain = band_data["label"].tolist()
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (Hz)"  # role: frequency
+THRESHOLD_RIGHT = "Right ear threshold (dB HL)"  # role: threshold_right
+THRESHOLD_LEFT = "Left ear threshold (dB HL)"  # role: threshold_left
+LEVEL = "Hearing Level (dB HL)"  # role: extra
+EAR = "Ear"  # role: extra
 
-# Shared scales
-x_scale = alt.Scale(type="log", domain=[125, 8000])
-y_scale = alt.Scale(domain=[-10, 120], reverse=True)
+# Data: replace this block with your own table, for example df = pd.read_csv("audiogram.csv")
+# Bilateral high-frequency sensorineural notch (classic noise-induced pattern): peak at 4 kHz,
+# partial recovery at 8 kHz, low frequencies largely intact
+df = pd.DataFrame(
+    {
+        FREQUENCY: [125, 250, 500, 1000, 2000, 4000, 8000],
+        THRESHOLD_RIGHT: [10, 10, 15, 20, 35, 65, 55],
+        THRESHOLD_LEFT: [15, 15, 20, 25, 40, 70, 60],
+    }
+)
+
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+FREQ_F, LEVEL_F, EAR_F = FREQUENCY.translate(ESCAPE), LEVEL.translate(ESCAPE), EAR.translate(ESCAPE)
+
+ear_names = {THRESHOLD_RIGHT: "Right Ear (O)", THRESHOLD_LEFT: "Left Ear (X)"}
+long_df = df.melt(id_vars=FREQUENCY, value_vars=list(ear_names), var_name=EAR, value_name=LEVEL)
+long_df[EAR] = long_df[EAR].map(ear_names)
+ear_domain = list(ear_names.values())
+
+freqs = sorted(df[FREQUENCY].unique())
+x_scale = alt.Scale(type="log", domain=[min(freqs) / 1.12, max(freqs) * 1.12])
+y_scale = alt.Scale(domain=[DB_MIN, DB_MAX], reverse=True)
 
 x_axis = alt.Axis(
-    title="Frequency (Hz)",
-    values=[125, 250, 500, 1000, 2000, 4000, 8000],
-    labelExpr="datum.value >= 1000 ? (datum.value / 1000) + 'k' : datum.value",
+    title=FREQUENCY, values=freqs, labelExpr="datum.value >= 1000 ? (datum.value / 1000) + 'k' : datum.value"
 )
-y_axis = alt.Axis(title="Hearing Level (dB HL)", values=list(range(-10, 121, 10)))
+y_axis = alt.Axis(title=LEVEL, values=list(range(DB_MIN, DB_MAX + 1, 10)))
 
-# Severity bands — rect marks spanning the full view width
+# Severity bands: rect marks spanning the full view width
+band_data = pd.DataFrame(BANDS, columns=["label", "y", "y2"])
+band_data["mid_y"] = (band_data["y"] + band_data["y2"]) / 2
+# Labels sit at the low-frequency margin, where the ear data stays in the Normal band
+band_data["x_label"] = min(freqs) * 1.28
+
 bands = (
     alt.Chart(band_data)
     .mark_rect(opacity=0.15)
     .encode(
         y=alt.Y("y:Q", scale=y_scale),
         y2="y2:Q",
-        color=alt.Color("label:N", scale=alt.Scale(domain=bands_domain, range=IMPRINT_PALETTE), legend=None),
+        color=alt.Color(
+            "label:N", scale=alt.Scale(domain=band_data["label"].tolist(), range=IMPRINT_PALETTE), legend=None
+        ),
     )
 )
 
-# Severity band labels — left-aligned from the low-frequency left margin
 band_labels = (
     alt.Chart(band_data)
     .mark_text(align="left", fontSize=10, fontStyle="italic")
@@ -88,11 +102,9 @@ band_labels = (
     )
 )
 
-# Interactive selection — click a legend symbol to highlight that ear, dim the other
-selection = alt.selection_point(fields=["ear"], bind="legend")
+# Interactive selection: click a legend symbol to highlight that ear, dim the other
+selection = alt.selection_point(fields=[EAR_F], bind="legend")
 
-# Shared color / shape encoding for ears
-ear_domain = ["Right Ear (O)", "Left Ear (X)"]
 color_scale_ears = alt.Scale(domain=ear_domain, range=[RIGHT_COLOR, LEFT_COLOR])
 shape_scale_ears = alt.Scale(domain=ear_domain, range=["circle", "cross"])
 
@@ -104,55 +116,53 @@ legend_cfg = alt.Legend(
     labelColor=INK_SOFT,
     labelFontSize=11,
     symbolSize=160,
+    padding=8,
     symbolStrokeWidth=2.5,
 )
 
-# Connecting lines per ear — opacity driven by selection state
 lines_layer = (
-    alt.Chart(df)
+    alt.Chart(long_df)
     .mark_line(strokeWidth=2.5)
     .encode(
-        x=alt.X("frequency:Q", scale=x_scale, axis=x_axis),
-        y=alt.Y("threshold:Q", scale=y_scale, axis=y_axis),
-        color=alt.Color("ear:N", scale=color_scale_ears, legend=None),
-        detail="ear:N",
+        x=alt.X(FREQ_F, type="quantitative", scale=x_scale, axis=x_axis),
+        y=alt.Y(LEVEL_F, type="quantitative", scale=y_scale, axis=y_axis),
+        color=alt.Color(EAR_F, type="nominal", scale=color_scale_ears, legend=None),
+        detail=alt.Detail(EAR_F, type="nominal"),
         opacity=alt.condition(selection, alt.value(1.0), alt.value(0.2)),
     )
 )
 
-# Markers: circle (O) for right ear, cross (X) for left ear
+# Markers: circle (O) for the right ear, cross (X) for the left ear
 points_layer = (
-    alt.Chart(df)
+    alt.Chart(long_df)
     .mark_point(size=200, strokeWidth=2.5, filled=False)
     .encode(
-        x=alt.X("frequency:Q", scale=x_scale),
-        y=alt.Y("threshold:Q", scale=y_scale),
-        color=alt.Color("ear:N", scale=color_scale_ears, legend=legend_cfg),
-        shape=alt.Shape("ear:N", scale=shape_scale_ears, legend=None),
+        x=alt.X(FREQ_F, type="quantitative", scale=x_scale),
+        y=alt.Y(LEVEL_F, type="quantitative", scale=y_scale),
+        color=alt.Color(EAR_F, type="nominal", scale=color_scale_ears, legend=legend_cfg),
+        shape=alt.Shape(EAR_F, type="nominal", scale=shape_scale_ears, legend=None),
         opacity=alt.condition(selection, alt.value(1.0), alt.value(0.2)),
         tooltip=[
-            alt.Tooltip("frequency:Q", title="Frequency (Hz)"),
-            alt.Tooltip("threshold:Q", title="Threshold (dB HL)"),
-            alt.Tooltip("ear:N", title="Ear"),
+            alt.Tooltip(FREQ_F, type="quantitative", title=FREQUENCY),
+            alt.Tooltip(LEVEL_F, type="quantitative", title=LEVEL),
+            alt.Tooltip(EAR_F, type="nominal", title=EAR),
         ],
     )
     .add_params(selection)
 )
 
-title_text = "audiogram-clinical · python · altair · anyplot.ai"
-
-# Compose layered chart
 chart = (
     alt.layer(bands, band_labels, lines_layer, points_layer)
     .resolve_scale(color="independent")
     .properties(
-        width=500,
-        height=460,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        title=alt.Title(title_text, fontSize=16, color=INK, fontWeight="bold"),
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
+        title=alt.Title("audiogram-clinical · python · altair · anyplot.ai", fontSize=16, color=INK, fontWeight="bold"),
     )
-    .configure_view(fill=PAGE_BG, stroke=None, continuousWidth=500, continuousHeight=460)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -180,19 +190,13 @@ TW, TH = 2400, 2400
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# PAD-only to exact canvas target (never crop — would trigger AR-09 edge-clip reject)
+# Pad (never crop) to the exact canvas target
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _bg_hex = PAGE_BG.lstrip("#")
-    _bg_rgb = tuple(int(_bg_hex[i : i + 2], 16) for i in (0, 2, 4))
-    _canvas = Image.new("RGB", (TW, TH), _bg_rgb)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
+    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
