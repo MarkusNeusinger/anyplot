@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 90/100 | Created: 2026-06-15
@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BoxAnnotation, Label, NumeralTickFormatter, Range1d, Span
 from bokeh.plotting import figure
@@ -32,11 +33,23 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Semantic colors — bid=green (buy/support), ask=red (sell/resistance)
-BID_COLOR = "#009E73"  # Imprint position 1
-ASK_COLOR = "#AE3030"  # Imprint position 5, semantic anchor for sell/loss
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — BTC/USD snapshot, 50 levels per side, $1 tick increments
+# Constants
+BID = "bid"  # side value of a resting buy order
+ASK = "ask"  # side value of a resting sell order
+# Semantic colors: bid = green (buy/support, Imprint position 1), ask = red (sell/resistance, Imprint position 5)
+SIDE_COLOR = {BID: IMPRINT_PALETTE[0], ASK: IMPRINT_PALETTE[4]}
+SIDE_LABEL = {BID: "Bids", ASK: "Asks"}
+
+# Columns: set these to your table's column names
+PRICE = "Price (USD)"  # role: price
+QUANTITY = "Volume (BTC)"  # role: quantity
+SIDE = "Side"  # role: side
+
+# Data: replace this block with your own table, for example df = pd.read_csv("order_book.csv")
+# BTC/USD snapshot, 50 levels per side, $1 tick increments, one row per resting price level
 np.random.seed(42)
 mid_price = 60_000.0
 spread = 12.0
@@ -55,35 +68,31 @@ bid_qty[30] += 5.0
 ask_qty[12] += 7.5
 ask_qty[28] += 4.0
 
-cum_bid = np.cumsum(bid_qty)
-cum_ask = np.cumsum(ask_qty)
-max_cum = max(cum_bid[-1], cum_ask[-1])
+df = pd.DataFrame(
+    {
+        PRICE: np.concatenate([bid_prices, ask_prices]),
+        QUANTITY: np.concatenate([bid_qty, ask_qty]),
+        SIDE: [BID] * n_levels + [ASK] * n_levels,
+    }
+)
 
-# Build bid step polygon (prices decrease from best bid outward)
-x_bid_poly = [bid_prices[0]]
-y_bid_poly = [0.0]
-for i in range(n_levels):
-    x_bid_poly.append(bid_prices[i])
-    y_bid_poly.append(cum_bid[i])
-    if i < n_levels - 1:
-        x_bid_poly.append(bid_prices[i + 1])
-        y_bid_poly.append(cum_bid[i])
-x_bid_poly.append(bid_prices[-1])
-y_bid_poly.append(0.0)
+# Plot: reads only df and the constants above
+# A side is bid-like when it sits below the middle of all prices; its cumulative sum starts at its
+# best price, the one nearest the mid, and runs outward
+sides = {}
+for side, rows in df.groupby(SIDE, sort=False):
+    is_bid = rows[PRICE].mean() < df[PRICE].mean()
+    rows = rows.sort_values(PRICE, ascending=not is_bid)
+    sides[side] = (rows[PRICE].to_numpy(), rows[QUANTITY].cumsum().to_numpy(), is_bid)
+best_bid = max((prices[0] for prices, _, is_bid in sides.values() if is_bid), default=df[PRICE].median())
+best_ask = min((prices[0] for prices, _, is_bid in sides.values() if not is_bid), default=df[PRICE].median())
+mid = (best_bid + best_ask) / 2
+gap = best_ask - best_bid
+max_cum = max(cum[-1] for _, cum, _ in sides.values())
+price_min, price_max = df[PRICE].min(), df[PRICE].max()
+pad = (price_max - price_min) * 0.0545
 
-# Build ask step polygon (prices increase from best ask outward)
-x_ask_poly = [ask_prices[0]]
-y_ask_poly = [0.0]
-for i in range(n_levels):
-    x_ask_poly.append(ask_prices[i])
-    y_ask_poly.append(cum_ask[i])
-    if i < n_levels - 1:
-        x_ask_poly.append(ask_prices[i + 1])
-        y_ask_poly.append(cum_ask[i])
-x_ask_poly.append(ask_prices[-1])
-y_ask_poly.append(0.0)
-
-# Title — scaled for length
+# Title: scaled for length
 title = "BTC/USD Order Book Depth · depth-order-book · python · bokeh · anyplot.ai"
 n_chars = len(title)
 title_fontsize = f"{max(34, round(50 * 67 / n_chars))}pt"
@@ -93,10 +102,10 @@ p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Price (USD)",
-    y_axis_label="Cumulative Volume (BTC)",
+    x_axis_label=PRICE,
+    y_axis_label=f"Cumulative {QUANTITY}",
     toolbar_location=None,
-    x_range=Range1d(bid_prices[-1] - 6, ask_prices[-1] + 6),
+    x_range=Range1d(price_min - pad, price_max + pad),
     y_range=Range1d(0, max_cum * 1.12),
     min_border_bottom=160,
     min_border_left=180,
@@ -104,32 +113,40 @@ p = figure(
     min_border_right=60,
 )
 
-# Bid fill + staircase outline
-p.patch(x=x_bid_poly, y=y_bid_poly, fill_color=BID_COLOR, fill_alpha=0.25, line_color=None)
-p.line(x=x_bid_poly[:-1], y=y_bid_poly[:-1], line_color=BID_COLOR, line_width=3.5, line_alpha=0.95)
+# Step areas: fill polygon plus solid staircase outline, one pair per side
+for i, (side, (prices, cum, _)) in enumerate(sides.items()):
+    x_step = np.repeat(prices, 2)
+    y_step = np.concatenate([[0.0], np.repeat(cum, 2)[:-1]])
+    p.patch(
+        x=np.append(x_step, prices[-1]),
+        y=np.append(y_step, 0.0),
+        fill_color=SIDE_COLOR.get(side, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+        fill_alpha=0.25,
+        line_color=None,
+    )
+    p.line(
+        x=x_step,
+        y=y_step,
+        line_color=SIDE_COLOR.get(side, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+        line_width=3.5,
+        line_alpha=0.95,
+    )
 
-# Ask fill + staircase outline
-p.patch(x=x_ask_poly, y=y_ask_poly, fill_color=ASK_COLOR, fill_alpha=0.25, line_color=None)
-p.line(x=x_ask_poly[:-1], y=y_ask_poly[:-1], line_color=ASK_COLOR, line_width=3.5, line_alpha=0.95)
-
-# Spread gap highlight — BoxAnnotation covers the bid-ask spread region
-p.add_layout(
-    BoxAnnotation(left=bid_prices[0], right=ask_prices[0], fill_color=INK_MUTED, fill_alpha=0.07, line_color=None)
-)
+# Spread gap highlight: BoxAnnotation covers the bid-ask spread region
+p.add_layout(BoxAnnotation(left=best_bid, right=best_ask, fill_color=INK_MUTED, fill_alpha=0.07, line_color=None))
 
 # Mid price dashed vertical line
 p.add_layout(
-    Span(
-        location=mid_price, dimension="height", line_color=INK_SOFT, line_dash="dashed", line_width=2.5, line_alpha=0.65
-    )
+    Span(location=mid, dimension="height", line_color=INK_SOFT, line_dash="dashed", line_width=2.5, line_alpha=0.65)
 )
 
-# Mid price and spread annotations — secondary info uses smaller text for hierarchy
+# Mid price and spread annotations: secondary info uses smaller text for hierarchy
 p.add_layout(
     Label(
-        x=mid_price + 2.0,
+        x=mid,
+        x_offset=20,
         y=max_cum * 0.88,
-        text=f"Mid: ${mid_price:,.0f}",
+        text=f"Mid: ${mid:,.0f}",
         text_font_size="22pt",
         text_color=INK_SOFT,
         text_align="left",
@@ -138,9 +155,10 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=mid_price + 2.0,
+        x=mid,
+        x_offset=20,
         y=max_cum * 0.78,
-        text=f"Spread: ${spread:.0f}",
+        text=f"Spread: ${gap:.0f}",
         text_font_size="20pt",
         text_color=INK_MUTED,
         text_align="left",
@@ -148,31 +166,21 @@ p.add_layout(
     )
 )
 
-# Side labels — direct labeling on each curve at the midpoint
-p.add_layout(
-    Label(
-        x=bid_prices[22],
-        y=cum_bid[22] + max_cum * 0.05,
-        text="Bids",
-        text_font_size="42pt",
-        text_color=BID_COLOR,
-        text_align="center",
-        text_font_style="bold",
-        background_fill_color=None,
+# Side labels: direct labeling on each curve, 44% of the way out from the mid
+for i, (side, (prices, cum, _)) in enumerate(sides.items()):
+    k = int(len(prices) * 0.44)
+    p.add_layout(
+        Label(
+            x=prices[k],
+            y=cum[k] + max_cum * 0.05,
+            text=SIDE_LABEL.get(side, str(side)),
+            text_font_size="42pt",
+            text_color=SIDE_COLOR.get(side, IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)]),
+            text_align="center",
+            text_font_style="bold",
+            background_fill_color=None,
+        )
     )
-)
-p.add_layout(
-    Label(
-        x=ask_prices[22],
-        y=cum_ask[22] + max_cum * 0.05,
-        text="Asks",
-        text_font_size="42pt",
-        text_color=ASK_COLOR,
-        text_align="center",
-        text_font_style="bold",
-        background_fill_color=None,
-    )
-)
 
 # Theme chrome
 p.background_fill_color = PAGE_BG
@@ -228,6 +236,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
