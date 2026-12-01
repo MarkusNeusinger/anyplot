@@ -1,12 +1,13 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 82/100 | Updated: 2026-06-20
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -30,21 +31,30 @@ IMPRINT_PALETTE = (
     "#99B314",  # 8 lime          — Spiral end
 )
 
-# Data
+# Columns: set these to your table's column names
+CURVE = "Curve"  # role: extra
+T = "Parameter t (rad)"  # role: t
+X = "Horizontal Position  x(t)"  # role: x
+Y = "Vertical Position  y(t)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("curves.csv")
 n_points = 800
-n_segs = 4
-seg_size = n_points // n_segs
+t = np.linspace(0, 2 * np.pi, n_points)
+df = pd.concat(
+    [
+        # Lissajous (3, 2): x = sin(3t), y = sin(2t) -- a closed curve
+        pd.DataFrame({CURVE: "Lissajous", T: t, X: np.sin(3 * t), Y: np.sin(2 * t)}),
+        # Archimedean spiral, radius normalised to 1 at t = 2pi
+        pd.DataFrame({CURVE: "Spiral", T: t, X: t / (2 * np.pi) * np.cos(t), Y: t / (2 * np.pi) * np.sin(t)}),
+    ],
+    ignore_index=True,
+)
 
-# Curve 1: Lissajous (3, 2) — x = sin(3t), y = sin(2t), t in [0, 2pi] — closed curve
-t_liss = np.linspace(0, 2 * np.pi, n_points)
-liss_x = np.sin(3 * t_liss)
-liss_y = np.sin(2 * t_liss)
-
-# Curve 2: Archimedean spiral — x = (t/2pi)*cos(t), y = (t/2pi)*sin(t), t in [0, 2pi]
-# Normalised so radius reaches 1.0 at t=2pi, fitting the [-1.2, 1.2] axis range
-t_spiral = np.linspace(0, 2 * np.pi, n_points)
-spiral_x = (t_spiral / (2 * np.pi)) * np.cos(t_spiral)
-spiral_y = (t_spiral / (2 * np.pi)) * np.sin(t_spiral)
+# Plot
+N_SEGMENTS = len(IMPRINT_PALETTE) // df[CURVE].nunique()  # one color per quarter of each curve
+df = df.dropna(subset=[T, X, Y])  # a missing value draws nothing
+curves = list(dict.fromkeys(df[CURVE]))
+limit = 1.2 * df[[X, Y]].abs().to_numpy().max()  # equal range on both axes
 
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
 
@@ -54,11 +64,13 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(*IMPRINT_PALETTE, INK, INK),  # the last two color the start and end markers
     font_family=font,
     title_font_family=font,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -74,8 +86,8 @@ chart = pygal.XY(
     height=2400,
     style=custom_style,
     title="line-parametric · python · pygal · anyplot.ai",
-    x_title="Horizontal Position  x(t)",
-    y_title="Vertical Position  y(t)",
+    x_title=X,
+    y_title=Y,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
@@ -87,49 +99,41 @@ chart = pygal.XY(
     x_value_formatter=lambda v: f"{v:.1f}",
     value_formatter=lambda v: f"{v:.1f}",
     js=[],
-    xrange=(-1.2, 1.2),
-    range=(-1.2, 1.2),
+    xrange=(-limit, limit),
+    range=(-limit, limit),
     print_values=False,
     min_scale=3,
-    margin_bottom=440,
-    margin_left=80,
-    margin_right=60,
+    margin_bottom=130,
+    margin_left=260,
+    margin_right=240,
     margin_top=60,
     truncate_legend=-1,
+    truncate_label=-1,
 )
 
-# Segment labels — quarter-period intervals show traversal direction via colour
-liss_labels = ["Lissajous  0 to pi/2", "Lissajous  pi/2 to pi", "Lissajous  pi to 3pi/2", "Lissajous  3pi/2 to 2pi"]
-spiral_labels = ["Spiral  0 to pi/2", "Spiral  pi/2 to pi", "Spiral  pi to 3pi/2", "Spiral  3pi/2 to 2pi"]
+# Each curve is cut into quarters of its parameter range; the color runs with increasing t
+for c, curve in enumerate(curves):
+    rows = df[df[CURVE] == curve].reset_index(drop=True)
+    edges = np.linspace(0, len(rows) - 1, N_SEGMENTS + 1).astype(int)
+    stroke = {"width": 10, "linecap": "round", "linejoin": "round"}
+    if c > 0:
+        stroke["dasharray"] = "16, 8"  # dashes tell the families apart without color
+    for k in range(N_SEGMENTS):
+        seg = rows.iloc[edges[k] : edges[k + 1] + 1]
+        lo, hi = seg[T].iloc[0] / np.pi, seg[T].iloc[-1] / np.pi
+        chart.add(
+            f"{curve}  t = {lo:.1f}\u03c0 to {hi:.1f}\u03c0",
+            list(zip(seg[X], seg[Y], strict=True)),
+            stroke_style=stroke,
+            show_dots=False,
+        )
 
-# Lissajous (3,2) — solid lines; colour gradient encodes traversal direction
-for k in range(n_segs):
-    start = k * seg_size
-    end = min((k + 1) * seg_size + 1, n_points)
-    seg_data = [{"value": (float(liss_x[i]), float(liss_y[i]))} for i in range(start, end)]
-    chart.add(
-        liss_labels[k], seg_data, stroke_style={"width": 10, "linecap": "round", "linejoin": "round"}, show_dots=False
-    )
+# Traversal markers on the true first and last points of the curves
+first, last = df.iloc[0], df[df[CURVE] == curves[-1]].iloc[-1]
+chart.add("\u25cf Start  t = 0", [(first[X], first[Y])], show_dots=True, dots_size=22)
+chart.add(f"\u25c6 {curves[-1]} end  t = 2\u03c0", [(last[X], last[Y])], show_dots=True, dots_size=22)
 
-# Archimedean spiral — dashed lines provide non-colour family disambiguation
-# Colour gradient encodes outward growth from origin (red) to radius 1 (lime)
-for k in range(n_segs):
-    start = k * seg_size
-    end = min((k + 1) * seg_size + 1, n_points)
-    seg_data = [{"value": (float(spiral_x[i]), float(spiral_y[i]))} for i in range(start, end)]
-    chart.add(
-        spiral_labels[k],
-        seg_data,
-        stroke_style={"width": 10, "dasharray": "16, 8", "linecap": "round", "linejoin": "round"},
-        show_dots=False,
-    )
-
-# Traversal markers — explicit start/end dots for both curves
-# Both curves originate at the origin; Lissajous closes at (0,0), spiral ends at (1, 0)
-chart.add("● Start  t = 0  (both curves)", [{"value": (0.0, 0.0)}], show_dots=True)
-chart.add("◆ Spiral end  t = 2pi", [{"value": (float(spiral_x[-1]), float(spiral_y[-1]))}], show_dots=True)
-
-# Save — PNG + interactive HTML, both theme-suffixed
+# Save: PNG + interactive HTML, both theme-suffixed
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
     f.write(chart.render())
