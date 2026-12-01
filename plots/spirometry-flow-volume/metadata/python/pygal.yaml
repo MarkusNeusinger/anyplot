@@ -12,50 +12,53 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/pygal/plot-dark.html
-quality_score: 94
+quality_score: 80
 review:
   strengths:
-  - 'Correct flow-volume loop morphology: sharp expiratory rise to a clearly marked
-    PEF, roughly linear decline, and a symmetric U-shaped inspiratory limb below the
-    zero line — the loop closes cleanly at both volume extremes.'
-  - 'All required clinical annotations present: PEF point highlighted in matte red
-    with an inline label, plus a styled Clinical Values callout box (FEV1, FVC, PEF
-    with the 79% FEV1/FVC ratio).'
-  - Dashed predicted-normal overlay achieved via SVG post-processing gives clear measured-vs-predicted
-    differentiation; solid thick measured loop vs thin dashed reference reads instantly.
-  - 'Theme adaptation is correct in both renders: warm-cream #FAF8F1 and warm-black
-    #1A1A17 surfaces, with identical data colors (brand green measured, muted gray
-    predicted, red PEF) flipping only chrome.'
-  - 'First series is #009E73 brand green; title matches the mandated ''spirometry-flow-volume
-    · python · pygal · anyplot.ai'' format.'
-  - 'Distinctive pygal usage: interactive SVG/HTML output with value formatters, plus
-    surgical ElementTree post-processing for dashing, PEF emphasis, callout box, and
-    a dashed zero-flow reference line.'
+  - 'Correct loop morphology: sharp expiratory rise to PEF, roughly linear decline,
+    symmetric U-shaped inspiratory limb, closed loop.'
+  - PEF dot and label plus a Clinical Values card with FEV1, FVC and PEF, the card
+    styled on the elevated surface with a green accent bar.
+  - 'Theme-correct in both renders, data colors identical across themes, first series
+    #009E73.'
+  - Unit-aware interactive tooltips via value_formatter and x_value_formatter.
   weaknesses:
-  - Legend at the bottom carries five entries including two near-identical gray 'Predicted
-    Normal (Expiratory/Inspiratory)' swatches — slightly busy; could be consolidated
-    to a single 'Predicted Normal' entry for cleaner reading, though no actual overlap
-    occurs.
-  - Grid chrome relies on pygal defaults (subtle y-guides only); refinement is good
-    but not exceptional — visual refinement is solid rather than standout.
-  - The SVG ElementTree post-processing (dashing by serie class, PEF circle rewrite,
-    manual box/text placement) is effective but adds notable complexity and is somewhat
-    fragile to pygal's internal class naming.
+  - 'VQ-03 (both): the measured and predicted loops render as hairlines about 1-2
+    px wide on the 3200 px canvas, so the measured loop barely stands out → measured
+    about 5 px, predicted about 4 px. Likely cause: stroke_style width not reaching
+    the paths; Style stroke_width left at its default.'
+  - 'SC-03 (both): the dashed ''zero-flow'' reference line is drawn along the top
+    edge of the plot area, at about 10.8 L/s, not at zero → remove it (pygal already
+    draws the zero axis). Likely cause: the line added at y1=y2=0 in the plot overlay''s
+    own pixel coordinates (lines 238-248).'
+  - 'VQ-02 (both): the thin dashed predicted line grazes the top of the bold ''PEF
+    = 9.5 L/s'' label → keep the label clear of the predicted curve. Likely cause:
+    the label offset cy - 22 at line 194.'
+  - 'CQ-04 (code): lines 170-175 dash the predicted series by walking the rendered
+    SVG tree and setting stroke-dasharray by serie class → `stroke_style={''dasharray'':
+    ''20,12''}` on chart.add. Likely cause: ElementTree post-processing instead of
+    the pygal option.'
+  - 'LM-01 (code): dashing, the PEF circle and its label are done by ElementTree surgery
+    on pygal''s output (lines 163-200) → pygal''s stroke_style, dots_size and a per-value
+    dict label with print_labels. Likely cause: post-processing chosen over native
+    options.'
+  - 'Suggestion: merge the paired ''Measured'' and ''Predicted Normal'' legend entries
+    into one entry each.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct — not pure white.
-      Chrome: title "spirometry-flow-volume · python · pygal · anyplot.ai" in dark ink, fully readable; axis titles "Volume (L)" / "Flow (L/s)" and tick labels (0.0–5.0 L, -5.0 to 10.0 L/s) all crisp and dark on the light surface. Subtle gray y-grid visible but not dominant.
-      Data: measured loop in brand green #009E73 (thick solid), predicted-normal loop in muted gray dashed, PEF marked by a red #AE3030 dot with "PEF = 9.5 L/s" label. Clinical Values callout box (upper right) on elevated cream with a green accent bar. First series confirmed #009E73.
-      Legibility verdict: PASS — all text and data clearly readable.
+      Background: warm off-white #FAF8F1.
+      Chrome: title in the mandated format, axis titles 'Volume (L)' and 'Flow (L/s)', ticks readable; subtle y-guides; a dashed horizontal line runs along the top edge of the plot area at about 10.8 L/s.
+      Data: measured loop in #009E73 and predicted loop in grey dashed, both rendered as hairlines about 1-2 px wide; red PEF dot at about 9.5 L/s with a bold red 'PEF = 9.5 L/s' label above-right, its top grazed by the dashed predicted line. Clinical Values card upper right: FEV1 3.8 L (79% FVC), FVC 4.8 L, PEF 9.5 L/s. Five-entry legend at the bottom.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct — not pure black.
-      Chrome: title, axis titles, and tick labels render in light ink, all clearly readable; no dark-on-dark failures. Grid lines subtle muted tone, visible.
-      Data: colors identical to light render — green measured, gray dashed predicted, red PEF dot/label, green accent bar on the callout box (elevated dark #242420 with light/muted text, readable). Only chrome flipped.
-      Legibility verdict: PASS — no dark-on-dark issues; brand green visible on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: light text throughout, card on #242420, no dark-on-dark text; the stray dashed line at the top edge is present here too.
+      Data: same thin green and grey dashed loops, same red PEF dot and label; data colors identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -63,67 +66,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set; all text readable in both themes.
+        comment: Font sizes set explicitly (title 66, ticks/legend 44, callout 38-42);
+          every text element readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No collisions; bottom legend slightly busy but distinct.
+        passed: false
+        comment: The thin dashed predicted line grazes the top of the bold 'PEF =
+          9.5 L/s' label (defect line).
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Thick measured lines, dashed predicted, prominent PEF dot.
+        passed: false
+        comment: The measured and predicted loops both render as hairlines about 1-2
+          px wide on the 3200 px canvas; the stroke_style width does not reach the
+          paths (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red used only on a single labeled point; not red-green as sole signal.
+        comment: Green measured vs muted grey predicted differ in luminance and dash;
+          red only on the single labelled PEF point.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, good proportions, nothing clipped.
+        comment: 3200x1800, loop fills the plot area, legend and callout fit, nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume (L) / Flow (L/s) with units.
+        comment: '''Volume (L)'' and ''Flow (L/s)'' with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds theme-correct in both renders.'
+        comment: 'Measured = #009E73, predicted INK_MUTED, PEF #AE3030 (Imprint);
+          #FAF8F1 / #1A1A17 backgrounds; data colors identical across themes.'
     design_excellence:
-      score: 16
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Callout box with accent bar, PEF highlight, zero-flow reference line.
+        passed: false
+        comment: 'Clinical Values card with elevated surface and green accent bar,
+          bold red PEF label: hierarchy beyond baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-grid, clean; relies on pygal defaults.
+        passed: false
+        comment: 'Style-guide baseline: y-guides only, x-guides off; the PEF label
+          placement is not refined.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Clear focal point (PEF) and clinical callout guide the viewer.
+        passed: false
+        comment: Red PEF dot tied to the red PEF line in the card forms a chosen focal
+          point; FEV1 shown with its %FVC.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,25 +144,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Flow-volume loop (XY) correct.
+        comment: Flow-volume loop drawn as an XY line chart.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF marked+labeled, FEV1/FVC/PEF callout, dashed predicted overlay.
+        comment: 'PEF marked and labelled, FEV1/FVC/PEF in a text box, dashed predicted
+          loop, axis labels, closed loop: all Notes and C1-C5 met.'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Volume x, Flow y, both limbs shown.
+        passed: false
+        comment: A dashed 'zero-flow' line meant for y = 0 is drawn at the top edge
+          of the plot area, around 10.8 L/s, where no zero lies (defect line).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match series.
+        comment: Title in the mandated format; legend entries match the series.
     data_quality:
       score: 15
       max: 15
@@ -159,21 +174,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Expiratory rise/decline, inspiratory U-curve, predicted overlay.
+        comment: Sharp rise to PEF, roughly linear decline, U-shaped inspiratory limb,
+          predicted overlay larger than measured.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Healthy adult values: FVC 4.8 L, PEF 9.5 L/s, FEV1 3.8 L (79%).'
+        comment: Healthy adult spirometry, neutral clinical context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible L and L/s ranges.
+        comment: 'FVC 4.8 L, PEF 9.5 L/s matching the dot, FEV1 3.8 L = 79 % FVC:
+          plausible adult values; no Check values in the spec.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -181,7 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions/classes.
+        comment: Imports -> constants -> Data block ending in df -> Plot -> Save;
+          a short points() helper only.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -196,33 +214,46 @@ review:
         comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: SVG post-processing appropriate for pygal's limits; no fake UI.
+        passed: false
+        comment: Lines 170-175 dash the predicted series by walking the SVG tree,
+          where pygal's stroke_style dasharray does it (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html.
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html.
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: pygal.XY + Style used idiomatically; some manual SVG editing.
+        passed: false
+        comment: pygal.XY and Style, but dashing, PEF styling and labelling are done
+          by ElementTree post-processing rather than pygal options.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Interactive SVG/HTML, value formatters, tooltips.
+        passed: false
+        comment: Interactive SVG/HTML with value_formatter and x_value_formatter for
+          unit-aware tooltips.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15922
+    code: regression
+    note: '#15922 was kept because the review found it worse than the live version
+      here: The PEF label moved from above the dot (only grazed by the thin predicted
+      line) to below-right of it, where it sits on the thick measured line and the
+      dashed predicted line cuts through ''= 9.4 L/s'' (P. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - cairosvg
