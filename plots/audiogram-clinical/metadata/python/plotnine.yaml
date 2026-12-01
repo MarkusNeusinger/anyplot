@@ -2,128 +2,134 @@ library: plotnine
 language: python
 specification_id: audiogram-clinical
 created: '2026-06-15T00:02:02Z'
-updated: '2026-06-15T00:21:02Z'
+updated: '2026-12-01T11:21:26Z'
 generated_by: claude-sonnet
-workflow_run: 27515903920
+workflow_run: 46634547162
 issue: 8655
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 82
 review:
   strengths:
-  - 'Complete clinical audiogram specification fulfilled: log x-axis, inverted y-axis,
-    O/X markers with correct colors, per-ear connecting lines (solid/dashed), severity
-    bands with labels, and speech range reference.'
-  - 'Theme adaptation is thorough: severity band fills switch to dark-appropriate
-    tints, all chrome tokens applied correctly throughout — both renders are fully
-    readable.'
-  - 'Semantic color exception correctly applied: #AE3030 (right/red) and #4467A3 (left/blue)
-    are Imprint palette members used per clinical audiometric convention.'
-  - Data storytelling via severity bands and speech range band immediately communicates
-    clinical significance without annotations.
-  - Code is clean, deterministic, and idiomatically plotnine throughout.
+  - 'Faithful clinical audiogram: inverted dB HL axis with 10 dB grid, log frequency
+    axis with 125-8k octave ticks, red O right ear and blue dashed X left ear'
+  - One legend for color, shape and linetype by giving the three manual scales the
+    same name and limits
+  - Severity bands span the full width with labels kept in a headroom strip clear
+    of the data
+  - Theme tokens threaded through all chrome; band fills switch per theme and stay
+    distinguishable in both
   weaknesses:
-  - Speech range label (size=2.5 mm ≈ 7 pt) is quite small relative to severity band
-    labels (3.5 mm); consider raising to 3.0 mm for proportional consistency.
-  - Legend box with visible frame/border is slightly prominent; removing legend border
-    via color=None in legend_background would improve visual refinement.
-  - 'LM-02 limited: multi-scale merging and geom_rect bands are standard ggplot patterns;
-    a more distinctively plotnine feature would further differentiate.'
-  - Marker size=3.5 with 7 data points is adequate but not optimally prominent for
-    sparse density; size=4.5–5.0 would better exploit the 2400×2400 canvas.
+  - 'VQ-01 (both): the six severity band labels render at 3.5 pt and the ''Speech
+    range'' label at 3 pt, against 8 pt tick labels and the style guide''s 8 pt minimum
+    → about 7-8 pt (+4 pt). Likely cause: geom_text size=3.5 / size=3.0 (plotnine
+    geom_text size is in points, not mm).'
+  - 'VQ-07 (both): the ordered severity bands Normal→Profound are filled with six
+    unrelated hues (mint, lime, sand, peach, rose, lilac) instead of ordered steps
+    of one Imprint ramp → light steps of one ramp in severity order (e.g. imprint_seq
+    marks stops at low alpha, or imprint_div with green at Normal and red toward Profound).
+    Likely cause: the hand-picked BAND_FILLS lists.'
+  - 'Suggestion: the speech-range band tints every severity band it crosses; a lighter
+    alpha would keep the band hues cleaner.'
+  - 'Suggestion: a frame closer to the style guide''s L-shaped axis lines would replace
+    the full panel_border box.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "audiogram-clinical · python · plotnine · anyplot.ai" in bold dark ink, clearly readable. X-axis label "Frequency (Hz)" and Y-axis label "Hearing Level (dB HL)" in dark ink (INK #1A1A17). Tick labels in secondary ink (INK_SOFT #4A4A44). All text readable against light background.
-      Data: Right ear (red #AE3030) solid line with circle markers; Left ear (blue #4467A3) dashed line with X markers. Six horizontal severity bands (Normal=green tint, Mild=yellow-green, Moderate=peach, Mod. Severe=salmon, Severe=rose, Profound=lavender). Amber speech range vertical band (500–4000 Hz). Severity labels near right edge in muted ink. First data series is #AE3030 (semantic exception: clinical right-ear red convention).
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title 'audiogram-clinical · python · plotnine · anyplot.ai' at about 80 % width; dark axis titles 'Frequency (Hz)' and 'Hearing Level (dB HL)'; INK_SOFT ticks 125..8k and -10..120; full panel box; frameless legend on the elevated fill at right. All readable; the band labels (Normal..Profound) and 'Speech range' are tiny muted text.
+      Data: right ear #AE3030 solid line with large filled circles, left ear #4467A3 dashed line with X markers, sloping 10->65 and 15->75 dB HL; six pastel severity bands across the width, amber speech-range tint 500-4000 Hz; x axis extends to 20 kHz so band labels sit right of 8 kHz.
+      Legibility verdict: PASS (band labels small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface
-      Chrome: Title in light off-white text (#F0EFE8), clearly readable against dark background. Axis labels in light ink. Tick labels in secondary light ink (#B8B7B0). Legend box uses elevated dark background (#242420). No dark-on-dark failures detected.
-      Data: Red circles (#AE3030) and blue X markers (#4467A3) are IDENTICAL to light render — only chrome flips. Severity bands shift to dark tinted equivalents (dark greens, olives, browns, reds, purples). Speech range amber band remains visible as a slightly less dark vertical region. Severity labels in tertiary muted (#A8A79F) legible against dark band backgrounds.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17, correct.
+      Chrome: light title, axis titles and ticks, light grey panel box and grid; legend on #242420 with light text. No dark-on-dark text.
+      Data: ear colors identical to light render; severity bands switch to dark tints (green, olive, brown, maroon, plum) still distinguishable; markers and lines clearly visible.
+      Legibility verdict: PASS (band labels small)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: All font sizes explicitly set and proportional; speech range label
-          at 2.5mm is borderline small
+        passed: false
+        comment: Title, axis titles, ticks and legend set explicitly and readable
+          in both themes; the severity band labels (geom_text size=3.5, plotnine sizes
+          in pt) and the 'Speech range' label (size=3.0) sit far below the 8 pt tick
+          reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text elements or between labels and data
+        comment: No text collides with text or data; band labels sit in the strip
+          right of 8 kHz, clear of the 8 kHz markers
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Red circles and blue X markers clearly distinct; size=3.5 adequate
-          for 7-point sparse density but could be larger
+        comment: 'Seven points per ear at size 4.5 with 1.0 lines: prominent for sparse
+          data; legend glyphs match the marks in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs blue with redundant shape (O/X) and linestyle (solid/dashed)
-          encoding; CVD-safe
+        comment: Red vs blue backed by O/X shape and solid/dashed linetype; not color-alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 px matches audiogram square-ish requirement; good
-          margins; legend properly integrated
+        comment: Square 2400x2400 canvas, panel fills it with a legend at right; the
+          strip right of 8 kHz carries the band labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency (Hz) and Hearing Level (dB HL) both descriptive with units
+        comment: Frequency (Hz) and Hearing Level (dB HL), as the spec asks
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint palette members #AE3030 and #4467A3 with valid semantic
-          exception (clinical convention); backgrounds and chrome fully theme-correct'
+        passed: false
+        comment: 'Ear colors #AE3030/#4467A3 are Imprint members under the clinical
+          semantic exception and identical in both themes; chrome theme-correct; but
+          the ordered severity bands use six unrelated hand-picked hues instead of
+          steps of one Imprint ramp (defect line)'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above generic default: theme-adaptive severity bands, speech range
-          reference, clinical color conventions; not quite strong-design level'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, Imprint members;
+          nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Subtle grid, appropriate clinical all-four-spine panel, minor gridlines
-          suppressed; legend box border slightly prominent
+        comment: Band labels placed in a dedicated headroom strip right of 8 kHz,
+          off the data; frameless legend on the elevated fill
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Severity bands immediately contextualize clinical meaning; speech
-          range band guides viewer to communication-critical frequencies
+        comment: Speech-range band (500-4000 Hz) chosen by the implementation gives
+          a focal region beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +139,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Full clinical audiogram with all defining features
+        comment: Clinical audiogram with inverted y and log x
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: O/X markers, red/blue colors, solid/dashed
-          lines, log x-axis, inverted y-axis, severity bands, speech range, legend'
+        comment: 'All Notes bullets and C1-C5 met: inverted axis, log octave ticks
+          with k shorthand, red O / blue X, per-ear lines (dashed left), labeled bands
+          across the width, legend, axis titles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on log x-axis; Hearing Level on inverted y-axis; both ears
-          correctly mapped
+        comment: Every threshold at its frequency and dB level; y -10..120 with 10
+          dB ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels Right Ear (O) / Left Ear (X)
-          with correct symbol and color associations
+        comment: Title in mandated format; legend 'Right Ear (O)' / 'Left Ear (X)'
+          maps symbols to ears
     data_quality:
       score: 15
       max: 15
@@ -164,22 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bilateral asymmetric high-frequency sensorineural loss demonstrates
-          all audiogram features
+        comment: Bilateral sloping high-frequency loss crossing four bands with ear
+          asymmetry
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Noise-induced high-frequency sensorineural notch — most prevalent
-          audiometric pattern; clinically authentic and neutral
+        comment: 'Noise-induced sensorineural loss: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Threshold values 10-75 dB HL plausible; frequency range 125-8000
-          Hz standard; y-axis -10 to 120 dB HL matches clinical standard
+        comment: Thresholds 10-75 dB HL and octave frequencies 125-8000 Hz are clinically
+          sensible; no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -189,64 +195,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → bands → plot → save; no functions
-          or classes'
+        comment: Imports -> tokens -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded deterministically; no random calls
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path.pop(0) necessary filename shadow workaround
+        comment: All imports used; sys used for the shadowing workaround
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean grammar-of-graphics style; title fontsize scaling formula appropriate;
-          no fake UI
+        comment: Appropriate complexity, band rects and labels derived from the edge
+          list
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using current plotnine API
+        comment: Saves plot-{THEME}.png via plot.save with current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert plotnine grammar: proper layer composition, inherit_aes=False
-          on annotation geoms, merged legend via identical name across three scales,
-          scale_y_reverse + scale_x_log10 with explicit breaks/labels'
+        comment: Tidy melt into one long frame, three scales merged into one legend
+          by shared name and limits, scale_x_log10 + scale_y_reverse, inherit_aes=False
+          layers
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Multi-scale merging, geom_rect layering, log+reverse axis combination
-          — good idiomatic use but core ggplot patterns rather than plotnine-distinctive
-          features
+        passed: false
+        comment: Standard grammar-of-graphics features; nothing distinctive beyond
+          the library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T11:17:41Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - manual-ticks
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - wide-to-long
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
