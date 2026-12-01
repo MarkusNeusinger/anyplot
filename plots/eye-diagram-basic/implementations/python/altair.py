@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: altair 6.2.1 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-18
@@ -27,103 +27,85 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 ANNOTATION_COLOR = "#AE3030"  # Imprint matte-red for measurement indicators
 
-# Data
-np.random.seed(42)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Columns: set these to your table's column names
+TIME = "Time (UI)"  # role: time
+VOLTAGE = "Voltage (V)"  # role: voltage
+TRACE_ID = "Trace"  # role: trace_id
+
+# Data: replace this block with your own table, for example df = pd.read_csv("eye.csv")
+np.random.seed(42)
 n_traces = 300
 samples_per_ui = 200
-amplitude = 1.0
-noise_sigma = 0.05 * amplitude
+noise_sigma = 0.05
 jitter_sigma = 0.03
+transition_width = 0.12
 
 n_bits = n_traces + 4
 bits = np.random.randint(0, 2, n_bits)
+sample_idx = np.arange(n_bits * samples_per_ui)
+bit_idx = sample_idx // samples_per_ui
+frac = sample_idx / samples_per_ui - bit_idx
+prev_level = bits[np.maximum(bit_idx - 1, 0)]
+blend = 1.0 / (1.0 + np.exp(-14 * (frac - transition_width) / transition_width))
+signal = prev_level + (bits[bit_idx] - prev_level) * blend
+signal = signal + np.random.normal(0, noise_sigma, signal.size)
 
-samples_per_bit = samples_per_ui
-total_signal_len = n_bits * samples_per_bit
-t_full = np.arange(total_signal_len) / samples_per_bit
-
-signal_full = np.zeros(total_signal_len)
-for i in range(total_signal_len):
-    bit_idx = int(t_full[i])
-    if bit_idx >= n_bits:
-        bit_idx = n_bits - 1
-    frac = t_full[i] - bit_idx
-
-    current_level = bits[bit_idx] * amplitude
-    prev_level = bits[bit_idx - 1] * amplitude if bit_idx > 0 else bits[0] * amplitude
-
-    transition_width = 0.12
-    blend = 1.0 / (1.0 + np.exp(-14 * (frac - transition_width) / transition_width))
-    signal_full[i] = prev_level + (current_level - prev_level) * blend
-
-signal_full += np.random.normal(0, noise_sigma, total_signal_len)
-
-all_time = []
-all_voltage = []
-window_samples = 2 * samples_per_ui
-
+window = 2 * samples_per_ui
+frames = []
 for trace in range(n_traces):
-    start_bit = trace + 1
-    start_sample = start_bit * samples_per_bit
-    end_sample = start_sample + window_samples
-
-    if end_sample > total_signal_len:
-        break
-
+    start = (trace + 1) * samples_per_ui
     jitter_offset = np.random.normal(0, jitter_sigma)
-    trace_time = np.linspace(0, 2, window_samples) + jitter_offset
-    trace_voltage = signal_full[start_sample:end_sample]
+    frames.append(
+        pd.DataFrame(
+            {TIME: np.linspace(0, 2, window) + jitter_offset, VOLTAGE: signal[start : start + window], TRACE_ID: trace}
+        )
+    )
+df = pd.concat(frames, ignore_index=True)
 
-    all_time.extend(trace_time.tolist())
-    all_voltage.extend(trace_voltage.tolist())
+# Plot: reads only df and the constants above
+# Pre-bin all samples into a 2D histogram; the bin edges span the data with a small margin
+time_span = df[TIME].max() - df[TIME].min()
+volt_span = df[VOLTAGE].max() - df[VOLTAGE].min()
+time_edges = np.linspace(df[TIME].min() - 0.02 * time_span, df[TIME].max() + 0.02 * time_span, 351)
+volt_edges = np.linspace(df[VOLTAGE].min() - 0.05 * volt_span, df[VOLTAGE].max() + 0.05 * volt_span, 226)
+hist, _, _ = np.histogram2d(df[TIME], df[VOLTAGE], bins=[time_edges, volt_edges])
 
-# Pre-bin into 2D histogram for density heatmap
-time_bins = 350
-voltage_bins = 225
-time_edges = np.linspace(-0.05, 2.05, time_bins + 1)
-voltage_edges = np.linspace(-0.2, 1.2, voltage_bins + 1)
+# One rect per occupied bin, drawn with exact bin edges (x/x2/y/y2) for seamless tiling
+ti, vi = np.nonzero(hist)
+cells = pd.DataFrame(
+    {
+        "t_left": time_edges[ti],
+        "t_right": time_edges[ti + 1],
+        "v_bottom": volt_edges[vi],
+        "v_top": volt_edges[vi + 1],
+        "density": hist[ti, vi],
+    }
+)
+cells["log_density"] = np.log1p(cells["density"])
 
-hist, _, _ = np.histogram2d(all_time, all_voltage, bins=[time_edges, voltage_edges])
+# Eye measurements: signal levels are the outer quantiles; the eye lies between two edge crossings
+level_low, level_high = df[VOLTAGE].quantile([0.05, 0.95])
+level_span = level_high - level_low
+eye_center_v = (level_low + level_high) / 2
+ui = time_span / 2
+mid_time = (df[TIME].min() + df[TIME].max()) / 2
 
-# Use exact bin edges (x/x2/y/y2) for seamless tiling — no pixel arithmetic needed
-rows = []
-for i in range(time_bins):
-    for j in range(voltage_bins):
-        if hist[i, j] > 0:
-            rows.append(
-                {
-                    "t_left": round(float(time_edges[i]), 5),
-                    "t_right": round(float(time_edges[i + 1]), 5),
-                    "v_bottom": round(float(voltage_edges[j]), 5),
-                    "v_top": round(float(voltage_edges[j + 1]), 5),
-                    "density": float(hist[i, j]),
-                }
-            )
+near_level = (df[VOLTAGE] - eye_center_v).abs() < 0.1 * level_span
+crossing_times = df[near_level][TIME]
+first_crossing = float(crossing_times[crossing_times < mid_time].median())
+eye_center_t = first_crossing + ui / 2
 
-df = pd.DataFrame(rows)
-df["log_density"] = np.log1p(df["density"])
-
-# Eye measurements for annotations
-all_time_arr = np.array(all_time)
-all_voltage_arr = np.array(all_voltage)
-mid_time = 1.0
-eye_center_v = amplitude / 2
-
-mid_mask = (all_time_arr > 0.9) & (all_time_arr < 1.1)
-mid_voltages = all_voltage_arr[mid_mask]
-high_voltages = mid_voltages[mid_voltages > eye_center_v]
-low_voltages = mid_voltages[mid_voltages <= eye_center_v]
-eye_top = float(np.percentile(high_voltages, 5)) if len(high_voltages) > 0 else 0.9
-eye_bottom = float(np.percentile(low_voltages, 95)) if len(low_voltages) > 0 else 0.1
+slab = (df[TIME] - eye_center_t).abs().nsmallest(max(len(df) // 20, 20)).index
+at_center = df.loc[slab, VOLTAGE]
+eye_top = float(at_center[at_center > eye_center_v].quantile(0.05))
+eye_bottom = float(at_center[at_center <= eye_center_v].quantile(0.95))
 eye_height_val = eye_top - eye_bottom
 
-mid_v_mask = (all_voltage_arr > 0.4) & (all_voltage_arr < 0.6)
-transition_times = all_time_arr[mid_v_mask]
-left_transitions = transition_times[transition_times < 1.0]
-right_transitions = transition_times[transition_times >= 1.0]
-eye_left = float(np.percentile(left_transitions, 95)) if len(left_transitions) > 0 else 0.3
-eye_right = float(np.percentile(right_transitions, 5)) if len(right_transitions) > 0 else 1.7
+eye_left = float(crossing_times[crossing_times < mid_time].quantile(0.95))
+eye_right = float(crossing_times[crossing_times >= mid_time].quantile(0.05))
 eye_width_val = eye_right - eye_left
 
 # Title scaling: 67-char baseline at 16px default for altair
@@ -132,12 +114,12 @@ title_fontsize = max(11, round(16 * 67 / max(len(title_str), 67)))
 
 # Heatmap using exact bin edges (x2/y2) — eliminates tiling gaps
 heatmap = (
-    alt.Chart(df)
+    alt.Chart(cells)
     .mark_rect()
     .encode(
-        x=alt.X("t_left:Q", title="Time (UI)", scale=alt.Scale(domain=[0, 2])),
+        x=alt.X("t_left:Q", title=TIME, scale=alt.Scale(domain=[time_edges[0], time_edges[-1]], nice=False)),
         x2=alt.X2("t_right:Q"),
-        y=alt.Y("v_bottom:Q", title="Voltage (V)", scale=alt.Scale(domain=[-0.15, 1.15])),
+        y=alt.Y("v_bottom:Q", title=VOLTAGE, scale=alt.Scale(domain=[volt_edges[0], volt_edges[-1]], nice=False)),
         y2=alt.Y2("v_top:Q"),
         color=alt.Color(
             "log_density:Q",
@@ -145,8 +127,8 @@ heatmap = (
             legend=alt.Legend(title="Log Density", gradientLength=200, orient="right"),
         ),
         tooltip=[
-            alt.Tooltip("t_left:Q", title="Time (UI)", format=".3f"),
-            alt.Tooltip("v_bottom:Q", title="Voltage (V)", format=".3f"),
+            alt.Tooltip("t_left:Q", title=TIME, format=".3f"),
+            alt.Tooltip("v_bottom:Q", title=VOLTAGE, format=".3f"),
             alt.Tooltip("density:Q", title="Trace Count", format=".0f"),
         ],
     )
@@ -154,7 +136,7 @@ heatmap = (
 
 # Eye height annotation (vertical dashed line)
 height_rule = (
-    alt.Chart(pd.DataFrame([{"x": mid_time + 0.05, "y": eye_bottom, "y2": eye_top}]))
+    alt.Chart(pd.DataFrame([{"x": eye_center_t, "y": eye_bottom, "y2": eye_top}]))
     .mark_rule(color=ANNOTATION_COLOR, strokeWidth=2.5, strokeDash=[8, 4])
     .encode(x="x:Q", y="y:Q", y2="y2:Q")
 )
@@ -169,8 +151,16 @@ width_rule = (
 # Measurement labels
 ann_labels = pd.DataFrame(
     [
-        {"x": mid_time + 0.22, "y": eye_center_v + 0.19, "text": f"Eye Height: {eye_height_val:.3f} V"},
-        {"x": (eye_left + eye_right) / 2, "y": eye_center_v - 0.16, "text": f"Eye Width: {eye_width_val:.2f} UI"},
+        {
+            "x": eye_center_t - 0.25 * ui,
+            "y": eye_center_v + 0.19 * level_span,
+            "text": f"Eye Height: {eye_height_val:.3f} V",
+        },
+        {
+            "x": eye_center_t - 0.25 * ui,
+            "y": eye_center_v - 0.12 * level_span,
+            "text": f"Eye Width: {eye_width_val:.2f} UI",
+        },
     ]
 )
 labels = (
@@ -182,8 +172,8 @@ labels = (
 # Diamond markers at eye opening corners
 eye_markers = pd.DataFrame(
     [
-        {"x": mid_time, "y": eye_top},
-        {"x": mid_time, "y": eye_bottom},
+        {"x": eye_center_t, "y": eye_top},
+        {"x": eye_center_t, "y": eye_bottom},
         {"x": eye_left, "y": eye_center_v},
         {"x": eye_right, "y": eye_center_v},
     ]
@@ -198,23 +188,25 @@ markers = (
 chart = (
     (heatmap + height_rule + width_rule + labels + markers)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title_str,
             fontSize=title_fontsize,
             fontWeight=500,
             color=INK,
-            subtitle="NRZ signal — 300 traces · 5% noise · 3% jitter",
+            subtitle=f"NRZ signal — {df[TRACE_ID].nunique()} traces",
             subtitleFontSize=13,
             subtitleColor=INK_SOFT,
         ),
     )
-    .configure_view(fill=PAGE_BG, stroke=INK_SOFT)
+    .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=12,
+        titleFontSize=14,
         labelColor=INK_SOFT,
         titleColor=INK,
         tickColor=INK_SOFT,
@@ -232,21 +224,15 @@ chart = (
     .configure_title(color=INK)
 )
 
-# Save PNG
+# Save PNG, then fit to the 3200×1800 canvas (never crop)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
-# Pad to exact 3200×1800
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 # Save HTML
