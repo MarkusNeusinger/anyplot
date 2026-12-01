@@ -1,7 +1,7 @@
 """ anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -22,10 +22,8 @@ from lets_plot import (
     ggplot,
     ggsave,
     ggsize,
-    guides,
     labs,
     sampling_pick,
-    scale_color_gradient,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -47,10 +45,6 @@ GRID_COLOR = "rgba(26, 26, 23, 0.15)" if THEME == "light" else "rgba(240, 239, 2
 
 # Imprint palette (positions 1-8)
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-
-# Imprint sequential ramp for the continuous r parameter: brand green → blue
-IMPRINT_SEQ_LOW = IMPRINT_PALETTE[0]
-IMPRINT_SEQ_HIGH = IMPRINT_PALETTE[2]
 
 # Constants
 BIFURCATIONS = {"Period-2": 3.0, "Period-4": 3.449, "Period-8": 3.544, "Chaos": 3.5699}  # known logistic-map splits
@@ -82,14 +76,16 @@ df = pd.DataFrame({R_PARAM: r_all, POPULATION: x_all})
 r_min, r_max = df[R_PARAM].min(), df[R_PARAM].max()
 x_min, x_max = 0.0, 1.0  # the map's state space
 
-segments_df = pd.DataFrame({R_PARAM: list(BIFURCATIONS.values()), "ymin": x_min, "ymax": x_max})
+# The Period-4 line stops below the Period-8 label, which is wider than the gap between the two lines
+line_tops = [x_max, x_max - 0.07, x_max, x_max]
+segments_df = pd.DataFrame({R_PARAM: list(BIFURCATIONS.values()), "ymin": x_min, "ymax": line_tops})
 
 # Labels sit beside their marker line at one height above the data: left of the line,
 # except the last (chaos onset), which has no room on its left and goes right
 labels_df = pd.DataFrame(
     {
         R_PARAM: list(BIFURCATIONS.values()),
-        POPULATION: [x_max - 0.07, x_max - 0.11, x_max - 0.07, x_max - 0.07],
+        POPULATION: [x_max - 0.07, x_max - 0.11, x_max - 0.055, x_max - 0.07],
         "label": list(BIFURCATIONS),
     }
 )
@@ -99,10 +95,8 @@ labels_right = labels_df.iloc[-1:].copy()
 labels_right[R_PARAM] += LABEL_GAP
 
 plot = (
-    ggplot(df, aes(x=R_PARAM, y=POPULATION, color=R_PARAM))
-    + geom_point(size=0.4, alpha=0.35, tooltips="none", show_legend=False, sampling=sampling_pick(n=len(df)))
-    # Imprint sequential ramp for the continuous r parameter
-    + scale_color_gradient(low=IMPRINT_SEQ_LOW, high=IMPRINT_SEQ_HIGH, guide="none")
+    ggplot(df, aes(x=R_PARAM, y=POPULATION))
+    + geom_point(size=0.4, alpha=0.35, color=IMPRINT_PALETTE[0], tooltips="none", sampling=sampling_pick(n=len(df)))
     + geom_segment(
         aes(x=R_PARAM, y="ymin", xend=R_PARAM, yend="ymax"),
         data=segments_df,
@@ -130,7 +124,6 @@ plot = (
         vjust=0,
         inherit_aes=False,
     )
-    + guides(color="none")
     + labs(
         x=R_PARAM,
         y=POPULATION,
