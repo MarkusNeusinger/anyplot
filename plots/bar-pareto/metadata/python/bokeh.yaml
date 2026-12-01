@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: bar-pareto
 created: '2026-03-20T07:23:06Z'
-updated: '2026-12-01T22:46:47Z'
+updated: '2026-12-01T22:54:55Z'
 generated_by: claude-sonnet
-workflow_run: 46761904318
+workflow_run: 46763494464
 issue: 4550
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,85 +12,84 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-paret
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 88
 review:
   strengths:
   - Vital-few bars in brand green against muted-grey trivial many encode the Pareto
     split directly, in both themes
-  - Cumulative labels on the vital few carry page-colored plates, so 28% and 50% stay
-    readable where they fall on the green bars
+  - Cumulative labels at 32 pt on page-colored plates stay readable where they fall
+    on the green bars
+  - 80% reference line at 5 px with an INK_SOFT label, drawn as an underlay, holds
+    in both themes
   - 'Twin axis built the Bokeh way: extra_y_ranges with a LinearAxis and PrintfTickFormatter,
     an 80% Span on the named range'
   - HoverTool in vline mode gives category, count and cumulative share in the HTML
-  - 'Chrome fully theme-adaptive: no dark-on-dark or light-on-light text'
   - Tidy df with column constants; the vital mask and cumulative share are computed
-    from the data, not typed
+    from the data
   weaknesses:
-  - 'VQ-01 (light): the ''80% threshold'' label is drawn in amber #DDCC77 on #FAF8F1
-    at about 1.5:1 contrast and reads faint → a darker text color for the label (INK_SOFT,
-    or amber only for the line), at least 3:1. Likely cause: Label text_color=AMBER.'
-  - 'VQ-01 (both): the cumulative percentage labels are 24 pt, below the 34 pt tick-label
-    reference, and read small beside the ticks → about 30-34 pt (+6 to +10 pt). Likely
-    cause: p.text text_font_size="24pt".'
-  - 'VQ-03 (light): the 80% reference line is a 3 px amber dashed line at about 1.5:1
-    on the light page and reads faint → a heavier line (about 5 px) so the threshold
-    holds in the light theme too. Likely cause: Span line_width=3 with line_dash="dashed".'
-  - 'Suggestion: a slightly larger ''80% threshold'' label would match the weight
-    of the axis text.'
+  - 'VQ-03 (both): the legend keys are Bokeh''s default ~20 px square and line sample,
+    specks beside the 34 pt labels → about 40 px keys (+20 px). Likely cause: legend.glyph_height
+    / glyph_width not set (the library prompt sets 40).'
+  - 'SC-04 (both): the grey trivial-many bars have no key or direct label, while the
+    legend shows only the green swatch as ''Defect Count'' → a legend entry or label
+    that names the green vital few and the grey trivial many. Likely cause: one vbar
+    with legend_label=COUNT for both colors.'
+  - 'Suggestion: the 26 pt ''80% threshold'' label could match the 32 pt cumulative
+    labels for a steadier hierarchy.'
+  - 'Suggestion: a legend title would frame the two entries.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'bar-pareto · python · bokeh · anyplot.ai' bold dark ink, centered; italic axis titles Defect Type, Defect Count, Cumulative %; tick labels dark grey, x labels rotated about 29 degrees; legend top-left on an elevated box (Defect Count, Cumulative %). All readable; the amber '80% threshold' label is faint (about 1.5:1).
-      Data: 10 descending bars, first five (Scratches to Cracks) in #009E73, the rest muted grey; blue #4467A3 cumulative line with page-outlined markers centered over each bar, 28% to 100% on a 0-105% right axis; amber dashed 80% line; bold blue labels 28%, 50%, 65%, 76%, 84% above the vital-few markers, 28% and 50% on light plates over the green bars.
+      Chrome: bold dark title 'bar-pareto · python · bokeh · anyplot.ai' centered; italic axis titles Defect Type, Defect Count, Cumulative %; dark-grey ticks, x labels rotated about 29 degrees; legend top-left on an elevated box (Defect Count, Cumulative %) with tiny keys. All text readable; the bold '80% threshold' label in INK_SOFT reads clearly.
+      Data: 10 descending bars, the first five (Scratches to Cracks) in #009E73, the rest muted grey; blue #4467A3 cumulative line with page-outlined markers centered over each bar, 28% to 100% on a 0-105% right axis; amber dashed 5 px 80% line; bold 32 pt blue labels 28%, 50%, 65%, 76%, 84% above the vital-few markers, 28% and 50% on light plates over the green bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and ticks in light tokens, legend on #242420 with light text; no dark-on-dark text. The amber threshold label reads well here.
-      Data: green bars, blue line and amber line identical to the light render; the trivial-many grey flips to the lighter muted token. The 28% and 50% labels sit on dark page-colored plates and stay readable over the green bars.
+      Chrome: title, axis titles and ticks in light tokens; legend on #242420 with light text; threshold label light grey; no dark-on-dark text.
+      Data: green bars, blue line and amber line identical to the light render; the trivial-many grey flips to the lighter muted token; the 28% and 50% labels sit on dark plates and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
-        passed: false
-        comment: Sizes explicitly set; chrome readable in both themes. The amber '80%
-          threshold' label is faint on the light page, and the 24 pt cumulative labels
-          sit below the 34 pt tick reference (defect lines). The page-colored plates
-          keep 28% and 50% readable over the green bars.
+        passed: true
+        comment: Sizes set explicitly; all text readable in both themes. Cumulative
+          labels at 32 pt, the threshold label in INK_SOFT reads on both pages.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with other text; the vital-few labels sit above
-          their markers and clear the cumulative line.
+          their markers on page-colored plates, clear of the line.
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: Bars, 5 px line and size-18 markers clear in both themes; the amber
-          dashed 80% line is faint on the light page (defect line).
+        comment: Bars, 5 px line, size-18 markers and the 5 px amber 80% line are
+          clear in both themes; the legend keys are about 20 px specks beside 34 pt
+          labels (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. muted grey differ in hue and lightness; blue line separate
-          from bars; no red-green signal.
+        comment: Green vs. muted grey differ in hue and lightness; the blue line is
+          separate from the bars; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
-          borders, right border reserved for the secondary axis; nothing cut off.
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas with an
+          extra right border for the secondary axis; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -107,35 +106,34 @@ review:
           anchor, threshold in the amber anchor for its warning role; backgrounds
           #FAF8F1 / #1A1A17; categorical colors identical across themes.'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Above baseline: vital-few green against muted-grey trivial many,
           bold blue cumulative labels, page-colored marker outlines tie the line to
           the bars.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
+        passed: false
         comment: 'Beyond baseline: tick marks removed, page-colored bar edges, horizontal-only
-          grid at 0.12, extra right border for the twin axis. Page-colored plates
-          behind labels that sit on bars.'
+          grid at 0.12 alpha, page-colored plates behind labels that sit on bars.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Own focal point beyond the Notes: the vital few in brand green and
-          the trivial many muted, with cumulative labels only on the vital few, makes
+        passed: false
+        comment: 'Own focal point beyond the Notes: the vital few in brand green,
+          the trivial many muted, and cumulative labels only on the vital few make
           the 80/20 split readable at a glance.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -143,29 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending bars + cumulative % line on a secondary
-          axis.'
+        comment: 'Correct Pareto chart: descending bars plus a cumulative % line on
+          a secondary axis.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: 'All Notes met: descending sort, secondary 0-105% axis, 80% reference
-          line, counts on primary axis, markers at bar centers; C1-C4 all shown.'
+          line, counts on the primary axis, markers centered over the bars; C1-C4
+          shown.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Bars from zero on an untruncated count axis; cumulative points at
-          their values (28.5% ... 100%); markers centered over bars; ticks readable.
+        comment: Bars rise from zero on an untruncated count axis; cumulative points
+          sit at their values (28% to 100%) centered over the bars; readable ticks.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title bar-pareto · python · bokeh · anyplot.ai; legend entries Defect
-          Count and Cumulative % match the marks.
+        passed: false
+        comment: Title correct; legend entries Defect Count and Cumulative % match
+          the marks, but the grey trivial-many bars have no key (defect line).
     data_quality:
       score: 15
       max: 15
@@ -190,8 +189,7 @@ review:
         max: 4
         passed: true
         comment: 'Counts 187 down to 7 (total 657) plausible; checked in code: cumulative
-          computed by cumsum/sum (Cracks reaches 84%, last bar 100%). No Check values
-          in the Notes.'
+          is cumsum/sum (Cracks 84%, last bar 100%). No Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -237,20 +235,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Idiomatic: categorical x_range, extra_y_ranges + LinearAxis, Span,
-          PrintfTickFormatter, glyphs reading columns of a ColumnDataSource.'
+        passed: false
+        comment: 'Idiomatic: categorical x_range, extra_y_ranges + LinearAxis, Span
+          on a named range, PrintfTickFormatter, glyphs reading ColumnDataSource columns.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
+        passed: false
         comment: 'Bokeh-native: HoverTool in vline mode in the HTML, a named extra
-          y range for the twin axis. Text glyph with background_fill plates.'
+          y range for the twin axis, text glyph with background_fill plates.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T22:42:36Z'
+  rendered_at: '2026-12-01T22:51:36Z'
 impl_tags:
   dependencies:
   - selenium
@@ -259,12 +257,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - columndatasource
+  - explicit-figure
   dataprep:
   - cumulative-sum
   styling:
-  - edge-highlighting
-  - grid-styling
   - alpha-blending
+  - minimal-chrome
+  - grid-styling
