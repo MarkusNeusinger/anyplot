@@ -2,45 +2,48 @@ library: matplotlib
 language: python
 specification_id: heatmap-cohort-retention
 created: '2026-03-16T20:48:01Z'
-updated: '2026-06-20T01:05:27Z'
+updated: '2026-12-01T20:29:47Z'
 generated_by: claude-sonnet
-workflow_run: 27854983918
+workflow_run: 46737257790
 issue: 4570
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - 'Complete triangular heatmap with all spec requirements: cell percentages, cohort
-    sizes, triangular mask, colorbar, Month-N labels, and Period 0 = 100% invariant
-    all satisfied'
-  - Best-cohort detection and triple-cue emphasis (amber dashed border + star prefix
-    + bold text) creates an effective focal point and lifts the design above a static
-    heatmap
-  - Luminance-adaptive text color inside cells ensures readability across the full
-    green-to-blue range in both themes without any manual threshold tuning
-  - 'Full theme-adaptive chrome implementation with correct Imprint backgrounds (#FAF8F1
-    / #1A1A17), text tokens, and colorbar styling; no dark-on-dark failures in dark
-    render'
+  - 'imprint_seq built from the theme''s SEQ_FIELDS stops: light-to-dark for low-to-high
+    on the light page and the dark fields ramp on the dark page, as the style guide
+    defines for heatmaps'
+  - Cell ink chosen per cell from the fill's luminance, so percentages read on the
+    darkest and lightest tiles in both themes
+  - Rounded FancyBboxPatch tiles with page-colored gutters keep the staircase crisp;
+    empty positions are skipped, not filled
+  - Tidy DataFrame pivoted with pivot_table, so cohort sizes and Month labels come
+    straight from the data
   weaknesses:
-  - Cell percentage labels at fontsize=9 are borderline small for mobile preview (~400
-    px width); consider bumping to 10pt for better mobile readability
+  - 'VQ-07 (both): the best-cohort frame and its emphasis are drawn in amber #DDCC77,
+    the warning/caution semantic anchor, for a ''best cohort'' role it does not mean
+    (and amber reaches only 1.52:1 on the light page) → draw the frame in a theme
+    ink token (INK or INK_SOFT) or drop the anchor color. Likely cause: edgecolor=ANYPLOT_AMBER
+    on the frame patch.'
+  - 'Suggestion: the dashed frame sits tight against the Apr and Jun tiles; a little
+    more vertical room would read as a frame rather than a separator.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "heatmap-cohort-retention · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Axis labels "Months Since Signup" and "Signup Cohort" in dark ink at 10pt. Y-axis tick labels (cohort names with sizes, e.g. "★ May 2024  (n=1,450)") at 8pt in INK_SOFT. X-axis tick labels ("Month 0" through "Month 9") rotated 45° at 8pt in INK_SOFT. Colorbar label "Retention Rate (%)" and tick labels visible and readable.
-      Data: Imprint sequential colormap (green #009E73 → blue #4467A3). High-retention cells (100%, Month 0) render as navy blue; lower retention cells grade toward teal/green. Cell percentage text uses adaptive luminance-based color (white on dark cells, dark on light cells). May 2024 cohort highlighted with amber (#DDCC77) dashed border and bold text. Triangular shape correctly formed with NaN masking.
-      Legibility verdict: PASS — all text readable, no light-on-light failures
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'heatmap-cohort-retention · python · matplotlib · anyplot.ai' in dark ink; axis titles 'Months Since Signup' / 'Signup Cohort'; tick labels 'Month 0'..'Month 9' rotated 45° and 'Jan 2024  (n=1,200)'..'Oct 2024  (n=1,400)' with '★ May 2024' in soft dark ink; colorbar 0-100 labelled 'Retention Rate (%)'. All readable.
+      Data: 10-row staircase of rounded tiles on the imprint_seq light fields ramp (100% Month 0 column deep violet #351E45, ~75-90% navy, ~45-65% teal/green, ~33-39% light green). White ink on dark tiles, dark ink on green tiles; the '100%' labels are a size smaller and sit fully inside their tiles. May 2024 row bold inside an amber #DDCC77 dashed frame. Upper-right triangle empty.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title switches to light ink (#F0EFE8), clearly readable. Axis labels and tick labels switch to #B8B7B0 (INK_SOFT dark), clearly readable. Colorbar tick labels and label visible in light color. No dark-on-dark failures detected.
-      Data: Identical colormap colors to light render (imprint_seq green→blue unchanged). Amber dashed border and star marker for May 2024 cohort identical and visible. Cell percentage text uses same adaptive luminance logic, rendering correctly on dark background.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark issues
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and axis titles in light ink, tick labels and colorbar ticks in soft light grey; no dark-on-dark text.
+      Data: same layout with the dark fields ramp (low olive #404C02 -> green #009E73 -> high pale blue #CDD9FF); Month 0 tiles pale blue, all cell text dark ink and readable; '100%' labels inside their tiles. Ramp flips per theme as required; amber frame identical to light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -48,78 +51,81 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, colorbar text all clear in both themes. Cell
-          percentage labels at fontsize=9 are borderline small for mobile (~400px)
-          preview.
+        comment: All text readable in both themes; the '100%' labels at 6.8 pt now
+          sit inside their cells
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements; well-separated layout.
+        comment: No text collisions; the amber dashed frame runs in the row gutters
+          without covering any label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells, labels, amber highlight, and colorbar render with strong
-          contrast.
+        comment: All 55 cells, their labels and the colorbar clearly visible in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is CVD-safe; adaptive luminance text in cells ensures
-          readability.
+        comment: Sequential ramp carries order in lightness; no red-green signal;
+          cell ink chosen per cell
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correct for heatmap; canvas gate passed;
-          no clipping.
+        comment: Square 2400x2400 canvas; triangle, cohort labels and colorbar fit
+          with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with context; title matches mandated format
-          exactly.
+        comment: '''Months Since Signup'', ''Signup Cohort'', colorbar ''Retention
+          Rate (%)'': descriptive with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: imprint_seq for continuous data; correct backgrounds; amber as semantic
-          anchor; full theme-adaptive chrome.
+        passed: false
+        comment: 'imprint_seq with the theme''s fields stops and theme-correct chrome,
+          but the best-cohort frame uses the amber warning/caution anchor #DDCC77
+          for a ''best'' role (defect line)'
     design_excellence:
-      score: 16
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: FancyBboxPatch rounded corners, luminance-adaptive text, and best-cohort
-          triple-cue highlight show clear design intent above defaults.
+        comment: Rounded FancyBboxPatch tiles, per-cell ink from fill luminance and
+          the '(n=1,200)' cohort-size formatting are typographic and tile decisions
+          beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: All spines removed, no grid, colorbar outline removed, tick length=0,
-          clean cohort label spacing.
+        comment: Page-colored gutters between tiles replace a grid, tick marks removed,
+          colorbar outline removed and shrunk to the triangle's height
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Best cohort identified algorithmically with three simultaneous visual
-          cues (amber border, star, bold text) creating clear focal point.
+        comment: 'The implementation picks the best cohort from the data (highest
+          mean retention over >=4 periods) and gives it a focal point: bold values,
+          star on the label, frame'
     spec_compliance:
       score: 15
       max: 15
@@ -129,27 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Triangular heatmap with correct staggered shape.
+        comment: Triangular cohort retention heatmap, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: cell text, cohort sizes, triangular mask,
-          colorbar, Month-N labels, Period 0=100%.'
+        comment: 'All Notes and ''A good version shows'' bullets met: 100% at Month
+          0, staircase, light-to-dark ramp, % text in every cell, n= sizes beside
+          cohort labels, ''Month N'' labels, colorbar'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: periods since signup; Y: signup cohort; color: retention rate;
-          triangular mask via NaN.'
+        comment: Cohort rows, period columns, each cell at its position; empty positions
+          left blank; colorbar 0-100 with readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; colorbar labelled Retention Rate (%).
+        comment: Title in the mandated format; colorbar labelled
     data_quality:
       score: 15
       max: 15
@@ -159,22 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 cohorts and 10 periods (within spec 8-12 range); full triangular
-          structure; all data fields present.
+        comment: 10 cohorts x 10 periods triangle, steep early drop then slow decline,
+          cohorts differing in level
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly SaaS retention cohorts Jan-Oct 2024 with plausible sizes
-          (980-1,450); realistic exponential decay; neutral domain.
+        comment: Monthly SaaS-style signup cohorts Jan-Oct 2024 with plausible sizes
+          980-1,450; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention decays from 100% at Month 0 to ~36-47% by Month 9; sensible
-          SaaS values.
+        comment: 'Checked: period 0 reads 100% for all 10 cohorts in render and code;
+          retention decays to 33-47% after 7-9 months, sensible; no ''Check values''
+          in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -184,53 +192,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: 'Flat script: imports -> data -> plot -> save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys.path.pop(0) correctly prevents module shadowing.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: FancyBboxPatch loop appropriate for rounded-corner effect; no fake
-          UI; luminance computation clean.
+        comment: Patch loop needed for the rounded tiles; nothing a shorter call replaces;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; no bbox_inches='tight' on savefig; canvas
-          gate passed.
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: All Axes methods; fig.colorbar with ScalarMappable; LinearSegmentedColormap
-          correctly constructed.
+        comment: 'Default: Axes API with add_patch/text, pivot_table, fig.colorbar
+          from a ScalarMappable; cells drawn per patch rather than through a high-level
+          heatmap call'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: FancyBboxPatch with BoxStyle.Round for rounded cells is a genuine
-          matplotlib-specific technique; luminance-adaptive text via RGB decomposition
-          leverages matplotlib color model.
+        passed: false
+        comment: FancyBboxPatch with BoxStyle.Round for the rounded tiles is a matplotlib-specific
+          patch feature (one step above default)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T20:26:38Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -240,8 +250,8 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
   - iteration-over-groups
   dataprep: []
   styling:
   - custom-colormap
+  - edge-highlighting
