@@ -329,9 +329,10 @@ How to choose and write an entry:
   values come from. Lecture notes, encyclopedias, and tutorials that only confirm a value
   are no sources. When you drop one, first move any fact a generator needs from it into
   the spec's Notes.
-- **Cite a work the way it cites itself.** A paper or a book takes the form
-  `Authors, Title, Journal Volume, Page (Year)`: its authors are part of the citation. A
-  project, a tool, or a post takes its own title and names no person. A person, as opposed
+- **Cite a work the way it cites itself.** A paper takes the form
+  `Authors, Title, Journal Volume, Page (Year)` and a book `Authors, Title, Publisher
+  (Year)`: the authors are part of the citation. A project, a tool, or a post takes its
+  own title and names no person. A person, as opposed
   to a published work, is named only when they ask for it or consent.
 - **Let `url` point to the work's own page.** When a paper has no page but its DOI, set
   `url` to `https://doi.org/<doi>`. The site then shows two links to the same address,
