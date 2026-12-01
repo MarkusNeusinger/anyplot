@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -105,7 +105,6 @@ fig.update_layout(
         "font": {"size": 20, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.92,
     },
     xaxis={"visible": False, "showgrid": False, "zeroline": False, "showticklabels": False},
     yaxis={
@@ -114,13 +113,12 @@ fig.update_layout(
         "zeroline": False,
         "showticklabels": False,
         "range": [prices.min() - pad, prices.max() + pad],
-        "domain": [0.3, 0.88],  # compress the line into a wide, short sparkline band
     },
     showlegend=False,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK_SOFT},
-    margin={"l": 70, "r": 70, "t": 120, "b": 70},
+    margin={"l": 70, "r": 70, "t": 60, "b": 60},
 )
 
 # Save — hard target 3200 × 1800 (landscape)
