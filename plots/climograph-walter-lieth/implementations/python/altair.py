@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -175,7 +175,7 @@ perhumid_rule = (
 
 base = alt.Chart(df)
 precip_line = base.mark_line(
-    color=PRECIP_COLOR, strokeWidth=2.8, point=alt.OverlayMarkDef(size=40, filled=True)
+    color=PRECIP_COLOR, strokeWidth=2.8, point=alt.OverlayMarkDef(size=40, filled=True, color=PRECIP_COLOR)
 ).encode(
     x=x_plain,
     y=alt.Y(f"{PRECIP_T}:Q", scale=temp_scale, axis=None),
@@ -184,7 +184,9 @@ precip_line = base.mark_line(
         alt.Tooltip(PRECIPITATION.translate(ESCAPE), type="quantitative", title=PRECIPITATION, format=".0f"),
     ],
 )
-temp_line = base.mark_line(color=TEMP_COLOR, strokeWidth=2.8, point=alt.OverlayMarkDef(size=40, filled=True)).encode(
+temp_line = base.mark_line(
+    color=TEMP_COLOR, strokeWidth=2.8, point=alt.OverlayMarkDef(size=40, filled=True, color=TEMP_COLOR)
+).encode(
     x=x_enc,
     y=alt.Y(TEMPERATURE.translate(ESCAPE), type="quantitative", scale=temp_scale, axis=left_axis),
     tooltip=[

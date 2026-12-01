@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import math
@@ -188,7 +188,6 @@ for mask, text, color in ((humid_mask, "humid", PRECIP_COLOR), (arid_mask, "arid
                 text=text,
                 text_font_size="30pt",
                 text_color=color,
-                text_alpha=0.70,
                 text_font_style="italic",
                 text_align="center",
             )
