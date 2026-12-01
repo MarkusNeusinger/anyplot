@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:36:15Z'
-updated: '2026-12-01T17:55:26Z'
+updated: '2026-12-01T18:04:05Z'
 generated_by: claude-sonnet
-workflow_run: 46707063131
+workflow_run: 46709018247
 issue: 4561
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 86
 review:
   strengths:
   - 'Uses imprint_seq fields stops per theme (sampled with ramp_color) so density
@@ -20,37 +20,32 @@ review:
     on dark'
   - 'Idiomatic bokeh density pipeline: histogram2d into image() with a LinearColorMapper
     whose nan_color lets empty bins show the page, shared with a ColorBar'
-  - Allowed eye height and eye width measurements computed from the density data and
-    drawn as capped bars with bold brand-green labels on elevated backgrounds
-  - Correct theme-adaptive chrome and explicit font sizes; all text readable in both
-    themes
+  - Correct theme-adaptive chrome; title, axis titles and ticks readable in both themes
   - Realistic NRZ simulation with 5% noise and 3% UI jitter, seeded with default_rng(42)
+  - Sigmoid edges centred on each bit boundary of a continuous waveform, so rising
+    and falling edges cross in clean X shapes at 0.5 and 1.5 UI
+  - Eye height and width measured from the density data, with labels placed clear
+    of the measurement bars
   weaknesses:
-  - 'SC-02, DQ-01 (both): each transition begins at its sigmoid midpoint exactly at
-    the UI boundary, so traces jump from the level straight to ~0.5 V at 0.5 and 1.5
-    UI; the render shows a sharp vertical wall and half-eyes instead of rising and
-    falling edges crossing in an X (C4, C1) → center the sigmoid on the bit boundary
-    across the whole waveform (e.g. build the signal from a continuous time axis with
-    each edge centred at the boundary plus jitter, so both halves of the edge are
-    drawn). Likely cause: edge computed on t_local in [0, 1] per segment with the
-    sigmoid centred at t=0 (lines 66-71).'
-  - 'VQ-02 (both): the eye-height measurement line at x=1.0 UI runs through the ''Eye
-    Width: 0.91 UI'' label between ''Width:'' and ''0.91'' → place the label clear
-    of the vertical bar (about 0.1 UI to either side of it). Likely cause: Label x=(eye_left+eye_right)/2
-    with text_align=''center'' on the same x as the height bar.'
+  - 'VQ-01 (both): colorbar tick labels and the ''Eye Height''/''Eye Width'' labels
+    at 26pt sit below the bokeh prompt''s 34pt tick reference and read small beside
+    the 34pt axis ticks → 34pt (+8 pt). Likely cause: ColorBar major_label_text_font_size=''26pt''
+    and Label text_font_size=''26pt''.'
+  - 'Suggestion: the 0.018 V end caps on the eye-width bar are barely visible; longer
+    caps would mark its endpoints more clearly.'
   - 'Suggestion: a colorbar in trace counts with log-spaced ticks (LogColorMapper)
     would read more directly than log1p values.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 in plot area and border.
-      Chrome: title 'eye-diagram-basic · python · bokeh · anyplot.ai' dark ink at top left; 'Voltage (V)' and 'Time (UI)' axis titles dark; tick labels 0.0-1.0 V and 0.0-2.0 UI in soft ink; colorbar 'Log Density' with ticks 1-3.5 on the right. All readable.
-      Data: 2D-histogram density heatmap of 400 folded NRZ traces, imprint_seq light fields ramp: pale mint sparse cells to deep blue/dark violet dense cores of the 0 V and 1 V bands. Transitions at 0.5 and 1.5 UI start as a sharp vertical wall and curve away, forming half-eyes rather than X crossings. Brand-green capped bars mark eye height (0.76 V) and width (0.91 UI) with bold labels on elevated boxes; the height bar runs through the Eye Width label.
+      Chrome: title 'eye-diagram-basic · python · bokeh · anyplot.ai' dark ink top left; 'Voltage (V)' and 'Time (UI)' titles dark; ticks -0.2..1.2 V and 0.0..2.0 UI in soft ink; 'Log Density' colorbar (ticks 1-3.5, smaller 26pt) right. All readable.
+      Data: 2D-histogram density heatmap of 400 folded NRZ traces in the imprint_seq light ramp, pale mint sparse cells to deep blue/violet cores of the 0 V and 1 V bands. Smooth sigmoid edges cross in X shapes at 0.5 and 1.5 UI around a wide-open central eye. Brand-green capped bars mark eye height (0.77 V) and width (0.89 UI); bold labels sit right of the vertical bar, clear of both bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink, ticks and colorbar labels in soft light ink; no dark-on-dark text.
-      Data: same histogram with imprint_seq dark fields stops: dark olive sparse cells, brand green mid, pale blue dense level cores (continuous ramp flips per theme as required). Brand-green measurement bars and labels on #242420 boxes readable.
+      Chrome: title and axis titles in light ink, ticks and colorbar labels in soft light ink; no dark-on-dark text.
+      Data: same histogram with the imprint_seq dark fields stops (olive sparse, brand green mid, pale blue dense cores) as the continuous ramp requires; measurement bars and labels on #242420 boxes readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -59,25 +54,25 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: Title 50pt, axis titles 42pt, ticks 34pt, annotations 26pt bold,
-          colorbar 30/26pt; all readable in both themes.
+        passed: false
+        comment: Colorbar tick labels and the eye-measurement labels at 26pt sit below
+          the 34pt tick reference and read small beside the axis ticks (defect line);
+          title 50pt, axis titles 42pt, ticks 34pt readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'The eye-height measurement line runs through the ''Eye Width: 0.91
-          UI'' label between ''Width:'' and ''0.91'' (defect line).'
+        passed: true
+        comment: Measurement labels sit clear of both bars; no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Log-scaled density cells clearly visible; empty bins show the page;
-          measurement lines 3px visible on both surfaces.
+          3px measurement lines visible on both surfaces.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -102,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq SEQ_FIELDS with the theme''s stops sampled via ramp_color;
-          light runs mint to violet, dark runs olive to pale blue; backgrounds #FAF8F1/#1A1A17.'
+        comment: 'imprint_seq fields stops per theme sampled via ramp_color: mint
+          to violet on light, olive to pale blue on dark; backgrounds #FAF8F1/#1A1A17.'
     design_excellence:
       score: 11
       max: 20
@@ -113,24 +108,24 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above baseline: bold brand-green measurement labels on elevated-surface
-          boxes form a clear second typographic tier against the heatmap.'
+        comment: Bold brand-green measurement labels on elevated-surface boxes form
+          a second typographic tier against the heatmap.
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Capped measurement bars and the elevated label backgrounds sit cleanly
-          inside the eye; grid removal itself is baseline.
+        comment: Capped measurement bars and elevated label backgrounds sit inside
+          the eye; nan_color lets empty bins melt into the page.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Chose to put the allowed eye height/width measurements inside the
-          opening as the focal readout of signal quality.
+        comment: Chose to make the allowed eye height/width readout the focal point
+          inside the opening.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,13 +137,11 @@ review:
           only; no excluded layers.
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Misses C4 (rising and falling edges crossing smoothly): each transition
-          starts at its sigmoid midpoint at the UI boundary, so the render shows a
-          vertical jump at 0.5/1.5 UI and half-eyes instead of X crossings (also C1
-          crossings). Density coloring, UI axis, levels, noise and jitter present.'
+        passed: true
+        comment: 'All features present: density coloring, UI axis, levels at 0/1 V,
+          sigmoid edges crossing in X shapes at 0.5 and 1.5 UI, colorbar.'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,17 +156,16 @@ review:
         passed: true
         comment: Title in required format; colorbar titled 'Log Density'.
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: 'Levels, eye opening and density variation shown, but the crossing
-          region of an eye diagram is not: the generated edges jump to mid-level at
-          the boundary (defect line).'
+        passed: true
+        comment: Levels, X crossings, eye opening and density variation from rare
+          excursions to dense cores all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -186,7 +178,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked in code: noise sigma 0.05 of a 1 V swing (5%), jitter sigma
-          0.03 UI (3%), 400 traces x 150 samples/UI, levels at 0 and 1 V on the axis.'
+          0.03 UI (3%), 400 traces x 150 samples/UI; levels at 0 and 1 V on the axis.'
     code_quality:
       score: 10
       max: 10
@@ -237,14 +229,15 @@ review:
         score: 2
         max: 5
         passed: false
-        comment: Shared LinearColorMapper drives both the image and the ColorBar,
-          with nan_color for masked bins; HTML output keeps bokeh interactivity.
+        comment: Shared LinearColorMapper drives both the image and the ColorBar;
+          HTML output keeps bokeh interactivity.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T17:51:28Z'
+  rendered_at: '2026-12-01T18:00:57Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - selenium
   techniques:
   - colorbar
   - annotations
@@ -254,7 +247,5 @@ impl_tags:
   - iteration-over-groups
   dataprep:
   - binning
-  - normalization
   styling:
   - custom-colormap
-  - minimal-chrome
