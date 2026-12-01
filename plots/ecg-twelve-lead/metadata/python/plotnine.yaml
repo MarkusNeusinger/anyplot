@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: ecg-twelve-lead
 created: '2026-03-19T20:07:21Z'
-updated: '2026-12-01T14:36:53Z'
+updated: '2026-12-01T14:50:38Z'
 generated_by: claude-sonnet
-workflow_run: 46666453180
+workflow_run: 46669640609
 issue: 4554
 language_version: 3.14.10
 library_version: 0.15.9
@@ -17,48 +17,45 @@ review:
   strengths:
   - Standard clinical 3x4 lead order built with facet_wrap over an ordered categorical
     Lead column, so every strip sits in its clinical slot without manual subplot placement.
-  - Per-facet annotation layers (lead labels, the 1 mV calibration step and its label)
-    are separate data frames keyed on the same facet column — the grammar-of-graphics
-    way to place panel-specific marks.
-  - 'ECG paper from the scales themselves: major breaks every 0.2 s / 0.5 mV and minor
-    breaks every 0.04 s / 0.1 mV, red-pink on light and deepened red on dark, with
+  - Per-facet layers (lead labels, the 1 mV calibration step and its label) are separate
+    data frames keyed on the facet column, the grammar-of-graphics way to place panel-specific
+    marks.
+  - 'ECG paper drawn from the scales themselves: major breaks every 0.2 s / 0.5 mV,
+    minor every 0.04 s / 0.1 mV, red-pink on light and deepened red on dark, with
     the green trace clearly above the ruling in both themes.'
-  - Calibration pulse is a crisp 1 mV x 0.1 s open rectangular step with a fully readable
-    '1 mV' label in both renders.
-  - 'Lead-specific morphology is plausible: inverted aVR, deep-S V1/V2, R-wave progression
-    through V4-V6, P/QRS/T amplitudes in the normal ranges; deterministic via np.random.seed(42).'
+  - Calibration pulse is a crisp 1 mV x 0.1 s rectangular step with a readable '1
+    mV' label in both renders.
+  - Plausible lead-specific morphology (inverted aVR, deep-S V1/V2, R-wave progression)
+    with P/QRS/T amplitudes in the normal ranges.
   weaknesses:
-  - 'VQ-01 (both): y-axis tick labels at 7 pt sit below the style guide''s 8 pt tick
-    reference and read a touch smaller than the 8 pt x ticks → 8 pt (+1 pt). Likely
-    cause: axis_text_y=element_text(size=7).'
   - 'Suggestion: coord_fixed with the 25 mm/s : 10 mm/mV ratio (0.4) would make the
     1 mm cells exactly square instead of slightly taller than wide.'
   - 'Suggestion: a 0.2 s (5 mm) calibration width, the common clinical form, would
     match one bold grid square.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the figure and all 12 panels; ECG paper ruling in light red-pink (minor every 0.04 s / 0.1 mV, bold every 0.2 s / 0.5 mV).
-      Chrome: bold dark title "ecg-twelve-lead · python · plotnine · anyplot.ai" centered at top; "Time (s)" and "Voltage (mV)" axis titles; x ticks 0.0-2.5, y ticks -1.5..1.5 in dark grey; bold dark lead labels (I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6) at about 0.4 s near the top of each strip. All readable.
-      Data: #009E73 green traces, three P-QRS-T complexes per strip at 72 bpm; inverted aVR, deep S in V1/V2, tall R in II and V4; black 1 mV x 0.1 s open rectangular calibration step at the start of Lead I with a "1 mV" label beneath.
+      Background: warm off-white #FAF8F1 across figure and all 12 panels; ECG paper ruling in light red-pink (minor every 0.04 s / 0.1 mV, bold every 0.2 s / 0.5 mV).
+      Chrome: bold dark title "ecg-twelve-lead · python · plotnine · anyplot.ai" centered at top; "Time (s)" and "Voltage (mV)" axis titles; x ticks 0.0-2.5 and y ticks -1.5..1.5 at the same 8 pt size in dark grey; bold dark lead labels (I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6) near the top-left of each strip. All readable.
+      Data: #009E73 green traces, three P-QRS-T complexes per strip at 72 bpm; inverted aVR, deep S in V1/V2, tall R in II and V4; dark 1 mV x 0.1 s rectangular calibration step at the start of Lead I with a "1 mV" label beneath.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17; ruling deepened to muted dark red, visible yet subordinate.
-      Chrome: off-white title, axis titles and lead labels, light grey ticks; no dark-on-dark text. Calibration step renders as a crisp off-white open rectangle with a readable "1 mV" label.
+      Chrome: off-white title, axis titles and lead labels, light grey ticks; no dark-on-dark text. Calibration step renders off-white with a readable "1 mV" label.
       Data: identical #009E73 traces to the light render; only chrome and ruling flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis titles, lead labels and the '1 mV' label readable in
-          both themes; y ticks at 7 pt below the 8 pt reference (defect line)
+        comment: Title 13 pt, axis titles 10 pt, x and y ticks both 8 pt, bold lead
+          labels; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,20 +68,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Traces clearly above the ruling in both themes
+        comment: 0.9-wide green traces stand clearly above the red ruling in both
+          themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green trace with strong luminance contrast against the red
-          ruling
+        comment: Single green trace with strong luminance contrast to the red ruling;
+          no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Balanced 3x4 sheet fills the canvas; nothing overflows
+        comment: Balanced 3x4 sheet fills the 3200x1800 canvas; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -96,8 +94,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Trace #009E73; backgrounds #FAF8F1/#1A1A17; red ECG ruling as the
-          spec asks'
+        comment: 'Trace #009E73; backgrounds #FAF8F1 / #1A1A17; red-pink ECG ruling
+          on light, deepened red on dark as the spec asks'
     design_excellence:
       score: 10
       max: 20
@@ -107,15 +105,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Lead names set as bold in-panel labels instead of strip headers,
-          a deliberate clinical-sheet typography beyond the baseline
+        comment: Lead names set as bold in-panel labels at the strip's top-left instead
+          of strip headers, a clinical-sheet typography beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Strips and tick marks removed, panel spacing tuned so the 12 strips
-          read as one ECG sheet
+        passed: false
+        comment: Strip headers and tick marks removed, panel spacing tuned so the
+          12 strips read as one ECG sheet
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -137,22 +135,23 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3x4 order, labels, 1 mm/5 mm red ruling, 1 mV rectangular calibration
-          step, 25 mm/s and 10 mm/mV ruling, P-QRS-T in every lead (C1-C4); optional
-          rhythm strip not drawn (C5 conditional)
+        comment: 3x4 order and lead labels (C1), 1 mm / 5 mm red ruling (C2), 1 mV
+          rectangular calibration step on the shared 25 mm/s and 10 mm/mV ruling (C3),
+          P-QRS-T in every lead (C4); optional rhythm strip not drawn (C5 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, voltage on y, shared scale in every strip, marks at sampled
-          values
+        comment: Time on x, voltage on y, shared scale in every strip, marks at their
+          sampled values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; single series, lead labels carry identity
+          (legend N/A)
     data_quality:
       score: 15
       max: 15
@@ -162,7 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 leads with distinct morphology and repeating P-QRS-T complexes
+        comment: All 12 leads with distinct morphology (inverted aVR, deep S in V1/V2,
+          R progression V1-V5) and repeating P-QRS-T complexes
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -174,8 +174,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked off the axis: lead II P ~0.18 mV, R ~1.2 mV, T ~0.35 mV
-          — inside the Notes'' ranges'
+        comment: 'Checked off the axis: lead II P ~0.18 mV, R ~1.2 mV, T ~0.35 mV,
+          within the Notes'' ranges'
     code_quality:
       score: 10
       max: 10
@@ -185,8 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom; _gauss/_ecg_beat are short math helpers in the Data
-          block, lead_cat a short helper above first use
+        comment: Top to bottom; _gauss/_ecg_beat are math helpers in the Data block,
+          lead_cat a short helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,9 +210,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save
+        comment: Saves plot-{THEME}.png via plot.save with dpi=400
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -224,15 +224,14 @@ review:
           on the facet column, breaks/minor_breaks drive the ECG paper
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Facet-specific annotation layers via the shared facet variable, a
-          ggplot-grammar feature
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T14:33:07Z'
+  rendered_at: '2026-12-01T14:47:36Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -243,7 +242,7 @@ impl_tags:
   patterns:
   - data-generation
   - wide-to-long
-  - iteration-over-groups
   dataprep: []
   styling:
+  - minimal-chrome
   - grid-styling
