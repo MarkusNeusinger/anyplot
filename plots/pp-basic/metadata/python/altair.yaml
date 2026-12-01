@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:18:36Z'
-updated: '2026-12-01T12:20:52Z'
+updated: '2026-12-01T12:28:04Z'
 generated_by: claude-sonnet
-workflow_run: 46644188276
+workflow_run: 46645415180
 issue: 4587
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-dark.html
-quality_score: 83
+quality_score: 85
 review:
   strengths:
   - 'Correct P-P construction: sorted sample, i/(n+1) plotting positions on y, fitted
@@ -22,23 +22,16 @@ review:
     diagonal as the Notes allow, drawn fainter than the points
   - 'Theme-correct chrome in both renders; #009E73 points with a page-colored outline
     keep the dense chain along the diagonal readable'
-  - autosize fit makes the chart fill the exact 2400x2400 canvas without a padding
-    step
   - Nearest-point pointerover selection and tooltips with the raw value and both CDFs
     in the HTML output
   weaknesses:
-  - 'DQ-03 (code): the sample labelled ''Systolic blood pressure (mmHg)'' is drawn
-    as normal(50, 10) plus 55+exponential(5), centring near 52 mmHg, far below plausible
-    adult systolic values → centre the sample near 120 mmHg with a spread of about
-    15 mmHg (+about 70 mmHg). Likely cause: np.random.normal(50, 10, 160) and the
-    + 55 offset in the data block.'
   - 'Suggestion: draw the diagonal in INK rather than INK_SOFT so it separates more
     clearly from the points where they sit on it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and plot area.
-      Chrome: bold dark title 'pp-basic · python · altair · anyplot.ai', soft-grey subtitle 'Theoretical distribution: Normal fitted to Systolic blood pressure (mmHg)', axis titles 'Theoretical CDF (Normal)' / 'Empirical CDF', ticks 0.0-1.0 on both axes, subtle 15% grid; all readable.
-      Data: about 200 #009E73 points with a light outline along a dark-grey dashed 45-degree diagonal from corner to corner, inside a faint grey KS envelope; points dip below the diagonal around 0.4-0.65 and rise above it near 0.1 and 0.8, closing in on both corners.
+      Background: warm off-white #FAF8F1 across canvas and plot area, 2400x2400.
+      Chrome: bold dark title 'pp-basic · python · altair · anyplot.ai', soft-grey subtitle 'Theoretical distribution: Normal fitted to Systolic blood pressure (mmHg)', axis titles 'Theoretical CDF (Normal)' / 'Empirical CDF', ticks 0.0-1.0 on both axes, subtle grid; all readable.
+      Data: 200 #009E73 points with a light outline along a dark-grey dashed 45-degree diagonal from corner to corner, inside a faint grey KS envelope; points sit above the diagonal near 0.1, dip below it around 0.4-0.65, rise above near 0.75-0.85 and close in on both corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -84,8 +77,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 2400x2400 canvas; square plot area; nothing
-          clipped
+        comment: autosize fit fills the 2400x2400 canvas with a square plot area;
+          nothing clipped; title about 46% of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -157,7 +150,7 @@ review:
         comment: Title 'pp-basic · python · altair · anyplot.ai' correct; single series,
           no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -175,12 +168,12 @@ review:
         comment: Blood-pressure normality check is plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: CDF values are 0-1 and correct, but the sample labelled systolic
-          blood pressure centres near 52 mmHg (defect line); no Check values in the
-          spec
+        passed: true
+        comment: CDF values 0-1 and computed; sample of normal(120,15) plus 127+exponential(7.5)
+          gives 81-157 mmHg, plausible adult systolic values (checked in the HTML
+          data); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -208,7 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Concise layered composition; no fake UI
+        comment: Concise layered composition; NormalDist.cdf used for the theoretical
+          CDF; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -217,7 +211,7 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
           6 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -225,19 +219,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Layered + composition, mark_area with y/y2 for the band, escaped
-          fields with type= and title=, autosize fit, shared alt.Scale
+        comment: Layered + composition, mark_area with y/y2 for the band, shared alt.Scale
+          with nice=False, autosize fit
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: Nearest-point pointerover selection_point driving conditional size/opacity
-          plus tooltips in the HTML
+          plus tooltips in the HTML (read-out, not a control)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T12:17:20Z'
+  rendered_at: '2026-12-01T12:24:47Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -246,8 +240,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - cdf
+  dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - edge-highlighting
+  - grid-styling

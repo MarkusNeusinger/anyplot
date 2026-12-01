@@ -2,49 +2,44 @@ library: matplotlib
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:16:45Z'
-updated: '2026-06-16T19:27:14Z'
-generated_by: claude-opus
-workflow_run: 27641727363
+updated: '2026-12-01T12:30:24Z'
+generated_by: claude-sonnet
+workflow_run: 46645668704
 issue: 4587
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - 'First series renders in brand green #009E73; confidence band uses the muted anchor
-    and the 45-degree reference uses the neutral ink anchor — exactly the intended
-    semantic roles, theme-correct in both renders.'
-  - Correct equal-aspect 2400x2400 square canvas preserves the visual meaning of the
-    diagonal, as the spec requires.
-  - 'Statistical sophistication beyond the spec: a 95% confidence band from order-statistic
-    variance gives the reader a reference for which deviations are significant.'
-  - Spec-relevant annotation ('heavier upper tail') with a curved arrow creates a
-    clear focal point and surfaces the S-shape insight the spec calls out.
-  - 'Clean KISS code: seeded data, only-used imports, explicit font sizes, L-shaped
-    spines, subtle grid (alpha 0.15), styled legend frame.'
-  - Realistic, neutral domain (bolt tensile strength MPa, manufacturing QC) with values
-    in a factually plausible range for medium-grade bolts.
+  - Square 2400x2400 canvas with set_aspect('equal') and both axes on 0-1 keeps the
+    45-degree diagonal meaningful, as the spec asks.
+  - 'Theme tokens threaded through every element: the diagonal flips from near-black
+    to light ink, the envelope uses the muted anchor, the sample stays #009E73 in
+    both renders.'
+  - 'Correct P-P computation: sorted sample, i/(n+1) plotting positions, scipy.stats.norm.cdf
+    at the fitted mean and SD.'
+  - Optional pointwise 95% envelope from fill_between is drawn fainter than the points
+    and keyed in the legend.
+  - Data block ends in a tidy df read through column constants; the sample size in
+    the legend is computed, not typed.
   weaknesses:
-  - Scatter alpha=0.8 is slightly above the 0.5-0.7 density-heuristic band for 200
-    points; because points sit along a line rather than in a dense cloud this causes
-    no real overplotting, but a touch lower alpha would be marginally cleaner.
-  - Axis labels describe unitless cumulative probabilities (0-1) so no units are shown
-    — appropriate here, but leaves no headroom on VQ-06 beyond the descriptive text.
+  - 'Suggestion: an alpha nearer 0.6-0.7 on the 200 points would let the chain of
+    overlapping markers read slightly lighter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), not pure white. Elevated legend frame slightly lighter.
-      Chrome: Title "pp-basic · python · matplotlib · anyplot.ai" in dark ink, centered, ~50-55% width — fully readable. Axis labels "Theoretical Cumulative Probability (Normal)" (x) and "Empirical Cumulative Probability" (y) in dark ink, balanced sizes. Tick labels (0.0–1.0, step 0.2) in soft ink, readable. Subtle grid. Legend lower-right with three entries. All text clearly readable against the light background.
-      Data: Sample points render in brand green #009E73 with thin page-colored edge strokes (s=60). Gray muted 95% confidence band (alpha ~0.16). Dashed near-black "Perfect normal fit" diagonal. "heavier upper tail" annotation with curved arrow pointing to the mid-upper departure. First series is #009E73 — confirmed.
+      Background: warm off-white #FAF8F1, not pure white; legend frame elevated #FFFDF6.
+      Chrome: title 'pp-basic · python · matplotlib · anyplot.ai' centred in dark ink (~57% width); x title 'Theoretical Cumulative Probability (Normal)', y title 'Empirical Cumulative Probability' in dark ink; ticks 0.0-1.0 every 0.2 in soft ink; subtle grid on both axes; left/bottom spines only. All readable.
+      Data: 200 #009E73 points with page-colored outlines snaking just above the diagonal through the middle (largest gap near 0.3-0.6) and dipping slightly below near 0.85-0.95, closing in on both corners; near-black dashed 'Perfect fit' diagonal corner to corner; faint grey lens-shaped 95% envelope under it; legend lower right with three entries.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), not pure black. Elevated legend frame slightly lighter near-black.
-      Chrome: Title, axis labels in light ink (#F0EFE8); tick labels and legend text in soft light ink (#B8B7B0) — all clearly readable, no dark-on-dark failures. Grid subtle and visible. Reference diagonal flips to light/white dashed (neutral ink anchor, theme-adaptive — correct).
-      Data: Sample points remain brand green #009E73, identical to the light render (only chrome flipped). Confidence band muted gray, annotation arrow light. Data colors confirmed identical across themes.
+      Background: warm near-black #1A1A17, not pure black; legend frame #242420.
+      Chrome: title and axis titles in light ink, ticks and legend text in soft light grey; grid subtle; no dark-on-dark text.
+      Data: points identical #009E73 with dark outlines; diagonal flips to light dashed; envelope a slightly lighter grey lens, still fainter than the points.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,75 +51,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title 12, labels 10, ticks 8); readable
-          at full size and scaled in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, all set explicitly;
+          readable in both themes, title about 57% of the width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Annotation, legend and data do not collide; legend sits in the empty
-          lower-right region.
+        comment: No text collisions; legend sits in the empty lower-right corner;
+          points along the curve stay distinguishable by their page-colored outline.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=60 markers with edge strokes are crisp and distinct; points lie
-          along a line so alpha 0.8 causes no overplotting.
+        comment: 200 points at s=60 with outline are crisp; band, dashed diagonal
+          and legend glyphs visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs muted band vs neutral diagonal are distinguishable by luminance,
-          not hue alone; CVD-safe.
+        comment: Green points, grey band and ink diagonal differ in luminance, not
+          hue alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas, equal aspect, balanced margins, nothing
-          cut off. No canvas gate triggered.
+        comment: Square 2400x2400 canvas, equal-aspect unit square fills it with balanced
+          margins.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Fully descriptive labels; cumulative probability axes are inherently
-          unitless.
+        comment: Descriptive axis titles; cumulative probability is unitless, the
+          distribution is named on the x axis.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; muted/neutral anchors used semantically; backgrounds
-          #FAF8F1/#1A1A17; data colors identical across themes.'
+        comment: 'Single series #009E73; neutral ink diagonal and muted band; backgrounds
+          #FAF8F1/#1A1A17; chrome flips correctly.'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Clearly above defaults: confidence band, edge strokes, refined typography,
-          theme-adaptive chrome.'
+        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes)
+          and nothing decided beyond it.
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Top/right spines removed, subtle grid, styled legend frame, generous
-          whitespace.
+        comment: Spines and subtle grid per the style guide; nothing beyond.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Annotation + confidence band + reference diagonal create a clear
-          focal point on the deviation from normality.
+        comment: Data displayed with the diagonal and envelope the Notes ask for/allow;
+          no hierarchy chosen beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +128,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct P-P plot: empirical CDF vs theoretical CDF, both axes 0-1.'
+        comment: Correct P-P plot, one sample against one fitted normal; only the
+          diagonal and the optional faint envelope besides the points.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 45-degree reference line, square aspect, i/(n+1) plotting position,
-          fitted normal CDF, visible S-shape — plus bonus confidence band.
+        comment: 0-1 axes, 45-degree diagonal corner to corner, square aspect, i/(n+1)
+          positions, fitted normal CDF; optional faint envelope drawn under the points
+          (C1-C3 met).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=theoretical CDF, y=empirical CDF; full 0-1 range shown on both
-          axes.
+        comment: x = theoretical CDF, y = empirical CDF, every point at its computed
+          value; 0.2 ticks across the whole unit square.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'pp-basic · python · matplotlib · anyplot.ai'; legend
-          labels match the three series.
+        comment: Title 'pp-basic · python · matplotlib · anyplot.ai'; legend keys
+          the band, the diagonal and the sample.
     data_quality:
       score: 15
       max: 15
@@ -165,22 +161,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mixture of two normals produces a genuine S-shape departure, showing
-          the diagnostic value of a P-P plot.
+        comment: Two-batch mixture gives a visible departure from the diagonal while
+          the ends close in on the corners.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Neutral real-world scenario: bolt tensile strength in manufacturing
-          QC.'
+        comment: Bolt tensile strength in manufacturing QC, primary and secondary
+          supplier batches.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 840-910 MPa is plausible for medium-grade bolts; CDF values bounded
-          0-1.
+        comment: 'Checked: 840/910 MPa means are plausible for property-class 8.8
+          bolts; CDF values bounded 0-1; band 1.96*sqrt(p(1-p)/n). No check values
+          in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -190,35 +187,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save; no functions/classes (sys.path guard
-          is a necessary import workaround).
+        comment: Imports -> constants -> Data -> Plot -> Save at top level, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: Seed 42.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pyplot, ticker, numpy, scipy.stats.norm — all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, appropriate complexity; no fake UI.
+        comment: scipy.stats.norm.cdf for the theoretical CDF; no written-out algorithm,
+          no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight', current
-          API.
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'.
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -226,27 +222,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes-method API, MultipleLocator, fill_between, set_aspect('equal')
-          — idiomatic matplotlib.
+        comment: 'Axes API throughout, plus ticker.MultipleLocator for 0.2 probability
+          ticks and fill_between for the envelope: idiomatic matplotlib beyond the
+          mandated calls.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: fill_between confidence band and annotate with connectionstyle arc
-          — matplotlib fine-control features.
+        comment: Generic usage; nothing distinctive to matplotlib beyond the mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T12:26:57Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - publication-ready
   - alpha-blending
   - edge-highlighting
+  - grid-styling
