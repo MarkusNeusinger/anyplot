@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-16
@@ -20,48 +20,60 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data - field measurements from a geological mapping campaign
-np.random.seed(42)
+# Imprint palette, canonical order (abstract feature types, no semantic cue)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-bedding_strike = np.random.normal(45, 8, 40) % 360
-bedding_dip = np.clip(np.random.normal(35, 5, 40), 1, 89)
+# Marker shape per feature type, in order of appearance (redundant encoding for color-vision safety)
+MARKER_SHAPES = ["o", "s", "D", "^", "P", "X", "v", "*"]
 
-joint1_strike = np.random.normal(315, 10, 30) % 360
-joint1_dip = np.clip(np.random.normal(75, 8, 30), 1, 89)
-
-joint2_strike = np.random.normal(90, 12, 25) % 360
-joint2_dip = np.clip(np.random.normal(60, 10, 25), 1, 89)
-
-fault_strike = np.random.normal(180, 15, 15) % 360
-fault_dip = np.clip(np.random.normal(70, 10, 15), 1, 89)
-
-strikes = np.concatenate([bedding_strike, joint1_strike, joint2_strike, fault_strike])
-dips = np.concatenate([bedding_dip, joint1_dip, joint2_dip, fault_dip])
-feature_types = ["Bedding"] * 40 + ["Joint Set 1"] * 30 + ["Joint Set 2"] * 25 + ["Fault"] * 15
-
-df = pd.DataFrame({"strike": strikes, "dip": dips, "feature_type": feature_types})
-
-# Equal-area projection: convert pole trend/plunge to x, y
-pole_trend = (df["strike"].values + 270) % 360
-pole_plunge = 90 - df["dip"].values
-pole_trend_rad = np.radians(pole_trend)
-pole_plunge_rad = np.radians(pole_plunge)
-pole_r = np.sqrt(2) * np.sin((np.pi / 2 - pole_plunge_rad) / 2)
-df["pole_x"] = pole_r * np.sin(pole_trend_rad)
-df["pole_y"] = pole_r * np.cos(pole_trend_rad)
-
-# Scale marker size by dip angle for visual hierarchy (steeper dips = larger markers)
-df["marker_size"] = 80 + (df["dip"] / 90) * 120
-
-# Imprint palette, canonical order 1->4 (abstract feature types, no semantic cue)
 sns.set_theme(
     style="white",
     rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK, "font.family": "DejaVu Sans"},
 )
-feature_colors = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
-palette = sns.color_palette(feature_colors)
-feature_names = ["Bedding", "Joint Set 1", "Joint Set 2", "Fault"]
-palette_dict = dict(zip(feature_names, palette, strict=True))
+
+# Columns: set these to your table's column names
+STRIKE = "Strike (deg)"  # role: strike
+DIP = "Dip (deg)"  # role: dip
+DIP_DIRECTION = "Dip direction (deg)"  # role: dip_direction
+FEATURE_TYPE = "Feature Type"  # role: feature_type
+
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
+# (field measurements from a geological mapping campaign)
+np.random.seed(42)
+groups = [
+    ("Bedding", 40, 45, 8, 35, 5),
+    ("Joint Set 1", 30, 315, 10, 75, 8),
+    ("Joint Set 2", 25, 90, 12, 60, 10),
+    ("Fault", 15, 180, 15, 70, 10),
+]
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                STRIKE: np.random.normal(strike, strike_sd, n) % 360,
+                DIP: np.clip(np.random.normal(dip, dip_sd, n), 1, 89),
+                FEATURE_TYPE: name,
+            }
+        )
+        for name, n, strike, strike_sd, dip, dip_sd in groups
+    ],
+    ignore_index=True,
+)
+df[DIP_DIRECTION] = (df[STRIKE] + 90) % 360
+
+# Plot: reads only df and the constants above
+feature_names = list(df[FEATURE_TYPE].unique())
+palette_dict = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, name in enumerate(feature_names)}
+marker_map = {name: MARKER_SHAPES[i % len(MARKER_SHAPES)] for i, name in enumerate(feature_names)}
+
+# Equal-area projection: pole trend is opposite the dip direction; pole plunge is 90 - dip
+pole_trend_rad = np.radians((df[DIP_DIRECTION] + 180) % 360)
+pole_r = np.sqrt(2) * np.sin(np.radians(df[DIP]) / 2)
+df["pole_x"] = pole_r * np.sin(pole_trend_rad)
+df["pole_y"] = pole_r * np.cos(pole_trend_rad)
+
+# Scale marker size by dip angle for visual hierarchy (steeper dips = larger markers)
+df["marker_size"] = 80 + (df[DIP] / 90) * 120
 
 # Square canvas: 6 x 6 in @ dpi=400 -> 2400 x 2400 px (hard contract)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -146,7 +158,7 @@ for az in range(30, 360, 30):
         f"{az}°",
         ha="center",
         va="center",
-        fontsize=9,
+        fontsize=10,
         color=INK_MUTED,
         zorder=6,
     )
@@ -159,9 +171,9 @@ sns.kdeplot(
     data=df,
     x="pole_x",
     y="pole_y",
-    hue="feature_type",
+    hue=FEATURE_TYPE,
     hue_order=feature_names,
-    palette=[sns.desaturate(c, 0.45) for c in feature_colors],
+    palette=[sns.desaturate(palette_dict[n], 0.45) for n in feature_names],
     fill=True,
     levels=5,
     thresh=0.2,
@@ -175,9 +187,9 @@ sns.kdeplot(
     data=df,
     x="pole_x",
     y="pole_y",
-    hue="feature_type",
+    hue=FEATURE_TYPE,
     hue_order=feature_names,
-    palette=[sns.desaturate(c, 0.6) for c in feature_colors],
+    palette=[sns.desaturate(palette_dict[n], 0.6) for n in feature_names],
     levels=5,
     thresh=0.2,
     linewidths=0.5,
@@ -197,13 +209,13 @@ for line in ax.lines[n_lines_before:]:
     line.set_clip_path(clip_circle)
 
 # Great circles for representative planes (3 per feature type)
-for feature_type in df["feature_type"].unique():
-    subset = df[df["feature_type"] == feature_type]
+for feature_type in feature_names:
+    subset = df[df[FEATURE_TYPE] == feature_type]
     indices = np.linspace(0, len(subset) - 1, min(3, len(subset)), dtype=int)
     for idx in indices:
         row = subset.iloc[idx]
-        s_rad = np.radians(row["strike"])
-        d_rad = np.radians(row["dip"])
+        s_rad = np.radians(row[STRIKE])
+        d_rad = np.radians(row[DIP])
         alpha = np.linspace(0.01, np.pi - 0.01, 200)
         vx = np.cos(alpha) * np.sin(s_rad) + np.sin(alpha) * np.cos(d_rad) * np.cos(s_rad)
         vy = np.cos(alpha) * np.cos(s_rad) - np.sin(alpha) * np.cos(d_rad) * np.sin(s_rad)
@@ -216,14 +228,13 @@ for feature_type in df["feature_type"].unique():
         ax.plot(gc_x, gc_y, color=palette_dict[feature_type], linewidth=1.2, alpha=0.6, zorder=3)
 
 # Poles using seaborn scatterplot with hue, shape and size encoding
-marker_map = {"Bedding": "o", "Joint Set 1": "s", "Joint Set 2": "D", "Fault": "^"}
 sns.scatterplot(
     data=df,
     x="pole_x",
     y="pole_y",
-    hue="feature_type",
+    hue=FEATURE_TYPE,
     hue_order=feature_names,
-    style="feature_type",
+    style=FEATURE_TYPE,
     style_order=feature_names,
     markers=marker_map,
     size="marker_size",
@@ -265,7 +276,7 @@ for ft in feature_names:
 
 legend = ax.legend(
     handles=handles,
-    title="Feature Type",
+    title=FEATURE_TYPE,
     loc="upper left",
     fontsize=9,
     title_fontsize=10,
