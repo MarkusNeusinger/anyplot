@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -30,6 +30,7 @@ from lets_plot import (
     theme,
 )
 from scipy.interpolate import PchipInterpolator
+from scipy.optimize import curve_fit
 
 
 LetsPlot.setup_html()
@@ -102,19 +103,21 @@ empirical_power = np.maximum(empirical_power + noise, cp_true + 0.5)
 # Enforce monotonically non-increasing (core MMP invariant)
 empirical_power = np.minimum.accumulate(empirical_power)
 
-# CP model prediction where it is valid
-model_power = np.where(durations_s >= MODEL_START, cp_true + w_prime_true / durations_s, np.nan)
-
-df = pd.DataFrame({DURATION: durations_s, POWER: empirical_power, MODEL_POWER: model_power})
+df = pd.DataFrame({DURATION: durations_s, POWER: empirical_power})
 
 # Plot
 # The model line is the model column where it is valid; the asymptote is its long-duration level
+# CP model fitted to the measured points where it is valid: P = CP + W'/t
+model_start = min(MODEL_START, df[DURATION].median())
+valid = df[df[DURATION] >= model_start].dropna()
+(cp, w_prime), _ = curve_fit(lambda t, c, w: c + w / t, valid[DURATION], valid[POWER], p0=[valid[POWER].min(), 1e4])
+df[MODEL_POWER] = np.where(df[DURATION] >= model_start, cp + w_prime / df[DURATION], np.nan)
+
 df_empirical = df[[DURATION, POWER]].copy()
 df_empirical[SERIES] = SERIES_MMP
 df_model_line = df[[DURATION, MODEL_POWER]].dropna().rename(columns={MODEL_POWER: POWER})
 df_model_line[SERIES] = SERIES_MODEL
 df_lines = pd.concat([df_empirical, df_model_line], ignore_index=True)
-cp = df[MODEL_POWER].min()
 
 # Reference duration labels sit above the data; the CP label beside the asymptote
 df_ref = pd.DataFrame({DURATION: REF_DURATIONS, POWER: df[POWER].max() * 1.06, LABEL: REF_LABELS})
@@ -139,7 +142,7 @@ plot = (
     # Series lines (empirical solid, model dashed — driven by scale_linetype_manual)
     + geom_line(size=1.5)
     # Scatter markers on empirical curve only
-    + geom_point(data=df_empirical, size=2.5, alpha=0.85)
+    + geom_point(data=df_empirical, size=2.5, alpha=0.85, show_legend=False)
     # Reference duration labels near top
     + geom_text(
         mapping=aes(x=DURATION, y=POWER, label=LABEL),
@@ -160,8 +163,8 @@ plot = (
         hjust=0.5,
         inherit_aes=False,
     )
-    # Imprint color mapping: green = empirical, blue (position 3) = fitted model, the usual model-fit convention
-    + scale_color_manual(name="", values=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]], breaks=[SERIES_MMP, SERIES_MODEL])
+    # Imprint color mapping: green = empirical, violet (position 2) = fitted model
+    + scale_color_manual(name="", values=[IMPRINT_PALETTE[0], IMPRINT_PALETTE[1]], breaks=[SERIES_MMP, SERIES_MODEL])
     + scale_linetype_manual(name="", values=["solid", "dashed"], breaks=[SERIES_MMP, SERIES_MODEL])
     # Log x-axis with human-readable duration labels
     + scale_x_log10(breaks=X_BREAKS, labels=X_LABELS)
