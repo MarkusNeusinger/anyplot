@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: pending | Created: 2026-06-13
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-01
 """
 
 import os
