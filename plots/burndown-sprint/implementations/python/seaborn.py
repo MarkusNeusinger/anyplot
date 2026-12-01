@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 89/100 | Created: 2026-06-14
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-01
 """
 
 import sys
@@ -30,41 +30,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BRAND = IMPRINT_PALETTE[0]  # actual burndown line — always first series
 DANGER = IMPRINT_PALETTE[4]  # scope-change marker — semantic: risk / alert
 
-# Data — 10-working-day sprint, 14 calendar days (Mon–Fri × 2 weeks)
-np.random.seed(42)
-calendar_days = np.arange(15)  # days 0 through 14
-
-# Actual remaining story points (step series, recorded at end-of-day)
-remaining = np.array(
-    [
-        40,  # Day 0  Mon W1 — sprint start, 40 SP committed
-        37,  # Day 1  Tue W1
-        34,  # Day 2  Wed W1
-        32,  # Day 3  Thu W1
-        36,  # Day 4  Fri W1 — scope change: burned 4, added 8 (net +4)
-        36,  # Day 5  Sat     — weekend, no progress
-        36,  # Day 6  Sun     — weekend, no progress
-        31,  # Day 7  Mon W2
-        25,  # Day 8  Tue W2
-        18,  # Day 9  Wed W2
-        10,  # Day 10 Thu W2
-        3,  # Day 11 Fri W2 — sprint winds down
-        3,  # Day 12 Sat     — weekend
-        3,  # Day 13 Sun     — weekend
-        0,  # Day 14 Mon     — retro day, all SP delivered
-    ]
-)
-
-# Ideal burndown: straight line from original scope (40 SP) on day 0 to 0 on day 14
-ideal = 40.0 * (1.0 - calendar_days / 14.0)
-
-# X-axis labels: abbreviated day names across both sprint weeks
-day_labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun", "Mon"]
-
-# DataFrames for seaborn plotting API
-df_actual = pd.DataFrame({"day": calendar_days, "remaining": remaining})
-df_ideal = pd.DataFrame({"day": calendar_days, "ideal": ideal})
-
 # Seaborn theme — Imprint chrome tokens applied globally
 sns.set_theme(
     style="ticks",
@@ -83,33 +48,53 @@ sns.set_theme(
     },
 )
 
-# Plot
+# Constants
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]  # the sprint starts on a Monday
+WEEKEND = ("Sat", "Sun")  # non-working days, shaded
+
+# Columns: set these to your table's column names
+DAY = "Sprint Day"  # role: day
+REMAINING = "Remaining Story Points"  # role: remaining
+IDEAL = "Ideal burndown"  # role: ideal
+SCOPE_CHANGE = "Scope change"  # role: scope_change
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sprint.csv")
+# 10-working-day sprint over 14 calendar days (Mon-Mon), 40 SP committed, remaining recorded at end of day
+remaining = [40, 37, 34, 32, 36, 36, 36, 31, 25, 18, 10, 3, 3, 3, 0]
+scope_added = [0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]  # day 4: +8 SP added (burned 4, net +4)
+day = np.arange(len(remaining))
+df = pd.DataFrame(
+    {
+        DAY: day,
+        REMAINING: remaining,
+        # Ideal: straight line from the original scope on day 0 to zero on the last day
+        IDEAL: remaining[0] * (1.0 - day / day.max()),
+        SCOPE_CHANGE: scope_added,
+    }
+)
+
+# Plot: reads only df and the constants above
+weekday = [WEEKDAYS[i % len(WEEKDAYS)] for i in range(len(df))]
+top = max(df[REMAINING].max(), df[IDEAL].max())
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Weekend shading bands (Sat–Sun, weeks 1 and 2)
-for sat_day in [5, 12]:
-    ax.axvspan(sat_day - 0.5, sat_day + 1.5, color=INK_SOFT, alpha=0.07, zorder=0, linewidth=0)
+# Weekend shading bands (a band starts on each Saturday and covers the weekend)
+for d, name in zip(df[DAY], weekday, strict=True):
+    if name == WEEKEND[0]:
+        ax.axvspan(d - 0.5, d + len(WEEKEND) - 0.5, color=INK_SOFT, alpha=0.07, zorder=0, linewidth=0)
 
 # Ideal burndown — dashed muted reference line via seaborn lineplot
 sns.lineplot(
-    data=df_ideal,
-    x="day",
-    y="ideal",
-    ax=ax,
-    color=INK_MUTED,
-    linewidth=2.0,
-    linestyle="--",
-    label="Ideal burndown",
-    alpha=0.9,
-    zorder=2,
+    data=df, x=DAY, y=IDEAL, ax=ax, color=INK_MUTED, linewidth=2.0, linestyle="--", label=IDEAL, alpha=0.9, zorder=2
 )
 
 # Actual remaining — step series via seaborn lineplot with drawstyle (brand green, always first series)
 sns.lineplot(
-    data=df_actual,
-    x="day",
-    y="remaining",
+    data=df,
+    x=DAY,
+    y=REMAINING,
     ax=ax,
     color=BRAND,
     linewidth=2.8,
@@ -117,34 +102,36 @@ sns.lineplot(
     label="Actual remaining",
     zorder=4,
 )
-ax.fill_between(calendar_days, remaining, 0, step="post", color=BRAND, alpha=0.07, zorder=1)
+ax.fill_between(df[DAY], df[REMAINING], 0, step="post", color=BRAND, alpha=0.07, zorder=1)
 
-# Scope-change marker at day 4 — vertical dotted line (semantic danger red)
-ax.axvline(x=4, color=DANGER, linewidth=1.5, linestyle=":", alpha=0.9, zorder=3)
-ax.text(
-    4.22,
-    41.5,
-    "+8 SP\nscope change",
-    fontsize=9,
-    color=DANGER,
-    va="top",
-    ha="left",
-    fontweight="medium",
-    linespacing=1.4,
-)
+# Scope-change markers — vertical dotted line on each day the total scope shifts (semantic danger red)
+for d, added in zip(df[DAY], df[SCOPE_CHANGE], strict=True):
+    if added != 0:
+        ax.axvline(x=d, color=DANGER, linewidth=1.5, linestyle=":", alpha=0.9, zorder=3)
+        ax.text(
+            d + 0.22,
+            top * 1.04,
+            f"{added:+g} SP\nscope change",
+            fontsize=9,
+            color=DANGER,
+            va="top",
+            ha="left",
+            fontweight="medium",
+            linespacing=1.4,
+        )
 
 # Style
 title = "burndown-sprint · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=12)
-ax.set_xlabel("Sprint Day", fontsize=10, color=INK, labelpad=6)
-ax.set_ylabel("Remaining Story Points", fontsize=10, color=INK, labelpad=6)
+ax.set_xlabel(DAY, fontsize=10, color=INK, labelpad=6)
+ax.set_ylabel(REMAINING, fontsize=10, color=INK, labelpad=6)
 ax.tick_params(axis="both", colors=INK_SOFT)
 
 # X-axis ticks — one per calendar day with abbreviated day name
-ax.set_xticks(calendar_days)
-ax.set_xticklabels(day_labels, fontsize=8, color=INK_SOFT)
-ax.set_xlim(-0.5, 14.5)
-ax.set_ylim(-2, 48)
+ax.set_xticks(df[DAY])
+ax.set_xticklabels(weekday, fontsize=8, color=INK_SOFT)
+ax.set_xlim(df[DAY].min() - 0.5, df[DAY].max() + 0.5)
+ax.set_ylim(-0.05 * top, 1.2 * top)
 
 # Spines
 ax.spines["top"].set_visible(False)
