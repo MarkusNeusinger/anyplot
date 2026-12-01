@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:25:11Z'
-updated: '2026-11-30T19:47:41Z'
+updated: '2026-12-01T14:56:49Z'
 generated_by: claude-sonnet
-workflow_run: 46497805974
+workflow_run: 46671691381
 issue: 4667
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,40 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - 'Every propagator in its particle''s line style: solid straight fermions with
-    open V arrowheads, a wavy photon whose sine starts and ends exactly at the two
-    vertex dots'
-  - 'Arrow convention correct and continuous: e⁻ and μ⁻ arrows point forward in time,
-    e⁺ and μ⁺ backward, so the fermion flow runs unbroken through both vertices'
-  - Every line carries its particle symbol (e⁻, e⁺, μ⁻, μ⁺ at the outer ends in their
-    line colors, γ above the wave), placed with pygal's own per-point formatter and
-    print_values rather than SVG post-processing
-  - Strokes at about 6 px and 26 px vertex dots read clearly on the 2400 px canvas;
-    vertex dots from the INK token flip correctly between themes
-  - 'Imprint palette in canonical order with #009E73 first; chrome flips cleanly,
-    no dark-on-dark text'
-  - Compact top-to-bottom file (132 lines) with one short arrowhead() helper; the
-    arrowhead is folded into each line's own series so the legend needs no editing
+  - 'All four propagator types in one diagram, each in its own line style: straight
+    fermions with open V arrowheads, curly gluon coils, a dashed Higgs, wavy photons,
+    distinguishable by shape alone'
+  - Fermion arrows run round each closed top-quark loop in one direction (A→C→B→A,
+    D→E→F→D), so the flow is unbroken through every vertex
+  - Coils and waves are built from whole periods so every line ends exactly on its
+    vertex dot
+  - Particle symbols placed outside the quark loops and on the open side of the coils
+    and waves, in their line colors, via pygal's per-point formatter and print_values
+  - allow_interruptions lets one pygal series per particle type carry all its lines,
+    so the legend keys types rather than individual lines
+  - 'Imprint palette in canonical order with #009E73 first; chrome and vertex dots
+    flip cleanly between themes'
   weaknesses:
-  - 'Suggestion: the comment above the line dict says a None point lifts the pen,
-    but no None is used (the arrowhead path retraces the line); the comment could
-    describe what the code does.'
-  - 'Suggestion: the legend''s color squares could be replaced by short line samples
-    so the key also shows the solid versus wavy style.'
+  - 'Suggestion: the legend''s color squares could show short line samples (coil,
+    dash, wave) so the key also carries the line style.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no axes, ticks or grid (permitted).
-      Chrome: two-line title "e⁻e⁺ → γ → μ⁻μ⁺ · feynman-basic · python · pygal · anyplot.ai" in dark ink; "Time →" label above a 3-column bottom legend (e⁻ fermion, e⁺ antifermion, μ⁻ fermion, μ⁺ antifermion, γ photon, Vertices). All readable.
-      Data: green #009E73 e⁻ and lavender e⁺ lines enter a black vertex dot at left; blue μ⁻ and ochre μ⁺ leave a black vertex dot at right; open V arrowheads (e⁻ and μ⁻ forward in time, e⁺ and μ⁺ backward). A red wavy photon runs between the two dots, starting and ending exactly at them. Particle symbols e⁻, e⁺, μ⁻, μ⁺ sit at the outer ends of their lines in the line colors, γ in ink above the wave. Strokes about 6 px. First series #009E73.
+      Background: warm off-white #FAF8F1, no axes, ticks or grid (permitted by C6).
+      Chrome: two-line title "gg → H → γγ · feynman-basic · python · pygal · anyplot.ai" in dark ink; "Time →" above a 3-column bottom legend (top quark t, gluon g, Higgs H, photon γ, Vertices). All readable.
+      Data: two lavender curly gluon coils enter from the left corners into a green top-quark triangle (three straight lines with open V arrowheads running A→C→B→A), a blue dashed Higgs line joins it to a second green triangle (D→E→F→D), and two ochre wavy photons leave to the right corners. Black vertex dots at all six interaction points, every line ending on its dot. Symbols t, g, H, γ in their line colors next to each line, t labels outside the loops. First series #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, Time label, legend and γ label in light ink; no dark-on-dark text.
-      Data: same categorical line colors as the light render; vertex dots flip to light ink; line symbols in their line colors stay readable.
+      Chrome: title, Time label and legend in light ink; no dark-on-dark text.
+      Data: identical categorical colors for the four line types; vertex dots flip to light ink (#F0EFE8); dashed blue Higgs line and its H label stay visible on the dark page.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,48 +53,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, legend, Time label and particle symbols explicitly sized and
-          readable in both themes
+        comment: Title 66, particle symbols 84, legend 52 and the 'Time →' label explicitly
+          sized; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Particle symbols sit clear of their lines; no text collisions
+        comment: Every particle symbol sits clear of its line, the coils and waves;
+          no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines about 6 px, arrowheads and 26 px vertex dots clearly visible;
-          legend swatches match line colors
+        comment: 9 px strokes, 26 px vertex dots, open V arrowheads and coils clearly
+          visible; legend swatches match line colors in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Particle types separated by line shape as well as color
+        comment: The four particle types differ by line shape (straight, curly, dashed,
+          wavy) as well as color
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Symmetric diagram fills the square canvas; nothing cut off
+        comment: Symmetric diagram fills the square canvas with the title, time label
+          and legend; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Time →'' direction label; no data axes, as permitted'
+        comment: '''Time →'' direction label; no data axes, as the spec permits (C6)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint order, #FAF8F1/#1A1A17 backgrounds,
-          vertex dots from INK'
+        comment: 'First series #009E73, Imprint canonical order, #FAF8F1/#1A1A17 backgrounds,
+          vertex dots from the INK token'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -106,22 +105,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: particle symbols colored to match their lines, proper
-          particle notation in title and legend'
+        comment: 'Above the baseline: one color per particle type carried into the
+          line, its symbol and its legend entry; proper notation (γ, gg → H → γγ)
+          in title and legend'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Symbols placed at the outer line ends and γ lifted above the wave;
-          stroke weight matched to the dot size
+        comment: Labels placed on the outer side of each quark loop and on the open
+          side of coils and waves; whole wave and coil periods end exactly on the
+          dots; Higgs symbol centred above the dashed line
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Process prefix e⁻e⁺ → γ → μ⁻μ⁺ plus incoming-left/outgoing-right
-          layout guides the reading
+        comment: Mirror-symmetric layout puts the dashed Higgs between the two loops
+          as the focal centre, with the process prefix naming the reading order
     spec_compliance:
       score: 15
       max: 15
@@ -137,21 +138,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Line styles, arrows, vertex dots, a symbol next to every line, time
-          label all present (C1–C5)
+        comment: 'All Notes and C1-C5 met: four line styles, arrows round each closed
+          loop in one direction, vertex dots, a symbol at every line, time label'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Schematic positions, time left to right, lines meet exactly at the
-          dots
+        comment: Schematic positions, time left to right, every line ends exactly
+          on its vertex dot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title with descriptive prefix; legend keys every color
+        comment: Mandated title with descriptive prefix; legend keys every color with
+          a readable name
     data_quality:
       score: 15
       max: 15
@@ -161,21 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fermions, antifermions with backward arrows, photon, two vertices;
-          absent gluon/scalar styles permitted (C6)
+        comment: All four propagator types, two closed fermion loops, external and
+          internal lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: e⁺e⁻ → μ⁺μ⁻ via a virtual photon is the textbook QED process
+        comment: gg → H → γγ is the textbook Higgs discovery channel
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked the arrow convention for all four fermions and the single
-          mediator; correct
+        comment: 'Checked: 6 vertices and 11 lines as the spec''s example; loop arrows
+          A→C→B→A and D→E→F→D each run one way; gluons in, photons out'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +187,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; short arrowhead() and tag() helpers above first use
+        comment: Top to bottom; frame, line_points, arrowhead and symbol_point are
+          short geometry/layout helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,14 +206,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Arrowhead folded into each line's path; labels by native formatter
+        comment: Appropriate complexity; coil, wave and arrowhead computed once per
+          propagator
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: render_to_png plot-{THEME}.png and plot-{THEME}.html, current pygal
-          API
+          3 API
     library_mastery:
       score: 6
       max: 10
@@ -220,26 +224,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY with dict values carrying per-point formatter and node overrides
-          (r=0 for the γ tag point)
+        comment: pygal.XY with allow_interruptions so one series per particle type
+          carries all its lines, and dict values with per-point formatter and node
+          r=0
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
-        comment: print_values with per-point formatters prints the particle symbols
-          as pygal's own value labels; native SVG tooltips in the HTML
+        passed: true
+        comment: Per-series stroke_style dasharray for the Higgs and print_values
+          with per-point formatters print the symbols as pygal's own value labels
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-11-30T19:43:48Z'
+  rendered_at: '2026-12-01T14:52:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
-  - hover-tooltips
   - html-export
+  - hover-tooltips
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:

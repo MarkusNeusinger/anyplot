@@ -1,7 +1,7 @@
 """ anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -26,7 +26,7 @@ from plotnine import (  # noqa: E402
     ggplot,
     guides,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -42,10 +42,19 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette anchors used here
-BRAND = "#009E73"  # brand green — low end of the sequential density ramp
-BLUE = "#4467A3"  # imprint_seq high end
-ANYPLOT_AMBER = "#DDCC77"  # warning / caution — flags the chaotic regime
+# Imprint sequential ramp (fields: colored bins fill the panel), stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Constants
+BIFURCATION_R = [3.0, 3.449, 3.544]  # period-doubling points of the logistic map
+
+# Columns
+PARAMETER = "Growth Rate (r)"  # role: parameter
+STATE = "Steady-State Population (x)"  # role: state
 
 # Data — logistic map: x(n+1) = r * x(n) * (1 - x(n))
 r_values = np.linspace(2.5, 4.0, 4000)
@@ -67,42 +76,59 @@ for r in r_values:
         state[idx] = x
         idx += 1
 
-df = pd.DataFrame({"parameter": parameter, "state": state})
+df = pd.DataFrame({PARAMETER: parameter, STATE: state})
 
-# Key period-doubling bifurcation points of the logistic map
-bifurcation_r = [3.0, 3.449, 3.544]
-
-# Plot — geom_bin2d (2D density histogram) is the distinctive plotnine read on
+# Plot
+# geom_bin2d (2D density histogram) is the distinctive plotnine read on
 # this spec. A log-scaled imprint_seq fill keeps the sparse chaotic bins visible
 # instead of washing them out against the dense fixed-point/period branches.
+r_min, r_max = df[PARAMETER].min(), df[PARAMETER].max()
+y_top = df[STATE].max()
+y_low = df[STATE].min()
+y_span = y_top - y_low
+x_gap = (r_max - r_min) * 0.012
+label_size = 5.5
+period_labels = [f"Period-{2 ** (i + 1)}\nr ≈ {r:g}" for i, r in enumerate(BIFURCATION_R)]
+
 plot = (
-    ggplot(df, aes(x="parameter", y="state"))
+    ggplot(df, aes(x=PARAMETER, y=STATE))
     + geom_bin2d(bins=(440, 280), na_rm=True)
-    + scale_fill_gradient(low=BRAND, high=BLUE, trans="log10")
-    + geom_vline(xintercept=bifurcation_r, linetype="dashed", color=INK_SOFT, alpha=0.7, size=0.4)
-    + annotate("text", x=2.98, y=0.95, label="Period-2\nr ≈ 3.0", size=3.4, color=INK, ha="right", fontweight="bold")
-    + annotate("text", x=3.435, y=0.95, label="Period-4\nr ≈ 3.449", size=3.4, color=INK, ha="right", fontweight="bold")
-    + annotate("text", x=3.56, y=0.06, label="Period-8\nr ≈ 3.544", size=3.4, color=INK, ha="left", fontweight="bold")
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], trans="log10")
+    + geom_vline(xintercept=BIFURCATION_R, linetype="dashed", color=INK_SOFT, alpha=0.7, size=0.4)
     + annotate(
-        "label",
-        x=2.62,
-        y=0.74,
-        label="Stable\nFixed Point",
-        size=3.4,
-        color=BRAND,
+        "text",
+        x=BIFURCATION_R[0] - x_gap,
+        y=y_top - 0.03 * y_span,
+        label=period_labels[0],
+        size=label_size,
+        color=INK,
+        ha="right",
         fontweight="bold",
-        fill=ELEVATED_BG,
-        label_size=0,
     )
     + annotate(
-        "label", x=3.86, y=0.12, label="Chaos", size=3.6, color=INK, fontweight="bold", fill=ANYPLOT_AMBER, label_size=0
+        "text",
+        x=BIFURCATION_R[1] - x_gap,
+        y=y_top - 0.03 * y_span,
+        label=period_labels[1],
+        size=label_size,
+        color=INK,
+        ha="right",
+        fontweight="bold",
     )
-    + labs(
-        x="Growth Rate (r)", y="Steady-State Population (x)", title="bifurcation-basic · python · plotnine · anyplot.ai"
+    + annotate(
+        "text",
+        x=BIFURCATION_R[2] + x_gap,
+        y=y_low + 0.08 * y_span,
+        label=period_labels[2],
+        size=label_size,
+        color=INK,
+        ha="left",
+        fontweight="bold",
     )
-    + scale_x_continuous(breaks=np.arange(2.5, 4.1, 0.25), expand=(0, 0))
-    + scale_y_continuous(breaks=np.arange(0, 1.1, 0.2), expand=(0, 0))
-    + coord_cartesian(xlim=(2.5, 4.0), ylim=(0, 1.0))
+    + labs(title="bifurcation-basic · python · plotnine · anyplot.ai")
+    + scale_x_continuous(expand=(0, 0))
+    + scale_y_continuous(expand=(0, 0))
+    + coord_cartesian(xlim=(r_min, r_max), ylim=(0, 1.0))
     + guides(fill=False)
     + theme_minimal()
     + theme(
