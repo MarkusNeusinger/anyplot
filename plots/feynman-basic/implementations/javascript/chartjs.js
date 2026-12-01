@@ -11,30 +11,36 @@ const PHOTON_COLOR  = t.palette[1]; // #C475FD
 const GLUON_COLOR   = t.palette[2]; // #4467A3
 const BOSON_COLOR   = t.palette[3]; // #BD8233
 
-// Two processes showing all 4 Feynman particle line types:
-// Left:  e⁺e⁻ → γ* → μ⁺μ⁻  (fermion solid+arrow, photon wavy)
-// Right: H → b b̄ g           (scalar boson dashed, fermion, gluon curly)
+// One process, gg -> H -> gamma gamma, showing all four line types:
+// gluons (curly) enter a top-quark loop, a Higgs (dashed) links it to a second
+// top-quark loop, and photons (wavy) leave. Quark loops run in one direction.
 
 const vertices = [
-  { x: 2.0, y: 3.5 }, // V1: e+e- annihilation
-  { x: 3.8, y: 3.5 }, // V2: γ* → μ+μ- pair creation
-  { x: 6.8, y: 3.5 }, // V3: H → bb̄ decay
-  { x: 8.0, y: 5.0 }, // V4: b → b + g gluon emission
+  { x: 2.6, y: 5.0 }, // A: g + t t̄ (top-left corner of loop 1)
+  { x: 2.6, y: 2.0 }, // B: g + t t̄ (bottom-left corner of loop 1)
+  { x: 4.4, y: 3.5 }, // C: t t̄ + H
+  { x: 5.6, y: 3.5 }, // D: H + t t̄
+  { x: 7.4, y: 5.0 }, // E: t t̄ + γ
+  { x: 7.4, y: 2.0 }, // F: t t̄ + γ
 ];
 
 const lines = [
-  // (a) QED: e+e- → γ* → μ+μ-
-  { from: [0.8, 5.3], to: [2.0, 3.5], type: "fermion", color: FERMION_COLOR, arrowDir: "forward",  label: "e⁻",   labelAt: [0.55, 5.75] },
-  { from: [0.8, 1.7], to: [2.0, 3.5], type: "fermion", color: FERMION_COLOR, arrowDir: "backward", label: "e⁺",   labelAt: [0.55, 1.25] },
-  { from: [2.0, 3.5], to: [3.8, 3.5], type: "photon",  color: PHOTON_COLOR,  arrowDir: "none",     label: "γ*",   labelAt: [2.9,  4.2]  },
-  { from: [3.8, 3.5], to: [4.5, 5.3], type: "fermion", color: FERMION_COLOR, arrowDir: "forward",  label: "μ⁻", labelAt: [4.62, 5.75] },
-  { from: [3.8, 3.5], to: [4.5, 1.7], type: "fermion", color: FERMION_COLOR, arrowDir: "backward", label: "μ⁺", labelAt: [4.62, 1.25] },
-  // (b) QCD+Higgs: H → b b̄ g
-  { from: [5.5, 3.5], to: [6.8, 3.5], type: "boson",   color: BOSON_COLOR,   arrowDir: "none",     label: "H",         labelAt: [5.85, 4.1]  },
-  { from: [6.8, 3.5], to: [8.0, 5.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward",  label: "b",         labelAt: [7.15, 4.1]  },
-  { from: [8.0, 5.0], to: [9.5, 6.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward",  label: "b",         labelAt: [9.35, 6.35] },
-  { from: [8.0, 5.0], to: [9.5, 5.0], type: "gluon",   color: GLUON_COLOR,   arrowDir: "none",     label: "g",         labelAt: [9.35, 5.45] },
-  { from: [6.8, 3.5], to: [9.5, 1.7], type: "fermion", color: FERMION_COLOR, arrowDir: "backward", label: "b̅",   labelAt: [9.45, 1.25] },
+  // incoming gluons
+  { from: [0.8, 6.1], to: [2.6, 5.0], type: "gluon",   color: GLUON_COLOR,   arrowDir: "none",    label: "g", labelAt: [0.55, 6.25] },
+  { from: [0.8, 0.9], to: [2.6, 2.0], type: "gluon",   color: GLUON_COLOR,   arrowDir: "none",    label: "g", labelAt: [0.55, 0.75] },
+  // top-quark loop 1 (counter-clockwise)
+  { from: [2.6, 5.0], to: [2.6, 2.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [2.4, 3.5] },
+  { from: [2.6, 2.0], to: [4.4, 3.5], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [3.75, 2.6] },
+  { from: [4.4, 3.5], to: [2.6, 5.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [3.75, 4.4] },
+  // Higgs
+  { from: [4.4, 3.5], to: [5.6, 3.5], type: "boson",   color: BOSON_COLOR,   arrowDir: "none",    label: "H", labelAt: [5.0, 3.85] },
+  // top-quark loop 2 (counter-clockwise)
+  { from: [5.6, 3.5], to: [7.4, 2.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [6.25, 2.6] },
+  { from: [7.4, 2.0], to: [7.4, 5.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [7.6, 3.5] },
+  { from: [7.4, 5.0], to: [5.6, 3.5], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [6.25, 4.4] },
+  // outgoing photons
+  { from: [7.4, 5.0], to: [9.4, 6.1], type: "photon",  color: PHOTON_COLOR,  arrowDir: "none",    label: "γ", labelAt: [9.6, 6.25] },
+  { from: [7.4, 2.0], to: [9.4, 0.9], type: "photon",  color: PHOTON_COLOR,  arrowDir: "none",    label: "γ", labelAt: [9.6, 0.75] },
 ];
 
 function toPx(chart, dx, dy) {
@@ -76,7 +82,8 @@ function photonLine(ctx, x1, y1, x2, y2, color, lw) {
   const dx = x2 - x1, dy = y2 - y1;
   const length = Math.sqrt(dx * dx + dy * dy);
   const angle  = Math.atan2(dy, dx);
-  const amp = 10, wl = 24;
+  const amp = 10;
+  const wl = length / Math.max(1, Math.round(length / 24));
   const steps = Math.ceil(length * 1.2);
   ctx.save();
   ctx.translate(x1, y1);
@@ -147,19 +154,6 @@ const feynmanPlugin = {
 
     const lw = 3.5;
 
-    // Dashed divider between the two processes
-    const [divX]        = toPx(chart, 5.0, 0);
-    const [, divTop]    = toPx(chart, 0, 6.7);
-    const [, divBottom] = toPx(chart, 0, 0.4);
-    ctx.beginPath();
-    ctx.moveTo(divX, divTop);
-    ctx.lineTo(divX, divBottom);
-    ctx.strokeStyle = t.grid;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([6, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
     // Draw propagators
     lines.forEach(line => {
       const [x1, y1] = toPx(chart, line.from[0], line.from[1]);
@@ -190,8 +184,8 @@ const feynmanPlugin = {
     });
 
     // Time direction indicator
-    const [tx1, ty] = toPx(chart, 1.5, 0.7);
-    const [tx2]     = toPx(chart, 8.5, 0.7);
+    const [tx1, ty] = toPx(chart, 1.5, 0.4);
+    const [tx2]     = toPx(chart, 8.5, 0.4);
     ctx.beginPath();
     ctx.moveTo(tx1, ty);
     ctx.lineTo(tx2 - 6, ty);
@@ -201,7 +195,7 @@ const feynmanPlugin = {
     ctx.stroke();
     ctx.setLineDash([]);
     arrowHead(ctx, tx2, ty, tx1, ty, tx2, ty, t.inkSoft, 8);
-    ctx.font = "italic 15px 'Helvetica Neue', Helvetica, Arial, sans-serif";
+    ctx.font = "italic 18px 'Helvetica Neue', Helvetica, Arial, sans-serif";
     ctx.fillStyle = t.inkSoft;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
