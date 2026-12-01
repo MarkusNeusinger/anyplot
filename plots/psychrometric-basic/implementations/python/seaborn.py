@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -183,14 +183,16 @@ sns.scatterplot(
 
 # Direct labels (spec: label property lines on the chart) — spread to edges to avoid crowding
 for level, seg in rh_df.groupby(LEVEL, sort=False):
+    at_top = seg[HUMIDITY].iloc[-1] >= W_MAX - 0.5  # curves leaving through the top edge converge: stand labels upright
     ax.text(
         seg[TEMP].iloc[-1] + 0.3,
-        seg[HUMIDITY].iloc[-1],
+        seg[HUMIDITY].iloc[-1] - (0.3 if at_top else 0),
         level,
-        fontsize=7,
+        fontsize=8,
         color=RH_COLOR,
         ha="left",
-        va="center",
+        va="top" if at_top else "center",
+        rotation=90 if at_top else 0,
         fontweight="bold",
     )
 for level, seg in wb_df.groupby(LEVEL, sort=False):
@@ -198,7 +200,7 @@ for level, seg in wb_df.groupby(LEVEL, sort=False):
         seg[TEMP].iloc[-1] + 0.3,
         seg[HUMIDITY].iloc[-1] - 0.2,
         f"{level}°",
-        fontsize=6.5,
+        fontsize=8,
         color=WB_COLOR,
         ha="left",
         va="top",
@@ -208,16 +210,20 @@ for level, seg in enth_df.groupby(LEVEL, sort=False):
         seg[TEMP].iloc[0] - 0.3,
         seg[HUMIDITY].iloc[0] + 0.2,
         level,
-        fontsize=6.5,
+        fontsize=8,
         color=ENTH_COLOR,
         ha="right",
         va="bottom",
         rotation=-38,
     )
 for level, seg in sv_df.groupby(LEVEL, sort=False):
-    ax.text(
-        seg[TEMP].iloc[0] + 0.2, seg[HUMIDITY].iloc[0] - 0.2, level, fontsize=6.5, color=SV_COLOR, ha="left", va="top"
+    # a line entering through the top edge is labelled a few units lower, clear of the RH labels
+    first = (
+        seg.iloc[(seg[HUMIDITY] <= W_MAX - 4).to_numpy().argmax()]
+        if seg[HUMIDITY].iloc[0] >= W_MAX - 0.5
+        else seg.iloc[0]
     )
+    ax.text(first[TEMP] + 0.2, first[HUMIDITY] - 0.2, level, fontsize=8, color=SV_COLOR, ha="left", va="top")
 
 ax.text(
     comfort_df[TEMP].mean(),
@@ -276,5 +282,5 @@ ax.tick_params(axis="both", labelsize=9, colors=INK_SOFT)
 sns.despine(ax=ax)
 
 # Save
-fig.subplots_adjust(left=0.07, right=0.97, top=0.93, bottom=0.1)
+fig.subplots_adjust(left=0.07, right=0.95, top=0.93, bottom=0.1)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
