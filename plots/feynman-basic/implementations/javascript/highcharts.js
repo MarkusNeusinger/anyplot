@@ -5,37 +5,32 @@
 
 const t = window.ANYPLOT_TOKENS;
 
-// --- Data: e- + e+ -> gamma -> mu- + mu+ (QED annihilation / pair production) ---
-// Vertices are interaction points; propagators connect them (or connect a
-// vertex to an external incoming/outgoing leg). Coordinates are a plain
-// data-space grid — time runs left to right, as is conventional.
-const V1 = { x: 2, y: 0 };
-const V2 = { x: 4, y: 0 };
-const V3 = { x: 9, y: 0 };
-const V4 = { x: 11, y: 0 };
+// --- Data: gg -> H -> gamma gamma (gluon fusion through top-quark loops) ---
+// Six vertices, eleven propagators. Coordinates are a schematic grid (time runs
+// left to right); only which lines meet at which vertex carries meaning.
+const A = { x: 3, y: 2.2 };   // top-quark triangle 1: gluon vertices A, B, Higgs vertex C
+const B = { x: 3, y: -2.2 };
+const C = { x: 5.4, y: 0 };
+const D = { x: 8.6, y: 0 };   // top-quark triangle 2: Higgs vertex D, photon vertices E, F
+const E = { x: 11, y: 2.2 };
+const F = { x: 11, y: -2.2 };
+const vertices = [A, B, C, D, E, F];
 
+// style: straight | wavy | curly | dashed. Fermion arrows run A -> C -> B -> A
+// and D -> E -> F -> D, one direction around each closed top-quark loop.
+// off: label offset in px from the line midpoint.
 const legs = [
-  { from: { x: 0, y: 2.6 }, to: V1, style: "straight", color: t.palette[0],
-    label: "e⁻", align: "left", labelPos: { x: 0.4, y: 2.85 }, arrow: "forward" },
-  { from: { x: 0, y: -2.6 }, to: V1, style: "straight", color: t.palette[0],
-    label: "e⁺", align: "left", labelPos: { x: 0.4, y: -2.95 }, arrow: "backward" },
-  { from: V1, to: V2, style: "wavy", color: t.palette[1],
-    label: "γ", align: "center", labelPos: { x: 3, y: 0.7 }, arrow: null },
-  { from: V2, to: { x: 6, y: 2.6 }, style: "straight", color: t.palette[2],
-    label: "μ⁻", align: "right", labelPos: { x: 5.6, y: 2.85 }, arrow: "forward" },
-  { from: V2, to: { x: 6, y: -2.6 }, style: "straight", color: t.palette[2],
-    label: "μ⁺", align: "right", labelPos: { x: 5.6, y: -2.95 }, arrow: "backward" },
-  // --- Second vertex pair: gg -> H -> b b̄ (gluon fusion / Higgs decay) -------
-  { from: { x: 7, y: 2.6 }, to: V3, style: "curly", color: t.palette[3],
-    label: "g", align: "left", labelPos: { x: 7.4, y: 2.85 }, arrow: null },
-  { from: { x: 7, y: -2.6 }, to: V3, style: "curly", color: t.palette[3],
-    label: "g", align: "left", labelPos: { x: 7.4, y: -2.95 }, arrow: null },
-  { from: V3, to: V4, style: "dashed", color: t.palette[4],
-    label: "H", align: "center", labelPos: { x: 10, y: 0.7 }, arrow: null },
-  { from: V4, to: { x: 13, y: 2.6 }, style: "straight", color: t.palette[0],
-    label: "b", align: "right", labelPos: { x: 12.6, y: 2.85 }, arrow: "forward" },
-  { from: V4, to: { x: 13, y: -2.6 }, style: "straight", color: t.palette[0],
-    label: "b̄", align: "right", labelPos: { x: 12.6, y: -2.95 }, arrow: "backward" },
+  { from: { x: 0, y: 3.4 }, to: A, style: "curly", kind: 2, label: "g", off: { x: -4, y: -26 } },
+  { from: { x: 0, y: -3.4 }, to: B, style: "curly", kind: 2, label: "g", off: { x: -4, y: 40 } },
+  { from: A, to: C, style: "straight", kind: 0, label: "t", off: { x: 4, y: -24 }, arrow: true },
+  { from: C, to: B, style: "straight", kind: 0, label: "t", off: { x: 4, y: 40 }, arrow: true },
+  { from: B, to: A, style: "straight", kind: 0, label: "t", off: { x: -26, y: 8 }, arrow: true },
+  { from: C, to: D, style: "dashed", kind: 3, label: "H", off: { x: 0, y: -22 } },
+  { from: D, to: E, style: "straight", kind: 0, label: "t", off: { x: -24, y: -14 }, arrow: true },
+  { from: E, to: F, style: "straight", kind: 0, label: "t", off: { x: 24, y: 8 }, arrow: true },
+  { from: F, to: D, style: "straight", kind: 0, label: "t", off: { x: -24, y: 30 }, arrow: true },
+  { from: E, to: { x: 14, y: 3.4 }, style: "wavy", kind: 1, label: "γ", off: { x: 6, y: -28 } },
+  { from: F, to: { x: 14, y: -3.4 }, style: "wavy", kind: 1, label: "γ", off: { x: 6, y: 44 } },
 ];
 
 // --- Helpers -----------------------------------------------------------------
@@ -110,33 +105,33 @@ function drawDiagram(chart) {
   legs.forEach((leg) => {
     const p1 = toPx(chart, leg.from);
     const p2 = toPx(chart, leg.to);
+    const color = t.palette[leg.kind];
 
-    let path;
-    if (leg.style === "wavy") path = wavyPath(p1, p2, 14, 5);
-    else if (leg.style === "curly") path = curlyPath(p1, p2, 12, 6);
-    else path = straightPath(p1, p2);
+    // Straight and dashed lines are the chart's own series; only the wavy
+    // photon and curly gluon shapes are drawn with the renderer.
+    if (leg.style === "wavy") {
+      renderer.path(wavyPath(p1, p2, 14, 5))
+        .attr({ stroke: color, "stroke-width": 3, fill: "none", "stroke-linejoin": "round" }).add(group);
+    } else if (leg.style === "curly") {
+      renderer.path(curlyPath(p1, p2, 12, 6))
+        .attr({ stroke: color, "stroke-width": 3, fill: "none", "stroke-linejoin": "round" }).add(group);
+    }
 
-    const attrs = { stroke: leg.color, "stroke-width": 3, fill: "none", "stroke-linejoin": "round" };
-    if (leg.style === "dashed") attrs["stroke-dasharray"] = "10,7";
-    renderer.path(path).attr(attrs).add(group);
-
+    const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
     if (leg.arrow) {
-      const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-      let angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-      if (leg.arrow === "backward") angle += Math.PI;
+      const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       renderer.path(arrowPath(mid.x, mid.y, angle, 20))
-        .attr({ fill: leg.color, stroke: "none" })
+        .attr({ fill: color, stroke: "none" })
         .add(group);
     }
 
-    const labelPx = toPx(chart, leg.labelPos);
-    renderer.text(leg.label, labelPx.x, labelPx.y)
-      .attr({ align: leg.align })
-      .css({ color: leg.color, fontSize: "20px", fontWeight: "600" })
+    renderer.text(leg.label, mid.x + leg.off.x, mid.y + leg.off.y)
+      .attr({ align: "center" })
+      .css({ color, fontSize: "22px", fontWeight: "600", fontStyle: "italic" })
       .add(group);
   });
 
-  [V1, V2, V3, V4].forEach((vertex) => {
+  vertices.forEach((vertex) => {
     const p = toPx(chart, vertex);
     renderer.circle(p.x, p.y, 8).attr({ fill: t.ink, stroke: "none" }).add(group);
   });
@@ -168,7 +163,7 @@ Highcharts.chart("container", {
   },
   xAxis: {
     min: -0.5,
-    max: 13.5,
+    max: 14.5,
     startOnTick: false,
     endOnTick: false,
     lineWidth: 0,
@@ -178,8 +173,8 @@ Highcharts.chart("container", {
     title: { text: "time →", style: { color: t.inkSoft, fontSize: "16px" } },
   },
   yAxis: {
-    min: -3.6,
-    max: 3.6,
+    min: -4,
+    max: 4,
     startOnTick: false,
     endOnTick: false,
     lineWidth: 0,
@@ -189,19 +184,23 @@ Highcharts.chart("container", {
     title: { text: null },
   },
   legend: {
-    align: "right",
-    verticalAlign: "middle",
-    layout: "vertical",
-    itemStyle: { color: t.inkSoft, fontSize: "14px" },
+    align: "center",
+    verticalAlign: "bottom",
+    layout: "horizontal",
+    itemStyle: { color: t.inkSoft, fontSize: "16px" },
     itemHoverStyle: { color: t.ink },
   },
   tooltip: { enabled: false },
   plotOptions: { series: { animation: false, enableMouseTracking: false, marker: { enabled: false } } },
   series: [
-    { name: "Electron / positron / b-quark (fermion)", color: t.palette[0], lineWidth: 3, data: [], showInLegend: true },
-    { name: "Photon (γ, wavy)", color: t.palette[1], lineWidth: 3, data: [], showInLegend: true },
-    { name: "Muon / antimuon (fermion)", color: t.palette[2], lineWidth: 3, data: [], showInLegend: true },
-    { name: "Gluon (g, curly)", color: t.palette[3], lineWidth: 3, data: [], showInLegend: true },
-    { name: "Higgs boson (H, dashed)", color: t.palette[4], lineWidth: 3, dashStyle: "Dash", data: [], showInLegend: true },
+    {
+      name: "Top quark (fermion, straight)",
+      color: t.palette[0],
+      lineWidth: 3,
+      data: [[A.x, A.y], [C.x, C.y], [B.x, B.y], [A.x, A.y], null, [D.x, D.y], [E.x, E.y], [F.x, F.y], [D.x, D.y]],
+    },
+    { name: "Photon (γ, wavy)", color: t.palette[1], lineWidth: 3, data: [] },
+    { name: "Gluon (g, curly)", color: t.palette[2], lineWidth: 3, data: [] },
+    { name: "Higgs boson (H, dashed)", color: t.palette[3], lineWidth: 3, dashStyle: "Dash", data: [[C.x, C.y], [D.x, D.y]] },
   ],
 });
