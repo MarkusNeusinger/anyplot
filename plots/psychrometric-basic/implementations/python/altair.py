@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -147,6 +147,7 @@ process_points = pd.DataFrame(
 
 comfort_label_df = pd.DataFrame({T_DB: [23.0], W: [10.8], LABEL: ["Comfort Zone"]})
 
+RH_LABEL_CAP = {100: 28.0, 90: 25.5, 80: 23.0, 70: 20.5}  # g/kg, label heights on the crowded top curves
 # RH labels — staggered along the curves to avoid convergence overlap near saturation
 rh_labels = []
 for rh_pct in range(10, 110, 10):
@@ -160,10 +161,12 @@ for rh_pct in range(10, 110, 10):
         t_label = 43
     else:
         t_label = 47
-    p_sat_label = float(np.interp(t_label, _t_grid, _p_sat_grid))
-    w_label = 0.621945 * (rh_pct / 100) * p_sat_label / (P_ATM - (rh_pct / 100) * p_sat_label) * 1000
-    if w_label <= 30:
-        rh_labels.append({T_DB: float(t_label), W: float(w_label), LABEL: f"{rh_pct}%"})
+    # Pull the anchor back along the curve until it sits at or below its own height
+    # cap, so the labels of the crowded top curves are staggered vertically
+    w_curve = 0.621945 * (rh_pct / 100) * _p_sat_grid / (P_ATM - (rh_pct / 100) * _p_sat_grid) * 1000
+    t_label = min(t_label, float(np.interp(RH_LABEL_CAP.get(rh_pct, 27.0), w_curve, _t_grid)))
+    w_label = float(np.interp(t_label, _t_grid, w_curve))
+    rh_labels.append({T_DB: float(t_label), W: w_label, LABEL: f"{rh_pct}%"})
 
 rh_label_df = pd.DataFrame(rh_labels)
 
@@ -177,7 +180,12 @@ for t_wb_val in range(0, 36, 5):
     w_s_wb = 0.621945 * p_sat_wb / (P_ATM - p_sat_wb)
     t_at = t_wb_val + wb_label_offset.get(t_wb_val, 7)
     w_at = (2501 * w_s_wb - 1.006 * (t_at - t_wb_val)) / (2501 + 1.86 * t_at - 4.186 * t_wb_val) * 1000
-    if 0 < w_at <= 28:
+    if w_at > 27.0:  # anchor above the frame: slide down the line to w = 27 g/kg
+        w_k = 0.027
+        t_at = (2501 * w_s_wb + 1.006 * t_wb_val - w_k * (2501 - 4.186 * t_wb_val)) / (1.86 * w_k + 1.006)
+        t_at = min(t_at, 46.0)  # keep the label inside the right edge
+        w_at = (2501 * w_s_wb - 1.006 * (t_at - t_wb_val)) / (2501 + 1.86 * t_at - 4.186 * t_wb_val) * 1000
+    if 0 < w_at <= 29:  # a line that never enters the frame (35 °C) is neither drawn nor labelled
         wb_labels_data.append({T_DB: float(t_at), W: float(w_at), LABEL: f"{t_wb_val}°C WB"})
 
 wb_label_df = pd.DataFrame(wb_labels_data)
@@ -198,9 +206,10 @@ enthalpy_label_df = pd.DataFrame(enthalpy_labels)
 # Volume labels — along the lower-right where the volume lines exit the frame
 vol_labels = []
 for v_val in [0.78, 0.82, 0.86, 0.90, 0.94]:
-    w_at = (v_val * P_ATM / 1000 / (0.287042 * (44 + 273.15)) - 1) / 1.6078 * 1000
-    if 0 <= w_at <= 30:
-        vol_labels.append({T_DB: 44.0, W: float(w_at), LABEL: f"{v_val} m³/kg"})
+    # Anchor where the line is 1.5 g/kg above the axis, or at 47 °C when it never gets that low
+    t_at = min(v_val * P_ATM / 1000 / (0.287042 * (1 + 1.6078 * 0.0015)) - 273.15, 47.0)
+    w_at = (v_val * P_ATM / 1000 / (0.287042 * (t_at + 273.15)) - 1) / 1.6078 * 1000
+    vol_labels.append({T_DB: float(t_at), W: float(w_at), LABEL: f"{v_val} m³/kg"})
 
 vol_label_df = pd.DataFrame(vol_labels)
 
@@ -362,7 +371,7 @@ outdoor_label = (
 
 supply_label = (
     alt.Chart(process_points[process_points[ORDER] == 1])
-    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="right", dx=-14, dy=16)
+    .mark_text(fontSize=11, fontWeight="bold", color=CLR_PROCESS, align="left", dx=16, dy=22)
     .encode(
         x=alt.X(T_DB, type="quantitative", scale=x_scale),
         y=alt.Y(W, type="quantitative", scale=y_scale),
