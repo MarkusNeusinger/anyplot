@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-01
@@ -26,10 +26,10 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: position 1 for the subseries, position 5 for the group means
+# Imprint palette: position 1 for the subseries, position 2 for the group means
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 TREND_COLOR = IMPRINT_PALETTE[0]
-MEAN_COLOR = IMPRINT_PALETTE[4]
+MEAN_COLOR = IMPRINT_PALETTE[1]
 
 # Column constants
 SEASON = "Month"  # role: season
@@ -82,8 +82,12 @@ custom_style = Style(
     stroke_width=2.5,
 )
 
-# XY chart: season g occupies x in [g, g + 1); its cycles sit at g + i / n_cycles
+# Heavier stroke for the mean series (color classes after the subseries); stroke_style alone is not drawn
+mean_css = "".join(f".color-{len(seasons) + k} .line {{stroke-width: 10px !important}}" for k in range(len(seasons)))
+
+# XY chart: season g occupies x in [g, g + 1); its cycles sit at g + i / (n_cycles + 2), leaving a gap to the next group
 chart = pygal.XY(
+    css=["file://style.css", "file://graph.css", f"inline:{mean_css}"],
     style=custom_style,
     width=3200,
     height=1800,
@@ -100,16 +104,12 @@ chart.x_labels = seasons
 
 # Subseries: one connected line per season in chronological order
 for g, season in enumerate(seasons):
-    chart.add(season, [(g + i / n_cycles, float(v)) for i, v in enumerate(table[season])])
+    chart.add(season, [(g + i / (n_cycles + 2), float(v)) for i, v in enumerate(table[season])])
 
-# Group means: one dashed horizontal line per season over the span of its points
+# Group means: one solid heavier horizontal line per season over the span of its points
 for g, season in enumerate(seasons):
     mean = round(float(table[season].mean()), 2)
-    chart.add(
-        f"Mean {season}",
-        [(g, mean), (g + (n_cycles - 1) / n_cycles, mean)],
-        stroke_style={"width": 8, "dasharray": "12, 6"},
-    )
+    chart.add(f"Mean {season}", [(g, mean), (g + (n_cycles - 1) / (n_cycles + 2), mean)], show_dots=False)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
