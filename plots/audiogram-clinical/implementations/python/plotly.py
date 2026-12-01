@@ -1,11 +1,13 @@
 """ anyplot.ai
 audiogram-clinical: Clinical Audiogram
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-15
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
 
+import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -20,19 +22,13 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette — semantic clinical colors (audiogram convention)
 # Red-right / blue-left is the universal audiometric standard; use closest Imprint members
-RIGHT_EAR_COLOR = "#AE3030"  # matte red (Imprint pos 5) — right ear
-LEFT_EAR_COLOR = "#4467A3"  # blue (Imprint pos 3) — left ear
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+RIGHT_EAR_COLOR = IMPRINT_PALETTE[4]  # matte red (Imprint pos 5) — right ear
+LEFT_EAR_COLOR = IMPRINT_PALETTE[2]  # blue (Imprint pos 3) — left ear
 
-# Data — occupational noise-induced high-frequency sensorineural notch
-frequencies = [125, 250, 500, 1000, 2000, 4000, 8000]
-freq_labels = ["125", "250", "500", "1k", "2k", "4k", "8k"]
-
-threshold_right = [10, 10, 15, 20, 30, 70, 55]  # right ear: classic 4 kHz noise notch
-threshold_left = [15, 15, 20, 25, 35, 75, 60]  # left ear: slightly worse
-
-# Severity bands: (label, dB_low, dB_high, fill_rgba)
-# Fills derived from Imprint palette hues at low opacity — distinguishable but non-competing
-severity_bands = [
+# Constants
+# Severity bands: (label, dB_low, dB_high, fill_rgba), fills from Imprint hues at low opacity
+SEVERITY_BANDS = [
     ("Normal", -10, 25, "rgba(0,158,115,0.07)"),
     ("Mild", 25, 40, "rgba(221,204,119,0.12)"),
     ("Moderate", 40, 55, "rgba(189,130,51,0.12)"),
@@ -41,17 +37,37 @@ severity_bands = [
     ("Profound", 90, 120, "rgba(174,48,48,0.22)"),
 ]
 
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (Hz)"  # role: frequency
+THRESHOLD_RIGHT = "Right ear threshold (dB HL)"  # role: threshold_right
+THRESHOLD_LEFT = "Left ear threshold (dB HL)"  # role: threshold_left
+HEARING_LEVEL = "Hearing Level (dB HL)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("audiogram.csv")
+# Occupational noise-induced high-frequency sensorineural notch
+df = pd.DataFrame(
+    {
+        FREQUENCY: [125, 250, 500, 1000, 2000, 4000, 8000],
+        THRESHOLD_RIGHT: [10, 10, 15, 20, 30, 70, 55],  # classic 4 kHz noise notch
+        THRESHOLD_LEFT: [15, 15, 20, 25, 35, 75, 60],  # slightly worse
+    }
+)
+
 # Plot
+freq_labels = [f"{f / 1000:g}k" if f >= 1000 else f"{f:g}" for f in df[FREQUENCY]]
+x_range = [np.log10(df[FREQUENCY].min() / 1.25), np.log10(df[FREQUENCY].max() * 1.114)]
+y_range = [SEVERITY_BANDS[-1][2], SEVERITY_BANDS[0][1]]  # inverted: loss increases downward
+
 fig = go.Figure()
 
 # Severity band shading (below data layer)
-for _, y0, y1, color in severity_bands:
+for _, y0, y1, color in SEVERITY_BANDS:
     fig.add_shape(
         type="rect", xref="paper", yref="y", x0=0, x1=1, y0=y0, y1=y1, fillcolor=color, line={"width": 0}, layer="below"
     )
 
 # Severity band labels — right margin (outside plot, within figure)
-for label, y0, y1, _ in severity_bands:
+for label, y0, y1, _ in SEVERITY_BANDS:
     fig.add_annotation(
         x=1.01,
         xref="paper",
@@ -66,8 +82,8 @@ for label, y0, y1, _ in severity_bands:
 # Right ear — red circles, solid connecting line
 fig.add_trace(
     go.Scatter(
-        x=frequencies,
-        y=threshold_right,
+        x=df[FREQUENCY],
+        y=df[THRESHOLD_RIGHT],
         name="Right Ear (O)",
         mode="lines+markers",
         line={"color": RIGHT_EAR_COLOR, "width": 2.5},
@@ -83,8 +99,8 @@ fig.add_trace(
 # Left ear — blue crosses, dashed connecting line (standard audiogram convention)
 fig.add_trace(
     go.Scatter(
-        x=frequencies,
-        y=threshold_left,
+        x=df[FREQUENCY],
+        y=df[THRESHOLD_LEFT],
         name="Left Ear (X)",
         mode="lines+markers",
         line={"color": LEFT_EAR_COLOR, "width": 2.5, "dash": "dash"},
@@ -105,23 +121,23 @@ fig.update_layout(
     title={"text": title, "font": {"size": title_fontsize, "color": INK}},
     xaxis={
         "type": "log",
-        "title": {"text": "Frequency (Hz)", "font": {"size": 12, "color": INK}},
-        "tickvals": frequencies,
+        "title": {"text": FREQUENCY, "font": {"size": 12, "color": INK}},
+        "tickvals": df[FREQUENCY],
         "ticktext": freq_labels,
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "showgrid": True,
-        "range": [2.0, 3.95],
+        "range": x_range,
     },
     yaxis={
-        "title": {"text": "Hearing Level (dB HL)", "font": {"size": 12, "color": INK}},
+        "title": {"text": HEARING_LEVEL, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "zerolinecolor": GRID,
         "showgrid": True,
-        "range": [120, -10],
+        "range": y_range,
         "dtick": 10,
     },
     legend={

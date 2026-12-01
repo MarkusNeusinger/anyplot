@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -76,6 +76,17 @@ weekend = df[DAY].dt.day_of_week >= WEEKEND_FIRST
 for _, run in df[weekend].groupby((~weekend).cumsum()):
     left = run[DAY].iloc[0].value // 1_000_000
     p.add_layout(BoxAnnotation(left=left, right=left + len(run) * DAY_MS, fill_color=INK, fill_alpha=0.10))
+    p.add_layout(
+        Label(
+            x=left + len(run) * DAY_MS / 2,
+            y=0.93 * top,
+            text="Weekend",
+            text_align="center",
+            text_color=INK_SOFT,
+            text_font_size="28pt",
+            text_font_style="italic",
+        )
+    )
 
 source = ColumnDataSource(df)
 
