@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 indicator-ichimoku: Ichimoku Cloud Technical Indicator Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-11-30
@@ -255,16 +255,16 @@ tk_diff = (tenkan - kijun).iloc[first:]
 crossed_up = (tk_diff.shift(1) < 0) & (tk_diff >= 0)
 crossed_down = (tk_diff.shift(1) >= 0) & (tk_diff < 0)
 annotation_layers = []
-for crossed, label, color, anchor, sign in (
-    (crossed_up, "▲ TK Cross", BULLISH_COLOR, HIGH, 1),
-    (crossed_down, "▼ TK Cross", BEARISH_COLOR, HIGH, 1),
+for crossed, label, color, anchor, lift, align in (
+    (crossed_up, "▲ TK Cross", BULLISH_COLOR, HIGH, 0.4, "left"),
+    (crossed_down, "▼ TK Cross", BEARISH_COLOR, HIGH, 0.09, "center"),
 ):
     if crossed.any():
         row = candles.loc[crossed.idxmax()]
-        mark_df = pd.DataFrame({DATE: [row[DATE]], VALUE: [row[anchor] + sign * y_range * 0.09], "Label": [label]})
+        mark_df = pd.DataFrame({DATE: [row[DATE]], VALUE: [row[anchor] + y_range * lift], "Label": [label]})
         annotation_layers.append(
             alt.Chart(mark_df)
-            .mark_text(align="center", fontSize=11, fontWeight="bold")
+            .mark_text(align=align, dx=4 if align == "left" else 0, fontSize=11, fontWeight="bold")
             .encode(x=x_enc, y=y_enc(VALUE), text=alt.Text("Label", type="nominal"), color=alt.value(color))
         )
 
