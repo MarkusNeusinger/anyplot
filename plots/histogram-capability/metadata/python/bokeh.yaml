@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:44:22Z'
-updated: '2026-12-01T22:26:48Z'
+updated: '2026-12-01T22:35:54Z'
 generated_by: claude-sonnet
-workflow_run: 46758346871
+workflow_run: 46760069607
 issue: 4552
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,48 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/bokeh/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
-  - 'Semantic color assignment within Imprint: bars #009E73, LSL/USL in matte red,
-    target in the amber anchor, mean in theme-adaptive ink'
+  - 'Semantic colour roles within Imprint: bars #009E73, LSL/USL in matte red, target
+    in the amber anchor, fitted curve and mean in theme ink'
   - Fitted normal curve computed with scipy.stats.norm.pdf from the sample mean and
     sd and scaled by N x bin width, so it follows the bars
   - Cp/Cpk/N read-out in bold in the empty upper-left area, clear of bars, curve and
     limit lines
-  - Theme tokens threaded through title, axes, ticks, grid, legend and annotation;
-    no dark-on-dark text
+  - Legend placed outside the frame with add_layout(legend, 'right'), keeping every
+    limit line unobstructed
   - 'Bokeh-native interactivity in the HTML: HoverTool with bin range and count, hover_fill_color
     highlight on the quads'
   weaknesses:
-  - 'VQ-02 (both): the legend box in the top-right corner covers the upper ~25 % of
-    the USL line at 10.05 → keep the legend clear of the limit lines, e.g. top_left
-    above the empty area or outside the plot. Likely cause: Legend location="top_right"
-    inside the frame.'
-  - 'VQ-03 (both): the fitted curve is drawn in the same #009E73 as the bars at 0.75
-    alpha, so where it runs over the bars it nearly disappears, most in the dark render
-    → a contrasting stroke (theme ink, or a thicker line with a page-colored halo).
-    Likely cause: p.line(line_color=IMPRINT_PALETTE[0], line_width=4).'
-  - 'VQ-04 (light): the amber #DDCC77 target line at 4 px with dash [8,4] is faint
-    on the #FAF8F1 page (~1.5:1) → a wider stroke (about 6-7 px) or a darker target
-    color with more contrast. Likely cause: target Span line_width=4.'
   - 'Suggestion: p.vspan(x=[lsl, usl], legend_label=...) (Bokeh >= 3.4) would key
-    the limit lines without the off-screen dummy renderers.'
+    the limit lines without the off-screen dummy renderers at -9999.'
+  - 'Suggestion: set legend.label_standoff (about 16 px) so the legend labels do not
+    abut their line glyphs, and drop the unused INK_MUTED constant.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'histogram-capability · python · bokeh · anyplot.ai' at ~50 % width; axis titles 'Shaft Diameter (mm)' and 'Frequency' in dark ink; ticks 9.96-10.04 and 0-35 in INK_SOFT; subtle y-grid, no x-grid; L-shaped frame (no outline); legend top-right on #FFFDF6 with Normal Fit, LSL = 9.950, USL = 10.050, Target = 10.000, Mean = 10.0014; bold 'Cp = 1.18 | Cpk = 1.15 | N = 200' upper left just right of the LSL line.
-      Data: 25 contiguous green #009E73 bars with page-colored edges; smooth green normal curve centered at the mean, peak ~18.3; red dashed LSL/USL at 9.95/10.05; amber dashed target at 10.00 (faint on the cream page); grey dotted mean at 10.0014. Legend box covers the top of the USL line; curve loses contrast over the bars.
+      Chrome: bold title 'histogram-capability · python · bokeh · anyplot.ai' at about half the width; axis titles 'Shaft Diameter (mm)' and 'Frequency' in dark ink; ticks 9.96-10.04 and 0-35 in INK_SOFT; subtle y-grid only, no outline; legend outside the frame at top right on #FFFDF6 with Normal Fit, LSL = 9.950, USL = 10.050, Target = 10.000, Mean = 10.0014; bold 'Cp = 1.18 | Cpk = 1.15 | N = 200' upper left just right of the LSL line.
+      Data: 25 contiguous #009E73 bars with page-coloured edges; near-black 6 px normal curve peaking at about 18.3 at the mean, clearly visible over the bars; red dashed LSL/USL at 9.95/10.05 running full height; 8 px amber dashed target at 10.00, visible on page and bars; grey dashed mean at 10.0014.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles and annotation in light ink, ticks in light INK_SOFT, legend on #242420 with light text; no dark-on-dark text.
-      Data: bars, curve, red limits and amber target in the same colors as the light render; mean line flips to light ink. The green curve over the green bars is low in contrast.
+      Chrome: title, axis titles and Cp/Cpk read-out in light ink, ticks in light INK_SOFT, legend on #242420 with light text; no dark-on-dark text.
+      Data: bars, red limits and amber target in the same colours as the light render; curve and mean line flip to light ink, and the curve stands out over the bars.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,35 +53,35 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks,
-          legend and Cp/Cpk annotation); all text readable in both themes
+          legend and Cp/Cpk read-out); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Legend box in the top-right corner sits over the upper part of the
-          USL line (defect line)
+        passed: true
+        comment: Legend sits outside the frame on the right, so it covers none of
+          the limit lines; Cp/Cpk read-out clear of bars, curve and lines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: 'Fitted curve is the same #009E73 as the bars and loses contrast
-          where it runs over them, most in the dark render (defect line)'
+        passed: true
+        comment: Fitted curve in theme ink at 6 px stands out over the green bars
+          in both themes; 25 bars with page-coloured edges
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Amber #DDCC77 target line at 4 px is faint on the light page (contrast
-          ~1.5:1) (defect line)'
+        passed: true
+        comment: Red dashed limits, amber 8 px target and ink curve are distinguishable
+          by style and lightness as well as hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); drawing fills the canvas, balanced
-          margins
+        comment: Canvas gate passed (3200x1800); plot plus the outside legend fill
+          the canvas, with nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -103,7 +94,7 @@ review:
         max: 2
         passed: true
         comment: 'Bars #009E73, limits matte red #AE3030, target amber anchor, mean
-          theme-adaptive ink; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
+          and curve in theme ink; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -113,23 +104,23 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Above default: a deliberate semantic hierarchy (green data, red
-          limits, amber target, neutral ink mean) and a bold capability read-out set
+        comment: 'Above default: a deliberate semantic hierarchy (green data, ink
+          model curve, red limits, amber target) and a bold capability read-out set
           apart from the axis text'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Above default: y-grid only at low alpha, minor ticks removed, bars
-          separated by page-colored edges, legend on an elevated surface'
+        comment: 'Above default: legend moved outside the frame onto an elevated surface,
+          bars separated by page-coloured edges, y-grid only, minor ticks removed'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Above default: legend entries carry the numeric values (LSL, USL,
-          target, mean), so the off-target mean reads directly against the limits'
+        comment: 'Above default: legend entries carry the numeric limits, target and
+          mean, so the slightly off-target mean reads directly against the limits'
     spec_compliance:
       score: 15
       max: 15
@@ -145,15 +136,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 smooth fitted curve over contiguous bars; C2 LSL/USL/target lines
-          with legend, axis spans both limits; C3 red dashed limits vs amber dashed
-          target; C4 Cp/Cpk text in the empty upper-left area
+        comment: C1 curve over contiguous bars; C2 LSL/USL/target lines keyed in the
+          legend, axis spans both limits; C3 red dashed limits vs amber dashed target,
+          all visible in both themes; C4 Cp/Cpk text in the empty upper-left area
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Curve = norm.pdf(mean, sd) * N * bin_width, centered on the sample
+        comment: Curve = norm.pdf(mean, sd) * N * bin_width, centred on the sample
           mean; x-axis covers both limits and all data; y from 0
       - id: SC-04
         name: Title & Legend
@@ -183,8 +174,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Cp 1.18 and Cpk 1.15 follow from the computed sigma (~0.0141)
-          and mean 10.0014 (lines 61-64); limits read off the axis at 9.95 and 10.05'
+        comment: 'Checked: Cp 1.18 and Cpk 1.15 follow from the computed sample sigma
+          (~0.0141) and mean 10.0014 (lines 61-64); the limits read off the axis at
+          9.95 and 10.05'
     code_quality:
       score: 10
       max: 10
@@ -221,7 +213,7 @@ review:
         comment: Saves plot-{THEME}.png and plot-{THEME}.html with the CDP-pinned
           viewport
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -230,10 +222,10 @@ review:
         max: 5
         passed: false
         comment: ColumnDataSource with extra tooltip columns, quad glyph, Span annotations,
-          Legend/LegendItem composition
+          Legend/LegendItem composed and placed outside with add_layout(legend, 'right')
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: hover_fill_color highlight on the quads plus a HoverTool with bin-range
@@ -241,15 +233,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T22:22:46Z'
+  rendered_at: '2026-12-01T22:32:04Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
   - custom-legend
+  - layer-composition
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation

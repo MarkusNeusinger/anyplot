@@ -2,54 +2,53 @@ library: plotly
 language: python
 specification_id: bar-pareto
 created: '2026-03-20T07:21:33Z'
-updated: '2026-06-20T17:04:13Z'
+updated: '2026-12-01T22:38:38Z'
 generated_by: claude-sonnet
-workflow_run: 27877378590
+workflow_run: 46760739879
 issue: 4550
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'All required Pareto chart features correctly implemented: descending bars, secondary
-    y-axis cumulative line, 80% threshold reference line, and Vital Few/Trivial Many
-    split'
-  - 'Excellent theme adaptation: all chrome tokens correctly flip between light and
-    dark, data colors remain constant, no dark-on-dark failures in either render'
-  - Semantic color use of muted anchor for Trivial Many bars — correctly treated as
-    rest/other category, not a palette position
-  - 'Good data storytelling: green shading region, value labels on top 3 bars, and
-    81% threshold annotation guide the viewer toward the Pareto insight'
-  - Clean deterministic code using idiomatic Plotly patterns with high-level convenience
-    APIs (add_hline, add_vrect, add_annotation)
+  - 'Every required Pareto element is present: descending bars from a zero baseline,
+    cumulative line on a 0-100% secondary axis with one centered marker per bar, and
+    a labelled 80% reference line'
+  - 'Imprint palette in canonical order: Vital Few bars #009E73, cumulative line #C475FD,
+    Trivial Many bars on the theme-adaptive muted anchor for the rest role'
+  - Theme tokens threaded through every chrome element; both renders fully readable,
+    data colors identical across themes
+  - Vital-few emphasis through green vs muted bars, a faint green band and the 81%
+    label at the crossing point
+  - 'Idiomatic plotly: yaxis2 overlay, add_hline bound to yref=''y2'', add_vrect layer=''below'''
+  - Data block uses column constants and pandas, so cumsum and the 80% split recompute
+    for any table
   weaknesses:
-  - 'Cumulative percentage line uses Imprint palette position 3 (blue #4467A3) instead
-    of position 2 (lavender #C475FD); canonical palette order should be followed unless
-    a semantic exception is documented — change to #C475FD or add a clear comment
-    explaining why blue is semantically preferred for the cumulative trend line (VQ-07
-    -1pt)'
-  - barmode='overlay' is set but has no effect since the two bar traces have non-overlapping
-    x values (Vital Few and Trivial Many are disjoint category lists); remove for
-    code clarity
+  - 'Suggestion: the top margin of 80 px leaves a visible band between the title and
+    the plot; the library prompt''s 60 px would give the bars more height.'
+  - 'Suggestion: a hovertemplate showing count and cumulative share per category would
+    make the HTML read-out richer.'
+  - 'Suggestion: barmode=''overlay'' has no effect because the two bar traces cover
+    disjoint categories; it could be dropped.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "bar-pareto · python · plotly · anyplot.ai" centered in dark ink (#1A1A17), clearly readable. X-axis label "Defect Type", left y-axis label "Frequency", right y-axis label "Cumulative Percentage (%)" all in dark ink. Tick labels in INK_SOFT (#4A4A44). "80% threshold" annotation and "81%" cumulative label both readable. Value labels 142, 118, 87 in bold green above top 3 bars. Legend with elevated background showing Vital Few, Trivial Many, Cumulative %.
-      Data: Vital Few bars in brand green #009E73 (Scratches, Dents, Misalignment, Cracks, Discoloration). Trivial Many bars in muted dark gray #6B6A63 (Burrs through Porosity). Cumulative line in blue #4467A3 with white-bordered circle markers. Subtle green region shading (#009E73 at 6% opacity) behind Vital Few. Dotted 80% reference line in INK_SOFT.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'bar-pareto · python · plotly · anyplot.ai' in dark ink; axis titles Defect Type, Frequency, Cumulative Percentage (%); right ticks 0-100 (no percent suffix rendered, the axis title carries the unit); y-only subtle grid; no left/bottom axis line; all text readable.
+      Data: five Vital Few bars in #009E73 (Scratches to Discoloration), five Trivial Many bars in muted grey #6B6A63, faint green band behind the vital few, cumulative line and markers in lavender #C475FD with page-colored rings, dark '81%' label at the crossing, dotted 80% line labelled '80% threshold', bold green value labels 142/118/87, boxed legend lower right clear of all bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title, axis labels, tick labels all render in light warm tones (#F0EFE8 / #B8B7B0). No dark-on-dark failures. "80% threshold" annotation and "81%" label visible in light gray. Legend uses #242420 elevated background with #B8B7B0 border. Grid lines use low-opacity light GRID token.
-      Data: Vital Few bars remain #009E73 (identical to light render). Cumulative line remains #4467A3 (identical to light render). Trivial Many bars adapt to #A8A79F (dark-mode muted anchor), clearly visible against dark background. Data colors are theme-invariant as required.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures detected
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and the '81%' label in light ink; legend on #242420 with a light border; dotted 80% line in light grey; no dark-on-dark text.
+      Data: #009E73 bars and #C475FD line identical to the light render; Trivial Many bars on the dark muted anchor #A8A79F; marker rings in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -57,80 +56,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels, value annotations, and legend text
-          all readable in both themes at appropriate sizes (title 16px, labels 12px,
-          ticks 10px)
+        comment: Title 16, axis titles 12, ticks 10 (library reference sizes); all
+          text readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between text, data elements, or legend; 81% annotation
-          and 80% threshold label are close vertically but clearly separated horizontally
+        comment: 81% crossing label, 80% threshold label, top-3 value labels and the
+          in-plot legend all sit clear of each other and of the marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All bars, cumulative line markers, reference line, shading, and annotations
-          clearly visible in both themes
+        comment: 10 bars, 14 px page-outlined markers on a 3.5 px line; muted Trivial
+          Many bars visible on both pages; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; bars vs line use distinct visual encodings
-          (filled bars vs line+markers); no red-green ambiguity
+        comment: Bars vs line differ by mark type; green vs muted grey split is a
+          lightness contrast, not red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 landscape canvas; explicit margins (t=80, b=60,
-          l=80, r=90); secondary y-axis label fully visible; no clipping
+        comment: 3200x1800, plot area fills the canvas, nothing clipped; canvas gate
+          passed
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Frequency, Defect Type, Cumulative Percentage (%) with percent suffix
-          on ticks; title in correct format
+        comment: Frequency / Defect Type / Cumulative Percentage (%), readable text
+          from the column constants
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Vital Few bars correctly use position 1 (#009E73) and Trivial Many
-          correctly uses muted semantic anchor; however cumulative line uses position
-          3 (blue #4467A3) instead of position 2 (lavender #C475FD), skipping canonical
-          order without documented semantic reason'
+        passed: true
+        comment: 'Vital Few #009E73 (position 1), cumulative line #C475FD (position
+          2), Trivial Many on the theme-adaptive muted anchor (rest role); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Above-default design: Vital Few/Trivial Many semantic color distinction,
-          subtle green region shading, white-bordered circular markers, value labels
-          on top 3 bars all demonstrate intentional design hierarchy'
+        passed: false
+        comment: 'Beyond baseline: Vital Few / Trivial Many color split with the muted
+          anchor, bold brand-green value labels on the top three bars, page-colored
+          marker rings'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis-only grid at low opacity; legend uses elevated background
-          with border; no unnecessary chrome; generous whitespace
+        passed: false
+        comment: Legend placed in the empty lower-right area, threshold label right-aligned
+          above the line, y-only grid; the band between title and plot is not refined
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: green bars draw focus, muted bars recede,
-          80% threshold line anchors key insight, Vital Few/Trivial Many naming reinforces
-          Pareto principle'
+        passed: false
+        comment: Vital-few emphasis through green vs muted bars, a faint green band
+          and the 81% label at the crossing point guide the eye to the Pareto split
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending-sorted bars with cumulative percentage
-          line overlay'
+        comment: 'Pareto chart: descending bars with cumulative line on a secondary
+          axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements present: descending sort, cumulative % on
-          secondary y-axis, 80% reference line, primary y-axis raw counts, cumulative
-          markers at bar centers'
+        comment: Descending sort, secondary 0-100% axis, 80% reference line, raw counts
+          on primary axis, markers centered on bars; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: defect categories; left y-axis: frequency counts; right
-          y-axis: cumulative percentage 0-100%; all 10 categories visible'
+        comment: Count axis from zero, percentage axis 0-108 with round ticks 0-100;
+          all 10 categories visible
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'bar-pareto · python · plotly · anyplot.ai' matches required
-          format; legend labels Vital Few, Trivial Many, Cumulative % are clear
+        comment: Mandated title; legend keys bars and line; threshold line directly
+          labelled
     data_quality:
       score: 15
       max: 15
@@ -173,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all Pareto chart aspects: descending bars, cumulative
-          overlay, threshold marking, Vital Few/Trivial Many split at 80%'
+        comment: Few tall bars and a long tail, a crossing of the 80% line after five
+          categories
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing defect types with plausible declining counts (142 to
-          9); realistic quality-control scenario; neutral subject matter
+        comment: Manufacturing defect types, neutral quality-control scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts range 9-142, realistic for defect frequency; cumulative percentage
-          correctly computed 24.65% to 100%; proper descending sort
+        comment: 'Checked: 142/576 = 24.7% at the first marker, 464/576 = 80.6% at
+          Discoloration (labelled 81%), last marker at 100%; computed with cumsum,
+          not placed'
     code_quality:
       score: 10
       max: 10
@@ -198,64 +193,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear procedural script
+        comment: Top-level cells, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic; hardcoded data arrays, no random generation
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, and plotly.graph_objects imported, all used
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code; no fake UI; appropriate complexity for a dual-axis
-          Pareto chart
+        comment: Cumulative share via pandas cumsum, split via np.searchsorted; no
+          fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (width=800, height=450, scale=4) and plot-{THEME}.html
-          with CDN Plotly
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of go.Figure() with multiple add_trace() calls; add_hline(),
-          add_vrect(), and add_annotation() high-level convenience APIs; proper yaxis2
-          secondary-axis pattern
+        passed: false
+        comment: go.Figure with traces, yaxis2 overlay, add_hline with yref='y2' and
+          add_vrect layer='below' convenience APIs
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: false
-        comment: add_vrect() background shading and add_hline() are distinctively
-          Plotly; secondary y-axis via yaxis2 overlay is well-executed; HTML interactive
-          export leverages Plotly's core differentiator, but no custom hover templates
-          or interactive-specific features beyond defaults
+        comment: add_vrect / add_hline shape helpers bound to a secondary axis, interactive
+          HTML; no hover template
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T22:35:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
   - annotations
+  - manual-ticks
   - html-export
   patterns:
-  - iteration-over-groups
+  - column-constants
+  - threshold-split
   dataprep:
   - cumulative-sum
+  - sorting
   styling:
-  - alpha-blending
+  - publication-ready
+  - semantic-color-split
