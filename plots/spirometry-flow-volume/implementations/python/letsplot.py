@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-06-17
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -28,166 +28,156 @@ PRED = INK_MUTED  # predicted normal reference (theme-adaptive muted)
 PEF_COLOR = "#BD8233"  # ochre accent for Peak Expiratory Flow
 FEV1_COLOR = "#C475FD"  # lavender accent for FEV1 marker
 
-# Data: simulated spirometry flow-volume loop (mild obstructive pattern)
-np.random.seed(42)
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXP = "Expiratory flow (L/s)"  # role: flow_expiratory
+FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
+FEV1 = "FEV1 (L)"  # role: extra
+FLOW = "Flow (L/s)"  # role: extra
+CURVE = "Curve"  # role: extra
+LABEL = "Label"  # role: extra
 
-# Measured patient values
-fvc = 4.2  # Forced Vital Capacity (L)
-pef = 8.5  # Peak Expiratory Flow (L/s)
-fev1 = 3.1  # Forced Expiratory Volume in 1 s (L)
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
+# Simulated spirometry flow-volume loop (mild obstructive pattern), one row per volume step
+n_points = 160
+fvc, pef, pif, fev1 = 4.2, 8.5, -6.0, 3.1  # measured FVC (L), PEF, peak inspiratory flow (L/s), FEV1 (L)
+fvc_pred, pef_pred, pif_pred = 4.8, 10.2, -7.0  # predicted normal reference loop
+peak_idx = int(0.08 * n_points)
 
-# Expiratory limb: sharp rise to PEF then roughly linear decline
-n_exp = 160
-volume_exp = np.linspace(0, fvc, n_exp)
-peak_idx = int(0.08 * n_exp)
-flow_rise = np.linspace(0, pef, peak_idx + 1)
-vol_rem = volume_exp[peak_idx:]
-flow_decline = pef * (1 - ((vol_rem - vol_rem[0]) / (fvc - vol_rem[0])) ** 0.85)
-flow_exp = np.concatenate([flow_rise, flow_decline[1:]])
 
-# Inspiratory limb: symmetric U-shaped curve below the zero-flow line
-n_insp = 160
-volume_insp = np.linspace(fvc, 0, n_insp)
-pif = -6.0  # Peak Inspiratory Flow (L/s)
-flow_insp = pif * np.sin(np.linspace(0, np.pi, n_insp))
+def expiratory_flow(volume, fvc_limit, pef_limit, exponent):
+    """Sharp rise to PEF over the first volume steps, then a roughly linear decline."""
+    rise = np.linspace(0, pef_limit, peak_idx + 1)
+    remaining = volume[peak_idx:]
+    decline = pef_limit * (1 - ((remaining - remaining[0]) / (fvc_limit - remaining[0])) ** exponent)
+    return np.concatenate([rise, decline[1:]])
 
-# Predicted normal values (healthy reference loop)
-fvc_pred, pef_pred, pif_pred = 4.8, 10.2, -7.0
-volume_pred_exp = np.linspace(0, fvc_pred, n_exp)
-peak_idx_pred = int(0.08 * n_exp)
-flow_pred_rise = np.linspace(0, pef_pred, peak_idx_pred + 1)
-vol_rem_pred = volume_pred_exp[peak_idx_pred:]
-flow_pred_decline = pef_pred * (1 - ((vol_rem_pred - vol_rem_pred[0]) / (fvc_pred - vol_rem_pred[0])) ** 0.95)
-flow_pred_exp = np.concatenate([flow_pred_rise, flow_pred_decline[1:]])
-volume_pred_insp = np.linspace(fvc_pred, 0, n_insp)
-flow_pred_insp = pif_pred * np.sin(np.linspace(0, np.pi, n_insp))
 
-# Curve frames (one row per limb point) with hover labels for tooltips
-df_meas_exp = pd.DataFrame(
+volume = np.linspace(0, fvc, n_points)
+volume_pred = np.linspace(0, fvc_pred, n_points)
+df = pd.DataFrame(
     {
-        "volume": volume_exp,
-        "flow": flow_exp,
-        "curve": "Measured",
-        "vol_label": [f"{v:.2f} L" for v in volume_exp],
-        "flow_label": [f"{f:.1f} L/s" for f in flow_exp],
-    }
-)
-df_meas_insp = pd.DataFrame(
-    {
-        "volume": volume_insp,
-        "flow": flow_insp,
-        "curve": "Measured",
-        "vol_label": [f"{v:.2f} L" for v in volume_insp],
-        "flow_label": [f"{f:.1f} L/s" for f in flow_insp],
-    }
-)
-df_pred_exp = pd.DataFrame({"volume": volume_pred_exp, "flow": flow_pred_exp, "curve": "Predicted normal"})
-df_pred_insp = pd.DataFrame({"volume": volume_pred_insp, "flow": flow_pred_insp, "curve": "Predicted normal"})
-
-# Ribbon fills (loop interiors) — measured uses inspiratory limb as lower bound
-df_ribbon_meas = pd.DataFrame(
-    {"volume": volume_exp, "ymin": np.interp(volume_exp, volume_insp[::-1], flow_insp[::-1]), "ymax": flow_exp}
-)
-df_ribbon_pred = pd.DataFrame(
-    {
-        "volume": volume_pred_exp,
-        "ymin": np.interp(volume_pred_exp, volume_pred_insp[::-1], flow_pred_insp[::-1]),
-        "ymax": flow_pred_exp,
+        VOLUME: volume,
+        FLOW_EXP: expiratory_flow(volume, fvc, pef, 0.85),
+        # symmetric U-shaped inspiratory limb below the zero-flow line
+        FLOW_INSP: pif * np.sin(np.pi * volume / fvc),
+        VOLUME_PRED: volume_pred,
+        FLOW_PRED_EXP: expiratory_flow(volume_pred, fvc_pred, pef_pred, 0.95),
+        FLOW_PRED_INSP: pif_pred * np.sin(np.pi * volume_pred / fvc_pred),
+        FEV1: fev1,
     }
 )
 
-# Clinical markers
-pef_volume = volume_exp[np.argmax(flow_exp)]
-df_pef = pd.DataFrame({"volume": [pef_volume], "flow": [pef]})
-fev1_flow = np.interp(fev1, volume_exp, flow_exp)
-df_fev1 = pd.DataFrame({"volume": [fev1], "flow": [fev1_flow]})
+# Plot: reads only df and the constants above
+# Long frames, one per drawn limb, with hover labels for the tooltips
+limbs = [
+    ("Predicted normal", "Expiratory limb", VOLUME_PRED, FLOW_PRED_EXP, 1.1, True),
+    ("Predicted normal", "Inspiratory limb", VOLUME_PRED, FLOW_PRED_INSP, 1.1, False),
+    ("Measured", "Expiratory limb", VOLUME, FLOW_EXP, 2.0, True),
+    ("Measured", "Inspiratory limb", VOLUME, FLOW_INSP, 2.0, False),
+]
+limb_frames = [
+    pd.DataFrame(
+        {
+            VOLUME: df[x_col],
+            FLOW: df[y_col],
+            CURVE: curve,
+            "Volume": [f"{v:.2f} L" for v in df[x_col]],
+            "Flow": [f"{v:.1f} L/s" for v in df[y_col]],
+        }
+    )
+    for curve, _, x_col, y_col, _, _ in limbs
+]
 
-# Clinical summary text box (spec requires FEV1 / FVC / PEF annotations)
+# Clinical markers and summary, all read off df
+fvc = df[VOLUME].max()
+pef = df[FLOW_EXP].max()
+pef_volume = df.loc[df[FLOW_EXP].idxmax(), VOLUME]
+fev1 = df[FEV1].iloc[0]
+fev1_flow = np.interp(fev1, df[VOLUME], df[FLOW_EXP])
 ratio = fev1 / fvc
 clinical_text = f"FEV₁ {fev1:.1f} L   ·   FVC {fvc:.1f} L   ·   PEF {pef:.1f} L/s   ·   FEV₁/FVC {ratio:.0%}"
-df_clinical = pd.DataFrame({"volume": [fvc_pred * 0.55], "flow": [10.3], "label": [clinical_text]})
+
+x_max = max(df[VOLUME].max(), df[VOLUME_PRED].max())
+y_top = np.nanmax(df[[FLOW_EXP, FLOW_PRED_EXP]].to_numpy())
+y_bottom = np.nanmin(df[[FLOW_INSP, FLOW_PRED_INSP]].to_numpy())
+x_lim = [-0.03 * x_max, 1.125 * x_max]
+y_lim = [1.14 * y_bottom, 1.08 * y_top]
+y_breaks = list(range(int(np.floor(y_lim[0] / 2)) * 2, int(np.ceil(y_lim[1])) + 1, 2))
 
 title = "spirometry-flow-volume · python · letsplot · anyplot.ai"
 
-# Plot
+plot = ggplot()
+# Filled loop interiors (inspiratory limb is the lower bound at each volume)
+plot += geom_ribbon(aes(x=VOLUME_PRED, ymin=FLOW_PRED_INSP, ymax=FLOW_PRED_EXP), data=df, fill=PRED, alpha=0.12, size=0)
+plot += geom_ribbon(aes(x=VOLUME, ymin=FLOW_INSP, ymax=FLOW_EXP), data=df, fill=BRAND, alpha=0.14, size=0)
+# Zero-flow reference line dividing expiratory (upper) from inspiratory (lower)
+plot += geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
+# Both limbs of each loop: predicted normal dashed, measured solid and heavier
+for (_, limb, _, _, width, in_legend), frame in zip(limbs, limb_frames, strict=True):
+    plot += geom_line(
+        aes(x=VOLUME, y=FLOW, color=CURVE, linetype=CURVE),
+        data=frame,
+        size=width,
+        show_legend=in_legend,
+        tooltips=layer_tooltips().title(limb).line("Volume|@Volume").line("Flow|@Flow"),
+    )
+
+# FEV1 and PEF markers with their labels
+fev1_point = pd.DataFrame({VOLUME: [fev1], FLOW: [fev1_flow]})
+plot += geom_point(aes(x=VOLUME, y=FLOW), data=fev1_point, color=FEV1_COLOR, size=6, shape=18)
+plot += geom_label(
+    aes(x=VOLUME, y=FLOW, label=LABEL),
+    data=pd.DataFrame({VOLUME: [fev1 - 0.1], FLOW: [fev1_flow - 1.2], LABEL: [f"FEV₁ at {fev1:.1f} L"]}),
+    size=4.5,
+    color=FEV1_COLOR,
+    fill=ELEVATED_BG,
+    label_padding=0.25,
+    hjust=1,
+)
+plot += geom_point(
+    aes(x=VOLUME, y=FLOW),
+    data=pd.DataFrame({VOLUME: [pef_volume], FLOW: [pef]}),
+    color=PEF_COLOR,
+    size=7,
+    shape=16,
+    tooltips=layer_tooltips()
+    .title("Peak Expiratory Flow")
+    .line(f"PEF|{pef:.1f} L/s")
+    .line(f"Volume|{pef_volume:.2f} L"),
+)
+plot += geom_label(
+    aes(x=VOLUME, y=FLOW, label=LABEL),
+    data=pd.DataFrame({VOLUME: [pef_volume + 0.2], FLOW: [pef - 4.0], LABEL: [f"PEF {pef:.1f} L/s"]}),
+    size=4.5,
+    color=PEF_COLOR,
+    fill=ELEVATED_BG,
+    label_padding=0.25,
+    hjust=0,
+)
+# Clinical summary box
+plot += geom_label(
+    aes(x=VOLUME, y=FLOW, label=LABEL),
+    data=pd.DataFrame({VOLUME: [0.55 * x_max], FLOW: [y_top], LABEL: [clinical_text]}),
+    size=4.5,
+    color=INK,
+    fill=ELEVATED_BG,
+    label_padding=0.4,
+    hjust=0.5,
+)
+
 plot = (
-    ggplot()
-    # Filled loop interiors
-    + geom_ribbon(aes(x="volume", ymin="ymin", ymax="ymax"), data=df_ribbon_pred, fill=PRED, alpha=0.12)
-    + geom_ribbon(aes(x="volume", ymin="ymin", ymax="ymax"), data=df_ribbon_meas, fill=BRAND, alpha=0.14)
-    # Zero-flow reference line dividing expiratory (upper) from inspiratory (lower)
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.5)
-    # Predicted normal loop (dashed) — legend driven by color + linetype aes
-    + geom_line(
-        aes(x="volume", y="flow", color="curve", linetype="curve"), data=df_pred_exp, size=1.1, show_legend=True
-    )
-    + geom_line(
-        aes(x="volume", y="flow", color="curve", linetype="curve"), data=df_pred_insp, size=1.1, show_legend=False
-    )
-    # Measured loop (solid) with interactive tooltips
-    + geom_line(
-        aes(x="volume", y="flow", color="curve", linetype="curve"),
-        data=df_meas_exp,
-        size=2.0,
-        show_legend=True,
-        tooltips=layer_tooltips().title("Expiratory limb").line("Volume|@vol_label").line("Flow|@flow_label"),
-    )
-    + geom_line(
-        aes(x="volume", y="flow", color="curve", linetype="curve"),
-        data=df_meas_insp,
-        size=2.0,
-        show_legend=False,
-        tooltips=layer_tooltips().title("Inspiratory limb").line("Volume|@vol_label").line("Flow|@flow_label"),
-    )
-    # FEV1 marker
-    + geom_point(aes(x="volume", y="flow"), data=df_fev1, color=FEV1_COLOR, size=6, shape=18)
-    + geom_label(
-        aes(x="volume", y="flow", label="label"),
-        data=pd.DataFrame({"volume": [fev1 + 0.15], "flow": [fev1_flow + 1.1], "label": [f"FEV₁ at {fev1:.1f} L"]}),
-        size=7,
-        color=FEV1_COLOR,
-        fill=ELEVATED_BG,
-        label_padding=0.25,
-        hjust=0,
-    )
-    # PEF marker
-    + geom_point(
-        aes(x="volume", y="flow"),
-        data=df_pef,
-        color=PEF_COLOR,
-        size=7,
-        shape=16,
-        tooltips=layer_tooltips()
-        .title("Peak Expiratory Flow")
-        .line(f"PEF|{pef} L/s")
-        .line(f"Volume|{pef_volume:.2f} L"),
-    )
-    + geom_label(
-        aes(x="volume", y="flow", label="label"),
-        data=pd.DataFrame({"volume": [pef_volume + 0.18], "flow": [pef + 0.1], "label": [f"PEF {pef} L/s"]}),
-        size=7,
-        color=PEF_COLOR,
-        fill=ELEVATED_BG,
-        label_padding=0.25,
-        hjust=0,
-    )
-    # Clinical summary
-    + geom_label(
-        aes(x="volume", y="flow", label="label"),
-        data=df_clinical,
-        size=7,
-        color=INK,
-        fill=ELEVATED_BG,
-        label_padding=0.4,
-        hjust=0.5,
-    )
-    # Scales — combined color + linetype legend (shared empty name merges them)
+    plot
+    # Combined color + linetype legend (shared empty name merges them)
     + scale_color_manual(values={"Measured": BRAND, "Predicted normal": PRED}, name="")
     + scale_linetype_manual(values={"Measured": "solid", "Predicted normal": "dashed"}, name="")
     + guides(color=guide_legend(override_aes={"size": 1.6}))
-    + labs(x="Volume (L)", y="Flow (L/s)", title=title)
-    + coord_cartesian(xlim=[-0.15, 5.4], ylim=[-8, 11])
-    + scale_y_continuous(breaks=list(range(-8, 12, 2)))
+    + labs(x=VOLUME, y=FLOW, title=title)
+    + coord_cartesian(xlim=x_lim, ylim=y_lim)
+    + scale_y_continuous(breaks=y_breaks)
     # Sizing & theme-adaptive chrome
     + ggsize(800, 450)
     + theme_minimal()
