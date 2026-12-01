@@ -2,139 +2,129 @@ library: plotly
 language: python
 specification_id: curve-power-duration
 created: '2026-06-13T21:59:55Z'
-updated: '2026-06-13T22:19:24Z'
+updated: '2026-12-01T10:19:52Z'
 generated_by: claude-sonnet
-workflow_run: 27480032265
+workflow_run: 46624332693
 issue: 8647
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - 'Perfect spec compliance: all required features implemented (log-x axis, CP model
-    overlay, reference duration markers with power values, CP asymptote, monotonic
-    empirical curve with neuromuscular cap)'
-  - 'Full theme adaptation: both renders pass the readability check; Imprint palette
-    correctly applied with #009E73 first series and #C475FD second series; all chrome
-    tokens theme-adaptive'
-  - 'Excellent data quality: scientifically accurate CP=280W / W''=22kJ values for
-    a well-trained cyclist, realistic neuromuscular decay at short durations giving
-    the characteristic power-duration shape'
-  - 'Strong data storytelling: reference annotation boxes at key sports-science durations
-    (5s, 1min, 5min, 20min) guide the viewer to specific power values; CP asymptote
-    line provides the analytical punchline'
-  - Clean, reproducible code with seeded randomness and well-documented paper-coordinate
-    logic for log-axis annotation placement
+  - Reference durations (5 s, 1 min, 5 min, 20 min) are labelled with bold duration
+    plus interpolated power in boxes centred exactly on their vertical markers, placed
+    in log-axis data coordinates (x=np.log10(dur), xref='x'), and every value matches
+    the curve (860, 598, 350, 290 W)
+  - 'Clear hierarchy between the two lines: the empirical curve in #009E73 at width
+    3 with page-coloured marker outlines leads, the CP model in Imprint position 2
+    #C475FD is dashed and thinner, and the two stay distinguishable where they coincide
+    from 1 min to 1 h'
+  - Human-readable log-duration ticks (1s, 10s, 1min, 5min, 20min, 1h, 5h) with the
+    axis range derived from the data; the CP asymptote label is lifted just above
+    its dotted line and clear of the data markers
+  - CP and W' are recovered from the model column with a linear fit in 1/t, so the
+    legend entry, asymptote and CP label all follow the data rather than hard-coded
+    constants
+  - 'Idiomatic plotly graph_objects: add_hline/add_vline for the reference lines,
+    fill=''toself'' for the zone above CP, annotations in data coordinates on a log
+    axis, PNG plus CDN HTML output with native hover'
   weaknesses:
-  - 'DE-01 not at publication-ready level: aerobic zone fill at rgba(0,158,115,0.07)
-    is nearly invisible in dark mode; annotation box borders add slight visual noise;
-    overall aesthetic is good but below FiveThirtyEight polish level'
-  - 'LM-02 could better leverage Plotly''s interactive distinctiveness: HTML output
-    lacks custom hovertemplate showing formatted duration strings and watts — adding
-    this would showcase Plotly''s key differentiator over static libraries'
-  - Annotation label fontsize 11px is slightly larger than tick labels at 10px — minor
-    hierarchy inconsistency, though defensible as emphasis for the reference boxes
+  - 'Suggestion: a custom hovertemplate formatting duration as ''mm:ss'' and power
+    in W would make the HTML view read like a training-software power curve.'
+  - 'Suggestion: the CP label could sit at the very right end of its line to stay
+    farther from the flat tail of markers.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — confirmed, not pure white
-      Chrome: Title "curve-power-duration · python · plotly · anyplot.ai" in dark ink, centered, readable. X-axis label "Duration" and Y-axis label "Power (W)" in dark ink, clearly visible. Tick labels (1s, 10s, 1min, 5min, 20min, 1h, 5h on x; 200-1200 on y) in secondary dark ink — all readable. Legend in elevated light background with border and dark secondary text.
-      Data: Empirical MMP curve in #009E73 (brand green) with solid markers and white stroke — prominent and clear. CP model as dashed #C475FD (lavender) line — clearly distinguishable by both color and linestyle. Subtle green fill between curve and CP floor (barely visible at 7% opacity — decorative). Four reference annotation boxes at top (5s/860W, 1min/598W, 5min/350W, 20min/290W) with bordered elevated backgrounds. CP=280W dotted horizontal line with muted label.
-      Legibility verdict: PASS — all text clearly readable against #FAF8F1 background
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centred title "curve-power-duration · python · plotly · anyplot.ai" in dark ink; axis titles "Duration" and "Power (W)"; x ticks 1s, 10s, 1min, 5min, 20min, 1h, 5h and y ticks 400-1200 in soft dark ink; subtle grid; legend box (light elevated fill, thin border) at right mid-height with "Mean-Maximal Power" and "CP Model (CP = 280 W, W′ = 22 kJ)". Four bordered boxes at the top ("5 s / 860 W", "1 min / 598 W", "5 min / 350 W", "20 min / 290 W") each centred on its dotted vertical marker. Dotted horizontal CP line at 280 W with a muted "CP = 280 W" label just above it near 1h-3h, clear of the markers. All text readable.
+      Data: 50 green #009E73 markers with page-coloured outlines on a width-3 line, falling from ~1100 W at 1 s to ~280 W at 5 h, never rising; a faint green fill between the curve and the CP line. Lavender #C475FD dashed CP model enters from the top near 25 s, crosses the curve near 1 min and follows it to the CP floor.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — confirmed, not pure black
-      Chrome: Title in light ink #F0EFE8, clearly readable. Axis labels and tick labels in secondary light ink #B8B7B0 — all visible against dark background. No dark-on-dark failures. Legend box uses elevated dark background #242420 with light text — readable. Reference annotation boxes also use elevated dark background with light text.
-      Data: Empirical curve still in #009E73 — identical to light render (green reads well on both surfaces). CP model still in #C475FD — identical to light render. Aerobic zone fill essentially invisible at 7% opacity on dark surface (minor — decorative element). Data colors are identical between renders; only chrome flips.
-      Legibility verdict: PASS — all text clearly readable against #1A1A17 background; no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink; reference boxes and legend on the dark elevated fill with light text and light borders; dotted reference and CP lines in light muted grey; CP label readable. No dark-on-dark text.
+      Data: green #009E73 curve and lavender #C475FD dashed model identical to the light render; markers outlined in the dark page colour; zone fill a faint dark green.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 16px (scaled), axis labels
-          12px, ticks 10px, annotations 11px. Well-proportioned in both themes. Minor:
-          annotation boxes at 11px vs ticks at 10px is a slight inconsistency.'
+        comment: Fonts set explicitly (title 16, axis titles 12, ticks 10, boxes 11);
+          all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Reference boxes at y=0.97 paper well-separated from data. Legend
-          does not overlap data. No collisions detected.
+        comment: Reference boxes above the data, CP label lifted clear of the tail
+          markers, legend over empty area
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Empirical curve width=3, marker size=10 with white outline — very
-          prominent. CP model dashed width=2.5 — clearly distinguishable. Well-adapted
-          to 50-point density.
+        comment: 50 markers at size 10 with outlines on a width-3 line; dashed model
+          width 2.5; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 vs lavender #C475FD: high delta-E hue pair, plus solid
-          vs dashed linestyle redundant encoding. Fully CVD-safe.'
+        comment: 'Green vs lavender plus solid vs dashed: redundant encoding'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, explicit margins l=80 r=40 t=80 b=60. Plot fills
-          canvas well, balanced whitespace. No content cut off.
+        comment: 3200x1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Power (W)'' with explicit units. X-axis: ''Duration''
-          with units in tick labels (1s, 1min, 1h). Title correctly formatted.'
+        comment: Power (W) with unit; duration units carried by the tick labels
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct. Second series #C475FD (Imprint position
-          2) correct. Background #FAF8F1 light / #1A1A17 dark correct. All chrome
-          tokens theme-adaptive.'
+        comment: '#009E73 first, #C475FD second; #FAF8F1 / #1A1A17 backgrounds; chrome
+          theme-correct'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above defaults: subtle aerobic fill, white-outlined markers, bordered
-          annotation boxes, CP asymptote with label. Professional sports-analytics
-          aesthetic. Not yet FiveThirtyEight-level polish.'
+        passed: false
+        comment: Two-line bold/regular hierarchy inside the reference boxes and page-coloured
+          marker outlines go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed (showline=False), 15%-opacity grid appropriate for
-          this chart type, generous margins, elevated backgrounds for callouts. Clean
-          look.
+        passed: false
+        comment: Reference boxes centred exactly on their markers; CP label offset
+          (yshift) clear of the line and markers
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Clear hierarchy: green primary curve dominates, lavender dashed
-          model secondary. Four reference annotations create structured reading at
-          key sports-science durations. CP asymptote provides analytical punchline.'
+        passed: false
+        comment: Shaded zone above CP visualises the anaerobic reserve, a focal choice
+          beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -144,31 +134,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: power-duration curve with log-x axis, empirical curve +
-          CP model overlay, monotonically non-increasing empirical data.'
+        comment: Power-duration curve on log time axis with CP model overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: log-x (1s-5h), readable ticks, MMP empirical
-          curve, dashed CP model, reference markers at 5s/1min/5min/20min with power
-          values, CP horizontal asymptote with label.'
+        comment: 'C1-C5 all met: readable log ticks, monotone empirical curve, dashed
+          model, four reference markers with matching power values, labelled CP asymptote'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=duration in seconds (log-spaced), Y=power in watts. Full range
-          1s-18000s displayed correctly.
+        comment: Marks at their values; x range 1 s-5 h from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''curve-power-duration · python · plotly · anyplot.ai'' correct.
-          Legend: ''Mean-Maximal Power'' and ''CP Model (CP = 280 W, W′ = 22 kJ)''
-          descriptive and accurate.'
+        comment: Correct title; legend entries readable with CP and W′ values
     data_quality:
       score: 15
       max: 15
@@ -178,25 +163,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: monotonic decay, neuromuscular peak ~1100W at
-          1s, CP asymptote at 280W, model vs empirical comparison, key reference durations,
-          aerobic zone shading.'
+        comment: Sprint peak, steep fall, flat tail, model diverging at short durations
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-trained cyclist scenario, neutral sports-science context. Reference
-          durations (5s sprint, 1min, 5min, 20min FTP proxy) are standard cycling
-          analytics landmarks.
+        comment: Well-trained cyclist, neutral sports context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CP=280W (realistic amateur/semi-pro), W'=22kJ (within 15-25kJ typical
-          range), peak ~1100W at 1s (reasonable for road cyclist), 5h endurance range.
-          Factually consistent.
+        comment: 'Checked: peak ~1100 W at 1 s, CP 280 W, W′ 22 kJ (legend), 20-min
+          value 290 W on the axis; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -206,64 +186,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → figure → save. No functions or
-          classes.'
+        comment: Imports -> tokens -> constants -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Paper-coordinate logic for log-axis annotation placement is well-documented
-          and appropriate. No over-engineering.
+        comment: Annotations use data coordinates on the log axis; no hand-rolled
+          layout math
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API
-          throughout.
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct use of go.Figure, go.Scatter with fill='toself', add_hline/add_vline,
-          add_annotation with paper coords, update_layout. Very idiomatic graph_objects
-          usage.
+        passed: false
+        comment: add_hline/add_vline, annotations in log-axis data coordinates (x=log10),
+          fill='toself'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Uses Plotly-specific features: paper coordinate system (xref=''paper''),
-          add_hline/add_vline convenience methods, HTML output with CDN. No custom
-          hovertemplate — Plotly''s most distinctive interactive feature underutilized.'
+        passed: false
+        comment: Mixed xref='x'/yref='paper' annotations and native HTML hover; no
+          custom hovertemplate
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T10:16:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - manual-ticks
   - annotations
+  - reference-lines
+  - log-scale
   - html-export
+  - area-fill
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
-  - interpolation
+  - curve-fitting
   styling:
+  - publication-ready
   - alpha-blending
