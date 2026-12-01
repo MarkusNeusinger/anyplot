@@ -12,132 +12,137 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-pitch-events/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 77
 review:
   strengths:
-  - 'Correct Imprint palette in canonical 8-series order with brand green #009E73
-    as Pass ✓ (first series); theme-adaptive chrome flips correctly between light
-    and dark renders'
-  - 'Semantic pitch background (#276b2e light / #1b3b1f dark) is a thoughtful design
-    choice that provides natural spatial context for the soccer events'
-  - 'Multi-dimensional encoding: color (Imprint palette), size (shot goals 22px >
-    tackles 18px > passes 7px), and line-dash pattern (solid=successful, dashed=unsuccessful)
-    creates clear visual hierarchy'
-  - Accurate FIFA pitch geometry — penalty areas, center circle, penalty arcs, goal
-    areas, corner arcs, and goal posts with correct real-world coordinates
-  - np.random.seed(42) ensures reproducibility; all font sizes explicitly set via
-    Style object; KISS structure throughout
-  - pygal None-break technique correctly used to render disconnected directional pass/shot
-    lines — idiomatic pygal pattern
-  - Both PNG and HTML outputs saved correctly; canvas 3200×1800 matches landscape
-    hard rule
+  - 'Accurate FIFA geometry in the code: penalty areas, goal areas, 9.15 m centre
+    circle and arcs, penalty spot, 1 m corner arcs curving into the pitch, goal posts'
+  - 'Imprint palette in canonical order with Pass ✓ on #009E73, theme-correct chrome
+    and a theme-adapted grass-green pitch'
+  - Size hierarchy makes goals the focal point of the map
+  - Per-point tooltip labels in the interactive HTML
+  - pygal None-break technique draws all segments of a series as one series
   weaknesses:
-  - Passes and shots use directional line segments only — no actual arrowhead markers
-    to indicate travel direction (spec requires directional arrows, not just lines)
-  - All event type markers use circles only — spec suggests distinct shapes (circles/passes,
-    stars/shots, triangles/tackles, diamonds/interceptions) for better categorical
-    distinction; size encoding alone may not be sufficient
-  - Pass start dots at dots_size=7 are very small relative to 3200px canvas — barely
-    visible as distinct markers alongside the pass lines
+  - 'SC-02 (both): the pitch is drawn at about 2.86:1 (about 2780 x 970 px for the
+    105 x 68 m outline) instead of 105:68 = 1.54:1, so the centre circle and the penalty
+    arcs are flat ellipses and every marking is out of proportion (C1, C2) → equal
+    metres per pixel on both axes. Likely cause: xrange=(-5, 110) and range=(-5, 73)
+    spread across the wide plot area; widen the x range or narrow the plot area until
+    both axes share one scale.'
+  - 'SC-02 (both): every event type is drawn as a circle, so passes, shots, tackles
+    and interceptions differ only by color and size (C3) → a distinct marker or form
+    per event type. Likely cause: pygal XY dots are circles only; no per-type form
+    chosen.'
+  - 'SC-02 (both): outcome is encoded by a second hue per event type (Tackle ✓ red,
+    Tackle ✗ cyan) rather than by fill or opacity (C4) → one Imprint color per event
+    type, unsuccessful events in low opacity or hollow. Likely cause: eight palette
+    slots, one per type-outcome pair.'
+  - 'SC-02 (both): passes and shots are plain segments with a dot at each end and
+    no arrowhead, so their direction cannot be read (C5) → an arrowhead at each end
+    position and no dot there. Likely cause: the end point is appended as a plain
+    tuple that inherits dots_size, and no arrowhead points are added.'
+  - 'VQ-03 (both): pass start dots at dots_size=7 read small beside the 11-22 px dots
+    of the other events → about 10 px (+3). Likely cause: dots_size=7 on both pass
+    series.'
+  - 'VQ-05 (both): an empty band of about 400 px (22 % of the height) sits below the
+    two-row legend while the pitch is squeezed → give that height to the pitch. Likely
+    cause: margin_bottom=120 plus pygal''s two-row legend reservation (legend_at_bottom_columns=4).'
+  - 'CQ-04 (code): lines 201-299 repeat the same mask/loop/chart.add block eight times
+    (about 100 lines) → one table of (name, type, outcome, size, style) and a single
+    loop (about 25 lines). Likely cause: one copied block per series.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light chrome
-      Plot background: Semantic dark green (#276b2e) representing grass — appropriate design choice
-      Chrome: Title "scatter-pitch-events · python · pygal · anyplot.ai" is clearly readable in dark text on off-white background; legend at bottom (4 columns, 8 series) is legible; no axis labels or ticks (intentionally hidden — pitch diagram provides spatial reference)
-      Pitch markings: White lines (#ffffffcc) show outline, penalty areas, goal areas, center circle, halfway line, penalty arcs, corner arcs, and goal posts — all correct FIFA standard
-      Data: First series (Pass ✓) renders in brand green #009E73 lines with small 7px dots; Pass ✗ in lavender #C475FD dashed lines; Shot ✓ in blue #4467A3 with large 22px dots; Shot ✗ in ochre #BD8233 dashed lines; Tackle ✓ in matte red #AE3030 18px dots; Tackle ✗ in cyan #2ABCCD 12px dots; Intercept ✓ in rose #954477 16px dots; Intercept ✗ in lime #99B314 11px dots
-      Legibility verdict: PASS — all text readable against light background
+      Background: warm off-white #FAF8F1 page around a grass-green (#276b2e) pitch panel
+      Chrome: title in dark ink at the top, readable; two-row legend of eight square swatches below the pitch in dark ink, readable; no axes; an empty band about 400 px tall below the legend
+      Data: white pitch markings stretched to about 2.86:1, the centre circle a flat ellipse; Pass ✓ #009E73 and Pass ✗ lavender segments with a small dot at both ends and no arrowheads; Shot ✓ blue and Shot ✗ ochre segments ending in dots piled on the right goal line; tackle and interception circles in red/cyan and rose/lime
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark chrome
-      Plot background: Darker semantic green (#1b3b1f) — pitch adapts saturation for dark theme
-      Chrome: Title visible in light text on near-black background; legend labels readable in light text; no dark-on-dark issues observed
-      Data: All 8 series colors are identical to the light render — brand green, lavender, blue, ochre, matte red, cyan, rose, lime all match across themes; only chrome (background, text color) flips
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures
+      Background: warm near-black #1A1A17 page around a darker green (#1b3b1f) pitch
+      Chrome: title and legend in light ink, readable, no dark-on-dark text
+      Data: same eight event colors as the light render; segments without arrowheads
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style object; title readable in
-          both themes; pass start dots at 7px are small but visible
+        comment: All font sizes set via Style (title 66, legend 44); title and legend
+          readable in both themes, title at about 50 % of the width
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps; legend cleanly placed at bottom in 4-column grid
+        comment: No text collisions; the two-row legend sits below the pitch. Shot
+          end dots piling at the goal mouth are permitted fanning
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Shot goals (22px) and tackles (18px) well-visible; pass start dots
-          at 7px are notably small at 3200px canvas
+        comment: Pass dots at dots_size=7 are small, and the identical dot at each
+          pass end turns every pass into an undirected dumbbell (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Full Imprint palette, CVD-safe, 8 distinct hues — not relying on
-          hue alone (size + dash encoding adds dimension)
+        comment: Outcome series differ in luminance, size and dash, not hue alone;
+          Imprint hues are CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800); pitch fills plot area efficiently;
-          legend well-placed at bottom with appropriate margin
+        comment: An empty band of about 400 px (22 % of the height) below the two-row
+          legend while the pitch is squeezed (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format; axis labels intentionally hidden — pitch
-          diagram provides spatial reference (standard for pitch event maps)
+        comment: 'N/A: axes intentionally hidden, the pitch markings give the spatial
+          reference (spec permission)'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette in canonical order; first series #009E73; plot background
-          #FAF8F1/#1A1A17 correct; semantic green pitch bg is appropriate exception;
-          data colors identical across themes'
+        comment: 'Imprint palette in canonical order, Pass ✓ = #009E73; page #FAF8F1
+          / #1A1A17; semantic grass-green pitch the spec asks for; event colors identical
+          in both renders'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Semantic pitch background, multi-dimensional encoding (color+size+dash),
-          and clean Imprint palette elevate design above generic defaults; not yet
-          at FiveThirtyEight-level polish
+        comment: The style-guide baseline with a theme-adapted pitch green; nothing
+          beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid/axes removed, clean pitch-based layout, appropriate margins;
-          pitch markings serve as structural reference; some default pygal chrome
-          remains
+        passed: false
+        comment: Clean chart with axes and guides removed; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Visual hierarchy: goals (22px) dominate over tackles, which dominate
-          over passes; shot clustering in attacking third tells tactical story; successful/unsuccessful
-          separation via solid/dashed is effective'
+        comment: 'Chose a size hierarchy itself: goals at 22 px dominate, tackles
+          18, passes 10, so the goals in front of the right goal draw the eye'
     spec_compliance:
-      score: 14
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -145,31 +150,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct soccer pitch event map — scatter overlay on accurately proportioned
-          pitch diagram
+        comment: 'Correct chart type: event scatter with arrows on a pitch diagram'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 0
         max: 4
-        passed: true
-        comment: Pitch markings complete (penalty areas, center circle, corner arcs,
-          goal posts); outcome encoding via solid/dashed; directional lines for passes/shots
-          present but without arrowhead markers; only circles used (no distinct shapes
-          per event type)
+        passed: false
+        comment: Markings present, but the pitch is stretched to about 2.86:1 (C1,
+          C2), every event type is a circle (C3), outcome is a second hue (C4), and
+          passes and shots are plain segments without arrowheads (C5) (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X/Y mapped to horizontal/vertical pitch coordinates; all events visible
-          within FIFA 105×68m bounds
+        comment: x/y mapped to pitch metres, arrows start at the event and end at
+          end_x/end_y; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exact required format 'scatter-pitch-events · python · pygal
-          · anyplot.ai'; legend has all 8 series correctly labeled
+        comment: Title in the mandated format; legend labels 'Pass ✓', 'Shot ✗', …
+          are readable and cover every color
     data_quality:
       score: 15
       max: 15
@@ -179,25 +182,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 4 event types present; both outcomes (successful/unsuccessful)
-          for each; passes have directional lines; shots have directional lines toward
-          goal; realistic distribution across pitch zones
+        comment: All four event types, both outcomes for each, passes and shots with
+          end positions
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Soccer match events — real, comprehensible neutral scenario; shots
-          concentrated in attacking third (70-104m) is realistic; no sensitive topics
+        comment: 'Synthetic match segment with shots concentrated in the attacking
+          third: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: FIFA 105×68m dimensions; penalty areas at 16.5m; center circle radius
-          9.15m; goal width 7.32m — all correct real-world values
+        comment: 'Checked in the code: 105 x 68 m, penalty area 16.5 m deep and 40.32
+          m wide, goal area 5.5 m x 18.32 m, centre circle and arc radius 9.15 m,
+          penalty spot 11 m, goal 7.32 m, corner arcs 1 m'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -205,37 +208,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → data → pitch geometry → Style → chart → series
-          → save; no functions or classes'
+        comment: Reads top to bottom with no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: math (circle geometry), os (THEME env), sys (path fix), numpy, pygal,
-          Style — all used
+        comment: math, os, sys, numpy, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Idiomatic None-break loop pattern for directional segments; sys.path
-          fix justified; clear variable naming
+        comment: Eight near-identical mask/loop/add blocks (lines 201-299) duplicate
+          one pattern (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; correct for pygal (interactive
-          library)
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -243,18 +243,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct pygal.XY with Style object; proper stroke/show_dots control
-          per series; xrange/range for viewport; legend_at_bottom with columns — well-configured
-          idiomatic usage
+        comment: pygal.XY with None-break segments, per-series stroke_style and a
+          Style object; idiomatic
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: None-break technique for disconnected line segments is a pygal-specific
-          pattern; stroke_style dasharray for dashed lines; dual PNG+HTML output;
-          SVG-native rendering pipeline
+        passed: false
+        comment: Per-value dicts carry tooltip labels for the HTML view; dasharray
+          stroke styles per series
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 16230
+    code: criterion_below
+    note: '#16230 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-01 2 < 3: The 21-line event_points() helper (lines 232-252)
+      builds every event series'' point list: tooltips, shafts and arrowheads (defect
+      line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
