@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import sys
@@ -113,11 +113,11 @@ hover_r = HoverTool(
 W, H = 3200, 1800
 CH = 895  # 895 + 10 spacing + 895 = 1800
 last = df[SAMPLE].max()
-x_range = Range1d(start=0.0, end=last + 4.5)
+x_range = Range1d(start=0.0, end=last + 5.8)
 label_x = last + 0.8
 
 # Label style for control-limit annotations
-lbl = {"text_font_size": "24pt", "text_alpha": 0.9, "text_font_style": "bold"}
+lbl = {"text_font_size": "34pt", "text_alpha": 0.9, "text_font_style": "bold"}
 
 # === X-bar chart (top panel) ===
 p_xbar = figure(
@@ -162,8 +162,8 @@ p_xbar.add_layout(Label(x=label_x, y=ucl_xbar, text=f"UCL={ucl_xbar:.3f}", text_
 p_xbar.add_layout(Label(x=label_x, y=lcl_xbar, text=f"LCL={lcl_xbar:.3f}", text_color=CLR_OOC, **lbl))
 p_xbar.add_layout(Label(x=label_x, y=x_bar_bar, text=f"X̄̄={x_bar_bar:.3f}", text_color=INK, **lbl))
 amber_lbl = {**lbl, "background_fill_color": ELEVATED_BG, "background_fill_alpha": 0.85}
-p_xbar.add_layout(Label(x=label_x, y=uwl_xbar, text="+2σ", text_color=CLR_WARNING, **amber_lbl))
-p_xbar.add_layout(Label(x=label_x, y=lwl_xbar, text="−2σ", text_color=CLR_WARNING, **amber_lbl))
+p_xbar.add_layout(Label(x=label_x, y=uwl_xbar, text="+2σ", text_color=INK_SOFT, **amber_lbl))
+p_xbar.add_layout(Label(x=label_x, y=lwl_xbar, text="−2σ", text_color=INK_SOFT, **amber_lbl))
 
 # Legend
 legend_xbar = Legend(
@@ -177,6 +177,9 @@ legend_xbar = Legend(
     border_line_color=INK_SOFT,
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.9,
+    glyph_height=40,
+    glyph_width=40,
+    label_standoff=16,
     padding=16,
     spacing=10,
 )
@@ -206,6 +209,7 @@ p_r = figure(
     width=W,
     height=CH,
     x_range=p_xbar.x_range,
+    y_range=Range1d(start=lcl_r, end=max(df[RANGE].max(), ucl_r) * 1.08),
     x_axis_label=SAMPLE,
     y_axis_label=RANGE,
     toolbar_location=None,
@@ -227,7 +231,8 @@ glyph_r_ooc = p_r.scatter(
     SAMPLE, RANGE, source=src_r_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
 )
 
-# Control limits for R chart (skip LCL Span since lcl_r=0 overlaps x-axis)
+# Control limits for R chart (the LCL sits on the axis floor)
+p_r.add_layout(Span(location=lcl_r, dimension="width", line_color=CLR_OOC, line_dash="dashed", line_width=3.0))
 p_r.add_layout(Span(location=ucl_r, dimension="width", line_color=CLR_OOC, line_dash="dashed", line_width=3.0))
 p_r.add_layout(Span(location=r_bar, dimension="width", line_color=INK, line_width=3.0))
 p_r.add_layout(Span(location=uwl_r, dimension="width", line_color=CLR_WARNING, line_dash="dotted", line_width=2.0))
@@ -235,11 +240,12 @@ if lwl_r > 0:
     p_r.add_layout(Span(location=lwl_r, dimension="width", line_color=CLR_WARNING, line_dash="dotted", line_width=2.0))
 
 # Limit annotations for R chart
+p_r.add_layout(Label(x=label_x, y=lcl_r, text=f"LCL={lcl_r:.3f}", text_color=CLR_OOC, **lbl))
 p_r.add_layout(Label(x=label_x, y=ucl_r, text=f"UCL={ucl_r:.3f}", text_color=CLR_OOC, **lbl))
 p_r.add_layout(Label(x=label_x, y=r_bar, text=f"R̄={r_bar:.3f}", text_color=INK, **lbl))
-p_r.add_layout(Label(x=label_x, y=uwl_r, text="+2σ", text_color=CLR_WARNING, **amber_lbl))
+p_r.add_layout(Label(x=label_x, y=uwl_r, text="+2σ", text_color=INK_SOFT, **amber_lbl))
 if lwl_r > 0:
-    p_r.add_layout(Label(x=label_x, y=lwl_r, text="−2σ", text_color=CLR_WARNING, **amber_lbl))
+    p_r.add_layout(Label(x=label_x, y=lwl_r, text="−2σ", text_color=INK_SOFT, **amber_lbl))
 
 # Legend for R chart
 legend_r = Legend(
@@ -253,6 +259,9 @@ legend_r = Legend(
     border_line_color=INK_SOFT,
     background_fill_color=ELEVATED_BG,
     background_fill_alpha=0.9,
+    glyph_height=40,
+    glyph_width=40,
+    label_standoff=16,
     padding=16,
     spacing=10,
 )
