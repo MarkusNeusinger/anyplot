@@ -12,127 +12,111 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Semantic zone colors correctly mapped to Imprint palette (Z1 muted-grey, Z2 blue
-    #4467A3, Z3 green #009E73, Z4 ochre #BD8233, Z5 red #AE3030) — a proper semantic
-    exception, not a workaround'
-  - Multi-line x-tick labels (zone ID / name / HR boundary) pack useful fitness context
-    into the axis without cluttering the chart area
-  - Both light and dark themes fully theme-correct — bar labels, title, axis labels
-    all use INK token, no dark-on-dark failures
-  - 'Spec fully covered: Z1–Z5 in correct order, per-bar duration labels, zone names,
-    and HR boundary ranges all present'
-  - Correct seaborn 0.13+ hue/palette API pattern with legend=False; no deprecation
-    warnings; savefig without bbox_inches='tight' preserves canvas dimensions
-  - Realistic 60-minute tempo run data (5+10+18+20+7=60 min) with plausible HR boundary
-    ranges
+  - Native sns.barplot with hue=zone and a palette dict maps the conventional zone
+    colors onto exact Imprint hexes (#009E73 for Z3)
+  - Three-line x tick labels (zone id, zone name, bpm range) identify every zone without
+    collisions
+  - Theme tokens threaded through rc, title and labels; both renders fully legible
   weaknesses:
-  - 'DE-03 LOW: Color progression from grey→blue→green→ochre→red naturally implies
-    intensity, but no visual emphasis draws the viewer to Z4 (Threshold) as the dominant
-    zone — consider a bolder edge, a callout annotation, or slightly wider bar to
-    create a clear focal point'
-  - 'DE-01 MODERATE: The composition is competent but generic; adding a thin bar-edge
-    outline in INK_SOFT for Z1 (whose grey fill has low contrast against the light
-    bg) would improve both accessibility and polish'
-  - 'LM-02 LOW: Per-bar hue is the obvious seaborn idiom for this chart type; no seaborn-specific
-    features (catplot, FacetGrid, pairwise comparison) are used that would differentiate
-    this from a plain matplotlib bar chart'
+  - 'CQ-04 (code): the duration labels are written out with an ax.text loop and a
+    fixed +0.4 offset, and bar edges are set in a post-draw patch loop → ax.bar_label(container,
+    fmt=''%g min'', padding=…) and edgecolor/linewidth passed to sns.barplot. Likely
+    cause: manual loops after the barplot call.'
+  - 'Suggestion: the bpm range line could use a lighter INK_MUTED tone to separate
+    it further from the zone name.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, no pure white.
-      Chrome: Title "bar-heart-rate-zones · python · seaborn · anyplot.ai" in dark #1A1A17 at 12pt, occupies ~55% of width. X-axis label "Heart Rate Zone" and Y-axis label "Time (minutes)" in dark ink at 10pt, proportionally balanced. Tick labels at 8pt in #4A4A44 (INK_SOFT) — three-line x-ticks (zone ID / name / HR range) legible at full resolution. Y-ticks (0, 5, 10, 15, 20, 25) readable.
-      Data: Five bars in correct semantic colors — Z1 muted grey (INK_MUTED), Z2 steel blue (#4467A3), Z3 brand green (#009E73), Z4 ochre (#BD8233), Z5 matte red (#AE3030). Bars are prominent at width=0.55, heights correctly reflect 5/10/18/20/7 min. Bold "X min" annotations above each bar in #1A1A17 at 9pt, well-positioned. Subtle y-axis grid (alpha=0.15). Top/right spines removed.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light issues.
+      Background: warm off-white #FAF8F1, correct
+      Chrome: title 'bar-heart-rate-zones · python · seaborn · anyplot.ai' top center, y label 'Time (minutes)', x label 'Heart Rate Zone', y ticks 0-25, three-line x ticks (Z1 Recovery < 111 bpm ... Z5 Maximum > 166 bpm); all dark text, readable; subtle horizontal grid
+      Data: five bars Z1-Z5 in grey, blue, green, ochre, red with bold labels 5/10/18/20/7 min; full-saturation Imprint hexes, Z3 brand green #009E73
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, no pure black.
-      Chrome: Title, axis labels, tick labels all switch to light #F0EFE8 / #B8B7B0 tokens — fully readable against dark surface. No dark-on-dark failures. Grid lines remain subtle (alpha=0.15 against near-black).
-      Data: All five bar colors are identical to the light render — Z1 grey (INK_MUTED adaptive: lighter grey on dark bg, ~#A8A79F), Z2 blue, Z3 green, Z4 ochre, Z5 red. Data palette identity preserved across themes. Bar labels ("X min") in light INK (#F0EFE8), clearly visible. Brand green #009E73 on Z3 reads well on dark surface.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark issues detected.
+      Background: warm near-black #1A1A17, correct
+      Chrome: title, axis labels, tick labels in light ink, all readable; no dark-on-dark; grid subtle
+      Data: blue, green, ochre, red identical to light render; Z1 grey flips to the light muted anchor as intended; duration labels in light ink
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All chrome uses theme tokens; title/labels/ticks readable in both
-          themes. Three-line x-ticks at 8pt legible at full resolution; minor mobile-scale
-          concern deducts 1pt.
+        comment: Explicit sizes (title 12, axis titles 10, ticks 8, bold 9 pt duration
+          labels); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/element overlap. Bar labels well-spaced above bars. Multi-line
-          ticks non-overlapping.
+        comment: 'No collisions: duration labels sit above their bars, three-line
+          tick labels have room'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five bars prominently sized (width=0.55), all clearly visible in
-          both themes including short Z1 bar.
+        comment: Five wide bars, all distinct from the page in both themes, Z1 grey
+          included
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct hue families (grey/blue/green/ochre/red). Not relying
-          on red-green distinction alone.
+        comment: Five distinct hue families plus direct labels; color is never the
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 correct. Bottom margin adequate for 3-line ticks.
-          No text overflow or clipping.
+        comment: 3200x1800, balanced margins, nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title matches required format. X: ''Heart Rate Zone'', Y: ''Time
-          (minutes)'' with units.'
+        comment: '''Heart Rate Zone'' and ''Time (minutes)'' with unit; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception correctly applied: Imprint palette members matched
-          to zone color conventions. Backgrounds #FAF8F1/#1A1A17. Both themes correct.'
+        comment: Semantic-exception mapping onto exact Imprint hexes (#009E73 etc.)
+          and muted anchor; backgrounds and chrome correct in both themes
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Thoughtful semantic color mapping, clean bar edges (PAGE_BG edge),
-          professional layout. Above generic defaults but no standout aesthetic flourishes.
+        passed: false
+        comment: 'Above baseline: three-tier tick typography (zone id / name / bpm
+          range) and bold ink duration labels form a clear text hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
-        max: 6
-        passed: true
-        comment: Top/right spines removed, subtle grid (alpha=0.15), x-axis tick marks
-          suppressed (length=0), clean edge treatment on bars. Well-executed minimalism.
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Zone color progression (grey→blue→green→ochre→red) implies intensity
-          gradient, and bar labels make values readable. However no visual emphasis
-          singles out Z4 as the dominant zone for this tempo run — missed focal-point
-          opportunity.
+        comment: 'Above baseline: x tick marks removed under multi-line labels, page-colored
+          bar edges cut the gridlines cleanly at each bar, 30 % headroom chosen for
+          the labels'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: 'Default: data displayed with the Notes'' labels; no focal hierarchy
+          chosen beyond them'
     spec_compliance:
       score: 15
       max: 15
@@ -142,27 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct vertical bar chart.
+        comment: Vertical bar chart, one bar per zone
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required: semantic zone colors, fixed Z1→Z5 order, per-bar duration
-          labels, HR boundary ranges, zone names.'
+        comment: Conventional zone colors, fixed Z1->Z5 order, duration label per
+          bar, zone names and HR ranges on ticks (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: zones in correct order. Y: time in minutes. All 5 zones shown.'
+        comment: Zero baseline, untruncated minute axis, bars at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. Legend omitted appropriately — zones
-          labeled via x-ticks.
+        comment: Mandated title; zones identified by name on ticks, single series
+          needs no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -172,24 +156,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full Z1–Z5 coverage, all zone features shown: color, name, HR range,
-          duration.'
+        comment: All five zones with color, name, bpm boundary and duration
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 60-min tempo run (5+10+18+20+7=60 min), plausible zone distribution
-          skewed to Z3/Z4, realistic HR boundaries.
+        comment: 60-minute tempo run (5+10+18+20+7 = 60) with plausible bpm boundaries;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Y-axis in minutes with 30% headroom for labels. Scale appropriate
-          for workout duration.
+        comment: 'Checked: durations sum to the 60-minute session, contiguous bpm
+          bands 111/130/148/166; no Check values in Notes'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,53 +180,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Top to bottom; hr_text is a short helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — all data hardcoded, no randomness.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, pandas, seaborn — all used.
+        comment: os, matplotlib, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean seaborn hue pattern, pd.Categorical for ordering, concise zip
-          comprehension for tick labels. No fake UI.
+        passed: false
+        comment: ax.text loop for duration labels where ax.bar_label computes them,
+          and a post-draw patch loop for edges that barplot's edgecolor/linewidth
+          take (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Uses errorbar=None
-          (seaborn 0.13+ API).
+        comment: Saves plot-{THEME}.png, current seaborn 0.13 API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct seaborn 0.13+ hue/palette/legend=False pattern, sns.set_theme
-          rc customization, sns.despine, pd.Categorical ordering.
+        passed: false
+        comment: 'Above default: hue/palette dict with legend=False, pd.Categorical
+          ordering, set_theme rc and despine'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Uses seaborn's per-bar hue coloring (idiomatic) but no features that
-          differentiate seaborn from matplotlib for this chart type (e.g., catplot,
-          FacetGrid, statistical estimation).
+        comment: 'Default: per-bar hue is the expected idiom; nothing distinctive
+          beyond it'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 15700
+    code: regression
+    note: '#15700 was kept because the review found it worse than the live version
+      here: Bar fills lost their exact Imprint colors: drawn at seaborn''s default
+      saturation 0.75, Z3 is #148A6A instead of brand #009E73 and blue, ochre and
+      red are visibly greyer (all five bars, both renders). Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:
