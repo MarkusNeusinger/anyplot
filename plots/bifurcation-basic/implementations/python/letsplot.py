@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 92/100 | Updated: 2026-06-17
@@ -45,21 +45,28 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID_COLOR = "rgba(26, 26, 23, 0.15)" if THEME == "light" else "rgba(240, 239, 232, 0.15)"
 
-# Imprint sequential colormap: brand green → blue (single-polarity continuous)
-IMPRINT_SEQ_LOW = "#009E73"
-IMPRINT_SEQ_HIGH = "#4467A3"
+# Imprint palette (positions 1-8)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Logistic map: x(n+1) = r * x(n) * (1 - x(n))
-# Denser sampling in the chaotic regime for richer visualization
-r_stable = np.linspace(2.5, 3.45, 600)
-r_chaotic = np.linspace(3.45, 4.0, 1600)
-r_values = np.concatenate([r_stable, r_chaotic])
+# Imprint sequential ramp for the continuous r parameter: brand green → blue
+IMPRINT_SEQ_LOW = IMPRINT_PALETTE[0]
+IMPRINT_SEQ_HIGH = IMPRINT_PALETTE[2]
+
+# Constants
+BIFURCATIONS = {"Period-2": 3.0, "Period-4": 3.449, "Period-8": 3.544, "Chaos": 3.5699}  # known logistic-map splits
+LABEL_GAP = 0.006  # distance between a marker line and its label, in r units
+
+R_PARAM = "Growth Rate (r)"  # role: parameter
+POPULATION = "Population (x)"  # role: state
+
+# Data: replace this block with your own table, for example df = pd.read_csv("orbits.csv")
+# Logistic map: x(n+1) = r * x(n) * (1 - x(n)); denser sampling in the chaotic regime
+r_values = np.concatenate([np.linspace(2.5, 3.45, 600), np.linspace(3.45, 4.0, 1600)])
 transient = 250
 iterations = 100
 
 r_all = []
 x_all = []
-
 for r in r_values:
     x = 0.5
     for _ in range(transient):
@@ -69,31 +76,35 @@ for r in r_values:
         r_all.append(r)
         x_all.append(x)
 
-df = pd.DataFrame({"r": np.array(r_all), "x": np.array(x_all)})
+df = pd.DataFrame({R_PARAM: r_all, POPULATION: x_all})
 
-# Key bifurcation points with dashed guide lines
-bif_r = [3.0, 3.449, 3.544, 3.5699]
-segments_df = pd.DataFrame({"r": bif_r, "ymin": [0.0] * 4, "ymax": [1.0] * 4})
+# Plot
+r_min, r_max = df[R_PARAM].min(), df[R_PARAM].max()
+x_min, x_max = 0.0, 1.0  # the map's state space
 
-# Stagger labels at different y positions to avoid overlap
+segments_df = pd.DataFrame({R_PARAM: list(BIFURCATIONS.values()), "ymin": x_min, "ymax": x_max})
+
+# Labels sit beside their marker line at one height above the data: left of the line,
+# except the last (chaos onset), which has no room on its left and goes right
 labels_df = pd.DataFrame(
     {
-        "r": [3.0, 3.449, 3.58, 3.61],
-        "x": [0.93, 0.83, 0.73, 0.63],
-        "label": ["Period-2", "Period-4", "Period-8", "Chaos"],
+        R_PARAM: list(BIFURCATIONS.values()),
+        POPULATION: [x_max - 0.07, x_max - 0.11, x_max - 0.07, x_max - 0.07],
+        "label": list(BIFURCATIONS),
     }
 )
-
-# Feigenbaum constant annotation near onset of chaos
-feigen_df = pd.DataFrame({"r": [3.5699], "x": [0.05], "label": ["δ ≈ 4.669 (Feigenbaum)"]})
+labels_left = labels_df.iloc[:-1].copy()
+labels_left[R_PARAM] -= LABEL_GAP
+labels_right = labels_df.iloc[-1:].copy()
+labels_right[R_PARAM] += LABEL_GAP
 
 plot = (
-    ggplot(df, aes(x="r", y="x", color="r"))
-    + geom_point(size=0.4, alpha=0.35, tooltips="none", show_legend=False, sampling=sampling_pick(n=220000))
-    # Imprint sequential colormap for the continuous r parameter
+    ggplot(df, aes(x=R_PARAM, y=POPULATION, color=R_PARAM))
+    + geom_point(size=0.4, alpha=0.35, tooltips="none", show_legend=False, sampling=sampling_pick(n=len(df)))
+    # Imprint sequential ramp for the continuous r parameter
     + scale_color_gradient(low=IMPRINT_SEQ_LOW, high=IMPRINT_SEQ_HIGH, guide="none")
     + geom_segment(
-        aes(x="r", y="ymin", xend="r", yend="ymax"),
+        aes(x=R_PARAM, y="ymin", xend=R_PARAM, yend="ymax"),
         data=segments_df,
         color=INK_SOFT,
         size=0.3,
@@ -102,28 +113,32 @@ plot = (
         tooltips="none",
     )
     + geom_text(
-        aes(x="r", y="x", label="label"), data=labels_df, size=4, color=INK_SOFT, hjust=0.5, vjust=0, inherit_aes=False
+        aes(x=R_PARAM, y=POPULATION, label="label"),
+        data=labels_left,
+        size=5,
+        color=INK,
+        hjust=1,
+        vjust=0,
+        inherit_aes=False,
     )
     + geom_text(
-        aes(x="r", y="x", label="label"),
-        data=feigen_df,
-        size=4.5,
-        color=INK_MUTED,
+        aes(x=R_PARAM, y=POPULATION, label="label"),
+        data=labels_right,
+        size=5,
+        color=INK,
         hjust=0,
-        vjust=1,
-        fontface="italic",
-        nudge_x=0.02,
+        vjust=0,
         inherit_aes=False,
     )
     + guides(color="none")
     + labs(
-        x="Growth Rate (r)",
-        y="Population (x)",
+        x=R_PARAM,
+        y=POPULATION,
         title="bifurcation-basic · python · letsplot · anyplot.ai",
         caption="Logistic map: x(n+1) = r · x(n) · (1 − x(n))",
     )
-    + scale_x_continuous(breaks=[2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0], expand=[0.02, 0], format=".2f")
-    + scale_y_continuous(breaks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0], expand=[0.02, 0], format=".1f")
+    + scale_x_continuous(breaks=np.linspace(r_min, r_max, 7).tolist(), expand=[0.02, 0], format=".2f")
+    + scale_y_continuous(breaks=np.linspace(0, 1, 6).tolist(), expand=[0.02, 0], format=".1f")
     + coord_cartesian(ylim=[0, 1])
     # Canvas: ggsize(800, 450) × scale=4 → 3200×1800 px (landscape)
     + ggsize(800, 450)
@@ -137,7 +152,7 @@ plot = (
         panel_grid_major_y=element_line(color=GRID_COLOR, size=0.15),
         panel_grid_minor=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         axis_ticks=element_line(color=INK_SOFT, size=0.3),
         axis_line=element_line(color=INK_SOFT, size=0.4),
         plot_margin=[30, 40, 20, 20],
