@@ -111,9 +111,15 @@ function Makie.plot!(gp::GluonProp)
     len = sqrt(dx^2 + dy^2)
     nx  = -dy / len; ny = dx / len
 
-    t    = LinRange(0.0, 1.0, 800)
-    xs_c = @. x1 + t * dx + amp * abs(sin(nl * π * t)) * nx
-    ys_c = @. y1 + t * dy + amp * abs(sin(nl * π * t)) * ny
+    # Trochoid along the line: the forward position swings back each turn, so the curve
+    # crosses itself and draws a looped coil; both ends land exactly on the line.
+    pitch = len / nl
+    t     = LinRange(0.0, 1.0, 800)
+    phase = @. nl * 2π * t
+    along = @. t * len - 0.26 * pitch * sin(phase)
+    side  = @. amp * (1 - cos(phase)) / 2
+    xs_c  = @. x1 + along * dx / len + side * nx
+    ys_c  = @. y1 + along * dy / len + side * ny
     lines!(gp, xs_c, ys_c; color = clr, linewidth = lw)
     gp
 end
@@ -123,26 +129,13 @@ end
     Attributes(
         color     = SCALAR_COLOR,
         linewidth = 2.5,
-        n_dashes  = 12,
     )
 end
 
 function Makie.plot!(sp::ScalarProp)
     x1, y1 = sp[1][], sp[2][]
     x2, y2 = sp[3][], sp[4][]
-    clr     = sp.color[]
-    lw      = sp.linewidth[]
-    nd      = sp.n_dashes[]
-
-    xs_d = Float64[]
-    ys_d = Float64[]
-    for i in 0:(nd - 1)
-        t0 = i / nd
-        t1 = (i + 0.55) / nd
-        push!(xs_d, x1 + t0 * (x2 - x1), x1 + t1 * (x2 - x1), NaN)
-        push!(ys_d, y1 + t0 * (y2 - y1), y1 + t1 * (y2 - y1), NaN)
-    end
-    lines!(sp, xs_d, ys_d; color = clr, linewidth = lw)
+    lines!(sp, [x1, x2], [y1, y2]; color = sp.color[], linewidth = sp.linewidth[], linestyle = :dash)
     sp
 end
 
@@ -190,9 +183,9 @@ for (a, b) in loops
     fermionprop!(ax, LinRange(xa, xb, n_pts), LinRange(ya, yb, n_pts), 1)
 end
 
-gluonprop!(ax, g1_in..., vertices["A"]...; n_loops = 7, amplitude = 0.26)
-gluonprop!(ax, g2_in..., vertices["B"]...; n_loops = 7, amplitude = 0.26)
-scalarprop!(ax, vertices["C"]..., vertices["D"]...; n_dashes = 9)
+gluonprop!(ax, g1_in..., vertices["A"]...; n_loops = 7, amplitude = 0.4)
+gluonprop!(ax, g2_in..., vertices["B"]...; n_loops = 7, amplitude = 0.4)
+scalarprop!(ax, vertices["C"]..., vertices["D"]...)
 photonprop!(ax, vertices["E"]..., p1_out...; n_waves = 5, amplitude = 0.2)
 photonprop!(ax, vertices["F"]..., p2_out...; n_waves = 5, amplitude = 0.2)
 
@@ -222,8 +215,8 @@ key_colors = [FERMION_COLOR, PHOTON_COLOR, GLUON_COLOR, SCALAR_COLOR]
 ky = 0.6
 fermionprop!(ax, LinRange(key_x[1], key_x[1] + 1.0, n_pts), fill(ky, n_pts), 1; arrowsize = 0.32)
 photonprop!(ax, key_x[2], ky, key_x[2] + 1.0, ky; n_waves = 3, amplitude = 0.12)
-gluonprop!(ax, key_x[3], ky, key_x[3] + 1.0, ky; n_loops = 4, amplitude = 0.16)
-scalarprop!(ax, key_x[4], ky, key_x[4] + 1.0, ky; n_dashes = 4)
+gluonprop!(ax, key_x[3], ky, key_x[3] + 1.0, ky; n_loops = 4, amplitude = 0.2)
+scalarprop!(ax, key_x[4], ky, key_x[4] + 1.0, ky)
 for (x, name, clr) in zip(key_x, key_names, key_colors)
     text!(ax, x + 1.2, ky; text = name, fontsize = 20, color = clr, align = (:left, :center))
 end
