@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: histogram-capability
 created: '2026-03-19T21:43:39Z'
-updated: '2026-12-01T22:31:52Z'
+updated: '2026-12-01T22:45:44Z'
 generated_by: claude-sonnet
-workflow_run: 46758750160
+workflow_run: 46760968617
 issue: 4552
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 84
 review:
   strengths:
   - Fitted normal curve via stat_function over a density-scaled geom_histogram (after_stat('density')),
@@ -25,51 +25,64 @@ review:
     top edge; theme tokens give correct chrome in both renders
   - Off-target mean (10.0075 vs 10.00) makes the Cp vs Cpk distinction visible
   weaknesses:
-  - 'VQ-02 (both): the ''Target'' label box sits on top of the 10.000-10.005 bar and
-    beside the curve near density 29 → place it in empty panel space clear of the
-    bars and curve (e.g. above the bar tops near density 38-40, or in the empty region
-    between LSL and the distribution). Likely cause: annotate(''label'', x=target
-    + 0.04*span, y=peak_density*0.82).'
-  - 'Suggestion: the LSL/USL labels at size 5 read lighter than the Target label;
-    a slightly larger size would balance the three line labels.'
+  - 'VQ-01 (both): the annotation text (Cp/Cpk/μ/σ box, LSL and USL labels, Target
+    label) renders near 5 pt, below the 8 pt tick-label reference, and reads small
+    beside the 8 pt ticks although the box carries the required Cp and Cpk → at least
+    the tick-label size (about +3 pt). Likely cause: annotate(..., size=5.0) on the
+    four text annotations.'
+  - 'VQ-01 (dark): the ''Target'' label text in #4467A3 on the #242420 label fill
+    has low contrast and reads faint → a label color or fill the text contrasts with
+    in the dark theme. Likely cause: annotate(''label'', color=BLUE, fill=ELEVATED_BG)
+    with no dark-theme adjustment.'
+  - 'VQ-02 (both): the y tick label ''0'' touches the x tick label ''9.94'' at the
+    origin, and the ''Target'' label box covers a short stretch of the dash-dot target
+    line it names → clear the two tick labels by a few px and set the label box beside
+    the line instead of on it. Likely cause: the first x break at lsl - span/10 at
+    the panel''s left edge with no axis_text margin, and annotate(''label'', x=target
+    - 0.02*span) centered over the line.'
+  - 'Suggestion: the LSL and USL labels could sit at the same height as the Target
+    label so the three line labels read as one row.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, faint green spec-zone wash between LSL and USL
-      Chrome: title 'histogram-capability · python · plotnine · anyplot.ai' in dark ink, axis titles 'Shaft Diameter (mm)' / 'Density', ticks 9.94-10.06 and 0-40 in INK_SOFT; subtle horizontal grid only; all readable
-      Data: #009E73 histogram bars (25 bins, page-colored outlines), black fitted normal curve peaking ~36 at 10.0075, red #AE3030 dashed LSL (9.95) and USL (10.05) with red labels outside the lines, blue #4467A3 dash-dot target at 10.00 with 'Target' label box on the 10.000-10.005 bar; Cp/Cpk/μ/σ box in the empty upper-left region
+      Chrome: title 'histogram-capability · python · plotnine · anyplot.ai' in dark ink, axis titles 'Shaft Diameter (mm)' / 'Density', ticks 9.94-10.06 and 0-40 in INK_SOFT; subtle horizontal grid only; all readable, annotation text small (~5 pt)
+      Data: #009E73 histogram bars (25 bins, page-colored outlines), black fitted normal curve peaking ~36 at 10.0075, red #AE3030 dashed LSL (9.95) and USL (10.05) with red labels outside the lines, blue #4467A3 dash-dot target at 10.00 with 'Target' label box above the bars near density 38, straddling the line; Cp/Cpk/μ/σ box in the empty upper-left region
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 with faint green spec-zone wash
-      Chrome: title, axis titles in light ink, ticks in light INK_SOFT, subtle grid; no dark-on-dark text
-      Data: identical #009E73 bars, red limits and blue target as the light render; curve flips to light ink; stats box in elevated dark fill with light text, same position
-      Legibility verdict: PASS
+      Chrome: title and axis titles in light ink, ticks in light INK_SOFT, subtle grid; no dark-on-dark chrome text
+      Data: identical #009E73 bars, red limits and blue target as the light render; curve flips to light ink; stats box in elevated dark fill with light text; the blue 'Target' text on its dark box is faint
+      Legibility verdict: PASS (Target label low contrast)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 6
         max: 8
-        passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations at size 5
-          (within the library prompt's range); all readable in both themes
+        passed: false
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt; but the annotation text
+          (Cp/Cpk box, LSL/USL, Target) renders near 5 pt, below the tick-label reference,
+          and the Target label is faint on its dark box in the dark render (defect
+          lines)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: The 'Target' label box sits on the 10.000-10.005 bar next to the
-          curve (defect line); stats box and limit labels clear
+        comment: The y tick '0' touches the x tick '9.94' at the origin, and the Target
+          label box covers a short stretch of the target line (defect line); bars,
+          curve and stats box clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 25 contiguous bars, 1.0 curve, 1.2 dashed limit lines all clearly
-          visible in both themes
+        comment: 25 contiguous bars, 1.0 curve, 1.2 dashed limit lines clearly visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,7 +102,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Shaft Diameter (mm) with unit, Density; mandated title
+        comment: '''Shaft Diameter (mm)'' with unit, ''Density''; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -105,25 +118,24 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
+        passed: false
         comment: 'Beyond baseline: semantic color roles (green process, red limits,
-          blue target, ink curve) and a faint spec-zone wash in the brand green that
-          frames the tolerance band'
+          blue target, ink curve) and a faint brand-green spec-zone wash framing the
+          tolerance band'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: 'Beyond baseline: spec-zone rect extends past the panel so coord_cartesian
-          clips it with no hard top edge; bar outlines in page color separate the
-          bins'
+        passed: false
+        comment: 'Beyond baseline: the spec-zone rect extends past the panel so coord_cartesian
+          clips it with no hard top edge; page-colored bar outlines separate the bins'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: 'Chosen focal point: the mean offset above target makes Cp differ
-          from Cpk, and the spec-zone wash shows the margin to both limits'
+        passed: false
+        comment: 'Chosen focal point: a mean set above target makes Cp (1.49) differ
+          from Cpk (1.27), and the wash shows the margin to both limits'
     spec_compliance:
       score: 15
       max: 15
@@ -140,8 +152,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1-C4 met: Cp/Cpk box sits in the empty left region,
-          clear of bars, curve and limit lines'
+        comment: 'All Notes and C1-C4 met: density-scaled curve, three labelled lines
+          distinct by color and style, Cp/Cpk box in the empty left region clear of
+          bars, curve and lines'
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -179,9 +192,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: mean 10.0075, sigma 0.0112 give Cp=0.10/(6*0.0112)=1.49
-          and Cpk=(10.05-10.0075)/(3*0.0112)=1.27, computed in code, matching the
-          box'
+        comment: 'Checked: mean 10.0075, sigma 0.0112 give Cp = 0.10/(6*0.0112) =
+          1.49 and Cpk = (10.05-10.0075)/(3*0.0112) = 1.27, computed in code and matching
+          the box'
     code_quality:
       score: 10
       max: 10
@@ -225,20 +238,20 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
+        passed: false
         comment: 'Idiomatic grammar: after_stat(''density'') on geom_histogram, stat_function
           for the fitted PDF, coord_cartesian zoom instead of scale limits'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: stat_function overlay and after_stat computed aesthetic are plotnine
+        passed: false
+        comment: stat_function overlay and the after_stat computed aesthetic are plotnine
           grammar features; nothing more distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T22:28:45Z'
+  rendered_at: '2026-12-01T22:42:24Z'
 impl_tags:
   dependencies:
   - scipy
@@ -252,6 +265,5 @@ impl_tags:
   - binning
   styling:
   - alpha-blending
-  - minimal-chrome
-  - grid-styling
   - edge-highlighting
+  - grid-styling

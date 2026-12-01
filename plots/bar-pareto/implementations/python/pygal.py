@@ -1,13 +1,14 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-06-20
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-01
 """
 
 import os
 import re
 
 import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -18,24 +19,35 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series always #009E73
-COLOR_VITAL = "#009E73"  # Imprint pos 1 — vital-few bars
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COLOR_VITAL = IMPRINT_PALETTE[0]  # vital-few bars
 COLOR_TRIVIAL = INK_MUTED  # semantic muted anchor — trivial-many (de-emphasised)
-COLOR_LINE = "#4467A3"  # Imprint pos 3 — cumulative percentage line
+COLOR_LINE = IMPRINT_PALETTE[2]  # cumulative percentage line
 COLOR_THRESHOLD = "#DDCC77"  # Imprint amber — 80% warning threshold
 
-# Data — manufacturing defect analysis, sorted descending by count
-categories = ["Scratches", "Dents", "Misalignment", "Cracks", "Discoloration", "Warping", "Contamination", "Burrs"]
-counts = [142, 98, 84, 56, 42, 31, 18, 9]
+# Constants
+THRESHOLD_PCT = 80.0  # the 80/20 reference line the spec asks for
 
-total = sum(counts)
-cumulative_pct = []
-running = 0
-for c in counts:
-    running += c
-    cumulative_pct.append(round(running / total * 100, 1))
+# Columns: set these to your table's column names
+DEFECT = "Defect Type"  # role: category
+FREQUENCY = "Frequency (Count)"  # role: count
 
-vital_few_count = sum(1 for p in cumulative_pct if p <= 80.0)
+# Data: replace this block with your own table, for example df = pd.read_csv("defects.csv")
+df = pd.DataFrame(
+    {
+        DEFECT: ["Scratches", "Dents", "Misalignment", "Cracks", "Discoloration", "Warping", "Contamination", "Burrs"],
+        FREQUENCY: [142, 98, 84, 56, 42, 31, 18, 9],
+    }
+)
+
+# Plot: reads only df and the constants above
+table = df.sort_values(FREQUENCY, ascending=False, kind="stable")
+categories = table[DEFECT].astype(str).tolist()
+counts = table[FREQUENCY].tolist()
+
+cumulative_pct = (table[FREQUENCY].cumsum() / table[FREQUENCY].sum() * 100).round(1).tolist()
+vital_few_count = sum(1 for p in cumulative_pct if p <= THRESHOLD_PCT)
 
 title = "bar-pareto · python · pygal · anyplot.ai"
 
@@ -45,10 +57,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(COLOR_VITAL,),
+    colors=(IMPRINT_PALETTE[0],),
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
+    value_colors=(INK,),
     value_font_size=36,
     legend_font_size=44,
     stroke_width=2.5,
@@ -58,8 +71,8 @@ chart = pygal.Bar(
     width=3200,
     height=1800,
     title=title,
-    x_title="Defect Type",
-    y_title="Frequency (Count)",
+    x_title=DEFECT,
+    y_title=FREQUENCY,
     style=custom_style,
     show_legend=False,
     print_values=True,
@@ -68,6 +81,7 @@ chart = pygal.Bar(
     show_y_guides=False,
     show_x_guides=False,
     margin=20,
+    margin_top=170,
     margin_bottom=180,
     margin_left=200,
     margin_right=420,
@@ -96,6 +110,11 @@ for i in reversed(range(len(bar_rects))):
         )
         svg_str = svg_str[: m.start()] + new_rect + svg_str[m.end() :]
 
+# Overlays are drawn in the coordinates of pygal's plot group, which is translated inside the canvas
+plot_dx, plot_dy = (
+    float(v) for v in re.search(r'<g transform="translate\(([\d.]+),\s*([\d.]+)\)" class="plot">', svg_str).groups()
+)
+
 # Extract bar geometry for overlay coordinate mapping
 bar_matches_pos = re.findall(r'<rect\s[^>]*class="rect reactive tooltip-trigger"[^>]*/>', svg_str)
 
@@ -121,8 +140,8 @@ for bar_svg in bar_matches_pos:
 y_base = max(bar_bottoms_y)
 pixels_per_count = (y_base - min(bar_tops_y)) / max(counts)
 
-y_label_values = [int(m) for m in re.findall(r"<text[^>]*>(\d+)</text>", svg_str)]
-y_axis_max = max(v for v in y_label_values if v <= 200) if y_label_values else 160
+# The count axis ends at the tallest bar, which is also the 100% level
+y_axis_max = max(counts)
 
 y_plot_top = y_base - pixels_per_count * y_axis_max
 plot_height = y_base - y_plot_top
@@ -135,7 +154,7 @@ for i, pct in enumerate(cumulative_pct):
     cum_points.append((cx, cy))
 
 # 80% reference dashed line
-y_80 = y_base - 0.80 * plot_height
+y_80 = y_base - THRESHOLD_PCT / 100.0 * plot_height
 x_left = bar_centers_x[0] - 80
 x_right = bar_centers_x[-1] + 90
 
@@ -178,7 +197,8 @@ for i, (cx, cy) in enumerate(cum_points):
     fill="{COLOR_LINE}" stroke="{PAGE_BG}" stroke-width="3" />
   <text x="{lx:.1f}" y="{ly:.1f}"
     text-anchor="{anchor}" fill="{COLOR_LINE}"
-    font-size="32" font-family="sans-serif" font-weight="bold">{pct_val:.0f}%</text>
+    font-size="32" font-family="sans-serif" font-weight="bold"
+    stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{pct_val:.0f}%</text>
 '''
 
 cumulative_svg += "</g>"
@@ -205,7 +225,7 @@ sec_axis_svg += f'''
 '''
 
 mid_y = (y_base + y_plot_top) / 2
-title_x = right_edge + 100
+title_x = right_edge + 200
 sec_axis_svg += f'''
   <text x="{title_x:.1f}" y="{mid_y:.1f}"
     fill="{COLOR_LINE}" font-size="42" font-family="sans-serif"
@@ -215,8 +235,8 @@ sec_axis_svg += f'''
 sec_axis_svg += "</g>"
 
 # Bottom legend centred below the bars
-legend_cx = (bar_centers_x[0] + bar_centers_x[-1]) / 2
-legend_y = y_base + 110
+legend_cx = plot_dx + (bar_centers_x[0] + bar_centers_x[-1]) / 2
+legend_y = 1730
 
 legend_svg = f'''
 <g id="pareto-legend">
@@ -238,16 +258,23 @@ legend_svg = f'''
   <text x="{legend_cx + 22:.1f}" y="{legend_y + 10:.1f}"
     fill="{INK}" font-size="32" font-family="sans-serif">Cumulative %</text>
 
-  <line x1="{legend_cx + 240:.1f}" y1="{legend_y:.1f}"
-    x2="{legend_cx + 290:.1f}" y2="{legend_y:.1f}"
+  <line x1="{legend_cx + 280:.1f}" y1="{legend_y:.1f}"
+    x2="{legend_cx + 330:.1f}" y2="{legend_y:.1f}"
     stroke="{COLOR_THRESHOLD}" stroke-width="3" stroke-dasharray="12,7" />
-  <text x="{legend_cx + 302:.1f}" y="{legend_y + 10:.1f}"
+  <text x="{legend_cx + 342:.1f}" y="{legend_y + 10:.1f}"
     fill="{INK}" font-size="32" font-family="sans-serif">80% Threshold</text>
 </g>
 '''
 
 # Inject all overlays before the closing </svg> tag
-injection = ref_line_svg + cumulative_svg + sec_axis_svg + legend_svg
+injection = (
+    f'<g transform="translate({plot_dx}, {plot_dy})">'
+    + ref_line_svg
+    + cumulative_svg
+    + sec_axis_svg
+    + "</g>"
+    + legend_svg
+)
 svg_str = svg_str.replace("</svg>", injection + "\n</svg>")
 
 # Save
