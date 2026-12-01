@@ -2,11 +2,11 @@ library: seaborn
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:46:31Z'
-updated: '2026-06-20T13:10:44Z'
+updated: '2026-12-01T22:15:40Z'
 generated_by: claude-sonnet
-workflow_run: 27871499936
+workflow_run: 46756791107
 issue: 4551
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/seaborn/plot-dark.png
@@ -15,90 +15,86 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - Idiomatic FacetGrid usage with shared x-axis is the ideal seaborn pattern for
-    dual-panel SPC charts
-  - Semantic color scheme (green data, blue CL, red alarms, amber warnings) is both
-    Imprint-compliant and instantly interpretable
-  - Diamond OOC markers use redundant shape+color encoding — excellent accessibility
-    practice
-  - Legend with exact numerical limit values (e.g., UCL = 3.2087) is highly informative
-    for a process-control audience
-  - Theme-adaptive chrome is correctly implemented with full INK/INK_SOFT token threading;
-    no dark-on-dark failures
+  - FacetGrid(row=Chart, sharex=True) over a tidy long table with map_dataframe(sns.lineplot)
+    gives the stacked X̄/R pair on one shared sample axis, the idiomatic seaborn route
+  - Out-of-control samples carry both a different marker (diamond) and the red alarm
+    color, with a page-colored edge so they read on both backgrounds
+  - Control limits fall out of A2/D3/D4 applied to the data, and each legend entry
+    names its limit with the computed value (UCL = 3.2087 …)
+  - Legends placed outside the axes at the right, so no data mark sits under a legend
+    box in either panel
+  - Theme tokens threaded through all chrome; the warning-zone fill alpha adapts per
+    theme (0.11 light / 0.20 dark)
   weaknesses:
-  - 'Warning-zone fill (fill_between at alpha=0.11 of #009E73) is nearly invisible
-    on the dark (#1A1A17) background — increase alpha to ~0.18-0.22 for dark render,
-    or make it theme-adaptive: alpha=0.11 if THEME == ''light'' else 0.20'
-  - X-axis starts at 0 instead of 1 — for a control chart where samples are numbered
-    1-30, the axis should ideally start at 1 to avoid a visual gap at the left edge;
-    add ax.set_xlim(0.5, n_samples + 0.5) in the panels loop
-  - DE score capped by generic dual-panel layout — adding an in-chart annotation like
-    '3 OOC signals' or a shaded background strip on OOC sample columns would meaningfully
-    improve data storytelling
+  - 'Suggestion: the ±2σ warning lines could use a light dashed pattern instead of
+    dots to echo the spec''s wording; the dotted lines already read as subordinate
+    to the control limits.'
+  - 'Suggestion: one shared figure-level legend for the line styles, with the numeric
+    values as direct labels at the right end of each limit line, would free the right
+    16 % of the canvas for the data.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "spc-xbar-r · python · seaborn · anyplot.ai" at 12pt centered — readable; Y-axis labels "Sample Mean (mm)" / "Sample Range (mm)" at 10pt — readable; X-axis label "Sample Number" at 10pt — readable; tick labels at 8pt — readable; panel labels "X̄ Chart" / "R Chart" bold 10pt — readable
-      Data: Brand green #009E73 data line with circle markers; three OOC points at samples 9, 17, 26 as red #AE3030 diamonds; solid blue #4467A3 center line; dashed red UCL/LCL lines; dotted amber #DDCC77 warning limits; subtle green fill between warning zone
+      Background: warm off-white #FAF8F1
+      Chrome: title 'spc-xbar-r · python · seaborn · anyplot.ai' centered on top; y titles 'Sample Mean (mm)' / 'Sample Range (mm)', x title 'Sample Number' on the bottom panel only; bold panel labels 'X̄ Chart' / 'R Chart' top-left; ticks 8 pt dark; legends with limit values outside the axes to the right of each panel; all text readable
+      Data: #009E73 line with page-edged circle markers in both panels; three #AE3030 diamonds at samples 9 (below LCL), 17 (above UCL), 26 (below LCL); solid blue #4467A3 center line; dashed red UCL/LCL (R LCL at 0); dotted amber #DDCC77 ±2σ lines with a light green fill between them; no legend over data
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: All text renders in light cream/off-white tones (INK=#F0EFE8, INK_SOFT=#B8B7B0) — no dark-on-dark issues; title, axis labels, tick labels, panel labels, and legend all clearly readable
-      Data: Data colors identical to light render — green line #009E73, red OOC diamonds #AE3030, blue CL #4467A3, amber warning dotted lines #DDCC77; warning-zone fill (alpha=0.11 of #009E73 on #1A1A17) is nearly invisible in dark mode — functional but very faint
-      Legibility verdict: PASS (fill invisibility noted as weakness, not a legibility failure)
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles, ticks, panel labels and legend text in light INK/INK_SOFT; legend frames on elevated dark surface; no dark-on-dark
+      Data: categorical colors identical to the light render (green line, red diamonds, blue CL, red limits, amber warning lines); warning-zone fill at alpha 0.20, visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; 8pt legend entries borderline but
-          readable at full resolution
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collision between text, control lines, or data markers
+        comment: Legends outside the axes; no text or legend over data
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Data and control elements clearly visible; warning-zone fill (alpha=0.11)
-          is nearly invisible in dark render
+        comment: 30 points with prominent markers; OOC diamonds s=120 with page-colored
+          edge; warning-zone fill alpha adapted per theme and visible in dark
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; OOC red diamonds use redundant shape
-          encoding
+        comment: OOC signals use shape (diamond) plus red; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; 3200x1800px confirmed; dual-panel proportions
-          good
+        comment: Panels span the canvas, legends in a right margin, x-limits fitted
+          to samples 1-30; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (mm); title format correct
+        comment: Sample Mean (mm), Sample Range (mm), Sample Number
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; CL #4467A3; OOC/limits #AE3030; warning #DDCC77;
-          backgrounds correct'
+        comment: 'Data #009E73, CL Imprint blue #4467A3, limits/OOC #AE3030, warning
+          amber #DDCC77; backgrounds correct in both themes'
     design_excellence:
       score: 11
       max: 20
@@ -108,22 +104,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color assignments; diamond OOC markers add redundant
-          encoding; warning-zone fill is contextual cue
+        comment: Semantic role colors (blue CL, red alarm, amber warning) and bold
+          boxed panel labels beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed; y-axis-only grid at alpha=0.12; alpha fill
-          adds depth
+        passed: false
+        comment: Theme-adaptive fill alpha, x-limits fitted to the samples, y-margins
+          reserved for the diamonds, tight hspace
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: OOC red diamonds draw the eye to instability events; bold panel labels
-          orient viewer; dual-panel layout tells the mean-and-range story
+        passed: false
+        comment: Shaded in-control zone between the warning limits makes the excursions
+          read at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct X-bar/R dual-panel SPC chart
+        comment: X-bar chart over R chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: UCL/LCL dashed and labeled; CL solid; OOC highlighted; warning limits
-          present; 3 OOC points; standard A2/D3/D4 constants
+        comment: C1 stacked panels on a shared x-axis; C2 points joined in order;
+          C3 solid CL, dashed UCL/LCL labeled in legend; C4 OOC diamonds; C5 lighter
+          amber warning lines; A2/D3/D4 constants used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: Sample Number; Y-axes: Sample Mean (mm) / Sample Range (mm);
-          all 30 samples shown'
+        comment: Marks at their values; R axis includes 0 where LCL sits
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend entries match all annotated control
-          lines with numerical values
+        comment: Title format correct; legend entries name each limit with its value
     data_quality:
       score: 15
       max: 15
@@ -164,22 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: X-bar and R charts, center lines, UCL/LCL, warning limits, OOC highlighting
-          all shown
+        comment: Three OOC signals (9, 17, 26), warning limits, R chart LCL at 0
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Injection molding shaft diameter (target 3.200 mm) is an archetypal
-          SPC domain; neutral and plausible
+        comment: Injection-molded part dimension, 3.200 mm target, subgroups of 5
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30 samples, subgroup n=5, values within spec range (20-50 samples,
-          4-5 per subgroup)
+        comment: No Check values in the spec; checked X̄ UCL 3.2087 = 3.1986 + 0.577·0.0176
+          and R UCL 0.0373 = 2.114·0.0176, computed from the data
     code_quality:
       score: 10
       max: 10
@@ -189,62 +182,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Single small helper plot_ooc for FacetGrid map callback; no unnecessary
-          classes
+        comment: Top to bottom; plot_ooc is a callback passed to map_dataframe (library
+          callback)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(7) ensures deterministic output
+        comment: np.random.seed(7)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, matplotlib.pyplot, seaborn — all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Idiomatic FacetGrid pattern; clean panels loop for per-panel configuration
+        comment: Limits in one DataFrame, long-format reshape, one panel loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: savefig without bbox_inches='tight'; correct theme-named output files
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: FacetGrid with map_dataframe, sns.set_theme, sns.despine — textbook
-          seaborn idioms throughout
+        comment: Tidy long data into FacetGrid(row=...) with map_dataframe, sns.set_theme
+          rc, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: FacetGrid row-faceting with shared x-axis and map_dataframe callbacks
-          are genuinely seaborn-distinctive; per-panel overlays show confident seaborn+matplotlib
-          interop
+        passed: false
+        comment: FacetGrid row faceting with sharex driven by the Chart column
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T22:12:36Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
   - data-generation
+  - wide-to-long
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

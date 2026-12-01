@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -54,7 +54,7 @@ df = pd.DataFrame(
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 x_domain = [df[SAMPLE].min() - 2.5, df[SAMPLE].max() + 2.5]
 LEVEL, KIND, LABEL, LOW, HIGH, SHADE, OOC = "level", "kind", "label", "low", "high", "shade", "ooc"
-ABOVE, LEFT = "above", "left"
+ABOVE, LEFT, TEXT_COLOR = "above", "left", "text_color"
 kind_scale = ["limit", "warn", "center"]
 
 x_bar_bar = df[MEAN].mean()
@@ -78,8 +78,10 @@ for value_col, center, ucl, lcl, y_title, x_title in panels:
             LABEL: ["UCL", "+2σ", "CL", "−2σ", "LCL"],
         }
     )
-    lines[LEFT] = [True, False, False, False, True]  # control limits left, inner lines right
-    lines[ABOVE] = [True, True, True, True, lcl <= 0]  # an LCL on the zero floor keeps its label above
+    lines[LEFT] = [True, True, False, True, True]  # limits and warnings left, centre line right
+    lines[TEXT_COLOR] = [OOC_COLOR, INK_SOFT, INK, INK_SOFT, OOC_COLOR]
+    # +2σ sits below its line, away from the UCL; an LCL on the zero floor keeps its label above
+    lines[ABOVE] = [True, False, True, True, lcl <= 0]
     lines[SAMPLE] = [x_domain[0] if left else x_domain[1] for left in lines[LEFT]]
     panel = df.copy()
     panel[CENTER], panel[UCL], panel[LCL] = center, ucl, lcl
@@ -111,12 +113,14 @@ for value_col, center, ucl, lcl, y_title, x_title in panels:
     )
     signals = (
         alt.Chart(panel[panel[OOC]])
-        .mark_point(color=OOC_COLOR, size=240, filled=True, stroke=PAGE_BG, strokeWidth=1.5, shape="diamond")
+        .mark_point(color=OOC_COLOR, size=240, filled=True, opacity=1, stroke=PAGE_BG, strokeWidth=1.5, shape="diamond")
         .encode(x=x_enc, y=y_enc, tooltip=tooltip)
     )
     kind_color = alt.Color(
         f"{KIND}:N", scale=alt.Scale(domain=kind_scale, range=[OOC_COLOR, WARN_COLOR, INK]), legend=None
     )
+    # label text keeps readable contrast: the amber lines carry INK_SOFT text
+    label_color = alt.Color(f"{TEXT_COLOR}:N", scale=None)
     rules = (
         alt.Chart(lines)
         .mark_rule()
@@ -140,7 +144,7 @@ for value_col, center, ucl, lcl, y_title, x_title in panels:
             fontSize=12,
             fontWeight="bold",
         )
-        .encode(x=f"{SAMPLE.translate(ESCAPE)}:Q", y=f"{LEVEL}:Q", text=f"{LABEL}:N", color=kind_color)
+        .encode(x=f"{SAMPLE.translate(ESCAPE)}:Q", y=f"{LEVEL}:Q", text=f"{LABEL}:N", color=label_color)
         for left in (True, False)
         for above in (True, False)
     ]
