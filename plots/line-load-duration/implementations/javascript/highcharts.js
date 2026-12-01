@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-01
+// Quality: 87/100 | Updated: 2026-12-01
 
 //# anyplot-orientation: landscape
 
@@ -45,10 +45,17 @@ const peakData  = rawLoads.map(v => Math.max(0, v - INTER_CAP));
 // Total annual energy (sum of hourly MWh → TWh)
 const totalTWh = rawLoads.reduce((s, v) => s + v, 0) / 1e6;
 
-// Semantic colors: green = base (always-on), ochre = intermediate, red = peak (critical)
-const GREEN = t.palette[0];  // #009E73
-const OCHRE = t.palette[3];  // #BD8233
-const RED   = t.palette[4];  // #AE3030
+// Ordered tiers (base < intermediate < peak): steps of the Imprint seq ramp (marks stops)
+function rampColor(pos) {
+  const i = t.seqMarks.findIndex(([p]) => p >= pos);
+  const [p0, c0] = t.seqMarks[i - 1], [p1, c1] = t.seqMarks[i];
+  const k = (pos - p0) / (p1 - p0);
+  const ch = (c, j) => parseInt(c.slice(1 + 2 * j, 3 + 2 * j), 16);
+  return "#" + [0, 1, 2].map(j => Math.round(ch(c0, j) + k * (ch(c1, j) - ch(c0, j))).toString(16).padStart(2, "0")).join("");
+}
+const GREEN = rampColor(0.05);  // base
+const OCHRE = rampColor(0.45);  // intermediate
+const RED   = rampColor(0.9);   // peak
 
 Highcharts.chart("container", {
   palette: { colorScheme: t.theme },
