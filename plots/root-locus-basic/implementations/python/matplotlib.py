@@ -1,7 +1,7 @@
 """ anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -158,7 +158,7 @@ for im in crossings:
         xytext=(10, 5),
         textcoords="offset points",
         fontsize=8,
-        color=AMBER,
+        color=INK,
         fontweight="bold",
         path_effects=[stroke],
         zorder=7,

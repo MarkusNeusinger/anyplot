@@ -12,46 +12,55 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/root-locu
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/root-locus-basic/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 77
 review:
   strengths:
-  - Comprehensive root locus implementation with realistic G(s) = (s+3)/[s(s+1)(s+2)(s+4)]
-    transfer function covering all spec features
-  - 'Thoughtful semantic color mapping: muted gray for background reference lines,
-    brand green for primary locus, red for critical poles, amber for breakaway caution,
-    cyan for stability boundary'
-  - 'Excellent data quality: variable-density gain sweep (finer near breakaway and
-    jω crossings), nearest-neighbor branch tracking, accurate breakaway and stability-crossing
-    detection'
-  - Interactive HTML output alongside PNG — unique pygal capability; direction arrows
-    as V-shaped tick marks elegantly indicate increasing gain direction
-  - All font sizes explicitly set via Style object; both light and dark renders fully
-    readable with correct theme-adaptive chrome
+  - 'Correct physics: nearest-neighbour root tracking, jω crossings at ±1.59j matching
+    the Routh value, real-axis segments on the odd-count rule'
+  - Thick dotted ochre real-axis segments stand out clearly from the axis line
+  - Equal axis scaling with the origin in view; ζ rays and ωn arcs form a circular
+    grid behind the locus
+  - Per-point gain labels give K in the HTML tooltips
   weaknesses:
-  - Poles and zeros rendered as circle dots rather than × and ○ marker shapes as specified
-    — pygal XY does not support custom marker glyphs; consider using emoji or unicode
-    in label strings or differentiating more clearly in legend
-  - Root Locus (#009E73 green) and Stability Boundary (#2ABCCD cyan) appear in similar
-    teal-adjacent hues; at mobile scale they may be harder to distinguish — size differentiation
-    already helps but adding stroke outlines or separate marker size jumps would improve
-    CVD robustness
-  - 'VQ-01 minor: legend with 8 items in 4 columns is somewhat dense; spacing could
-    be increased with additional margin_bottom or a 3-column layout'
+  - 'SC-02 (both): open-loop poles and the zero are filled dots, not the × and ○ markers
+    the Notes ask for → draw × crosses for poles and ○ rings for zeros. Likely cause:
+    chart.add(''Poles (×)'', …, stroke=False, dots_size=15) and the zero series as
+    dots.'
+  - 'VQ-02 (both): in the 4-column legend the text ''ζ/ωn Reference Lines'' runs into
+    the Root Locus swatch → keep every legend entry clear of the next (3 columns or
+    a wider margin). Likely cause: legend_at_bottom_columns=4.'
+  - 'VQ-01 (both): tick labels appear in two sizes on the same axes (5.0, 0.0, -5.0
+    smaller than 4.0, 3.0 …; x ticks larger than y ticks) → one tick size for all.
+    Likely cause: label_font_size=56 vs major_label_font_size=44.'
+  - 'VQ-07 (dark): the rectangular grid keeps pygal''s black default and almost vanishes
+    on #1A1A17 → muted grid in both themes. Likely cause: guide_stroke_color / major_guide_stroke_color
+    not set from INK_MUTED.'
+  - 'VQ-03 (both): the complex locus branches render as ~2-3 px strokes on the 2400
+    px canvas and read faint beside the markers → about 6-9 px (+4 to +6 px). Likely
+    cause: the stroke_style width not reaching the PNG render.'
+  - 'VQ-05 (both): the ζ=0.2 damping ray runs past the top of the plot area up to
+    just under the title → end every ray inside the y range. Likely cause: guide_extent
+    = 5.5 beyond range=(-5, 5).'
+  - 'SC-01 (both): the amber ''Breakaway'' dot and legend entry highlight a point
+    the basic variant excludes → remove the Breakaway series. Likely cause: the chart.add(''Breakaway'',
+    …) block.'
+  - 'Suggestion: the cyan crossing marks and the green locus are close in hue; a thin
+    page-colored outline on the crossing dots would separate them further.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "root-locus-basic · python · pygal · anyplot.ai" in dark ink, clearly readable. X-axis label "Real Axis (σ)" and Y-axis label "Imaginary Axis (jω)" in dark ink, well-sized. Tick labels (-6.0 to 4.0 on X, -5.0 to 5.0 on Y) in muted dark tone, readable.
-      Data: ζ/ωn reference lines in muted gray dashed arcs/rays (subtle background layer). Root locus branches in brand green (#009E73), curving from real axis into complex plane toward upper-right and lower-right. Real-axis locus in ochre (#BD8233), visible as thick segments on real axis. Poles (four red dots) at s=0,-1,-2,-4. Zero (blue dot) at s=-3. Breakaway (amber dot) near s=-1.5. Stability boundary (two large cyan dots) at approximately ±1.6j. Direction arrows (V-shaped, green) visible along complex locus branches.
-      Legibility verdict: PASS — all text readable against light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title in dark ink, axis titles readable; tick labels mix two sizes (5.0/0.0/-5.0 and the x ticks larger than the others); 4-column legend where 'ζ/ωn Reference Lines' runs into the Root Locus swatch.
+      Data: thin green complex branches with V-shaped arrows, cyan dots at ±1.59j, thick dotted ochre real-axis segments, red filled dots for poles at 0, -1, -2, -4, a blue filled dot for the zero at -3, an amber breakaway dot near -1.6, grey dashed ζ/ωn grid.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title, axis labels, tick labels rendered in light/cream text — all clearly readable against dark background. No dark-on-dark text failures detected.
-      Data: All data colors identical to light render — root locus green, ochre real-axis line, red pole dots, blue zero, amber breakaway, cyan stability markers, direction arrows. Imprint palette colors unchanged between themes (only chrome flipped).
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: light text, readable; the rectangular grid is drawn in near-black and nearly vanishes, while the ζ/ωn grid stays visible.
+      Data: same categorical colors as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 24
       max: 30
       items:
       - id: VQ-01
@@ -59,114 +68,101 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set via Style object (title=66, label=56,
-          major_label=44, legend=44). Readable in both themes. Minor deduction for
-          8-item legend being somewhat dense in 4-column layout.
+        comment: 'Tick labels mix two sizes on one axis: 5.0/0.0/-5.0 and the x ticks
+          differ from 4.0, 3.0 … (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: No overlapping elements detected. Legend text fits cleanly in 4-column
-          2-row layout. Data elements well-separated.
+        comment: 'Legend: ''ζ/ωn Reference Lines'' runs into the Root Locus swatch
+          in the 4-column layout (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Locus curves, poles, zeros, stability boundary prominently visible.
-          Direction arrows slightly subtle at mobile scale.
+        comment: Complex locus branches drawn as ~2-3 px strokes on the 2400 px canvas
+          (defect line); poles, zero and real-axis locus are prominent
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint palette is CVD-safe. Multiple encodings: color + size variation
-          (pole/zero/breakaway dots of different sizes).'
+        comment: Hue plus size differences between marker types
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas appropriate for complex-plane plot. Good
-          canvas utilization with balanced margins. Legend cleanly placed at bottom.
+        comment: The ζ=0.2 damping ray runs past the plot top up to the title band
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Real Axis (σ)'', Y-axis: ''Imaginary Axis (jω)'' — both
-          descriptive with units. Title in correct format.'
+        comment: '''Real Axis (σ)'' and ''Imaginary Axis (jω)'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Root Locus (primary data) uses #009E73. All other colors from Imprint
-          palette or semantic anchors (muted for reference lines, amber for breakaway).
-          Background #FAF8F1 light / #1A1A17 dark. Chrome adapts correctly across
-          themes.'
+        comment: 'Rectangular grid left at pygal''s black default, nearly invisible
+          on #1A1A17 (defect line)'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Thoughtful semantic color assignment throughout: muted gray reference
-          layer, brand green for primary locus, semantic red for poles, amber for
-          breakaway caution. Above configured defaults.'
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Dashed reference lines create elegant background layer. Generous
-          whitespace. Good use of line width differentiation (thin dashed guides vs.
-          thick locus curves).
+        comment: Thin dashed ζ/ωn layer behind solid locus strokes and thick real-axis
+          segments
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: muted reference layer behind prominent locus
-          curves. Stability boundary marked with large cyan dots creates a clear focal
-          point. Direction arrows guide viewer through gain interpretation.'
+        passed: false
+        comment: Displayed data, no hierarchy beyond the Notes
     spec_compliance:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Correct root locus plot on complex plane with all expected components.
+        comment: Correct root locus, but the amber Breakaway dot is a highlighted
+          point the basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
         passed: true
-        comment: 'All features present: locus branches, direction arrows, real-axis
-          segments, jω crossings, breakaway point, damping/frequency reference grid.
-          Minor deduction: poles and zeros rendered as circle dots rather than × and
-          ○ shapes as specified (pygal XY limitation).'
+        comment: Poles and zero are filled dots, not the × and ○ markers the Notes
+          ask for (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real part on X-axis, imaginary part on Y-axis. All data within axis
-          bounds. Equal axis range (10 units each) on square canvas.
+        comment: σ on x, jω on y, equal spans on a square canvas
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exact 'root-locus-basic · python · pygal · anyplot.ai'.
-          Legend labels are descriptive and accurate.
+        comment: Title exact; legend entries are reader text
     data_quality:
       score: 15
       max: 15
@@ -176,24 +172,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all root locus features: 4 branches, real-axis segments, breakaway
-          point, jω crossings, asymptotic behavior, direction of increasing gain,
-          ζ/ωn reference grid.'
+        comment: Four branches, breakaway, asymptotic branches, branch ending at the
+          zero, real-axis segments
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real transfer function G(s)=(s+3)/[s(s+1)(s+2)(s+4)] — a classic
-          control systems textbook example. Neutral educational context.
+        comment: Textbook transfer function, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Poles at 0,-1,-2,-4, zero at -3 — standard control systems values.
-          Gain range 0-500 appropriate. Variable-density gain sweep captures fine
-          structure near breakaway and stability boundary.
+        comment: 'Checked: jω crossings at ±1.59j match Routh (K≈9.65); real-axis
+          segments match the odd-count rule'
     code_quality:
       score: 10
       max: 10
@@ -203,37 +196,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save structure. No functions or classes.
-          Complexity is appropriate for root locus algorithm.
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: fixed transfer function coefficients, no random
-          generation.'
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, pygal, pygal.style.Style — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. Nearest-neighbor tracking algorithm
-          is necessary for root locus. js=[] to disable JS for static rendering is
-          an advanced pygal technique.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current pygal API.
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -241,18 +230,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Good use of pygal.XY, Style object, allow_interruptions=True, stroke_style
-          with dasharray, show_dots/dots_size per series, truncate_legend=-1. js=[]
-          is idiomatic for static PNG rendering.
+        comment: pygal.XY, Style, allow_interruptions, per-series stroke_style and
+          dots_size
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses pygal-distinctive allow_interruptions for None-separated series
-          breaks, interactive HTML output alongside PNG, SVG stroke_style dasharray
-          for dashed lines, configurable legend columns.
+        passed: false
+        comment: Per-point labels give K in the HTML tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15978
+    code: regression
+    note: '#15978 was kept because the review found it worse than the live version
+      here: The real-axis locus segments lost their thick dotted ochre stroke and
+      now are a thin line lying on the axis, hard to tell apart from it (real axis
+      from -6 to -4, -3 to -2 and -1 to 0, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
