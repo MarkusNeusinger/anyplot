@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -74,7 +74,7 @@ strike_rad = np.radians(meas[STRIKE].to_numpy())
 dip_rad = np.radians(meas[DIP].to_numpy())
 
 # Equal-area (Schmidt) projection: poles to planes sit opposite the dip direction
-pole_trend = (strike_rad + np.pi / 2) % (2 * np.pi)
+pole_trend = (strike_rad - np.pi / 2) % (2 * np.pi)
 pole_r = np.sqrt(2) * np.sin(dip_rad / 2)
 poles = meas.copy()
 poles[X] = pole_r * np.sin(pole_trend)
@@ -170,20 +170,14 @@ for li, level in enumerate(contour_levels):
                 contour_rows.append({X: cx, Y: cy, SEG_ID: f"{li}_{si}", LEVEL: float(li), ORDER: oi})
 contour_pts = pd.DataFrame(contour_rows, columns=[X, Y, SEG_ID, LEVEL, ORDER])
 
-# Mean orientation per feature type; labels pushed radially outward so they
-# clear the dense pole clusters they annotate, capped so near-perimeter
-# clusters don't push the text onto the cardinal labels
+# Mean orientation per feature type; labels shifted east into the sparse part of
+# the net so they clear the pole clusters and their contours
 mean_rows = []
 for ft in features:
     sel = poles[FEATURE] == ft
     mx, my = float(poles.loc[sel, X].mean()), float(poles.loc[sel, Y].mean())
     ms, md = float(poles.loc[sel, STRIKE].mean()), float(poles.loc[sel, DIP].mean())
-    norm = np.hypot(mx, my)
-    if norm > 1e-6:
-        lr = min(norm + 0.30, 0.86 * R_PRIM)
-        lx, ly = mx / norm * lr, my / norm * lr
-    else:
-        lx, ly = mx, my + 0.30
+    lx, ly = mx + 0.55, my * 0.75
     mean_rows.append({X: mx, Y: my, LABEL_X: lx, LABEL_Y: ly, FEATURE: ft, LABEL: f"μ {ms:.0f}°/{md:.0f}°"})
 mean_pts = pd.DataFrame(mean_rows)
 
