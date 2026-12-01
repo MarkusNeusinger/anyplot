@@ -1,7 +1,7 @@
 """anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 88/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
