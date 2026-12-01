@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -42,7 +42,7 @@ sns.set_theme(
 )
 
 # Constants
-Y_RANGE_MV = (-1.8, 2.0)  # vertical window of every strip (10 mm/mV paper)
+Y_RANGE_MV = (-1.2, 2.0)  # vertical window of every strip (10 mm/mV paper)
 CAL_MV = 1.0  # height of the calibration pulse
 
 # Columns: set these to your table's column names
@@ -105,36 +105,11 @@ leads_long = df[df[TIME] <= strip_s].melt(id_vars=TIME, value_vars=LEAD_COLUMNS,
 leads_long[LEAD] = pd.Categorical(leads_long[LEAD], categories=LEAD_COLUMNS, ordered=True)
 
 
-def style_ecg_grid(ax, xmax, x_major, x_minor):
-    """Render an axis as standard ECG paper: major/minor red grid, no ticks, framed."""
-    ax.set_xlim(0, xmax)
-    ax.set_ylim(*Y_RANGE_MV)
-    ax.set_title("")
-    ax.xaxis.set_major_locator(ticker.MultipleLocator(x_major))
-    ax.xaxis.set_minor_locator(ticker.MultipleLocator(x_minor))
-    ax.yaxis.set_major_locator(ticker.MultipleLocator(0.5))
-    ax.yaxis.set_minor_locator(ticker.MultipleLocator(0.1))
-    ax.grid(which="major", color=GRID_RED, alpha=grid_major_alpha, linewidth=0.5)
-    ax.grid(which="minor", color=GRID_RED, alpha=grid_minor_alpha, linewidth=0.3)
-    ax.set_facecolor(PAGE_BG)
-    ax.set_xticklabels([])
-    ax.set_yticklabels([])
-    ax.set_xlabel("")
-    ax.set_ylabel("")
-    ax.tick_params(axis="both", which="both", length=0)
-    for spine in ax.spines.values():
-        spine.set_color(GRID_RED)
-        spine.set_alpha(grid_major_alpha)
-        spine.set_linewidth(0.6)
-
-
 # Exact 3200x1800 canvas; an outer gridspec carves a 3x4 facet block and a
 # full-width rhythm strip into two subfigures, each drawn by the seaborn objects API.
 fig = plt.figure(figsize=(8, 4.5), dpi=400)
 fig.set_facecolor(PAGE_BG)
-outer = fig.add_gridspec(2, 1, height_ratios=[3.05, 1.0], left=0.025, right=0.99, top=0.905, bottom=0.075, hspace=0.10)
-sf_leads = fig.add_subfigure(outer[0])
-sf_rhythm = fig.add_subfigure(outer[1])
+sf_leads, sf_rhythm = fig.subfigures(2, 1, height_ratios=[3.05, 1.0], hspace=0.0)
 sf_leads.set_facecolor(PAGE_BG)
 sf_rhythm.set_facecolor(PAGE_BG)
 
@@ -150,10 +125,45 @@ sf_rhythm.set_facecolor(PAGE_BG)
     .plot()
 )
 
+# Rhythm strip - Lead II running across the full width, also drawn by the objects API.
+sf_rhythm.subplots_adjust(left=0.004, right=0.996, top=0.985, bottom=0.015)
+ax_rhythm = sf_rhythm.subplots()
+(
+    so.Plot(df, x=TIME, y=rhythm_lead)
+    .add(so.Line(color=BRAND, linewidth=0.8))
+    .limit(x=(0, rhythm_s), y=Y_RANGE_MV)
+    .label(x="", y="")
+    .on(ax_rhythm)
+    .plot()
+)
+
+# ECG paper on every strip: 5 mm = 0.2 s = 0.5 mV (bold), 1 mm = 0.04 s = 0.1 mV (light), square cells
+sf_leads.subplots_adjust(left=0.004, right=0.996, top=0.865, bottom=0.01, wspace=0.04, hspace=0.12)
+for ax in [*sf_leads.axes, ax_rhythm]:
+    x_end = ax.get_xlim()[1]
+    ax.set_xlim(0, x_end)
+    ax.set_ylim(*Y_RANGE_MV)
+    ax.set_box_aspect((Y_RANGE_MV[1] - Y_RANGE_MV[0]) / 0.5 / (x_end / 0.2))
+    ax.set_facecolor(PAGE_BG)
+    ax.set_title("")
+    ax.set_xlabel("")
+    ax.set_ylabel("")
+    ax.xaxis.set_major_locator(ticker.MultipleLocator(0.2))
+    ax.xaxis.set_minor_locator(ticker.MultipleLocator(0.04))
+    ax.yaxis.set_major_locator(ticker.MultipleLocator(0.5))
+    ax.yaxis.set_minor_locator(ticker.MultipleLocator(0.1))
+    ax.grid(which="major", color=GRID_RED, alpha=grid_major_alpha, linewidth=0.5)
+    ax.grid(which="minor", color=GRID_RED, alpha=grid_minor_alpha, linewidth=0.3)
+    ax.set_xticklabels([])
+    ax.set_yticklabels([])
+    ax.tick_params(axis="both", which="both", length=0)
+    for spine in ax.spines.values():
+        spine.set_color(GRID_RED)
+        spine.set_alpha(grid_major_alpha)
+        spine.set_linewidth(0.6)
+
 label_bbox = {"boxstyle": "square,pad=0.18", "facecolor": PAGE_BG, "edgecolor": "none", "alpha": 0.75}
-sf_leads.subplots_adjust(wspace=0.05, hspace=0.16)
 for ax, lead in zip(sf_leads.axes, LEAD_COLUMNS, strict=True):
-    style_ecg_grid(ax, strip_s, strip_s / 12.5, strip_s / 62.5)
     ax.text(
         0.03,
         0.94,
@@ -170,7 +180,7 @@ for ax, lead in zip(sf_leads.axes, LEAD_COLUMNS, strict=True):
 # 1 mV calibration pulse in the first panel, parked low-left clear of the trace.
 cal_ax = sf_leads.axes[0]
 cal_x0, cal_w = 0.016 * strip_s, 0.04 * strip_s
-cal_base = Y_RANGE_MV[0] + 0.35
+cal_base = Y_RANGE_MV[0] + 0.05
 cal_ax.plot(
     [cal_x0, cal_x0, cal_x0 + cal_w, cal_x0 + cal_w],
     [cal_base, cal_base + CAL_MV, cal_base + CAL_MV, cal_base],
@@ -182,17 +192,6 @@ cal_ax.text(
     cal_x0 + cal_w + 0.03 * strip_s, cal_base + CAL_MV / 2, "1 mV", fontsize=9, ha="left", va="center", color=INK_SOFT
 )
 
-# Rhythm strip - Lead II running across the full width, also drawn by the objects API.
-ax_rhythm = sf_rhythm.subplots()
-(
-    so.Plot(df, x=TIME, y=rhythm_lead)
-    .add(so.Line(color=BRAND, linewidth=0.8))
-    .limit(x=(0, rhythm_s), y=Y_RANGE_MV)
-    .label(x="", y="")
-    .on(ax_rhythm)
-    .plot()
-)
-style_ecg_grid(ax_rhythm, rhythm_s, rhythm_s / 10, rhythm_s / 50)
 ax_rhythm.text(
     0.006,
     0.92,
