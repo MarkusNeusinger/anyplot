@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: bar-heart-rate-zones
 created: '2026-06-14T21:43:52Z'
-updated: '2026-12-01T10:46:37Z'
+updated: '2026-12-01T10:54:54Z'
 generated_by: claude-sonnet
-workflow_run: 46628765905
+workflow_run: 46630153540
 issue: 8649
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,38 +12,36 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-heart-rate-zones/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Conventional zone colors mapped through the Imprint semantic exception: muted
-    grey, blue, brand green, red, stable across both themes'
+    grey, blue, brand green, ochre, matte red, identical across themes except the
+    adaptive muted Z1'
   - 'Two LabelSets bound to one ColumnDataSource give a clear hierarchy: bold durations
     over soft bpm ranges, never colliding'
-  - 'Clean chrome: both axes titled, no outline box, subtle y-grid only, x-grid off
-    on the categorical axis'
+  - 'Clean chrome: both axes titled, no outline box, subtle y-grid only with a shared
+    ticker, x-grid off on the categorical axis'
   - Realistic 60-minute tempo run summing exactly to 60 min with plausible bpm bands
   - DataFrame-driven code with role constants reads top to bottom
   weaknesses:
-  - 'VQ-07 (both): Z4 Threshold is drawn in the amber anchor #DDCC77, a sand yellow,
-    where the spec names orange for Z4 → the nearest orange Imprint hue, ochre #BD8233.
-    Likely cause: ZONE_COLORS[3] = "#DDCC77".'
   - 'Suggestion: a HoverTool showing zone, duration and heart rate range would add
     value to the HTML output.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title '60-Minute Tempo Run · bar-heart-rate-zones · python · bokeh · anyplot.ai' in dark ink at ~70% width; y-axis 'Time (minutes)' and x-axis 'Heart rate zone' titles in dark ink; ticks 0-25 and zone names in soft ink; subtle y-grid, no x-grid, no outline box (L-shaped axes only) — all readable
-      Data: five bars Z1 Recovery (muted grey #6B6A63), Z2 Endurance blue #4467A3, Z3 Aerobic brand green #009E73, Z4 Threshold sand-yellow amber #DDCC77, Z5 Maximum red #AE3030; each topped by a bold duration ('8 min', '22 min', '15 min', '12 min', '3 min') and a smaller bpm range above it
+      Chrome: title '60-Minute Tempo Run · bar-heart-rate-zones · python · bokeh · anyplot.ai' in dark ink at about 64% width; axis titles 'Heart rate zone' and 'Time (minutes)' in dark ink; ticks 0-25 and zone names in soft ink; subtle y-grid, no x-grid, no outline box — all readable
+      Data: five bars Z1 Recovery muted grey #6B6A63, Z2 Endurance blue #4467A3, Z3 Aerobic brand green #009E73, Z4 Threshold ochre #BD8233 (reads orange), Z5 Maximum matte red #AE3030; each topped by a bold duration (8, 22, 15, 12, 3 min) and a smaller bpm range above it
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
       Chrome: title, axis titles and bold durations in light ink; ticks and bpm ranges in light soft ink; no dark-on-dark text; subtle grid visible
-      Data: blue, green, amber and red identical to light; Z1 grey flips to the dark muted anchor #A8A79F as designed; brand green clearly visible
+      Data: blue, green, ochre and red identical to light; Z1 grey flips to the dark muted anchor #A8A79F by design; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -51,49 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (title ~45pt, axis titles 42pt, ticks 34pt,
-          durations 36pt bold, HR ranges 26pt) and readable in both themes
+        comment: All text sized explicitly (title 47pt via the length formula, axis
+          titles 42pt, ticks 34pt, durations 36pt bold, bpm ranges 26pt) and readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: duration and HR-range labels stack cleanly above
-          every bar, even the short Z5 bar'
+        comment: 'No collisions: bpm range and duration labels stack cleanly above
+          every bar, including the short Z5 bar'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Five wide bars clearly visible in both themes; per-bar labels fit
-          their marks
+        comment: Five wide bars clearly visible on both pages; five per-bar labels
+          fit their marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Five distinct hue families plus zone names on the axis; no red-green
-          sole signal
+        comment: Five distinct hue families plus zone names on the axis; color is
+          never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good use of the canvas, balanced margins, nothing cut off
+        comment: Plot fills the canvas with balanced margins; nothing cut off; 3200x1800
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axes titled: ''Heart rate zone'' and ''Time (minutes)'''
+        comment: Axes titled 'Heart rate zone' and 'Time (minutes)' with unit
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Z1 muted, Z2 blue #4467A3, Z3 brand green, Z5 red #AE3030 follow
-          the semantic exception; Z4 uses the amber anchor #DDCC77, a sand yellow,
-          where the spec names orange (defect line); backgrounds correct'
+        passed: true
+        comment: 'Semantic exception: Z1 muted (theme-adaptive), Z2 blue #4467A3,
+          Z3 brand green #009E73, Z4 ochre #BD8233 (nearest Imprint orange), Z5 red
+          #AE3030; backgrounds correct in both themes'
     design_excellence:
       score: 10
       max: 20
@@ -103,15 +102,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: 'Beyond baseline: deliberate label hierarchy, bold INK durations
-          over smaller INK_SOFT bpm ranges'
+        comment: 'Beyond the baseline: a deliberate two-level label hierarchy, bold
+          INK durations over smaller INK_SOFT bpm ranges'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: No outline box, x-grid off on the categorical axis, 1.23x headroom
-          chosen so stacked labels breathe
+        comment: Headroom of 1.23x chosen so the stacked labels breathe; x-grid off
+          on the categorical axis, no outline box
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -133,21 +132,21 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Zone colors, fixed Z1-Z5 order, duration labels, optional HR ranges,
-          zone names all present (C1-C4)
+        comment: 'All present: fixed Z1-Z5 order, conventional zone colors (C2), duration
+          labels, optional bpm ranges, zone names (C1-C4)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Zero baseline, untruncated time axis, 0-27 range with 5-minute ticks
+        comment: Zero baseline, untruncated 0-27 time axis, 5-minute ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix; zone names on axis
-          make a legend unnecessary (N/A)
+        comment: Title format correct with descriptive prefix; zone names on the axis
+          identify each bar, so no legend is needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -157,21 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: five zones, varied durations, durations plus
-          HR boundaries'
+        comment: 'All aspects shown: five zones with varied durations, duration labels
+          and HR boundaries'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 60-minute tempo run, Z2-heavy, neutral fitness topic
+        comment: Realistic, neutral 60-minute tempo run, Z2-heavy
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Durations sum to 60 min (8+22+15+12+3); HR bands 115-166 bpm plausible
-          for a runner; no Check values in the spec
+        comment: 'Checked: durations 8+22+15+12+3 sum to 60 min, matching the title;
+          bands 115-166 bpm plausible for a runner; the spec has no Check values'
     code_quality:
       score: 10
       max: 10
@@ -181,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports -> Data -> Plot -> Save, no functions
+        comment: Linear Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -193,7 +192,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (pandas, bokeh models, selenium, os/sys/time/Path)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -215,25 +214,25 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource, categorical x_range, vbar bound to source columns,
-          LabelSet from the same source, shared ticker for axis and grid
+        comment: ColumnDataSource, categorical FactorRange from the zone column, vbar
+          bound to source columns including a color column, shared SingleIntervalTicker
+          for axis and grid
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Two LabelSets driven by the columnar data source instead of per-bar
+        comment: Two LabelSets driven by the same ColumnDataSource instead of per-bar
           text calls
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T10:43:09Z'
+  rendered_at: '2026-12-01T10:51:49Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - manual-ticks
   - html-export
   patterns:
   - columndatasource
