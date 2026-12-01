@@ -12,45 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-rete
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - Seaborn native CI band computation via errorbar=("ci", 95) with 50-simulation
-    approach — genuinely idiomatic and distinctive seaborn usage
-  - 'Perfect spec compliance — all required features present: 20% reference line,
-    cohort sizes in legend, correct axis labels with units, all curves start at 100%'
-  - +32pp improvement annotation with bidirectional arrow and 20% target reference
-    line create clear data storytelling and a meaningful focal point
-  - 'Excellent theme adaptation — both light and dark renders are fully readable with
-    correct warm backgrounds (#FAF8F1 / #1A1A17) and all text using theme-adaptive
-    INK tokens'
-  - Perfect code quality — clean KISS structure, np.random.seed(42) for reproducibility,
-    all font sizes explicitly set, no bbox_inches clipping risk
+  - seaborn's errorbar=('ci', 95) aggregates 50 replicate runs per cohort and draws
+    native bootstrap confidence bands around each curve
+  - 'Every A good version shows property met: all curves start at 100%, weeks-since-signup
+    x axis, full 0-100% y axis with gridlines, legend with cohort label and size,
+    dashed 20% threshold behind the curves'
+  - Theme tokens threaded through every chrome element; both renders fully readable
+    with identical Imprint data colors
   weaknesses:
-  - Bottom canvas margin is slightly larger than ideal — some wasted space below the
-    x-axis label reduces canvas utilization
-  - Design visual hierarchy could be stronger — the spec suggests decreasing opacity
-    or thinner lines for older cohorts to emphasize recent improvement; the annotation
-    approach is good but adding linewidth variation (e.g., 1.5px for Jan, 2.5px for
-    May) would reinforce the improving-retention narrative visually
-  - DE-01 limited to 5/8 — the aesthetic is polished but still reads as a well-configured
-    seaborn output rather than publication-ready data journalism
+  - 'Suggestion: the spec''s optional fainter or thinner lines for older cohorts would
+    reinforce the newer-is-better hierarchy.'
+  - 'Suggestion: the delta bracket at week 12 runs across the Feb, Mar and Apr curve
+    ends; offsetting it slightly right of the last week would leave the endpoints
+    unobstructed.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "line-retention-cohort · python · seaborn · anyplot.ai" in dark ink at 12pt, spans ~80% of canvas width (expected for the long mandated format). Y-axis label "Retained Users (%)" and X-axis label "Weeks Since Signup" in dark ink at 10pt, well-proportioned. Tick labels at 8pt in INK_SOFT (#4A4A44), clearly readable. Subtle Y-only grid at alpha=0.12. Bottom spine visible; top/left/right spines removed.
-      Data: 5 cohort lines — Jan 2025 (#009E73 green), Feb 2025 (#C475FD lavender), Mar 2025 (#4467A3 blue), Apr 2025 (#BD8233 ochre), May 2025 (#AE3030 matte red) — canonical Imprint palette order. All start at 100% at week 0 and decay smoothly. Semi-transparent CI bands visible around each line. 20% dashed reference line labeled "20% target" in italic INK_MUTED. Bidirectional arrow annotation at week 12 showing "+32pp improvement" in bold INK_SOFT.
-      Legend: "Signup Cohort" title with all 5 cohorts and their sizes (n=1,245 to n=1,605), positioned upper-right with elevated background (#FFFDF6) and light border.
-      Legibility verdict: PASS — all text clearly readable against the light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-retention-cohort · python · seaborn · anyplot.ai' in dark ink (~55% width); axis titles 'Weeks Since Signup' and 'Retained Users (%)' in dark ink; tick labels in dark grey; subtle y-only grid; bottom spine only; legend 'Signup Cohort' on an elevated off-white box upper right. All readable.
+      Data: five cohort lines with translucent 95% CI bands - Jan 2025 #009E73 green, Feb #C475FD lavender, Mar #4467A3 blue, Apr #BD8233 ochre, May #AE3030 red - all starting at 100% at week 0 and decaying to about 19-52% at week 12. Grey dashed 20% line with italic '20% target' label; a double arrow at week 12 from Jan to May end with bold '+32pp improvement'.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light cream/off-white (INK = #F0EFE8), fully readable. Axis labels in same light tone. Tick labels in INK_SOFT (#B8B7B0), visible against dark background. Grid is subtle and visible. Legend box uses elevated dark bg (#242420) with light text — correct.
-      Data: Colors are IDENTICAL to the light render — Jan 2025 green (#009E73), Feb 2025 lavender (#C475FD), Mar 2025 blue (#4467A3), Apr 2025 ochre (#BD8233), May 2025 red (#AE3030). CI bands, 20% reference line, and +32pp annotation all visible with light-colored text/arrows.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures; "20% target" italic label uses INK_MUTED (#A8A79F), sufficiently light; annotation uses INK_SOFT (#B8B7B0), readable.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light cream, ticks in light grey, legend on #242420 with light text, arrow and annotation in light grey; grid subtle but visible. No dark-on-dark text.
+      Data: categorical colors identical to the light render; CI bands visible as darker tints; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -58,56 +50,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, axes=10, ticks=8, legend=8/9,
-          annotations=8). Readable in both themes at full resolution and mobile scale.
-          Title spans ~80% width — expected for the long mandated format.
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, legend title
+          9 pt, all set explicitly; every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. CI bands merge near week 0 but this is data-inherent
-          (all cohorts start at 100%). Annotation at x=12.25 clears the data area.
-          20% target label at y=17 sits below all data lines.
+        comment: No text collides with text or data; the '+32pp improvement' label
+          sits right of the curve ends, the '20% target' label below its line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at linewidth=2.5 are clearly visible. Seaborn CI bands are
-          appropriately transparent. Both renders show all 5 cohorts distinctly.
+        comment: Five 2.5-width lines with translucent 95% CI bands, clearly distinct;
+          legend line samples match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. 5 distinct hue families used. No red-green
-          as sole distinguishing signal (3 other colors separate green/red in legend).
+        comment: Imprint palette, five distinct hues; green and red never the only
+          signal (legend and line order separate them)
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Good layout overall. Minor: bottom margin below x-axis label is
-          slightly generous, creating some wasted vertical canvas space. Data area
-          fills ~60-65% of canvas height — within acceptable range but could be tighter.'
+        comment: Landscape 3200x1800 canvas well used; legend in the empty upper-right
+          corner, no overflow or clipping
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Retained Users (%)'' with units. X-axis: ''Weeks Since
-          Signup'' — descriptive. Title: correct mandatory format.'
+        comment: '''Weeks Since Signup'' and ''Retained Users (%)'' with unit; mandated
+          title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Jan 2025 = #009E73 (brand green). All 5 positions use
-          canonical Imprint order. Backgrounds correct (#FAF8F1 light, #1A1A17 dark).
-          Data colors identical across both renders. Chrome flips correctly.'
+        comment: 'First cohort #009E73, canonical Imprint order; backgrounds #FAF8F1
+          / #1A1A17; data colors identical in both renders, chrome flips'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -115,25 +103,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above configured defaults: CI bands via simulation approach, improvement
-          annotation, reference line, warm backgrounds — show genuine design thinking.
-          Not yet at publication-ready / FiveThirtyEight level.'
+        comment: 'Above baseline: muted italic threshold label and bold delta label
+          set a deliberate type hierarchy against the plain axis text'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Left+top+right spines removed; Y-only grid at alpha=0.12; deliberate
-          legend chrome tokens applied; Y-axis grid line alpha=0.12 is subtler than
-          the seaborn default. Clear refinement above defaults.
+        comment: 'Above baseline: left spine dropped while ticks stay, y-only grid,
+          thin 0.5 legend frame on the elevated surface, x range extended to give
+          the delta label its own gutter'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: +32pp improvement annotation with bidirectional arrow creates a clear
-          focal point showing the improvement. 20% target line provides a meaningful
-          benchmark. Plot tells the retention improvement story clearly.
+        comment: 'The implementation chose its own focal point: the oldest-to-newest
+          +32pp bracket at week 12 makes the improving-cohort story immediate'
     spec_compliance:
       score: 15
       max: 15
@@ -143,31 +129,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart with multiple cohort curves, all starting at 100%,
-          with CI bands.
+        comment: Multi-cohort retention line chart, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required: 100% start, cohort colors, legend with sizes (n=X,XXX),
-          Y-axis 0-100%, gridlines, time-since-signup X-axis, 20% reference line.
-          Opacity/thickness variation for older cohorts was a ''Consider'' suggestion,
-          not mandatory — implementation uses annotation approach instead.'
+        comment: All curves start at 100%; distinct colors; legend with label and
+          n; y 0-100 with gridlines; x is weeks since signup; optional dashed 20%
+          threshold drawn behind the curves (zorder 1) - all A good version shows
+          bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Weeks Since Signup, Y=Retained Users (%). All 5 cohorts visible
-          for weeks 0-12.
+        comment: x = weeks 0-12, y = retention 0-108 including 0; marks at their aggregated
+          values; integer week ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches required format. Legend shows 'Signup Cohort'
-          with correct labels 'Jan 2025 (n=1,245)' etc.
+        comment: Title in mandated format; legend 'Signup Cohort' with entries 'Jan
+          2025 (n=1,245)' etc.
     data_quality:
       score: 15
       max: 15
@@ -177,25 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: 5 cohorts, full 12-week trajectories, diverging
-          decay rates demonstrating improvement trend, CI uncertainty bands, floor
-          behavior simulating long-term retained users.'
+        comment: Five cohorts over 13 weekly periods showing steep early drop, flattening
+          and an upward-shifting cohort trend
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real SaaS product analytics context (monthly cohorts Jan-May 2025).
-          Cohort sizes (1,245-1,605) realistic. 20% retention benchmark is industry-standard.
-          Neutral business scenario.
+        comment: Monthly SaaS signup cohorts Jan-May 2025 with plausible sizes 1,245-1,605;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention decay from 100% to 20-52% over 12 weeks is plausible for
-          a SaaS product. Improving floors (8%→22%) represent realistic product improvement.
-          +32pp improvement is large but plausible for major onboarding improvements.
+        comment: Retention 100% falling to about 19-52% by week 12 is plausible; spec
+          has no Check values
     code_quality:
       score: 10
       max: 10
@@ -205,59 +187,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → theme tokens → data generation → seaborn
-          plot → annotations → styling → save. No functions or classes.'
+        comment: Imports -> tokens -> data generation -> theme -> plot -> save at
+          top level, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before any random operations.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, pandas, seaborn — all 5 imports are
-          used.
+        comment: os, matplotlib, numpy, pandas, seaborn all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Pythonic: strict=True in zip(), clean f-string formatting. The 50-simulation
-          approach is elegantly leveraged through seaborn''s errorbar API. No over-engineering,
-          no fake UI.'
+        comment: Appropriate complexity; seaborn computes the CI bands, nothing hand-rolled
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400 with no bbox_inches='tight'.
-          Current seaborn 0.13.2 API used.
+        comment: Saves plot-{THEME}.png at dpi=400; current seaborn 0.13 API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expertly uses seaborn''s high-level API: sns.lineplot with hue/hue_order/palette,
-          sns.set_theme() for integrated styling, sns.despine() for spine removal.
-          Axes-level API with ax= parameter. Legend via seaborn''s returned object.
-          All idiomatic patterns.'
+        comment: sns.lineplot with hue/hue_order/palette on tidy long data, sns.set_theme
+          rc tokens, sns.despine - beyond the mandated baseline in feeding replicate
+          rows to seaborn's estimator
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: errorbar=("ci", 95) leverages seaborn's built-in statistical CI computation
-          — deliberately generates 50 simulations per cohort to feed seaborn's aggregation
-          engine. This would require manual fill_between + CI calculation in matplotlib.
-          Distinctive, though replicable in other ways.
+        comment: 'errorbar=(''ci'', 95): seaborn aggregates the 50 replicate runs
+          per cohort and bootstraps the confidence band natively'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16072
+    code: no_visible_improvement
+    note: '#16072 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
