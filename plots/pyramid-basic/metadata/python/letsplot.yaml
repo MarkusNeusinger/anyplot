@@ -2,126 +2,121 @@ library: letsplot
 language: python
 specification_id: pyramid-basic
 created: '2025-12-23T18:15:42Z'
-updated: '2026-06-16T19:34:59Z'
-generated_by: claude-opus
-workflow_run: 27642169620
+updated: '2026-12-01T19:26:21Z'
+generated_by: claude-sonnet
+workflow_run: 46724987620
 issue: 1000
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/letsplot/plot-dark.html
-quality_score: 91
+quality_score: 82
 review:
   strengths:
   - 'First categorical series is brand green #009E73 (Male) with Imprint lavender
-    #C475FD (Female) — palette-compliant, and the data colors are identical across
-    light and dark renders with only chrome flipping'
-  - 'Correct butterfly/pyramid construction: negative-signed male values place bars
-    left of a shared central axis, female bars right, with a symmetric -80..80 break/label
-    scheme for fair comparison'
-  - Strong data storytelling — a black/white emphasis outline spotlights the peak
-    working-age cohorts (20-29, 30-39) and a faint dashed central reference line anchors
-    the two opposing sides
-  - Direct read-off value labels nudged just outside each bar tip, no overlap with
-    bars or the central line
-  - 'Both renders fully theme-correct: warm off-white #FAF8F1 (light) and warm near-black
-    #1A1A17 (dark), all text legible, no dark-on-dark or light-on-light failures'
-  - Canvas exactly 3200x1800; clean KISS code, deterministic data, only used imports
+    #C475FD (Female); data colours identical in both renders, only chrome flips'
+  - 'Correct pyramid construction from a tidy melt: signed values put Male left and
+    Female right of a solid central axis, with a symmetric ±80 scale whose tick labels
+    show magnitudes on both sides'
+  - Age groups ascend bottom to top in their natural order, each label level with
+    its pair of bars
+  - Value labels sit just past each bar tip at a readable size without crowding
+  - 'Both renders theme-correct: #FAF8F1 / #1A1A17 surfaces, subtle 15 % grid, all
+    text legible'
+  - Interactive HTML export alongside the PNG
   weaknesses:
-  - Spec note says category labels 'should be placed along the central axis'; here
-    they sit on the conventional left y-axis instead of straddling the center. This
-    is a standard population-pyramid convention and acceptable, but a centered-label
-    variant would match the spec wording more literally.
-  - geom_text value labels at size=4 (~11pt) are slightly small relative to the large
-    bars; bumping to ~5 would improve read-off prominence without crowding.
-  - Library-distinctive usage is moderate — interactive HTML export is leveraged,
-    but the chart could lean further into lets-plot-specific features (e.g. tooltips
-    configuration) to differentiate from a plain plotnine equivalent.
+  - 'Suggestion: place the age-group labels on the central axis between the two sides,
+    as the spec''s Notes word it, instead of on the left edge.'
+  - 'Suggestion: lets-plot tooltips (layer_tooltips) could show age group, gender
+    and value in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), no pure-white panel.
-      Chrome: title "pyramid-basic · python · letsplot · anyplot.ai" in dark ink, top-left, ~50% width. Y-axis title "Age Group" and X-axis title "Population (thousands)" dark and readable. Tick labels symmetric 80/60/40/20/0/20/40/60/80 in soft ink. Subtle y-only major gridlines. Legend "Gender" on right with Male (green) / Female (lavender) swatches on elevated cream panel.
-      Data: Male bars #009E73 (green) extend left, Female bars #C475FD (lavender) extend right from a dashed central reference line. Black emphasis outline on 20-29 and 30-39 rows. Value labels just outside each bar tip.
-      Legibility verdict: PASS — all title/labels/ticks clearly readable against light background.
+      Background: warm off-white #FAF8F1, no pure-white panel.
+      Chrome: title 'pyramid-basic · python · letsplot · anyplot.ai' top-left in dark ink; axis titles 'Age Group' and 'Population (thousands)' dark; ticks 80 60 40 20 0 20 40 60 80 and age groups 0-9..80+ in soft ink; subtle x-only grid; left and bottom axis lines; legend 'Gender' (Male, Female) on an elevated cream panel at right.
+      Data: Male bars #009E73 extend left, Female bars #C475FD right from a solid soft-ink central axis line; value labels just past each bar tip.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), not pure black.
-      Chrome: title and axis titles in light ink (#F0EFE8), tick labels in soft light ink — all clearly readable. Gridlines subtle and visible. Legend on elevated dark panel with light text. Emphasis outline flips to near-white.
-      Data: colors identical to light render — Male #009E73 green, Female #C475FD lavender. Central dashed line present.
-      Legibility verdict: PASS — no dark-on-dark; all text clearly visible against the near-black background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks and value labels in soft light ink, central axis line light grey; grid faint but visible; legend on a dark elevated panel with light text. No dark-on-dark text.
+      Data: same #009E73 / #C475FD as the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set, readable both themes; value labels slightly
-          small at size=4
+        comment: Font sizes set explicitly (title 16, axis titles 13, ticks 12, value
+          labels geom_text size 5 ≈ 14 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between labels, bars, or central line
+        comment: No text collides with bars, the central axis or other text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data with prominent bars
+        comment: 18 bars, broad and clearly visible; value labels fit outside each
+          bar tip without crowding; legend swatches match the bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender CVD-safe, good contrast
+        comment: Green vs lavender separates by lightness and hue; CVD-safe, good
+          contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800, nothing clipped, good proportions
+        comment: 3200x1800; the pyramid fills the panel, legend at right, nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive with units (thousands)
+        comment: '''Age Group'' and ''Population (thousands)'' with unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint palette, correct backgrounds both
-          themes'
+        comment: 'Male #009E73 first, Female #C475FD second; #FAF8F1 / #1A1A17 backgrounds;
+          grid at the 15 % token'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Emphasis outlines, central reference line, value labels
+        passed: false
+        comment: Style-guide baseline; nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle y-only grid, clean whitespace
+        passed: false
+        comment: Spine and grid rules met (x grid only, subtle); nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point on peak working-age cohorts
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -131,25 +126,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct pyramid/butterfly chart
+        comment: 'Correct pyramid: opposing horizontal bars from a shared central
+          axis; no variant creep'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Opposing bars, symmetric scale, distinct colors, legend
+        comment: Opposing bars, symmetric ±80 scale, distinct colour per side, legend;
+          C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Age groups vs signed population correct
+        comment: Signed values map left/right correctly; bars start at zero; ticks
+          show magnitudes 80..0..80
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct, Male/Female legend
+        comment: Title in the mandated format; legend 'Gender' with Male/Female
     data_quality:
       score: 15
       max: 15
@@ -159,19 +157,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows bidirectional asymmetry across all categories
+        comment: Shows both sides, the asymmetry (more women in older groups) and
+          the bulging silhouette
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Population by age/gender, plausible and neutral
+        comment: Population by age and gender in thousands, plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Thousands, sensible domain values
+        comment: 'Checked: values 18–75 thousand per 10-year group sit on the axis
+          as coded; plausible for a small region'
     code_quality:
       score: 10
       max: 10
@@ -181,61 +181,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: 'Reads top to bottom: column constants, tidy df, melt to long form,
+          plot, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, pandas, lets_plot all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current ggsave
+          API
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Grammar of graphics, coord_flip, scale_fill_manual, layered geoms
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Interactive HTML export, layered emphasis geom
+        passed: false
+        comment: Tidy melt + geom_bar(stat='identity') + coord_flip + scale_fill_manual;
+          standard idioms at the default level
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Interactive HTML export only; nothing beyond what the library prompt
+          mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:22:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - diverging-bars
-  - coord-flip
-  - text-annotation
-  - reference-line
-  - emphasis-highlight
+  - annotations
   patterns:
   - data-generation
-  - layered-geoms
-  dataprep:
-  - sign-transform
+  - wide-to-long
+  dataprep: []
   styling:
-  - publication-ready
-  - theme-adaptive
+  - minimal-chrome

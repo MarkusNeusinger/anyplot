@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -254,13 +254,13 @@ plot = (
     )
     # Element symbol, centered
     + geom_text(
-        mapping=aes(x=GROUP, y="y", label=SYMBOL, color="text_color"), data=df, size=3.0, fontface="bold", vjust=0.6
+        mapping=aes(x=GROUP, y="y", label=SYMBOL, color="text_color"), data=df, size=4.2, fontface="bold", vjust=0.6
     )
     # Atomic number, top-left corner
     + geom_text(
         mapping=aes(x=GROUP, y="y", label="number_label", color="text_color"),
         data=df,
-        size=1.7,
+        size=2.6,
         nudge_x=-0.30,
         nudge_y=0.30,
         hjust=0,
