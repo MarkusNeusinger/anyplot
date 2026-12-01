@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: altair 6.2.1 | Python 3.13.13
 Quality: 87/100 | Updated: 2026-06-17
@@ -19,25 +19,35 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — theme-independent categorical hues. Lithologies are abstract
-# rock-type categories, so positions are assigned 1→N in canonical order, but
-# position 5 (matte red #AE3030) is reserved as the semantic anchor for the
-# unconformity markers (a gap/loss in the geological record) — so lithologies
-# use positions 1,2,3,4,6.
-LITHO_GREEN = "#009E73"  # Imprint 1 — brand, first categorical series
-LITHO_LAV = "#C475FD"  # Imprint 2
-LITHO_BLUE = "#4467A3"  # Imprint 3
-LITHO_OCHRE = "#BD8233"  # Imprint 4
-LITHO_CYAN = "#2ABCCD"  # Imprint 6
-UNCONFORMITY = "#AE3030"  # Imprint 5 — semantic red for missing-time / unconformity
+# Imprint palette: all eight positions in canonical order. Lithologies take the
+# palette without position 5 (matte red #AE3030), which is reserved as the semantic
+# anchor for the unconformity markers (a gap/loss in the geological record).
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+UNCONFORMITY = IMPRINT_PALETTE[4]
+LITHO_PALETTE = [c for c in IMPRINT_PALETTE if c != UNCONFORMITY]
 
-# Data: Grand Canyon sedimentary section, 10 layers spanning Cambrian to Permian
-# Dramatic thickness variation (10-35 m) to showcase the stratigraphic format
-layers = pd.DataFrame(
+# Constants
+# Lithology pattern glyphs approximating FGDC/USGS texture conventions. Single
+# motif per rock type, tiled across the full column width so each layer reads as
+# a true fill texture. Unknown lithologies fall back to a plain dot.
+PATTERN_SYMBOLS = {"Sandstone": "·", "Shale": "—", "Limestone": "▤", "Siltstone": "╌", "Conglomerate": "◯"}
+DEFAULT_PATTERN = "·"
+
+# Columns: set these to your table's column names
+TOP = "Top (m)"  # role: top
+BOTTOM = "Bottom (m)"  # role: bottom
+LITHOLOGY = "Lithology"  # role: lithology
+FORMATION = "Formation"  # role: formation
+AGE = "Age"  # role: age
+UNCONFORMITY_BELOW = "Unconformity below"  # role: extra
+
+# Data: Grand Canyon sedimentary section, 10 layers spanning Cambrian to Permian.
+# Replace this block with your own table, for example df = pd.read_csv("section.csv")
+df = pd.DataFrame(
     {
-        "top": [0, 30, 45, 75, 85, 110, 120, 155, 170, 180],
-        "bottom": [30, 45, 75, 85, 110, 120, 155, 170, 180, 200],
-        "lithology": [
+        TOP: [0, 30, 45, 75, 85, 110, 120, 155, 170, 180],
+        BOTTOM: [30, 45, 75, 85, 110, 120, 155, 170, 180, 200],
+        LITHOLOGY: [
             "Sandstone",
             "Shale",
             "Limestone",
@@ -49,7 +59,7 @@ layers = pd.DataFrame(
             "Siltstone",
             "Sandstone",
         ],
-        "formation": [
+        FORMATION: [
             "Cedar Mesa Fm",
             "Organ Rock Fm",
             "White Rim Fm",
@@ -61,7 +71,7 @@ layers = pd.DataFrame(
             "Temple Butte Fm",
             "Muav Fm",
         ],
-        "age": [
+        AGE: [
             "Permian",
             "Permian",
             "Permian",
@@ -73,26 +83,21 @@ layers = pd.DataFrame(
             "Devonian",
             "Cambrian",
         ],
+        # Erosional gap at the base of the layer (missing time to the layer below)
+        UNCONFORMITY_BELOW: [False, False, False, False, False, True, False, True, False, False],
     }
 )
 
+# Plot
+# Short internal field names (escape-free for Vega-Lite); the column constants stay the source
+layers = df.rename(columns={TOP: "top", BOTTOM: "bottom", LITHOLOGY: "lithology", FORMATION: "formation", AGE: "age"})
 layers["thickness"] = layers["bottom"] - layers["top"]
 layers["mid_depth"] = (layers["top"] + layers["bottom"]) / 2
+depth_domain = [layers["top"].min(), layers["bottom"].max()]
 
-# Lithology → Imprint palette (5 distinct rock types)
-lithology_order = ["Sandstone", "Shale", "Limestone", "Siltstone", "Conglomerate"]
-lithology_colors = {
-    "Sandstone": LITHO_GREEN,
-    "Shale": LITHO_LAV,
-    "Limestone": LITHO_BLUE,
-    "Siltstone": LITHO_OCHRE,
-    "Conglomerate": LITHO_CYAN,
-}
-
-# Lithology pattern glyphs approximating FGDC/USGS texture conventions. Single
-# motif per rock type, tiled across the full column width (rows × columns) so each
-# layer reads as a true fill texture rather than a centered band.
-pattern_symbols = {"Sandstone": "·", "Shale": "—", "Limestone": "▤", "Siltstone": "╌", "Conglomerate": "◯"}
+# Lithology → Imprint palette, in order of first appearance
+lithology_order = list(layers["lithology"].unique())
+lithology_colors = {name: LITHO_PALETTE[i % len(LITHO_PALETTE)] for i, name in enumerate(lithology_order)}
 
 # Column horizontal span (data units within x_domain) — the rectangles and the
 # tiled texture share these bounds.
@@ -105,9 +110,9 @@ col_x = [COL_L + 0.35 + i * ((COL_R - COL_L - 0.7) / (n_cols - 1)) for i in rang
 pattern_rows = []
 for _, row in layers.iterrows():
     layer_height = row["bottom"] - row["top"]
-    n_rows = max(2, int(layer_height / 6))
+    n_rows = max(2, int(layer_height / (depth_domain[1] - depth_domain[0]) * (100 / 3) + 1e-9))
     spacing = layer_height / (n_rows + 1)
-    sym = pattern_symbols[row["lithology"]]
+    sym = PATTERN_SYMBOLS.get(row["lithology"], DEFAULT_PATTERN)
     for i in range(n_rows):
         depth = row["top"] + spacing * (i + 1)
         for xp in col_x:
@@ -115,24 +120,19 @@ for _, row in layers.iterrows():
 pattern_df = pd.DataFrame(pattern_rows)
 
 # Age groups — one bracket per contiguous geological period
-age_groups = []
-current_age = None
-for _, row in layers.iterrows():
-    if row["age"] != current_age:
-        current_age = row["age"]
-        group_rows = layers[layers["age"] == current_age]
-        age_groups.append(
-            {
-                "age": current_age,
-                "top": group_rows["top"].min(),
-                "bottom": group_rows["bottom"].max(),
-                "mid_depth": (group_rows["top"].min() + group_rows["bottom"].max()) / 2,
-            }
-        )
-age_df = pd.DataFrame(age_groups)
+age_df = (
+    layers.groupby("age", sort=False)
+    .agg(top=("top", "min"), bottom=("bottom", "max"))
+    .reset_index()
+    .assign(mid_depth=lambda g: (g["top"] + g["bottom"]) / 2)
+)
 
-# Unconformities at major age boundaries (missing time / erosional gaps)
-unconformity_df = pd.DataFrame({"depth": [120, 170], "label": ["Unconformity", "Unconformity"]})
+# Unconformities (missing time / erosional gaps) at the base of the flagged layers
+unconformity_df = pd.DataFrame({"depth": layers.loc[df[UNCONFORMITY_BELOW].fillna(False).astype(bool), "bottom"]})
+unconformity_df["label"] = "Unconformity"
+# Label box centred on the rule, ±5.5 m so it stays inside a 10 m thick layer's neighbours
+unconformity_df["box_top"] = unconformity_df["depth"] - 5.5
+unconformity_df["box_bottom"] = unconformity_df["depth"] + 5.5
 
 # Shared horizontal layout — generous x domain spreads side labels into clear lanes
 x_domain = [0, 20]
@@ -145,7 +145,7 @@ rects = (
         y=alt.Y(
             "top:Q",
             title="Depth (m)",
-            scale=alt.Scale(domain=[0, 200], reverse=True),
+            scale=alt.Scale(domain=depth_domain, reverse=True),
             axis=alt.Axis(
                 labelFontSize=11,
                 titleFontSize=13,
@@ -164,7 +164,7 @@ rects = (
         x2="x2:Q",
         color=alt.Color(
             "lithology:N",
-            title="Lithology",
+            title=LITHOLOGY,
             scale=alt.Scale(domain=lithology_order, range=[lithology_colors[k] for k in lithology_order]),
             legend=alt.Legend(
                 titleFontSize=12,
@@ -181,11 +181,11 @@ rects = (
             ),
         ),
         tooltip=[
-            alt.Tooltip("formation:N", title="Formation"),
-            alt.Tooltip("lithology:N", title="Lithology"),
-            alt.Tooltip("age:N", title="Age"),
-            alt.Tooltip("top:Q", title="Top (m)"),
-            alt.Tooltip("bottom:Q", title="Bottom (m)"),
+            alt.Tooltip("formation:N", title=FORMATION),
+            alt.Tooltip("lithology:N", title=LITHOLOGY),
+            alt.Tooltip("age:N", title=AGE),
+            alt.Tooltip("top:Q", title=TOP),
+            alt.Tooltip("bottom:Q", title=BOTTOM),
             alt.Tooltip("thickness:Q", title="Thickness (m)"),
         ],
     )
@@ -228,7 +228,7 @@ age_brackets_v = (
 # never reaching back into the depth-axis tick numbers (140/160/180).
 age_labels = (
     alt.Chart(age_df)
-    .mark_text(fontSize=10, fontStyle="italic", fontWeight="bold", align="left", color=INK)
+    .mark_text(fontSize=11, fontStyle="italic", fontWeight="bold", align="left", color=INK)
     .encode(y=alt.Y("mid_depth:Q"), x=alt.X("x_pos:Q", scale=alt.Scale(domain=x_domain)), text="age:N")
     .transform_calculate(x_pos="0.9")
 )
@@ -255,13 +255,19 @@ unconformity_rules = (
     .transform_calculate(x1=f"{COL_L}", x2=f"{COL_R}")
 )
 
-# Unconformity labels — pinned just inside the column's left edge, lifted clear of
-# the layer texture above the dashed rule
+# Unconformity labels — an opaque box centred on the dashed rule inside the column's
+# left edge, so the text never competes with the layer texture or boundary lines
+unconformity_boxes = (
+    alt.Chart(unconformity_df)
+    .mark_rect(fill="#FFFDF6", stroke=UNCONFORMITY, strokeWidth=1.2)
+    .encode(y=alt.Y("box_top:Q"), y2="box_bottom:Q", x=alt.X("x1:Q", scale=alt.Scale(domain=x_domain)), x2="x2:Q")
+    .transform_calculate(x1=f"{COL_L + 0.15}", x2=f"{COL_L + 3.15}")
+)
 unconformity_labels_chart = (
     alt.Chart(unconformity_df)
-    .mark_text(fontSize=12, color=UNCONFORMITY, fontWeight="bold", align="left", dy=-11)
+    .mark_text(fontSize=12, color=UNCONFORMITY, fontWeight="bold", align="left")
     .encode(y=alt.Y("depth:Q"), x=alt.X("x_pos:Q", scale=alt.Scale(domain=x_domain)), text="label:N")
-    .transform_calculate(x_pos=f"{COL_L + 0.15}")
+    .transform_calculate(x_pos=f"{COL_L + 0.35}")
 )
 
 # Compose all layers
@@ -276,11 +282,14 @@ chart = (
         + age_brackets_v
         + age_bracket_ticks
         + unconformity_rules
+        + unconformity_boxes
         + unconformity_labels_chart
     )
     .properties(
-        width=700,
-        height=280,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         title=alt.Title(
             title,
             fontSize=16,
@@ -293,8 +302,7 @@ chart = (
             subtitlePadding=6,
         ),
     )
-    .configure_view(strokeWidth=0, fill=PAGE_BG)
-    .configure(background=PAGE_BG)
+    .configure(background=PAGE_BG, view=alt.ViewConfig(stroke=None, fill=PAGE_BG))
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
