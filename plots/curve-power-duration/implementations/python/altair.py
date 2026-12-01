@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -57,7 +57,7 @@ ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 SERIES = [POWER, MODEL_POWER]
 asymptote = df[MODEL_POWER].min()  # CP: the model's long-duration limit
 x_lo, x_hi = df[DURATION].min(), df[DURATION].max()
-y_lo, y_hi = df[SERIES].min().min() * 0.7, df[SERIES].max().max() * 1.1
+y_lo, y_hi = df[SERIES].min().min() * 0.8, df[SERIES].max().max() * 1.1
 label_expr = " : ".join(f"datum.value === {v} ? '{t}'" for v, t in TICK_LABELS.items()) + " : ''"
 
 ref_df = pd.DataFrame({"t": list(REFERENCE_S), "label": list(REFERENCE_S.values())})
@@ -72,18 +72,21 @@ base = (
             DURATION.translate(ESCAPE),
             type="quantitative",
             title="Duration",
-            scale=alt.Scale(type="log", domain=[x_lo, x_hi]),
+            scale=alt.Scale(type="log", domain=[x_lo, x_hi], nice=False),
             axis=alt.Axis(values=list(TICK_LABELS), labelExpr=label_expr, grid=False),
         ),
         y=alt.Y(
-            "watts:Q", title="Power (W)", scale=alt.Scale(domain=[y_lo, y_hi], clamp=True), axis=alt.Axis(grid=True)
+            "watts:Q",
+            title="Power (W)",
+            scale=alt.Scale(domain=[y_lo, y_hi], clamp=True, nice=False),
+            axis=alt.Axis(grid=True),
         ),
         color=alt.Color(
             "series:N",
             title=None,
             sort=None,
             scale=alt.Scale(domain=SERIES, range=IMPRINT_PALETTE),
-            legend=alt.Legend(orient="top-right", symbolSize=100),
+            legend=alt.Legend(orient="top-right", symbolType="stroke", symbolStrokeWidth=3, symbolSize=300),
         ),
         strokeDash=alt.StrokeDash(
             "series:N", sort=None, scale=alt.Scale(domain=SERIES, range=[[1, 0], [12, 4]]), legend=None
@@ -96,7 +99,9 @@ base = (
     )
 )
 
-lines = base.mark_line(strokeWidth=3)
+# Model line is drawn after the empirical layers so it stays visible where the two coincide
+empirical = base.transform_filter(alt.datum.series == POWER).mark_line(strokeWidth=2)
+model_line = base.transform_filter(alt.datum.series == MODEL_POWER).mark_line(strokeWidth=3)
 points = base.transform_filter(alt.datum.series == POWER).mark_point(size=40, filled=True, opacity=0.9)
 
 cp_rule = alt.Chart(cp_df).mark_rule(color=INK_SOFT, strokeWidth=1, strokeDash=[5, 5]).encode(y="y:Q")
@@ -113,7 +118,7 @@ ref_labels = (
 )
 
 chart = (
-    alt.layer(lines, points, cp_rule, cp_label, ref_rules, ref_labels)
+    alt.layer(empirical, points, model_line, cp_rule, cp_label, ref_rules, ref_labels)
     .properties(
         width=800,
         height=450,
