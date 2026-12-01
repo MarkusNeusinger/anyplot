@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T23:01:12Z'
-updated: '2026-12-01T13:13:44Z'
+updated: '2026-12-01T13:21:47Z'
 generated_by: claude-sonnet
-workflow_run: 46652851847
+workflow_run: 46654312111
 issue: 4576
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,54 +12,46 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 87
 review:
   strengths:
-  - 'Correct lower-hemisphere equal-area math: poles at r = sqrt(2)·sin(dip/2) on
-    the side opposite the dip direction, great circles bowed toward their dip direction
-    inside the primitive'
+  - 'Correct lower-hemisphere equal-area math: poles at r = sqrt(2)·sin(dip/2) opposite
+    the dip direction, great circles bowed toward their dip direction inside the primitive'
+  - 'Kamb counting done right: counting cap of area 9/(N+9) on the sphere, contoured
+    at 2-10 σ above a uniform distribution, with σ labels and a legend entry'
+  - Density contours in neutral ink with graded line weight, so they read apart from
+    the feature-type colors in both themes
   - 'Redundant encoding: a distinct Imprint color and marker shape per feature type,
     brand green first'
   - Native polar axes (theta zero at N, clockwise) give the net, 10° spokes and bold
     haloed N/E/S/W labels with little code
-  - imprint_seq fields ramp with the theme's own stops; both renders theme-correct
-    and fully legible
   - 'Adaptable data zone: tidy DataFrame read through column constants, feature types
     and colors taken from the data order'
   weaknesses:
-  - 'VQ-02 (both): the legend''s top-left corner covers a stretch of the primitive
-    circle in the SE and sits flush against the 150° degree label → keep the legend
-    fully outside the primitive with a gap to the label. Likely cause: legend bbox_to_anchor=(1.11,
-    -0.07) with borderpad 0.8.'
-  - 'VQ-05 (both): the 15 pt title spans about 93 % of the 2400 px canvas with ~65
-    px margins → about 12 pt per the matplotlib prompt (−3 pt). Likely cause: ax.set_title(...,
-    fontsize=15).'
-  - 'SC-02 (both): density is a spherical Gaussian kernel at levels set as fractions
-    of the maximum, not Kamb contours, and its pale-mint-to-green fill shares Bedding''s
-    #009E73 hue, so the band around the Fault cluster reads as Bedding (C5) → Kamb
-    counting with sigma-multiple levels, drawn so the fill does not read as a feature-type
-    color (e.g. opaque low-alpha ramp or contour lines only). Likely cause: the Z
-    kernel loop, levels=np.linspace(Z.max()*0.22, ...), contourf alpha=0.5.'
-  - 'SC-04 (both): the density shading has eight bands but no key, so a reader cannot
-    read a density value off it → add a colorbar or level labels for the contours.
-    Likely cause: contourf without fig.colorbar or ax.clabel.'
-  - 'Suggestion: draw every plane''s great circle at low alpha instead of four representatives
-    per feature type, so the arcs match the pole count.'
+  - 'VQ-02 (both): Kamb contour labels sit under the data — the ''8σ'' label at the
+    Bedding cluster is partly covered by pole circles and the ''6σ'' label in the
+    Fault cluster is garbled under triangles and a Joint arc → place contour labels
+    where no pole or arc covers them. Likely cause: ax.clabel(cs, inline=True) with
+    default label positions while the poles draw at zorder=5 above the contours.'
+  - 'Suggestion: smooth the Kamb count grid (or refine it) so the contour lines lose
+    their staircase edges.'
+  - 'Suggestion: draw every plane''s great circle at low alpha instead of a mean plane
+    plus four representatives per feature type.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: dark title 'stereonet-equal-area · python · matplotlib · anyplot.ai' at the top (~93 % of width); bold dark N/E/S/W with halos, soft-ink degree labels every 30° on 10° radial spokes; black primitive circle; legend lower right titled 'Feature type' on elevated cream fill, its corner over the primitive near 150°. All readable.
-      Data: green #009E73 circles (Bedding poles) clustered NW near the center; lavender squares (Joint poles) near the SW rim; blue triangles (Fault poles) on the E side. Green arcs run NE-SW bowed SE, lavender arcs WNW-ESE, blue arcs N-S bowed W. Pale mint to green density bands with hairline outlines around the three clusters. First series is brand green.
+      Chrome: dark 12 pt title 'stereonet-equal-area · python · matplotlib · anyplot.ai' (~75 % of width); bold dark haloed N/E/S/W, soft-ink degree labels every 30° on 10° radial spokes; black primitive circle; two-column legend below the net titled 'Feature type' with Bedding/Joint/Fault poles and a 'Kamb density (σ above uniform)' line entry. All readable.
+      Data: green #009E73 circles (Bedding poles) NW near the center; lavender squares (Joint poles) at the SW rim; blue triangles (Fault poles) on the E side. Green arcs NE-SW bowed SE, lavender arcs WNW-ESE, blue arcs N-S bowed W. Dark-gray Kamb contour lines with 2σ-8σ labels close around each cluster. First series is brand green.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: light title, light bold cardinals, light-gray degree labels and faint spokes, light primitive circle, legend on #242420 with light text. No dark-on-dark text.
-      Data: identical categorical colors and marker shapes; density bands use the dark imprint_seq fields stops (dark olive to green), as expected for a continuous ramp.
+      Data: identical categorical colors and marker shapes; contour lines and σ labels switch to light gray and stay readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -67,50 +59,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 15 pt, degree labels 9 pt, bold 14 pt cardinals, legend 9 pt;
-          all readable in both themes
+        comment: Title 12 pt, degree labels 9 pt, bold haloed 14 pt cardinals, contour
+          labels 8 pt, legend 9 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: false
-        comment: Legend's top-left corner sits over the primitive circle in the SE
-          and crowds the 150° label (defect line)
+        comment: Kamb contour labels '8σ' (Bedding) and '6σ' (Fault) are partly covered
+          by pole markers and an arc (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Poles sized for ~75 points with page-colored halos; great circles
-          and contours visible in both themes
+        comment: ~75 poles sized with page-colored halos; arcs and contour lines visible
+          in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus a distinct marker shape per feature type; no red-green
-          signal
+        comment: Imprint hues plus a distinct marker shape per feature type; neutral
+          contour lines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square 2400x2400 net fills the canvas; the 15 pt title spans ~93
-          % of the canvas width (defect line)
+        passed: true
+        comment: Square 2400x2400 canvas; net, title and two-column legend below fit
+          with margins; title ~75 % of width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Cardinal letters and degree labels stand in for axes; title in the
-          mandated format
+        comment: Cardinal letters and degree labels stand in for axes; legend title
+          'Feature type'; mandated title format
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first, canonical Imprint order, imprint_seq fields stops
-          per theme, theme-correct backgrounds
+        comment: Brand green first, canonical Imprint order, contours in neutral ink,
+          theme-correct backgrounds in both renders
     design_excellence:
       score: 11
       max: 20
@@ -128,17 +120,17 @@ review:
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: page-colored withStroke halos separate piled poles,
-          hairline contour outlines over the tinted bands'
+        comment: 'Beyond baseline: page-colored withStroke halos separate piled poles;
+          contour line weight graded by sigma level'
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: 'Focal point chosen: Bedding poles larger and its circles bolder,
-          with a bold mean plane per feature type'
+        comment: 'Focal point chosen: Bedding poles larger and its arcs bolder, with
+          a bold mean plane per feature type'
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,26 +141,26 @@ review:
         comment: Lower-hemisphere equal-area (Schmidt) stereonet
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Density is a Gaussian-kernel field at relative levels, not Kamb,
-          and its mint/green fill shares Bedding's hue, so C5 is only partly met (defect
-          line)
+        passed: true
+        comment: Great circles, poles, 10° spokes, N label, color-coded legend, Kamb
+          contours in sigma levels inside the primitive and distinct from feature
+          colors (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Poles plotted opposite the dip direction (trend strike+270) at r
-          = sqrt(2)·sin(dip/2); arcs bow toward the dip direction
+        comment: Poles at trend strike+270, r = sqrt(2)·sin(dip/2); arcs bow toward
+          the dip direction
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title correct; legend titled 'Feature type'; density shading has
-          no key (defect line)
+        passed: true
+        comment: Title correct; legend keys feature types and the Kamb contour line;
+          contours carry σ labels
     data_quality:
       score: 15
       max: 15
@@ -178,7 +170,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Great circles, poles, density, three feature types in distinct clusters
+        comment: Great circles, poles, density contours, three feature types in distinct
+          clusters
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,8 +183,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked Bedding (strike 45, dip 30): poles at trend ~315°, r ~0.36
-          in render, matching the computation'
+        comment: 'Checked Bedding (45/30): poles at trend ~315°, r ~0.35; Joint (300/72):
+          trend ~210°, r ~0.83; Fault (185/58): trend ~95°, r ~0.66 — all match the
+          computation; Kamb A = 9/(N+9), sigma = sqrt(NA(1-A))'
     code_quality:
       score: 10
       max: 10
@@ -201,7 +195,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, imports, data, plot, save; no functions or classes
+        comment: 'Flat script: imports, data, plot, save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -219,15 +213,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorised great-circle and kernel math, no fake UI
+        comment: Vectorised great-circle and Kamb counting math; no stereonet package
+          installed to compute with; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
+        comment: Saves plot-{THEME}.png, current API, no bbox_inches='tight'
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -236,33 +231,34 @@ review:
         max: 5
         passed: false
         comment: Polar projection with set_theta_zero_location/set_theta_direction,
-          contourf/contour on polar axes, LineCollection for arcs
+          contour + clabel on polar axes, LineCollection for arcs, legend from get_legend_handles_labels
+          plus a proxy Line2D
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: patheffects.withStroke halos and LineCollection batches beyond the
-          mandated basics
+        comment: patheffects.withStroke halos, clabel with a formatter, LineCollection
+          batches beyond the mandated basics
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T13:09:49Z'
+  rendered_at: '2026-12-01T13:17:53Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
-  - contour
+  - manual-ticks
   - annotations
   - custom-legend
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
-  - columns-as-constants
+  - matrix-construction
   dataprep:
-  - kde
-  - coordinate-transform
+  - binning
   styling:
   - alpha-blending
   - edge-highlighting
-  - path-effects
+  - grid-styling

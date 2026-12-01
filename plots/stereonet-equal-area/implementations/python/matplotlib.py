@@ -1,7 +1,7 @@
 """ anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.collections import LineCollection
-from matplotlib.colors import LinearSegmentedColormap
+from matplotlib.lines import Line2D
 
 
 # Theme-adaptive chrome (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -25,17 +25,10 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — first series is brand green; geological feature types are abstract
 # so the canonical order applies (the first feature type is the primary focus and keeps slot 1).
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Single-polarity density → imprint_seq fields ramp (colored cells fill the plot)
-SEQ_FIELDS = (
-    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
-    if THEME == "light"
-    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
-)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 # Constants
 MARKERS = ["o", "s", "^", "D", "v", "P", "X", "h"]  # one marker shape per feature type, in order
-KERNEL_SIGMA = 0.20  # angular width (rad) of the spherical Gaussian density kernel
+CONTOUR_SIGMAS = [2, 4, 6, 8, 10]  # Kamb contour levels, in standard deviations above a uniform distribution
 
 # Columns: set these to your table's column names
 STRIKE = "Strike (°)"  # role: strike
@@ -98,15 +91,22 @@ gx = np.sin(colat_grid) * np.sin(THETA)
 gy = np.sin(colat_grid) * np.cos(THETA)
 gz = np.cos(colat_grid)
 
-Z = np.zeros(THETA.shape)
-for j in range(len(df)):
+# Kamb counting: points inside a counting circle of area fraction A around each grid node,
+# contoured in standard deviations above the count expected for a uniform distribution
+n_poles = len(df)
+kamb_area = 9 / (n_poles + 9)
+counts = np.zeros(THETA.shape)
+for j in range(n_poles):
     cos_dist = gx * pole_vx[j] + gy * pole_vy[j] + gz * pole_vz[j]
-    Z += np.exp(-(np.arccos(np.clip(cos_dist, -1, 1)) ** 2) / (2 * KERNEL_SIGMA**2))
+    counts += cos_dist >= 1 - kamb_area
+expected = n_poles * kamb_area
+Z = (counts - expected) / np.sqrt(n_poles * kamb_area * (1 - kamb_area))
 
-# Threshold the lowest band so only clustered orientations are tinted (not the whole disk)
-levels = np.linspace(Z.max() * 0.22, Z.max(), 8)
-ax.contourf(THETA, R, Z, levels=levels, cmap=imprint_seq, alpha=0.5, zorder=1)
-ax.contour(THETA, R, Z, levels=levels, colors=INK_MUTED, alpha=0.30, linewidths=0.5, zorder=1)
+# Contour lines only, in neutral ink, so they read apart from the feature-type colors
+cs = ax.contour(
+    THETA, R, Z, levels=CONTOUR_SIGMAS, colors=INK_SOFT, linewidths=np.linspace(0.8, 2.0, len(CONTOUR_SIGMAS)), zorder=1
+)
+ax.clabel(cs, fmt=lambda v: f"{v:.0f}σ", fontsize=8, inline=True)
 
 # Great circles per feature type — bold mean plane + a representative subset.
 # Vectorised inline over the small set so no helper function is needed.
@@ -190,10 +190,16 @@ ax.grid(True, alpha=0.15, linewidth=0.5, color=INK)
 circle_theta = np.linspace(0, 2 * np.pi, 300)
 ax.plot(circle_theta, np.ones_like(circle_theta), color=INK, linewidth=2.0, zorder=4)
 
-# Legend positioned clear of the perimeter ticks
+# Legend in one row below the net, clear of the primitive and its degree labels
+handles, labels = ax.get_legend_handles_labels()
+handles.append(Line2D([], [], color=INK_SOFT, linewidth=1.4))
+labels.append("Kamb density (σ above uniform)")
 legend = ax.legend(
-    loc="lower right",
-    bbox_to_anchor=(1.11, -0.07),
+    handles,
+    labels,
+    loc="upper center",
+    bbox_to_anchor=(0.5, -0.07),
+    ncol=2,
     title=FEATURE,
     title_fontsize=9,
     fontsize=9,
@@ -210,9 +216,9 @@ for text in legend.get_texts():
     text.set_color(INK_SOFT)
 
 ax.set_title(
-    "stereonet-equal-area · python · matplotlib · anyplot.ai", fontsize=15, fontweight="medium", pad=16, color=INK
+    "stereonet-equal-area · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", pad=10, color=INK
 )
 
 # Save — square canvas, no bbox_inches="tight" (it would shave the canvas off-target)
-fig.subplots_adjust(left=0.07, right=0.93, top=0.88, bottom=0.07)
+fig.subplots_adjust(left=0.07, right=0.93, top=0.87, bottom=0.19)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
