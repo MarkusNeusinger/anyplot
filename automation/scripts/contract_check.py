@@ -645,7 +645,7 @@ def _letsplot_framed(code: str) -> bool:
     """A ``panel_background`` rectangle that leaves its stroke at lets-plot's default, a frame on four sides.
 
     A color, a size, a linetype or ``blank`` is the file's own choice of a stroke (``None`` is the default again),
-    and so are a second positional argument and keywords the call takes from a dict. Themes add up, so one
+    and so are a second positional argument and arguments the call unpacks. Themes add up, so one
     ``panel_background`` with a choice, such as ``element_blank()``, leaves the file unflagged.
     """
     try:
@@ -663,7 +663,8 @@ def _letsplot_framed(code: str) -> bool:
                 return False
             given = {inner.arg: inner.value for inner in keyword.value.keywords}
             chosen = any(not _is_none(given[name]) for name in _STROKE_KEYWORDS & given.keys())
-            if chosen or None in given or len(keyword.value.args) > 1:
+            args = keyword.value.args
+            if chosen or None in given or len(args) > 1 or any(isinstance(arg, ast.Starred) for arg in args):
                 return False
             framed = True
     return framed

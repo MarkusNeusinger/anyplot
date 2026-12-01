@@ -975,6 +975,7 @@ plot = gggrid(panels, ncol=2) + ggsize(800, 450) + theme(plot_background=element
         ("element_rect(blank=True)", False),
         ("element_rect(PAGE_BG, INK_SOFT)", False),
         ("element_rect(**PANEL)", False),
+        ("element_rect(*PANEL)", False),
         ("element_blank()", False),
         ("'blank'", False),
         ("panel_rect", False),
