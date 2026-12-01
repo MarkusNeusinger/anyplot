@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -59,10 +59,6 @@ green = IMPRINT_PALETTE[0]
 # Producer's risk (α): probability of rejecting an acceptable lot — shade above curve up to AQL
 aql_mask = x_first <= AQL
 ax.fill_between(x_first[aql_mask], y_first[aql_mask], 1.0, alpha=0.25, color=green, label="Producer's risk (α)")
-
-# Consumer's risk (β): probability of accepting a bad lot
-ltpd_mask = x_first >= LTPD
-ax.fill_between(x_first[ltpd_mask], 0, y_first[ltpd_mask], alpha=0.40, color=RISK_RED, label="Consumer's risk (β)")
 
 # AQL and LTPD reference lines, named at the top (x in data, y in axes fraction)
 for x_ref, name in ((AQL, "AQL"), (LTPD, "LTPD")):
