@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -98,9 +98,9 @@ ax.plot(
 # Phase margin: gain crossover on unit circle (|H|=1)
 ax.plot(real[wgc_idx], imag[wgc_idx], "D", color=BRAND, markersize=7, zorder=6)
 ax.annotate(
-    r"$\phi_m$" + f" = {pm_deg:.1f}°",
+    r"$\phi_m$" + f" = {pm_deg:.1f}°\nat ω={omega[wgc_idx]:.1f}",
     xy=(real[wgc_idx], imag[wgc_idx]),
-    xytext=(14, 12),
+    xytext=(4, 22),
     textcoords="offset points",
     fontsize=9,
     color=BRAND,
@@ -113,15 +113,15 @@ ax.annotate(
 # Gain margin: phase crossover on negative real axis (phase = -180°)
 ax.plot(real[wpc_idx], imag[wpc_idx], "s", color=CRITICAL_COLOR, markersize=6, zorder=6)
 ax.annotate(
-    r"$G_m$" + f" = {gm_db:.1f} dB",
+    r"$G_m$" + f" = {gm_db:.1f} dB\nat ω={omega[wpc_idx]:.1f}",
     xy=(real[wpc_idx], imag[wpc_idx]),
-    xytext=(-30, 45),
+    xytext=(25, -40),
     textcoords="offset points",
     fontsize=9,
     color=CRITICAL_COLOR,
     fontweight="bold",
-    ha="center",
-    va="bottom",
+    ha="left",
+    va="top",
     zorder=6,
     arrowprops={"arrowstyle": "->", "color": CRITICAL_COLOR, "lw": 1.0, "shrinkA": 0, "shrinkB": 5},
 )
