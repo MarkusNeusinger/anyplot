@@ -2,138 +2,139 @@ library: plotly
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:37:12Z'
-updated: '2026-06-20T22:53:25Z'
+updated: '2026-12-01T22:57:42Z'
 generated_by: claude-sonnet
-workflow_run: 27885949737
+workflow_run: 46763479385
 issue: 4424
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - Sophisticated gradient line technique using 100 segmented Scatter traces — canonical
-    Plotly approach for gradient lines executed with clean vectorized numpy pre-computation
-  - 'Complete spec compliance: both required curve types (Lissajous + Archimedean
-    spiral), equal aspect ratio, direction encoding, start/end labels all present'
-  - Invisible marker trick for hover + shared colorbar is an elegant Plotly-specific
-    pattern
-  - Full theme-adaptive chrome with correct INK/INK_SOFT/ELEVATED_BG/GRID tokens applied
-    throughout
-  - 'Correct imprint_seq palette for continuous direction encoding; backgrounds exactly
-    #FAF8F1 / #1A1A17'
-  - Interactive updatemenus Reset View button showcases genuine Plotly interactivity
-    (real relayout, not simulated)
+  - Both required curves in equal-aspect panels (scaleanchor/scaleratio=1), each titled
+    by name and formula, 2000 points per curve for smooth loops and crossings
+  - Start circle and end square take the two ends of the gradient, and their annotation
+    cards use the same colors as borders with INK text, readable in both themes
+  - Hover-only marker trace with hovertemplate and customdata shows t, x and y in
+    the HTML and also carries the single shared colorbar 'Curve progress (t)'
+  - Tidy df with column constants and a groupby loop drives subplots, annotations
+    and axis titles, so the file adapts to other curves
+  - Theme tokens (INK, INK_SOFT, GRID, ELEVATED_BG) threaded through every chrome
+    element including the updatemenus button and colorbar card
   weaknesses:
-  - All 4 spines visible on both subplots (showline=True on all axes); style guide
-    recommends removing top and right spines for cleaner L-shaped frame
-  - Lissajous start and end markers both fall at origin (0,0) — closed curve means
-    green circle is hidden under blue square; consider a visual treatment to acknowledge
-    this
-  - Blue annotation text (#4467A3) on dark ELEVATED_BG (#242420) has lower contrast
-    in dark render — consider using INK or INK_SOFT for annotation text color instead
-    of hardcoded data color
+  - 'VQ-07 (both): the curve gradient and the colorbar use the earlier two-stop ramp
+    #009E73 → #4467A3, identical in both themes → the marks stops of imprint_seq for
+    each theme (light [[0, #009E73], [0.687, #024582], [1, #351E45]], dark [[0, #6F7E20],
+    [0.21, #009E73], [1, #CDD9FF]]), with the 100 segment colors sampled from that
+    scale (plotly.colors.sample_colorscale) and the start/end markers taking its two
+    ends. Likely cause: imprint_seq = [[0.0, START_COLOR], [1.0, END_COLOR]] and the
+    hand-interpolated seg_rgb between the same two hexes.'
+  - 'Suggestion: the Reset View button repeats the modebar''s autoscale and occupies
+    the bottom strip of the static PNG; leaving it out would give both panels more
+    height.'
+  - 'Suggestion: per-panel t values on the colorbar (0, 2π / 4π) would tell the reader
+    the t range the shared Start/Midpoint/End bar stands for.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "line-parametric · python · plotly · anyplot.ai" centered, dark text (#1A1A17), readable. Subplot titles with formulas in dark text. Axis labels "x(t)"/"y(t)" at size=12 in dark ink. Tick labels at size=10 in INK_SOFT. Annotation boxes use ELEVATED_BG (#FFFDF6) with colored text. Colorbar "Curve progress" title and tick labels (Start/Midpoint/End) in dark ink — readable.
-      Data: Gradient from brand green #009E73 (start) to Imprint blue #4467A3 (end) via imprint_seq. Start marker = green circle size=14, end marker = blue square size=14. Both clearly visible against warm off-white background.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'line-parametric · python · plotly · anyplot.ai' centered in dark ink; subplot titles 'Lissajous Figure' / 'Archimedean Spiral' bold with italic formulas beneath; axis titles x(t)/y(t), ticks in INK_SOFT; subtle grid, darker zero lines; colorbar card on the right titled 'Curve progress (t)' with Start/Midpoint/End; 'Reset View' button at bottom center with dark text on the elevated fill. All readable.
+      Data: two curves with a green #009E73 → blue #4467A3 gradient along t; start green circle and end blue square; annotation cards 't = 0', 't = 2π', 't = 4π' with dark text and green/blue borders; spiral labels on opposite sides, no collisions.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title in INK (#F0EFE8, nearly white) — clearly readable. Subplot formula titles in light text. Axis labels and ticks in INK_SOFT (#B8B7B0). Annotation boxes use ELEVATED_BG (#242420). Minor note: annotation text using #4467A3 (Imprint blue) on #242420 elevated background has lower but acceptable contrast. No dark-on-dark failures with INK token text elements.
-      Data: Colors identical to light render — gradient from #009E73 to #4467A3 unchanged. Both curve colors remain visible and distinct on the near-black surface.
-      Legibility verdict: PASS (minor: blue annotation text on dark elevated box has lower contrast than ideal)
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subplot titles, axis titles in light ink; ticks light grey; grid subtle; colorbar card dark elevated with light tick text; 'Reset View' button on a dark elevated fill with light text. No dark-on-dark text.
+      Data: gradient, markers and borders identical to the light render (the ramp does not take dark-theme stops); annotation text in light INK, readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text sizes set appropriately (title 16px, axis labels 12px,
-          ticks 10px, annotations 11px). Both renders readable. Minor: formula text
-          in subplot titles is on the small side; colorbar End label tight at top.'
+        comment: All sizes set (title 16, subplot titles/axis titles/colorbar title
+          12, ticks 10, annotations 11); every text element readable in both themes,
+          annotation text now in INK on ELEVATED_BG boxes, Reset View button readable
+          in dark
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Minor overlap: Lissajous start/end markers both at origin (0,0)
-          — closed curve. Green circle hidden under blue square. Annotations well-separated.'
+        comment: 'No text collisions: the spiral''s t = 0 and t = 4π boxes sit on
+          opposite sides; coinciding Lissajous start/end markers are permitted by
+          the spec (C6)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Gradient line width=3 with 2000 points gives smooth curves. Start/end
-          markers at size=14 are prominent. Both green and blue gradient ends clearly
-          visible on both surfaces.
+        comment: Width-3 gradient lines over 2000 points, size-14 start circle and
+          end square with page-colored outline, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green to blue) is CVD-safe. No red-green as sole encoding.
+        comment: Green-to-blue ramp plus circle/square shape for start/end; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Equal aspect ratio via scaleanchor/scaleratio=1.
-          Margins l=80, r=100, t=90, b=80 give breathing room for colorbar. Both subplots
-          balanced.
+        comment: Canvas gate passed; two equal-aspect panels fill the width, colorbar
+          card on the right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title exactly 'line-parametric · python · plotly · anyplot.ai'. Axis
-          labels 'x(t)'/'y(t)' descriptive for parametric plots.
+        comment: Mandated title; axis titles x(t)/y(t) are the natural names for parametric
+          coordinates; colorbar 'Curve progress (t)'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq used correctly for continuous parametric progress. Backgrounds
-          #FAF8F1/#1A1A17. Start marker uses #009E73. Theme-adaptive chrome correct
-          throughout.'
+        passed: false
+        comment: 'Backgrounds and chrome theme-correct in both renders, but the gradient
+          is the earlier two-stop ramp #009E73 → #4467A3, the same in both themes,
+          not the marks stops of imprint_seq (defect line)'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient via 100 segmented traces is sophisticated. Invisible marker
-          trick for hover+colorbar is elegant. Colorbar with custom tick labels (Start/Midpoint/End)
-          is thoughtful. Well above median polish.
+        comment: 'Above baseline: bold curve name over italic formula as subplot titles,
+          annotation cards on ELEVATED_BG whose borders take the start/end colors,
+          colorbar on an elevated card'
       - id: DE-02
         name: Visual Refinement
-        score: 3
-        max: 6
-        passed: false
-        comment: 'Good: subtle GRID at 15% opacity, ELEVATED_BG for annotation boxes,
-          outlinewidth=0 on colorbar. Deduction: all 4 spines visible (showline=True
-          on all axes); style guide recommends L-shaped frame (top/right removed).'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Gradient color progression communicates direction of traversal. Start/end
-          markers with labeled arrows guide the viewer. Two contrasting curve types
-          (closed Lissajous vs expanding spiral) demonstrate different parametric
-          behaviors.
+        comment: Label placement chosen per panel (start/end leaders pointed into
+          empty space on each panel), zero lines in INK_SOFT as the reference cross,
+          colorbar with Start/Midpoint/End ticks
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Start circle and end square take the two ends of the gradient so
+          marker, label border and colorbar read as one direction key
     spec_compliance:
       score: 15
       max: 15
@@ -143,28 +144,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parametric curve plot.
+        comment: Parametric curves drawn as continuous lines in t order
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal aspect ratio (scaleanchor/scaleratio=1), direction gradient
-          (imprint_seq), two example curves (Lissajous + spiral), start/end labels+markers,
-          2000 points — all present.
+        comment: Equal aspect (scaleanchor/scaleratio=1) on both panels, gradient
+          in increasing t with a colorbar naming t, Lissajous + spiral both labeled,
+          start/end marked and labeled on the true first/last points, 2000 points
+          per curve (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x(t) on X-axis, y(t) on Y-axis. Correct formulas and t ranges [0,2pi]
-          and [0,4pi].
+        comment: x(t) on x, y(t) on y; autorange covers every point, marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact required title format. Colorbar serves as direction legend.
+        comment: Title in the required format; each panel labeled by name and formula;
+          colorbar keys the gradient
     data_quality:
       score: 15
       max: 15
@@ -174,22 +177,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both closed and open-expanding curve types, direction encoding, start/end
-          annotation, hover interactivity — full coverage.
+        comment: Closed self-intersecting Lissajous and open expanding spiral show
+          loops, crossings, and both start/end cases
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Uses exact examples from spec. Both are classic mathematical curves.
-          Neutral data.
+        comment: The spec's own example curves; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 't ranges appropriate: 2pi for complete Lissajous period, 4pi for
-          two spiral rotations. 2000 points ensures smooth rendering.'
+        comment: 'Checked: Lissajous spans ±1 on both axes; spiral end at t = 4π lands
+          at x ≈ 12.57, y = 0 on the axis; ranges [0, 2π] and [0, 4π] as labeled'
     code_quality:
       score: 10
       max: 10
@@ -199,57 +201,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear script with appropriate for-loops
-          for segment gradient and subplot iteration.
+        comment: Imports → constants → data → plot loop → layout → save, top to bottom;
+          no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: sin/cos over np.linspace. No randomness.'
+        comment: Deterministic linspace data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 4 imports (os, numpy, plotly.graph_objects, plotly.subplots)
-          are used. No unused imports.
+        comment: os, numpy, pandas, plotly.graph_objects, make_subplots all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized numpy for segment colors is efficient. The n_title_anns
-          trick to selectively apply INK color only to subplot title annotations is
-          clever.
+        comment: Appropriate complexity; the per-segment loop is the way to vary a
+          Scatter line's color
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Correct write_image
-          kwargs (width=800, height=450, scale=4).
+        comment: Saves plot-{THEME}.png at 800×450×4 and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: make_subplots, scaleanchor/scaleratio, customdata+hovertemplate,
-          updatemenus for interactive reset, invisible marker trick for shared colorbar
-          — all idiomatic Plotly patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Gradient line via 100 segmented Scatter traces is canonical Plotly
-          technique. Invisible markers with colorscale for shared colorbar is distinctly
-          Plotly. updatemenus button with relayout is genuine Plotly-native interactivity.
+        comment: make_subplots, groupby over df, scaleanchor/scaleratio per subplot,
+          xref/yref annotations with arrows; gradient via 100 segment traces is a
+          workaround rather than a native call
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: hovertemplate with customdata t on a hover-only marker trace that
+          also carries the shared colorbar, updatemenus relayout button for resetting
+          zoom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T22:53:12Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -261,7 +263,10 @@ impl_tags:
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - normalization
   styling:
   - custom-colormap
+  - gradient-fill
   - edge-highlighting
+  - grid-styling
