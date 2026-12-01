@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: line-load-duration
 created: '2026-03-15T21:41:07Z'
-updated: '2026-12-01T00:00:42Z'
+updated: '2026-12-01T00:14:01Z'
 generated_by: claude-sonnet
-workflow_run: 46539213989
+workflow_run: 46541737174
 issue: 4586
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'All five characteristic properties met: monotonic sorted curve, zero-based load
@@ -20,77 +20,68 @@ review:
     lines clear of the curve, total energy with unit'
   - Semantic Imprint mapping (base green, intermediate ochre, peak matte red) identical
     in both themes, with theme-adaptive curve ink (black / cream)
-  - 'Clear text hierarchy: bold region labels, tier-colored capacity labels, muted
-    summary, subtitle with peak and hours-above-threshold'
+  - 'Clear text hierarchy: bold region labels, tier-colored capacity labels matching
+    their dashed lines, a readable summary annotation, subtitle with peak and hours
+    above threshold'
   - layer_tooltips() per layer gives region, MW, hour and demand in the HTML export
-  - 'Adaptable structure: column constants and a self-contained Data block, labels
-    and breaks derived from df'
+  - Totals, load factor, label positions and breaks are all derived from df, so the
+    plot adapts to a new table
   weaknesses:
-  - 'VQ-01 (both): the total-energy / load-factor annotation is drawn at geom_text
-    size 3.5 in muted italic and reads as the smallest text on the chart, well below
-    the 10 pt tick labels, although it is a required element → about size 4.5 (+1
-    mm), regular or bold in INK_SOFT. Likely cause: geom_text(data=df_energy, size=3.5,
-    color=INK_MUTED, fontface=''italic'').'
-  - 'VQ-03 (both): the three geom_ribbon layers keep their default grey outline, which
-    draws solid grey lines along 900 MW, 550 MW and 0 MW across the full width (also
-    where a band has zero height), doubling the dashed capacity lines so they read
-    as solid-plus-dash → no outline on the ribbons. Likely cause: geom_ribbon without
-    color=None / size=0.'
   - 'Suggestion: place the total-energy annotation inside the base-load area to tie
     it visually to the area under the curve.'
+  - 'Suggestion: the INK_MUTED token is defined but no longer used; drop it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, full canvas 3200x1800
-      Chrome: bold title 'line-load-duration · python · letsplot · anyplot.ai' and subtitle 'Mid-sized utility · Peak 1247 MW · 1,462 hours above peak threshold' in dark ink; axis titles 'Power Demand (MW)' and 'Hours of Year (Ranked by Demand)'; ticks 0–1,200 and 0–8,000 in INK_SOFT; subtle horizontal grid only — all readable
-      Data: black descending load curve over three filled bands — matte red peak above 900 MW (left ~1,460 h), ochre intermediate 550–900 MW, brand green #009E73 base below 550 MW; red and ochre dashed tier lines with bold matching labels 'Peak capacity: 900 MW' and 'Intermediate capacity: 550 MW' at the right, clear of the curve; bold region labels Peak / Intermediate / Base inside their bands; small muted italic 'Total energy: 6,209 GWh/yr / Load factor: 57%' top center-right. Ribbon outlines draw thin solid grey lines along 900, 550 and 0 MW under the dashes
+      Background: warm off-white #FAF8F1, landscape 3200x1800
+      Chrome: bold title 'line-load-duration · python · letsplot · anyplot.ai' and subtitle 'Mid-sized utility · Peak 1247 MW · 1,462 hours above peak threshold' in dark ink; axis titles 'Power Demand (MW)' and 'Hours of Year (Ranked by Demand)'; ticks 0–1,200 and 0–8,000; subtle horizontal grid only — all readable
+      Data: black descending load curve over three filled bands without outlines — matte red peak above 900 MW (left ~1,460 h), ochre intermediate 550–900 MW, brand green #009E73 base below 550 MW; red and ochre dashed tier lines with bold matching labels 'Peak capacity: 900 MW' and 'Intermediate capacity: 550 MW' at the right; bold region labels inside their bands; 'Total energy: 6,209 GWh/yr / Load factor: 57%' top right in INK_SOFT at tick-label size
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17
       Chrome: title, subtitle, axis titles and ticks in light cream tones; no dark-on-dark text
-      Data: same red / ochre / green fills (alpha 0.72 over the dark page) and dashed tier lines as the light render; the load curve switches to cream; region labels in cream on the fills, readable; energy annotation small but legible
+      Data: same red / ochre / green fills and dashed tier colors as the light render; curve switches to cream; region labels in cream on the fills; energy annotation in light grey, readable
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Sizes set explicitly and readable in both themes, but the total-energy
-          annotation (geom_text size 3.5, muted italic) reads smallest on the chart
-          (defect line)
+        comment: Sizes set explicitly (title 16, axis titles 12, ticks 10, geom_text
+          3.5–4.5 mm inside the library's 3–5 range); all text readable in both themes,
+          energy annotation now at size 4.5 in INK_SOFT
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Region labels, capacity labels and the energy annotation all clear
-          of the curve and of each other
+        comment: Region labels, capacity labels and the energy annotation clear of
+          the curve, the dashed lines and each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Curve and fills clearly visible; the ribbons' default grey outlines
-          draw solid lines along 900, 550 and 0 MW across the whole width, doubling
-          the dashed tier lines (defect line)
+        comment: Curve at size 1.0 in ink, fills at alpha 0.72, ribbons without outlines
+          so the dashed tier lines read as dashed
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint hues plus direct region labels and position; no red-green
-          as the sole signal
+        comment: Imprint hues plus direct labels and vertical position; color is never
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800, the panel fills the canvas with balanced margins;
+        comment: Landscape 3200x1800, panel fills the canvas with balanced margins;
           nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -104,9 +95,9 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Base load #009E73 first, intermediate #BD8233, peak #AE3030 under
-          the semantic exception (costly peaking); page #FAF8F1 / #1A1A17, chrome
-          theme-adaptive in both renders'
+        comment: 'Base #009E73 first, intermediate #BD8233, peak #AE3030 under the
+          semantic exception; backgrounds #FAF8F1 / #1A1A17 and theme-adaptive chrome
+          in both renders'
     design_excellence:
       score: 11
       max: 20
@@ -116,24 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a deliberate text hierarchy — bold ink region labels,
-          tier-colored bold capacity labels, muted italic summary — and a subtitle
+        comment: 'Beyond baseline: deliberate hierarchy — bold ink region labels,
+          tier-colored bold capacity labels matching their dashed lines, a subtitle
           carrying the key figures'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Vertical grid dropped for a horizontal-only grid that matches the
-          MW reading; labels placed in the empty space right of the curve, clear of
-          every mark
+        comment: Capacity labels and summary placed in the empty space right of and
+          above the curve, aligned at a common x, clear of every mark
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Subtitle leads with the peak MW and the 1,462 hours above the peak
-          threshold; load factor next to total energy gives the planning reading
+        comment: Subtitle leads with peak MW and the 1,462 hours above the peak threshold;
+          load factor beside total energy gives the planning reading
     spec_compliance:
       score: 15
       max: 15
@@ -150,22 +140,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Monotonic curve, three filled regions, dashed tier lines each labelled,
-          region labels, total energy with unit — all present; C1–C5 met
+        comment: 'All Notes bullets and C1–C5 met: sorted curve, three filled and
+          labelled regions, labelled dashed tier lines, total energy with unit'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = hour rank 0–8759 across the whole year, y = MW from zero, so
-          the area reads as energy; marks at their values
+        comment: x = rank 0–8759 across the year, y from zero, so the area reads as
+          energy; marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in the mandated format; single curve with direct region labels,
-          legend not needed
+          legend N/A
     data_quality:
       score: 15
       max: 15
@@ -175,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Steep peak spike, long sloping middle, drop at the right; all three
-          regions with distinct widths
+        comment: Steep left spike, long sloping middle, drop at the right; all three
+          regions present with distinct widths
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,9 +179,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'No Check values in the Notes. Checked: total energy 6,209 GWh =
-          sum of hourly MW / 1000 (mean ~709 MW × 8,760 h), load factor 709/1247 =
-          57 %, both computed from the data'
+        comment: 'No Check values in the Notes. Checked: 6,209 GWh = sum of hourly
+          MW / 1000 (mean ~709 MW × 8,760 h); load factor 709/1247 ≈ 57 %, both computed
+          from df'
     code_quality:
       score: 10
       max: 10
@@ -201,8 +191,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → constants → column constants → Data block → Plot
-          → Save, no functions; static adaptability check passes
+        comment: Imports → tokens → constants → column constants → Data → Plot → Save;
+          only a dict comprehension, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -220,7 +210,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Region ribbons from one dict and one loop; no hand-written algorithm
+        comment: Region ribbons from one dict and a loop; no hand-written algorithm
           a call replaces
       - id: CQ-05
         name: Output & API
@@ -228,7 +218,7 @@ review:
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html; current lets-plot
-          4 API
+          API
     library_mastery:
       score: 6
       max: 10
@@ -250,7 +240,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T23:56:49Z'
+  rendered_at: '2026-12-01T00:10:52Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -258,12 +248,10 @@ impl_tags:
   - layer-composition
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - grid-styling
   - publication-ready
