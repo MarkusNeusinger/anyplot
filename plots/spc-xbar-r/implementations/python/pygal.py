@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import io
@@ -220,7 +220,9 @@ r_chart = pygal.XY(
     margin_top=20,
     range=(0, r_y_max + r_y_pad),
     xrange=(0, n_samples + 1),
-    value_formatter=lambda y: f"{y:.3f}" if isinstance(y, (int, float)) else str(y),
+    # four decimals give the R tick labels as many digits as the X-bar ones ("25.100"),
+    # so pygal reserves the same left gutter and the sample axes line up across panels
+    value_formatter=lambda y: f"{y:.4f}" if isinstance(y, (int, float)) else str(y),
 )
 r_chart.x_labels = [float(i) for i in sample_ids]
 
@@ -284,7 +286,7 @@ html_content = (
     "<!DOCTYPE html>\n<html>\n<head>\n"
     '<meta charset="utf-8">\n<style>\n'
     f"body{{background:{PAGE_BG};margin:0;padding:20px;font-family:sans-serif;}}\n"
-    ".spc{{width:100%;max-width:1400px;display:block;margin:0 auto;}}\n"
+    ".spc{width:100%;max-width:1400px;display:block;margin:0 auto;}\n"
     "</style>\n</head>\n<body>\n"
     f'<div class="spc">{xbar_svg}</div>\n'
     f'<div class="spc">{r_svg}</div>\n'
