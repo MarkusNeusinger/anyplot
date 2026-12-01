@@ -12,120 +12,144 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 76
 review:
   strengths:
-  - 'Clever dual-theme reading of an intrinsically dark domain: dark render is a literal
-    night sky (pale-yellow #FFFDE7 bright stars on near-black #1A1A17), light render
-    an antique engraved atlas (ink stars on cream #FAF8F1) — magnitude stays encoded
-    by SIZE in both, so the data dimension is preserved while only chrome/tone flips.'
-  - Real astronomical catalog — accurate RA/Dec/magnitude for ~70 named stars across
-    19 constellations plus 220 procedural background stars, giving a genuine, neutral,
-    domain-plausible sky.
-  - Stereographic north-pole projection with RA meridians (0h-21h) and Dec parallels
-    (+0deg/+30deg) labelled — circular sky geometry reads naturally.
-  - Magnitude inverted to point size (brighter = larger) exactly per spec, plus a
-    bonus magnitude-scale legend in the corner.
-  - Thoughtful per-constellation and per-bright-star label offsets to dodge collisions;
-    spines hidden, dotted grid kept subtle, generous whitespace.
-  - 'Idiomatic bokeh: ColumnDataSource, LabelSet, real interactive hover tooltips,
-    and a working HTML artifact alongside the static PNG.'
+  - 'Dual reading of an intrinsically dark subject: pale-yellow stars on the #1A1A17
+    night sky in dark, ink stars on #FAF8F1 in the printed-atlas style in light, with
+    magnitude kept on point size in both'
+  - Correct stereographic north-polar projection with RA increasing so the constellations
+    appear as in the sky, not mirrored (Orion's Betelgeuse upper-left of Rigel with
+    north up)
+  - Real star catalog with accurate RA/Dec/magnitudes for the named stars, magnitude
+    inverted to size and explained by a magnitude scale legend
+  - 'Idiomatic bokeh: ColumnDataSource-driven scatter, LabelSet with per-row offset
+    fields, HoverTool tooltips with star name and magnitude in the HTML'
   weaknesses:
-  - Center pole region is crowded — background stars and the Ursa Major/Draco constellation
-    lines crowd together near the middle, and a few italic constellation labels (Cassiopeia,
-    Ursa Major, Auriga) sit over or very close to stars. All still readable, but the
-    central focal area is the least clean part of the composition.
-  - 'Brand green #009E73 is absent. This is a legitimate night-sky semantic exception
-    (green stars would be wrong) and constellation lines correctly use Imprint blue
-    #4467A3, but worth noting the categorical-first-series rule does not apply to
-    this domain.'
+  - 'VQ-07 (both): the browser''s page color shows through at the anti-aliased canvas
+    edge as a 1 px light line along the top and left edge (rgb 197,197,196 on the
+    #1A1A17 dark render, near-white 254,253,252 on the light one) → paint the page
+    in PAGE_BG so the edge matches the background. Likely cause: no document background
+    set before save_screenshot.'
+  - 'VQ-01 (both): grid labels at 16-18 pt, constellation names at 20 pt, star names
+    at 17 pt and magnitude-legend labels/title at 15/18 pt sit far below the 34 pt
+    tick/legend reference and read small beside the 50 pt title → about 30-34 pt (+14
+    to +19 pt). Likely cause: text_font_size on the Label and LabelSet calls.'
+  - 'VQ-02 (both): constellation names sit on star dots: ''Canis Major'' runs through
+    the Sirius dot, ''Ursa Major'' and ''Cassiopeia'' over their own stars, ''Boötes''
+    over the star beside Arcturus, ''Corona Bor.'' against a star, ''Auriga'' touching
+    Capella → each name clear of every star dot by at least ~10 px. Likely cause:
+    the default (0, -34) label offset and the hand-tuned constellation_offsets.'
+  - 'SC-02 (both): no circular sky boundary (C1): stars and RA meridians run out into
+    the square plot area past the outermost drawn parallel (+0°), so the sky disc
+    has no edge → draw the boundary circle at the projection''s declination limit
+    (about -25°). Likely cause: no boundary circle; dec grid loop range(0, 90, 30).'
+  - 'DQ-01 (both): 19 constellations, below the spec''s 20-30 → at least 20 (+1).
+    Likely cause: stars_data and edges cover 19 constellation codes.'
+  - 'DQ-02 (both): the 220 background stars BG0-BG219 have uniform-random RA/Dec and
+    magnitudes, so the sky between the figures is invented rather than real → real
+    catalog stars (for example the fainter real members of the drawn constellations).
+    Likely cause: np.random.uniform for bg_ra, bg_dec, bg_mag.'
+  - 'Suggestion: label the +60° parallel as well, so every drawn parallel carries
+    its value.'
+  - 'Suggestion: the optional dashed ecliptic would add orientation along the zodiac
+    constellations.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm cream ~#FAF8F1 (correct, not pure white).
-      Chrome: bold black title "star-chart-constellation · python · bokeh · anyplot.ai" fully visible; gray RA/Dec grid labels (0h..21h, +0°, +30°) subtle but readable; italic gray constellation names; dark star-name labels (Sirius, Rigel, Betelgeuse, Capella, Vega, Altair, Arcturus, Antares). All text readable against the light surface.
-      Data: stars rendered as ink tones — near-black #1A1A17 for brightest, navy #3D4D6B mid, gray-blue #8089A0 dim; size encodes magnitude (brighter=larger). Constellation stick-figure lines in Imprint blue. Magnitude legend bottom-left. First series is NOT #009E73 — intentional night-sky semantic exception.
+      Background: warm off-white #FAF8F1 inside the canvas, with a 1 px near-white line along the top and left edge.
+      Chrome: bold near-black title 'star-chart-constellation · python · bokeh · anyplot.ai' at the top; gray RA labels (0h-21h) and Dec labels (+0°, +30°) on dotted gray grid circles and meridians; italic slate constellation names; dark upright names for the eight brightest stars; 'Magnitude' legend bottom-left with 0-4 size glyphs. All text readable, though the labels are small beside the title; several constellation names lie on star dots (Canis Major over Sirius, Ursa Major, Cassiopeia, Boötes).
+      Data: about 295 stars on a north-polar stereographic projection; ink tones near-black / navy / gray-blue graded with magnitude, size 4-40 px; stick figures in semi-transparent Imprint blue. Night-sky star tones are the spec's semantic exception, so no #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17 (correct, not pure black).
-      Chrome: light-ink title fully visible; same grid labels in muted blue, readable; italic light constellation names; light star-name labels. No dark-on-dark failures.
-      Data: star TONE flips to night-sky palette — pale-yellow #FFFDE7 bright stars, light blue-white mid, gray-blue dim. Size encoding identical to light render. Constellation lines lightened Imprint blue. Data geometry/positions identical between renders; only chrome + star tone flip as designed.
+      Background: warm near-black #1A1A17 inside the canvas, with a 1 px light-gray line along the top and left edge.
+      Chrome: light title, muted blue grid labels and dotted dark-blue grid, light italic constellation names and light star names; no dark-on-dark text.
+      Data: same geometry and sizes; star tones flip to pale yellow / blue-white / gray-blue as the spec asks for a night sky, figure lines a lightened Imprint blue.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 22
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 4
         max: 8
         passed: true
-        comment: All labels readable in both themes; fonts explicitly sized; minor
-          crowding of italic labels in the center costs 1pt
+        comment: Sizes set explicitly, but grid labels (16-18pt), constellation names
+          (20pt), star names (17pt) and magnitude-legend text (15/18pt) sit about
+          half the 34pt reference and read small beside the 50pt title (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Good offset handling; a few constellation labels overlap stars in
-          the crowded pole region
+        comment: 'Several constellation names lie on star dots: Canis Major through
+          Sirius, Ursa Major, Cassiopeia, Boötes, Corona Bor., Auriga against Capella
+          (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Size + tone adapted to magnitude, alpha 0.92, background stars small
-          — density well handled
+        comment: Star size spans 4-40 px by magnitude, faint stars tiny but visible
+          (permitted); magnitude legend glyphs match the stars in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Neutral/blue tones, CVD-safe, good contrast both themes
+        comment: Neutral/blue tones, no red-green signal, good contrast in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square exact, nothing clipped, title fully visible
+        comment: Square 2400x2400; the projection fills the canvas, magnitude legend
+          in the empty bottom-left corner, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sky chart has no cartesian axes; RA/Dec grid labelled, title descriptive
+        comment: No cartesian axes; RA grid labelled in hours, Dec in degrees, legend
+          titled Magnitude
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Backgrounds #FAF8F1/#1A1A17 correct, both renders theme-correct,
-          lines use Imprint blue; star tones a legitimate night-sky semantic exception'
+        comment: Star tones follow the spec's sky colors and lines use Imprint blue,
+          but the browser's white page shows through as a 1 px light line along the
+          top and left canvas edge (defect line)
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Sophisticated dual-theme atlas/night-sky concept, intentional hierarchy
+        comment: 'Beyond baseline: dual reading of the theme (engraved-atlas ink stars
+          on cream vs. pale-yellow stars on night sky), three-step star tone ladder,
+          italic constellation names set apart from upright star names'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Axes hidden, dotted grid subtle, generous whitespace
+        comment: Dotted, faint grid and subtle outline chosen for a sky chart; label
+          collisions in the center hold refinement back
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear bright-star focal points; center pole region slightly muddy
+        comment: Naming the stars brighter than mag 1 gives focal points beyond the
+          Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -133,49 +157,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart with constellation stick figures on stereographic projection
+        comment: Star chart with constellation stick figures on a stereographic north-polar
+          projection
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Projection, magnitude-size, RA/Dec grid, lines, labels, dark sky
-          all present (ecliptic/Milky Way optional)
+        comment: Projection, inverted-magnitude sizes, stick figures, centroid names
+          and RA/Dec grid present; the circular sky boundary of C1 is missing (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: RA/Dec projected correctly, magnitude->size inverted correctly
+        comment: 'Stars at their projected RA/Dec, orientation correct (Orion: Betelgeuse
+          upper-left of Rigel with north up), not mirrored'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; magnitude legend labels match
+        comment: Title in the mandated format; magnitude legend labels 0-4 match the
+          size scale
     data_quality:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Bright + faint stars, multiple constellations, grid, legend — full
-          picture
+        comment: Bright and faint stars, stick figures, grid and legend shown; 19
+          constellations, one below the spec's 20-30 (defect line)
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Real catalog coordinates and magnitudes, neutral subject
+        comment: Real named stars with correct positions, but the 220 background stars
+          are uniform-random positions and magnitudes (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitudes -1.5..5.4, RA/Dec in valid ranges
+        comment: 'Checked Betelgeuse 5.92h/+7.4°, Rigel 5.24h/-8.2°, Sirius -1.46,
+          Vega 0.03, Thuban 14.07h/+64.4°: all match the catalog'
     code_quality:
       score: 10
       max: 10
@@ -185,7 +215,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat Imports -> Data -> Plot -> Save script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,15 +233,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Real interactive hover, no fake UI
+        comment: Appropriate complexity, no fake UI, no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png + .html
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html via the library prompt's
+          Selenium pattern
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,16 +250,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource, LabelSet, scatter/line, add_layout — idiomatic
-          bokeh
+        comment: ColumnDataSource, LabelSet with per-row x_offset/y_offset fields
+          from the source, match_aspect and Range1d
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Interactive hover tooltips + working HTML artifact alongside static
-          PNG
+        passed: false
+        comment: HoverTool tooltips (star name, magnitude) in the HTML output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15840
+    code: criterion_below
+    note: '#15840 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: IMPRINT_PALETTE (line 42) defined and never used
+      (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - selenium
