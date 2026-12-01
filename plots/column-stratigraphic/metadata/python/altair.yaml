@@ -12,128 +12,134 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 81
 review:
   strengths:
-  - 'Correct stratigraphic-column plot type: vertical depth axis reversed (increasing
-    downward), 10 stacked lithology layers with solid boundary lines — all spec features
-    present.'
-  - Five visually distinct fill textures (sandstone dots, shale em-dashes, limestone
-    brick-like horizontal dashes, siltstone short dashes, conglomerate circles) tiled
-    across each layer, approximating FGDC/USGS conventions.
-  - 'Clean lane-based layout: age-period brackets + italic labels on the far left,
-    formation names to the right of the column, italic thickness annotations in a
-    far-right lane — no collisions between side labels.'
-  - 'Imprint palette used correctly: first series (Sandstone) = #009E73, lithologies
-    use positions 1,2,3,4,6 with position 5 (matte red #AE3030) reserved semantically
-    for the dashed unconformity markers.'
-  - 'Theme-adaptive chrome is correct in both renders — warm off-white #FAF8F1 (light)
-    / warm near-black #1A1A17 (dark); data fill colors identical across themes, only
-    chrome flips. Dark glyph texture reads well on every mid-tone fill in both themes.'
-  - Realistic, neutral data (Grand Canyon sedimentary section, Cambrian–Permian) with
-    sensible depth scale (0–200 m) and varied thicknesses (10–35 m).
-  - KISS module-level code, deterministic (no RNG), clean imports, real tooltips (interactive
-    lib), saves plot-{THEME}.png + .html with pad-only-to-3200x1800 (no crop).
+  - 'Correct stratigraphic column: 10 layers stacked to scale on a reversed depth
+    axis (0-200 m, increasing downward) with solid boundary lines'
+  - Five tiled glyph textures (stipple, long dashes, stacked bars, short dashes, circles)
+    tell the lithologies apart without color, and recurring lithologies are patterned
+    alike
+  - 'Clean lane layout: age brackets and period labels on the left, formation names
+    right of each layer, thickness values in a far-right lane, no label collisions'
+  - 'Imprint palette with Sandstone on #009E73 and position 5 red reserved for the
+    unconformity markers; chrome flips correctly between the themes'
+  - Top-level, deterministic code; tooltips on every layer in the HTML
   weaknesses:
-  - 'VQ-02: The red ''Unconformity'' label at depth ~120 overlaps the conglomerate
-    (cyan) layer''s circle texture glyphs and sits on the layer boundary line. Readable
-    but cluttered — nudge the label up (larger negative dy) or shift it into a clearer
-    horizontal lane so it doesn''t collide with the tiled circles and the boundary
-    rule.'
-  - 'VQ-01: Age-period labels (Permian, Pennsylvanian, Mississippian, Devonian, Cambrian)
-    at fontSize=10 italic are a touch small relative to the formation labels (12pt);
-    legible at full size but tight when scaled to ~400 px. Consider 11pt.'
-  - 'DE-03: Only the second unconformity (depth 170, Mississippian/Devonian boundary)
-    draws attention through red; the storytelling is solid but the focal hierarchy
-    could be sharpened (e.g. a faint shaded band at each unconformity to signal missing
-    time).'
+  - 'VQ-02 (both): the red ''Unconformity'' labels at 120 m and 170 m sit directly
+    on the conglomerate circles and limestone glyphs, and red on the blue limestone
+    fill reads poorly → set the label clear of the texture, for example beside the
+    column at the rule''s depth. Likely cause: the unconformity label mark_text with
+    dy=-11 inside the column.'
+  - 'VQ-02 (both): the conglomerate circle glyphs in the 10 m Hermit layer spill across
+    its top (110 m) and bottom (120 m) boundary lines → glyphs that fit inside the
+    layer (a smaller fontSize for thin layers). Likely cause: mark_text fontSize=13
+    for every glyph regardless of layer thickness.'
+  - 'SC-02 (both): the limestone texture is a grid of stacked ▤ glyphs that reads
+    as vertical ladders, not the brick pattern the Notes ask for → staggered brick
+    rows. Likely cause: PATTERN_SYMBOLS Limestone ''▤'' tiled in a vertical grid.'
+  - 'SC-02 (both): the unconformities are straight dashed rules, while C5 asks a marked
+    unconformity to be a wavy line at its depth → a wavy line at 120 m and 170 m.
+    Likely cause: mark_rule(strokeDash=[8, 4]) instead of a sinusoidal mark_line.'
+  - 'DQ-02 (both): real formation names carry lithologies they do not have (Hermit
+    Fm as conglomerate, Muav Fm as sandstone, Temple Butte Fm as siltstone), and Canyonlands
+    units (Cedar Mesa, Organ Rock, White Rim, De Chelly) are mixed into a ''Grand
+    Canyon'' section → give each name its real dominant lithology or name the section
+    to match. Likely cause: the LITHOLOGY and FORMATION lists in the Data block.'
+  - 'Suggestion: age-period labels at 10 pt could go to 11 pt to balance the 12 pt
+    formation names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct light surface.
-      Chrome: title "column-stratigraphic · python · altair · anyplot.ai" + subtitle "Grand Canyon Sedimentary Section — Cambrian to Permian" in dark ink, fully readable. Left "Depth (m)" axis with ticks 0–200 increasing downward (dark labels). Age-period italic labels and far-left bracket readable. Formation names (Cedar Mesa Fm … Muav Fm) in bold dark ink to the right; italic muted thickness "30 m" etc. in far-right lane. Bottom legend (Sandstone/Shale/Limestone/Siltstone/Conglomerate) on elevated cream frame. All text readable.
-      Data: 10 stacked rectangles — Sandstone #009E73 (green), Shale #C475FD (lavender), Limestone #4467A3 (blue), Siltstone #BD8233 (ochre), Conglomerate #2ABCCD (cyan). Each filled with a distinct dark-ink tiled texture glyph. First series Sandstone is #009E73. Two red dashed unconformity rules with "Unconformity" labels.
-      Legibility verdict: PASS (minor clutter: red "Unconformity" label overlaps cyan circle texture + boundary line).
+      Background: warm off-white #FAF8F1.
+      Chrome: title and subtitle in dark ink, Depth (m) axis 0-200 increasing downward, period brackets and bold italic labels on the left, bold formation names on the right, muted italic thickness values far right, Lithology legend in a cream box at the bottom left. All readable.
+      Data: 10 stacked layers in Imprint green, lavender, blue, ochre and cyan (Sandstone #009E73 first) with dark tiled glyph textures; two red dashed unconformity rules whose red 'Unconformity' text sits on the circle and limestone glyphs.
+      Legibility verdict: PASS (unconformity labels cluttered)
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct dark surface.
-      Chrome: title/subtitle in light ink, axis labels/ticks light, formation names light, age labels light italic — all clearly readable, NO dark-on-dark failures. Legend on dark elevated frame with light labels.
-      Data: identical fill colors to the light render (green/lavender/blue/ochre/cyan); only chrome flipped. Dark-ink texture glyphs still read on each mid-tone fill. Brand green #009E73 visible. Red unconformity dashed rules visible.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17.
+      Chrome: title, ticks, formation and period labels in light ink; legend on a dark elevated box. No dark-on-dark text.
+      Data: fill colors identical to the light render; textures still read; the red unconformity labels again overlap the glyphs.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; age labels at 10pt slightly small.
+        comment: All text explicitly sized (ticks 11, axis title 13, labels 11-12)
+          at or above the style-guide reference; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Red 'Unconformity' label overlaps conglomerate circle texture and
-          boundary line.
+        passed: false
+        comment: Red 'Unconformity' text sits directly on the circle and limestone
+          glyphs; conglomerate circles cross the layer boundaries (defect lines)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Layers, textures and boundaries clearly visible.
+        comment: Layers, tiled textures, boundaries and legend swatches visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; red unconformity is dashed + labeled, not
-          sole signal.
+        comment: Imprint hues plus distinct textures; red unconformity is also dashed
+          and labelled
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good proportions, nothing cut off.
+        comment: 3200x1800; column, side lanes and legend use the canvas; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) with units; correct mandated title.
+        comment: Depth (m) with unit; mandated title with a descriptive subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint positions 1,2,3,4,6; backgrounds theme-correct.'
+        comment: Imprint 1-4 and 6 for lithologies, red reserved for unconformities;
+          theme-correct backgrounds
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom textures, age brackets, unconformity markers — real design
-          work.
+        passed: false
+        comment: Three-tier label hierarchy (bold formation names, bold italic periods,
+          muted italic thicknesses) in separate lanes
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No view spines, subtle grid (opacity 0.15), generous whitespace.
+        passed: false
+        comment: Age brackets with end ticks aligned to the period boundaries; view
+          frame removed; lanes spaced so side labels never collide
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Clear focal column with red unconformity emphasis; hierarchy could
-          be sharper.
+        passed: false
+        comment: Unconformities singled out in the reserved red as the focal breaks
+          in the record
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -141,28 +147,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical stratigraphic column.
+        comment: Single vertical stratigraphic column with stacked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Patterns, formations, ages, thickness scale, boundaries, unconformities
-          all present.
+        passed: false
+        comment: 'C2 partly missed: the limestone glyph reads as vertical ladders,
+          not bricks; C5 partly missed: unconformities drawn as straight dashed rules,
+          not wavy lines (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth reversed (downward); all 10 layers shown.
+        comment: Each layer spans top to bottom to scale; depth increases downward;
+          domain from the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; legend labels match lithologies.
+        comment: Correct title format; Lithology legend matches the fills; unconformity
+          directly labelled
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,19 +179,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Varied thickness, 5 lithologies, ages, unconformities.
+        comment: 10 layers, 5 lithologies, recurring lithologies, unequal thickness,
+          5 periods, 2 unconformities
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Grand Canyon section, plausible and neutral.
+        passed: false
+        comment: Real formation names carry lithologies they do not have (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–200 m depths, 10–35 m thicknesses.
+        comment: 0-200 m depth, 10-35 m layers; the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,32 +202,32 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Module-level, no functions/classes.
+        comment: Top-level, cell by cell; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no RNG.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, pandas, PIL all used.
+        comment: os, altair, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; real tooltips, no fake UI.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html, pad-only no crop.
-    library_features:
+        comment: Saves plot-{THEME}.png and .html; Altair 6 API
+    library_mastery:
       score: 6
       max: 10
       items:
@@ -225,16 +235,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layered charts via +, declarative encodings, transform_calculate.
+        passed: false
+        comment: Declarative layered composition with +, y/y2 interval encodings,
+          transform_calculate for constant positions, scale domain/range mapping
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Layering and tooltips used; texture via tiled text marks is creative
-          but standard marks.
+        passed: false
+        comment: Vega-Lite tooltips per layer (formation, lithology, age, top, bottom,
+          thickness) in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 15860
+    code: regression
+    note: '#15860 was kept because the review found it worse than the live version
+      here: The new unconformity label boxes keep a light #FFFDF6 fill in the dark
+      theme and hide part of the layer textures (unconformity labels at 120 m and
+      170 m: light fill in the dark render, covered texture. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - pillow
