@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 93/100 | Updated: 2026-06-20
@@ -38,10 +38,6 @@ LetsPlot.setup_html()
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 
-# Imprint palette — first series always #009E73
-IMPRINT_GREEN = "#009E73"
-IMPRINT_LAVENDER = "#C475FD"
-
 # Theme-adaptive chrome tokens
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -51,10 +47,26 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Grid: rgba(INK, 0.15) composited on PAGE_BG
 GRID_COLOR = "#D8D7D0" if THEME == "light" else "#3A3A36"
 
-# Data: simulated phase-folded exoplanet transit
+# Imprint palette: first series is always #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+MODEL_BAND = 0.0015  # half-width of the model's uncertainty envelope, in relative flux
+
+# Columns: set these to your table's column names
+TIME = "Observation time (days)"  # role: time
+PERIOD = "Orbital period (days)"  # role: period
+FLUX = "Relative flux"  # role: flux
+FLUX_ERR = "Flux uncertainty"  # role: flux_err
+MODEL_FLUX = "Model flux"  # role: model_flux
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
+# Rows with a missing flux are model-only grid points that keep the model curve smooth
 np.random.seed(42)
 n_points = 400
-phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
+orbital_period = 3.2
+phase_obs = np.sort(np.random.uniform(0.0, 1.0, n_points))
+phase_grid = np.linspace(0.0, 1.0, 1000, endpoint=False)
 
 transit_center = 0.5
 transit_duration = 0.08
@@ -63,66 +75,71 @@ ingress_duration = 0.015
 half_dur = transit_duration / 2
 half_ingress = ingress_duration / 2
 
-# Limb-darkened transit model (observations)
-dist_obs = np.abs(phase - transit_center)
-model_flux = np.ones_like(phase)
-in_transit = dist_obs < half_dur - half_ingress
-r_obs = dist_obs[in_transit] / (half_dur - half_ingress)
-model_flux[in_transit] = 1.0 - transit_depth * (1 - 0.3 * (1 - np.sqrt(1 - r_obs**2)))
-in_ingress = (dist_obs >= half_dur - half_ingress) & (dist_obs < half_dur + half_ingress)
-model_flux[in_ingress] = 1.0 - transit_depth * (half_dur + half_ingress - dist_obs[in_ingress]) / (2 * half_ingress)
+# Limb-darkened transit model
+phase_all = np.concatenate([phase_obs, phase_grid])
+dist = np.abs(phase_all - transit_center)
+model_all = np.ones_like(phase_all)
+in_transit = dist < half_dur - half_ingress
+r = dist[in_transit] / (half_dur - half_ingress)
+model_all[in_transit] = 1.0 - transit_depth * (1 - 0.3 * (1 - np.sqrt(1 - r**2)))
+in_ingress = (dist >= half_dur - half_ingress) & (dist < half_dur + half_ingress)
+model_all[in_ingress] = 1.0 - 0.7 * transit_depth * (half_dur + half_ingress - dist[in_ingress]) / (2 * half_ingress)
 
-flux_err = np.random.uniform(0.001, 0.003, n_points)
-flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
+err_obs = np.random.uniform(0.001, 0.003, n_points)
+flux_obs = model_all[:n_points] + np.random.normal(0, 1, n_points) * err_obs
+n_grid = len(phase_grid)
 
-# Smooth model curve with uncertainty envelope
-phase_model = np.linspace(0.0, 1.0, 1000)
-dist_model = np.abs(phase_model - transit_center)
-model_smooth = np.ones_like(phase_model)
-in_transit_m = dist_model < half_dur - half_ingress
-r_model = dist_model[in_transit_m] / (half_dur - half_ingress)
-model_smooth[in_transit_m] = 1.0 - transit_depth * (1 - 0.3 * (1 - np.sqrt(1 - r_model**2)))
-in_ingress_m = (dist_model >= half_dur - half_ingress) & (dist_model < half_dur + half_ingress)
-model_smooth[in_ingress_m] = 1.0 - transit_depth * (half_dur + half_ingress - dist_model[in_ingress_m]) / (
-    2 * half_ingress
+df = pd.DataFrame(
+    {
+        TIME: phase_all * orbital_period,
+        PERIOD: orbital_period,
+        FLUX: np.concatenate([flux_obs, np.full(n_grid, np.nan)]),
+        FLUX_ERR: np.concatenate([err_obs, np.full(n_grid, np.nan)]),
+        MODEL_FLUX: model_all,
+    }
 )
 
-model_upper = model_smooth + 0.0015
-model_lower = model_smooth - 0.0015
-
-df_obs = pd.DataFrame(
+# Plot: reads only df and the constants above
+phase = (df[TIME] % df[PERIOD]) / df[PERIOD]
+obs = pd.DataFrame(
     {
         "phase": phase,
-        "flux": flux,
-        "flux_err": flux_err,
-        "ymin": flux - flux_err,
-        "ymax": flux + flux_err,
+        "flux": df[FLUX],
+        "flux_err": df[FLUX_ERR],
+        "ymin": df[FLUX] - df[FLUX_ERR],
+        "ymax": df[FLUX] + df[FLUX_ERR],
         "series": "Observations",
     }
+).dropna(subset=["flux"])
+model = (
+    pd.DataFrame(
+        {
+            "phase": phase,
+            "flux": df[MODEL_FLUX],
+            "lower": df[MODEL_FLUX] - MODEL_BAND,
+            "upper": df[MODEL_FLUX] + MODEL_BAND,
+            "series": "Transit Model",
+            "band": "Model ±1.5σ",
+        }
+    )
+    .sort_values("phase")
+    .reset_index(drop=True)
 )
 
-df_model = pd.DataFrame(
-    {
-        "phase": phase_model,
-        "flux": model_smooth,
-        "upper": model_upper,
-        "lower": model_lower,
-        "series": "Transit Model",
-        "band": "Model ±1.5σ",
-    }
+# Annotation: the model's minimum, placed just below the dip
+bottom = model.loc[model["flux"].idxmin()]
+depth = model["flux"].max() - bottom["flux"]
+annot = pd.DataFrame(
+    {"phase": [bottom["phase"]], "flux": [bottom["flux"] - 0.22 * depth], "label": ["Transit Minimum"]}
 )
-
-# Annotation: mark the transit minimum
-transit_min = model_smooth[np.argmin(np.abs(phase_model - transit_center))]
-df_annot = pd.DataFrame({"phase": [transit_center], "flux": [transit_min - 0.0018], "label": ["Transit Minimum"]})
 
 plot = (
     ggplot()
     + geom_ribbon(
         aes(x="phase", ymin="lower", ymax="upper", fill="band"),
-        data=df_model,
+        data=model,
         alpha=0.18,
-        color=IMPRINT_LAVENDER,
+        color=IMPRINT_PALETTE[1],
         size=0.0,
         tooltips=layer_tooltips()
         .line("Model flux|@flux")
@@ -130,12 +147,10 @@ plot = (
         .format("@flux", ".5f")
         .format("@phase", ".3f"),
     )
-    + geom_errorbar(
-        aes(x="phase", ymin="ymin", ymax="ymax"), data=df_obs, color=INK_MUTED, alpha=0.5, size=0.4, width=0.0
-    )
+    + geom_errorbar(aes(x="phase", ymin="ymin", ymax="ymax"), data=obs, color=INK_MUTED, alpha=0.5, size=0.4, width=0.0)
     + geom_point(
         aes(x="phase", y="flux", color="series"),
-        data=df_obs,
+        data=obs,
         size=2.5,
         alpha=0.5,
         tooltips=layer_tooltips()
@@ -146,12 +161,12 @@ plot = (
         .format("@phase", ".3f")
         .format("@flux_err", ".4f"),
     )
-    + geom_line(aes(x="phase", y="flux", color="series"), data=df_model, size=1.5, tooltips="none")
-    + geom_text(aes(x="phase", y="flux", label="label"), data=df_annot, color=INK_SOFT, size=3, hjust=0.5, vjust=0.5)
-    + scale_color_manual(values={"Observations": IMPRINT_GREEN, "Transit Model": IMPRINT_LAVENDER}, name="")
-    + scale_fill_manual(values={"Model ±1.5σ": IMPRINT_LAVENDER}, name="")
+    + geom_line(aes(x="phase", y="flux", color="series"), data=model, size=1.5, tooltips="none")
+    + geom_text(aes(x="phase", y="flux", label="label"), data=annot, color=INK_SOFT, size=4, hjust=0.5, vjust=1)
+    + scale_color_manual(values={"Observations": IMPRINT_PALETTE[0], "Transit Model": IMPRINT_PALETTE[1]}, name="")
+    + scale_fill_manual(values={"Model ±1.5σ": IMPRINT_PALETTE[1]}, name="")
     + scale_x_continuous(name="Orbital Phase", breaks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    + scale_y_continuous(name="Relative Flux")
+    + scale_y_continuous(name=FLUX)
     + labs(
         title="lightcurve-transit · python · letsplot · anyplot.ai",
         subtitle="Phase-folded exoplanet transit  ·  Depth: ~1%  ·  Quadratic limb darkening model",
@@ -172,7 +187,7 @@ plot = (
         axis_line_x=element_line(color=INK_SOFT),
         axis_line_y=element_line(color=INK_SOFT),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
     )
     + ggsize(800, 450)
 )
