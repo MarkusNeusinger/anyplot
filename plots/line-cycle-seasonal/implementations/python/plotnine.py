@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 Library: plotnine 0.15.7 | Python 3.13.13
 Quality: 90/100 | Created: 2026-06-15
@@ -43,49 +43,55 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 BRAND = IMPRINT_PALETTE[0]  # always first series — subseries lines
 MEAN_COLOR = IMPRINT_PALETTE[2]  # blue — mean reference lines
 
-# Data: monthly avg temperature (°C), temperate mid-latitude city, 2000–2024
+# Constants
+TITLE = "line-cycle-seasonal · python · plotnine · anyplot.ai"
+GROUP_WIDTH = 1.0  # each seasonal group occupies this much of the x axis
+GAP = 0.35  # empty space between neighbouring groups
+
+# Columns: set these to your table's column names
+SEASON = "Month"  # role: season
+CYCLE = "Year"  # role: cycle
+VALUE = "Avg Temperature (°C)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperature.csv")
+# Monthly average temperature (°C), temperate mid-latitude city, 2000–2024
 np.random.seed(42)
+month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+years = np.arange(2000, 2025)
+month_index = np.repeat(np.arange(len(month_names)), len(years))
+year_index = np.tile(np.arange(len(years)), len(month_names))
+# Northern-hemisphere seasonal baseline (cosine peaking in July) plus a slow warming trend and noise
+seasonal = 13.5 + 11.5 * np.cos(np.pi * (month_index - 6) / 6)
+df = pd.DataFrame(
+    {
+        SEASON: np.array(month_names)[month_index],
+        CYCLE: years[year_index],
+        VALUE: seasonal + 0.035 * year_index + np.random.normal(0, 0.9, len(month_index)),
+    }
+)
 
-YEARS = np.arange(2000, 2025)
-N_YEARS = len(YEARS)
-MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+# Plot
+X_POS, X_START, X_END, MEAN = "x_pos", "x_start", "x_end", "mean"
+seasons = df[SEASON].dropna().unique().tolist()
+step = GROUP_WIDTH + GAP
 
-# Layout constants: each month occupies GROUP_WIDTH, separated by GAP
-GROUP_WIDTH = 1.0
-GAP = 0.35
-STEP = GROUP_WIDTH + GAP  # 1.35 units per month slot
+# Spread each group's cycles left to right across its slot
+slot = df[SEASON].map({s: i for i, s in enumerate(seasons)})
+rank = df.groupby(SEASON, sort=False)[CYCLE].rank(method="first") - 1
+span = df.groupby(SEASON, sort=False)[CYCLE].transform("count") - 1
+df[X_POS] = slot * step + rank / span * GROUP_WIDTH
 
-records = []
-for mi, mname in enumerate(MONTH_NAMES):
-    # Northern-hemisphere seasonal baseline — cosine peak July (mi=6)
-    seasonal = 13.5 + 11.5 * np.cos(np.pi * (mi - 6) / 6)
-    for yi, year in enumerate(YEARS):
-        temp = seasonal + 0.035 * yi + np.random.normal(0, 0.9)
-        # Spread years left-to-right across GROUP_WIDTH within each month slot
-        x_pos = mi * STEP + (yi / (N_YEARS - 1)) * GROUP_WIDTH
-        records.append({"month": mi + 1, "month_name": mname, "year": year, "temp": temp, "x_pos": x_pos})
+# Mean reference segment per group, slightly wider than its subseries
+mean_df = df.groupby(SEASON, sort=False)[VALUE].mean().rename(MEAN).reset_index()
+mean_df[X_START] = np.arange(len(mean_df)) * step - 0.05
+mean_df[X_END] = mean_df[X_START] + GROUP_WIDTH + 0.1
 
-df = pd.DataFrame(records)
-
-# Monthly mean reference segments
-mean_rows = []
-for mi in range(12):
-    mean_val = df[df["month"] == mi + 1]["temp"].mean()
-    mean_rows.append({"x_start": mi * STEP - 0.05, "x_end": mi * STEP + GROUP_WIDTH + 0.05, "mean_temp": mean_val})
-mean_df = pd.DataFrame(mean_rows)
-
-# X-axis: tick labels at the centre of each month slot
-x_breaks = [mi * STEP + GROUP_WIDTH / 2 for mi in range(12)]
-
-# Vertical dividers sit mid-gap between consecutive month slots
-vline_x = [mi * STEP - GAP / 2 for mi in range(1, 12)]
+x_breaks = [i * step + GROUP_WIDTH / 2 for i in range(len(seasons))]
+divider_x = [i * step - GAP / 2 for i in range(1, len(seasons))]
 
 # Title with length-aware fontsize scaling
-TITLE = "line-cycle-seasonal · python · plotnine · anyplot.ai"
-n_chars = len(TITLE)
-title_size = max(8, round(12 * (67 / n_chars if n_chars > 67 else 1.0)))
+title_size = max(8, round(12 * (67 / len(TITLE) if len(TITLE) > 67 else 1.0)))
 
-# Theme
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -104,24 +110,19 @@ anyplot_theme = theme(
     legend_position="none",
 )
 
-# Plot
 plot = (
-    ggplot(df, aes(x="x_pos", y="temp"))
-    # Subtle vertical dividers between month groups
-    + geom_vline(xintercept=vline_x, color=INK_SOFT, size=0.3, alpha=0.35)
-    # Within-month chronological subseries lines (one line per month, years left→right)
-    + geom_line(aes(group="month"), color=BRAND, size=0.6, alpha=0.8)
+    ggplot(df, aes(x=X_POS, y=VALUE))
+    # Subtle vertical dividers between groups
+    + geom_vline(xintercept=divider_x, color=INK_SOFT, size=0.3, alpha=0.35)
+    # Chronological subseries, one thin line per group
+    + geom_line(aes(group=SEASON), color=BRAND, size=0.6, alpha=0.8)
     # Horizontal mean reference lines — the primary seasonal comparison signal
     + geom_segment(
-        data=mean_df,
-        mapping=aes(x="x_start", xend="x_end", y="mean_temp", yend="mean_temp"),
-        color=MEAN_COLOR,
-        size=1.8,
-        alpha=0.9,
+        data=mean_df, mapping=aes(x=X_START, xend=X_END, y=MEAN, yend=MEAN), color=MEAN_COLOR, size=1.8, alpha=0.9
     )
-    + scale_x_continuous(breaks=x_breaks, labels=MONTH_NAMES, expand=(0.01, 0))
+    + scale_x_continuous(breaks=x_breaks, labels=seasons, expand=(0.01, 0))
     + scale_y_continuous(expand=(0.05, 0))
-    + labs(y="Avg Temperature (°C)", title=TITLE)
+    + labs(y=VALUE, title=TITLE)
     + anyplot_theme
 )
 
