@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-retention-cohort: User Retention Curve by Cohort
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -148,7 +148,7 @@ plot = (
         x=df[WEEK].max() * 2 / 3,
         y=THRESHOLD + 2.5,
         label=f"{THRESHOLD}% threshold",
-        size=3.4,
+        size=8,
         color=INK_MUTED,
         ha="right",
         fontstyle="italic",
