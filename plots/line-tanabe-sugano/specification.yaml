@@ -6,9 +6,24 @@ title: Tanabe-Sugano Diagram for Crystal Field Theory
 
 # Specification tracking
 created: "2026-09-26T20:55:13Z"
-updated: "2026-10-02T18:29:06Z"
+updated: "2026-12-01T10:05:00Z"
 issue: 11846
 suggested: MarkusNeusinger
+
+# Where the idea came from, and the literature the values follow
+sources:
+  data: computed
+  inspired_by:
+    - title: "TanabeSugano: Python-based Eigensolver for Tanabe-Sugano Diagrams"
+      url: "https://github.com/Anselmoo/TanabeSugano"
+      doi: "10.5281/zenodo.3402463"
+  references:
+    - title: "Y. Tanabe and S. Sugano, On the Absorption Spectra of Complex Ions. I, J. Phys. Soc. Jpn. 9, 753 (1954)"
+      url: "https://doi.org/10.1143/JPSJ.9.753"
+      doi: "10.1143/JPSJ.9.753"
+    - title: "Y. Tanabe and S. Sugano, On the Absorption Spectra of Complex Ions II, J. Phys. Soc. Jpn. 9, 766 (1954)"
+      url: "https://doi.org/10.1143/JPSJ.9.766"
+      doi: "10.1143/JPSJ.9.766"
 
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
