@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-17
@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
 from bokeh.plotting import figure
@@ -36,73 +37,79 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint categorical palette — canonical order, theme-independent
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-COLOR_POS = IMPRINT[0]  # brand green — positive frequency arc (first series)
-COLOR_NEG = IMPRINT[2]  # blue — negative frequency mirror arc
-COLOR_CRITICAL = IMPRINT[4]  # matte red — critical point (-1, 0), semantic danger anchor
-COLOR_GM_LINE = IMPRINT[3]  # ochre — gain margin reference segment
+COLOR_POS = IMPRINT_PALETTE[0]  # brand green — positive frequency arc (first series)
+COLOR_NEG = IMPRINT_PALETTE[2]  # blue — negative frequency mirror arc
+COLOR_CRITICAL = IMPRINT_PALETTE[4]  # matte red — critical point (-1, 0), semantic danger anchor
+COLOR_GM_LINE = IMPRINT_PALETTE[3]  # ochre — gain margin reference segment
 
-# ── Data ─────────────────────────────────────────────────────────────────────
-# Transfer function: G(s) = 50 / ((s+1)(s+2)(s+5)) — third-order stable system
+# Constants
+CRITICAL_POINT = -1.0  # the Nyquist critical point (-1, 0) of any open-loop response
+UNIT_RADIUS = 1.0  # the unit circle marks |G| = 1
+
+# Columns: set these to your table's column names
+REAL = "Real"  # role: real
+IMAGINARY = "Imaginary"  # role: imaginary
+FREQUENCY = "Frequency (rad/s)"  # role: frequency
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Open-loop transfer function G(s) = 50 / ((s+1)(s+2)(s+5)), a stable third-order system
 poles = np.array([-1.0, -2.0, -5.0])
 gain_k = 50.0
-
-freq = np.concatenate(
+omega = np.concatenate(
     [np.logspace(-3, -1, 100), np.logspace(-1, 0.5, 300), np.logspace(0.5, 1.5, 200), np.logspace(1.5, 3, 100)]
 )
+response = gain_k / np.prod(np.array([1j * omega - p for p in poles]), axis=0)
+df = pd.DataFrame({FREQUENCY: omega, REAL: response.real, IMAGINARY: response.imag})
 
-jw = 1j * freq
-G = gain_k / np.prod(np.array([jw - p for p in poles]), axis=0)
-real_part = G.real
-imag_part = G.imag
+# Plot: reads only df and the constants above
+curve = df.sort_values(FREQUENCY).reset_index(drop=True)
+freq = curve[FREQUENCY].to_numpy()
+real_part = curve[REAL].to_numpy()
+imag_part = curve[IMAGINARY].to_numpy()
+n = len(curve)
+
+magnitude = np.hypot(real_part, imag_part)
+phase_deg = np.degrees(np.arctan2(imag_part, real_part))
+MAGNITUDE = "|G(jω)|"
+PHASE = "Phase (°)"
 
 # Conjugate-symmetric mirror for negative frequencies
 real_mirror = real_part[::-1]
 imag_mirror = -imag_part[::-1]
 
-magnitude = np.abs(G)
-phase_deg = np.degrees(np.arctan2(imag_part, real_part))
+# Gain crossover: first |G| = 1 crossing
+above = magnitude > UNIT_RADIUS
+gain_hits = np.flatnonzero(above[:-1] != above[1:])
+gain_cross_idx = int(gain_hits[0]) if len(gain_hits) else None
 
-# Gain crossover: |G(jω)| = 1
-gain_cross_idx = None
-for i in range(len(magnitude) - 1):
-    if (magnitude[i] - 1) * (magnitude[i + 1] - 1) < 0:
-        gain_cross_idx = i
-        break
+# Phase crossover: first Im(G) sign change on the negative real axis
+phase_hits = np.flatnonzero((imag_part[:-1] * imag_part[1:] < 0) & (real_part[:-1] < 0))
+phase_cross_idx = int(phase_hits[0]) if len(phase_hits) else None
 
-# Phase crossover: Im(G) = 0 with Re(G) < 0
-phase_cross_idx = None
-for i in range(1, len(imag_part) - 1):
-    if imag_part[i] * imag_part[i + 1] < 0 and real_part[i] < 0:
-        phase_cross_idx = i
-        break
-
-gain_margin_db = None
-phase_margin_deg = None
-if phase_cross_idx is not None:
-    gain_margin_db = 20 * np.log10(-1.0 / real_part[phase_cross_idx])
-if gain_cross_idx is not None:
-    phase_margin_deg = 180 + phase_deg[gain_cross_idx]
+phase_margin_deg = 180 + phase_deg[gain_cross_idx] if gain_cross_idx is not None else None
+gain_margin_db = (
+    20 * np.log10(-abs(CRITICAL_POINT) / real_part[phase_cross_idx]) if phase_cross_idx is not None else None
+)
 
 source_pos = ColumnDataSource(
-    data={"real": real_part, "imag": imag_part, "freq": freq, "mag": magnitude, "phase": phase_deg}
+    {REAL: real_part, IMAGINARY: imag_part, FREQUENCY: freq, MAGNITUDE: magnitude, PHASE: phase_deg}
 )
-source_neg = ColumnDataSource(data={"real": real_mirror, "imag": imag_mirror})
+source_neg = ColumnDataSource({REAL: real_mirror, IMAGINARY: imag_mirror})
 
 theta = np.linspace(0, 2 * np.pi, 200)
-unit_x = np.cos(theta).tolist()
-unit_y = np.sin(theta).tolist()
+unit_x = (UNIT_RADIUS * np.cos(theta)).tolist()
+unit_y = (UNIT_RADIUS * np.sin(theta)).tolist()
 
-# ── Canvas ────────────────────────────────────────────────────────────────────
 # Square 2400×2400: spec requires 1:1 aspect ratio so the unit circle is circular.
 # Equal x/y data extents (same span) on a square canvas gives 1:1 pixel scaling
 # without match_aspect=True (which causes Bokeh to shrink the rendered height).
 W, H = 2400, 2400
 
-x_lo_raw = min(real_part.min(), -1.5) * 1.2
-x_hi_raw = max(real_part.max(), 1.0) * 1.15
-y_ext = max(abs(imag_part).max(), 1.2) * 1.2
+x_lo_raw = min(np.nanmin(real_part), CRITICAL_POINT * 1.5) * 1.2
+x_hi_raw = max(np.nanmax(real_part), UNIT_RADIUS) * 1.15
+y_ext = max(np.nanmax(np.abs(imag_part)), UNIT_RADIUS * 1.2) * 1.2
 
 # Force equal data extents so 1 unit on x == 1 unit on y (circle appears circular)
 span = max(x_hi_raw - x_lo_raw, 2 * y_ext) * 1.02
@@ -111,13 +118,14 @@ x_lo = x_center - span / 2
 x_hi = x_center + span / 2
 y_lo = -span / 2
 y_hi = span / 2
+unit = span / 70  # label offsets as a fraction of the visible extent
 
 p = figure(
     width=W,
     height=H,
     title="nyquist-basic · python · bokeh · anyplot.ai",
-    x_axis_label="Real",
-    y_axis_label="Imaginary",
+    x_axis_label=REAL,
+    y_axis_label=IMAGINARY,
     x_range=Range1d(x_lo, x_hi),
     y_range=Range1d(y_lo, y_hi),
     toolbar_location=None,  # prevents toolbar from adding height to the PNG
@@ -137,7 +145,7 @@ p.add_layout(Span(location=0, dimension="height", line_color=INK_SOFT, line_widt
 
 if phase_cross_idx is not None:
     p.line(
-        [real_part[phase_cross_idx], -1.0],
+        [real_part[phase_cross_idx], CRITICAL_POINT],
         [0.0, 0.0],
         line_color=COLOR_GM_LINE,
         line_width=3,
@@ -147,11 +155,11 @@ if phase_cross_idx is not None:
 
 # ── Nyquist curves ────────────────────────────────────────────────────────────
 line_pos = p.line(
-    x="real", y="imag", source=source_pos, line_color=COLOR_POS, line_width=4, line_alpha=0.95, legend_label="ω > 0"
+    x=REAL, y=IMAGINARY, source=source_pos, line_color=COLOR_POS, line_width=4, line_alpha=0.95, legend_label="ω > 0"
 )
 p.line(
-    x="real",
-    y="imag",
+    x=REAL,
+    y=IMAGINARY,
     source=source_neg,
     line_color=COLOR_NEG,
     line_width=2.5,
@@ -161,11 +169,19 @@ p.line(
 )
 
 # ── Critical point (-1, 0) ────────────────────────────────────────────────────
-p.scatter([-1], [0], size=38, marker="x", color=COLOR_CRITICAL, line_width=7, legend_label="Critical point (−1, 0)")
+p.scatter(
+    [CRITICAL_POINT],
+    [0],
+    size=38,
+    marker="x",
+    color=COLOR_CRITICAL,
+    line_width=7,
+    legend_label=f"Critical point ({CRITICAL_POINT:g}, 0)".replace("-", "−"),
+)
 
 # ── Direction arrows — positive frequency arc ─────────────────────────────────
-for idx in [len(freq) // 6, len(freq) // 3, len(freq) * 2 // 3]:
-    if idx < len(freq) - 5:
+for idx in [n // 6, n // 3, n * 2 // 3]:
+    if idx < n - 5:
         dx = real_part[idx + 5] - real_part[idx]
         dy = imag_part[idx + 5] - imag_part[idx]
         p.scatter(
@@ -179,8 +195,8 @@ for idx in [len(freq) // 6, len(freq) // 3, len(freq) * 2 // 3]:
         )
 
 # ── Direction arrows — negative frequency mirror arc ──────────────────────────
-for idx in [len(freq) // 6, len(freq) // 3, len(freq) * 2 // 3]:
-    ridx = len(freq) - 1 - idx
+for idx in [n // 6, n // 3, n * 2 // 3]:
+    ridx = n - 1 - idx
     if ridx > 5 and ridx + 5 < len(real_mirror):
         dx = real_mirror[ridx + 5] - real_mirror[ridx]
         dy = imag_mirror[ridx + 5] - imag_mirror[ridx]
@@ -197,7 +213,6 @@ for idx in [len(freq) // 6, len(freq) // 3, len(freq) * 2 // 3]:
 
 # ── Crossover annotations ─────────────────────────────────────────────────────
 if gain_cross_idx is not None:
-    gc_freq = freq[gain_cross_idx]
     p.scatter(
         [real_part[gain_cross_idx]],
         [imag_part[gain_cross_idx]],
@@ -207,12 +222,12 @@ if gain_cross_idx is not None:
         line_color=PAGE_BG,
         line_width=3,
     )
-    pm_text = f"  PM={phase_margin_deg:.1f}°" if phase_margin_deg is not None else ""
+    pm_text = f"  PM={phase_margin_deg:.1f}°"
     p.add_layout(
         Label(
-            x=real_part[gain_cross_idx] + 0.10,
-            y=imag_part[gain_cross_idx] - 0.25,
-            text=f"Gain x-over ω={gc_freq:.2f} rad/s{pm_text}",
+            x=real_part[gain_cross_idx] + 1.4 * unit,
+            y=imag_part[gain_cross_idx] - 3.5 * unit,
+            text=f"Gain x-over ω={freq[gain_cross_idx]:.2f} rad/s{pm_text}",
             text_font_size="22pt",
             text_color=COLOR_POS,
             text_font_style="bold",
@@ -220,7 +235,6 @@ if gain_cross_idx is not None:
     )
 
 if phase_cross_idx is not None:
-    pc_freq = freq[phase_cross_idx]
     p.scatter(
         [real_part[phase_cross_idx]],
         [imag_part[phase_cross_idx]],
@@ -230,12 +244,12 @@ if phase_cross_idx is not None:
         line_color=PAGE_BG,
         line_width=3,
     )
-    gm_text = f"  GM={gain_margin_db:.1f} dB" if gain_margin_db is not None else ""
+    gm_text = f"  GM={gain_margin_db:.1f} dB"
     p.add_layout(
         Label(
-            x=real_part[phase_cross_idx] - 0.10,
-            y=imag_part[phase_cross_idx] + 0.40,
-            text=f"Phase x-over ω={pc_freq:.2f}{gm_text}",
+            x=real_part[phase_cross_idx] - 1.4 * unit,
+            y=imag_part[phase_cross_idx] + 5.6 * unit,
+            text=f"Phase x-over ω={freq[phase_cross_idx]:.2f}{gm_text}",
             text_font_size="22pt",
             text_color=COLOR_CRITICAL,
             text_font_style="bold",
@@ -244,8 +258,8 @@ if phase_cross_idx is not None:
 
 p.add_layout(
     Label(
-        x=real_part[0] + 0.04,
-        y=imag_part[0] - 0.10,
+        x=real_part[0] + 0.6 * unit,
+        y=imag_part[0] - 1.4 * unit,
         text="ω → 0",
         text_font_size="22pt",
         text_color=INK_MUTED,
@@ -254,8 +268,8 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=real_part[-1] + 0.24,
-        y=imag_part[-1] - 0.14,
+        x=real_part[-1] + 3.4 * unit,
+        y=imag_part[-1] - 2.0 * unit,
         text="ω → ∞",
         text_font_size="22pt",
         text_color=INK_MUTED,
@@ -263,29 +277,31 @@ p.add_layout(
     )
 )
 
-# Selected frequency labels at key points on the outer locus
-for kf, off_x, off_y in [(0.1, 0.15, 0.20), (1.0, 0.15, 0.18), (10.0, 0.12, -0.30)]:
+# Frequency labels at the decades that lie on the outer locus (not at the ω → 0 end or the origin cluster)
+decades = 10.0 ** np.arange(np.ceil(np.log10(np.nanmin(freq))) + 1, np.floor(np.log10(np.nanmax(freq))))
+for kf in decades:
     idx = int(np.argmin(np.abs(freq - kf)))
-    p.add_layout(
-        Label(
-            x=real_part[idx] + off_x,
-            y=imag_part[idx] + off_y,
-            text=f"ω={kf}",
-            text_font_size="20pt",
-            text_color=INK_MUTED,
-            text_font_style="italic",
+    if 0.005 * np.nanmax(magnitude) <= magnitude[idx] < 0.99 * np.nanmax(magnitude):
+        p.add_layout(
+            Label(
+                x=real_part[idx] + 1.7 * unit,
+                y=imag_part[idx] + (2.6 if magnitude[idx] > 0.1 * np.nanmax(magnitude) else -4.3) * unit,
+                text=f"ω={kf:g}",
+                text_font_size="22pt",
+                text_color=INK_MUTED,
+                text_font_style="italic",
+            )
         )
-    )
 
 # ── Hover tool ────────────────────────────────────────────────────────────────
 p.add_tools(
     HoverTool(
         renderers=[line_pos],
         tooltips=[
-            ("ω", "@freq{0.000} rad/s"),
-            ("G(jω)", "@real{0.000} + @imag{0.000}j"),
-            ("|G(jω)|", "@mag{0.000}"),
-            ("Phase", "@phase{0.0}°"),
+            ("ω", f"@{{{FREQUENCY}}}{{0.000}} rad/s"),
+            ("G(jω)", f"@{{{REAL}}}{{0.000}} + @{{{IMAGINARY}}}{{0.000}}j"),
+            (MAGNITUDE, f"@{{{MAGNITUDE}}}{{0.000}}"),
+            ("Phase", f"@{{{PHASE}}}{{0.0}}°"),
         ],
         point_policy="snap_to_data",
         mode="mouse",
@@ -344,35 +360,29 @@ p.legend.margin = 20
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Chrome's viewport is typically ~143 px shorter than the OS window due to browser chrome
-# overhead even in headless mode. Add a vertical buffer, then crop the screenshot to the
-# exact canvas dimensions so the post-render gate sees the right size.
-RENDER_H = H + 300
-
+# Screenshot the saved HTML with headless Chrome, viewport pinned to the canvas
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{RENDER_H}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, RENDER_H)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# The headless window reserves a phantom title-bar height; pin the viewport exactly via CDP.
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme's page color so the anti-aliased canvas edge shows no white line.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw_path = f"plot-{THEME}_raw.png"
-driver.save_screenshot(raw_path)
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-
-# Crop to exact canvas dimensions
-from PIL import Image
-
-
-img = Image.open(raw_path)
-img = img.crop((0, 0, W, H))
-img.save(f"plot-{THEME}.png")
-Path(raw_path).unlink()
