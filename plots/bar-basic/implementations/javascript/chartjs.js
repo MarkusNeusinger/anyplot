@@ -17,11 +17,11 @@ const labels = [
 ];
 const revenue = [42.8, 51.3, 18.9, 33.7, 12.4, 27.1];
 
-// Focal-point treatment: brand green for the top performer, muted ink for the
-// rest. Spec explicitly invites "highlight specific bars to draw attention".
+// Focal-point treatment: brand green for the top performer, a translucent brand green
+// (same on both themes) for the rest. Spec explicitly invites "highlight specific bars to draw attention".
 const maxIdx = revenue.indexOf(Math.max(...revenue));
 const barColors = revenue.map((_, i) =>
-  i === maxIdx ? t.palette[0] : t.inkSoft,
+  i === maxIdx ? t.palette[0] : t.palette[0] + "80",
 );
 const hoverColors = revenue.map((_, i) =>
   i === maxIdx ? t.palette[0] : t.ink,
@@ -80,7 +80,7 @@ new Chart(canvas, {
         display: true,
         text: "bar-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 22, weight: "500" },
+        font: { size: 32, weight: "500" },
         padding: { top: 4, bottom: 24 },
       },
       legend: { display: false },
