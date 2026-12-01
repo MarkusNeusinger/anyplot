@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
