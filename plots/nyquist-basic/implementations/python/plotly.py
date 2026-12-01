@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -203,8 +203,8 @@ if phase_crossover_idx is not None:
         arrowhead=0,
         arrowwidth=1.2,
         arrowcolor=IMPRINT_OCHRE,
-        ax=-95,
-        ay=-50,
+        ax=130,
+        ay=-195,
         font={"size": 12, "color": IMPRINT_OCHRE, "family": "Arial, sans-serif"},
     )
 
