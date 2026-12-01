@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-01
@@ -29,6 +29,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # actual burndown line — always first series
 DANGER = IMPRINT_PALETTE[4]  # scope-change marker — semantic: risk / alert
+BEHIND = IMPRINT_PALETTE[3]  # shading where actual work is above the ideal line (behind schedule)
 
 # Seaborn theme — Imprint chrome tokens applied globally
 sns.set_theme(
@@ -102,7 +103,35 @@ sns.lineplot(
     label="Actual remaining",
     zorder=4,
 )
-ax.fill_between(df[DAY], df[REMAINING], 0, step="post", color=BRAND, alpha=0.07, zorder=1)
+
+# Ahead / behind shading between the step line and the ideal line, on a fine grid so the sign changes land exactly
+x_fine = np.linspace(df[DAY].min(), df[DAY].max(), 1500)
+actual_fine = df[REMAINING].to_numpy()[np.searchsorted(df[DAY].to_numpy(), x_fine, side="right") - 1]
+ideal_fine = np.interp(x_fine, df[DAY], df[IDEAL])
+ax.fill_between(
+    x_fine,
+    actual_fine,
+    ideal_fine,
+    where=actual_fine <= ideal_fine,
+    interpolate=True,
+    color=BRAND,
+    alpha=0.3,
+    linewidth=0,
+    zorder=1,
+    label="Ahead of schedule",
+)
+ax.fill_between(
+    x_fine,
+    actual_fine,
+    ideal_fine,
+    where=actual_fine >= ideal_fine,
+    interpolate=True,
+    color=BEHIND,
+    alpha=0.35,
+    linewidth=0,
+    zorder=1,
+    label="Behind schedule",
+)
 
 # Scope-change markers — vertical dotted line on each day the total scope shifts (semantic danger red)
 for d, added in zip(df[DAY], df[SCOPE_CHANGE], strict=True):
@@ -125,13 +154,13 @@ title = "burndown-sprint · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=12)
 ax.set_xlabel(DAY, fontsize=10, color=INK, labelpad=6)
 ax.set_ylabel(REMAINING, fontsize=10, color=INK, labelpad=6)
-ax.tick_params(axis="both", colors=INK_SOFT)
+ax.tick_params(axis="both", colors=INK_SOFT, labelsize=9)
 
 # X-axis ticks — one per calendar day with abbreviated day name
 ax.set_xticks(df[DAY])
-ax.set_xticklabels(weekday, fontsize=8, color=INK_SOFT)
+ax.set_xticklabels(weekday)
 ax.set_xlim(df[DAY].min() - 0.5, df[DAY].max() + 0.5)
-ax.set_ylim(-0.05 * top, 1.2 * top)
+ax.set_ylim(-0.05 * top, 1.3 * top)
 
 # Spines
 ax.spines["top"].set_visible(False)
@@ -144,7 +173,7 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK, zorder=0)
 ax.set_axisbelow(True)
 
 # Legend
-legend = ax.legend(fontsize=8, loc="upper right", framealpha=0.9, edgecolor=INK_SOFT, borderpad=0.8)
+legend = ax.legend(fontsize=9, loc="upper right", framealpha=0.9, edgecolor=INK_SOFT, borderpad=0.8)
 legend.get_frame().set_facecolor(ELEVATED_BG)
 for text in legend.get_texts():
     text.set_color(INK_SOFT)
