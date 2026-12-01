@@ -12,125 +12,115 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - 'Perfect spec compliance: all required cycle-plot elements (subseries lines, mean
-    reference lines, shared y-axis, calendar-ordered groups, group separators) correctly
-    implemented'
-  - 'Excellent data quality: realistic climate dataset with plausible scale and embedded
-    warming trend; covers all chart-type aspects in a single shared panel'
-  - Correct Imprint palette and full theme adaptation — both renders pass legibility
-    check with no dark-on-dark or light-on-light failures
-  - Warming trend annotation on July adds purposeful storytelling beyond the minimum
-    spec requirement
-  - Clean code with proper seed (np.random.seed(42)), correct canvas size (3200x1800),
-    and no bbox_inches='tight'
-  - Idiomatic use of sns.lineplot(..., units='month_idx', estimator=None) — the correct
-    seaborn approach to repeated-measures line drawing
+  - Idiomatic sns.lineplot(units='month_idx', estimator=None) draws each month's yearly
+    values as its own chronological line, with no line joining groups
+  - Group-width mean bars in the theme's INK stand clearly apart from the thin green
+    subseries in both themes
+  - 'Complete theme adaptation: all chrome takes the INK/INK_SOFT tokens; both renders
+    pass legibility'
+  - Plausible, neutral climate data (12 months x 24 years) showing both the seasonal
+    cycle and a within-month warming trend
   weaknesses:
-  - Warming annotation text is 6.5pt — borderline at mobile scale (~4-5 px at 400px
-    wide); raise to 8pt minimum for tertiary text
-  - Implementation is predominantly matplotlib-driven (mean lines via ax.hlines, dividers
-    via ax.axvline, annotation via ax.text, legend via custom Line2D handles) — seaborn's
-    distinctive higher-level features are minimally leveraged beyond lineplot with
-    units
-  - Design excellence is functional but not particularly innovative; room for more
-    polished visual treatment (e.g., light shading within each group or subtle alternating
-    background bands for better group delineation across the wide x-axis span)
+  - 'Suggestion: the 6.5 pt warming callout squeezed under the title is not something
+    the spec asks for; dropping it would leave the mean lines as the single focal
+    point.'
+  - 'Suggestion: the vertical dividers render about as dark as the horizontal grid
+    in the light theme; a slightly lighter divider would let the gaps carry the grouping.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "line-cycle-seasonal · python · seaborn · anyplot.ai" in dark ink (#1A1A17) — clearly readable. Axis labels "Month" (x) and "Avg Temperature (°C)" (y) at 10pt in dark ink — readable. Tick labels (month names at 8pt, y-values at 8pt) in INK_SOFT (#4A4A44) — readable. Legend text in INK_SOFT — readable. Warming annotation "+0.8°C (2000→2023)" at 6.5pt in INK_SOFT — readable at full resolution, borderline at mobile scale.
-      Data: Brand green #009E73 subseries lines throughout all 12 month groups. Thick black (#1A1A17) horizontal mean reference lines at each group's mean.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'line-cycle-seasonal · python · seaborn · anyplot.ai' in dark ink; axis titles 'Month' and 'Avg Temperature (°C)'; month tick labels centred under each group, y ticks 5–25 in INK_SOFT; framed legend top-left; a small italic 6.5 pt callout '+0.8°C (2000→2023)' sits just under the title above the July group. All readable.
+      Data: 12 groups of thin #009E73 yearly lines, thick near-black mean bar per group, muted vertical dividers, y-only subtle grid.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in near-white (#F0EFE8 INK adaptation) — clearly readable. Axis labels in INK (#F0EFE8) — readable. Tick labels in INK_SOFT dark (#B8B7B0) — readable, light gray on dark surface. Legend text in INK_SOFT dark (#B8B7B0) — readable. Warming annotation in INK_SOFT dark (#B8B7B0) — readable. No dark-on-dark failures detected.
-      Data: Brand green #009E73 subseries lines — identical to light render. Mean reference lines now near-white (#F0EFE8) due to INK dark-mode adaptation — clearly visible against dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles near-white, ticks/legend/callout light grey — no dark-on-dark text.
+      Data: green subseries identical to the light render; mean bars near-white and prominent.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels, legend all readable in both themes.
-          Warming annotation at 6.5pt is borderline mobile-legible; acceptable for
-          tertiary text but noted.
+        comment: Readable in both themes; warming callout at 6.5 pt (tertiary, out
+          of scope), all other text at style-guide sizes; INK/INK_SOFT tokens threaded
+          through every text element
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-to-text or text-to-data collisions. Legend in low-data winter
-          zone. Annotation above July clears data.
+        comment: No text collisions; legend sits over the low winter values; callout
+          clears the July subseries
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Brand green lines (lw=1.5, alpha=0.75) clearly visible. Mean reference
-          lines (lw=2.0) prominent. 288 points at medium density; sizing appropriate.
+        comment: 288 points as 12 thin lines (lw 1.5, alpha 0.75) plus lw 2.0 mean
+          bars — visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Two-element encoding: brand green vs. theme-adaptive neutral ink.
-          High contrast, CVD-safe.'
+        comment: 'Green subseries vs neutral ink mean lines: distinguished by color
+          and weight, CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). All 12 groups visible. Tight margins
-          work without clipping.
+        comment: Canvas gate passed (3200x1800); the 12 groups fill the axes width;
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis includes units (°C). Title matches mandated format exactly.
+        comment: '''Month'' and ''Avg temperature (°C)'' with unit; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. Mean lines use theme-adaptive INK (neutral
-          anchor). Backgrounds #FAF8F1/#1A1A17. Both renders theme-correct.'
+        comment: 'First series #009E73; mean lines in the theme''s INK; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Above default (4). Imprint palette correct, intentional visual hierarchy
-          (thick mean vs. thin subseries), warming annotation adds storytelling layer.
-          Professional but not exceptional.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, elevated legend
+          frame — nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, y-only grid at alpha=0.15, x-tick marks
-          removed (length=0), vertical dividers at alpha=0.4. Clear refinement.
+        passed: false
+        comment: Raised for x tick marks removed with month labels centred on each
+          group, axes limits trimmed to the groups with a small margin, and dividers
+          drawn muted below the data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Mean lines as key focal point for seasonal comparison. Warming annotation
-          highlights within-season trend. Good dual-story (seasonal pattern + climate
-          trend).
+        passed: false
+        comment: Mean lines are prescribed by the Notes; the warming callout is an
+          unrequested annotation and earns no credit
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct cycle/seasonal subseries plot: 12 month groups, chronological
-          subseries per group, horizontal mean lines.'
+        comment: Correct cycle plot (seasonal subseries) in one shared panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: calendar-ordered groups, connected subseries,
-          group-mean reference lines, shared y-axis, group separators.'
+        comment: 'All Notes and A-good-version bullets met: calendar order, chronological
+          connected subseries, group-width mean lines, shared y, dividers + gaps,
+          consistent mean style (C1–C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months on x, temperature on y, year progression within groups. All
-          12x24 points represented.
+        comment: Month groups on x, years spread within each group, temperatures at
+          their values; no line joins groups (units=month)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format. Legend distinguishes Yearly values
-          and Monthly mean.
+        comment: Mandated title; legend 'Yearly values' / 'Monthly mean' keys both
+          line styles
     data_quality:
       score: 15
       max: 15
@@ -172,22 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows seasonal mean differences, within-group trends, horizontal
-          reference lines, single shared panel.
+        comment: Shows seasonal mean differences and within-month trend across 12
+          groups x 24 years
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Mid-latitude monthly temperatures 2000-2023. Realistic seasonal pattern
-          and warming trend (0.035 C/year). Neutral subject.
+        comment: Mid-latitude monthly temperatures 2000–2023, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '12 groups (spec: 4-12), 24 obs each (spec: 5-30), 288 total (spec:
-          30-300). Temperature range 1-26°C plausible.'
+        comment: 1–26 °C seasonal range and ~0.035 °C/yr trend are plausible; 288
+          points within the 30–300 range; spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -197,33 +186,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear structure.
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, matplotlib.lines, matplotlib.pyplot,
-          numpy, pandas, seaborn.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean code, no fake interactivity.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'. Current
-          seaborn 0.13.2 API.
+        comment: Saves plot-{THEME}.png at dpi=400; current seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -232,17 +219,25 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Good use of sns.lineplot with units parameter, sns.set_theme(), sns.despine().
-          Heavy lifting done by matplotlib for non-native elements.
+        passed: false
+        comment: Raised for sns.lineplot(units=..., estimator=None) drawing the raw
+          repeated-measures subseries from a long-form frame, plus sns.set_theme rc
+          and sns.despine
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: units parameter in sns.lineplot is a distinctive seaborn feature.
-          Beyond that, mean lines/dividers/annotation/legend are pure matplotlib.
+        comment: Raised for the seaborn-specific units= parameter that keeps each
+          month's line separate; mean lines, dividers and legend are matplotlib
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 15762
+    code: no_defect_improvement
+    note: '#15762 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

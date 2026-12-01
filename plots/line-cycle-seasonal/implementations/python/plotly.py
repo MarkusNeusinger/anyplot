@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 88/100 | Created: 2026-06-15
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -19,82 +19,87 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint palette — first series always #009E73
-BRAND = "#009E73"  # position 1 — annual subseries lines
-BLUE = "#4467A3"  # position 3 — monthly mean reference lines
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: monthly average temperature (°C) at a northern-hemisphere city, 2000–2019
+# Constants
+GAP = 4  # empty x positions between two seasonal groups
+
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: season
+YEAR = "Year"  # role: cycle
+TEMPERATURE = "Temperature (°C)"  # role: value
+
+# Data: monthly average temperature (°C) at a northern-hemisphere city, 2000-2019
+# Replace this block with your own table, for example df = pd.read_csv("temperatures.csv")
 np.random.seed(42)
-MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-N_YEARS = 20
-BASE_TEMPS = [-3.0, -1.0, 4.5, 11.0, 16.5, 21.0, 23.5, 22.0, 16.5, 10.0, 4.0, -1.5]
-WARMING_RATE = 0.05  # °C per year — slight long-term warming trend
-
+months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+base_temps = [-3.0, -1.0, 4.5, 11.0, 16.5, 21.0, 23.5, 22.0, 16.5, 10.0, 4.0, -1.5]
+warming_rate = 0.05  # °C per year, slight long-term warming trend
 rows = []
-for m, month in enumerate(MONTHS):
-    for y_idx in range(N_YEARS):
-        temp = BASE_TEMPS[m] + WARMING_RATE * y_idx + np.random.normal(0, 1.2)
-        rows.append({"month": month, "m": m, "y_idx": y_idx, "temp": temp})
+for month, base in zip(months, base_temps, strict=True):
+    for y_idx in range(20):
+        rows.append(
+            {MONTH: month, YEAR: 2000 + y_idx, TEMPERATURE: base + warming_rate * y_idx + np.random.normal(0, 1.2)}
+        )
 df = pd.DataFrame(rows)
 
-# X-axis layout: each of 12 month-groups spans N_YEARS positions, with GAP between them
-GAP = 4
-GROUP_W = N_YEARS
-
 # Plot
+n_cycles = int(df.groupby(MONTH, sort=False)[YEAR].count().max())
+group_w = n_cycles
 fig = go.Figure()
 
-for m, _month in enumerate(MONTHS):
-    mdf = df[df["m"] == m].sort_values("y_idx")
-    x_vals = [m * (GROUP_W + GAP) + y for y in range(N_YEARS)]
-    y_vals = mdf["temp"].values
-    mean_val = float(y_vals.mean())
+tick_vals = []
+tick_text = []
+for m, (month, mdf) in enumerate(df.groupby(MONTH, sort=False)):
+    mdf = mdf.sort_values(YEAR)
+    x_vals = [m * (group_w + GAP) + k for k in range(len(mdf))]
+    y_vals = mdf[TEMPERATURE].to_numpy()
+    mean_val = float(np.nanmean(y_vals))
+    tick_vals.append(m * (group_w + GAP) + (len(mdf) - 1) / 2)
+    tick_text.append(month)
 
     # Within-season chronological subseries line
-    years = np.array([2000 + y for y in range(N_YEARS)])
     fig.add_trace(
         go.Scatter(
             x=x_vals,
             y=y_vals,
             mode="lines+markers",
-            line={"color": BRAND, "width": 1.5},
-            marker={"color": BRAND, "size": 5},
-            opacity=0.7,
-            customdata=years,
-            hovertemplate="Year: %{customdata}<br>Temp: %{y:.1f}°C<extra></extra>",
+            line={"color": IMPRINT_PALETTE[0], "width": 1.5},
+            marker={"color": IMPRINT_PALETTE[0], "size": 5},
+            opacity=0.9,
+            customdata=mdf[YEAR],
+            hovertemplate=f"{YEAR}: %{{customdata}}<br>{TEMPERATURE}: %{{y:.1f}}<extra></extra>",
             showlegend=(m == 0),
             name="Annual values",
         )
     )
 
-    # Horizontal mean reference line — the key visual for comparing seasonal levels
+    # Horizontal mean reference line: the key visual for comparing seasonal levels
     fig.add_trace(
         go.Scatter(
             x=[x_vals[0], x_vals[-1]],
             y=[mean_val, mean_val],
             mode="lines",
-            line={"color": BLUE, "width": 4.5},
-            hovertemplate=f"{_month} mean: %{{y:.1f}}°C<extra></extra>",
+            line={"color": IMPRINT_PALETTE[1], "width": 4.5},
+            hovertemplate=f"{month} mean: %{{y:.1f}}<extra></extra>",
             showlegend=(m == 0),
             name="Monthly mean",
         )
     )
 
-# Tick marks at center of each month group
-tick_vals = [m * (GROUP_W + GAP) + GROUP_W // 2 for m in range(12)]
-
 # Subtle vertical dividers between month groups
 shapes = [
     {
         "type": "line",
-        "x0": m * (GROUP_W + GAP) - GAP / 2,
-        "x1": m * (GROUP_W + GAP) - GAP / 2,
+        "x0": m * (group_w + GAP) - GAP / 2,
+        "x1": m * (group_w + GAP) - GAP / 2,
         "y0": 0,
         "y1": 1,
         "yref": "paper",
         "line": {"color": INK_SOFT, "width": 1, "dash": "dot"},
     }
-    for m in range(1, 12)
+    for m in range(1, len(tick_vals))
 ]
 
 title = "line-cycle-seasonal · python · plotly · anyplot.ai"
@@ -107,15 +112,15 @@ fig.update_layout(
     title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.01, "xanchor": "left"},
     xaxis={
         "tickvals": tick_vals,
-        "ticktext": MONTHS,
-        "title": {"text": "Month", "font": {"size": 12, "color": INK}},
+        "ticktext": tick_text,
+        "title": {"text": MONTH, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "linecolor": INK_SOFT,
         "zeroline": False,
     },
     yaxis={
-        "title": {"text": "Temperature (°C)", "font": {"size": 12, "color": INK}},
+        "title": {"text": TEMPERATURE, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
