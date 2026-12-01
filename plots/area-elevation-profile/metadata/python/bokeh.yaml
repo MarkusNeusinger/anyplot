@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: area-elevation-profile
 created: '2026-03-15T21:51:53Z'
-updated: '2026-12-01T09:50:40Z'
+updated: '2026-12-01T10:01:38Z'
 generated_by: claude-sonnet
-workflow_run: 46618759524
+workflow_run: 46620759757
 issue: 4578
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,55 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elev
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/bokeh/plot-dark.html
-quality_score: 78
+quality_score: 86
 review:
   strengths:
-  - multi_line with a per-segment colour list turns the profile into a slope map,
-    explained by an on-plot note
-  - ColumnDataSource built directly from df with column constants; HoverTool in vline
-    mode reports distance, elevation and slope in the HTML
-  - Landmark Spans meet the profile at their sample, with name and elevation labels;
-    start and end aligned to their own ends
-  - Theme-adaptive chrome threaded through every element; page background painted
-    in the theme colour so no light edge shows in the dark render
+  - multi_line with a per-segment colour list turns the profile into a slope map in
+    the theme's imprint_seq marks stops, keyed by an on-plot note
+  - Landmark labels are lifted above the local terrain (max elevation within ±6 km
+    plus a 35 px gap), so no label touches the profile in either render
+  - The exaggeration note is computed from the axis ranges and frame size instead
+    of hard-coded
+  - ColumnDataSource built from df with column constants; vline-mode HoverTool reports
+    distance, elevation and slope in the HTML
+  - Theme-adaptive chrome threaded through every element; page painted in the theme
+    colour so no light edge shows in the dark render
   weaknesses:
-  - 'VQ-02 (both): the profile line runs through three landmark labels — the climb
-    crosses ''1827 m'' under Hochalm, the descent crosses ''Mittelalp''/''918 m'',
-    and the line around 108–118 km crosses ''Waldenfels''/''1077 m'' → every label
-    clear of the profile line (0 crossings, now 3). Likely cause: a fixed y_offset=45
-    and text_align per label without regard to the neighbouring terrain height.'
-  - 'VQ-07 (both): the slope ramp is a custom two-stop #009E73→#4467A3, identical
-    in both themes, not imprint_seq → the theme''s SEQ_MARKS stops (light #009E73→#024582→#351E45,
-    dark #6F7E20→#009E73→#CDD9FF) sampled with ramp_color. Likely cause: SEQ_MARKS
-    redefined on line 40 instead of taken from the library prompt.'
-  - 'DQ-02 (both): landmark names contradict the terrain they mark — ''Gipfelhorn''
-    (summit) sits at 862 m in a valley, ''Talbach'' (valley brook) on the 1728 m peak,
-    ''Hochalm'' mid-climb → names that match the feature at each distance (summit
-    names on local maxima, a brook or pass name in a low). Likely cause: landmark
-    distances chosen independently of the generated elevation curve.'
-  - 'DQ-03 (both): the note states ''Vertical exaggeration ~10×'' but the render shows
-    about 43× (x ≈ 49 m/px over 132 km, y ≈ 1.1 m/px over ~1730 m) → a stated factor
-    that matches the plot (Δ ≈ −33×), computed from the axis ranges and frame size,
-    or ranges set so the factor is 10×. Likely cause: hard-coded note text.'
-  - 'Suggestion: the blue half-height depth layer reads like a second profile; a single
-    fill or a vertical gradient would avoid that.'
-  - 'Suggestion: the ochre star marks the highest landmark, while the profile''s true
-    summit (~2040 m near 21 km) stays unlabeled.'
+  - 'VQ-03 (both): the ochre star marking the Hochgrat summit renders at roughly half
+    the visual size of the 22 px landmark circles and is hard to spot → a star that
+    reads at least as large as the circles (size ≈ 44, +14). Likely cause: scatter
+    size=30 with marker=''star'', whose thin points fill much less area than a circle.'
+  - 'SC-03 (both): a second blue fill drawn from the floor to (elevation + y_floor)
+    / 2 shows a half-height silhouette that is not in the data and reads as a second
+    profile → a single fill under the profile (solid or gradient). Likely cause: the
+    second p.varea with y2=(elevation + y_floor) / 2.'
+  - 'Suggestion: the slope note''s wording ''lighter on the dark theme'' could name
+    the dark-theme steep colour (pale lavender) directly.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, no white edge.
-      Chrome: title 'Alpine Trail Profile · area-elevation-profile · python · bokeh · anyplot.ai' in dark ink at ~70% width; 'Distance (km)' / 'Elevation (m)' axis titles and 0–120 / 1000–2000 ticks in dark grey, all readable; subtle dashed y-grid; two italic grey notes top-left (exaggeration ~10×, slope colour key).
-      Data: profile line coloured by slope from #009E73 (flat) to #4467A3 (steep) over a light green fill (#009E73 at 0.18) and a blue half-height depth layer, both down to the plot bottom; 7 dashed landmark Spans with bold name/elevation labels (Bergdorf 1358 m start, Waldenfels 1077 m end), blue dots, ochre star on Hochalm. The profile line runs through the Hochalm, Mittelalp and Waldenfels labels.
+      Chrome: title 'Alpine Trail Profile · area-elevation-profile · python · bokeh · anyplot.ai' in dark ink at ~68% width; 'Distance (km)' / 'Elevation (m)' axis titles and 0–120 / 1000–2000 ticks in dark grey, all readable; subtle dashed y-grid; two italic grey notes top-left (exaggeration ~36×, slope colour key).
+      Data: profile line coloured by slope from #009E73 (flat) through navy to dark purple (steep) over a light green #009E73 fill at 0.18 and a blue half-height layer, both to the plot bottom; 7 landmarks with blue dots, dashed marker lines up to bold name/elevation labels that all sit clear of the profile (Bergdorf 1358 m left-aligned at the start, Waldenfels 1077 m right-aligned at the end); a small ochre star on the 2037 m Hochgrat summit.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 to the canvas edge, no light border line.
+      Background: warm near-black #1A1A17 to the canvas edge.
       Chrome: title, axis titles and ticks in light ink, notes in light grey; no dark-on-dark text.
-      Data: same slope colours, same green/blue fills (darker-looking on the dark page), same blue dots and ochre star as the light render; the same three label crossings.
+      Data: the slope ramp uses the dark marks stops (olive/green flat → pale lavender steep); fills, blue landmark dots and ochre star are the same colours as in the light render; labels clear of the profile as in light.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -68,52 +58,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes set explicitly (title 45pt, axis titles 42pt, ticks
-          34pt, landmark labels 28pt, notes 26pt); everything is readable in both
-          themes
+        comment: All font sizes set (title 45pt, axis titles 42pt, ticks 34pt, landmark
+          labels 28pt bold, notes 26pt italic); everything readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 3
-        max: 6
-        passed: false
-        comment: The profile line runs through the Hochalm, Mittelalp and Waldenfels
-          labels (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 5 px slope-coloured line, landmark dots 22 px with page-coloured
-          outline, translucent fills; all visible in both themes
+        comment: Every landmark label sits above the highest terrain within ±6 km,
+          so no label touches the profile line in either render
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
+        comment: 5 px slope-coloured line and 22 px landmark dots are clear; the ochre
+          star on Hochgrat reads much smaller than the circles (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue lightness/hue change; no red-green sole signal
+        comment: Slope ramp changes in lightness as well as hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the profile fills the plot area, nothing clipped, margins
-          balanced
+        comment: 3200x1800, profile fills the frame, nothing clipped; the top band
+          holds the two notes
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Distance (km) and Elevation (m), with units
+        comment: Distance (km) and Elevation (m) with units
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and chrome correct in both themes; the slope ramp is
-          a custom two-stop #009E73→#4467A3 instead of the theme''s imprint_seq SEQ_MARKS
-          (defect line)'
+        passed: true
+        comment: 'Slope colours from the theme''s imprint_seq marks stops (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -121,24 +109,25 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Layered green/blue depth fill under a slope-coloured line and bold
-          two-line landmark labels give a deliberate terrain look beyond the baseline
+        comment: Bold two-line landmark labels against italic muted notes give a clear
+          type hierarchy; layered translucent terrain fill under a slope-coloured
+          line
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: Y-only dashed grid and no outline meet the baseline; label placement
-          collides with the profile, so nothing beyond it
+        comment: Labels are lifted to clear the local terrain with a fixed 35 px gap,
+          marker lines stop at their label, y-only dashed grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: The highest landmark is singled out with a larger ochre star, a focal
-          point the implementation chose itself
+        comment: The true summit (Hochgrat, 2037 m) is singled out with an ochre star,
+          a focal point the implementation chose
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -152,25 +141,27 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Fill to the plot bottom, start/end names with elevations, landmark
-          Spans meeting the profile with labels, exaggeration note, slope colouring
-          explained by a note (C1–C5)
+        comment: 'C1 fill to the plot bottom, C2 axes with units and exaggeration
+          note, C3 Bergdorf/Waldenfels names and elevations at their own ends, C4
+          dashed marker lines through each landmark dot with labels, C5 slope colouring
+          keyed by a note: all met'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Distance on x, elevation on y, all 480 samples at their values; y
-          fitted to the data
+        passed: false
+        comment: All 480 samples at their distance and elevation; a second blue fill
+          drawn at half the elevation shows a shape that is not in the data (defect
+          line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'Alpine Trail Profile · area-elevation-profile · python · bokeh
-          · anyplot.ai'; the slope colouring is keyed by a note
+          · anyplot.ai'; slope colouring keyed by an on-plot note
     data_quality:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,22 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Climbs, descents, start/end, 7 landmarks, slope colouring all shown
+        comment: Climbs, descents, start/end, 7 landmarks and slope colouring all
+          shown
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: 'Alpine trail is plausible, but landmark names contradict their terrain:
-          ''Gipfelhorn'' sits in a valley, ''Talbach'' on a peak (defect line)'
+        passed: true
+        comment: Alpine hiking trail; summit names (Hochgrat, Westgrat, Gipfelhorn)
+          on peaks, Talbach in a valley floor
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Elevations 700–2040 m over 120 km are plausible; checked the exaggeration
-          note against the axes: it states ~10× while the render shows about 43× (defect
-          line)'
+        passed: true
+        comment: 'Elevations 700–2040 m over 120 km plausible; checked the exaggeration
+          note: it states ~36×, read off the axes ≈ 40× (48.6 m/px on x, 1.22 m/px
+          on y), within an approximate ''~'' statement'
     code_quality:
       score: 10
       max: 10
@@ -203,7 +195,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save, no functions
+        comment: Flat Imports → Data → Plot → Save; ramp_color is the library prompt's
+          helper
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -221,17 +214,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the 256-step sampler equals the library prompt's
-          ramp_color helper
+        comment: Appropriate complexity; the ramp sampling follows the library prompt
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.html via output_file/save, plot-{THEME}.png via Selenium
+        comment: plot-{THEME}.html via output_file/save and plot-{THEME}.png via Selenium
           as the library prompt prescribes
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -239,19 +231,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource built straight from df, varea with a source, Span
-          and Label annotations, HoverTool on named columns
+        comment: ColumnDataSource built straight from df, varea with a source, Label
+          annotations, HoverTool on named columns
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
-        comment: multi_line with a per-segment colour list for the slope gradient
-          and a vline-mode HoverTool reporting slope in the HTML
+        comment: multi_line with a per-segment colour list for the slope gradient;
+          vline-mode HoverTool reporting slope in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T09:46:09Z'
+  rendered_at: '2026-12-01T09:57:27Z'
 impl_tags:
   dependencies:
   - selenium
@@ -260,13 +252,12 @@ impl_tags:
   - hover-tooltips
   - html-export
   - layer-composition
-  - custom-colormap
   patterns:
   - data-generation
-  - iteration-over-groups
   - columndatasource
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
+  - custom-colormap
   - grid-styling
-  - publication-ready
