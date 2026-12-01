@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -22,10 +22,10 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 BRAND = "#009E73"  # Imprint position 1 — histogram bars
-BLUE = "#4467A3"  # Imprint position 3 — theoretical normal fit
-CYAN = "#2ABCCD"  # Imprint position 6 — empirical KDE
+FIT = "#C475FD"  # Imprint position 2 — theoretical normal fit
+KDE = "#4467A3"  # Imprint position 3 — empirical KDE
 RED = "#AE3030"  # Imprint position 5 — semantic: spec limits / out-of-spec
-AMBER = "#DDCC77"  # Imprint semantic anchor — target / caution
+TARGET_COLOR = "#BD8233"  # Imprint position 4 — target line
 
 sns.set_theme(
     style="ticks",
@@ -78,15 +78,15 @@ sns.histplot(
 )
 
 # Fitted normal distribution (parametric — theoretical)
-ax.plot(x_fit, y_fit, color=BLUE, linewidth=2.5, zorder=5)
+ax.plot(x_fit, y_fit, color=FIT, linewidth=2.5, zorder=5)
 
 # Empirical KDE (seaborn's non-parametric density estimation)
-sns.kdeplot(data=df, x=MEASUREMENT, color=CYAN, linewidth=2.0, linestyle=":", ax=ax, zorder=6)
+sns.kdeplot(data=df, x=MEASUREMENT, color=KDE, linewidth=2.0, linestyle=":", ax=ax, zorder=6)
 
 # Specification limit and target lines
 ax.axvline(lsl, color=RED, linestyle="--", linewidth=2.0, zorder=4)
 ax.axvline(usl, color=RED, linestyle="--", linewidth=2.0, zorder=4)
-ax.axvline(target, color=AMBER, linestyle="-.", linewidth=2.0, zorder=4)
+ax.axvline(target, color=TARGET_COLOR, linestyle="-.", linewidth=2.0, zorder=4)
 
 # Shaded capability zones
 xlim = ax.get_xlim()
@@ -96,12 +96,10 @@ ax.axvspan(usl, xlim[1], alpha=0.07, color=RED, zorder=0)
 
 # Capability status color and label
 status = "Capable" if cpk >= 1.33 else "Adequate" if cpk >= 1.0 else "Not Capable"
-cp_color = BRAND if cpk >= 1.33 else AMBER if cpk >= 1.0 else RED
+cp_color = BRAND if cpk >= 1.33 else "#DDCC77" if cpk >= 1.0 else RED
 
 # Metrics annotation box — status integrated as 5th line
-annotation_text = (
-    f"Cp     = {cp:.2f}\nCpk   = {cpk:.2f}\nμ       = {mean:.2f} mg\nσ       = {sigma:.2f} mg\nStatus: {status}"
-)
+annotation_text = f"Cp   = {cp:.2f}\nCpk  = {cpk:.2f}\nμ    = {mean:.2f} mg\nσ    = {sigma:.2f} mg\nStatus: {status}"
 ax.text(
     0.775,
     0.96,
@@ -110,6 +108,7 @@ ax.text(
     fontsize=8,
     verticalalignment="top",
     horizontalalignment="right",
+    multialignment="left",
     family="monospace",
     bbox={
         "boxstyle": "round,pad=0.4",
@@ -135,11 +134,11 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 
 # Legend
 legend_handles = [
-    Line2D([0], [0], color=BLUE, linewidth=2.5, label="Parametric Fit (Normal)"),
-    Line2D([0], [0], color=CYAN, linewidth=2.0, linestyle=":", label="Empirical KDE (seaborn)"),
+    Line2D([0], [0], color=FIT, linewidth=2.5, label="Parametric Fit (Normal)"),
+    Line2D([0], [0], color=KDE, linewidth=2.0, linestyle=":", label="Empirical KDE (seaborn)"),
     Line2D([0], [0], color=RED, linestyle="--", linewidth=2.0, label=f"LSL = {lsl:.0f} mg"),
     Line2D([0], [0], color=RED, linestyle="--", linewidth=2.0, label=f"USL = {usl:.0f} mg"),
-    Line2D([0], [0], color=AMBER, linestyle="-.", linewidth=2.0, label=f"Target = {target:.0f} mg"),
+    Line2D([0], [0], color=TARGET_COLOR, linestyle="-.", linewidth=2.0, label=f"Target = {target:.0f} mg"),
 ]
 ax.legend(
     handles=legend_handles, fontsize=8, loc="upper left", frameon=True, framealpha=0.95, bbox_to_anchor=(0.215, 0.99)
