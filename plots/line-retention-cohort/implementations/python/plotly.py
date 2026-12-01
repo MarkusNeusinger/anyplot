@@ -1,7 +1,7 @@
 """anyplot.ai
 line-retention-cohort: User Retention Curve by Cohort
 Library: plotly 7.1.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
