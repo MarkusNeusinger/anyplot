@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 89/100 | Updated: 2026-06-17
@@ -14,6 +14,7 @@ sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir and p != ""
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import Circle
 from scipy import signal
 
@@ -28,30 +29,39 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — ALWAYS first series
 CRITICAL_COLOR = "#AE3030"  # Imprint semantic red for critical/error
 
-# Data — cascaded third-order system: G(s) = 2 / (s+1)(0.5s+1)(0.2s+1)
-num = [2.0]
-den = np.polymul(np.polymul([1, 1], [0.5, 1]), [0.2, 1])
-system = signal.TransferFunction(num, den)
+# Constants
+CRITICAL_POINT = -1.0  # the Nyquist critical point (-1, 0) of the stability criterion
 
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (rad/s)"  # role: frequency
+REAL = "Real"  # role: real
+IMAGINARY = "Imaginary"  # role: imaginary
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Cascaded third-order system: G(s) = 2 / (s+1)(0.5s+1)(0.2s+1)
+system = signal.TransferFunction([2.0], np.polymul(np.polymul([1, 1], [0.5, 1]), [0.2, 1]))
 omega = np.logspace(-1.5, 2, 800)
 _, H = signal.freqresp(system, w=omega)
+df = pd.DataFrame({FREQUENCY: omega, REAL: H.real, IMAGINARY: H.imag})
 
-real = H.real
-imag = H.imag
+# Plot: reads only df and the constants above
+omega = df[FREQUENCY].to_numpy()
+real = df[REAL].to_numpy()
+imag = df[IMAGINARY].to_numpy()
 
-# Stability margins from frequency response
+# Stability margins from the frequency response
+H = real + 1j * imag
 magnitude = np.abs(H)
 phase_deg = np.unwrap(np.angle(H)) * 180 / np.pi
 
-# Phase crossover (phase → -180°) → gain margin
+# Phase crossover (phase -> -180 deg) gives the gain margin
 wpc_idx = np.argmin(np.abs(phase_deg + 180))
 gm_db = 20 * np.log10(1 / magnitude[wpc_idx])
 
-# Gain crossover (|H| → 1) → phase margin
+# Gain crossover (|H| -> 1) gives the phase margin
 wgc_idx = np.argmin(np.abs(magnitude - 1))
 pm_deg = 180 + phase_deg[wgc_idx]
 
-# Plot
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -75,7 +85,7 @@ ax.add_patch(unit_circle)
 
 # Critical point (-1, 0)
 ax.plot(
-    -1,
+    CRITICAL_POINT,
     0,
     marker="x",
     color=CRITICAL_COLOR,
@@ -105,8 +115,8 @@ ax.plot(real[wpc_idx], imag[wpc_idx], "s", color=CRITICAL_COLOR, markersize=6, z
 ax.annotate(
     r"$G_m$" + f" = {gm_db:.1f} dB",
     xy=(real[wpc_idx], imag[wpc_idx]),
-    xytext=(-0.55, 0.40),
-    textcoords="data",
+    xytext=(-30, 45),
+    textcoords="offset points",
     fontsize=9,
     color=CRITICAL_COLOR,
     fontweight="bold",
@@ -137,8 +147,8 @@ for freq_val, (ox, oy) in freq_annotations:
     )
 
 # Style
-ax.set_xlabel("Real", fontsize=10, color=INK)
-ax.set_ylabel("Imaginary", fontsize=10, color=INK)
+ax.set_xlabel(REAL, fontsize=10, color=INK)
+ax.set_ylabel(IMAGINARY, fontsize=10, color=INK)
 title = "nyquist-basic · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
