@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -134,6 +134,7 @@ chart = pygal.XY(
     x_label_rotation=30,
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
+    legend_box_size=40,
     style=custom_style,
     title=title,
     x_title=PRICE,
