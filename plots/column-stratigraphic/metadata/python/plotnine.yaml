@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:55:35Z'
-updated: '2026-12-01T14:09:33Z'
+updated: '2026-12-01T14:23:36Z'
 generated_by: claude-sonnet
-workflow_run: 46661290035
+workflow_run: 46664449153
 issue: 4573
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,102 +12,83 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 88
 review:
   strengths:
   - Six distinct FGDC/USGS-style patterns (stipple, horizontal dashes, staggered bricks,
-    random dashes, open clasts, fine dashes), the same pattern wherever a lithology
-    recurs, exceeding the spec minimum of five
-  - 'Clean theme adaptation: pattern overlays and boundaries flip from dark ink to
-    light ink, so every pattern stays visible over the fills in both renders; backgrounds
-    and chrome correct'
+    random dashes, open clasts, fine dashes), patterned alike wherever a lithology
+    recurs
+  - The Lithology key is drawn with the same pattern generator as the layers, so each
+    texture maps to its rock type without relying on color
+  - 'Clean theme adaptation: overlays and boundaries flip between dark and light ink,
+    so every pattern stays visible in both renders'
   - 'Imprint palette in canonical order with #009E73 first and matte red reserved
-    for the wavy unconformity, which becomes the chart''s focal point'
+    for the wavy unconformity, the chart''s focal point'
   - 'Idiomatic plotnine layering: geom_tile with an aes fill mapping and scale_fill_manual,
-    one data frame per geom, geom_linerange age brackets, reversed depth scale'
+    one data frame per geom, geom_linerange age brackets, reversed depth scale with
+    coord_cartesian'
   weaknesses:
-  - 'VQ-01 (both): age labels (geom_text size 3.6) and formation labels (geom_label
-    size 3.7) render at roughly 4 pt, about half the 9 pt depth ticks and below the
-    style guide''s 8 pt tick reference → about 8 pt (+4 to +5). Likely cause: plotnine''s
-    geom_text/geom_label size is taken as points here, so size=3.6/3.7 is far too
-    small; use about size=8.'
-  - 'VQ-02 (both): stipple dots and conglomerate clast circles straddle the layer
-    boundary lines (e.g. at 58, 72 and 160 m), poke past the column''s top at 0 m
-    and bottom at 180 m, and sit on the unconformity line → keep every pattern mark
-    inside its layer with a margin of at least the mark''s radius. Likely cause: the
-    stipple and clast y ranges use top+0.5 / top+1.0 margins that are smaller than
-    the drawn marker size (size=0.9 and 2.6).'
-  - 'VQ-05 (both): a wide empty band of about 2.5 x-units between the depth-axis ticks
-    and the age labels pushes the column right of center and leaves about a fifth
-    of the panel width unused → bring the age labels near the axis by reducing the
-    left extent by about 2 units. Likely cause: x_min = col_left - 3.6 while the age
-    labels end at col_left - 0.55.'
-  - 'SC-04 (both): the Lithology legend keys only the six fill colors; the patterns
-    that carry the lithology (and that must be distinguishable without color) have
-    no key, so a reader cannot map a texture to its rock type without color → show
-    each lithology''s pattern in its key. Likely cause: the patterns are separate
-    geom_segment/geom_point layers without a mapped aesthetic, so the fill legend
-    cannot show them; e.g. a small pattern key column drawn with the same pattern
-    data.'
-  - 'DQ-02 (both): real formation names carry ages they do not have: Madison Fm (Mississippian)
-    labelled Early Cretaceous, Kootenai Fm (Early Cretaceous) labelled Late Jurassic,
-    Morrison Fm (Late Jurassic) labelled Middle Jurassic, Sundance Fm (Middle-Late
-    Jurassic) labelled Triassic → fictional formation names, or real ones in their
-    true order and ages. Likely cause: the FORMATION and AGE lists in the data block.'
+  - 'DE-02 (both): the first course of each limestone layer carries short vertical
+    stubs (about 1 m) between the layer top and the first horizontal joint, which
+    read as stray marks rather than bricks → start the brick rows at the layer top
+    so the first course is a full brick height, or drop the verticals of row 0. Likely
+    cause: max(y_pos - 4.0, top_val + 1.0) with y_pos starting at top_val + 2.0.'
+  - 'Suggestion: use the UNCONFORMITY_RED constant in the wavy-line and label geoms
+    instead of repeating the #AE3030 literal.'
   - 'Suggestion: a slightly higher fill alpha would keep the composited fill hues
     closer between the two themes.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: bold dark title "column-stratigraphic · python · plotnine · anyplot.ai" centered at top; "Depth (m)" y title and depth ticks 0-180 (reversed, increasing downward) in soft ink; bold age labels (Late Cretaceous … Triassic) with grey bracket lines on the left; italic formation labels (Frontier Fm … Sundance Fm) in framed elevated boxes on the right; framed bottom legend "Lithology" with six swatches. All text dark on light and readable, though the age and formation labels are much smaller than the 9 pt ticks.
-      Data: ten layers stacked in one column from 0 to 180 m, fills Sandstone #009E73, Shale lavender, Limestone blue, Siltstone ochre, Conglomerate cyan, Mudstone plum at alpha 0.62; dark-ink overlays: stipple dots, horizontal dashes, staggered bricks, random dashes, open clasts, fine dashes. Solid black boundaries; red wavy unconformity at 95 m with an italic "Unconformity" label. Some stipple dots and clast circles straddle boundary lines and the column's top and bottom edges.
+      Chrome: bold dark title "column-stratigraphic · python · plotnine · anyplot.ai" centered at top; "Depth (m)" y title and depth ticks 0-180 every 20 m, increasing downward, in soft ink; bold age labels (Late Cretaceous ... Triassic) with grey bracket lines on the left; italic framed formation labels (Ridgeback Fm ... Tessel Fm) on the right; a red italic "Unconformity" label; a "Lithology" key below the column with six patterned swatches in two rows of three. All text dark on light and readable.
+      Data: ten layers stacked 0-180 m in one column; fills Sandstone #009E73, Shale lavender, Limestone blue, Siltstone ochre, Conglomerate cyan, Mudstone plum at alpha 0.62; dark-ink overlays: stipple, horizontal dashes, staggered bricks, random dashes, open clasts, fine dashes; solid black boundaries; red wavy unconformity at 95 m. Pattern marks stay inside their layers. Short brick stubs above the first course of each limestone.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis title and ticks, age and formation labels, legend title and text all in light ink; label frames and legend on the elevated dark fill. No dark-on-dark text.
-      Data: same Imprint fills as the light render (the alpha composites darker over the dark page, as the legend does too); pattern overlays and boundaries flip to light ink and stay clearly visible; matte red unconformity reads well; brand green sandstone visible.
+      Chrome: title, axis title and ticks, age, formation, key labels in light ink; formation frames on the elevated dark fill. No dark-on-dark text.
+      Data: same Imprint fill hexes as the light render (composited darker over the dark page by the alpha, in the key as in the column); overlays and boundaries flip to light ink and stay clearly visible; matte red unconformity reads well; brand green sandstone visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Age and formation labels at geom_text size 3.6-3.7 render far below
-          the 8 pt tick reference (defect line); all other text sized and readable
-          in both themes
+        comment: Explicit sizes; age, formation, key and unconformity labels now read
+          at about the tick size; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Stipple dots and clast circles straddle layer boundary lines, the
-          column's top/bottom edges and the unconformity (defect line); no text collisions
+        comment: Pattern marks keep a margin inside their layers; no text collisions;
+          labels sit beside the column
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Patterns density-tuned per layer and visible in both themes; legend
-          swatches match fill and alpha
+        comment: Pattern densities tuned per layer; overlays flip ink per theme and
+          stay visible; key swatches carry the same fill and pattern as the layers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint fills plus distinct textures; good contrast
+        comment: Imprint fills plus distinct textures, so lithology never depends
+          on color alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square canvas, gate passed; a wide empty band between the depth axis
-          and the age labels pushes the column right of center (defect line)
+        comment: Square canvas, gate passed; column, flank labels and the key below
+          fill the panel in balance; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -120,7 +101,7 @@ review:
         max: 2
         passed: true
         comment: 'Imprint fills in canonical order with #009E73 first, matte red reserved
-          for the unconformity; backgrounds correct in both themes'
+          for the unconformity; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 12
       max: 20
@@ -130,17 +111,16 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: a hand-built FGDC-style pattern vocabulary in theme-flipping
-          ink, bold age labels against italic framed formation labels for a clear
-          type hierarchy'
+        comment: 'Beyond baseline: an FGDC-style pattern vocabulary in theme-flipping
+          ink, bold age labels against italic framed formation labels'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: 'Beyond baseline: age brackets broken at each interval boundary so
-          each bracket reads as its interval; x grid removed, y grid at the depth
-          ticks only'
+        comment: Age brackets broken per interval and key swatches drawn with the
+          layers' own patterns; stray brick stubs above the first course of each limestone
+          (defect line)
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -149,7 +129,7 @@ review:
         comment: 'Chosen focal point: the unconformity in the reserved matte red,
           heavier than every other line, with its own label'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -157,30 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical stratigraphic column, depth increasing downward
+        comment: One vertical stratigraphic column, depth increasing downward
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Patterns (6), formation labels right, age labels left, depth scale
-          in m, solid boundaries, wavy unconformity; C1-C5 all present
+        comment: Six patterns, formation labels right, age labels left with brackets,
+          depth scale in m, solid boundaries, wavy unconformity; C1-C5 all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Each layer spans its top to bottom depth; axis 0-180 m fitted to
-          the data
+        comment: Each layer spans its top to bottom depth; ticks every 20 m over 0-180
+          m
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title correct; the legend keys only the fill colors, not the six
-          patterns that carry the lithology (defect line)
+        comment: Title correct; the Lithology key shows each lithology's pattern and
+          fill
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -189,21 +169,21 @@ review:
         max: 6
         passed: true
         comment: Six lithologies, recurring sandstone/shale/limestone, unequal thicknesses,
-          age groups and an unconformity
+          five age intervals, an unconformity
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Real Western-US formation names carry ages they do not have (defect
-          line); otherwise plausible and neutral
+        comment: Fictional formation names in a plausible Triassic-to-Late-Cretaceous
+          order; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Depths 0-180 m and layer thicknesses of 12-23 m are sensible for
-          a borehole section
+        comment: Depths 0-180 m and thicknesses 12-23 m are sensible for a borehole
+          section; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -213,7 +193,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -231,8 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; plotnine has no hatch fills, so the pattern
-          loop is needed
+        comment: plotnine has no hatch fills, so the pattern loop is needed; one loop
+          serves layers and key swatches
       - id: CQ-05
         name: Output & API
         score: 1
@@ -248,29 +228,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_tile with an aes fill mapping, one data frame per geom layer,
-          geom_linerange brackets, reversed continuous scale with coord_cartesian
+        comment: geom_tile with an aes fill mapping and scale_fill_manual, one data
+          frame per geom layer, geom_linerange brackets, reversed continuous scale
+          with coord_cartesian
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: geom_label with label_padding/label_size framing and guide_legend(nrow=2);
-          patterns otherwise built from generic segments and points
+        comment: geom_label with label_padding/label_size framing; patterns otherwise
+          built from generic segments and points
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T14:05:29Z'
+  rendered_at: '2026-12-01T14:19:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
   - groupby-aggregation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - publication-ready
+  - edge-highlighting
+  - grid-styling

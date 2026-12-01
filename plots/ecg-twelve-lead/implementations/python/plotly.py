@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
@@ -43,11 +43,17 @@ TRACE = IMPRINT_PALETTE[0]
 # Constants: ECG paper standard (25 mm/s, 10 mm/mV): 1 mm = 0.04 s = 0.1 mV, 5 mm = 0.2 s = 0.5 mV
 X_MAJOR, X_MINOR = 0.2, 0.04  # seconds per 5 mm / 1 mm
 Y_MAJOR, Y_MINOR = 0.5, 0.1  # mV per 5 mm / 1 mm
-Y_RANGE = (-1.6, 1.8)  # mV shown in every panel
-X_LEAD_IN = 0.12  # seconds left of the first sample, holds the calibration pulse
+Y_RANGE = (-1.1, 1.5)  # mV shown in every panel
+PANEL_S = 2.5  # seconds shown per 3x4 panel
+X_LEAD_IN = 0.34  # seconds left of the first sample, holds the calibration pulse
 CAL_MV = 1.0  # calibration pulse height
-CAL_START = -0.085  # calibration pulse start, seconds
-CAL_WIDTH = 0.02  # calibration pulse step width, seconds
+CAL_START = -0.30  # calibration pulse start, seconds
+CAL_WIDTH = 0.2  # calibration pulse step width, seconds (5 mm)
+
+# Canvas layout in pixels, so one millimetre is the same length on both axes in every strip
+CANVAS_W, CANVAS_H = 800, 450
+MARGIN = {"l": 56, "r": 24, "t": 64, "b": 42}
+COL_GAP_PX = 12
 
 # Columns: set these to your table's column names
 TIME = "Time (s)"  # role: time
@@ -64,7 +70,7 @@ LEAD_V = ["V1", "V2", "V3", "V4", "V5", "V6"]  # role: lead_V
 np.random.seed(42)
 
 sampling_rate = 1000
-duration = 2.5
+duration = 11.7  # the Lead II rhythm strip runs the full width at the same scale as the panels
 t = np.linspace(0, duration, int(sampling_rate * duration))
 
 # Base Lead II signal: simplified Gaussian P-QRS-T model, repeated every beat
@@ -95,10 +101,10 @@ lead_transforms = {
     LEAD_AVF: {"scale": 0.70, "t_inv": False},
     LEAD_V[0]: {"scale": 0.55, "r_ratio": -1.0},
     LEAD_V[1]: {"scale": 0.80, "r_ratio": -0.7},
-    LEAD_V[2]: {"scale": 0.95, "r_ratio": 0.3},
-    LEAD_V[3]: {"scale": 1.10, "r_ratio": 0.7},
-    LEAD_V[4]: {"scale": 0.90, "r_ratio": 0.9},
-    LEAD_V[5]: {"scale": 0.70, "r_ratio": 1.0},
+    LEAD_V[2]: {"scale": 0.95},
+    LEAD_V[3]: {"scale": 1.10},
+    LEAD_V[4]: {"scale": 0.90},
+    LEAD_V[5]: {"scale": 0.70},
 }
 
 leads = {TIME: t}
@@ -111,12 +117,11 @@ for name, params in lead_transforms.items():
         for beat_start in np.arange(0, duration, beat_interval):
             t_shifted = t - beat_start
             mask = (t_shifted >= 0.19) & (t_shifted < 0.28)
-            if r_ratio < 0:
-                # Small r, dominant deep S (rS morphology of V1-V2)
-                r_component = 0.6 * np.exp(-((t_shifted - 0.22) ** 2) / (2 * 0.012**2)) * params["scale"]
-                s_extra = -1.5 * np.exp(-((t_shifted - 0.25) ** 2) / (2 * 0.016**2)) * params["scale"]
-                signal[mask] += r_component[mask] * abs(r_ratio)
-                signal[mask] += s_extra[mask] * abs(r_ratio)
+            # Small r, dominant deep S (rS morphology of V1-V2)
+            r_component = 0.6 * np.exp(-((t_shifted - 0.22) ** 2) / (2 * 0.012**2)) * params["scale"]
+            s_extra = -1.5 * np.exp(-((t_shifted - 0.25) ** 2) / (2 * 0.016**2)) * params["scale"]
+            signal[mask] += r_component[mask] * abs(r_ratio)
+            signal[mask] += s_extra[mask] * abs(r_ratio)
     leads[name] = signal
 
 df = pd.DataFrame(leads)
@@ -131,15 +136,25 @@ grid_layout = [
 n_rows = len(grid_layout)
 n_cols = len(grid_layout[0])
 rhythm_row = n_rows + 1
-x_end = df[TIME].max()
+panel = df[df[TIME] < PANEL_S]
+
+# Pixel geometry: 1 mm = 0.04 s = 0.1 mV, so pixels per mm is the same on both axes
+plot_w = CANVAS_W - MARGIN["l"] - MARGIN["r"]
+plot_h = CANVAS_H - MARGIN["t"] - MARGIN["b"]
+col_w = (plot_w - (n_cols - 1) * COL_GAP_PX) / n_cols
+px_per_s = col_w / (PANEL_S + X_LEAD_IN)
+px_per_mv = px_per_s * X_MINOR / Y_MINOR  # 0.04 s and 0.1 mV span the same pixels
+panel_h = (Y_RANGE[1] - Y_RANGE[0]) * px_per_mv
+row_gap = (plot_h - rhythm_row * panel_h) / (rhythm_row - 1)
+strip_end = -X_LEAD_IN + plot_w / px_per_s
 
 fig = make_subplots(
     rows=rhythm_row,
     cols=n_cols,
     specs=[[{}] * n_cols] * n_rows + [[{"colspan": n_cols}] + [None] * (n_cols - 1)],
-    row_heights=[0.23] * n_rows + [0.31],
-    vertical_spacing=0.055,
-    horizontal_spacing=0.035,
+    row_heights=[1] * rhythm_row,
+    vertical_spacing=row_gap / plot_h,
+    horizontal_spacing=COL_GAP_PX / plot_w,
     subplot_titles=[lead for row in grid_layout for lead in row] + [f"Lead {LEAD_II} — Rhythm Strip"],
 )
 
@@ -148,8 +163,8 @@ for row_idx, row_leads in enumerate(grid_layout):
     for col_idx, lead_name in enumerate(row_leads):
         fig.add_trace(
             go.Scatter(
-                x=df[TIME],
-                y=df[lead_name],
+                x=panel[TIME],
+                y=panel[lead_name],
                 mode="lines",
                 line={"color": TRACE, "width": 1.6},
                 showlegend=False,
@@ -176,8 +191,8 @@ fig.add_trace(
 )
 
 # 1 mV / 0.2 s calibration pulse at the left margin of every panel
-cal_t = np.array([0.0, 0.0, 1.0, 1.0, 2.0, 2.0]) * CAL_WIDTH + CAL_START
-cal_v = np.array([0.0, 1.0, 1.0, 0.0, 0.0, 0.0]) * CAL_MV
+cal_t = np.array([0.0, 0.0, 1.0, 1.0]) * CAL_WIDTH + CAL_START
+cal_v = np.array([0.0, 1.0, 1.0, 0.0]) * CAL_MV
 
 for row_idx in range(1, rhythm_row + 1):
     cols = range(1, n_cols + 1) if row_idx <= n_rows else [1]
@@ -200,7 +215,7 @@ for row_idx in range(1, rhythm_row + 1):
     cols = range(1, n_cols + 1) if row_idx <= n_rows else [1]
     for col_idx in cols:
         fig.update_xaxes(
-            range=[-X_LEAD_IN, x_end],
+            range=[-X_LEAD_IN, strip_end if row_idx == rhythm_row else PANEL_S],
             dtick=X_MAJOR,
             minor={"dtick": X_MINOR, "gridcolor": GRID_MINOR, "gridwidth": 1, "showgrid": True},
             gridcolor=GRID_MAJOR,
@@ -208,7 +223,7 @@ for row_idx in range(1, rhythm_row + 1):
             showgrid=True,
             zeroline=False,
             showticklabels=(row_idx == rhythm_row),
-            tickfont={"size": 9, "color": INK_SOFT},
+            tickfont={"size": 10, "color": INK_SOFT},
             ticks="",
             row=row_idx,
             col=col_idx,
@@ -233,7 +248,7 @@ for row_idx in range(1, rhythm_row + 1):
 for ref_row in (1, rhythm_row):
     fig.update_yaxes(
         showticklabels=True,
-        tickfont={"size": 9, "color": INK_SOFT},
+        tickfont={"size": 10, "color": INK_SOFT},
         title_text="mV",
         title_font={"size": 12, "color": INK},
         row=ref_row,
@@ -242,7 +257,10 @@ for ref_row in (1, rhythm_row):
 fig.update_xaxes(
     title_text=TIME,
     title_font={"size": 12, "color": INK},
-    tickfont={"size": 9, "color": INK_SOFT},
+    tickfont={"size": 10, "color": INK_SOFT},
+    tickmode="array",
+    tickvals=np.arange(0, strip_end, X_MAJOR),
+    ticktext=[f"{s:g}" if round(s / X_MAJOR) % 5 == 0 else "" for s in np.arange(0, strip_end, X_MAJOR)],
     row=rhythm_row,
     col=1,
 )
@@ -262,13 +280,14 @@ fig.update_layout(
     plot_bgcolor=PAPER_FILL,
     font={"color": INK},
     showlegend=False,
-    margin={"l": 56, "r": 24, "t": 68, "b": 40},
+    margin=MARGIN,
     hoverlabel={"bgcolor": ELEVATED_BG, "font_size": 13, "font_color": INK, "bordercolor": INK_SOFT},
     hovermode="closest",
 )
 
 # Lead-name subplot titles — bold and legible for clinical identification
-fig.update_annotations(font={"size": 14, "color": INK, "family": "Arial Black"})
+fig.for_each_annotation(lambda a: a.update(text=f"<b>{a.text}</b>"))
+fig.update_annotations(font={"size": 13, "color": INK})
 
 # Clinical context strip below the title
 fig.add_annotation(
@@ -276,9 +295,9 @@ fig.add_annotation(
     xref="paper",
     yref="paper",
     x=0.5,
-    y=1.045,
+    y=1 + 24 / plot_h,
     showarrow=False,
-    font={"size": 11, "color": INK_MUTED, "family": "Arial"},
+    font={"size": 11, "color": INK_MUTED},
     xanchor="center",
     yanchor="bottom",
 )

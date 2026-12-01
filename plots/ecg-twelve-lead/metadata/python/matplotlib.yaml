@@ -2,52 +2,56 @@ library: matplotlib
 language: python
 specification_id: ecg-twelve-lead
 created: '2026-03-19T20:07:16Z'
-updated: '2026-06-17T03:09:10Z'
-generated_by: claude-opus
-workflow_run: 27662816757
+updated: '2026-12-01T14:25:02Z'
+generated_by: claude-sonnet
+workflow_run: 46664792083
 issue: 4554
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Faithful clinical replication: standard 3x4 lead layout with correct column ordering
-    (I,aVR,V1,V4 / II,aVL,V2,V5 / III,aVF,V3,V6) plus a full-width Lead II rhythm
-    strip'
-  - Authentic ECG paper grid built with matplotlib's native major/minor MultipleLocator
-    system (5mm major / 1mm minor red ruling) — idiomatic and domain-correct
-  - 'Imprint brand green #009E73 used for all traces; theme-correct backgrounds (#FAF8F1
-    light / #1A1A17 dark) with the domain-mandated red grid as a justified semantic
-    exception'
-  - Realistic P-QRS-T morphology with physiologically plausible amplitudes, lead-specific
-    scaling/inversion (e.g. aVR inverted), 1mV calibration pulse, 25mm/s·10mm/mV scale
-    metadata and HR annotation
-  - Both renders fully readable — no dark-on-dark or light-on-light failures; data
-    colors identical across themes with only chrome flipping
+  - Standard clinical 3x4 lead layout (I,aVR,V1,V4 / II,aVL,V2,V5 / III,aVF,V3,V6)
+    plus a full-width 10 s Lead II rhythm strip, all fed from one DataFrame so panel
+    II and the rhythm strip show the same recording
+  - ECG paper built on matplotlib's native MultipleLocator major/minor grid (0.2 s
+    / 0.5 mV bold, 0.04 s / 0.1 mV fine) with a red ruling tuned per theme that stays
+    subordinate to the green trace
+  - 1 mV calibration pulse drawn as a rectangular step one 1 mm cell in from the rhythm
+    panel's edge, labelled beside it and clear of the trace
+  - Heart rate derived from the Lead II R-wave rising edges rather than hard-coded;
+    theme tokens threaded through every text element, both renders fully readable
   weaknesses:
-  - 'The ''HR: ~75 bpm'', scale-metadata, and ''1 mV'' annotations are set at 9pt
-    — borderline small when the canvas is scaled to ~400px for mobile thumbnails;
-    consider 10pt for these secondary labels.'
-  - The '1 mV' calibration label and pulse glyph sit very close to the left canvas
-    edge on the rhythm strip, looking slightly cramped (all pixels visible, no clipping
-    — minor VQ-05 polish only).
-  - Two helper functions (build_signal, setup_ecg_grid) are used; reasonable for DRY
-    across 12 panels but a slight deviation from the KISS 'no functions' guideline.
+  - 'VQ-02 (both): the V4 lead label box (and nearly the V3 one) covers the tip of
+    the first R wave, hiding part of the largest deflection → keep the label clear
+    of the trace, e.g. in the strip''s lower-left corner where the baseline leaves
+    space, or start the beat train later so the first R wave falls right of the label.
+    Likely cause: label at (0.025, 0.94) in axes fractions with the first beat''s
+    R wave at 0.26 s.'
+  - 'SC-02 (both): ECG grid cells are not square — a 5 mm cell is about 8 % wider
+    than tall in the lead panels and about 13 % in the rhythm strip, so time and voltage
+    ruling, and the rhythm strip and the lead panels, do not share one exact paper
+    scale (C2, C3) → square cells on every strip (0 %). Likely cause: figure and gridspec
+    proportions chosen without fixing the aspect; set ax.set_aspect(0.4) (0.2 s per
+    0.5 mV) or size the gridspec so 0.2 s and 0.5 mV span the same length.'
+  - 'Suggestion: lead panels could show consecutive 2.5 s windows of the 10 s recording
+    per column, as clinical printouts do, instead of the same first 2.5 s in every
+    column.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct light surface.
-      Chrome: title "ecg-twelve-lead · python · matplotlib · anyplot.ai" top-left in dark ink, fully readable; right-aligned "25 mm/s · 10 mm/mV · Normal Sinus Rhythm" metadata readable and not clipped; bold black lead labels (I, aVR, V1, V4, ...) on subtle pale boxes; "1 mV", "HR: ~75 bpm" annotations readable. All text legible.
-      Data: 12-lead grid + full-width rhythm strip; traces in Imprint brand green #009E73 over a light red/pink ECG ruling (1mm minor / 5mm major). Calibration pulse drawn in dark ink at bottom-left. First/only data series is #009E73.
+      Background: warm off-white #FAF8F1 page; each strip on the same surface under a pale salmon (#ECB7AD) 1 mm ruling and a deeper salmon (#D9907F) 5 mm ruling.
+      Chrome: title 'ecg-twelve-lead · python · matplotlib · anyplot.ai' top-left in dark ink; right-aligned '25 mm/s · 10 mm/mV · Normal Sinus Rhythm' in soft ink; bold dark lead labels (I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6, 'II (rhythm)') on semi-opaque page-colored boxes; italic 'HR: ~75 bpm' top-right of the rhythm strip; '1 mV' beside a dark rectangular calibration pulse inset from the rhythm strip's left edge. No tick marks or tick labels. All readable.
+      Data: green #009E73 traces in all 13 strips, three beats per lead panel, 13 beats on the 10 s rhythm strip; aVR and V1 downward, aVL small. The V4 label box covers the tip of the first R wave.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct dark surface.
-      Chrome: title and metadata in light ink, fully readable; lead labels in white bold on dark boxes; annotations light and readable. No dark-on-dark failures. Calibration pulse drawn in light ink (theme-flipped). All text legible.
-      Data: identical green #009E73 traces; ECG grid rendered as muted dark-red ruling appropriate to the dark surface. Data colors identical to light render; only chrome flipped.
+      Background: warm near-black #1A1A17 with a deep maroon ruling (#3E2A27 fine / #5E3D37 bold), visible but subordinate.
+      Chrome: title, lead labels and calibration pulse in light ink, subtitle and HR note in soft/muted light grey; no dark-on-dark text anywhere.
+      Data: identical #009E73 traces and layout as the light render; only chrome and ruling flip.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,74 +60,81 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable both themes; secondary 9pt annotations borderline
-          at 400px mobile scale
+        comment: Explicit sizes (12 pt title, 11 pt bold lead labels, 10 pt metadata,
+          HR and calibration text); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Lead labels use semi-opaque boxes to avoid trace collision; no overlaps
+        comment: The V4 (and nearly the V3) lead label box sits over the tip of the
+          first R wave, hiding part of the trace (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green traces (lw 1.4) clearly stand out from subtle red grid
+        comment: 1.4 lw green traces stand out clearly from the ruling in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single data color (green) with high contrast; red is background grid
-          only
+        comment: Single green data color against a red/pink ruling that is background
+          only; strong contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; clean multi-panel gridspec, nothing clipped
+        comment: Canvas gate passed; 3x4 + rhythm strip fill the canvas, calibration
+          pulse and its label sit inside the rhythm panel
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title + scale metadata present; ticks intentionally omitted (ECG
-          paper grid is the scale)
+        comment: N/A for numeric axes (grid and calibration carry the scale, per spec);
+          scale subtitle '25 mm/s · 10 mm/mV' gives the units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Trace #009E73; theme-correct backgrounds; red grid is domain semantic
-          exception'
+        comment: 'Trace #009E73; backgrounds #FAF8F1 / #1A1A17; red ECG ruling is
+          the spec-mandated domain color'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Polished, authentic clinical replication
+        comment: Left-aligned title balanced by a right-aligned clinical scale line,
+          ruling tuned per theme (pale salmon on light, deep maroon on dark) so it
+          stays subordinate
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Subtle grid, calibration, HR + scale metadata
+        comment: Lead labels on semi-opaque page-colored boxes so the ruling never
+          cuts them, tick stubs hidden for minor ticks too, calibration pulse inset
+          one 1 mm cell from the edge
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Standard clinical layout guides the reader; rhythm strip emphasis
+        comment: Rhythm strip with a heart rate computed from the R-wave rising edges,
+          and the rhythm diagnosis in the subtitle, give the reading a clinical frame
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -131,25 +142,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 12-lead ECG multi-panel
+        comment: 12-lead ECG in the clinical 3x4 layout plus the optional rhythm strip
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Grid, calibration, labels, rhythm strip, scale all present
+        comment: Grid 1 mm/5 mm, calibration pulse, lead labels, rhythm strip all
+          present; grid cells are not square (about 8 % wide in the lead panels, 13
+          % in the rhythm strip), so C2/C3's shared standard scale is only approximate
+          (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: time vs mV across all 12 leads + rhythm strip
+        comment: time vs mV; every panel shows its trace at the sampled values; 3.3
+          mV window holds every complex
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend N/A
+        comment: Title in mandated format; legend N/A (single series); leads labelled
+          with standard names
     data_quality:
       score: 15
       max: 15
@@ -159,30 +175,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: P-QRS-T, all 12 leads, rhythm strip
+        comment: P-QRS-T complexes in all 12 leads, inverted aVR and V1, full-width
+          10 s rhythm strip
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Normal sinus rhythm, neutral medical context
+        comment: Synthetic normal sinus rhythm, neutral medical context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Amplitudes within physiological mV ranges
+        comment: 'Checked in code and against the ruling: P 0.15 mV x lead scale (0.06-0.18),
+          R 0.4-1.2 mV, T 0.1-0.3 mV, beat period 0.8 s giving the computed 75 bpm;
+          no Check values in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two helper functions; justified DRY but minor deviation from no-functions
-          guideline
+        comment: Top to bottom, no functions; panels drawn in one loop at top level
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,21 +212,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, plt, ticker, np all used
+        comment: os, plt, ticker, np, pd all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI
+        comment: One shared DataFrame drives panels and rhythm strip; HR derived from
+          the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, default bbox_inches
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png at dpi 400, current API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -216,26 +235,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: gridspec, MultipleLocator major/minor grids, transAxes text
+        comment: GridSpec with a column-spanning rhythm subplot, ticker.MultipleLocator
+          major/minor locators, transAxes label placement
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Native tick/grid system reused as authentic ECG ruling; full-width
-          spanning rhythm strip
+        passed: false
+        comment: matplotlib's major/minor tick-grid system reused as the 1 mm / 5
+          mm ECG ruling
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T14:20:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
-  - manual-ticks
   - annotations
   patterns:
   - data-generation
-  - explicit-figure
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - grid-styling
+  - minimal-chrome
