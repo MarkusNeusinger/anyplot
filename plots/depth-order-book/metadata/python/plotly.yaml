@@ -2,129 +2,138 @@ library: plotly
 language: python
 specification_id: depth-order-book
 created: '2026-06-15T02:35:20Z'
-updated: '2026-06-15T02:41:14Z'
+updated: '2026-12-01T11:38:31Z'
 generated_by: claude-sonnet
-workflow_run: 27520356697
+workflow_run: 46637041840
 issue: 8657
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - 'Correct semantic color assignment: #009E73 for bids, #AE3030 for asks — matches
-    strong real-world expectation without violating Imprint palette rules.'
-  - Full spec compliance — every required feature implemented correctly (step curves,
-    spread gap, mid-price annotation, order walls).
-  - Both themes fully adapted; no dark-on-dark or light-on-light failures.
-  - Data storytelling through Support Wall + Resistance Wall annotations adds analytical
-    value beyond the base spec.
-  - hovermode=x unified leverages Plotly's interactive strength for the catalog's
-    HTML output.
-  - Clean flat script with seed, no unnecessary abstractions.
+  - 'Market depth drawn natively: two go.Scatter traces with line.shape=''hv'' and
+    fill=''tozeroy'' give the cumulative step areas with matching 2.5 px solid outlines
+    and 18 % fills, bids left in #009E73 and asks right in the matte-red semantic
+    anchor #AE3030'
+  - Support Wall and Resistance Wall callouts in each side's color are located from
+    the data (argmax of resting quantity), sit in empty space and give the chart a
+    clear focal point on the two order walls
+  - Spread gap stays empty at the centre; the dashed mid-price line and the 'Mid |
+    Spread' box on the elevated background sit in the gap and leave both areas uncovered
+  - 'Fully theme-adaptive chrome: title, axis titles, ticks, legend, annotation box
+    and mid line all read cleanly on #FAF8F1 and #1A1A17'
+  - hovermode='x unified' gives a unified price read-out of both sides in the HTML
+    output
+  - Data block driven by a tidy DataFrame and column constants; cumulative volume
+    is computed per side from the best price outward with cumsum
   weaknesses:
-  - Annotation text size 9 for Support Wall / Resistance Wall is marginally small
-    at full resolution; increase to 10-11 to improve mobile readability at ~400 px
-    scaled width.
-  - Wall annotations could use slightly bolder font weight to better compete visually
-    with the dense staircase steps.
-  - No contextual framing beyond wall labels — consider a brief note on buy/sell imbalance
-    to strengthen the story (low priority).
+  - 'VQ-02 (both): the legend box in the top-left corner covers the start of the bid
+    step curve at about 81 BTC (the first two to three bid steps are hidden behind
+    it) → keep the legend clear of the data, e.g. horizontally above the plot area
+    or in the empty upper centre beside the mid box. Likely cause: legend x=0.01,
+    y=0.99 with xanchor/yanchor inside the plot area.'
+  - 'VQ-05 (both): an empty band of about 160 source px separates the one-line title
+    from the plot area → top margin only as tall as the title needs, t=60 (−20). Likely
+    cause: margin t=80.'
+  - 'Suggestion: give the mid-price box its units ("Mid: $60,000 | Spread: $12") to
+    match the $ tick prefix.'
+  - 'Suggestion: a custom hovertemplate showing price, side and cumulative BTC would
+    make the HTML read-out richer than the default unified hover.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface.
-      Chrome: Title "BTC/USD Order Book · depth-order-book · python · plotly · anyplot.ai" centered in dark INK (#1A1A17); axis labels "Price (USD)" and "Cumulative Volume (BTC)" in INK at size 12; tick labels in INK_SOFT at size 10 — all clearly readable.
-      Data: Green (#009E73) step area (bid/buy) on left; red (#AE3030) step area (ask/sell) on right; dashed mid-price line at $60,000; annotation box showing "Mid: 60,000 | Spread: 12" with elevated background; Support Wall and Resistance Wall annotations with arrows.
+      Background: warm off-white #FAF8F1 on paper and plot area.
+      Chrome: centred title "BTC/USD Order Book · depth-order-book · python · plotly · anyplot.ai" in dark ink; axis titles "Price (USD)" and "Cumulative Volume (BTC)"; $-prefixed price ticks $59,700–$60,300 and volume ticks 0–80 in INK_SOFT; subtle grid; boxed legend top-left (Bid (Buy), Ask (Sell)); all readable. Legend box sits over the first bid steps near 81 BTC. Noticeable empty band between title and plot.
+      Data: green #009E73 bid staircase with 18 % green fill falling from ~81 BTC at $59,606 to ~0 at the best bid; red #AE3030 ask staircase rising from ~1 BTC at $60,006 to ~87 BTC at $60,394; empty spread gap at $60,000 with dashed INK_SOFT mid line and elevated "Mid: 60,000 | Spread: 12" box; green "Support Wall" arrow to the tall step at ~$59,794, red "Resistance Wall" arrow to the tall step at ~$60,158, both labels in empty space.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface.
-      Chrome: Title and axis labels in light cream (#F0EFE8); tick labels in #B8B7B0 (INK_SOFT dark token); annotation box with #242420 elevated background and light text; dashed mid-price line in INK_SOFT (light gray) — all clearly readable, no dark-on-dark issues.
-      Data: Colors are identical to light render — green (#009E73) bid area, red (#AE3030) ask area; fills appear as darker-tinted areas against the near-black background but both step outlines remain clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light cream, ticks and legend text in #B8B7B0, mid box on #242420 with light text and light border, dashed mid line light grey; no dark-on-dark text anywhere.
+      Data: identical green #009E73 and red #AE3030 lines and the same 18 % fills (darker tints on the dark page); wall callouts in the same series colors and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. Annotation
-          text at size 9 is borderline at mobile width.
+        comment: Title 16, axis titles 12, ticks/legend 10, wall callouts 11, mid
+          box 10 — all at or above reference and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Legend, annotations, and tick labels well-separated; no collisions.
+        comment: Legend box covers the start of the bid curve at ~81 BTC (defect line);
+          callouts and mid box clear of data and text
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step curves with 2.5-width lines and 18%-opacity fills clearly visible
-          against both backgrounds.
+        comment: 2.5 px step outlines and 18 % fills clearly visible on both backgrounds;
+          legend glyphs match the traces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red semantic pair with strong positional redundancy (bids left,
-          asks right) and legend labels.
+        comment: Green/red pair backed by position (bids left, asks right), legend
+          and labels; not the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title centered, margins explicit,
-          no overflow or clipping.
+        comment: Canvas 3200x1800; empty band between one-line title and plot from
+          margin t=80 (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Price (USD) and Cumulative Volume (BTC) with units; title includes
-          descriptive prefix plus required format.
+        comment: Price (USD) and Cumulative Volume (BTC) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Bid uses #009E73 (Imprint pos 1); Ask uses #AE3030 (Imprint pos
-          5, semantic exception for sell/loss). Backgrounds correct in both themes.'
+        comment: 'Bid #009E73 (position 1), ask #AE3030 by semantic exception (sell);
+          correct backgrounds in both themes'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Intentional semantic colors, professional mid-price annotation box,
-          semi-transparent fills with solid outlines. Annotation arrow styling is
-          functional but not highly refined.
+        comment: Semantic bid/ask colors carried into callout text and arrows; mid
+          box on elevated surface gives a clear typographic hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 18% alpha fills, 15% opacity grid, L-frame spines (no mirror), elevated
-          legend/annotation backgrounds. No explicit top/right spine removal in code.
+        comment: Callout arrows angled into empty space at an 11 px size that clears
+          the steps; mid box placed in the spread gap; beyond baseline, though legend
+          sits on the data
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Mid-price annotation tells spread story. Support/Resistance wall
-          annotations guide viewer. Mirrored areas show bid-ask imbalance. Could be
-          stronger with contextual framing.
+        comment: Support/Resistance Wall callouts located from the data give two focal
+          points tied to the spec's walls application
     spec_compliance:
       score: 15
       max: 15
@@ -134,29 +143,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct market depth chart with left-continuous staircase (HV) step
-          curves; cumulative quantity from mid price outward.
+        comment: Market depth chart with cumulative step areas
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Cumulative bids + asks; shape=hv step curves; spread gap; mid-price
-          dashed line; mid-price + spread annotation; synthetic order walls.
+        comment: Per-side cumulation from best price outward, hv steps, green/red
+          semi-transparent fills with solid outlines, spread gap, dashed mid line
+          and mid/spread annotation, y from zero, centered x (C1–C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on x-axis; cumulative volume on y-axis starting at 0; x-axis
-          centered around mid price; 50 levels per side.
+        comment: Price on x, cumulative quantity on y from 0; x centred on mid with
+          both sides fully shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title BTC/USD Order Book · depth-order-book · python · plotly · anyplot.ai
-          with descriptive prefix. Legend entries Bid (Buy) / Ask (Sell) accurate.
+        comment: Title with descriptive prefix in mandated format; legend Bid (Buy)
+          / Ask (Sell)
     data_quality:
       score: 15
       max: 15
@@ -166,22 +175,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All key depth chart features: cumulative step curves, spread gap,
-          mid-price annotation, order walls, buy/sell asymmetry.'
+        comment: Spread, gradually growing depth, a wall on each side and side imbalance
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: BTC/USD neutral; mid price ~$60,000 historically plausible; exponential
-          quantity distribution realistic.
+        comment: BTC/USD snapshot near 60,000 — neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 50 price levels per side; $12 spread; $8 tick size; synthetic walls
-          at plausible distances from mid price.
+        comment: 50 levels per side, $8 tick, $12 spread, depth to ~80 BTC — plausible;
+          checked mid 60,000 and spread 12 fall out of best prices 59,994/60,006
     code_quality:
       score: 10
       max: 10
@@ -191,34 +199,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: 'Flat script: imports, data, plot loop, style, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, and plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear section comments, well-named constants, no fake interactivity.
+        comment: cumsum per side, wall positions from argmax; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image with width=800, height=450, scale=4 and write_html —
-          correct file names and canvas dimensions.
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -226,27 +233,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Figure with add_trace, shape=hv for step curves, fill=tozeroy,
-          add_shape for reference line, add_annotation with arrows, hovermode=x unified
-          — all idiomatic Plotly.
+        comment: go.Scatter with line.shape='hv' + fill='tozeroy' for native step
+          areas, add_shape/add_annotation with arrowheads, groupby-driven traces
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: hovermode=x unified enables Plotly interactive unified tooltip. HTML
-          export delivers full pan/zoom/hover. shape=hv is Plotly-specific. Custom
-          hovertemplate not used.
+        passed: false
+        comment: hovermode='x unified' read-out in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T11:34:37Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling
