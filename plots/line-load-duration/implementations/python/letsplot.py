@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -141,6 +141,7 @@ plot = ggplot() + geom_ribbon(
     data=region_frames["Base Load"],
     mapping=aes(x=HOUR, ymin="ymin", ymax="ymax", fill="region"),
     alpha=0.72,
+    size=0,
     tooltips=layer_tooltips().line("Region|@region").line("Up to|@tip MW"),
 )
 for region in ("Intermediate Load", "Peak Load"):
@@ -148,6 +149,7 @@ for region in ("Intermediate Load", "Peak Load"):
         data=region_frames[region],
         mapping=aes(x=HOUR, ymin="ymin", ymax="ymax", fill="region"),
         alpha=0.72,
+        size=0,
         tooltips=layer_tooltips().line("Region|@region").line("Up to|@tip MW"),
     )
 plot = (
@@ -162,9 +164,7 @@ plot = (
     + geom_hline(yintercept=PEAK_THRESHOLD, linetype="dashed", color=COLOR_PEAK, size=0.8)
     + geom_hline(yintercept=INTERMEDIATE_THRESHOLD, linetype="dashed", color=COLOR_INTER, size=0.8)
     + geom_text(data=df_labels, mapping=aes(x=HOUR, y=LOAD, label="label"), size=4, color=INK, fontface="bold")
-    + geom_text(
-        data=df_energy, mapping=aes(x=HOUR, y=LOAD, label="label"), size=3.5, color=INK_MUTED, fontface="italic"
-    )
+    + geom_text(data=df_energy, mapping=aes(x=HOUR, y=LOAD, label="label"), size=4.5, color=INK_SOFT)
     + geom_text(
         data=df_peak_cap, mapping=aes(x=HOUR, y=LOAD, label="label"), size=3.5, color=COLOR_PEAK, fontface="bold"
     )
