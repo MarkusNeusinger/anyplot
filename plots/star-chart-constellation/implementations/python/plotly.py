@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -23,8 +23,10 @@ if THEME == "light":
     GRID_COL = "rgba(26,26,23,0.15)"
     EQUATOR_COL = "rgba(26,26,23,0.30)"
     BOUNDARY_COL = "rgba(74,74,68,0.55)"
-    BG_STAR_COL = "rgba(107,106,99,0.45)"
+    BG_STAR_COL = "rgba(74,74,68,0.55)"
     MW_COL = "rgba(107,106,99,0.06)"
+    MW_KEY = "rgba(107,106,99,0.30)"
+    STAR_COL = "#1A1A17"
 else:
     PAGE_BG = "#1A1A17"
     ELEVATED_BG = "#242420"
@@ -37,18 +39,14 @@ else:
     BOUNDARY_COL = "rgba(184,183,176,0.55)"
     BG_STAR_COL = "rgba(184,183,176,0.50)"
     MW_COL = "rgba(168,167,159,0.10)"
+    MW_KEY = "rgba(168,167,159,0.35)"
+    STAR_COL = "#FFF4CC"
 
 # Imprint palette (all eight positions); the first one is the brand green
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Continuous Imprint ramp for marks (colored points on the page), per theme
-SEQ_MARKS = (
-    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
-    if THEME == "light"
-    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
-)
 # Amber semantic anchor for the ecliptic reference line (constant across themes).
-ECLIPTIC_COL = "rgba(221,204,119,0.60)"
+ECLIPTIC_COL = "rgba(221,204,119,0.90)"
 
 # Constants
 R_BOUNDARY = 156.0  # outer sky frame, just beyond the southernmost catalogued stars
@@ -193,7 +191,6 @@ stars = {
     "Arcturus": (14.26, 19.18, -0.05, "Boo"),
     "Izar": (14.75, 27.07, 2.37, "Boo"),
     "Muphrid": (13.91, 18.40, 2.68, "Boo"),
-    "Eta Boo": (13.85, 18.40, 2.68, "Boo"),
     # Auriga
     "Capella": (5.28, 46.00, 0.08, "Aur"),
     "Menkalinan": (5.99, 44.95, 1.90, "Aur"),
@@ -359,9 +356,10 @@ edges = [
     ("Zubeneschamali", "Zubenelgenubi"),
 ]
 
-# Dimmer background field: faint stars that belong to no constellation
+# Dimmer background field: faint stars (magnitude 4.5-5.5) that belong to no constellation
 bg_ra = np.random.uniform(0, 24, 220)
 bg_dec = np.random.uniform(-58, 87, 220)
+bg_mag = np.random.uniform(4.5, 5.5, 220)
 
 links = {name: [] for name in stars}
 for first, second in edges:
@@ -372,7 +370,7 @@ df = pd.DataFrame(
         STAR: list(stars) + [f"Field star {i + 1}" for i in range(len(bg_ra))],
         RA: [v[0] for v in stars.values()] + list(bg_ra),
         DEC: [v[1] for v in stars.values()] + list(bg_dec),
-        MAGNITUDE: [v[2] for v in stars.values()] + [np.nan] * len(bg_ra),
+        MAGNITUDE: [v[2] for v in stars.values()] + list(bg_mag),
         CONSTELLATION: [v[3] for v in stars.values()] + [None] * len(bg_ra),
         LINKS: list(links.values()) + [[] for _ in bg_ra],
     }
@@ -390,7 +388,9 @@ position = dict(zip(star_names, zip(star_x, star_y, strict=True), strict=True))
 # Magnitude -> marker size (brighter / lower magnitude = larger)
 max_size, min_size = 15.0, 2.5
 mag_min, mag_max = mag.min(), mag.max()
-sizes = max_size - (mag - mag_min) / (mag_max - mag_min) * (max_size - min_size)
+size_per_mag = (max_size - min_size) / (mag_max - mag_min)
+sizes = max_size - (mag - mag_min) * size_per_mag
+bg_sizes = np.clip(max_size - (field[MAGNITUDE].to_numpy() - mag_min) * size_per_mag, 1.0, None)
 
 fig = go.Figure()
 
@@ -479,7 +479,7 @@ fig.add_trace(
         line={"color": ECLIPTIC_COL, "width": 1.4, "dash": "dash"},
         name="Ecliptic",
         hoverinfo="skip",
-        showlegend=False,
+        showlegend=True,
     )
 )
 
@@ -497,41 +497,25 @@ fig.add_trace(
     )
 )
 
-# Background stars (WebGL for the dense field)
+# Background stars (dense field)
 fig.add_trace(
-    go.Scattergl(
-        x=bg_x, y=bg_y, mode="markers", marker={"size": 1.6, "color": BG_STAR_COL}, hoverinfo="skip", showlegend=False
+    go.Scatter(
+        x=bg_x,
+        y=bg_y,
+        mode="markers",
+        marker={"size": bg_sizes, "color": BG_STAR_COL},
+        hoverinfo="skip",
+        showlegend=False,
     )
 )
 
-# Named stars - size + Imprint-sequential colour both encode magnitude
+# Named stars - size encodes magnitude (brighter = larger); one pale-ink colour
 fig.add_trace(
-    go.Scattergl(
+    go.Scatter(
         x=star_x,
         y=star_y,
         mode="markers",
-        marker={
-            "size": sizes,
-            "color": mag,
-            "colorscale": SEQ_MARKS,
-            "cmin": mag_min,
-            "cmax": mag_max,
-            "opacity": 0.95,
-            "line": {"width": 0},
-            "colorbar": {
-                "title": {"text": MAGNITUDE, "font": {"size": 11, "color": INK}, "side": "top"},
-                "orientation": "h",
-                "x": 0.5,
-                "xanchor": "center",
-                "y": -0.06,
-                "yanchor": "top",
-                "len": 0.46,
-                "thickness": 14,
-                "tickfont": {"size": 9, "color": INK_SOFT},
-                "tickvals": np.arange(np.ceil(mag_min), np.floor(mag_max) + 1).tolist(),
-                "outlinewidth": 0,
-            },
-        },
+        marker={"size": sizes, "color": STAR_COL, "opacity": 0.95, "line": {"width": 0}},
         text=[
             f"{name}<br>Mag {m:.2f}<br>{CONSTELLATION_NAMES.get(abbr, abbr)}"
             for name, m, abbr in zip(star_names, mag, named[CONSTELLATION], strict=True)
@@ -541,47 +525,90 @@ fig.add_trace(
     )
 )
 
+# Legend keys: marker size per magnitude, plus the Milky Way band
+for key_mag in (0, 2, 4):
+    fig.add_trace(
+        go.Scatter(
+            x=[None],
+            y=[None],
+            mode="markers",
+            marker={"size": max_size - (key_mag - mag_min) * size_per_mag, "color": STAR_COL},
+            name=f"Magnitude {key_mag}",
+        )
+    )
+fig.add_trace(
+    go.Scatter(
+        x=[None], y=[None], mode="markers", marker={"size": 14, "symbol": "square", "color": MW_KEY}, name="Milky Way"
+    )
+)
+
 # Annotations: constellation labels, grid labels, brightest-star labels
 ann = []
 
-# Constellation names at each group's projected centroid, nudged radially out
 groups = {abbr: np.flatnonzero(named[CONSTELLATION] == abbr) for abbr in named[CONSTELLATION].unique()}
-centroids = {}
-for abbr, members in groups.items():
-    centroids[abbr] = (float(star_x[members].mean()), float(star_y[members].mean()))
-    if len(members) < 2:
-        continue  # skip single-star constellations to avoid clutter
-    cx, cy = centroids[abbr]
-    rad = np.hypot(cx, cy) or 1.0
-    ann.append(
-        {
-            "x": cx + cx / rad * 9.0,
-            "y": cy + cy / rad * 9.0,
-            "text": CONSTELLATION_NAMES.get(abbr, abbr),
-            "showarrow": False,
-            "font": {"size": 10, "color": INK_SOFT, "family": "Arial"},
-        }
-    )
 
-# Brightest stars (mag < 0.2) get individual labels, pushed away from the
-# constellation-name centroid so the two labels never collide.
+# Obstacles for label placement: stars plus points sampled along the stick figures
+seg = np.array([(a, b) for a, b in zip(line_x, line_y, strict=True) if a is not None]).reshape(-1, 2, 2)
+along = np.linspace(0, 1, 6)[None, :, None]
+obstacles = np.vstack(
+    [np.column_stack([star_x, star_y]), (seg[:, :1] * (1 - along) + seg[:, 1:] * along).reshape(-1, 2)]
+)
+# (cx, cy, half_width, half_height) of labels already positioned; the declination labels come first
+placed = [
+    ((90.0 - dec_ring) * np.sin(np.radians(135)), (90.0 - dec_ring) * np.cos(np.radians(135)), 6.0, 3.5)
+    for dec_ring in DEC_RINGS
+]
+
+
+def best_spot(cx, cy, hw, hh, radii):
+    # candidate label centres on rings around (cx, cy); keep the one with the widest clear gap
+    best, best_score = (cx, cy), -1e9
+    for k in radii:
+        for ang in np.radians(np.arange(0, 360, 30)):
+            px, py = cx + k * np.cos(ang), cy + k * np.sin(ang)
+            gap = np.hypot(
+                np.maximum(np.abs(obstacles[:, 0] - px) - hw, 0), np.maximum(np.abs(obstacles[:, 1] - py) - hh, 0)
+            ).min()
+            for ox, oy, ohw, ohh in placed:
+                gap = min(gap, np.hypot(max(abs(ox - px) - hw - ohw, 0), max(abs(oy - py) - hh - ohh, 0)))
+            score = min(gap, 4.0) - 0.04 * k - (50 if np.hypot(px, py) + hw > 150 else 0)
+            if score > best_score:
+                best, best_score = (px, py), score
+    return best
+
+
+# Brightest stars (mag < LABEL_MAG) get their own name label
 for i, name in enumerate(star_names):
     if mag[i] < LABEL_MAG:
-        cx, cy = centroids[named[CONSTELLATION][i]]
-        dx, dy = star_x[i] - cx, star_y[i] - cy
-        d = np.hypot(dx, dy)
-        if d < 1.0:  # star sits on the centroid -> push radially outward instead
-            dx, dy = star_x[i], star_y[i]
-            d = np.hypot(dx, dy) or 1.0
+        hw, hh = 1.6 * len(name), 3.0
+        lx, ly = best_spot(star_x[i], star_y[i], hw, hh, (hw + 3, hw + 6))
+        placed.append((lx, ly, hw, hh))
         ann.append(
             {
-                "x": float(star_x[i] + dx / d * 9.0),
-                "y": float(star_y[i] + dy / d * 9.0),
+                "x": float(lx),
+                "y": float(ly),
                 "text": name,
                 "showarrow": False,
                 "font": {"size": 9, "color": INK, "family": "Arial"},
             }
         )
+
+# Every constellation is named near the centroid of its stars
+for abbr, members in groups.items():
+    cx, cy = float(star_x[members].mean()), float(star_y[members].mean())
+    text = CONSTELLATION_NAMES.get(abbr, abbr)
+    hw, hh = 1.8 * len(text), 3.3
+    lx, ly = best_spot(cx, cy, hw, hh, (0, 6, 12, 18, 24))
+    placed.append((lx, ly, hw, hh))
+    ann.append(
+        {
+            "x": float(lx),
+            "y": float(ly),
+            "text": text,
+            "showarrow": False,
+            "font": {"size": 10, "color": INK_SOFT, "family": "Arial"},
+        }
+    )
 
 # Declination ring labels (placed along a clear gap between spokes)
 for dec_ring in DEC_RINGS:
@@ -632,7 +659,16 @@ fig.update_layout(
     font={"color": INK},
     xaxis={**axis_off, "scaleanchor": "y", "scaleratio": 1},
     yaxis=dict(axis_off),
-    margin={"l": 40, "r": 40, "t": 70, "b": 90},
+    margin={"l": 40, "r": 40, "t": 70, "b": 70},
+    legend={
+        "orientation": "h",
+        "x": 0.5,
+        "xanchor": "center",
+        "y": -0.01,
+        "yanchor": "top",
+        "font": {"size": 11, "color": INK_SOFT, "family": "Arial"},
+        "bgcolor": "rgba(0,0,0,0)",
+    },
     annotations=ann,
 )
 
