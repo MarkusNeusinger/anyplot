@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 76/100 | Updated: 2026-12-01
@@ -21,6 +21,12 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+# Constants
+CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist criterion's critical point
+WINDOW = 2.5  # half-width of the square plot window on the complex plane
+KEY_FREQUENCIES = [0.5, 0.75, 1.0, 1.414]  # rad/s annotated on the curve
+ARROW_FREQUENCIES = [0.6, 0.88, 1.7, 3.0]  # rad/s where a direction arrow sits
+
 # Series colors: critical point takes semantic red (danger-marker exception), unit circle the muted anchor
 CHART_COLORS = (
     IMPRINT_PALETTE[0],  # positive frequency curve
@@ -28,14 +34,8 @@ CHART_COLORS = (
     "#AE3030",  # critical point
     INK_MUTED,  # unit circle
     IMPRINT_PALETTE[3],  # frequency markers
-    IMPRINT_PALETTE[2],  # direction arrows
+    *[IMPRINT_PALETTE[2]] * len(ARROW_FREQUENCIES),  # direction arrows, one series each
 )
-
-# Constants
-CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist criterion's critical point
-WINDOW = 2.5  # half-width of the square plot window on the complex plane
-KEY_FREQUENCIES = [0.1, 0.5, 1.0, 2.0, 5.0, 10.0]  # rad/s annotated on the curve
-ARROW_FREQUENCIES = [0.4, 0.7, 1.2, 2.0]  # rad/s where a direction arrow sits
 
 # Columns: set these to your table's column names
 REAL = "Real"  # role: real
@@ -77,6 +77,8 @@ custom_style = Style(
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
+    value_label_font_size=40,
+    value_colors=(INK,) * (5 + len(ARROW_FREQUENCIES)),
     stroke_width=2.5,
     opacity=0.9,
     opacity_hover=0.95,
@@ -91,6 +93,7 @@ chart = pygal.XY(
     x_title=REAL,
     y_title=IMAGINARY,
     show_legend=True,
+    print_labels=True,
     legend_at_bottom=True,
     legend_box_size=36,
     dots_size=3,
@@ -102,47 +105,35 @@ chart = pygal.XY(
     xrange=(-WINDOW, WINDOW),
 )
 
-# Positive frequency curve (main)
+# Positive frequency curve (main), only the part inside the plot window: pygal does not clip lines
+visible = (np.abs(real_part) <= WINDOW) & (np.abs(imag_part) <= WINDOW)
 step = 4
-nyquist_positive = [
-    {"value": (float(real_part[i]), float(imag_part[i])), "label": f"ω = {omega[i]:.3f} rad/s"}
-    for i in range(0, len(omega), step)
-]
+nyquist_positive = [(float(real_part[i]), float(imag_part[i])) for i in range(0, len(omega), step) if visible[i]]
 chart.add("G(jω), ω ≥ 0", nyquist_positive, show_dots=False, stroke_style={"width": 6})
 
 # Negative frequency curve (mirror, dashed)
 nyquist_negative = [
-    {"value": (float(real_mirror[i]), float(imag_mirror[i])), "label": f"ω = -{omega[len(omega) - 1 - i]:.3f} rad/s"}
-    for i in range(0, len(omega), step)
+    (float(real_mirror[i]), float(imag_mirror[i])) for i in range(0, len(omega), step) if visible[len(omega) - 1 - i]
 ]
 chart.add("G(jω), ω < 0", nyquist_negative, show_dots=False, stroke_style={"width": 4, "dasharray": "12,6"})
 
 # Critical point (-1, 0) — semantic red, large marker
-chart.add(
-    "Critical Point (−1, 0)",
-    [{"value": CRITICAL_POINT, "label": "Critical Point: (−1, 0)"}],
-    stroke=False,
-    dots_size=28,
-)
+chart.add("Critical Point (−1, 0)", [CRITICAL_POINT], stroke=False, dots_size=28)
 
 # Unit circle (reference, dashed muted)
-circle_points = [
-    {"value": (math.cos(math.radians(a)), math.sin(math.radians(a))), "label": f"{a}°"} for a in range(0, 361, 3)
-]
+circle_points = [(math.cos(math.radians(a)), math.sin(math.radians(a))) for a in range(0, 361, 3)]
 chart.add("Unit Circle", circle_points, stroke=True, show_dots=False, stroke_style={"width": 2, "dasharray": "8,6"})
 
-# Frequency annotations at key points along the positive-freq curve
-freq_annotations = [
-    {"value": (float(real_part[idx]), float(imag_part[idx])), "label": f"ω = {ft} rad/s"}
-    for ft in KEY_FREQUENCIES
-    for idx in [int(np.argmin(np.abs(omega - ft)))]
-]
+# Frequency annotations at key points along the positive-freq curve, printed as text next to the dot
+freq_annotations = []
+for ft in KEY_FREQUENCIES:
+    idx = int(np.argmin(np.abs(omega - ft)))
+    freq_annotations.append({"value": (float(real_part[idx]), float(imag_part[idx])), "label": f"ω = {ft:g}"})
 chart.add("Frequency ω (rad/s)", freq_annotations, stroke=False, dots_size=10)
 
-# Direction arrows — V-chevron markers showing increasing-ω traversal direction
-# Three dots per arrow form a triangular arrowhead: tip on curve, wings back-left and back-right
-arrow_scale = 0.14  # back-leg length (data units)
-arrow_wing = 0.08  # half-width of arrowhead (data units)
+# Direction arrows: one connected chevron series per arrow (wing, tip, wing); only the first names the legend entry
+arrow_scale = 0.16  # back-leg length (data units)
+arrow_wing = 0.09  # half-width of arrowhead (data units)
 direction_markers = []
 
 for ao in ARROW_FREQUENCIES:
@@ -158,21 +149,13 @@ for ao in ARROW_FREQUENCIES:
     px, py = -uy, ux  # perpendicular (90° CCW)
     tx = float(real_part[idx])
     ty = float(imag_part[idx])
-    direction_markers.extend(
-        [
-            {"value": (tx, ty), "label": f"→ ω = {ao} rad/s"},
-            {
-                "value": (tx - arrow_scale * ux + arrow_wing * px, ty - arrow_scale * uy + arrow_wing * py),
-                "label": None,
-            },
-            {
-                "value": (tx - arrow_scale * ux - arrow_wing * px, ty - arrow_scale * uy - arrow_wing * py),
-                "label": None,
-            },
-        ]
-    )
-
-chart.add("→ ω direction", direction_markers, stroke=False, dots_size=9)
+    chevron = [
+        (tx - arrow_scale * ux + arrow_wing * px, ty - arrow_scale * uy + arrow_wing * py),
+        (tx, ty),
+        (tx - arrow_scale * ux - arrow_wing * px, ty - arrow_scale * uy - arrow_wing * py),
+    ]
+    chart.add(None if direction_markers else "→ ω direction", chevron, show_dots=False, stroke_style={"width": 7})
+    direction_markers.append(chevron)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
