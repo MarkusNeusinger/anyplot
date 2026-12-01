@@ -1,7 +1,7 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: 90/100 | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -84,6 +84,8 @@ Highcharts.chart("container", {
     title: { text: "Probability", style: { color: t.inkSoft, fontSize: "16px" } },
     min: -0.07,
     max: 1.07,
+    startOnTick: false,
+    endOnTick: false,
     tickPositions: [0, 0.25, 0.5, 0.75, 1],
     lineColor: t.inkSoft,
     tickColor: t.inkSoft,
@@ -115,19 +117,8 @@ Highcharts.chart("container", {
     scatter: { marker: { radius: 4.5, lineWidth: 0 } },
   },
   series: [
-    {
-      name: "ci-lower",
-      type: "area",
-      data: ciLower,
-      color: "transparent",
-      fillOpacity: 0,
-      lineWidth: 0,
-      marker: { enabled: false },
-      enableMouseTracking: false,
-      showInLegend: false,
-      stacking: "normal",
-      stack: "ci",
-    },
+    // Highcharts stacks area series in reverse order: the last series sits at the
+    // bottom, so the width series comes first and the transparent lower bound last.
     {
       name: "95% confidence interval",
       type: "area",
@@ -138,6 +129,19 @@ Highcharts.chart("container", {
       marker: { enabled: false },
       enableMouseTracking: false,
       showInLegend: true,
+      stacking: "normal",
+      stack: "ci",
+    },
+    {
+      name: "ci-lower",
+      type: "area",
+      data: ciLower,
+      color: "transparent",
+      fillOpacity: 0,
+      lineWidth: 0,
+      marker: { enabled: false },
+      enableMouseTracking: false,
+      showInLegend: false,
       stacking: "normal",
       stack: "ci",
     },
