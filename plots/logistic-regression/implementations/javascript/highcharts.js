@@ -1,7 +1,7 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 85/100 | Updated: 2026-12-01
+// Quality: 87/100 | Updated: 2026-12-01
 
 const t = window.ANYPLOT_TOKENS;
 
@@ -21,20 +21,23 @@ const rand = lcg(42);
 const midpoint = 52; // engagement score at 50% conversion probability
 const steepness = 0.11;
 const sigmoid = (x) => 1 / (1 + Math.exp(-steepness * (x - midpoint)));
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 // Fitted probability curve, sampled across the full engagement range.
 const curveX = [];
 for (let x = 0; x <= 100; x += 1) curveX.push(x);
 const curveY = curveX.map(sigmoid);
 
-// Approximate 95% confidence band — narrowest near the midpoint (where
-// observations are densest), widening toward the extremes.
-const seMin = 0.025;
-const seScale = 0.11;
-const standardError = (x) => seMin + seScale * Math.pow(Math.abs(x - midpoint) / 50, 1.4);
-const ciLower = curveX.map((x) => [x, clamp01(sigmoid(x) - 1.96 * standardError(x))]);
-const ciWidth = curveX.map((x, i) => [x, clamp01(sigmoid(x) + 1.96 * standardError(x)) - ciLower[i][1]]);
+// Approximate 95% confidence band, built on the logit scale (the scale a
+// logistic fit's standard error lives on) and mapped back through the
+// sigmoid, so it stays smooth and inside 0-1. The error is smallest at the
+// midpoint and grows toward the extremes, where observations are sparse.
+const seIntercept = 0.15;
+const seSlope = 0.03;
+const logitSe = (x) => Math.hypot(seIntercept, seSlope * (x - midpoint));
+const logit = (x) => steepness * (x - midpoint);
+const bandBound = (x, sign) => 1 / (1 + Math.exp(-(logit(x) + sign * 1.96 * logitSe(x))));
+const ciLower = curveX.map((x) => [x, bandBound(x, -1)]);
+const ciWidth = curveX.map((x, i) => [x, bandBound(x, 1) - ciLower[i][1]]);
 
 // Observed binary outcomes, jittered on the y-axis so points near 0/1 don't
 // stack exactly on top of each other.
@@ -59,6 +62,7 @@ const markerFill0 = Highcharts.color(classColor0).setOpacity(0.6).get("rgba");
 const markerFill1 = Highcharts.color(classColor1).setOpacity(0.6).get("rgba");
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "scatter",
     backgroundColor: "transparent",
