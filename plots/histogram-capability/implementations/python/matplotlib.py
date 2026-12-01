@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -61,7 +61,7 @@ ax.set_facecolor(PAGE_BG)
 ax.hist(measurements, bins=25, density=True, alpha=0.85, color=BRAND, edgecolor=PAGE_BG, linewidth=0.8, zorder=3)
 
 # Fitted normal curve — theme-adaptive ink color with path effect depth
-x_range = np.linspace(lsl - 0.12 * spread, usl + 0.12 * spread, 400)
+x_range = np.linspace(lsl - 0.30 * spread, usl + 0.30 * spread, 400)
 y_curve = stats.norm.pdf(x_range, mean, sigma)
 ax.plot(
     x_range,
@@ -71,10 +71,6 @@ ax.plot(
     zorder=4,
     path_effects=[pe.withStroke(linewidth=4.5, foreground=PAGE_BG, alpha=0.75)],
 )
-
-# Rejection regions shaded under curve tails beyond spec limits
-ax.fill_between(x_range, y_curve, where=(x_range < lsl), color=RED, alpha=0.20, zorder=2)
-ax.fill_between(x_range, y_curve, where=(x_range > usl), color=RED, alpha=0.20, zorder=2)
 
 # Specification limits and reference lines
 ax.axvline(lsl, color=RED, linestyle="--", linewidth=2.0, zorder=5, label=f"LSL = {lsl}")
@@ -87,7 +83,7 @@ verdict = "CAPABLE" if cpk >= 1.0 else "NOT CAPABLE"
 verdict_color = BRAND if cpk >= 1.0 else RED
 stats_text = f"Cp   = {cp:.2f}\nCpk  = {cpk:.2f}\nσ    = {sigma:.4f}\nn    = {len(df)}"
 ax.text(
-    0.98,
+    0.99,
     0.96,
     stats_text,
     transform=ax.transAxes,
@@ -100,7 +96,7 @@ ax.text(
     zorder=6,
 )
 ax.text(
-    0.98,
+    0.99,
     0.70,
     verdict,
     transform=ax.transAxes,
@@ -126,15 +122,15 @@ ax.spines["left"].set_color(INK_SOFT)
 ax.spines["bottom"].set_color(INK_SOFT)
 
 # Legend
-leg = ax.legend(fontsize=8, loc="upper left", framealpha=0.93)
+leg = ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4, framealpha=0.93)
 if leg:
     leg.get_frame().set_facecolor(ELEVATED_BG)
     leg.get_frame().set_edgecolor(INK_SOFT)
     plt.setp(leg.get_texts(), color=INK_SOFT)
 
-# Trim x-axis to bracket spec limits with a small margin — eliminates empty canvas edges
-x_lo = min(lsl - 0.10 * spread, mean - 4.5 * sigma)
-x_hi = max(usl + 0.10 * spread, mean + 4.5 * sigma)
+# Margin beyond each limit leaves room right of USL for the stats box, clear of every line
+x_lo = min(lsl - 0.30 * spread, mean - 4.5 * sigma)
+x_hi = max(usl + 0.30 * spread, mean + 4.5 * sigma)
 ax.set_xlim(x_lo, x_hi)
 
 # Save — no bbox_inches='tight' (would shave canvas pixels)
