@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 86/100 | Created: 2026-06-20
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -64,11 +64,11 @@ const bandSeries = [
   { name: 'base',    data: dBase,  fill: PAGE_BG        },
   { name: 'P3-P10',  data: d3_10,  fill: bandFill(0.38) },
   { name: 'P10-P25', data: d10_25, fill: bandFill(0.25) },
-  { name: 'P25-P50', data: d25_50, fill: bandFill(0.13) },
-  { name: 'P50-P75', data: d50_75, fill: bandFill(0.13) },
+  { name: 'P25-P50', data: d25_50, fill: bandFill(0.2) },
+  { name: 'P50-P75', data: d50_75, fill: bandFill(0.2) },
   { name: 'P75-P90', data: d75_90, fill: bandFill(0.25) },
   { name: 'P90-P97', data: d90_97, fill: bandFill(0.38) },
-].map(s => ({
+].reverse().map(s => ({  // Highcharts stacks area series last-on-bottom, so reverse puts the base lowest
   type: 'areaspline',
   name: s.name,
   data: s.data,
@@ -106,7 +106,10 @@ const curveSeries = curves.map(c => ({
 }));
 
 Highcharts.chart('container', {
+  palette: { colorScheme: t.theme },
+  colors: t.palette,
   chart: {
+    plotBorderWidth: 0,
     backgroundColor: 'transparent',
     animation: false,
     marginRight: 58,
@@ -129,6 +132,7 @@ Highcharts.chart('container', {
     min: 2,
     title: { text: 'Weight (kg)', style: { color: t.inkSoft, fontSize: '16px' } },
     gridLineColor: t.grid,
+    lineColor: t.inkSoft,
     labels: { style: { color: t.inkSoft, fontSize: '14px' } },
   },
   plotOptions: {
