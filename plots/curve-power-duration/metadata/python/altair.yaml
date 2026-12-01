@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: curve-power-duration
 created: '2026-06-13T22:04:28Z'
-updated: '2026-12-01T10:21:59Z'
+updated: '2026-12-01T10:28:58Z'
 generated_by: claude-sonnet
-workflow_run: 46624695759
+workflow_run: 46626037734
 issue: 8647
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,40 +12,33 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-pow
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - autosize fit fills the 3200x1800 canvas edge to edge in both themes
-  - Reference labels offset beside their rules so no rule crosses text, with a muted
-    ink hierarchy keeping annotations behind the data
-  - transform_fold + isValid filter reshapes the two series inside Vega-Lite, and
-    labelExpr built from TICK_LABELS gives human-readable log ticks
-  - strokeDash encoding with a categorical range makes the model dashed and the empirical
-    line solid from one encoding
-  - Realistic cyclist data with the CP label computed from the model, monotone via
-    np.minimum.accumulate
+  - Human-readable log time axis (1 s … 5 h) from a labelExpr generated out of TICK_LABELS,
+    with the x domain ending exactly at the data with nice=False
+  - CP model drawn as its own dashed lavender layer above the empirical line, so it
+    stays distinguishable where the two curves coincide
+  - Legend with stroke symbols shows the solid green and dashed lavender lines the
+    entries explain
+  - transform_fold + isValid filter reshape the two series inside Vega-Lite; strokeDash
+    encoding gives solid vs dashed from one encoding
+  - Muted ink hierarchy keeps the reference rules and CP label behind the data in
+    both themes
   - Tooltips on duration, power and series in the HTML output
   weaknesses:
-  - 'VQ-03 (both): the CP model legend glyph is a filled circle while the mark it
-    explains is a dashed lavender line → a stroke symbol with the dash pattern. Likely
-    cause: default circle legend symbols (set symbolType=''stroke'' on alt.Legend).'
-  - 'SC-02 (both): the dashed lavender CP model line is mostly hidden beneath the
-    3 px green empirical line and its markers from 1 min to 5 h, so only slivers of
-    lavender show (C3: distinguishable where the two run close) → make the model line
-    read on its own, e.g. draw it as its own layer above the empirical line or thin
-    the empirical stroke. Likely cause: both series in one mark_line layer with the
-    points layer painted on top.'
-  - 'SC-03 (both): the log x scale extends to ~10^5 s, leaving the right ~15% of the
-    plot empty past the 5 h data end, and the y axis runs 100-1,300 W for data 281-1,112
-    W → end x at the 5 h maximum and tighten y to about 200-1,200 W. Likely cause:
-    the log scale''s default nice=True and y_lo = 0.7*min / y_hi = 1.1*max padding.'
+  - 'DQ-03 (both): the empirical curve sits flat at about 1,104 W for the first 16
+    points (2 s to ~25 s), so a rider holds sprint power for 25 s, while the spec
+    expects a steep fall over the first seconds → let power decay from the 1 s peak
+    (e.g. 5 s at ~90 %, 30 s at ~60-70 % of peak). Likely cause: np.minimum(p_max,
+    cp + w_prime / durations) clips the hyperbola at Pmax until t ≈ 24 s.'
   - 'Suggestion: a small W′ ≈ 20 kJ note next to the CP label would complete the CP/W′
     decomposition the description names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, chart fills the canvas.
-      Chrome: bold dark title 'curve-power-duration · python · altair · anyplot.ai' (~47% width), 'Power (W)' and 'Duration' axis titles in dark ink, y ticks 100-1,300 and x ticks 1 s/5 s/30 s/1 min/5 min/20 min/1 h/5 h in soft ink; legend top-right on an elevated panel; all readable.
-      Data: #009E73 empirical curve with 50 filled markers, flat ~1,100 W to ~25 s then decaying to ~285 W at 5 h; #C475FD dashed CP model from 1 min, mostly under the green line; dashed muted vertical rules at 5 s, 1 min, 5 min, 20 min with labels offset to their right at the top; dashed CP asymptote at ~281 W labelled 'CP ≈ 280 W'. Empty x range past 5 h.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; chart fills it.
+      Chrome: bold dark title 'curve-power-duration · python · altair · anyplot.ai' (~47% width), 'Power (W)' and 'Duration' axis titles in dark ink, y ticks 300-1,200 and x ticks 1 s/5 s/30 s/1 min/5 min/20 min/1 h/5 h in soft ink; legend top-right on an elevated panel with stroke glyphs (solid green, dashed lavender); all readable.
+      Data: #009E73 empirical curve with 50 filled markers, flat ~1,104 W from 2 s to ~25 s then decaying to ~285 W at 5 h; #C475FD dashed CP model from 1 min drawn above the green line and visible along the whole tail; dashed muted vertical rules at 5 s, 1 min, 5 min, 20 min with labels at the top; dashed CP asymptote at ~281 W labelled 'CP ≈ 280 W'. x axis ends at 5 h.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -55,7 +48,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -64,21 +57,22 @@ review:
         max: 8
         passed: true
         comment: Title 16, axis titles 12, ticks/legend/annotations 10 at scale 4;
-          all text readable in both themes.
+          every text element readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: reference labels sit right of their rules (dx=5),
-          CP label above the asymptote clear of the points.'
+        comment: 'No text collisions: reference labels sit right of their rules, CP
+          label above the asymptote clear of the tail points, legend in the empty
+          top-right.'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 50 points at size 40 with 3 px line suit the density; but the CP
-          model legend glyph is a circle while its mark is a dashed line (defect line).
+        comment: 50 points at size 40 with a 2 px line suit the density; legend uses
+          stroke glyphs, the model entry shows the dashed lavender line it explains.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -91,15 +85,15 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200x1800 canvas; title ~47% width; balanced
-          axis labels; nothing cut off.
+        comment: autosize fit fills the 3200x1800 canvas; x domain ends at the 5 h
+          data end; title ~47% width; balanced axis labels; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Power (W)'' with unit, ''Duration'' with readable duration ticks;
-          title correct.'
+        comment: '''Power (W)'' with unit and ''Duration'' with readable duration
+          ticks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -108,7 +102,7 @@ review:
         comment: '#009E73 empirical first, #C475FD model second; backgrounds #FAF8F1/#1A1A17;
           chrome flips correctly.'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -116,25 +110,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: three-level ink hierarchy (INK title, INK_SOFT asymptote,
-          INK_MUTED reference rules and labels) keeps annotations tertiary to the
-          data.'
+        comment: 'Slightly above baseline: three-level ink hierarchy (INK title, INK_SOFT
+          CP rule, INK_MUTED reference rules and labels) keeps annotations behind
+          the data.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Reference labels offset beside their rules at the top so no rule
-          crosses text; x grid off so the dashed reference rules are the only verticals.
+        comment: x grid switched off so the dashed reference rules are the only verticals;
+          reference labels offset beside their rules at the top; scales fitted with
+          nice=False.
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: 'Hierarchy: bold green empirical curve as focal series, muted annotation
-          layer, CP asymptote labelled as the limit the tail approaches.'
+        passed: false
+        comment: Data displayed with the annotations the Notes ask for; no hierarchy
+          chosen beyond them.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -142,31 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct power-duration curve with log-x axis and CP model overlay.
+        comment: Correct power-duration curve on a log time axis with CP model overlay.
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Log axis with human labels (C1), monotone empirical curve (C2), dashed
-          model (C3), reference rules 5 s/1 min/5 min/20 min (C4), CP asymptote (C5);
-          but C3's distinguishability where the curves coincide is weak (defect line).
+        comment: C1 log axis with 1 s…5 h labels, C2 monotone empirical curve, C3
+          dashed model above the empirical line and distinguishable in the tail, C4
+          rules at 5 s/1 min/5 min/20 min, C5 labelled CP asymptote.
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Marks at their values; but the log x scale nices out past 5 h and
-          the y range 100-1,300 W pads well beyond the 281-1,112 W data (defect line).
+        comment: Marks at their values; x ends at 1 s and 5 h, y 225-1,224 W fitted
+          to the 281-1,112 W data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend entries 'Mean-maximal power (W)' and 'CP model
-          power (W)' are readable text.
+        comment: Title exact; legend entries are reader text.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -174,8 +168,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows sprint plateau, steep decay, long tail, model from 1 min, CP
-          asymptote, all four reference durations.
+        comment: Sprint peak, steep decay, long tail, model from 1 min, CP asymptote,
+          all four reference durations.
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -185,12 +179,12 @@ review:
           plausible.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'Checked: CP label ''CP ≈ 280 W'' computed from model min (281 W);
-          Pmax ~1,100 W at 1 s; curve monotone via np.minimum.accumulate; 1 s to 5
-          h domain.'
+        comment: 'Checked: peak ~1,112 W at 1 s, CP label 280 W, tail ~285 W at 5
+          h, monotone via np.minimum.accumulate. But the curve stays flat at ~1,104
+          W from 2 s to ~25 s (defect line).'
     code_quality:
       score: 10
       max: 10
@@ -200,7 +194,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data → Plot → Save, top level, no functions
+        comment: Imports → constants → Data → Plot → Save at top level, no functions
           or classes.
       - id: CQ-02
         name: Reproducibility
@@ -219,14 +213,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Uses np.minimum.accumulate, labelExpr generated from TICK_LABELS;
-          no dead code.
+        comment: np.minimum.accumulate, labelExpr generated from TICK_LABELS; no dead
+          code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html with Altair 6 API.
+        comment: Saves plot-{THEME}.png and .html with the Altair 6 API.
     library_mastery:
       score: 7
       max: 10
@@ -237,29 +231,32 @@ review:
         max: 5
         passed: true
         comment: Declarative layering, transform_fold + transform_filter('isValid')
-          to reshape inside Vega-Lite, configure_* chrome, autosize fit.
+          reshaping inside Vega-Lite, configure_* chrome, autosize fit.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: labelExpr for human-readable log ticks, strokeDash encoding with
-          categorical scale range, alt.value pixel positioning, tooltips in HTML.
+          a categorical range, stroke-type legend symbols, alt.value pixel positioning,
+          HTML tooltips.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T10:18:21Z'
+  rendered_at: '2026-12-01T10:25:42Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - manual-ticks
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep:
-  - data-reshaping
+  - wide-to-long
+  dataprep: []
   styling:
-  - publication-ready
+  - grid-styling
+  - alpha-blending
