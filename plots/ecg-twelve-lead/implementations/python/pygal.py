@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
@@ -68,7 +68,7 @@ RHYTHM_LEAD = LEAD_II  # the full-width strip along the bottom repeats Lead II
 # Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
 np.random.seed(42)
 sampling_rate = 1000
-total_seconds = 10.0  # the rhythm strip; each 2.5 s column uses the first part
+total_seconds = 11.2  # the rhythm strip at 25 mm/s (1 s = 1 x unit); each 2.5 s column uses the first part
 t = np.linspace(0, total_seconds, int(sampling_rate * total_seconds), endpoint=False)
 cycle_duration = 0.8
 
@@ -104,27 +104,28 @@ df = pd.DataFrame(table)
 
 # Plot
 panel = df[df[TIME] < PANEL_SECONDS]
-rhythm_duration = df[TIME].max()
 
 # Layout parameters (data units)
 col_width = PANEL_SECONDS
 col_gap = 0.3
 col_offset = col_width + col_gap
-row_height = 4.0
+row_height = 4.0  # 8 bold boxes per row
 num_rows = len(grid_layout)
 num_cols = len(grid_layout[0])
-amp_scale = 1.5
+amp_scale = 1.0  # 10 mm/mV: 1 mV = 1 y unit = two bold (0.5 unit) boxes
 
 # Chart coordinate range
 x_min = -0.6
-x_max = num_cols * col_offset + 0.1
-y_min = -num_rows * row_height - 2.5
-y_max = row_height * 0.7
+y_min = -13.2
+y_max = 2.3
 
 # Canvas (hard rule: landscape 3200x1800) and margins (kept pure so the
 # injected-label affine transform below matches pygal's plot box).
 WIDTH, HEIGHT = 3200, 1800
 M_TOP, M_BOTTOM, M_LEFT, M_RIGHT = 120, 40, 24, 24
+# Square paper cells: a bold box is 0.2 x units wide and 0.5 y units tall, so one x unit
+# must span 2.5x the pixels of one y unit. The x range follows from the y range.
+x_max = x_min + (y_max - y_min) * (WIDTH - M_LEFT - M_RIGHT) / (HEIGHT - M_TOP - M_BOTTOM) / 2.5
 
 # Series colors in add() order: 4 grid + 3 calibration + 12 waveforms + 1 rhythm
 grid_colors = (GRID_MAJOR, GRID_MAJOR, GRID_MINOR, GRID_MINOR)
@@ -218,9 +219,8 @@ for row_idx, row_leads in enumerate(grid_layout):
         chart.add(None, pts, show_dots=False, stroke_style={"width": stroke_w, "linecap": "round", "linejoin": "round"})
 
 # Lead II rhythm strip across the bottom (full width)
-rhythm_x_scale = (x_max - x_min) / rhythm_duration
 rhythm_ds = 4
-rx = df[TIME].to_numpy()[::rhythm_ds] * rhythm_x_scale + x_min
+rx = df[TIME].to_numpy()[::rhythm_ds]
 ry = df[RHYTHM_LEAD].to_numpy()[::rhythm_ds] * amp_scale + (-num_rows * row_height - 1.0)
 rhythm_pts = list(zip(rx.tolist(), ry.tolist(), strict=True))
 chart.add(None, rhythm_pts, show_dots=False, stroke_style={"width": 3.2, "linecap": "round", "linejoin": "round"})

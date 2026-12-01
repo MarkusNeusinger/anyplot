@@ -1,13 +1,14 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: 93/100 | Updated: 2026-06-17
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.patches import FancyArrowPatch
 
 
@@ -23,60 +24,79 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # measured loop — always first series
 MATTE_RED = "#AE3030"  # semantic anchor: obstruction / loss
 
-# Data — simulate a realistic flow-volume loop (mild obstruction pattern)
-np.random.seed(42)
+# Constants
+# FEV1 is a timed measurement (volume exhaled in the first second); the loop has no time axis, so it is a given number
+FEV1 = 2.8  # measured (L)
+FEV1_PRED = 4.0  # predicted normal (L)
+ARROW_STEP = 4  # samples spanned by each direction arrow
 
-# Measured values (typical adult, mild obstruction)
-fvc = 4.2  # Forced Vital Capacity (L)
-pef = 8.5  # Peak Expiratory Flow (L/s)
-fev1 = 3.1  # FEV1 (L)
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXP = "Expiratory flow (L/s)"  # role: flow_expiratory
+FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
 
-# Predicted normal values
-fvc_pred = 4.8
-pef_pred = 10.2
-fev1_pred = 4.0
-
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
+# Simulated flow-volume loop, mild obstruction pattern: 200 samples per limb, measured and predicted normal
 N = 200
 
 
-def expiratory_limb(capacity, peak, n=N):
-    """Sharp rise to PEF then a roughly linear decline (ascending volume)."""
-    vol = np.linspace(0, capacity, n)
+def expiratory_limb(capacity, peak, decline):
+    """Sharp rise to PEF then a decline (ascending volume): ~1 is linear, above 1 scooped toward the volume axis."""
+    vol = np.linspace(0, capacity, N)
     t = vol / capacity
-    raw = (1 - np.exp(-30 * t)) * (1 - t) ** 0.5
+    raw = (1 - np.exp(-30 * t)) * (1 - t) ** decline
     return vol, raw / raw.max() * peak
 
 
-def inspiratory_limb(capacity, peak, n=N):
+def inspiratory_limb(capacity, peak):
     """Symmetric U-shaped curve below zero flow (ascending volume)."""
-    vol = np.linspace(0, capacity, n)
+    vol = np.linspace(0, capacity, N)
     t = vol / capacity
     return vol, -peak * np.sin(np.pi * t) ** 0.8
 
 
-vol_exp_m, flow_exp_m = expiratory_limb(fvc, pef)
-vol_insp_m, flow_insp_m = inspiratory_limb(fvc, 5.5)
-vol_exp_p, flow_exp_p = expiratory_limb(fvc_pred, pef_pred)
-vol_insp_p, flow_insp_p = inspiratory_limb(fvc_pred, 6.5)
+vol_m, flow_exp_m = expiratory_limb(4.2, 8.5, 1.7)
+_, flow_insp_m = inspiratory_limb(4.2, 5.5)
+vol_p, flow_exp_p = expiratory_limb(4.8, 10.2, 1.0)
+_, flow_insp_p = inspiratory_limb(4.8, 6.5)
+df = pd.DataFrame(
+    {
+        VOLUME: vol_m,
+        FLOW_EXP: flow_exp_m,
+        FLOW_INSP: flow_insp_m,
+        VOLUME_PRED: vol_p,
+        FLOW_PRED_EXP: flow_exp_p,
+        FLOW_PRED_INSP: flow_insp_p,
+    }
+)
 
-# Closed measured loop: expiration (0→FVC) then inspiration back (FVC→0)
-vol_loop_m = np.concatenate([vol_exp_m, vol_insp_m[::-1]])
-flow_loop_m = np.concatenate([flow_exp_m, flow_insp_m[::-1]])
-vol_loop_p = np.concatenate([vol_exp_p, vol_insp_p[::-1]])
-flow_loop_p = np.concatenate([flow_exp_p, flow_insp_p[::-1]])
+# Plot: reads only df and the constants above
+n = len(df)
+fvc, fvc_pred = df[VOLUME].max(), df[VOLUME_PRED].max()
+pef, pef_pred = df[FLOW_EXP].max(), df[FLOW_PRED_EXP].max()
+insp_peak = -df[FLOW_INSP].min()
+
+# Closed loops: expiration (0→FVC) then inspiration back (FVC→0)
+vol_loop_m = np.concatenate([df[VOLUME], df[VOLUME][::-1]])
+flow_loop_m = np.concatenate([df[FLOW_EXP], df[FLOW_INSP][::-1]])
+vol_loop_p = np.concatenate([df[VOLUME_PRED], df[VOLUME_PRED][::-1]])
+flow_loop_p = np.concatenate([df[FLOW_PRED_EXP], df[FLOW_PRED_INSP][::-1]])
 
 # Peak Expiratory Flow point on the measured curve
-pef_idx = int(np.argmax(flow_exp_m))
-pef_volume, pef_flow = vol_exp_m[pef_idx], flow_exp_m[pef_idx]
+pef_idx = int(df[FLOW_EXP].to_numpy().argmax())
+pef_volume, pef_flow = df[VOLUME][pef_idx], df[FLOW_EXP][pef_idx]
 
 # Common grid for obstruction-gap fills — single interpolation per limb
-grid = np.linspace(0, fvc_pred, N)
-exp_m_g = np.interp(grid, vol_exp_m, flow_exp_m, right=0.0)
-exp_p_g = np.interp(grid, vol_exp_p, flow_exp_p)
-insp_m_g = np.interp(grid, vol_insp_m, flow_insp_m, right=0.0)
-insp_p_g = np.interp(grid, vol_insp_p, flow_insp_p)
+grid = np.linspace(0, fvc_pred, n)
+exp_m_g = np.interp(grid, df[VOLUME], df[FLOW_EXP], right=0.0)
+exp_p_g = np.interp(grid, df[VOLUME_PRED], df[FLOW_PRED_EXP])
+insp_m_g = np.interp(grid, df[VOLUME], df[FLOW_INSP], right=0.0)
+insp_p_g = np.interp(grid, df[VOLUME_PRED], df[FLOW_PRED_INSP])
 
-# Plot — landscape 3200×1800
+# Landscape 3200×1800
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -95,14 +115,14 @@ ax.plot(vol_loop_m, flow_loop_m, color=BRAND, linewidth=2.5, solid_capstyle="rou
 
 # Directional arrows along the measured loop
 for vol, flow, idx in (
-    (vol_exp_m, flow_exp_m, N // 5),
-    (vol_exp_m, flow_exp_m, int(N * 0.65)),
-    (vol_insp_m[::-1], flow_insp_m[::-1], N // 2),
+    (df[VOLUME], df[FLOW_EXP], n // 5),
+    (df[VOLUME], df[FLOW_EXP], int(n * 0.65)),
+    (df[VOLUME][::-1].reset_index(drop=True), df[FLOW_INSP][::-1].reset_index(drop=True), n // 2),
 ):
     ax.add_patch(
         FancyArrowPatch(
             (vol[idx], flow[idx]),
-            (vol[idx + 4], flow[idx + 4]),
+            (vol[idx + ARROW_STEP], flow[idx + ARROW_STEP]),
             arrowstyle="-|>",
             mutation_scale=11,
             color=BRAND,
@@ -116,7 +136,7 @@ ax.scatter(pef_volume, pef_flow, s=90, color=BRAND, edgecolors=PAGE_BG, linewidt
 ax.annotate(
     f"PEF = {pef_flow:.1f} L/s",
     xy=(pef_volume, pef_flow),
-    xytext=(pef_volume + 0.55, pef_flow - 0.7),
+    xytext=(pef_volume + 0.5, pef_flow - 5.5),
     fontsize=8,
     fontweight="bold",
     color=INK,
@@ -124,14 +144,14 @@ ax.annotate(
 )
 
 # Breathing-direction labels
-ax.text(2.1, pef * 0.82, "EXPIRATION →", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
-ax.text(2.1, -5.5 * 0.72, "← INSPIRATION", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
+ax.text(fvc / 2, pef * 0.12, "EXPIRATION →", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
+ax.text(fvc / 2, -insp_peak * 0.72, "← INSPIRATION", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
 
 # Clinical values text box
 textstr = (
     f"FVC      = {fvc:.1f} L   (pred {fvc_pred:.1f})\n"
-    f"FEV₁     = {fev1:.1f} L   (pred {fev1_pred:.1f})\n"
-    f"FEV₁/FVC = {fev1 / fvc:.0%}\n"
+    f"FEV₁     = {FEV1:.1f} L   (pred {FEV1_PRED:.1f})\n"
+    f"FEV₁/FVC = {FEV1 / fvc:.0%}\n"
     f"PEF      = {pef_flow:.1f} L/s (pred {pef_pred:.1f})"
 )
 ax.text(
@@ -144,6 +164,7 @@ ax.text(
     va="top",
     ha="right",
     family="monospace",
+    multialignment="left",
     bbox={
         "boxstyle": "round,pad=0.5",
         "facecolor": ELEVATED_BG,
@@ -154,7 +175,7 @@ ax.text(
 )
 
 # Axes & chrome
-ax.set_xlabel("Volume (L)", fontsize=10, color=INK)
+ax.set_xlabel(VOLUME, fontsize=10, color=INK)
 ax.set_ylabel("Flow (L/s)", fontsize=10, color=INK)
 ax.set_title("spirometry-flow-volume · python · matplotlib · anyplot.ai", fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)

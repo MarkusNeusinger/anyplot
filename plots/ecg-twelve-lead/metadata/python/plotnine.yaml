@@ -2,52 +2,51 @@ library: plotnine
 language: python
 specification_id: ecg-twelve-lead
 created: '2026-03-19T20:07:21Z'
-updated: '2026-06-17T03:20:52Z'
-generated_by: claude-opus
-workflow_run: 27663180439
+updated: '2026-12-01T14:36:53Z'
+generated_by: claude-sonnet
+workflow_run: 46666453180
 issue: 4554
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Authentic clinical 12-lead ECG: standard 3x4 grid order (I/aVR/V1/V4, II/aVL/V2/V5,
-    III/aVF/V3/V6) rendered via facet_wrap, immediately recognizable to clinicians.'
-  - 'Faithful ECG-paper grid with dual-resolution lines (major 0.2 s / 0.5 mV, minor
-    0.04 s / 0.1 mV) in the iconic light-red convention, kept theme-adaptive so both
-    #FAF8F1 and #1A1A17 surfaces stay compliant.'
-  - 1 mV calibration pulse drawn in Lead I plus per-lead morphology differences (aVR
-    inverted, V1-V6 R-wave progression) make it a genuine teaching-grade display.
-  - 'Trace in Imprint brand green #009E73 (palette position 1), which doubles as the
-    classic bedside-monitor colour — brand-first rule and domain align.'
-  - Canvas exactly 3200x1800; deterministic (np.random.seed(42)); clean imports; title
-    matches the mandated format exactly.
+  - Standard clinical 3x4 lead order built with facet_wrap over an ordered categorical
+    Lead column, so every strip sits in its clinical slot without manual subplot placement.
+  - Per-facet annotation layers (lead labels, the 1 mV calibration step and its label)
+    are separate data frames keyed on the same facet column — the grammar-of-graphics
+    way to place panel-specific marks.
+  - 'ECG paper from the scales themselves: major breaks every 0.2 s / 0.5 mV and minor
+    breaks every 0.04 s / 0.1 mV, red-pink on light and deepened red on dark, with
+    the green trace clearly above the ruling in both themes.'
+  - Calibration pulse is a crisp 1 mV x 0.1 s open rectangular step with a fully readable
+    '1 mV' label in both renders.
+  - 'Lead-specific morphology is plausible: inverted aVR, deep-S V1/V2, R-wave progression
+    through V4-V6, P/QRS/T amplitudes in the normal ranges; deterministic via np.random.seed(42).'
   weaknesses:
-  - Lead labels (geom_text size=5) and the 'mV' calibration label (size=3) are on
-    the small side; readable at full resolution but the calibration label is faint
-    when scaled to ~400 px.
-  - In the dark render the calibration pulse renders as a bright near-solid white
-    box rather than a crisp open-topped step, slightly obscuring its read as a calibration
-    marker.
-  - Two small helper functions (_gauss, _ecg_beat) are defined, a minor deviation
-    from the strict KISS 'no functions' guideline (justified here by the ECG signal
-    model).
+  - 'VQ-01 (both): y-axis tick labels at 7 pt sit below the style guide''s 8 pt tick
+    reference and read a touch smaller than the 8 pt x ticks → 8 pt (+1 pt). Likely
+    cause: axis_text_y=element_text(size=7).'
+  - 'Suggestion: coord_fixed with the 25 mm/s : 10 mm/mV ratio (0.4) would make the
+    1 mm cells exactly square instead of slightly taller than wide.'
+  - 'Suggestion: a 0.2 s (5 mm) calibration width, the common clinical form, would
+    match one bold grid square.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white ~#FAF8F1 across plot and all 12 panels. PASS.
-      Chrome: bold dark title "ecg-twelve-lead · python · plotnine · anyplot.ai" centered at top; axis titles "Time (s)" (bottom) and "Voltage (mV)" (left) clearly readable; y ticks -1.5..1.5, x ticks 0.0..2.5; bold dark lead labels (I, aVR, V1, V4, II, aVL, V2, V5, III, aVF, V3, V6) top-left of each facet. All text readable. PASS.
-      Data: green #009E73 ECG traces with realistic P-QRS-T complexes; light-red ECG-paper grid (major + minor lines); black 1 mV calibration step + "mV" label in Lead I. First series is #009E73. PASS.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1 across the figure and all 12 panels; ECG paper ruling in light red-pink (minor every 0.04 s / 0.1 mV, bold every 0.2 s / 0.5 mV).
+      Chrome: bold dark title "ecg-twelve-lead · python · plotnine · anyplot.ai" centered at top; "Time (s)" and "Voltage (mV)" axis titles; x ticks 0.0-2.5, y ticks -1.5..1.5 in dark grey; bold dark lead labels (I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6) at about 0.4 s near the top of each strip. All readable.
+      Data: #009E73 green traces, three P-QRS-T complexes per strip at 72 bpm; inverted aVR, deep S in V1/V2, tall R in II and V4; black 1 mV x 0.1 s open rectangular calibration step at the start of Lead I with a "1 mV" label beneath.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17 across plot and panels. PASS.
-      Chrome: light/off-white title, axis titles, ticks and lead labels all clearly visible against the dark surface; no dark-on-dark text. PASS.
-      Data: identical green #009E73 traces (data colour unchanged); grid flips to darker muted red tones (chrome only); calibration pulse renders as a bright white box with light "mV" label. Data colours identical to light render. PASS.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17; ruling deepened to muted dark red, visible yet subordinate.
+      Chrome: off-white title, axis titles and lead labels, light grey ticks; no dark-on-dark text. Calibration step renders as a crisp off-white open rectangle with a readable "1 mV" label.
+      Data: identical #009E73 traces to the light render; only chrome and ruling flip.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -58,34 +57,34 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Title/axes/ticks/lead labels readable both themes; tiny 'mV' cal
-          label is faint when downscaled
+        comment: Title, axis titles, lead labels and the '1 mV' label readable in
+          both themes; y ticks at 7 pt below the 8 pt reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions across the 12-panel grid
+        comment: No text collisions; lead labels clear of the R peaks and the calibration
+          step
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green traces clearly distinguishable from the subtle red grid in
-          both themes
+        comment: Traces clearly above the ruling in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Strong luminance contrast carries trace vs grid; trace is the sole
-          signal, grid is a background pattern
+        comment: Single green trace with strong luminance contrast against the red
+          ruling
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800; balanced 3x4 grid; nothing clipped
+        comment: Balanced 3x4 sheet fills the canvas; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -97,33 +96,32 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; backgrounds correct; red grid is a justified
-          ECG-paper semantic exception'
+        comment: 'Trace #009E73; backgrounds #FAF8F1/#1A1A17; red ECG ruling as the
+          spec asks'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Authentic ECG-paper styling, calibration pulse, clinical lead ordering
-          — well above generic defaults
+        comment: Lead names set as bold in-panel labels instead of strip headers,
+          a deliberate clinical-sheet typography beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Strip backgrounds/ticks removed, dual-resolution subtle grid, generous
-          panel spacing
+        comment: Strips and tick marks removed, panel spacing tuned so the 12 strips
+          read as one ECG sheet
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Standard layout + per-lead morphology guides the viewer through normal
-          sinus rhythm
+        passed: false
+        comment: Displays the spec's layout; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-channel ECG line display in clinical 3x4 grid
+        comment: 12-lead ECG in the clinical 3x4 layout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 3x4 layout, ECG-paper grid, calibration pulse, lead labels, realistic
-          P-QRS-T all present
+        comment: 3x4 order, labels, 1 mm/5 mm red ruling, 1 mV rectangular calibration
+          step, 25 mm/s and 10 mm/mV ruling, P-QRS-T in every lead (C1-C4); optional
+          rhythm strip not drawn (C5 conditional)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: time->x, voltage->y across all 12 leads
+        comment: Time on x, voltage on y, shared scale in every strip, marks at sampled
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; facet labels serve in place of a legend (single series)
+        comment: Title in the mandated format; single series, lead labels carry identity
     data_quality:
       score: 15
       max: 15
@@ -162,30 +162,31 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 leads with distinct morphologies, P-QRS-T, calibration
+        comment: All 12 leads with distinct morphology and repeating P-QRS-T complexes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Normal sinus rhythm at 72 bpm, neutral medical context
+        comment: Synthetic normal sinus rhythm at 72 bpm
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: mV amplitudes in normal ranges over a 2.5 s strip
+        comment: 'Checked off the axis: lead II P ~0.18 mV, R ~1.2 mV, T ~0.35 mV
+          — inside the Notes'' ranges'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small helper functions for the ECG model — justified but a minor
-          KISS deviation
+        comment: Top-to-bottom; _gauss/_ecg_beat are short math helpers in the Data
+          block, lead_cat a short helper above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,15 +204,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clear, well-commented, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png via plot.save
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -219,23 +220,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Clean grammar-of-graphics: facet_wrap, geom_line/segment/text, scales,
-          theme tokens'
+        comment: facet_wrap over an ordered categorical, per-layer data frames keyed
+          on the facet column, breaks/minor_breaks drive the ECG paper
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: facet_wrap small multiples with ordered categorical leads — distinctive
-          ggplot strength
+        passed: false
+        comment: Facet-specific annotation layers via the shared facet variable, a
+          ggplot-grammar feature
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T14:33:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
+  - layer-composition
   - annotations
+  - manual-ticks
   patterns:
   - data-generation
+  - wide-to-long
   - iteration-over-groups
   dataprep: []
   styling:
