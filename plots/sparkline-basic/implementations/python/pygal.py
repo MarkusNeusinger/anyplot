@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-16
@@ -6,6 +6,7 @@ Quality: 90/100 | Updated: 2026-06-16
 
 import os
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -21,45 +22,25 @@ BRAND = "#009E73"  # position 1 — sparkline trend line
 PEAK = "#4467A3"  # position 3 — blue dot marks the high point
 TROUGH = "#AE3030"  # position 5 — matte red dot marks the low point
 
-# Data — simulated daily sales trend with balanced ups and downs (no dominant drift)
-values = [
-    65,
-    72,
-    80,
-    85,
-    78,
-    70,
-    60,
-    52,
-    45,
-    50,
-    58,
-    68,
-    82,
-    95,
-    105,
-    100,
-    88,
-    75,
-    65,
-    58,
-    62,
-    70,
-    78,
-    85,
-    80,
-    72,
-    65,
-    60,
-    55,
-    58,
-]
+# Column constants
+SALES = "Daily sales (units)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+df = pd.DataFrame(
+    {
+        SALES: [65, 72, 80, 85, 78, 70, 60, 52, 45, 50, 58, 68, 82, 95, 105]
+        + [100, 88, 75, 65, 58, 62, 70, 78, 85, 80, 72, 65, 60, 55, 58]
+    }
+)
+
+# Plot
+values = df[SALES].tolist()
 
 # Locate extrema to highlight with colored dots
-max_val = max(values)
-min_val = min(values)
-max_idx = values.index(max_val)
-min_idx = values.index(min_val)
+max_idx = int(df[SALES].idxmax())
+min_idx = int(df[SALES].idxmin())
+max_val = values[max_idx]
+min_val = values[min_idx]
 
 # Sparkline style — pure visualization: no axes, ticks, guides or legend.
 # foreground_strong drives the title, so it must carry the theme ink (the
@@ -96,7 +77,6 @@ chart = pygal.Line(
     show_dots=False,
     print_values=False,
     fill=True,
-    interpolate="cubic",
     margin_top=560,
     margin_bottom=560,
     margin_left=70,
