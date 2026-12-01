@@ -18,142 +18,132 @@ const vertices = [A, B, C, D, E, F];
 
 // style: straight | wavy | curly | dashed. Fermion arrows run A -> C -> B -> A
 // and D -> E -> F -> D, one direction around each closed top-quark loop.
-// off: label offset in px from the line midpoint.
+// off: label offset from the line midpoint, in pixels (x right, y down).
 const legs = [
-  { from: { x: 0, y: 3.4 }, to: A, style: "curly", kind: 2, label: "g", off: { x: -4, y: -26 } },
-  { from: { x: 0, y: -3.4 }, to: B, style: "curly", kind: 2, label: "g", off: { x: -4, y: 40 } },
-  { from: A, to: C, style: "straight", kind: 0, label: "t", off: { x: 4, y: -24 }, arrow: true },
-  { from: C, to: B, style: "straight", kind: 0, label: "t", off: { x: 4, y: 40 }, arrow: true },
-  { from: B, to: A, style: "straight", kind: 0, label: "t", off: { x: -26, y: 8 }, arrow: true },
-  { from: C, to: D, style: "dashed", kind: 3, label: "H", off: { x: 0, y: -22 } },
-  { from: D, to: E, style: "straight", kind: 0, label: "t", off: { x: -24, y: -14 }, arrow: true },
-  { from: E, to: F, style: "straight", kind: 0, label: "t", off: { x: 24, y: 8 }, arrow: true },
-  { from: F, to: D, style: "straight", kind: 0, label: "t", off: { x: -24, y: 30 }, arrow: true },
-  { from: E, to: { x: 14, y: 3.4 }, style: "wavy", kind: 1, label: "γ", off: { x: 6, y: -28 } },
-  { from: F, to: { x: 14, y: -3.4 }, style: "wavy", kind: 1, label: "γ", off: { x: 6, y: 44 } },
+  { from: { x: 0, y: 3.4 }, to: A, style: "curly", label: "g", off: { x: -4, y: -26 } },
+  { from: { x: 0, y: -3.4 }, to: B, style: "curly", label: "g", off: { x: -4, y: 40 } },
+  { from: A, to: C, style: "straight", label: "t", off: { x: 4, y: -24 } },
+  { from: C, to: B, style: "straight", label: "t", off: { x: 4, y: 40 } },
+  { from: B, to: A, style: "straight", label: "t", off: { x: -26, y: 8 } },
+  { from: C, to: D, style: "dashed", label: "H", off: { x: 0, y: -22 } },
+  { from: D, to: E, style: "straight", label: "t", off: { x: -24, y: -14 } },
+  { from: E, to: F, style: "straight", label: "t", off: { x: 24, y: 8 } },
+  { from: F, to: D, style: "straight", label: "t", off: { x: -24, y: 30 } },
+  { from: E, to: { x: 14, y: 3.4 }, style: "wavy", label: "γ", off: { x: 6, y: -28 } },
+  { from: F, to: { x: 14, y: -3.4 }, style: "wavy", label: "γ", off: { x: -14, y: 64 } },
 ];
 
 // --- Helpers -----------------------------------------------------------------
+// Shapes are built in a pixel-like space (PX pixels per axis unit), so waves
+// and loops keep their proportions, then handed to the line series in axis units.
+const PX = { x: 100, y: 94 };
+const COLOR = { straight: t.palette[0], wavy: t.palette[1], curly: t.palette[2], dashed: t.palette[3] };
+const KEY_NAME = {
+  straight: "Top quark (fermion, straight)",
+  wavy: "Photon (γ, wavy)",
+  curly: "Gluon (g, curly)",
+  dashed: "Higgs boson (H, dashed)",
+};
 
-function toPx(chart, point) {
+const toPx = (p) => ({ x: p.x * PX.x, y: p.y * PX.y });
+const toAxis = (p) => [p.x / PX.x, p.y / PX.y];
+
+// Sine wave along p1 -> p2 (pixel space).
+function wavyPoints(p1, p2, amplitude, waves) {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len;
+  const uy = dy / len;
+  return Array.from({ length: 121 }, (_, i) => {
+    const s = i / 120;
+    const off = amplitude * Math.sin(2 * Math.PI * waves * s);
+    return { x: p1.x + ux * len * s - uy * off, y: p1.y + uy * len * s + ux * off };
+  });
+}
+
+// Prolate cycloid along p1 -> p2: the line steps back each turn, so it loops.
+function curlyPoints(p1, p2, radius, loops) {
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len;
+  const uy = dy / len;
+  const pitch = len / (2 * Math.PI * loops);
+  return Array.from({ length: 241 }, (_, i) => {
+    const s = i / 240;
+    const theta = 2 * Math.PI * loops * s;
+    const along = pitch * theta + radius * Math.sin(theta) - radius * Math.sin(0);
+    const normal = radius * (1 - Math.cos(theta));
+    return { x: p1.x + ux * along - uy * normal, y: p1.y + uy * along + ux * normal };
+  });
+}
+
+// Closed triangular arrowhead centred on `mid`, pointing along p1 -> p2.
+function arrowPoints(p1, p2, mid, size) {
+  const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+  const at = (back, side) => ({
+    x: mid.x + back * Math.cos(angle) - side * Math.sin(angle),
+    y: mid.y + back * Math.sin(angle) + side * Math.cos(angle),
+  });
+  const tip = at(size * 0.6, 0);
+  return [tip, at(-size * 0.4, size * 0.5), at(-size * 0.4, -size * 0.5), tip];
+}
+
+const polyline = (points) => points.map(toAxis);
+const shapeOf = (leg, p1, p2) =>
+  leg.style === "wavy" ? wavyPoints(p1, p2, 14, 5)
+    : leg.style === "curly" ? curlyPoints(p1, p2, 17, 5)
+      : [p1, p2];
+
+// One null-separated polyline series per line style, plus arrowheads and labels.
+const lineData = (style) =>
+  legs.filter((l) => l.style === style).flatMap((l, i) => [
+    ...(i ? [null] : []),
+    ...polyline(shapeOf(l, toPx(l.from), toPx(l.to))),
+  ]);
+
+const arrowData = legs.filter((l) => l.style === "straight").flatMap((l, i) => {
+  const p1 = toPx(l.from);
+  const p2 = toPx(l.to);
+  const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+  return [...(i ? [null] : []), ...polyline(arrowPoints(p1, p2, mid, 20))];
+});
+
+const labelData = legs.map((l) => {
+  const p1 = toPx(l.from);
+  const p2 = toPx(l.to);
   return {
-    x: chart.xAxis[0].toPixels(point.x, false),
-    y: chart.yAxis[0].toPixels(point.y, false),
+    x: (p1.x + p2.x) / 2 / PX.x + l.off.x / PX.x,
+    y: (p1.y + p2.y) / 2 / PX.y - (l.off.y - 8) / PX.y,
+    name: l.label,
+    dataLabels: { style: { color: COLOR[l.style] } },
   };
+});
+
+// Legend key: a sample of each particle's own line shape, drawn with the same
+// builders as the diagram.
+function keyGlyph(style) {
+  const pts = style === "wavy" ? wavyPoints({ x: 2, y: 12 }, { x: 62, y: 12 }, 5, 2.5)
+    : style === "curly" ? curlyPoints({ x: 2, y: 12 }, { x: 62, y: 12 }, 4.5, 4)
+      : [{ x: 2, y: 12 }, { x: 62, y: 12 }];
+  const d = style === "dashed"
+    ? "M2,12h12M22,12h12M42,12h12M58,12h4"
+    : pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("");
+  return `<svg width="64" height="24" style="vertical-align:middle;margin-right:8px"><path d="${d}" fill="none" stroke="${COLOR[style]}" stroke-width="3"/></svg>`;
 }
 
-function straightPath(p1, p2) {
-  return ["M", p1.x, p1.y, "L", p2.x, p2.y];
-}
-
-function wavyPath(p1, p2, amplitude, wavelengths) {
-  const dx = p2.x - p1.x;
-  const dy = p2.y - p1.y;
-  const len = Math.sqrt(dx * dx + dy * dy);
-  const ux = dx / len;
-  const uy = dy / len;
-  const nx = -uy;
-  const ny = ux;
-  const steps = 120;
-  const path = ["M", p1.x, p1.y];
-  for (let i = 1; i <= steps; i++) {
-    const s = i / steps;
-    const offset = amplitude * Math.sin(2 * Math.PI * wavelengths * s);
-    path.push("L", p1.x + ux * len * s + nx * offset, p1.y + uy * len * s + ny * offset);
-  }
-  return path;
-}
-
-function curlyPath(p1, p2, amplitude, loops) {
-  const dx = p2.x - p1.x;
-  const dy = p2.y - p1.y;
-  const len = Math.sqrt(dx * dx + dy * dy);
-  const ux = dx / len;
-  const uy = dy / len;
-  const nx = -uy;
-  const ny = ux;
-  const steps = 160;
-  const path = ["M", p1.x, p1.y];
-  for (let i = 1; i <= steps; i++) {
-    const s = i / steps;
-    const along = len * s - amplitude * 0.6 * (1 - Math.cos(2 * Math.PI * loops * s));
-    const normal = amplitude * Math.sin(2 * Math.PI * loops * s);
-    path.push("L", p1.x + ux * along + nx * normal, p1.y + uy * along + ny * normal);
-  }
-  return path;
-}
-
-// Arrowhead centred on (cx, cy), pointing along `angle` (radians).
-function arrowPath(cx, cy, angle, size) {
-  const half = size * 0.55;
-  const tipX = cx + size * 0.6 * Math.cos(angle);
-  const tipY = cy + size * 0.6 * Math.sin(angle);
-  const baseX = cx - size * 0.4 * Math.cos(angle);
-  const baseY = cy - size * 0.4 * Math.sin(angle);
-  const perp = angle + Math.PI / 2;
-  const leftX = baseX + half * Math.cos(perp);
-  const leftY = baseY + half * Math.sin(perp);
-  const rightX = baseX - half * Math.cos(perp);
-  const rightY = baseY - half * Math.sin(perp);
-  return ["M", tipX, tipY, "L", leftX, leftY, "L", rightX, rightY, "Z"];
-}
-
-function drawDiagram(chart) {
-  const renderer = chart.renderer;
-  const group = renderer.g("feynman-diagram").add();
-
-  legs.forEach((leg) => {
-    const p1 = toPx(chart, leg.from);
-    const p2 = toPx(chart, leg.to);
-    const color = t.palette[leg.kind];
-
-    // Straight and dashed lines are the chart's own series; only the wavy
-    // photon and curly gluon shapes are drawn with the renderer.
-    if (leg.style === "wavy") {
-      renderer.path(wavyPath(p1, p2, 14, 5))
-        .attr({ stroke: color, "stroke-width": 3, fill: "none", "stroke-linejoin": "round" }).add(group);
-    } else if (leg.style === "curly") {
-      renderer.path(curlyPath(p1, p2, 12, 6))
-        .attr({ stroke: color, "stroke-width": 3, fill: "none", "stroke-linejoin": "round" }).add(group);
-    }
-
-    const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
-    if (leg.arrow) {
-      const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-      renderer.path(arrowPath(mid.x, mid.y, angle, 20))
-        .attr({ fill: color, stroke: "none" })
-        .add(group);
-    }
-
-    renderer.text(leg.label, mid.x + leg.off.x, mid.y + leg.off.y)
-      .attr({ align: "center" })
-      .css({ color, fontSize: "22px", fontWeight: "600", fontStyle: "italic" })
-      .add(group);
-  });
-
-  vertices.forEach((vertex) => {
-    const p = toPx(chart, vertex);
-    renderer.circle(p.x, p.y, 8).attr({ fill: t.ink, stroke: "none" }).add(group);
-  });
-}
-
-// --- Chart ---------------------------------------------------------------
-// Axes are used purely as the data-to-pixel coordinate system (hidden line,
-// ticks, gridlines) — the diagram itself is drawn with the SVG renderer in
-// the `load` event so lines/arrows can follow arbitrary particle-line
-// geometry (straight with arrowheads, sine-wave photon) that no built-in
-// series type expresses.
+// --- Plot ----------------------------------------------------------------
+// Axes are only the coordinate system (hidden). Every line of the diagram is a
+// native line series; the legend, vertex dots and particle symbols are
+// the chart's own legend, scatter markers and data labels.
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "line",
     backgroundColor: "transparent",
     animation: false,
     style: { fontFamily: "inherit" },
-    events: {
-      load: function () {
-        drawDiagram(this);
-      },
-    },
   },
   credits: { enabled: false },
   colors: t.palette,
@@ -187,20 +177,67 @@ Highcharts.chart("container", {
     align: "center",
     verticalAlign: "bottom",
     layout: "horizontal",
-    itemStyle: { color: t.inkSoft, fontSize: "16px" },
+    useHTML: true,
+    labelFormatter() {
+      return keyGlyph(this.userOptions.custom.style) + this.name;
+    },
+    symbolWidth: 0,
+    symbolPadding: 0,
+    itemStyle: { color: t.inkSoft, fontSize: "16px", fontWeight: "400" },
     itemHoverStyle: { color: t.ink },
+    itemDistance: 28,
   },
   tooltip: { enabled: false },
-  plotOptions: { series: { animation: false, enableMouseTracking: false, marker: { enabled: false } } },
+  plotOptions: {
+    series: {
+      animation: false,
+      enableMouseTracking: false,
+      marker: { enabled: false },
+      cropThreshold: Infinity,
+      lineWidth: 3,
+      linecap: "round",
+    },
+  },
   series: [
     {
-      name: "Top quark (fermion, straight)",
-      color: t.palette[0],
-      lineWidth: 3,
-      data: [[A.x, A.y], [C.x, C.y], [B.x, B.y], [A.x, A.y], null, [D.x, D.y], [E.x, E.y], [F.x, F.y], [D.x, D.y]],
+      name: KEY_NAME.straight,
+      color: COLOR.straight,
+      data: lineData("straight"),
+      custom: { style: "straight" },
     },
-    { name: "Photon (γ, wavy)", color: t.palette[1], lineWidth: 3, data: [] },
-    { name: "Gluon (g, curly)", color: t.palette[2], lineWidth: 3, data: [] },
-    { name: "Higgs boson (H, dashed)", color: t.palette[3], lineWidth: 3, dashStyle: "Dash", data: [[C.x, C.y], [D.x, D.y]] },
+    { name: KEY_NAME.wavy, color: COLOR.wavy, data: lineData("wavy"), custom: { style: "wavy" } },
+    { name: KEY_NAME.curly, color: COLOR.curly, data: lineData("curly"), custom: { style: "curly" } },
+    {
+      name: KEY_NAME.dashed,
+      color: COLOR.dashed,
+      dashStyle: "Dash",
+      data: lineData("dashed"),
+      custom: { style: "dashed" },
+    },
+    { name: "Fermion arrows", color: COLOR.straight, data: arrowData, showInLegend: false, lineWidth: 3 },
+    {
+      type: "scatter",
+      name: "Vertices",
+      showInLegend: false,
+      lineWidth: 0,
+      color: t.ink,
+      marker: { enabled: true, symbol: "circle", radius: 8, lineWidth: 0 },
+      data: vertices.map((v) => [v.x, v.y]),
+    },
+    {
+      type: "scatter",
+      name: "Particle symbols",
+      showInLegend: false,
+      lineWidth: 0,
+      data: labelData,
+      dataLabels: {
+        enabled: true,
+        format: "{point.name}",
+        allowOverlap: true,
+        crop: false,
+        overflow: "allow",
+        style: { fontSize: "22px", fontWeight: "600", fontStyle: "italic", textOutline: "none" },
+      },
+    },
   ],
 });
