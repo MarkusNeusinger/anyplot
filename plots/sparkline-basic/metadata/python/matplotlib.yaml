@@ -12,113 +12,116 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Textbook small-multiples sparkline dashboard — six chrome-free KPI rows exactly
-    matching the spec's 'inline dashboard cell' use case
-  - 'All optional spec features implemented: faint area fill, thin clean line (lw=1.6),
-    min/max highlight dots, and an emphasized current/last value'
-  - Flawless theme adaptation — identical Imprint data colors (brand green line, matte-red
-    min, blue max) across both renders with only chrome flipping; backgrounds are
-    correct warm off-white / near-black
-  - 'Strong typographic hierarchy: muted metric name on the left, bold current value
-    on the right in table-cell style'
-  - Clean KISS code — single loop over a metrics list, seeded RNG, all imports used,
-    exact 3200x1800 canvas with no bbox_inches
+  - 'Textbook small-multiples sparkline dashboard: six chrome-free KPI rows, each
+    scaled to its own range so every trend shape reads at a glance'
+  - 'Table-cell typography: muted metric names right-aligned on the left, medium-weight
+    current values on the right, both theme tokens'
+  - Min (Imprint red) and max (Imprint blue) dots plus an emphasised last dot sit
+    exactly on the line; faint area fill anchored at each series minimum
+  - 'Theme adaptation is clean: identical data colors in both renders, only chrome
+    flips, correct warm backgrounds'
+  - Single seeded loop over a metrics list with per-metric value formats; no functions
+    or classes, exact 3200x1800 save
   weaknesses:
-  - Min markers use the semantic-red anchor (#AE3030, reserved for bad/loss/error)
-    purely to mark each series minimum; a minimum is not inherently 'bad'. The red/blue
-    min/max convention is acceptable and reads clearly, but consider that red can
-    imply a negative value-judgement on a neutral extremum.
-  - Metric name labels (9pt) and value labels (10pt) are on the smaller side; readable
-    at full resolution but borderline when scaled to ~400px mobile width. A slightly
-    larger value label would reinforce the dashboard focal point.
+  - 'Suggestion: where the maximum is also the last point (Website Visitors, Daily
+    Revenue, Conversion Rate) the blue max dot is hidden under the green last dot;
+    a ring or slightly larger max dot would keep both readable.'
+  - 'Suggestion: red reads as ''bad'' in Imprint; for metrics where a low value is
+    neutral, a muted min dot would avoid an implied judgement.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), confirmed — not pure white.
-      Chrome: title "sparkline-basic · python · matplotlib · anyplot.ai" centered in dark ink, fully readable. Six metric names (Website Visitors, Daily Revenue, Conversion Rate, Active Users, Avg. Session, Newsletter Signups) in soft ink on the left; bold current values (2,292 / $73.5k / 3.69% / 1,176 / 5.8 min / 88) on the right. All text crisp and legible. No axes/ticks/gridlines by design.
-      Data: each row is a thin brand-green (#009E73) sparkline with a faint green area fill. Minimum marked with a matte-red dot (#AE3030), maximum with a blue dot (#4467A3), latest point with a filled green dot. First/primary series color is #009E73. Confirmed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "sparkline-basic · python · matplotlib · anyplot.ai" centred in dark ink; six metric names (Website Visitors, Daily Revenue, Conversion Rate, Active Users, Avg. Session, Newsletter Signups) in soft ink on the left; last values on the right (2,292 / $73.5k / 3.69% / 1,176 / 5.8 min / 88) in dark ink. No axes, ticks or gridlines by design. All text readable.
+      Data: six thin #009E73 lines with a faint green fill to each row's minimum; red #AE3030 dot on each minimum, blue #4467A3 dot on each maximum (hidden under the last dot where max = last), larger green dot on the last point. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), confirmed — not pure black.
-      Chrome: title in light ink (#F0EFE8), readable. Metric names in secondary light gray (#B8B7B0), value labels in light ink — all clearly visible against the dark surface. No dark-on-dark failures.
-      Data: identical to light render — same green lines/fills, red min dots, blue max dots, green latest dots. Data colors unchanged; only chrome flipped. Confirmed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and values in light ink, metric names in light grey; no dark-on-dark text anywhere.
+      Data: identical line, fill, red/blue/green dot colors and positions as the light render; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All labels readable both themes; 9-10pt labels slightly small for
-          mobile scale
+        comment: Title 13 pt, metric names 9 pt, values 10 pt, all explicitly set;
+          crisp in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Generous hspace=0.7; no collisions between rows, labels, or values
+        comment: No text collisions; hspace=0.7 keeps rows apart, name and value columns
+          clear of the lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin 1.6 line appropriate for sparklines; marker dots clearly visible
-          at 60 points
+        comment: 1.6 lw line suits 60 points; min/max/last dots clearly visible in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint colors; red/blue min-max distinction, not red-green
+        comment: Green line, red/blue extremes are CVD-distinct; no red-green sole
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800; nothing clipped; balanced stacked layout
+        comment: 3200x1800 canvas used by a balanced six-row stack; nothing clipped
+          or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally omitted per spec; mandated title present; metric
-          names label each row
+        comment: N/A for axes (spec forbids them); mandated title present, each row
+          named
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; correct theme backgrounds; both renders theme-correct'
+        comment: 'Line #009E73, Imprint blue/red for max/min (the imprint_div poles),
+          backgrounds #FAF8F1/#1A1A17, chrome flips correctly'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Polished small-multiples dashboard with table-cell value layout
+        comment: 'Beyond baseline: table-cell typography with muted INK_SOFT names
+          right-aligned against medium-weight INK values, round line caps'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: All spines/ticks removed, subtle alpha fill, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Bold last value + min/max dots create focal points and guide the
-          eye
+        comment: 'Beyond baseline: 28 % y-padding so no line touches its cell, aligned
+          name/value columns, faint 0.10 fill anchored at each series minimum'
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: true
+        comment: Six-metric dashboard lets the reader compare trend shapes row against
+          row; last value is the emphasised dot and label
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine sparklines — minimal axis-free line charts
+        comment: Genuine sparklines, chrome-free; small multiples are a spec application;
+          no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: No chrome, compact ratio, min/max+last highlights, area fill, thin
-          line — all implemented
+        comment: No axes/grid, wide-short cells, thin line, optional min/max/last
+          dots, fill, name and last value all as the Notes allow (C1-C4 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sequential values over 60-point index; all data shown
+        comment: Each row scaled to its own range (C2); dots sit exactly on the line
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact mandated format; legend correctly omitted (single series)
+        comment: Title exact mandated format; no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -157,19 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Six distinct trend shapes show rise, fall, oscillation, acceleration
+        comment: Rising, falling, oscillating and accelerating shapes across six metrics
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible KPI dashboard metrics
+        comment: Neutral, plausible web-KPI dashboard
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible values and units per metric
+        comment: 'Last values sensible for each metric: whole counts (2,292 / 1,176
+          / 88), $73.5k, 3.69%, 5.8 min'
     code_quality:
       score: 10
       max: 10
@@ -179,7 +185,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; single clear loop
+        comment: Imports -> constants -> Data -> loop over groups -> save; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,21 +198,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np — all used
+        comment: os, plt, np all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current API
-    library_features:
-      score: 6
+        comment: Saves plot-{THEME}.png at 3200x1800 without bbox_inches
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -213,15 +220,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods, subplots, fill_between, transAxes text placement
+        comment: 'Idiomatic Axes API: plt.subplots grid, fill_between, scatter, transAxes
+          text placement'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: Multi-panel small multiples + solid_capstyle, but mostly standard
-          API
+        passed: false
+        comment: Mostly standard API (solid_capstyle aside); nothing distinctive beyond
+          the library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15795
+    code: regression
+    note: '#15795 was kept because the review found it worse than the live version
+      here: Newsletter Signups last value changed from the whole count "88" to the
+      fractional "88.4" signups (Newsletter Signups value label, both renders). Keep
+      these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
