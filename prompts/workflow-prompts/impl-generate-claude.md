@@ -387,7 +387,6 @@ The questions above are answered by eye. These are answered by a computation, be
 - **Check each one with a short computation in the session, never in the file.** Write the check outside the repository, as one file directly under `/tmp` whose name starts with `anyplot-claims` (for example `/tmp/anyplot-claims.py`): it reads the values the plot is drawn from and prints each claim beside the value it computes. In Python, R and Julia one way is a copy of your file whose save section is replaced by the checks, so they see the very values the file computed; in JavaScript, copy the data and the computation into a short script. The scratch files are never staged, and the implementation never carries checking code.
 - **Check what is drawn, not only what produced it.** Test the coordinates, segments and labels the file hands to its plot calls: a maze generator that builds a spanning tree can still draw a closed ring around the goal or wall pieces that stand free, and a check of the generator alone passes that maze.
 - **A failed claim is a "no" like the others,** fixed in the round below: derive the claim from the data it describes (a change indicator from the history beside it, a peak label from the maximum), correct the structure (open the ring around the goal, join the free wall pieces), or correct the claim's words where the drawing is right. Never shape the data only to make a claim come true.
-- Count the claims you checked: the commit line names the number.
 
 **When an answer is no**
 - Fix the cause in the code, render both themes again (Step 3), re-run Step 3b, and answer the questions again.
@@ -445,27 +444,26 @@ Commit only the implementation file, and use only the packages the runner alread
 
 In every language, first generations included, the commit body carries the result of Step 4 in one `Visual self-check:` line. It says `pass` when every answer was yes at the first look; `fixed` with the questions the fix round fixed, by their short names (spec, theme, palette, color vision, text size, canvas, cut off, overlap, text on marks, legend, dark page, axes, regeneration); or `open` with the questions that still fail after the fix round.
 
-Two more lines follow it in every language, as the last lines of the body:
+One more line follows it in every language, as the last line of the body:
 
 - The `Contract self-check:` line gives the result of Step 2b and its last run in Step 4: `pass` when the first run printed nothing to fix, `fixed` with the keys you fixed, `open` with the keys the last run still printed, or `not run` with the reason. A colour of the `palette (advisory)` line that you kept is added after a semicolon, with its reason.
-- The `Claims self-check:` line gives the result of the claims in Step 4: `pass` when every claim held at the first check, `fixed` with a few words for each claim the fix round fixed, `open` with the claims that still fail after it, each with the number of claims checked; or `none` when the plot states nothing its data can confirm.
 
-For R, Julia and JavaScript these are the three lines:
+The body carries no line about the claims of Step 4: the check is done in the session, and nothing in the pipeline reads a report of it. A claim that still fails after the fix round is named in the body, as Step 4 says.
+
+For R, Julia and JavaScript these are the two lines:
 
 ```bash
 git commit -m "feat({LIBRARY}): implement {SPEC_ID}" -m "Visual self-check: fixed (canvas, legend)
-Contract self-check: pass
-Claims self-check: pass (3 checked)"
+Contract self-check: pass"
 ```
 
-For Python (`LANGUAGE=python`), the commit body also carries the result of the last Step 3c run in two more lines, right below the `Visual self-check:` line. The `Adaptability self-check:` line says `pass`, or `fail` with the rule classes of the remaining non-advisory lines and the names of the remaining failed perturbations, and the attempt number. The `Readiness self-check:` line right below it gives the verdict of the last readiness check: `accepted`, `excluded`, `refused` with the keys of its verdict line and, for each key you left, why it stays, or `not run` with the reason. Pass the five lines in one `-m`:
+For Python (`LANGUAGE=python`), the commit body also carries the result of the last Step 3c run in two more lines, right below the `Visual self-check:` line. The `Adaptability self-check:` line says `pass`, or `fail` with the rule classes of the remaining non-advisory lines and the names of the remaining failed perturbations, and the attempt number. The `Readiness self-check:` line right below it gives the verdict of the last readiness check: `accepted`, `excluded`, `refused` with the keys of its verdict line and, for each key you left, why it stays, or `not run` with the reason. Pass the four lines in one `-m`:
 
 ```bash
 git commit -m "feat({LIBRARY}): implement {SPEC_ID}" -m "Visual self-check: pass
 Adaptability self-check: pass, attempt 1
 Readiness self-check: accepted
-Contract self-check: fixed (bokeh-page-paint)
-Claims self-check: fixed (peak label), 4 checked"
+Contract self-check: fixed (bokeh-page-paint)"
 ```
 
 Other forms of the lines, such as a question still open after the fix round or three attempts:
@@ -479,9 +477,6 @@ Readiness self-check: not run (exit 2, the validator copy is missing)
 Contract self-check: pass; palette kept: #C0C0C0, the silver medal the spec names
 Contract self-check: open (pygal-tick-sizes)
 Contract self-check: not run (exit 2, the file is not UTF-8 text)
-Claims self-check: fixed (maze route, legend entry), 5 checked
-Claims self-check: open (change indicator), 6 checked
-Claims self-check: none
 ```
 
 If `IS_REGENERATION=true`, use an expanded commit body that names the weaknesses you addressed and the ones you declined, by W id with the tag the previous review gave them, each declined one with its reason. Example:
@@ -504,7 +499,6 @@ Visual self-check: fixed (text on marks)
 Adaptability self-check: pass, attempt 2
 Readiness self-check: accepted
 Contract self-check: fixed (bbox-tight)
-Claims self-check: pass (2 checked)
 ```
 
 Pass the multi-line message via `-F -` or a heredoc so git preserves the body.
@@ -523,6 +517,6 @@ Before finishing, confirm:
 9. ✅ For Python (`LANGUAGE=python`): Step 3c ran (at most three attempts, both commands in each) and the commit body carries its `Adaptability self-check:` and `Readiness self-check:` lines; for every language, the file follows the zones of `prompts/adaptable-code.md`, except that a regeneration in R, Julia and JavaScript keeps its working data code
 10. ✅ Step 4 asked every question of both renders, fixed what failed in its one fix round without deleting an element, and the commit body carries its `Visual self-check:` line
 11. ✅ Step 2b ran on the file, again in Step 4 when the file changed after it, and the commit body carries its `Contract self-check:` line; every line not marked `(advisory)` was fixed or is named as open
-12. ✅ Every claim the plot states that its data or structure can confirm was checked by a computation outside the file, what failed was fixed in Step 4's fix round, no checking code is in the committed file, and the commit body carries its `Claims self-check:` line
+12. ✅ Every claim the plot states that its data or structure can confirm was checked by a computation outside the file, what failed was fixed in Step 4's fix round or is named in the commit body, and no checking code is in the committed file
 
 If any of these failed, DO NOT report success.

@@ -744,6 +744,8 @@ def _mandates(source: str, library: str, language: str = "python") -> list[str]:
         ("plotly", PLOTLY_LAYOUT.replace("autosize=False", "autosize=True"), ["plotly-autosize"]),
         ("letsplot", LETSPLOT_UNWRAPPED, ["letsplot-wrap"]),
         ("letsplot", LETSPLOT_WRAPPED, []),
+        ("letsplot", "plot = plot + theme(panel_background=element_rect(fill=PAGE_BG))\n", ["letsplot-panel-frame"]),
+        ("letsplot", "plot = plot + theme(panel_background=element_rect(fill=PAGE_BG, size=0))\n", []),
         ("matplotlib", MATPLOTLIB_TIGHT, ["bbox-tight"]),
         ("seaborn", MATPLOTLIB_TIGHT, ["bbox-tight"]),
         ("matplotlib", MATPLOTLIB_TIGHT.replace(', bbox_inches="tight"', ""), []),
@@ -956,6 +958,47 @@ plot = gggrid(panels, ncol=2) + ggsize(800, 450) + theme(plot_background=element
         "plot = plot + theme(plot_background=element_rect(fill=PAGE_BG))\nplot = gggrid([plot]) + ggsize(600, 600)",
     )
     assert _mandates(before, "letsplot") == ["letsplot-wrap"]
+
+
+@pytest.mark.parametrize(
+    ("background", "framed"),
+    [
+        ("element_rect(fill=PAGE_BG)", True),
+        ("element_rect()", True),
+        # `None` is the default again.
+        ("element_rect(fill=PAGE_BG, color=None)", True),
+        ("element_rect(PAGE_BG)", True),
+        # A stroke the file chose, or none, in each way to say so.
+        ("element_rect(fill=PAGE_BG, size=0)", False),
+        ("element_rect(fill=PAGE_BG, color=INK_SOFT)", False),
+        ("element_rect(fill=PAGE_BG, linetype='blank')", False),
+        ("element_rect(blank=True)", False),
+        ("element_rect(PAGE_BG, INK_SOFT)", False),
+        ("element_rect(**PANEL)", False),
+        ("element_rect(*PANEL)", False),
+        ("element_blank()", False),
+        ("'blank'", False),
+        ("panel_rect", False),
+    ],
+)
+def test_the_letsplot_panel_frame_is_the_default_stroke(background, framed):
+    code = f"anyplot_theme = theme(plot_background=element_rect(fill=PAGE_BG), panel_background={background})\n"
+    expected = ["letsplot-panel-frame"] if framed else []
+    assert _mandates(code, "letsplot") == expected
+    # plotnine writes the same theme and draws no stroke.
+    assert _mandates(code, "plotnine") == []
+
+
+def test_one_chosen_stroke_leaves_the_letsplot_panel_unflagged():
+    """Themes add up: the later call decides, and the rule never flags a file that decided once."""
+    bare = "plot = plot + theme(panel_background=element_rect(fill=PAGE_BG))\n"
+    later = "plot = plot + theme(panel_background=element_blank())\n"
+    assert _mandates(bare + later, "letsplot") == []
+    assert _mandates(later + bare, "letsplot") == []
+    assert _mandates(bare + bare, "letsplot") == ["letsplot-panel-frame"]
+    # Another element's rectangle is no panel, and a file that does not parse is not judged.
+    assert _mandates("t = theme(legend_background=element_rect(fill=BG))\n", "letsplot") == []
+    assert _mandates(bare + "plot = (\n", "letsplot") == []
 
 
 def _prose(path: str) -> str:

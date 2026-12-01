@@ -324,6 +324,15 @@ block, as the script skeleton shows.
 - **Data-label gap is `dataLabels.distance`** (Highcharts 13, default 4 px):
   `padding` no longer pushes the label off its point or column. Set `distance`
   for the gap; keep `x` / `y` for deliberate offsets.
+- **A value axis ends on a tick.** `startOnTick` and `endOnTick` are on for
+  `yAxis`: a `min` or `max` that is no tick moves out to the next one, and with
+  `tickPositions` the axis ends at the first and last of them and cuts off
+  whatever lies beyond. Set both to `false` when you set the limits or the tick
+  positions yourself, as the rows of an inverted or categorical layout need.
+- **Stacks grow from the last series up.** `yAxis.reversedStacks` is on, so the
+  first series of a stack lies on top. Set `reversedStacks: false` when the
+  order carries meaning: a transparent base series under a band, which
+  otherwise floats above it, or layers listed from the bottom up.
 - **`dataSorting` is not available**: since Highcharts 13 it lives in
   `modules/data-sorting.js`, which is not loaded. Sort the data array yourself.
 - **`stackLabels` formatters:** `this.isNegative` was removed in 13.1; test
