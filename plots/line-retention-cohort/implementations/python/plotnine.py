@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-retention-cohort: User Retention Curve by Cohort
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -42,9 +42,27 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
+# Constants
+THRESHOLD = 20  # retention level (%) the dashed benchmark line marks
+ENDPOINT_GAP = 5  # endpoint labels closer than this (% points) are staggered apart
+STAGGER = 3.0  # vertical shift (% points) applied to such a pair
+
+# Columns: set these to your table's column names
+WEEK = "Weeks Since Signup"  # role: time_period
+RETENTION = "Retained Users (%)"  # role: retention_rate
+COHORT = "Cohort"  # role: cohort
+COHORT_SIZE = "Cohort size"  # role: cohort_size
+ENTRY = "Legend entry"  # role: extra
+ALPHA = "Line alpha"  # role: extra
+WIDTH = "Line width"  # role: extra
+YMIN = "Oldest cohort"  # role: extra
+YMAX = "Newest cohort"  # role: extra
+LABEL_Y = "Label y"  # role: extra
+LABEL = "Label"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("retention.csv")
 np.random.seed(42)
 
 cohorts = {
@@ -56,91 +74,98 @@ cohorts = {
 }
 
 weeks = np.arange(0, 13)
-rows = []
-
+frames = []
 for cohort_name, info in cohorts.items():
     base = (100 - info["plateau"]) * np.exp(-info["decay"] * weeks) + info["plateau"]
     noise = np.concatenate(([0], np.cumsum(np.random.normal(0, 0.6, len(weeks) - 1))))
     retention = np.clip(base + noise, 0, 100)
     retention[0] = 100.0
-    label = f"{cohort_name} (n={info['size']:,})"
-    for w, r in zip(weeks, retention, strict=True):
-        rows.append({"week": w, "retention": r, "cohort": label})
-
-df = pd.DataFrame(rows)
-
-cohort_labels = list(df["cohort"].unique())
-df["cohort"] = pd.Categorical(df["cohort"], categories=cohort_labels, ordered=True)
-
-# Alpha: oldest is most faded, newest is full opacity
-alpha_values = [0.6, 0.7, 0.8, 0.9, 1.0]
-alpha_map = dict(zip(cohort_labels, alpha_values, strict=True))
-df["line_alpha"] = df["cohort"].map(alpha_map).astype(float)
-
-# Line width: thinner for older cohorts, bolder for newer
-size_values = [1.0, 1.2, 1.4, 1.6, 2.0]
-size_map = dict(zip(cohort_labels, size_values, strict=True))
-df["line_size"] = df["cohort"].map(size_map).astype(float)
-
-# Ribbon between oldest and newest cohort to show improvement gap
-oldest_label = cohort_labels[0]
-newest_label = cohort_labels[-1]
-df_oldest = df[df["cohort"] == oldest_label][["week", "retention"]].rename(columns={"retention": "ymin"})
-df_newest = df[df["cohort"] == newest_label][["week", "retention"]].rename(columns={"retention": "ymax"})
-df_ribbon = df_oldest.merge(df_newest, on="week")
-
-# Endpoint labels — stagger the two closest to prevent overlap
-df_endpoints = df[df["week"] == 12].copy()
-df_endpoints["ret_label"] = df_endpoints["retention"].apply(lambda x: f"{x:.0f}%")
-
-sorted_ends = df_endpoints.sort_values("retention").reset_index(drop=True)
-y_offsets = {row["cohort"]: 0.0 for _, row in df_endpoints.iterrows()}
-if abs(sorted_ends.loc[1, "retention"] - sorted_ends.loc[0, "retention"]) < 5:
-    y_offsets[sorted_ends.loc[0, "cohort"]] = -3.0
-    y_offsets[sorted_ends.loc[1, "cohort"]] = 3.0
-df_endpoints["label_y"] = df_endpoints.apply(lambda row: row["retention"] + y_offsets.get(row["cohort"], 0.0), axis=1)
+    frames.append(pd.DataFrame({WEEK: weeks, RETENTION: retention, COHORT: cohort_name, COHORT_SIZE: info["size"]}))
+df = pd.concat(frames, ignore_index=True)
 
 # Plot
 title = "line-retention-cohort · python · plotnine · anyplot.ai"
 
+# Cohorts in the data's order: oldest first, so the newest gets the boldest line
+cohort_names = df[COHORT].unique().tolist()
+df[ENTRY] = [f"{c} (n={n:,})" for c, n in zip(df[COHORT], df[COHORT_SIZE], strict=True)]
+entries = df[ENTRY].dropna().unique().tolist()
+df[ENTRY] = pd.Categorical(df[ENTRY], categories=entries, ordered=True)
+
+# Older cohorts fainter and thinner, the newest cohort at full opacity
+rank = df[COHORT].map({name: i for i, name in enumerate(cohort_names)}).astype(float)
+last = max(len(cohort_names) - 1, 1)
+df[ALPHA] = 0.6 + 0.4 * rank / last
+df[WIDTH] = 1.0 + 1.0 * rank / last
+
+# Ribbon between the oldest and the newest cohort shows the improvement gap
+wide = df.pivot(index=WEEK, columns=COHORT, values=RETENTION)
+df_ribbon = pd.DataFrame(
+    {WEEK: wide.index, YMIN: wide[cohort_names[0]].to_numpy(), YMAX: wide[cohort_names[-1]].to_numpy()}
+)
+mid_row = df_ribbon.iloc[(df_ribbon[WEEK] - df[WEEK].max() * 0.75).abs().argmin()]
+gap_x, gap_y = mid_row[WEEK], mid_row[YMIN] + 0.3 * (mid_row[YMAX] - mid_row[YMIN])
+
+# Endpoint labels; stagger the two closest ones to prevent overlap
+df_endpoints = df[df[WEEK] == df[WEEK].max()].copy()
+df_endpoints[LABEL] = [f"{v:.0f}%" for v in df_endpoints[RETENTION]]
+df_endpoints[LABEL_Y] = df_endpoints[RETENTION]
+lowest_two = df_endpoints[RETENTION].nsmallest(2)
+if lowest_two.diff().iloc[-1] < ENDPOINT_GAP:
+    df_endpoints.loc[lowest_two.index[0], LABEL_Y] -= STAGGER
+    df_endpoints.loc[lowest_two.index[1], LABEL_Y] += STAGGER
+
+week_ticks = sorted(df[WEEK].unique().tolist())
+
 plot = (
-    ggplot(df, aes(x="week", y="retention", color="cohort", group="cohort"))
+    ggplot(df, aes(x=WEEK, y=RETENTION, color=ENTRY, group=ENTRY))
     + geom_ribbon(
-        aes(x="week", ymin="ymin", ymax="ymax"), data=df_ribbon, inherit_aes=False, fill=IMPRINT_PALETTE[0], alpha=0.08
+        aes(x=WEEK, ymin=YMIN, ymax=YMAX), data=df_ribbon, inherit_aes=False, fill=IMPRINT_PALETTE[0], alpha=0.12
     )
-    + geom_hline(yintercept=20, linetype="dashed", color=INK_SOFT, size=0.7)
-    + geom_line(aes(alpha="line_alpha", size="line_size"))
+    + geom_hline(yintercept=THRESHOLD, linetype="dashed", color=INK_SOFT, size=0.7)
+    + geom_line(aes(alpha=ALPHA, size=WIDTH))
     + scale_alpha_identity()
     + scale_size_identity()
-    + geom_point(aes(alpha="line_alpha"), size=2.5, show_legend=False)
+    + geom_point(aes(alpha=ALPHA), size=2.5, show_legend=False)
     + geom_text(
-        aes(y="label_y", label="ret_label"),
+        aes(y=LABEL_Y, label=LABEL),
         data=df_endpoints,
         nudge_x=0.45,
-        size=3.0,
+        size=3.6,
         ha="left",
         show_legend=False,
         color=INK_SOFT,
     )
-    + scale_color_manual(values=IMPRINT_PALETTE)
-    + scale_x_continuous(breaks=list(range(0, 13)), labels=[str(w) for w in range(0, 13)], expand=(0.02, 0.8))
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=entries)
+    + scale_x_continuous(breaks=week_ticks, labels=[str(w) for w in week_ticks], expand=(0.02, 0.8))
     + scale_y_continuous(
-        limits=(0, 108), breaks=[0, 20, 40, 60, 80, 100], labels=["0%", "20%", "40%", "60%", "80%", "100%"]
+        limits=(0, df[RETENTION].max() * 1.08),
+        breaks=[0, 20, 40, 60, 80, 100],
+        labels=["0%", "20%", "40%", "60%", "80%", "100%"],
     )
-    + annotate("text", x=8, y=22.5, label="20% threshold", size=2.5, color=INK_MUTED, ha="right", fontstyle="italic")
+    + annotate(
+        "text",
+        x=df[WEEK].max() * 2 / 3,
+        y=THRESHOLD + 2.5,
+        label=f"{THRESHOLD}% threshold",
+        size=3.4,
+        color=INK_MUTED,
+        ha="right",
+        fontstyle="italic",
+    )
     + annotate(
         "label",
-        x=6,
-        y=55,
+        x=gap_x,
+        y=gap_y,
         label="Improvement\ngap",
-        size=3.0,
+        size=3.8,
         color=INK_SOFT,
         fill=ELEVATED_BG,
         alpha=0.85,
         ha="center",
         label_size=0,
     )
-    + labs(x="Weeks Since Signup", y="Retained Users (%)", color="Cohort", title=title)
+    + labs(x=WEEK, y=RETENTION, color=COHORT, title=title)
     + guides(color=guide_legend(override_aes={"size": 3, "alpha": 1}))
     + theme_minimal()
     + theme(
