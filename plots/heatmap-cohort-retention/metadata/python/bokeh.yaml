@@ -2,118 +2,103 @@ library: bokeh
 language: python
 specification_id: heatmap-cohort-retention
 created: '2026-03-16T20:46:00Z'
-updated: '2026-06-20T01:26:54Z'
+updated: '2026-12-01T20:33:13Z'
 generated_by: claude-sonnet
-workflow_run: 27855132428
+workflow_run: 46737357852
 issue: 4570
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-cohort-retention/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Correct triangular cohort heatmap shape with 10 cohorts x 10 periods; Month 0
-    is always 100% for every cohort
-  - 'Full spec compliance: cohort sizes shown in y-axis labels, retention text inside
-    cells, colorbar with Retention % label'
-  - 'Imprint sequential colormap correctly interpolates #009E73 to #4467A3 (imprint_seq),
-    verified via endpoint check'
-  - Proper theme-adaptive chrome in both renders — INK/INK_SOFT/INK_MUTED tokens correctly
-    applied; no dark-on-dark failures
-  - 'Idiomatic Bokeh usage: ColumnDataSource, transform() for color mapping, add_tools()
-    for HoverTool, add_layout() for Label/ColorBar'
-  - HTML export as catalog artifact + Selenium headless screenshot correctly handles
-    Bokeh JS rendering
-  - Insight annotation adds data storytelling value (Month 3 retention range across
-    cohorts)
-  - HoverTool provides Bokeh-distinctive interactive exploration; toolbar disabled
-    for clean static export
+  - Triangular cohort heatmap with every cell at its cohort and period, Month 0 at
+    100.0% for all ten cohorts and the remaining positions left empty
+  - imprint_seq fields stops per theme sampled with ramp_color into LinearColorMapper
+    over a fixed 0-100 domain; light render light-to-dark, dark render dark-to-bright
+  - Cell text color chosen per cell from its luminance and passed as a ColumnDataSource
+    column, so every percentage reads on light and dark cells in both themes
+  - 'Balanced typography: both axis titles at 42pt, 30pt tick labels with clear gaps,
+    cohort sizes as ''n=1,926'' beside each cohort label'
+  - HoverTool on the rect renderer gives cohort, period and retention in the HTML
+    artifact
   weaknesses:
-  - X-axis label ("Months Since Signup") is set at 34pt, same as tick labels, while
-    Y-axis label ("Signup Cohort") is 42pt — creates a visible axis-label size imbalance;
-    both should be 42pt per bokeh style guide
-  - X-axis tick labels (Month 0 through Month 9) at 34pt are tightly packed across
-    10 columns in 2400px canvas; estimated ~175px label width in ~198px columns leaves
-    minimal breathing room — consider reducing to 28pt or rotating labels
-  - Design Excellence is competent but not distinctive — no cell separation lines,
-    no per-column highlights, and the colormap ramp (both endpoints are mid-dark)
-    offers less lightness contrast than a green-to-white-to-blue diverging map would
-    for readability across the full 2–100% retention range
+  - 'Suggestion: the unused IMPRINT_PALETTE constant could be dropped, since the plot
+    draws only the continuous ramp.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct brand surface, not pure white.
-      Chrome: Title "heatmap-cohort-retention · python · bokeh · anyplot.ai" in bold dark ink, spans ~85% of canvas width — expected for this title length. X-axis label "Months Since Signup" in bold dark ink above the tick row; Y-axis label "Signup Cohort" in bold dark ink on left. Tick labels ("Month 0" … "Month 9" across top; cohort labels with n= sizes on left) in INK_SOFT — all readable. Color bar on right with "Retention %" title and 0–100 scale in dark ink. Annotation "Month 3 retention: 27%–48% across cohorts" in italic INK_MUTED bottom-right.
-      Data: Triangular heatmap with green (#009E73) to blue (#4467A3) imprint_seq gradient. Period 0 column is consistently deep teal (100% retention); cells fade through mid-teal toward lighter green as retention drops. White bold text at 22pt inside each cell shows exact percentage (e.g., "100.0%", "66.1%", "2.4%"). Triangular step-down shape clearly visible — Jan 2024 has 10 columns, Oct 2024 has 1.
-      Legibility verdict: PASS. All chrome text readable. Minor concern: 10 x-axis tick labels at 34pt across ~1980px plot-area (≈198px/column) are tight; labels have minimal gap (~11px) between them but are not visibly overlapping at full resolution.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title 'heatmap-cohort-retention · python · bokeh · anyplot.ai' (~70% width), x axis title 'Months since signup' above 'Month 0'..'Month 9' ticks (top), y axis title 'Signup cohort' with labels 'Jan 2024 (n=1,926)'..'Oct 2024 (n=1,266)'; color bar 'Retention (%)' 0-100 on the right. All readable.
+      Data: triangular staircase of 55 cells, Jan with 10, Oct with 1; imprint_seq fields ramp light->dark (pale mint for ~2% through brand green ~40% and deep blue ~75% to dark violet at 100%). Month 0 column uniform dark violet with white '100.0%'; light cells carry near-black text, dark cells white. Muted italic note 'Month 3 retention: 27%–48% across cohorts' in the empty triangle.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct brand surface, not pure black.
-      Chrome: Title, axis labels, color bar text all flip to light (#F0EFE8 / #B8B7B0 / #A8A79F) — correctly following INK/INK_SOFT/INK_MUTED dark-theme tokens. No dark-on-dark failures observed; text is clearly visible against the dark background. Cell borders use PAGE_BG (#1A1A17) matching the background, creating a clean grid appearance.
-      Data: Colormap colors are identical to light render — imprint_seq green-to-blue gradient unchanged, confirming only chrome flips between themes. White cell text retains readability against mid-dark cells in both endpoints (#009E73 green and #4467A3 blue both provide adequate contrast for white 22pt bold text). Brand green #009E73 visible throughout lower-retention cells.
-      Legibility verdict: PASS. Both themes fully readable. No dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles in light ink, ticks and color bar labels in soft light ink; no dark-on-dark text.
+      Data: same layout and values; continuous ramp uses the dark fields stops (dark olive for low -> brand green -> pale blue at 100%), so Month 0 is pale blue with near-black text and low-retention olive cells carry white text. Cell borders page-colored. No categorical colors in this plot.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All title/axis/tick/cell text readable in both themes. Minor deduction:
-          x-axis label at 34pt vs y-axis label at 42pt creates visible size imbalance
-          — both should be 42pt per bokeh style guide.'
+        comment: All text set explicitly (title 50pt, axis titles 42pt, ticks 30pt,
+          cells 22pt bold) and readable in both themes; cell text switches between
+          white and near-black by cell luminance, so it reads on light and dark cells
+          alike.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No overlap at full resolution, but 10 x-axis tick labels at 34pt
-          across ~1980px plot width leave only ~11px gap between labels — noticeably
-          tight. Reducing to 28pt would give breathing room.
+        comment: 'No collisions: the ten ''Month N'' tick labels at 30pt keep clear
+          gaps; cell text fits its cells; the annotation sits in the empty triangle.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells, retention percentages, colorbar, and annotation all
-          clearly visible. Triangular shape immediately apparent.
+        comment: Cells, cell text and color bar clearly visible in both renders; empty
+          triangle stays page-colored.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential colormap used correctly. White text on mid-dark
-          colored cells provides acceptable contrast. No red/green-only signals.
+        comment: Single sequential ramp with a monotone lightness change plus the
+          value printed in every cell; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas correct for symmetric heatmap (gate passed).
-          Good min_border reservations. Minor deduction for axis label size imbalance
-          (34pt x vs 42pt y).
+        comment: Square 2400x2400 canvas (gate passed); grid, labels and color bar
+          fill it with balanced margins; x and y axis titles both 42pt.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title correct format. X-axis: ''Months Since Signup'' descriptive.
-          Y-axis: ''Signup Cohort''. Colorbar: ''Retention %''. All present and meaningful.'
+        comment: '''Months since signup'', ''Signup cohort'' and color bar ''Retention
+          (%)'' are reader text with the unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq correctly built (#009E73 to #4467A3, verified at t=0
-          and t=255). Light bg #FAF8F1, dark bg #1A1A17. Data colors identical in
-          both renders. Theme chrome correctly adaptive.'
+        comment: 'imprint_seq fields stops of each theme (light: mint -> green ->
+          blue -> violet; dark: olive -> green -> pale blue) sampled by ramp_color;
+          backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -121,26 +106,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): Imprint sequential palette, insight annotation,
-          HoverTool integration, clean cell borders using PAGE_BG. Held back from
-          higher score as the design is clean but not especially refined — no separators,
-          no per-column highlights.'
+        comment: 'Raised by one: per-cell text color chosen from each cell''s luminance
+          (a decision beyond the style guide) and a clear three-level type hierarchy
+          (bold title, bold axis titles, soft-ink ticks).'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): All spines/axes/ticks/grid removed. Cell borders
-          match PAGE_BG for clean look. Colorbar well-styled. Toolbar suppressed for
-          clean export. Generous min_border margins.'
+        comment: 'Raised by one: page-colored 2px cell gaps instead of a grid, and
+          the period axis moved above the matrix so the staircase edge reads from
+          the top-left.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Above default (2): Triangular shape itself communicates cohort maturity
-          stages. Insight annotation on Month 3 retention range across cohorts. Clear
-          focal point (100% column). Data storytelling is present and effective.'
+        comment: 'Raised by one: a muted italic note in the empty triangle states
+          the Month 3 retention spread across cohorts, giving the reader a comparison
+          to make.'
     spec_compliance:
       score: 15
       max: 15
@@ -150,29 +134,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular cohort retention heatmap with p.rect() glyphs.
+        comment: Triangular cohort retention heatmap drawn with rect glyphs on categorical
+          axes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: triangular shape, period 0=100%, cell
-          text with retention %, cohort sizes in y-labels, sequential colormap, colorbar,
-          x-axis showing periods as ''Month X''.'
+        comment: 'All Notes and C1-C5 met: Month 0-9 labels, triangular shape with
+          empty remainder, light-low/dark-high ramp (dark render dark-to-bright as
+          the style guide defines), text in every cell, n= sizes in y labels, color
+          bar.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: periods (Month 0-9), Y: cohorts (Jan-Oct 2024), Color: retention_rate
-          via LinearColorMapper(low=0, high=100).'
+        comment: Each cell at its cohort and period; color domain fixed 0-100; color
+          bar ticks 0-100 in steps of 20.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'heatmap-cohort-retention · python · bokeh · anyplot.ai'.
-          No categorical legend needed (colorbar serves as legend for continuous data).
+        comment: Title 'heatmap-cohort-retention · python · bokeh · anyplot.ai' correct;
+          color bar titled 'Retention (%)'; no categorical legend needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -182,22 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows triangular shape, retention evolution across periods, cohort-to-cohort
-          comparison, insight annotation highlighting variance.
+        comment: Shows the staircase, the steep drop after signup, slow decline and
+          cohort-to-cohort level differences.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: SaaS monthly cohorts Jan-Oct 2024 with 800-2500 user sizes. Retention
-          decay rates 65-80% per period — realistic for SaaS. Neutral context.
+        comment: Monthly SaaS signup cohorts Jan-Oct 2024 with 921-2,438 users; neutral
+          and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 cohorts and 10 periods (both within 8-12 spec range). Retention
-          2-100% range is appropriate. Cohort sizes realistic for SaaS.
+        comment: 10 cohorts x up to 10 periods (spec 8-12); checked Month 0 = 100.0%
+          for all ten cohorts in render and code (rate starts at 100.0); Month 1 retention
+          66-77% is plausible SaaS.
     code_quality:
       score: 10
       max: 10
@@ -207,36 +194,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no classes or functions. Clean top-to-bottom flow.
+        comment: Imports -> constants -> data -> plot -> save top to bottom; ramp_color
+          is the library prompt's helper and luminance a short math helper.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic data generation.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os (THEME), time (sleep), pathlib (file path),
-          numpy (data), bokeh.* (plotting), selenium (screenshot).'
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code. Appropriate use of list comprehensions for
-          ANYPLOT_SEQ256 and data flattening. No fake UI elements.
+        comment: Appropriate complexity; color sampling uses the prompt's ramp_color
+          as LinearColorMapper requires; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses current Bokeh
-          3.x API. No bare plot.png.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3.x API.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -244,18 +230,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Strong idiomatic usage: ColumnDataSource, transform() for color
-          mapping, add_tools() for HoverTool, add_layout() for Label and ColorBar,
-          categorical x_range/y_range, toolbar_location=None.'
+        comment: 'Raised by one: ColumnDataSource with a per-row text_color column
+          fed straight into p.text, transform(''value'', mapper) for the fill, categorical
+          FactorRanges, p.axis group setters.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: HoverTool for interactive exploration (Bokeh-distinctive), HTML export
-          as catalog artifact, Selenium headless screenshot leverages Bokeh's JS rendering
-          pipeline. CDP-based viewport override is a nice touch.
+        passed: false
+        comment: 'Raised by one: HoverTool scoped to the rect renderer with cohort/period/retention
+          tooltips in the HTML artifact.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T20:29:40Z'
 impl_tags:
   dependencies:
   - selenium
@@ -266,7 +254,6 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
   - columndatasource
   dataprep: []
   styling:
