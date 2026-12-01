@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-01
@@ -11,9 +11,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import Band, ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
+from bokeh.models import Band, ColumnDataSource, HoverTool
 from bokeh.plotting import figure
-from bokeh.transform import transform
 from scipy import stats
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -26,14 +25,8 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint diverging colormap — matte-red <-> theme midpoint <-> blue (signed deviation)
-mid_hex = "#FAF8F1" if THEME == "light" else "#1A1A17"
-red_rgb = np.array([0xAE, 0x30, 0x30])
-blue_rgb = np.array([0x44, 0x67, 0xA3])
-mid_rgb = np.array([int(mid_hex[i : i + 2], 16) for i in (1, 3, 5)])
-ramp_t = np.linspace(0, 1, 128)[:, None]
-div_rgb = np.vstack([red_rgb * (1 - ramp_t) + mid_rgb * ramp_t, mid_rgb * (1 - ramp_t) + blue_rgb * ramp_t])
-IMPRINT_DIV256 = ["#%02X%02X%02X" % tuple(c) for c in div_rgb.round().astype(int)]
+# Imprint palette: the first categorical position colors the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
 DISTRIBUTIONS = {"normal": stats.norm}  # theoretical distributions the plot can fit, by name
@@ -75,9 +68,6 @@ band = pd.DataFrame(
 band_source = ColumnDataSource(band)
 source = ColumnDataSource(pp)
 
-max_dev = float(pp[DEVIATION].abs().max())
-color_mapper = LinearColorMapper(palette=IMPRINT_DIV256, low=-max_dev, high=max_dev)
-
 # Figure — square canvas preserves the diagonal's visual meaning
 p = figure(
     width=2400,
@@ -91,7 +81,7 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=60,
+    min_border_right=100,
 )
 
 # KS confidence band (muted structural layer, sits behind the data)
@@ -111,16 +101,15 @@ p.add_layout(ks_band)
 # 45-degree reference line — perfect-fit baseline (neutral anchor)
 p.line([0, 1], [0, 1], line_color=INK, line_width=4, line_dash="dashed", line_alpha=0.55)
 
-# Data points colored by signed deviation from the diagonal
+# Data points: one Imprint color, page-colored ring separates overlapping neighbours
 scatter = p.scatter(
     x=THEORETICAL,
     y=EMPIRICAL,
     source=source,
     size=22,
-    fill_color=transform(DEVIATION, color_mapper),
-    fill_alpha=0.65,
-    line_color=MUTED,  # soft ink ring keeps near-zero-deviation points legible
-    line_alpha=0.7,
+    fill_color=IMPRINT_PALETTE[0],
+    fill_alpha=0.8,
+    line_color=PAGE_BG,
     line_width=1.5,
 )
 
@@ -137,22 +126,6 @@ hover = HoverTool(
     mode="mouse",
 )
 p.add_tools(hover)
-
-# Colorbar legend for the continuous deviation encoding
-color_bar = ColorBar(
-    color_mapper=color_mapper,
-    title=DEVIATION,
-    title_text_font_size="30pt",
-    title_text_color=INK_SOFT,
-    title_text_font_style="normal",
-    major_label_text_font_size="26pt",
-    major_label_text_color=INK_SOFT,
-    background_fill_color=PAGE_BG,
-    width=36,
-    padding=20,
-    bar_line_color=None,
-)
-p.add_layout(color_bar, "right")
 
 # Style — theme-adaptive chrome
 p.title.text_font_size = "50pt"
