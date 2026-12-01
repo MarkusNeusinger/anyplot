@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-16
@@ -27,16 +27,26 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette — one hue family per psychrometric property type
-GREEN = "#009E73"  # comfort zone (good / comfort → green)
-BLUE = "#4467A3"  # relative-humidity curves (moisture / water → blue)
-CYAN = "#2ABCCD"  # wet-bulb temperature lines
-LAV = "#C475FD"  # specific-volume lines
-OCHRE = "#BD8233"  # enthalpy lines (energy → warm earth)
-RED = "#AE3030"  # HVAC process path (highlighted action)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+GREEN = IMPRINT_PALETTE[0]  # comfort zone (good / comfort → green)
+BLUE = IMPRINT_PALETTE[2]  # relative-humidity curves (moisture / water → blue)
+CYAN = IMPRINT_PALETTE[5]  # wet-bulb temperature lines
+LAV = IMPRINT_PALETTE[1]  # specific-volume lines
+OCHRE = IMPRINT_PALETTE[3]  # enthalpy lines (energy → warm earth)
+RED = IMPRINT_PALETTE[4]  # HVAC process path (highlighted action)
 
+# Data: generated chart, the block holds the parameters the thermodynamics is evaluated from
 P_ATM = 101325.0  # Pa — standard sea-level atmosphere
+rh_levels = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]  # relative-humidity curves, 100% first
+wb_temps = [0, 5, 10, 15, 20, 25, 30]  # °C
+enthalpy_values = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]  # kJ/kg
+sv_values = [0.80, 0.84, 0.88, 0.92, 0.96]  # m³/kg
+comfort_t = (20, 26)  # °C
+comfort_rh = (0.30, 0.60)
+state_a_input = (35.0, 0.60)  # dry-bulb °C, relative humidity — cooling & dehumidification start
+state_b_input = (24.0, 0.50)  # end state
 
-# Data — saturation vapour pressure grid (ASHRAE 2017), vectorised once
+# Plot: saturation vapour pressure grid (ASHRAE 2017), vectorised once
 t_grid = np.linspace(-15, 55, 1400)
 tk = t_grid + 273.15
 ln_pws = np.where(
@@ -59,7 +69,6 @@ pws_grid = np.exp(ln_pws)
 wsat_grid = 0.62198 * pws_grid / (P_ATM - pws_grid) * 1000  # g/kg at saturation
 
 # Relative-humidity curves (10%–100%)
-rh_levels = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
 t_curve = np.linspace(-10, 50, 240)
 pws_curve = np.interp(t_curve, t_grid, pws_grid)
 rh_curves = {}
@@ -71,7 +80,6 @@ for rh in rh_levels:
     ]
 
 # Constant wet-bulb lines (ASHRAE psychrometric energy balance, analytical)
-wb_temps = [0, 5, 10, 15, 20, 25, 30]
 wb_lines = {}
 for tw in wb_temps:
     pws_wb = float(np.interp(tw, t_grid, pws_grid))
@@ -89,7 +97,6 @@ for tw in wb_temps:
 t_line = np.linspace(-10, 50, 220)
 wsat_line = np.interp(t_line, t_grid, wsat_grid)
 
-enthalpy_values = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 enthalpy_lines = {}
 for h in enthalpy_values:
     w = (h - 1.006 * t_line) / (2501 + 1.86 * t_line) * 1000
@@ -99,7 +106,6 @@ for h in enthalpy_values:
         if 0 <= wi <= min(30, ws + 0.1)
     ]
 
-sv_values = [0.80, 0.84, 0.88, 0.92, 0.96]
 sv_lines = {}
 for v in sv_values:
     w = (v * P_ATM / 1000 / (0.287042 * (t_line + 273.15)) - 1) / 1.6078 * 1000
@@ -110,19 +116,19 @@ for v in sv_values:
     ]
 
 # Comfort zone polygon (20–26 °C, 30–60% RH)
-ct = np.linspace(20, 26, 30)
+ct = np.linspace(*comfort_t, 30)
 pws_c = np.interp(ct, t_grid, pws_grid)
-w_low = 0.62198 * (0.30 * pws_c) / (P_ATM - 0.30 * pws_c) * 1000
-w_high = 0.62198 * (0.60 * pws_c) / (P_ATM - 0.60 * pws_c) * 1000
+w_low = 0.62198 * (comfort_rh[0] * pws_c) / (P_ATM - comfort_rh[0] * pws_c) * 1000
+w_high = 0.62198 * (comfort_rh[1] * pws_c) / (P_ATM - comfort_rh[1] * pws_c) * 1000
 comfort_pts = [(round(float(t), 2), round(float(w), 3)) for t, w in zip(ct, w_low, strict=True)]
 comfort_pts += [(round(float(t), 2), round(float(w), 3)) for t, w in zip(ct[::-1], w_high[::-1], strict=True)]
 comfort_pts.append(comfort_pts[0])
 
 # HVAC process path — cooling & dehumidification (35 °C/60% RH → 24 °C/50% RH)
-pa = 0.60 * float(np.interp(35.0, t_grid, pws_grid))
-pb = 0.50 * float(np.interp(24.0, t_grid, pws_grid))
-state_a = (35.0, round(0.62198 * pa / (P_ATM - pa) * 1000, 3))
-state_b = (24.0, round(0.62198 * pb / (P_ATM - pb) * 1000, 3))
+pa = state_a_input[1] * float(np.interp(state_a_input[0], t_grid, pws_grid))
+pb = state_b_input[1] * float(np.interp(state_b_input[0], t_grid, pws_grid))
+state_a = (state_a_input[0], round(0.62198 * pa / (P_ATM - pa) * 1000, 3))
+state_b = (state_b_input[0], round(0.62198 * pb / (P_ATM - pb) * 1000, 3))
 
 # Style — palette assigned per series in add order (comfort first → brand green)
 palette = (GREEN,) + (BLUE,) * len(rh_levels) + (CYAN,) * len(wb_temps)
@@ -138,7 +144,7 @@ custom_style = Style(
     opacity_hover="1",
     colors=palette,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -245,7 +251,7 @@ sv_px = {v: [(x_at_0 + t * px_per_t, y_at_0 + w * px_per_w) for t, w in pts] for
 labels = []
 
 # RH curve labels at staggered temperatures so they ride the curves without piling up
-rh_label_t = {1.0: 7, 0.8: 13, 0.6: 19, 0.4: 26, 0.2: 35}
+rh_label_t = {1.0: 7, 0.8: 13, 0.6: 19, 0.4: 26, 0.2: 41}
 for rh, t_l in rh_label_t.items():
     pws_l = float(np.interp(t_l, t_grid, pws_grid))
     w_l = 0.62198 * (rh * pws_l) / (P_ATM - rh * pws_l) * 1000
@@ -256,8 +262,8 @@ for rh, t_l in rh_label_t.items():
 # Diagonal family labels — rotated to match each line's local slope
 diagonals = [
     (wb_px, [5, 15, 25], 0.50, "Tw {k}°C", CYAN, 32),
-    (en_px, [20, 40, 60], 0.40, "h={k} kJ/kg", OCHRE, 32),
-    (sv_px, [0.84, 0.92], 0.66, "v={k} m³/kg", LAV, 30),
+    (en_px, [20, 50, 70], 0.40, "h={k} kJ/kg", OCHRE, 32),
+    (sv_px, [0.88, 0.92], 0.66, "v={k} m³/kg", LAV, 30),
 ]
 for line_px, keys, frac, template, color, size in diagonals:
     for k in keys:
