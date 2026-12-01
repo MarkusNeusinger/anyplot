@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: plotnine 0.15.7 | Python 3.13.13
 Quality: 87/100 | Created: 2026-06-13
@@ -45,55 +45,52 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]
 
-# Data: well-trained cyclist power-duration profile
-np.random.seed(42)
-CP = 280  # Critical Power in watts (aerobic asymptote)
-W_PRIME = 20000  # Anaerobic work capacity in joules
+# Constants
+REFERENCE_S = [5, 60, 300, 1200]  # sprint, 1 min, 5 min, 20 min (FTP proxy) markers
+REFERENCE_LABELS = ["5 s", "1 min", "5 min", "20 min\n(FTP proxy)"]
+TICK_NAMES = {1: "1 s", 5: "5 s", 30: "30 s", 60: "1 min", 300: "5 min", 1200: "20 min", 3600: "1 h", 18000: "5 h"}
+MODEL_FROM_S = 300  # the hyperbolic CP model holds from about 5 min
 
-# Anchor points for realistic empirical mean-maximal power curve
+# Columns: set these to your table's column names
+DURATION = "Duration"  # role: duration_s
+POWER = "Mean-maximal power"  # role: power_w
+MODEL = "CP model (P = CP + W′/t)"  # role: model_power_w
+
+# Data: replace this block with your own table, for example df = pd.read_csv("mmp.csv")
+# Well-trained cyclist: CP 280 W (aerobic asymptote), W′ 20 kJ (anaerobic work capacity)
+np.random.seed(42)
+cp_watts = 280
+w_prime = 20000
 anchor_dur = np.array([1, 5, 15, 30, 60, 120, 300, 600, 1200, 3600, 7200, 18000])
 anchor_pwr = np.array([1050, 820, 620, 520, 430, 365, 350, 316, 298, 287, 283, 278])
-
-# 50 empirical points, log-spaced, via monotone cubic interpolation
-log_interp = PchipInterpolator(np.log10(anchor_dur), anchor_pwr)
 durations = np.logspace(0, np.log10(18000), 50)
-empirical_power = log_interp(np.log10(durations))
-
-# Realistic noise — stronger at short neuromuscular efforts
+empirical_power = PchipInterpolator(np.log10(anchor_dur), anchor_pwr)(np.log10(durations))
 noise_scale = np.where(durations < 120, 0.025, 0.012)
 empirical_power = empirical_power + np.random.normal(0, empirical_power * noise_scale)
+# Mean-maximal power is the best effort at each duration, so it never rises
+empirical_power = np.minimum.accumulate(empirical_power)
+df = pd.DataFrame(
+    {
+        DURATION: durations,
+        POWER: empirical_power,
+        MODEL: np.where(durations >= MODEL_FROM_S, cp_watts + w_prime / durations, np.nan),
+    }
+)
 
-# Enforce monotonically non-increasing (MMP is always the BEST effort at each duration)
-for i in range(1, len(empirical_power)):
-    empirical_power[i] = min(empirical_power[i], empirical_power[i - 1])
+# Plot: reads only df and the constants above
+# Critical power is the intercept of the model against 1/t
+fitted = df.dropna(subset=[MODEL])
+cp = np.polyfit(1 / fitted[DURATION], fitted[MODEL], 1)[1] if len(fitted) > 1 else df[POWER].min()
+top = df[POWER].max()
+bottom = df[[POWER, MODEL]].min().min()
+long_df = df.melt(id_vars=DURATION, value_vars=[POWER, MODEL], var_name="series", value_name="power_w").dropna()
+series = [POWER, MODEL]
 
-# CP model: P(t) = CP + W′/t, shown from 5 min (valid aerobic-anaerobic range)
-model_dur = np.logspace(np.log10(300), np.log10(18000), 200)
-model_pwr = CP + W_PRIME / model_dur
-
-# Build tidy DataFrames
-SERIES_EMP = "Mean-maximal power"
-SERIES_MOD = "CP model  (P = CP + W′/t)"
-
-df_emp = pd.DataFrame({"duration_s": durations, "power_w": empirical_power, "series": SERIES_EMP})
-df_mod = pd.DataFrame({"duration_s": model_dur, "power_w": model_pwr, "series": SERIES_MOD})
-df_all = pd.concat([df_emp, df_mod], ignore_index=True)
-
-# Title length scaling
 title = "curve-power-duration · python · plotnine · anyplot.ai"
 n = len(title)
 ratio = 67 / n if n > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
 
-# Series color and linetype mappings
-color_map = {SERIES_EMP: BRAND, SERIES_MOD: IMPRINT_PALETTE[1]}
-linetype_map = {SERIES_EMP: "solid", SERIES_MOD: "dashed"}
-
-# X-axis: human-readable log ticks
-x_breaks = [1, 5, 30, 60, 300, 1200, 3600, 18000]
-x_labels = ["1 s", "5 s", "30 s", "1 min", "5 min", "20 min", "1 h", "5 h"]
-
-# Theme
 anyplot_theme = theme(
     figure_size=(8, 4.5),
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
@@ -109,32 +106,39 @@ anyplot_theme = theme(
     legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     legend_text=element_text(color=INK_SOFT, size=8),
     legend_title=element_blank(),
-    legend_key=element_rect(fill=PAGE_BG),
+    legend_key=element_rect(fill=ELEVATED_BG),
     legend_position="top",
     legend_direction="horizontal",
 )
 
-# Plot
 plot = (
-    ggplot(df_all, aes("duration_s", "power_w", color="series", linetype="series"))
-    + geom_line(size=1.1)
-    # Reference duration markers
-    + geom_vline(xintercept=[5, 60, 300, 1200], color=INK_MUTED, linetype="dotted", size=0.5)
-    # CP asymptote
-    + geom_hline(yintercept=CP, color=INK_MUTED, linetype="dotted", size=0.4)
-    # Duration annotation labels
-    + annotate("text", x=5, y=1000, label="5 s", color=INK_MUTED, size=3.5, ha="center")
-    + annotate("text", x=60, y=1000, label="1 min", color=INK_MUTED, size=3.5, ha="center")
-    + annotate("text", x=300, y=1000, label="5 min", color=INK_MUTED, size=3.5, ha="center")
-    + annotate("text", x=1200, y=1000, label="20 min\n(FTP proxy)", color=INK_MUTED, size=3.5, ha="center")
-    # CP label
-    + annotate("text", x=1.5, y=CP + 16, label=f"CP = {CP} W", color=INK_MUTED, size=3.2, ha="left")
-    # Scales
-    + scale_x_log10(breaks=x_breaks, labels=x_labels)
-    + scale_color_manual(values=color_map, name="")
-    + scale_linetype_manual(values=linetype_map, name="")
-    + labs(x="Duration", y="Power (W)", title=title)
-    + coord_cartesian(ylim=(220, 1120))
+    ggplot(long_df, aes(DURATION, "power_w", color="series", linetype="series"))
+    + geom_line(size=1.2)
+    + geom_vline(xintercept=REFERENCE_S, color=INK_MUTED, linetype="dotted", size=0.5)
+    + geom_hline(yintercept=cp, color=INK_MUTED, linetype="dotted", size=0.4)
+    + annotate(
+        "text",
+        x=[d * 1.06 for d in REFERENCE_S],
+        y=top * 0.95,
+        label=REFERENCE_LABELS,
+        color=INK_SOFT,
+        size=8,
+        ha="left",
+    )
+    + annotate(
+        "text",
+        x=df[DURATION].min() * 1.5,
+        y=cp + top * 0.02,
+        label=f"CP = {cp:.0f} W",
+        color=INK_SOFT,
+        size=8,
+        ha="left",
+    )
+    + scale_x_log10(breaks=list(TICK_NAMES), labels=lambda ticks: [TICK_NAMES.get(round(t), f"{t:g}") for t in ticks])
+    + scale_color_manual(values=IMPRINT_PALETTE, limits=series, name="")
+    + scale_linetype_manual(values=["solid", "dashed"], limits=series, name="")
+    + labs(x=DURATION, y="Power (W)", title=title)
+    + coord_cartesian(ylim=(bottom * 0.8, top * 1.07))
     + anyplot_theme
 )
 
