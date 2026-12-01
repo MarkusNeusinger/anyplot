@@ -1,7 +1,7 @@
 """anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
