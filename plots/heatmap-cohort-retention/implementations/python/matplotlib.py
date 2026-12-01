@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -96,7 +96,7 @@ for i in range(n_cohorts):
             f"{val:.0f}%",
             ha="center",
             va="center",
-            fontsize=8,
+            fontsize=8 if val < 99.5 else 6.8,  # three-digit labels stay inside their cell
             fontweight="bold" if i == best_cohort else "medium",
             color="#FAF8F1" if luminance < 0.33 else "#1A1A17",
         )
