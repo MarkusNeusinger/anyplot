@@ -38,6 +38,18 @@ for (let i = 0; i < features.length; i++) {
   }
 }
 
+// Imprint diverging ramp (fields stops, midpoint on 0), sampled at 256 even steps
+// because visualMap takes evenly spaced colors only.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const divRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.divFields, k / 255));
+
 // --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
@@ -77,7 +89,7 @@ chart.setOption({
     min: -1,
     max: 1,
     precision: 1,
-    calculable: true,
+    calculable: false,
     orient: "vertical",
     right: 40,
     top: "center",
@@ -85,8 +97,7 @@ chart.setOption({
     itemWidth: 22,
     text: ["+1", "−1"],
     textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: t.div },
-    handleStyle: { color: t.inkSoft },
+    inRange: { color: divRamp },
   },
   series: [{
     name: "Correlation",
