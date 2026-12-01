@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -48,13 +48,15 @@ MAG = "Magnitude (dB)"  # role: magnitude_db
 PHASE = "Phase (°)"  # role: phase_deg
 
 # Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
-# Third-order open-loop transfer function: H(s) = K / (s * (s/w1+1) * (s/w2+1))
-K = 100
-w1 = 2 * np.pi * 5  # pole at 5 Hz
-w2 = 2 * np.pi * 50  # pole at 50 Hz
+# Fourth-order open-loop transfer function with a lightly damped resonance:
+# H(s) = K / (s * (s/w1+1) * (s^2/wn^2 + 2*zeta*s/wn + 1))
+K = 60
+w1 = 2 * np.pi * 8  # real pole at 8 Hz
+wn = 2 * np.pi * 40  # resonance at 40 Hz
+zeta = 0.06  # light damping gives the resonance peak
 frequency_hz = np.logspace(-1, 3, 500)
 s = 2j * np.pi * frequency_hz
-H = K / (s * (s / w1 + 1) * (s / w2 + 1))
+H = K / (s * (s / w1 + 1) * ((s / wn) ** 2 + 2 * zeta * s / wn + 1))
 df = pd.DataFrame({FREQ: frequency_hz, MAG: 20 * np.log10(np.abs(H)), PHASE: np.degrees(np.unwrap(np.angle(H)))})
 
 # Plot: reads only df and the constants above
