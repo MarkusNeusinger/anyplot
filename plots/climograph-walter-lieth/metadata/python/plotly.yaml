@@ -2,145 +2,126 @@ library: plotly
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:06:24Z'
-updated: '2026-06-15T01:25:12Z'
+updated: '2026-12-01T11:32:56Z'
 generated_by: claude-sonnet
-workflow_run: 27517694694
+workflow_run: 46636449990
 issue: 8656
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - Correct Walter-Lieth 1:2 scaling convention implemented (p_to_y with 10:1 compression
-    above 100mm)
-  - 'All three fill regions rendered correctly: humid (light blue), perhumid (solid
-    blue above 100mm), arid (light red)'
-  - PCHIP smooth interpolation produces clean, professional curves that match the
-    refined climograph aesthetic
-  - Ghost trace technique for anchoring yaxis2 is an advanced, idiomatic plotly pattern
-  - 'Semantic palette exception correctly applied: red (#AE3030) for temperature heat,
-    blue (#4467A3) for precipitation water — both Imprint palette members'
-  - Station metadata annotation box in upper-left is well-styled with border and elevated
-    background
-  - 'Both themes render correctly: warm off-white (#FAF8F1) for light, near-black
-    (#1A1A17) for dark — all chrome tokens properly applied'
-  - Real Naples 1991–2020 climate normals make compelling Mediterranean example showing
-    classic summer drought
-  - Title scaling formula correctly shrinks font for the long prefixed title string
-  - HTML output generated alongside PNG for interactive exploration
+  - 'Correct Walter-Lieth transform p_to_y: 10 °C ↔ 20 mm with 10:1 compression above
+    100 mm, right-axis ticks placed via tickvals/ticktext'
+  - Humid, perhumid and arid fills built from linear interpolation of the plotted
+    values, so the fill edges follow the drawn lines and switch exactly at the crossings
+    (May, late Aug)
+  - All three fill regions (humid, perhumid > 100 mm, arid) drawn with plotly fill='toself'
+    and visible in both themes
+  - Header card with station, elevation, annual mean temperature and annual precipitation
+    total, values computed from the data
+  - customdata + hovertemplate show the original mm values in the HTML hover despite
+    the transformed axis
+  - Theme tokens threaded through all chrome; both renders theme-correct
+  - Legend parked in the empty sub-zero band so no data is covered
   weaknesses:
-  - Helper functions p_to_y() and extract_segs() defined in script body — minor KISS
-    structure violation; ideally inline the transform or reduce abstraction level
-  - 'No explicit spine removal: Plotly''s default axis lines remain on all four sides
-    — removing top and right linecolor would refine the L-shaped frame aesthetic'
-  - Arid fill at rgba(174,48,48,0.22) is noticeably lighter in dark mode (muted maroon
-    on near-black) — increasing opacity slightly to ~0.35 in dark mode would improve
-    visibility without changing the data color
-  - Station metadata text at 10px is the smallest element; at mobile scale (~400px
-    wide) this may become borderline small — consider 11px
-  - 'LM-02: The PCHIP interpolation relies on scipy, not plotly-native features; leveraging
-    plotly''s native spline line shape (line.shape=''spline'') would be more idiomatic
-    for the smooth-curve effect'
+  - 'Suggestion: the empty band between the title and the plot top (about 100 px)
+    could be tightened so the panel gains height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "Naples, Italy · climograph-walter-lieth · python · plotly · anyplot.ai" centered at top in dark ink, well-proportioned (~80% canvas width). Left Y-axis label "Temperature (°C)" and right Y-axis label "Precipitation (mm)" in dark INK at 12px. Month tick labels on X-axis and temperature/precipitation tick labels on both Y-axes in INK_SOFT at 10px — all clearly readable.
-      Data: Precipitation curve in Imprint blue (#4467A3) descends from ~97mm (Jan) through a dry summer minimum of ~14mm (Jul) then rises sharply to ~148mm (Nov). Temperature curve in Imprint matte red (#AE3030) traces a smooth U-shape peaking at 27°C in Aug. Humid fill (light blue, alpha≈0.28) covers the winter/spring and fall months where precipitation > temperature. Perhumid fill (darker blue, alpha≈0.78) appears as a solid band above the 100mm dashed reference line in October–November. Arid fill (light red, alpha≈0.22) occupies the May–August summer drought period. Station metadata annotation box in upper-left with Naples, Italy / 17 m a.s.l. / T=17.4°C · P=902mm. Legend in upper-right with all five entries.
-      Legibility verdict: PASS — all text elements are readable against the warm off-white background; no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Naples, Italy · climograph-walter-lieth · python · plotly · anyplot.ai' centred in dark ink; left axis Temperature (°C) ticks -10..30, right axis Precipitation (mm) ticks 0,20,40,60,80,100,150 aligned 2:1 with the left axis; Month axis Jan–Dec; header card at the top left (Naples, Italy / 17 m a.s.l. / T = 17.4°C · P = 902 mm); horizontal legend in the -10..0 band. All text readable.
+      Data: blue #4467A3 precipitation line with markers, red #AE3030 temperature line; light-blue humid fill Jan–May and Sep–Dec, solid-blue perhumid band above the dotted 100 mm line in Oct–Dec, light-red arid fill May–Aug. The fill edges follow the drawn straight segments exactly and switch at the crossings (May, late Aug).
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: Title, axis labels, tick labels, and legend text all rendered in light ink (#F0EFE8 / #B8B7B0) and clearly visible against the dark background. Station metadata annotation box uses elevated dark background (#242420) with light text — readable. Legend box similarly uses elevated dark background.
-      Data: Data colors are identical to the light render — same Imprint blue (#4467A3) for precipitation curve and Imprint matte red (#AE3030) for temperature curve. Humid fill (semi-transparent blue) and perhumid fill (darker solid blue) are clearly visible. Arid fill (rgba(174,48,48,0.22)) appears as a subtle muted maroon against the dark background — visible but slightly less distinct than in the light render due to reduced contrast at low alpha.
-      Legibility verdict: PASS — no dark-on-dark failures observed; all text elements have adequate contrast against the dark background. The arid period fill is marginally less vibrant in dark mode but the labeled regions still read correctly with the legend.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks, header card (elevated #242420) and legend in light ink; no dark-on-dark text.
+      Data: the same #4467A3 and #AE3030 lines as light; humid fill dark navy, perhumid band brighter blue, arid fill deeper maroon (alpha raised for dark), all visible; fill edges sit on the lines as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set with title scaling formula. Title,
-          axis labels, tick labels all readable in both themes. Minor: station metadata
-          annotation at 10px may be borderline at mobile scale.'
+        comment: Title 16, axis titles 12, ticks 10, header 11 (x4 scale), set explicitly;
+          all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Metadata box has its own background so it reads
-          clearly over the humid fill. Legend placed in clear space.
+        comment: 'No collisions: the legend sits in the empty -10..0 band and the
+          header card in free space at the top left.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 12 monthly data points with size=7 markers at scale=4 (28px final)
-          and 3px lines are clearly visible. All three fill regions distinguishable.
+        comment: 3 px lines and 7 px markers with page-coloured outlines for 12 points;
+          all three fills and the legend swatches are visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red (#AE3030) and blue (#4467A3) from Imprint palette — colorblind-safe
-          optimized. No red-green reliance.
+        comment: 'Imprint red #AE3030 against blue #4467A3 is a CVD-safe pair; no
+          red-green signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Plot fills canvas well with balanced margins.
-          Legend and metadata box well-placed within plot area.
+        comment: The canvas gate passed (3200x1800) and the panel fills the canvas
+          with nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) and Precipitation (mm) have units. Month axis labeled.
-          Title follows {Descriptive} · {spec-id} · python · plotly · anyplot.ai format.
+        comment: Temperature (°C), Precipitation (mm) and Month are descriptive and
+          carry units.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Legitimate semantic exception: temperature=red (#AE3030, Imprint
-          pos 5) and precipitation=blue (#4467A3, Imprint pos 3) per strong Walter-Lieth
-          convention. Both Imprint palette members. Theme chrome correct in both renders.'
+        comment: 'Semantic Imprint exception (red = heat #AE3030, blue = water #4467A3);
+          #FAF8F1 / #1A1A17 surfaces with theme-correct chrome.'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: semantic Imprint colors, PCHIP smooth curves, styled
-          metadata annotation, distinct perhumid vs humid fill differentiation. Not
-          quite publication-ready — no spine removal, fills feel slightly generic.'
+        passed: false
+        comment: 'Beyond the baseline: the header card sits on the elevated surface,
+          the arid alpha is tuned per theme, and markers have page-coloured outlines.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis grid is subtle (15% opacity), X-axis grid disabled. Whitespace
-          generous. Zero-line explicitly styled. But top/right axis lines still present
-          (no explicit spine removal).
+        passed: false
+        comment: The legend is parked in the sub-zero band below the data, the x grid
+          is removed, and the 100 mm guide is dotted in muted ink.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'The fill regions create immediate visual hierarchy: viewer sees
-          Mediterranean summer drought (red) at a glance. Station metadata provides
-          scientific context. The two-curve crossing is the natural focal point.'
+        passed: false
+        comment: Data displayed; the arid/humid contrast is what the spec prescribes,
+          and no further hierarchy is chosen.
     spec_compliance:
       score: 15
       max: 15
@@ -150,31 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Walter-Lieth climograph: dual Y-axis, temperature curve,
-          precipitation curve, fill regions, 1:2 scaling.'
+        comment: Correct Walter-Lieth climograph on one panel with dual axes.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: 1:2 scaling, 10:1 compression above 100mm, humid fill,
-          arid fill, perhumid fill, 100mm dashed reference line, metadata header,
-          frost band logic present (no frost months for Naples — correct).'
+        comment: 'All present: 2:1 scaling, 10:1 compression with a solid perhumid
+          band, humid/arid fills switching exactly where the drawn lines cross (C3),
+          and the header with station, elevation, annual T and P.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on left Y-axis, precipitation on right Y-axis via yaxis2
-          overlay. Months on X-axis. 1:2 alignment correctly preserved.
+        comment: Every monthly value sits at its scale position; the fill edges follow
+          the drawn straight segments exactly; the right-axis ticks 0–100 mm align
+          with the left axis.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Naples, Italy · climograph-walter-lieth · python · plotly
-          · anyplot.ai'' — correct prefixed format. Legend labels: Humid period, Perhumid
-          (> 100 mm), Arid period, Precipitation, Temperature.'
+        comment: Title 'Naples, Italy · climograph-walter-lieth · python · plotly
+          · anyplot.ai' uses the valid prefixed form; the legend names the three fills
+          and both curves.
     data_quality:
       score: 15
       max: 15
@@ -184,95 +165,90 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demonstrates all three climate conditions (humid, perhumid, arid),
-          the 100mm threshold crossing, dual Y-axis scaling, and the temperature/precipitation
-          relationship fully.
+        comment: Shows humid, arid and perhumid periods, the 100 mm compression and
+          the 2:1 scaling; no frost months is permitted (C6).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Naples, Italy 1991–2020 climate normals — real-world, scientifically
-          neutral, excellent Mediterranean example with classic summer drought pattern.
+        comment: 'Naples 1991–2020 normals: a real, neutral Mediterranean example
+          with a summer drought.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Naples temperature range (9–27°C) and precipitation (14–148mm) are
-          accurate for this Mediterranean coastal city. Annual mean 17.4°C and 902mm
-          match real data.
+        comment: 'Checked: header T = 17.4 °C equals the mean of the 12 temperatures
+          (208.6/12) and P = 902 mm their sum; 9–27 °C and 14–148 mm are plausible.
+          The Notes carry no Check values.'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions p_to_y() and extract_segs() defined — minor KISS
-          violation. Functions are logically necessary for the non-linear transform
-          and segment extraction but could be inlined.
+        comment: Top-to-bottom script; p_to_y and extract_segs are short helpers above
+          their first use.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded, fully deterministic. No random number generation.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, numpy, plotly.graph_objects, scipy.interpolate — all actually
-          used.
+        comment: numpy, pandas and plotly.graph_objects are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and well-organized given the complexity. The sys.path manipulation
-          has a clear explanatory comment. No over-engineering.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly. Uses write_image()
-          with autosize=False and explicit width/height/scale.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current write_image
+          API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic use of go.Scatter fill='toself' for polygon fills, customdata+hovertemplate
-          for proper hover labels, add_shape() for reference lines, ghost trace for
-          yaxis2 anchoring — all proper plotly patterns.
+        passed: false
+        comment: go.Scatter fill='toself' polygons and an overlaying yaxis2 with tickvals/ticktext
+          for the non-linear precipitation scale.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Ghost trace for axis anchoring and customdata hover are plotly-distinctive.
-          However, PCHIP smoothing relies on scipy rather than plotly's native line.shape='spline',
-          missing a more idiomatic plotly smooth curve option.
+        passed: false
+        comment: customdata + hovertemplate report the original mm values behind the
+          transformed y, using plotly-native hover.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T11:29:53Z'
 impl_tags:
-  dependencies:
-  - scipy
+  dependencies: []
   techniques:
   - twin-axes
   - manual-ticks
   - annotations
-  - html-export
+  - custom-legend
   - hover-tooltips
-  patterns:
-  - iteration-over-groups
+  patterns: []
   dataprep:
   - interpolation
   styling:
