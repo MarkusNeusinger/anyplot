@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 70/100 | Updated: 2026-12-01
@@ -15,18 +15,20 @@ from PIL import Image
 # Theme-adaptive chrome (Imprint palette)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette
-BRAND = "#009E73"  # brand green — brightest stars / first series
-BLUE = "#4467A3"  # dim stars / constellation lines
-AMBER = "#DDCC77"  # warning/focal anchor — Summer Triangle highlight
+# Sky disc: dark in both themes, so every mark inside it keeps one color per theme
+SKY = "#0D1322"
+SKY_INK = "#F0EFE8"  # text on the sky
+SKY_SOFT = "#A9ADBD"  # grid, field stars
+STAR = "#FFF4CC"  # pale-yellow stars
+BRAND = "#009E73"  # Imprint position 1 — constellation figures
+AMBER = "#DDCC77"  # Imprint amber anchor — Summer Triangle highlight
 
 # Constants
 FIELD = "field"  # constellation value of stars that belong to no stick figure
+SKY_EDGE_DEC = -18  # declination of the circular sky boundary
 
 # Columns: set these to your table's column names
 STAR_ID = "star_id"  # role: star_id
@@ -126,25 +128,63 @@ stars_data = [
     ("Capella", 5.27, 46.00, 0.08, "Aur"),
     ("Menkalinan", 5.99, 44.95, 1.90, "Aur"),
     ("Theta Aur", 5.99, 37.21, 2.62, "Aur"),
+    # Ursa Minor
+    ("Polaris", 2.53, 89.26, 1.98, "UMi"),
+    ("Yildun", 17.54, 86.59, 4.35, "UMi"),
+    ("Epsilon UMi", 16.77, 82.04, 4.21, "UMi"),
+    ("Zeta UMi", 15.73, 77.79, 4.29, "UMi"),
+    ("Kochab", 14.85, 74.16, 2.08, "UMi"),
+    ("Pherkad", 15.35, 71.83, 3.05, "UMi"),
+    ("Eta UMi", 16.29, 75.76, 4.95, "UMi"),
+    # Cepheus
+    ("Alderamin", 21.31, 62.59, 2.45, "Cep"),
+    ("Alfirk", 21.48, 70.56, 3.23, "Cep"),
+    ("Errai", 23.66, 77.63, 3.21, "Cep"),
+    ("Iota Cep", 22.83, 66.20, 3.52, "Cep"),
+    ("Zeta Cep", 22.18, 58.20, 3.35, "Cep"),
+    # Andromeda
+    ("Alpheratz", 0.14, 29.09, 2.06, "And"),
+    ("Delta And", 0.66, 30.86, 3.27, "And"),
+    ("Mirach", 1.16, 35.62, 2.05, "And"),
+    ("Almach", 2.06, 42.33, 2.26, "And"),
+    # Pegasus
+    ("Markab", 23.08, 15.21, 2.49, "Peg"),
+    ("Scheat", 23.06, 28.08, 2.42, "Peg"),
+    ("Algenib", 0.22, 15.18, 2.83, "Peg"),
+    # Canis Minor
+    ("Procyon", 7.65, 5.22, 0.34, "CMi"),
+    ("Gomeisa", 7.45, 8.29, 2.89, "CMi"),
+    # Aries
+    ("Hamal", 2.12, 23.46, 2.01, "Ari"),
+    ("Sheratan", 1.91, 20.81, 2.64, "Ari"),
+    ("Mesarthim", 1.89, 19.29, 3.88, "Ari"),
+    # Delphinus
+    ("Sualocin", 20.66, 15.91, 3.77, "Del"),
+    ("Gamma Del", 20.78, 16.12, 4.27, "Del"),
+    ("Delta Del", 20.72, 15.07, 4.43, "Del"),
+    ("Rotanev", 20.63, 14.60, 3.63, "Del"),
+    ("Epsilon Del", 20.55, 11.30, 4.03, "Del"),
 ]
 
-# Background filler stars (dim field) — magnitude threshold keeps clutter down
-n_filler = 200
-filler_ra = np.random.uniform(0, 24, n_filler)
-filler_dec = np.random.uniform(-20, 75, n_filler)
-filler_mag = np.random.uniform(3.5, 5.5, n_filler)
+# Background field stars: uniform on the sphere above the sky boundary, fainter than mag 5
+n_field = 200
+field_ra = np.random.uniform(0, 24, n_field)
+field_dec = np.degrees(
+    np.arcsin(np.random.uniform(np.sin(np.radians(SKY_EDGE_DEC + 3)), np.sin(np.radians(85)), n_field))
+)
+field_mag = np.random.uniform(3.8, 5.0, n_field)
 
 df = pd.DataFrame(stars_data, columns=[STAR_ID, RA, DEC, MAGNITUDE, CONSTELLATION])
-filler = pd.DataFrame(
+field = pd.DataFrame(
     {
-        STAR_ID: [f"HIP{i}" for i in range(n_filler)],
-        RA: filler_ra,
-        DEC: filler_dec,
-        MAGNITUDE: filler_mag,
+        STAR_ID: [f"field-{i + 1:03d}" for i in range(n_field)],
+        RA: field_ra,
+        DEC: field_dec,
+        MAGNITUDE: field_mag,
         CONSTELLATION: FIELD,
     }
 )
-df = pd.concat([df, filler], ignore_index=True)
+df = pd.concat([df, field], ignore_index=True)
 
 # Constellation line edges (pairs of star names)
 edges_list = [
@@ -226,6 +266,40 @@ edges_list = [
     # Auriga
     ("Capella", "Menkalinan"),
     ("Menkalinan", "Theta Aur"),
+    # Ursa Minor
+    ("Polaris", "Yildun"),
+    ("Yildun", "Epsilon UMi"),
+    ("Epsilon UMi", "Zeta UMi"),
+    ("Zeta UMi", "Kochab"),
+    ("Kochab", "Pherkad"),
+    ("Pherkad", "Eta UMi"),
+    ("Eta UMi", "Zeta UMi"),
+    # Cepheus
+    ("Alderamin", "Alfirk"),
+    ("Alfirk", "Errai"),
+    ("Errai", "Iota Cep"),
+    ("Iota Cep", "Zeta Cep"),
+    ("Zeta Cep", "Alderamin"),
+    # Andromeda
+    ("Alpheratz", "Delta And"),
+    ("Delta And", "Mirach"),
+    ("Mirach", "Almach"),
+    # Pegasus (Great Square, shares Alpheratz)
+    ("Markab", "Scheat"),
+    ("Scheat", "Alpheratz"),
+    ("Alpheratz", "Algenib"),
+    ("Algenib", "Markab"),
+    # Canis Minor
+    ("Procyon", "Gomeisa"),
+    # Aries
+    ("Hamal", "Sheratan"),
+    ("Sheratan", "Mesarthim"),
+    # Delphinus
+    ("Sualocin", "Gamma Del"),
+    ("Gamma Del", "Delta Del"),
+    ("Delta Del", "Rotanev"),
+    ("Rotanev", "Sualocin"),
+    ("Delta Del", "Epsilon Del"),
 ]
 # Each star lists the stars its stick-figure lines run to
 links = {}
@@ -233,39 +307,34 @@ for s1, s2 in edges_list:
     links.setdefault(s1, []).append(s2)
 df = df.join(pd.Series(links, name=LINKS), on=STAR_ID)
 
-# Plot
-# Stereographic projection from north celestial pole (inline, no helper function)
-stars = df.copy()
-ra_rad = np.radians(stars[RA].values * 15.0)
-dec_rad = np.radians(stars[DEC].values)
-r = np.cos(dec_rad) / (1.0 + np.sin(dec_rad))
-stars["proj_x"] = r * np.sin(ra_rad)
-stars["proj_y"] = -r * np.cos(ra_rad)
+# Plot: Vega-Lite projects longitude/latitude itself (stereographic, centered on the north celestial pole)
+LON, LAT, LON2, LAT2 = "lon", "lat", "lon2", "lat2"
+df[LON] = df[RA] * 15.0  # right ascension in degrees
+df[LAT] = df[DEC]
+named_stars = df[df[CONSTELLATION] != FIELD]
+field_stars = df[df[CONSTELLATION] == FIELD]
 
-# Invert magnitude for sizing: brighter stars (lower magnitude) get larger points
-mag_min, mag_max = stars[MAGNITUDE].min(), stars[MAGNITUDE].max()
-stars["size"] = ((mag_max - stars[MAGNITUDE]) / (mag_max - mag_min)) * 600 + 30
+# Stick figures: one row per star pair, both ends looked up by name
+coords = df.set_index(STAR_ID)[[LON, LAT]]
+pairs = df[[STAR_ID, LINKS]].explode(LINKS).dropna()
+edges_df = pd.DataFrame(
+    {
+        LON: coords.loc[pairs[STAR_ID], LON].to_numpy(),
+        LAT: coords.loc[pairs[STAR_ID], LAT].to_numpy(),
+        LON2: coords.loc[pairs[LINKS], LON].to_numpy(),
+        LAT2: coords.loc[pairs[LINKS], LAT].to_numpy(),
+    }
+)
 
-named_stars = stars[stars[CONSTELLATION] != FIELD].copy()
-field_stars = stars[stars[CONSTELLATION] == FIELD].copy()
 
-# Build edge dataframe with projected coordinates
-star_lookup = stars.set_index(STAR_ID)[["proj_x", "proj_y"]].to_dict("index")
-edge_rows = []
-for s1, s2 in df[[STAR_ID, LINKS]].explode(LINKS).dropna().itertuples(index=False):
-    if s1 in star_lookup and s2 in star_lookup:
-        edge_rows.append(
-            {
-                "x": star_lookup[s1]["proj_x"],
-                "y": star_lookup[s1]["proj_y"],
-                "x2": star_lookup[s2]["proj_x"],
-                "y2": star_lookup[s2]["proj_y"],
-            }
-        )
-edges_df = pd.DataFrame(edge_rows)
+def centroid(rows):
+    """Circular mean of right ascension, plain mean of declination."""
+    lon = np.arctan2(np.sin(np.radians(rows[LON])).mean(), np.cos(np.radians(rows[LON])).mean())
+    return pd.Series({LON: np.degrees(lon) % 360, LAT: rows[LAT].mean()})
 
-# Constellation label positions (centroid of named stars in projected space)
-label_df = named_stars.groupby(CONSTELLATION).agg(proj_x=("proj_x", "mean"), proj_y=("proj_y", "mean")).reset_index()
+
+# Constellation names sit at the centroid of their stars, nudged (degrees) where figures crowd
+label_df = named_stars.groupby(CONSTELLATION)[[LON, LAT]].apply(centroid).reset_index()
 constellation_names = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -277,261 +346,146 @@ constellation_names = {
     "Tau": "Taurus",
     "Boo": "Boötes",
     "Aql": "Aquila",
-    "CrB": "Corona Bor.",
+    "CrB": "Corona Borealis",
     "Her": "Hercules",
     "Dra": "Draco",
     "Per": "Perseus",
     "Aur": "Auriga",
+    "UMi": "Ursa Minor",
+    "Cep": "Cepheus",
+    "And": "Andromeda",
+    "Peg": "Pegasus",
+    "CMi": "Canis Minor",
+    "Ari": "Aries",
+    "Del": "Delphinus",
 }
-label_df["name"] = label_df[CONSTELLATION].map(constellation_names).fillna(label_df[CONSTELLATION])
-
-# Custom label offsets to eliminate overlap in crowded regions
-# (Hercules / Corona Borealis pushed further apart vs. previous attempt)
-label_offsets = {
-    "Cas": (0.06, -0.12),
-    "Per": (-0.06, 0.10),
-    "UMa": (0.16, -0.12),
-    "Lyr": (-0.15, -0.07),
-    "Cyg": (0.10, 0.06),
-    "Aur": (0.10, 0.05),
-    "Aql": (-0.12, 0.08),
-    "Her": (0.17, 0.19),
-    "CrB": (0.07, -0.20),
-    "Dra": (-0.10, -0.08),
-    "Boo": (-0.10, 0.08),
-    "Tau": (0.10, -0.05),
-}
-for abbr, (dx, dy) in label_offsets.items():
+label_df["name"] = label_df[CONSTELLATION].map(constellation_names)
+label_nudge = {
+    "Cyg": (-6, -5),
+    "Lyr": (-9, 0),
+    "Her": (6, 0),
+    "CrB": (14, -3),
+    "Per": (-8, 0),
+    "Cas": (-10, 0),
+    "Aql": (6, -5),
+    "Del": (14, 0),
+}  # (degrees of right ascension, degrees of declination)
+for abbr, (dlon, dlat) in label_nudge.items():
     mask = label_df[CONSTELLATION] == abbr
-    label_df.loc[mask, "proj_x"] += dx
-    label_df.loc[mask, "proj_y"] += dy
+    label_df.loc[mask, LON] += dlon
+    label_df.loc[mask, LAT] += dlat
 
-# Highlight the Summer Triangle asterism (Vega, Deneb, Altair) as a storytelling focal point
-summer_triangle_stars = ["Vega", "Deneb", "Altair"]
-st_lookup = {s: star_lookup[s] for s in summer_triangle_stars}
+# Summer Triangle asterism (Vega, Deneb, Altair) as the focal point
+triangle_stars = ["Vega", "Deneb", "Altair"]
+tri = coords.loc[triangle_stars].reset_index()
 triangle_edges = pd.DataFrame(
-    [
-        {
-            "x": st_lookup["Vega"]["proj_x"],
-            "y": st_lookup["Vega"]["proj_y"],
-            "x2": st_lookup["Deneb"]["proj_x"],
-            "y2": st_lookup["Deneb"]["proj_y"],
-        },
-        {
-            "x": st_lookup["Deneb"]["proj_x"],
-            "y": st_lookup["Deneb"]["proj_y"],
-            "x2": st_lookup["Altair"]["proj_x"],
-            "y2": st_lookup["Altair"]["proj_y"],
-        },
-        {
-            "x": st_lookup["Altair"]["proj_x"],
-            "y": st_lookup["Altair"]["proj_y"],
-            "x2": st_lookup["Vega"]["proj_x"],
-            "y2": st_lookup["Vega"]["proj_y"],
-        },
-    ]
+    {
+        LON: tri[LON].to_numpy(),
+        LAT: tri[LAT].to_numpy(),
+        LON2: np.roll(tri[LON].to_numpy(), -1),
+        LAT2: np.roll(tri[LAT].to_numpy(), -1),
+    }
 )
-# Summer Triangle label at centroid
-st_cx = np.mean([st_lookup[s]["proj_x"] for s in summer_triangle_stars])
-st_cy = np.mean([st_lookup[s]["proj_y"] for s in summer_triangle_stars])
-st_label_df = pd.DataFrame([{"proj_x": st_cx, "proj_y": st_cy + 0.04}])
+triangle_label = centroid(tri).to_frame().T.assign(text="Summer Triangle")
+triangle_label[LON] += 18
+triangle_label[LAT] += 8
 
-# Declination circles for the grid (projected as circles on the stereographic plane)
-dec_circles_data = []
-for dec_val in [0, 30, 60]:
-    theta = np.linspace(0, 2 * np.pi, 120)
-    dec_r = np.radians(dec_val)
-    circ_r = np.cos(dec_r) / (1.0 + np.sin(dec_r))
-    for i in range(len(theta)):
-        dec_circles_data.append(
-            {"gx": circ_r * np.sin(theta[i]), "gy": -circ_r * np.cos(theta[i]), "dec_label": f"{dec_val}°", "order": i}
-        )
-dec_circles_df = pd.DataFrame(dec_circles_data)
+# Grid labels: right ascension hours around the rim, declination along one meridian
+rim = pd.DataFrame({LON: np.arange(0, 360, 45.0), LAT: SKY_EDGE_DEC + 4})
+rim["text"] = (rim[LON] / 15).astype(int).astype(str) + "h"
+dec_ticks = pd.DataFrame({LAT: [0.0, 30.0, 60.0], LON: 9.4 * 15.0})
+dec_ticks["text"] = dec_ticks[LAT].astype(int).astype(str) + "°"
 
-# RA radial lines for grid
-ra_lines_data = []
-for ra_h in range(0, 24, 3):
-    ra_angle = np.radians(ra_h * 15.0)
-    r_inner = np.cos(np.radians(60)) / (1.0 + np.sin(np.radians(60)))
-    r_outer = np.cos(np.radians(-10)) / (1.0 + np.sin(np.radians(-10)))
-    ra_lines_data.append(
-        {
-            "x": r_inner * np.sin(ra_angle),
-            "y": -r_inner * np.cos(ra_angle),
-            "x2": r_outer * np.sin(ra_angle),
-            "y2": -r_outer * np.cos(ra_angle),
-            "ra_label": f"{ra_h}h",
-        }
-    )
-ra_lines_df = pd.DataFrame(ra_lines_data)
-
-# RA labels at the boundary
-ra_label_df = ra_lines_df.copy()
-ra_label_df["lx"] = ra_label_df["x2"] * 1.07
-ra_label_df["ly"] = ra_label_df["y2"] * 1.07
-
-# Magnitude legend data (size classes, lower-right inside the plot)
-legend_stars = pd.DataFrame(
-    [
-        {"lx": 0.92, "ly": -0.72, "lsize": 620, "label": "mag < 1"},
-        {"lx": 0.92, "ly": -0.80, "lsize": 330, "label": "mag 1-2.5"},
-        {"lx": 0.92, "ly": -0.88, "lsize": 140, "label": "mag 2.5-4"},
-        {"lx": 0.92, "ly": -0.96, "lsize": 45, "label": "mag 4-6"},
-    ]
+# Projection: north celestial pole at the center, east turning clockwise as seen from inside the sphere
+projection = alt.Projection(
+    type="stereographic", rotate=[0, -90, 0], reflectX=True, clipAngle=90 - SKY_EDGE_DEC, scale=186
 )
 
-# Boundary circle at dec=-10° to frame the projection
-boundary_theta = np.linspace(0, 2 * np.pi, 200)
-boundary_dec = np.radians(-10)
-boundary_r = np.cos(boundary_dec) / (1.0 + np.sin(boundary_dec))
-boundary_df = pd.DataFrame(
-    {"bx": boundary_r * np.sin(boundary_theta), "by": -boundary_r * np.cos(boundary_theta), "order": range(200)}
+sky = alt.Chart(alt.sphere()).mark_geoshape(fill=SKY, stroke=INK_SOFT, strokeWidth=1.5)
+grid = alt.Chart(alt.graticule(step=[45, 30])).mark_geoshape(
+    fill=None, stroke=SKY_SOFT, strokeWidth=0.8, strokeDash=[4, 5], opacity=0.45
+)
+rim_labels = (
+    alt.Chart(rim)
+    .mark_text(fontSize=13, color=SKY_SOFT, fontWeight="bold")
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="text:N")
+)
+dec_labels = (
+    alt.Chart(dec_ticks)
+    .mark_text(fontSize=12, color=SKY_SOFT, dy=-6)
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="text:N")
 )
 
-# Plot domain
-plot_bound = 1.22
-
-# Shared magnitude→size scale (brighter = larger)
-size_scale = alt.Scale(domain=[stars["size"].min(), stars["size"].max()], range=[12, 700])
-
-# Interactive selection for constellation highlighting
-highlight = alt.selection_point(fields=[CONSTELLATION], on="pointerover", empty=False)
-
-X_AXIS = alt.X(
-    "proj_x:Q",
-    axis=alt.Axis(labels=False, ticks=False, domain=False, title="", grid=False),
-    scale=alt.Scale(domain=[-plot_bound, plot_bound]),
-)
-Y_AXIS = alt.Y(
-    "proj_y:Q",
-    axis=alt.Axis(labels=False, ticks=False, domain=False, title="", grid=False),
-    scale=alt.Scale(domain=[-plot_bound, plot_bound]),
-)
-
-# Boundary circle layer
-boundary = (
-    alt.Chart(boundary_df)
-    .mark_line(strokeWidth=1.2, opacity=0.4)
-    .encode(x="bx:Q", y="by:Q", order="order:Q", color=alt.value(INK_SOFT))
+# Magnitude → size: brighter (lower magnitude) is larger; the same scale serves the legend
+size_scale = alt.Scale(type="pow", exponent=0.5, domain=[df[MAGNITUDE].min(), df[MAGNITUDE].max()], range=[170, 3])
+star_size = alt.Size(
+    f"{MAGNITUDE}:Q",
+    scale=size_scale,
+    legend=alt.Legend(
+        title="Magnitude",
+        values=[0, 2, 4],
+        orient="none",
+        legendX=0,
+        legendY=0,
+        fillColor=SKY,
+        strokeColor=INK_SOFT,
+        padding=8,
+        titleColor=SKY_INK,
+        labelColor=SKY_INK,
+        titleFontSize=13,
+        labelFontSize=12,
+        symbolFillColor=STAR,
+        symbolStrokeColor=SKY,
+        symbolOpacity=1,
+    ),
 )
 
-# RA radial grid lines
-ra_grid = (
-    alt.Chart(ra_lines_df)
-    .mark_rule(strokeDash=[4, 6], strokeWidth=0.8, opacity=0.28)
-    .encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q", color=alt.value(INK_SOFT))
-)
-
-# Declination grid circles
-dec_grid = (
-    alt.Chart(dec_circles_df)
-    .mark_line(strokeDash=[4, 6], strokeWidth=0.8, opacity=0.28)
-    .encode(x="gx:Q", y="gy:Q", detail="dec_label:N", order="order:Q", color=alt.value(INK_SOFT))
-)
-
-# RA hour labels around the boundary (made more prominent per prior review)
-ra_labels = (
-    alt.Chart(ra_label_df)
-    .mark_text(fontSize=12, opacity=0.7)
-    .encode(x="lx:Q", y="ly:Q", text="ra_label:N", color=alt.value(INK_SOFT))
-)
-
-# Field (filler) stars — muted, recede behind the data
 field_points = (
     alt.Chart(field_stars)
-    .mark_circle(opacity=0.55)
-    .encode(x=X_AXIS, y=Y_AXIS, size=alt.Size("size:Q", legend=None, scale=size_scale), color=alt.value(INK_MUTED))
+    .mark_circle(color=STAR, opacity=0.45)
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", size=star_size)
 )
-
-# Constellation stick-figure lines (Imprint blue, semi-transparent)
 lines = (
     alt.Chart(edges_df)
-    .mark_rule(strokeWidth=1.6, opacity=0.5)
-    .encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q", color=alt.value(BLUE))
+    .mark_rule(strokeWidth=1.5, opacity=0.8, color=BRAND)
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", longitude2=f"{LON2}:Q", latitude2=f"{LAT2}:Q")
 )
-
-# Summer Triangle highlight lines (dashed amber — focal anchor)
 triangle_lines = (
     alt.Chart(triangle_edges)
-    .mark_rule(strokeWidth=2.0, strokeDash=[6, 4], opacity=0.9)
-    .encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q", color=alt.value(AMBER))
+    .mark_rule(strokeWidth=2, strokeDash=[6, 4], color=AMBER)
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", longitude2=f"{LON2}:Q", latitude2=f"{LAT2}:Q")
 )
-
-# Named constellation stars — brand green, sized by magnitude (brighter = larger).
-# Solid brand keeps the stars clearly distinct from the blue stick-figure lines.
 star_points = (
     alt.Chart(named_stars)
-    .mark_circle(color=BRAND, stroke=PAGE_BG, strokeWidth=0.6)
+    .mark_circle(color=STAR, stroke=SKY, strokeWidth=0.8)
     .encode(
-        x=X_AXIS,
-        y=Y_AXIS,
-        size=alt.Size("size:Q", legend=None, scale=size_scale),
-        opacity=alt.condition(highlight, alt.value(1.0), alt.value(0.95)),
-        tooltip=[f"{STAR_ID}:N", f"{MAGNITUDE}:Q", f"{CONSTELLATION}:N", f"{RA}:Q", f"{DEC}:Q"],
+        longitude=f"{LON}:Q",
+        latitude=f"{LAT}:Q",
+        size=star_size,
+        tooltip=[
+            alt.Tooltip(f"{STAR_ID}:N", title=STAR_ID),
+            alt.Tooltip(f"{CONSTELLATION}:N", title=CONSTELLATION),
+            alt.Tooltip(f"{MAGNITUDE}:Q", title=MAGNITUDE),
+            alt.Tooltip(f"{RA}:Q", title="RA (h)"),
+            alt.Tooltip(f"{DEC}:Q", title="Dec (°)"),
+        ],
     )
-    .add_params(highlight)
 )
-
-# Constellation labels (primary ink, theme-adaptive)
-labels = (
+names = (
     alt.Chart(label_df)
-    .mark_text(fontSize=14, fontWeight="bold", dy=-20, opacity=0.95)
-    .encode(x="proj_x:Q", y="proj_y:Q", text="name:N", color=alt.value(INK))
+    .mark_text(fontSize=13, fontWeight="bold", color=SKY_INK, dy=-16)
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="name:N")
+)
+triangle_name = (
+    alt.Chart(triangle_label)
+    .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", color=AMBER)
+    .encode(longitude=f"{LON}:Q", latitude=f"{LAT}:Q", text="text:N")
 )
 
-# Summer Triangle label
-triangle_label = (
-    alt.Chart(st_label_df)
-    .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", opacity=0.95)
-    .encode(x="proj_x:Q", y="proj_y:Q", text=alt.value("Summer Triangle"), color=alt.value(INK))
-)
-
-# Magnitude legend - star markers (brand green)
-legend_points = (
-    alt.Chart(legend_stars)
-    .mark_circle(opacity=0.95, color=BRAND)
-    .encode(
-        x=alt.X("lx:Q", scale=alt.Scale(domain=[-plot_bound, plot_bound])),
-        y=alt.Y("ly:Q", scale=alt.Scale(domain=[-plot_bound, plot_bound])),
-        size=alt.Size("lsize:Q", legend=None, scale=size_scale),
-    )
-)
-
-# Magnitude legend - text labels
-legend_text = (
-    alt.Chart(legend_stars)
-    .mark_text(fontSize=13, align="left", dx=20, opacity=0.85)
-    .encode(x="lx:Q", y="ly:Q", text="label:N", color=alt.value(INK_SOFT))
-)
-
-# Legend title
-legend_title_df = pd.DataFrame([{"lx": 0.92, "ly": -0.62}])
-legend_title = (
-    alt.Chart(legend_title_df)
-    .mark_text(fontSize=14, fontWeight="bold", align="left", opacity=0.95)
-    .encode(x="lx:Q", y="ly:Q", text=alt.value("Magnitude"), color=alt.value(INK))
-)
-
-# Combine all layers
 chart = (
-    (
-        boundary
-        + ra_grid
-        + dec_grid
-        + ra_labels
-        + lines
-        + triangle_lines
-        + field_points
-        + star_points
-        + labels
-        + triangle_label
-        + legend_points
-        + legend_text
-        + legend_title
-    )
+    alt.layer(sky, grid, rim_labels, dec_labels, field_points, lines, triangle_lines, star_points, names, triangle_name)
+    .project(**projection.to_dict())
     .properties(
-        # The fitted view loses about 7% of its height to the title block: a narrower
-        # chart keeps the view square, so the sky disc stays circular
         width=558,
         height=600,
         padding=10,
@@ -549,8 +503,6 @@ chart = (
         ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
-    .configure_axis(grid=False, domainColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
-    .configure_title(color=INK)
 )
 
 # Save PNG (square target) + interactive HTML
