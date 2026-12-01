@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 90/100 | Created: 2026-06-15
@@ -20,47 +20,70 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — clinical semantic assignment: red=right ear, blue=left ear
-RIGHT_COLOR = "#AE3030"  # Imprint matte red (position 5)
-LEFT_COLOR = "#4467A3"  # Imprint blue (position 3)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data: noise-induced high-frequency sensorineural loss (occupational audiometry)
-frequencies = [125, 250, 500, 1000, 2000, 4000, 8000]
-threshold_right = [15, 20, 20, 25, 40, 70, 75]
-threshold_left = [10, 15, 20, 30, 50, 65, 70]
+# Constants
+# Clinical convention: red circles (O) for the right ear, blue crosses (X) for the left ear
+RIGHT_COLOR, LEFT_COLOR = "#AE3030", "#4467A3"  # Imprint red (5) and blue (3)
+RIGHT_SHAPE, LEFT_SHAPE = 1, 4  # lets-plot shapes: open circle, cross
+# Hearing-loss severity scale in dB HL: (label, upper bound, Imprint fill color, fill alpha); Normal starts at -10
+SEVERITY_FLOOR = -10
+SEVERITY_BANDS = [
+    ("Normal", 25, "#009E73", 0.08),
+    ("Mild", 40, "#99B314", 0.10),
+    ("Moderate", 55, "#BD8233", 0.12),
+    ("Mod. Severe", 70, "#BD8233", 0.16),
+    ("Severe", 90, "#AE3030", 0.12),
+    ("Profound", 120, "#AE3030", 0.22),
+]
 
-df_ears = pd.DataFrame(
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (Hz)"  # role: frequency
+RIGHT_EAR = "Right Ear"  # role: threshold_right
+LEFT_EAR = "Left Ear"  # role: threshold_left
+THRESHOLD = "Hearing Level (dB HL)"  # role: extra
+EAR = "Ear"  # role: extra
+
+# Data: noise-induced high-frequency sensorineural loss; replace with your own table, for example df = pd.read_csv("audiogram.csv")
+df = pd.DataFrame(
     {
-        "frequency": frequencies * 2,
-        "threshold": threshold_right + threshold_left,
-        "ear": pd.Categorical(["Right Ear"] * 7 + ["Left Ear"] * 7, categories=["Right Ear", "Left Ear"], ordered=True),
+        FREQUENCY: [125, 250, 500, 1000, 2000, 4000, 8000],
+        RIGHT_EAR: [15, 20, 20, 25, 40, 70, 75],
+        LEFT_EAR: [10, 15, 20, 30, 50, 65, 70],
     }
 )
 
-# Severity band rectangles (ymin/ymax in dB HL data coordinates)
-# Fill colors from Imprint palette at low alpha — structural background, not data series
+# Plot: reads only df and the constants above
+ears = [RIGHT_EAR, LEFT_EAR]
+long = df.melt(id_vars=FREQUENCY, value_vars=ears, var_name=EAR, value_name=THRESHOLD).dropna()
+long[EAR] = pd.Categorical(long[EAR], categories=ears, ordered=True)
+test_freqs = sorted(df[FREQUENCY].dropna().astype(float).unique())
+x_lo, x_hi = test_freqs[0] / 1.25, test_freqs[-1] * 1.25
+y_top = SEVERITY_BANDS[-1][1]
+
+lowers = [SEVERITY_FLOOR] + [upper for _, upper, _, _ in SEVERITY_BANDS[:-1]]
 bands_df = pd.DataFrame(
     {
-        "xmin": [100.0] * 6,
-        "xmax": [10000.0] * 6,
-        "ymin": [-10.0, 25.0, 40.0, 55.0, 70.0, 90.0],
-        "ymax": [25.0, 40.0, 55.0, 70.0, 90.0, 120.0],
-        "fill_col": ["#009E73", "#99B314", "#BD8233", "#BD8233", "#AE3030", "#AE3030"],
-        "alpha_val": [0.08, 0.10, 0.12, 0.16, 0.12, 0.22],
+        "xmin": x_lo,
+        "xmax": x_hi,
+        "ymin": lowers,
+        "ymax": [upper for _, upper, _, _ in SEVERITY_BANDS],
+        "fill_col": [color for _, _, color, _ in SEVERITY_BANDS],
+        "alpha_val": [alpha for _, _, _, alpha in SEVERITY_BANDS],
     }
 )
-
 band_labels_df = pd.DataFrame(
     {
-        "x": [9500.0] * 6,
-        "y": [7.5, 32.5, 47.5, 62.5, 80.0, 105.0],
-        "label": ["Normal", "Mild", "Moderate", "Mod. Severe", "Severe", "Profound"],
+        "x": x_hi * 0.95,
+        "y": (bands_df["ymin"] + bands_df["ymax"]) / 2,
+        "label": [name for name, _, _, _ in SEVERITY_BANDS],
     }
 )
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=INK_SOFT, size=0.3),
     panel_grid_minor=element_blank(),
     axis_title=element_text(color=INK, size=12),
@@ -88,22 +111,18 @@ plot = (
     # Severity band labels (right edge)
     + geom_text(data=band_labels_df, mapping=aes(x="x", y="y", label="label"), color=INK_MUTED, size=3.0, hjust=1)
     # Connecting lines per ear
-    + geom_line(data=df_ears, mapping=aes(x="frequency", y="threshold", color="ear"), size=1.0)
+    + geom_line(data=long, mapping=aes(x=FREQUENCY, y=THRESHOLD, color=EAR), size=1.0)
     # Threshold markers: O (shape=1) for right ear, X (shape=4) for left ear
-    + geom_point(
-        data=df_ears, mapping=aes(x="frequency", y="threshold", color="ear", shape="ear"), size=4.5, stroke=1.5
-    )
+    + geom_point(data=long, mapping=aes(x=FREQUENCY, y=THRESHOLD, color=EAR, shape=EAR), size=4.5, stroke=1.5)
     + scale_color_manual(values=[RIGHT_COLOR, LEFT_COLOR], name="")
-    + scale_shape_manual(values=[1, 4], name="")
+    + scale_shape_manual(values=[RIGHT_SHAPE, LEFT_SHAPE], name="")
     # Log x-axis with standard audiometric frequency labels
     + scale_x_log10(
-        breaks=[125, 250, 500, 1000, 2000, 4000, 8000],
-        labels=["125", "250", "500", "1k", "2k", "4k", "8k"],
-        limits=[100, 10000],
+        breaks=test_freqs, labels=[f"{f / 1000:g}k" if f >= 1000 else f"{f:g}" for f in test_freqs], limits=[x_lo, x_hi]
     )
     # Inverted y-axis: 0 dB HL (best hearing) at top, loss increases downward
-    + scale_y_reverse(breaks=list(range(-10, 121, 10)), limits=[-10, 120])
-    + labs(x="Frequency (Hz)", y="Hearing Level (dB HL)", title="audiogram-clinical · python · letsplot · anyplot.ai")
+    + scale_y_reverse(breaks=list(range(SEVERITY_FLOOR, y_top + 1, 10)), limits=[SEVERITY_FLOOR, y_top])
+    + labs(x=FREQUENCY, y=THRESHOLD, title="audiogram-clinical · python · letsplot · anyplot.ai")
     + theme_bw()
     + anyplot_theme
     + ggsize(600, 600)
