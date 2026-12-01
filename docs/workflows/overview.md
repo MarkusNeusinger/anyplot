@@ -128,7 +128,7 @@ impl-generate.yml
   |     Python: adaptability and readiness self-check, Step 3c;
   |     every language: visual self-check of both renders with the review's questions
   |     and a computed check of the plot's own claims, Step 4; results in the commit
-  |     body's "Visual self-check:", "Contract self-check:" and "Claims self-check:" lines)
+  |     body's "Visual self-check:" and "Contract self-check:" lines)
   |     or, with source_ref, takes the file from that ref and renders it (adopt mode)
   |-- Fails if the pushed branch doesn't carry the workspace's implementation file, or the commit changes a dependency file
   |-- Creates metadata/{language}/{library}.yaml (initial)
@@ -389,6 +389,7 @@ Then one rule per setting that a library prompt states as mandatory, as a hard r
 | `altair-autosize` | altair | A single or layered chart doesn't fit its size with `autosize` type `fit`, as a keyword or as the first argument of `alt.AutoSizeParams`. Compound charts can't fit and are exempt: the concat, facet and repeat calls, a row, column or facet channel, and `\|` or `&` next to a name bound to a chart. A pandas mask is no composition. A chart composed out of a list or by a function, such as `functools.reduce(operator.or_, charts)`, isn't recognised as compound. |
 | `plotly-autosize` | plotly | The layout turns `autosize` on. |
 | `letsplot-wrap` | letsplot | A plot with a fixed aspect isn't held by a `gggrid` or `ggbunch` that carries the page colour. The rule reads the statements in order: the wrapper holds the plot when its arguments name it (also through a list), and it carries the page colour when its own expression, or a later statement on the name it went to, adds a `theme(plot_background=element_rect(fill=…))` or a named theme that does. A theme inside the wrapper's arguments paints only a panel. |
+| `letsplot-panel-frame` | letsplot | The theme's `panel_background` is an `element_rect` without a color, a size, or a linetype, so lets-plot draws its default dark stroke, a frame on all four sides. `None` counts as the default. One `panel_background` in the file that sets a stroke or is blank leaves the file unflagged. |
 | `bbox-tight` | matplotlib, seaborn | The figure is saved with `bbox_inches="tight"`. |
 | `animation` | chartjs, echarts, highcharts, muix | The entrance animation stays on: no `animation: false` (Highcharts: fewer than the two the prompt asks for, the chart's and the series'), or no `skipAnimation` in MUI X. A name bound to `false` counts as `false`, and a named object that holds the switch counts once for each place it's used. A value the file doesn't resolve leaves it unjudged. |
 
@@ -485,7 +486,7 @@ The session fixes every line that isn't advisory, on a regeneration also the one
 
 The review reads the picture and doesn't recompute it, so a plot that states something its own data contradicts passes it: a "Mercator" title over a map in another projection, a change indicator that says "up" over a line that falls, a maze whose goal no corridor reaches. In Step 4 of `impl-generate-claude.md`, after the questions it answers by eye, the generating session lists every claim the plot states that its data or structure can confirm or refute, and checks each one with a short computation outside the file: printed numbers and words, two parts that show one quantity, the legend against what is drawn, an axis title's unit and sign against its ticks, a named method or property, and a structural rule the spec states, such as exactly one route through a maze or a symbology's check digit. It tests what the file hands to its plot calls, not only the code that produced it.
 
-A failed claim is fixed in Step 4's one fix round, by deriving the claim from the data, correcting the structure, or correcting the claim's words. The check stays out of the committed file, which carries no checking code. The commit body carries the result in a `Claims self-check:` line: `pass (N checked)`, `fixed (<claims>), N checked`, `open (<claims>), N checked`, or `none`.
+A failed claim is fixed in Step 4's one fix round, by deriving the claim from the data, correcting the structure, or correcting the claim's words. The check stays out of the committed file, which carries no checking code. The commit body carries no line about it: until 2026-12-01 it did, and of 145 sessions read, 85 mentioned the check in their closing message, at least 41 of which said that a "pass" stood for no computation ([the decision](../decisions/2026-12-01-no-claims-line-without-a-proof.md)). A claim that still fails after the fix round is named in the body.
 
 #### Promotion to production
 

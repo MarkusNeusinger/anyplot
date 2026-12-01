@@ -244,7 +244,7 @@ GRID_MINOR  = "rgba(26,26,23,0.05)" if THEME == "light" else "rgba(240,239,232,0
 
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid_major=element_line(color=GRID, size=0.3),
     panel_grid_minor=element_line(color=GRID_MINOR, size=0.2),
     axis_title=element_text(color=INK),
@@ -259,6 +259,8 @@ anyplot_theme = theme(
 
 plot = (ggplot(df, aes(x=STUDY_HOURS, y=EXAM_SCORE)) + geom_point(color=IMPRINT_PALETTE[0]) + anyplot_theme)
 ```
+
+**Give `panel_background` `size=0`.** An `element_rect` with only a `fill` draws lets-plot's default dark stroke, so the panel sits in a box on all four sides, whichever theme it is added to. Don't hide the stroke with `color=PAGE_BG`: it paints over the axis lines. Set a visible stroke only when the plot type needs an enclosed panel, as the style guide's spine rule says.
 
 ## Output Files
 
