@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -51,9 +51,15 @@ times = np.concatenate([failure_times, suspension_times])
 is_censored = np.concatenate([np.zeros(25, dtype=bool), np.ones(8, dtype=bool)])
 order = np.argsort(times)
 times, is_censored = times[order], is_censored[order]
-# Median rank plotting positions (Bernard): (i - 0.3) / (n + 0.4), i counts failures only
-failure_rank = np.cumsum(~is_censored)
-df = pd.DataFrame({TIME: times, PROB: (failure_rank - 0.3) / (len(times) + 0.4), CENSORED: is_censored})
+# Median rank plotting positions (Bernard) on Johnson's adjusted ranks, which account for the suspended units
+n_units = len(times)
+adjusted_rank = np.zeros(n_units)
+previous_rank = 0.0
+for pos in range(n_units):
+    adjusted_rank[pos] = previous_rank + (n_units + 1 - previous_rank) / (1 + n_units - pos)
+    if not is_censored[pos]:  # a suspension is plotted at its hypothetical rank but does not advance the count
+        previous_rank = adjusted_rank[pos]
+df = pd.DataFrame({TIME: times, PROB: (adjusted_rank - 0.3) / (n_units + 0.4), CENSORED: is_censored})
 
 # Plot: reads only df and the constants above
 STATUS = "Observation"
@@ -88,7 +94,7 @@ y_ticks = [np.log(-np.log(1 - p)) for p in PROB_LEVELS]
 df_h_seg = pd.DataFrame({X: [log_eta - 0.4], XEND: [log_eta + 0.4], Y: [ref_y], YEND: [ref_y]})
 df_v_seg = pd.DataFrame({X: [log_eta], XEND: [log_eta], Y: [ref_y - 0.28], YEND: [ref_y + 0.28]})
 df_eta_pt = pd.DataFrame({X: [log_eta], Y: [ref_y]})
-df_eta_label = pd.DataFrame({X: [log_eta], Y: [ref_y + 0.55], LABEL: [f"η = {eta_fit:.0f} hrs\n(63.2%)"]})
+df_eta_label = pd.DataFrame({X: [log_eta + 0.06], Y: [ref_y - 0.55], LABEL: [f"η = {eta_fit:.0f} hrs\n(63.2%)"]})
 df_annot = pd.DataFrame(
     {
         X: [fit_x[0] + 0.1],
@@ -154,7 +160,7 @@ plot = (
         mapping=aes(x=X, y=Y, label=LABEL),
         size=5,
         color=COLOR_ETA,
-        hjust=0.5,
+        hjust=0,
         fontface="bold",
         inherit_aes=False,
     )
