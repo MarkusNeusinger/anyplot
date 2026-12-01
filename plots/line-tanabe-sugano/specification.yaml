@@ -14,9 +14,9 @@ suggested: MarkusNeusinger
 sources:
   data: computed
   inspired_by:
-    - title: "TanabeSugano"
+    - title: "TanabeSugano: Python-based Eigensolver for Tanabe-Sugano Diagrams"
       url: "https://github.com/Anselmoo/TanabeSugano"
-      doi: "10.5281/zenodo.7751230"
+      doi: "10.5281/zenodo.3402463"
   references:
     - title: "Y. Tanabe and S. Sugano, On the Absorption Spectra of Complex Ions. I, J. Phys. Soc. Jpn. 9, 753 (1954)"
       url: "https://doi.org/10.1143/JPSJ.9.753"
