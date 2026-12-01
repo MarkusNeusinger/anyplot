@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -45,7 +45,7 @@ PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
 # Data: WHO-style weight-for-age reference for boys, 0–36 months; replace with your own table,
 # for example df = pd.read_csv("growth.csv") (patient columns are empty where no visit happened)
 age_months = np.linspace(0, 36, 73)
-median_weight = 3.3 + 0.7 * age_months - 0.012 * age_months**2 + 0.00012 * age_months**3
+median_weight = 3.3 + 4.2 * (1 - np.exp(-age_months / 4)) + 0.19 * age_months  # ~9.6 kg at 12, 12.0 at 24, 14.3 at 36
 sd_factor = 0.35 + 0.03 * age_months
 z_scores = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]
 visit_ages = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36]
