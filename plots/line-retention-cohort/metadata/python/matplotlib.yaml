@@ -2,47 +2,50 @@ library: matplotlib
 language: python
 specification_id: line-retention-cohort
 created: '2026-03-16T20:43:57Z'
-updated: '2026-06-20T03:25:09Z'
+updated: '2026-12-01T20:34:53Z'
 generated_by: claude-sonnet
-workflow_run: 27858416196
+workflow_run: 46738168431
 issue: 4572
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Perfect palette compliance: Imprint canonical order across 5 cohorts, both themes
-    fully theme-adaptive'
-  - Intentional graduated linewidth + alpha hierarchy matches spec requirement elegantly
-    and creates clear visual storytelling
-  - Path effects (pe.Stroke) add professional line definition rarely used in basic
-    implementations
-  - All spec requirements satisfied, including the 20% reference line with annotation
-    and n= sizes in legend
+  - Page-colored patheffects halo (pe.Stroke + pe.Normal) and PAGE_BG marker edges
+    keep crossing cohort curves separable in both themes
+  - Graded linewidth, alpha and marker size interpolated over the cohort rank, so
+    the emphasis on recent cohorts holds for any number of cohorts
+  - 'Fully theme-adaptive chrome: Imprint order from #009E73, correct surfaces, legend
+    on the elevated surface, all text readable in both renders'
+  - Tidy df with column constants, axis labels, x-limits, ticks and the annotation
+    position all derived from the data
   weaknesses:
-  - 'DE-01 could be elevated with slightly more typography refinement: title fontweight
-    is the same medium as axis labels, missing stronger hierarchical contrast'
-  - DE-03 could push further with a subtle emphasis annotation calling out the retention
-    improvement trend explicitly
+  - 'VQ-02 (both): the descender of the ''g'' in the ''20% retention target'' annotation
+    is covered by the Apr 2025 marker at week 12 (≈23%), and the leader line runs
+    under that marker → keep the label at least ~4 pt clear of every marker, e.g.
+    place it at a level no curve occupies at its x position. Likely cause: xytext=(max
+    week − 1.8, TARGET + 5) lands on the Apr curve''s last point.'
+  - 'Suggestion: a light ''(%)'' unit in the y-axis title would make the axis read
+    on its own without the tick formatter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "line-retention-cohort · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Axis labels "Weeks Since Signup" and "Retained Users" in dark ink (fontsize=10). Tick labels in INK_SOFT (#4A4A44) at fontsize=8, all readable. Legend in upper right with elevated-bg frame and INK_SOFT text.
-      Data: Five cohort lines in canonical Imprint order — Jan 2025 (#009E73 green), Feb 2025 (#C475FD lavender), Mar 2025 (#4467A3 blue), Apr 2025 (#BD8233 ochre), May 2025 (#AE3030 matte red). Graduated linewidths (2.0→3.2) and alpha (0.60→1.0), circular markers with background-edge. Dashed 20% reference line with annotation.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'line-retention-cohort · python · matplotlib · anyplot.ai' in dark ink at ~55% of the width; axis titles 'Weeks Since Signup' / 'Retained Users' and tick labels (0-12, 0%-100%) in dark soft ink; legend upper right in a square frame on #FFFDF6; all readable.
+      Data: five cohort lines with circle markers — Jan 2025 #009E73 (faintest, thinnest), Feb #C475FD, Mar #4467A3, Apr #BD8233, May #AE3030 (boldest) — all starting at 100% at week 0 and decaying to plateaus between ~9% and ~31%; dashed grey 20% target line behind the curves with an italic label whose 'g' descender is touched by the Apr week-12 marker.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark background. Axis labels and tick labels in INK_SOFT (#B8B7B0), all readable — no dark-on-dark failure. Legend frame uses #242420 elevated background with light text. Reference annotation in muted light (#A8A79F).
-      Data: All five Imprint palette data colors are visually identical to the light render — only chrome flips. Lines and markers distinguishable from the dark background. Brand green #009E73 (Jan 2025) remains clearly visible.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and axis titles in light ink, ticks and legend text in light soft grey, legend on #242420 with a light frame; no dark-on-dark text.
+      Data: same five Imprint colors as the light render; halos and marker edges switch to the dark page color; older cohorts (Jan green at alpha 0.6, Mar blue) dimmer but distinguishable; same annotation/marker contact at week 12.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -50,77 +53,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (adaptive title, axis 10pt, ticks 8pt,
-          legend 8pt). Balanced proportions, readable in both themes.
+        comment: Explicit sizes (title 12, axis titles 10, ticks/legend/annotation
+          8), all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No text overlap. Annotation placed clearly above converging lines
-          in weeks 9-12.
+        passed: false
+        comment: The descender of the 'g' in '20% retention target' is covered by
+          the Apr 2025 week-12 marker (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Graduated marker sizes (5-7) and line widths (2.0-3.2) optimal for
-          5-cohort, 13-point density. Path effects add crisp line outlines.
+        comment: 13 points per cohort with prominent markers; fainter older cohorts
+          still visible on both backgrounds; legend glyphs match the lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe across 5 hues. Graduated alpha provides
-          additional luminance-based differentiation.
+        comment: Five Imprint hues plus graded width/alpha; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good utilization, legend within bounds,
-          no clipping in either theme.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels. Percentage unit conveyed via FuncFormatter in
-          tick labels.
+        comment: '''Weeks Since Signup'' and ''Retained Users'' with % ticks carrying
+          the unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order for all 5 positions,
-          correct backgrounds in both themes, data colors identical across themes.'
+        comment: 'Jan 2025 #009E73 first, canonical Imprint order, #FAF8F1/#1A1A17
+          backgrounds, data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above defaults: path effects (pe.Stroke), graduated linewidth+alpha,
-          marker edge colors set to PAGE_BG. Intentional hierarchy. Not quite publication-ready
-          level.'
+        passed: false
+        comment: Page-colored pe.Stroke halo around each line and marker edges in
+          PAGE_BG separate crossing curves cleanly — beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Top/right spines removed, y-axis grid at alpha=0.15, legend with
-          fancybox=False and custom colors, tight_layout. Good refinement.
+        passed: false
+        comment: Y-only grid at 0.15, x-limits padded to the week range, square-framed
+          legend on the elevated surface
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Graduated opacity creates clear visual hierarchy (May 2025 boldest),
-          20% benchmark reference line adds analytical context. Retention improvement
-          trend visible.
+        passed: false
+        comment: The recent-cohort emphasis and the 20% benchmark are what the Notes
+          offer; no hierarchy chosen beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -130,29 +130,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Line chart with per-cohort retention curves, all starting at 100%.
+        comment: Multi-cohort retention line chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 100% start, distinct colors + legend with n=, y-axis 0-100% with
-          grid, x-axis=time since signup, graduated opacity/linewidth, dashed 20%
-          reference line.
+        comment: C1 all curves start at 100% at week 0; C2 weeks since signup; C3
+          y 0-100% with gridlines; C4 distinct colors + legend 'Mon YYYY (n=…)'; C5
+          older cohorts fainter but distinguishable, dashed 20% line behind the curves
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=weeks since signup (0-12), Y=retention percentage (0-100%). All
-          cohorts correctly mapped.
+        comment: X weeks 0-12, Y percent 0-105 axis, marks at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: line-retention-cohort · python · matplotlib · anyplot.ai.
-          Legend: cohort label + n= size.'
+        comment: Exact mandated title; legend labels give cohort and size
     data_quality:
       score: 15
       max: 15
@@ -162,22 +160,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 cohorts, 13 data points per cohort, exponential decay with plateauing
-          behavior, varied plateau levels (8-30%).
+        comment: Steep early drop, plateaus at different levels, crossing curves,
+          recent cohorts retaining better
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly signup cohorts Jan-May 2025, realistic sizes (1100-1510),
-          plausible retention improvement trend, neutral business context.
+        comment: Monthly signup cohorts Jan-May 2025 with 1,102-1,510 users — neutral
+          product analytics
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention 100% to 8-30% plateau realistic for SaaS. Weekly granularity
-          appropriate. Base decay rates (0.78-0.88/week) produce believable curves.
+        comment: Week-12 retention between ~9% and ~31% is plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,53 +185,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> plot -> save. No functions or classes.
+        comment: Imports → constants → Data → Plot → Save; graded() is a short pure
+          math helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: patheffects, pyplot, ticker, numpy. os/sys used
-          for theme env and self-shadow fix.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. sys.path fix necessary for file named matplotlib.py.
-          Graduated lists are readable.
+        comment: groupby loop, np.interp for the grading; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, dpi=400, no bbox_inches='tight'. Current
-          matplotlib API.
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Uses Axes methods throughout (ax.plot, ax.axhline, ax.annotate),
-          mticker.FuncFormatter, plt.setp() for legend. Very idiomatic.
+        passed: false
+        comment: Axes API throughout, DataFrame groupby feeding ax.plot, mticker.FuncFormatter
+          for percent ticks, ax.annotate with arrowprops
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: matplotlib.patheffects (pe.Stroke + pe.Normal) for line outlining
-          is distinctly matplotlib-specific. FuncFormatter also library-specific.
+        passed: false
+        comment: matplotlib.patheffects Stroke+Normal halo is matplotlib-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T20:31:36Z'
 impl_tags:
   dependencies: []
   techniques:
