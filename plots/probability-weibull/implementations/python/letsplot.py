@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: pending | Updated: 2026-11-30
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 # ruff: noqa: F403, F405
