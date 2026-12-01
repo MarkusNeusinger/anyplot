@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -71,9 +71,6 @@ pole_trend_rad = np.radians((df[DIP_DIRECTION] + 180) % 360)
 pole_r = np.sqrt(2) * np.sin(np.radians(df[DIP]) / 2)
 df["pole_x"] = pole_r * np.sin(pole_trend_rad)
 df["pole_y"] = pole_r * np.cos(pole_trend_rad)
-
-# Scale marker size by dip angle for visual hierarchy (steeper dips = larger markers)
-df["marker_size"] = 80 + (df[DIP] / 90) * 120
 
 # Square canvas: 6 x 6 in @ dpi=400 -> 2400 x 2400 px (hard contract)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
@@ -163,50 +160,36 @@ for az in range(30, 360, 30):
         zorder=6,
     )
 
-# Density contours per feature type using seaborn kdeplot with hue
-n_collections_before = len(ax.collections)
-n_lines_before = len(ax.lines)
-
-sns.kdeplot(
-    data=df,
-    x="pole_x",
-    y="pole_y",
-    hue=FEATURE_TYPE,
-    hue_order=feature_names,
-    palette=[sns.desaturate(palette_dict[n], 0.45) for n in feature_names],
-    fill=True,
-    levels=5,
-    thresh=0.2,
-    alpha=0.22,
-    bw_adjust=0.7,
-    ax=ax,
-    zorder=2,
-    legend=False,
+# Kamb density contours over all poles: counts inside a counting cone of area fraction
+# A = 9 / (N + 9), contoured in multiples of the count's standard deviation (sigma)
+valid = df[["pole_x", "pole_y"]].dropna()
+n_poles = len(valid)
+pole_k = np.sqrt(1 - (valid["pole_x"] ** 2 + valid["pole_y"] ** 2) / 2)
+pole_vec = np.column_stack(
+    [valid["pole_x"] * pole_k, valid["pole_y"] * pole_k, 1 - valid["pole_x"] ** 2 - valid["pole_y"] ** 2]
 )
-sns.kdeplot(
-    data=df,
-    x="pole_x",
-    y="pole_y",
-    hue=FEATURE_TYPE,
-    hue_order=feature_names,
-    palette=[sns.desaturate(palette_dict[n], 0.6) for n in feature_names],
-    levels=5,
-    thresh=0.2,
-    linewidths=0.5,
-    bw_adjust=0.7,
-    ax=ax,
-    zorder=2,
-    legend=False,
+pole_vec = np.vstack([pole_vec, -pole_vec])  # antipodes keep counting cones that cross the rim whole
+cone_fraction = 9 / (n_poles + 9)
+cone_cos = 1 - 2 * cone_fraction
+grid_axis = np.linspace(-1, 1, 241)
+grid_x, grid_y = np.meshgrid(grid_axis, grid_axis)
+grid_r2 = grid_x**2 + grid_y**2
+grid_k = np.sqrt(np.clip(1 - grid_r2 / 2, 0, None))
+grid_vec = np.stack([grid_x * grid_k, grid_y * grid_k, 1 - grid_r2], axis=-1)
+cone_counts = (grid_vec @ pole_vec.T >= cone_cos).sum(axis=-1)
+expected = n_poles * cone_fraction
+sigma = np.sqrt(n_poles * cone_fraction * (1 - cone_fraction))
+density_sigma = np.where(grid_r2 <= 1, (cone_counts - expected) / sigma, np.nan)
+density_levels = np.arange(1, np.nanmax(density_sigma) + 1, 1)
+kamb = ax.contour(
+    grid_x, grid_y, density_sigma, levels=density_levels, colors=INK, linewidths=0.9, linestyles="solid", zorder=2
 )
 
 # Clip density contours to the primitive circle
 clip_circle = plt.Circle((0, 0), 1.0, transform=ax.transData, fill=False)
 ax.add_patch(clip_circle)
 clip_circle.set_visible(False)
-for c in ax.collections[n_collections_before:]:
-    c.set_clip_path(clip_circle)
-for line in ax.lines[n_lines_before:]:
-    line.set_clip_path(clip_circle)
+kamb.set_clip_path(clip_circle)
 
 # Great circles for representative planes (3 per feature type)
 for feature_type in feature_names:
@@ -227,7 +210,7 @@ for feature_type in feature_names:
         gc_y = gc_r * np.cos(gc_trend)
         ax.plot(gc_x, gc_y, color=palette_dict[feature_type], linewidth=1.2, alpha=0.6, zorder=3)
 
-# Poles using seaborn scatterplot with hue, shape and size encoding
+# Poles using seaborn scatterplot with hue and shape encoding
 sns.scatterplot(
     data=df,
     x="pole_x",
@@ -237,8 +220,7 @@ sns.scatterplot(
     style=FEATURE_TYPE,
     style_order=feature_names,
     markers=marker_map,
-    size="marker_size",
-    sizes=(22, 55),
+    s=40,
     palette=palette_dict,
     edgecolor=ELEVATED_BG,
     linewidth=0.5,
@@ -250,7 +232,7 @@ sns.scatterplot(
 
 # Style
 ax.set_xlim(-1.22, 1.22)
-ax.set_ylim(-1.22, 1.22)
+ax.set_ylim(-1.5, 1.22)
 ax.set_xlabel("")
 ax.set_ylabel("")
 ax.set_xticks([])
@@ -274,10 +256,13 @@ for ft in feature_names:
         )
     )
 
+handles.append(plt.Line2D([0], [0], color=INK, linewidth=0.9, label="Kamb density (1σ steps)"))
+
 legend = ax.legend(
     handles=handles,
     title=FEATURE_TYPE,
-    loc="upper left",
+    loc="lower center",
+    ncol=3,
     fontsize=9,
     title_fontsize=10,
     framealpha=0.92,
@@ -285,7 +270,7 @@ legend = ax.legend(
     edgecolor=INK_SOFT,
     fancybox=True,
     shadow=False,
-    bbox_to_anchor=(-0.02, 1.02),
+    bbox_to_anchor=(0.5, -0.01),
 )
 legend.get_title().set_fontweight("semibold")
 legend.get_title().set_color(INK)
@@ -295,8 +280,8 @@ for text in legend.get_texts():
 # Measurement count annotation
 n_total = len(df)
 ax.text(
-    0.98,
-    -0.02,
+    0.99,
+    0.995,
     f"n = {n_total} measurements",
     transform=ax.transAxes,
     fontsize=9,
