@@ -2,126 +2,125 @@ library: plotnine
 language: python
 specification_id: pictogram-basic
 created: '2026-03-10T22:41:03Z'
-updated: '2026-06-03T14:18:57Z'
+updated: '2026-11-30T20:55:37Z'
 generated_by: claude-sonnet
-workflow_run: 26889376111
+workflow_run: 46510144802
 issue: 4674
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
-  - Full spec compliance including partial icon representation with dashed outlines
-  - Correct Imprint palette with semantic color matching (Grapes→lavender, Bananas→ochre,
-    Strawberries→red)
-  - Clean theme-adaptive chrome — both renders pass legibility checks
-  - Sorted data creates natural visual hierarchy
-  - Creative use of multi-layer geom_tile to represent fractional icons
-  - Clean, deterministic code with proper KISS structure
+  - Partial icons drawn as a dashed full-size outline plus a left-aligned tile whose
+    width is mapped as an aesthetic, so each remainder reads as a cut icon rather
+    than a smaller whole one
+  - coord_fixed keeps the tiles truly square, so the 'Each square' legend key is the
+    same icon the rows use
+  - A constant mapped to fill lets plotnine generate the unit legend natively instead
+    of a hand-drawn key
+  - 'Clear typographic hierarchy: bold ink value labels, soft-ink category labels,
+    muted caption, all on theme tokens readable in both renders'
+  - 'Linear, deterministic code: one loop builds the tile table, then four layers'
   weaknesses:
-  - Partial fill icons at alpha=0.3 are faint in the light render (pale ochre/lavender/blue
-    on cream) and blend into the dark background; increase alpha to ~0.5-0.6 for better
-    visibility
-  - 'Canvas utilization is low: data rows span only ~35% of canvas width and ~20%
-    of canvas height; reduce plot_margin from 0.06 to 0.03 and adjust scale_y_discrete
-    expand to tighten spacing'
-  - Large dead zones above the Apples row and below the Strawberries row before the
-    legend; use scale_y_discrete expand parameter to reduce vertical spacing
+  - 'Suggestion: the 0.4 remainders (Oranges, Strawberries) could use a slightly stronger
+    unfilled tint in the dark render so the cut edge stands out more against the #1A1A17
+    page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "pictogram-basic · python · plotnine · anyplot.ai" in bold dark text (~65% width). Category labels (Apples, Grapes, Oranges, Bananas, Strawberries) on left y-axis in dark secondary text. Value labels (35k, 28k, 22k, 18k, 12k) in bold dark text to the right of rows. Caption in muted small text at bottom. All readable.
-      Data: Full tile icons in Imprint palette — Apples #009E73, Grapes #C475FD, Oranges #4467A3, Bananas #BD8233, Strawberries #AE3030. First series is #009E73. Partial tiles show dashed outlines + alpha=0.3 left-aligned fills (somewhat faint on cream background).
-      Legibility verdict: PASS — all text readable, minor note: partial fill icons are faint at 0.3 alpha
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'pictogram-basic · python · plotnine · anyplot.ai' (~55% of the width); category labels Apples, Grapes, Oranges, Bananas, Strawberries right-aligned on the left in soft dark grey; bold dark value labels 35k, 28k, 22k, 18k, 12k after each row at the category-label size; legend at the bottom with a green square key and 'Each square = 5k tonnes' on an elevated cream box; muted caption 'Partial squares show fractional units'. All readable.
+      Data: five left-aligned rows of square tiles, all #009E73: Apples 7, Grapes 5 + 0.6, Oranges 4 + 0.4, Bananas 3 + 0.6, Strawberries 2 + 0.4. Each partial icon has a dashed green full-size outline, a solid left part in proportion to the fraction and a faint green remainder. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, y-axis labels, value labels, and caption all render in light-colored text. Legend text light-colored. No dark-on-dark failures detected. All text clearly readable against dark background.
-      Data: Colors identical to light render — Apples #009E73, Grapes #C475FD, Oranges #4467A3, Bananas #BD8233, Strawberries #AE3030. Partial fills (alpha=0.3) on dark background are somewhat dark (especially ochre for Bananas and red for Strawberries), but dashed outlines preserve visibility.
-      Legibility verdict: PASS — all chrome elements properly light-colored; data colors preserved
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and value labels in light ink, category labels and caption in light grey, legend on a dark elevated box with light grey text. No dark-on-dark text.
+      Data: tile green identical to the light render; partial remainders a dark green tint over the page, outlined by the dashed border and visible; brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; readable in both themes; title ~65%
-          width. Minor: value labels small at mobile scale.'
+        comment: Title 12 pt, category labels 9 pt, bold value labels at the same
+          size, legend 9 pt, caption 7 pt; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: No text collides with text or tiles in either render; value labels
+          sit clear of each row end.
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Full icons clear. Partial fill icons at alpha=0.3 are faint in light
-          render and dark in dark render; dashed outlines compensate but partial icons
-          could be more prominent.
+        comment: Large solid square tiles; partial icons have a dashed full-size outline
+          plus a faint remainder, visible on both backgrounds; legend key visible
+          on both surfaces.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; categories use color + positional encoding
-          redundantly.
+        comment: Single brand green on both surfaces; rows identified by label and
+          position, no color-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 2
+        score: 4
         max: 4
         passed: true
-        comment: Data rows span ~35% canvas width and ~20% canvas height; noticeable
-          empty space above/below data rows; legend somewhat isolated.
+        comment: Square tiles via coord_fixed; the rows fill the canvas height with
+          title, legend and caption fitted; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive category labels on Y-axis; correct title format; FAO
-          attribution in caption.
+        comment: No value axis (permitted, C5); category labels and the legend 'Each
+          square = 5k tonnes' carry the unit.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; semantic matches (Grapes→lavender, Bananas→ochre,
-          Strawberries→red); backgrounds #FAF8F1/#1A1A17; both renders theme-correct.'
+        comment: '#009E73 for every row; backgrounds #FAF8F1 / #1A1A17; legend on
+          the ELEVATED_BG token; both renders theme-correct.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above configured default: semantic color matching, sorted data hierarchy,
-          clean void theme, attribution. Not publication-ready.'
+        passed: false
+        comment: 'Deliberate three-level hierarchy beyond the baseline: bold ink value
+          labels against soft-ink category labels and a muted caption.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: theme_void removes all axes/grid; explicit font sizing; legend styled
-          with elevated background. Empty space could be tighter.
+        passed: false
+        comment: Partial icons get a dashed full-size outline so the remainder reads
+          as a cut icon; equal gaps and true squares from coord_fixed.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Data sorted highest-to-lowest; varying row lengths immediately communicate
-          relative quantities; partial icons add precision.
+        passed: false
+        comment: Rows ranked largest to smallest with the value at each row end, so
+          the ranking and the gap between rows read at a glance.
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +130,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct pictogram/isotype chart with grid-aligned tile icons.
+        comment: 'Correct pictogram chart: one icon type and one color for every row,
+          no extra layers.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent unit value (5k/tile), legend with unit, partial icon fractional
-          remainders, left-aligned rows, left-axis category labels.
+        comment: Unit legend drawn with the same square icon as the rows (C2), left-aligned
+          rows (C1), proportional partial icons (C3), labels on the left (C4).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values correctly mapped to icon counts; all 5 categories visible.
+        comment: 'Icon counts times 5k give each value: 35 = 7, 28 = 5 + 0.6, 22 =
+          4 + 0.4, 18 = 3 + 0.6, 12 = 2 + 0.4; partial fills proportional.'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'pictogram-basic · python · plotnine · anyplot.ai';
-          legend shows unit correctly.
+        comment: Title exactly 'pictogram-basic · python · plotnine · anyplot.ai';
+          single-entry legend states the unit.
     data_quality:
       score: 15
       max: 15
@@ -161,21 +162,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full icons, partial icons with varying fractional amounts,
-          and range of quantities.
+        comment: Full icons, partial remainders of two fractions (0.4, 0.6) and one
+          row of full icons only.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fruit production in thousands of tonnes with FAO attribution; real-world
-          neutral scenario.
+        comment: 'Fruit production in thousand tonnes: neutral and plausible, no source
+          claim.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (35k→12k tonnes) are plausible relative fruit production quantities.
+        comment: 12k to 35k tonnes, sensible for a regional producer; no Check values
+          in the spec; icon counts checked against each value.
     code_quality:
       score: 10
       max: 10
@@ -185,61 +187,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → data → tile construction → plot → save. No functions
-          or classes.'
+        comment: Linear Imports -> Data -> Plot -> Save; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All plotnine imports used; only pandas and os additionally imported.
+        comment: Every import is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code; layer-based tile composition is appropriately
-          clever without over-engineering.
+        comment: Short tile-table loop; no fake UI, nothing a named call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; current API.
+        comment: Saves plot-{THEME}.png with the current plotnine save API.
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Strong ggplot grammar: layered geom_tile composition, scale_color_identity,
-          guide_legend customization, theme_void with explicit overrides.'
+        passed: false
+        comment: Layered geom_tile grammar with width mapped as an aesthetic for the
+          partial fill, coord_fixed for true square icons, and a constant mapped to
+          fill so plotnine builds the unit legend itself.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Variable-width geom_tile for partial icons and multi-layer tile composition
-          are creative plotnine-specific techniques.
+        passed: false
+        comment: Nothing beyond what the library prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T20:52:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
-  - custom-legend
+  - manual-ticks
   patterns:
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - alpha-blending

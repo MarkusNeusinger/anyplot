@@ -12,122 +12,135 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/waveform-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/waveform-audio/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 80
 review:
   strengths:
-  - Dual-layer envelope rendering (outer peak/trough + inner 70th-percentile energy)
-    creates professional visual depth unique to this implementation
-  - Semantic color coding for phase annotations (green=attack, muted=sustain, amber=decay)
-    demonstrates intentional design thinking aligned with the Imprint palette semantic
-    anchor system
-  - Realistic audio parameters (220 Hz, 22050 Hz, harmonics at 2f/3f/5f, tremolo at
-    5.5 Hz) produce a visually authentic waveform
-  - Complete theme-adaptive chrome implementation with all tokens correctly applied
-    in both light and dark renders
-  - Clean KISS code structure with well-chosen block size (40 samples) for envelope
-    extraction
+  - Min/max envelope rendered as a single fill='toself' polygon with a semi-transparent
+    brand-green fill and crisp 1.2 px peak lines, the idiomatic plotly pattern for
+    a dense waveform
+  - 'Theme tokens threaded through every chrome element: both renders readable with
+    correct #FAF8F1 / #1A1A17 surfaces and identical data colors'
+  - Realistic synthetic tone (220 Hz with harmonics, tremolo, ADSR-like envelope,
+    noise floor) at a real 22050 Hz sample rate
+  - hovertemplate on the waveform gives time and amplitude readout in the HTML view
   weaknesses:
-  - 'DE-01 could reach 8/8 with one further refinement: the SUSTAIN region could benefit
-    from a subtle mid-section label or energy annotation to add storytelling depth
-    beyond the phase boundaries'
-  - 'LM-02 at 3/5: the HTML interactivity (hover showing time/amplitude) is underutilized
-    — the hovertemplate is set only on the outer fill trace; the peak lines have hoverinfo=skip,
-    missing an opportunity to show per-block statistics in the tooltip'
+  - 'VQ-02 (both): the dotted attack boundary line at x=0.075 s cuts through the final
+    ''K'' of the ATTACK label → keep the label inside the band, clear of the line
+    by a few px. Likely cause: an 11 px label centred in a band narrower than the
+    text.'
+  - 'VQ-01 (light): the DECAY label in amber #DDCC77 has about 1.52:1 contrast on
+    #FAF8F1 and reads faint → a text color at 3:1 or more on the light page. Likely
+    cause: font color ANYPLOT_AMBER used for text.'
+  - 'VQ-05 (both): about 130 px of empty space sits between the title and the top
+    of the plot area, so the drawing uses less of the canvas height than it could
+    → close the gap to about 40 px (-90 px). Likely cause: title y=0.97 with margin
+    t=80 at height 450.'
+  - 'SC-02 (both): the 40-sample min/max blocks are shorter than one 220 Hz cycle
+    (~100 samples at 22050 Hz), so the block max/min trace the oscillation itself
+    and the fill shows diagonal moire bands between 0 and ±0.5 instead of an outline
+    at the true peaks (C5) → blocks that span at least two cycles (BLOCK_SIZE ≥ 200,
+    +160 samples). Likely cause: BLOCK_SIZE = 40.'
+  - 'CQ-04 (code): the per-block time, max, min and 70th percentile are four Python
+    list comprehensions over range(num_blocks) (lines 69-73) → amplitude[:num_blocks*block_size].reshape(num_blocks,
+    block_size) with .max/.min/np.percentile(axis=1). Likely cause: hand-written block
+    loop.'
+  - 'Suggestion: draw the outline with line shape ''linear'' instead of ''spline''
+    so the edge never rounds past the block peaks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct theme surface
-      Chrome: title "waveform-audio · python · plotly · anyplot.ai" in dark ink #1A1A17 at font-size 16, left-aligned; axis labels "Time (seconds)" and "Amplitude" in INK at 12px; tick labels in INK_SOFT at 10px — all clearly readable
-      Data: dual-layer brand green #009E73 waveform — outer fill at rgba(0,158,115,0.18), inner fill at rgba(0,158,115,0.32), crisp peak/trough border lines at 1.2px; phase annotations ATTACK (green), SUSTAIN (muted #6B6A63), DECAY (amber #DDCC77) above waveform
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'waveform-audio · python · plotly · anyplot.ai' top-left in dark ink; axis titles 'Time (seconds)' and 'Amplitude' and tick labels in dark/soft ink, all readable. SUSTAIN label muted grey; DECAY label in pale amber reads faint on the cream page. ATTACK label in green at 11 px; its final 'K' is crossed by the dotted attack boundary line.
+      Data: dense #009E73 min/max envelope waveform with semi-transparent fill and a lighter inner 70th-percentile band, peaks about ±0.8, attack 0-0.075 s, sustain with tremolo, decay to about ±0.15 at 1.5 s; diagonal moire bands inside the fill; subtle green band over attack and amber band over decay with dotted boundary lines; zero line visible.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct theme surface
-      Chrome: title and axis labels in light cream #F0EFE8; tick labels in #B8B7B0; SUSTAIN annotation in #A8A79F (dark-mode muted) — all readable against dark background; no dark-on-dark failures
-      Data: waveform colors identical to light render — same #009E73 green fills and border lines; ATTACK green and DECAY amber annotations are theme-independent and clearly visible
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles in light cream, ticks in light grey, all readable; no dark-on-dark. SUSTAIN grey and DECAY amber readable on the dark page. ATTACK label in green, its 'K' crossed by the dotted boundary line.
+      Data: same #009E73 waveform and bands as the light render, identical data colors; zero line visible through the fill.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title 16px, axis labels 12px, tick
-          labels 10px). Readable in both themes, no overflow, balanced axis labels.
+        passed: false
+        comment: 'Explicit sizes, chrome readable in both themes; but the DECAY label
+          in amber #DDCC77 has 1.52:1 contrast on the light page (defect line).'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Phase annotations at y=1.04 sit cleanly above waveform. No text collisions.
+        passed: false
+        comment: The ATTACK label's final 'K' is crossed by the dotted attack boundary
+          line at x=0.075 s (defect line).
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dual-envelope rendering with calibrated opacity adapts well to dense
-          waveform. Crisp border lines define envelope edges.
+        comment: Dense waveform drawn as filled min/max envelope with 1.2 px outline;
+          clearly visible in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Brand green on cream/dark has adequate
-          contrast. Amber and muted used semantically.
+        comment: Single brand-green series, no red-green signal; contrast of the data
+          marks fine on both surfaces.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Waveform fills ~85% of canvas width. Margins l=80/r=40/t=80/b=60
-          give adequate breathing room. Canvas gate passed (3200x1800).
+        passed: false
+        comment: A band of about 130 px of empty space separates the title from the
+          plot top (defect line); otherwise the plot fills the canvas, nothing cut
+          off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (seconds) with explicit unit; Amplitude (normalized by convention).
-          Title in correct format.
+        comment: '''Time (seconds)'' with unit and ''Amplitude'' for the normalized
+          scale; title in mandated format.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Primary data series in #009E73. Background #FAF8F1/#1A1A17. All
-          chrome tokens theme-adaptive. Amber used semantically for DECAY. Data colors
-          identical across themes.'
+        comment: 'Waveform in #009E73, identical in both renders; backgrounds #FAF8F1
+          / #1A1A17; amber anchor used for a warning-like ''decay'' role.'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: layered dual-envelope with calibrated opacity depths
-          (18% outer, 32% inner). Semantic color coding for phase annotations. Above
-          configured library default; not quite FiveThirtyEight publication level.'
+        passed: false
+        comment: 'Style-guide baseline: explicit font sizes and theme tokens; layered
+          fill opacities are the only decision beyond it, no hierarchy in typography
+          beyond the default.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: X-axis grid off, y-axis grid subtle with GRID token. showlegend=False.
-          Phase region shading at very low opacity (6-8%). Good refinement.
+        passed: false
+        comment: x grid off and y grid at 0.5 steps, a density chosen for a ±1 amplitude
+          scale; left-aligned title.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear story: ADSR phases visually separated by dotted boundary lines,
-          color-coded annotations, and region shading. Visual hierarchy guides viewer
-          through signal lifecycle.'
+        passed: false
+        comment: The ATTACK/SUSTAIN/DECAY bands and labels are an annotation layer
+          the spec does not ask for and earn no credit; no other focal point.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,27 +148,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct filled-area audio waveform visualization.
+        comment: 'Correct form: filled waveform mirrored around zero.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Filled area mirrored above/below zero, semi-transparent fill, zero
-          reference line, time on x-axis, amplitude -1 to +1, min/max envelope rendering,
-          synthetic audio generation.
+        passed: false
+        comment: 'Fill, semi-transparency, zero line, time in s, ±1 axis, synthetic
+          data all present; C5 partly missed: the 40-sample min/max blocks are shorter
+          than one 220 Hz cycle (~100 samples), so the outline aliases into moire
+          bands (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time (0-1.5s) on X, normalized amplitude on Y. All data visible.
+        comment: Time on x, amplitude on y, all data visible, y range ±1.12 symmetric
+          around zero.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format. No legend appropriate for single-series.
+        comment: Title in format; single series, legend not needed (N/A).
     data_quality:
       score: 15
       max: 15
@@ -165,24 +180,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows attack/sustain/decay dynamics, tremolo modulation, harmonic
-          overtones, RMS-like inner energy envelope, noise floor.
+        comment: Shows attack, sustain with tremolo, decay to a quiet tail, harmonics
+          and noise floor.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Audio engineering domain (neutral). Simulates realistic musical tone
-          with physically plausible parameters.
+        comment: 'Neutral audio-engineering scenario: an A3 (220 Hz) tone with harmonics.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 22050 Hz sample rate (CD standard), 220 Hz fundamental (A3), 1.5s
-          duration, harmonics at correct intervals. Physically correct.
+        comment: 'Checked: 22050 Hz sample rate, 1.5 s (33075 samples, inside 5000-50000),
+          peaks about ±0.8 inside full scale. No Check values in the Notes.'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -190,53 +204,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports -> theme setup -> data synthesis -> plotting
-          -> save. No functions or classes.'
+        comment: Imports -> tokens -> constants -> data -> plot -> save, no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, numpy, plotly.graph_objects — all used.
+        comment: os, sys, numpy, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean Pythonic code. sys.path guard necessary given filename. Block-wise
-          envelope computation concise.
+        passed: false
+        comment: Block envelopes computed with four Python list comprehensions (lines
+          69-73) where blocks.reshape(num_blocks, block_size).max(axis=1) computes
+          the same (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html using current API.
+        comment: Writes plot-{THEME}.png and plot-{THEME}.html with current write_image/write_html.
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: go.Scatter with fill=toself for polygon fills (idiomatic plotly envelope
-          pattern), add_hline/add_vline/add_vrect/add_annotation (plotly's high-level
-          layout annotation API).
+        passed: false
+        comment: go.Scatter fill='toself' polygon for the envelope, add_hline/add_vrect/add_vline/add_annotation
+          high-level layout API.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: add_vrect() for phase region shading, hovertemplate for interactive
-          tooltips, dual HTML+PNG output. Several plotly-specific features used.
+        passed: false
+        comment: hovertemplate on the waveform trace for the HTML view; add_vrect
+          bands are part of the unrequested annotation layer and earn nothing.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15375
+    code: regression
+    note: '#15375 was kept because the review found it worse than the live version
+      here: ATTACK label shrunk from 11 px to 9 px, now smaller than the tick labels
+      and its SUSTAIN/DECAY siblings (ATTACK label at the top-left of the plot, both
+      renders). Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

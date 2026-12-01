@@ -1,12 +1,13 @@
 """ anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-03
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 79/100 | Updated: 2026-11-30
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,13 +18,30 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint sequential colormap for single-polarity continuous data (dB magnitude)
-imprint_seq = [[0.0, "#009E73"], [1.0, "#4467A3"]]
+# Imprint sequential ramp for colored cells that fill the plot (fields stops, per theme)
+imprint_seq = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 # Reference line color — theme-adaptive subtle overlay
 REF_COLOR = "rgba(74,74,68,0.35)" if THEME == "light" else "rgba(184,183,176,0.35)"
 
-# Data: synthesize audio with melody-like frequency components
+# Constants
+N_FFT = 2048  # STFT window length
+HOP_LENGTH = 512  # samples between frames
+DB_RANGE = 80  # dB shown below the peak
+REF_FREQS = [440, 1000, 4000]  # A4, 1 kHz, 4 kHz reference lines (Hz)
+FREQ_TICKS = {50: "50", 100: "100", 200: "200", 500: "500", 1000: "1k", 2000: "2k", 4000: "4k", 8000: "8k"}
+
+# Columns: set these to your table's column names
+AUDIO_SIGNAL = "Amplitude"  # role: audio_signal
+SAMPLE_RATE = "Sample rate (Hz)"  # role: sample_rate
+N_MELS = "Mel bands"  # role: n_mels
+
+# Data: replace this block with your own table, for example df = pd.read_csv("audio.csv")
+# (one row per audio sample; the sample rate and band count repeat on every row)
 np.random.seed(42)
 sample_rate = 22050
 duration = 4.0
@@ -44,27 +62,32 @@ envelope[: int(0.05 * sample_rate)] = np.linspace(0, 1, int(0.05 * sample_rate))
 envelope[-int(0.3 * sample_rate) :] = np.linspace(1, 0, int(0.3 * sample_rate))
 signal *= envelope
 
+df = pd.DataFrame({AUDIO_SIGNAL: signal, SAMPLE_RATE: sample_rate, N_MELS: 128})
+
+# Plot
+sample_rate = int(df[SAMPLE_RATE].iloc[0])
+n_mels = int(df[N_MELS].iloc[0])
+signal = df[AUDIO_SIGNAL].to_numpy()
+n_samples = len(signal)
+
 # STFT computation (manual, no librosa dependency)
-n_fft = 2048
-hop_length = 512
-window = np.hanning(n_fft)
-n_frames = 1 + (n_samples - n_fft) // hop_length
-stft_matrix = np.zeros((n_fft // 2 + 1, n_frames))
+window = np.hanning(N_FFT)
+n_frames = 1 + (n_samples - N_FFT) // HOP_LENGTH
+stft_matrix = np.zeros((N_FFT // 2 + 1, n_frames))
 for i in range(n_frames):
-    start = i * hop_length
-    frame = signal[start : start + n_fft] * window
+    start = i * HOP_LENGTH
+    frame = signal[start : start + N_FFT] * window
     stft_matrix[:, i] = np.abs(np.fft.rfft(frame)) ** 2
 
 # Mel filterbank construction
-n_mels = 128
 f_min, f_max = 0.0, sample_rate / 2.0
 mel_min = 2595.0 * np.log10(1.0 + f_min / 700.0)
 mel_max = 2595.0 * np.log10(1.0 + f_max / 700.0)
 mel_points = np.linspace(mel_min, mel_max, n_mels + 2)
 hz_points = 700.0 * (10.0 ** (mel_points / 2595.0) - 1.0)
-freq_bins = np.floor((n_fft + 1) * hz_points / sample_rate).astype(int)
+freq_bins = np.floor((N_FFT + 1) * hz_points / sample_rate).astype(int)
 
-filterbank = np.zeros((n_mels, n_fft // 2 + 1))
+filterbank = np.zeros((n_mels, N_FFT // 2 + 1))
 for m in range(1, n_mels + 1):
     f_left, f_center, f_right = freq_bins[m - 1], freq_bins[m], freq_bins[m + 1]
     for k in range(f_left, f_center):
@@ -80,11 +103,10 @@ mel_spec = np.maximum(mel_spec, 1e-10)
 mel_spec_db = 10.0 * np.log10(mel_spec) - 10.0 * np.log10(mel_spec.max())
 
 # Time and frequency axes
-time_axis = np.arange(n_frames) * hop_length / sample_rate
+time_axis = np.arange(n_frames) * HOP_LENGTH / sample_rate
 mel_freq_points = np.linspace(mel_min, mel_max, n_mels)
 mel_freqs = 700.0 * (10.0 ** (mel_freq_points / 2595.0) - 1.0)
 
-# Plot
 fig = go.Figure(
     data=go.Heatmap(
         z=mel_spec_db,
@@ -92,7 +114,7 @@ fig = go.Figure(
         y=mel_freqs,
         colorscale=imprint_seq,
         colorbar={
-            "title": {"text": "dB", "font": {"size": 12, "color": INK}},
+            "title": {"text": "Power (dB)", "font": {"size": 12, "color": INK}},
             "tickfont": {"size": 10, "color": INK_SOFT},
             "thickness": 16,
             "len": 0.85,
@@ -100,7 +122,7 @@ fig = go.Figure(
             "bordercolor": INK_SOFT,
             "borderwidth": 1,
         },
-        zmin=-80,
+        zmin=-DB_RANGE,
         zmax=0,
         hovertemplate="Time: %{x:.2f}s<br>Freq: %{y:.0f} Hz<br>Power: %{z:.1f} dB<extra></extra>",
     )
@@ -112,32 +134,42 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
     title={
-        "text": "spectrogram-mel · python · plotly · anyplot.ai", "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"
+        "text": "spectrogram-mel · python · plotly · anyplot.ai",
+        "font": {"size": 16, "color": INK},
+        "x": 0.5,
+        "xanchor": "center",
     },
     xaxis={
         "title": {"text": "Time (s)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "linecolor": INK_SOFT,
-        "zerolinecolor": INK_SOFT,
+        "zeroline": False,
+        "range": [time_axis[0], time_axis[-1]],
     },
     yaxis={
         "title": {"text": "Frequency (Hz)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "type": "log",
-        "tickvals": [50, 100, 200, 500, 1000, 2000, 4000, 8000],
-        "ticktext": ["50", "100", "200", "500", "1k", "2k", "4k", "8k"],
+        "tickvals": list(FREQ_TICKS),
+        "ticktext": list(FREQ_TICKS.values()),
         "showgrid": False,
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
         "range": [np.log10(mel_freqs[1]), np.log10(mel_freqs[-1])],
     },
     margin={"l": 80, "r": 40, "t": 80, "b": 60},
-    hoverlabel={"bgcolor": ELEVATED_BG, "font_size": 10, "font_family": "monospace", "font_color": INK, "bordercolor": INK_SOFT},
+    hoverlabel={
+        "bgcolor": ELEVATED_BG,
+        "font_size": 10,
+        "font_family": "monospace",
+        "font_color": INK,
+        "bordercolor": INK_SOFT,
+    },
 )
 
 # Subtle reference lines at perceptually meaningful frequency bands
-for freq in [440, 1000, 4000]:
+for freq in REF_FREQS:
     fig.add_shape(
         type="line",
         x0=time_axis[0],
@@ -149,10 +181,10 @@ for freq in [440, 1000, 4000]:
 
 # Annotations guiding viewer through key spectral features
 for ann in [
-    {"x": 0.5, "y": np.log10(440), "text": "Harmonics (A4)", "ax": -80, "ay": -45},
+    {"x": 0.5, "y": np.log10(440), "text": "Harmonics (A4)", "ax": 70, "ay": -60},
     {"x": 2.2, "y": np.log10(400), "text": "Chirp sweep", "ax": 70, "ay": 40},
     {"x": 0.6, "y": np.log10(3000), "text": "Decaying tone", "ax": 70, "ay": -30},
-    {"x": 0.3, "y": np.log10(100), "text": "Noise floor", "ax": -65, "ay": -30},
+    {"x": 0.3, "y": np.log10(100), "text": "Noise floor", "ax": 70, "ay": -30},
 ]:
     fig.add_annotation(
         x=ann["x"],

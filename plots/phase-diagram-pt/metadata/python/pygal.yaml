@@ -2,115 +2,104 @@ library: pygal
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:51:24Z'
-updated: '2026-06-08T08:56:52Z'
+updated: '2026-11-30T22:45:58Z'
 generated_by: claude-sonnet
-workflow_run: 27124834555
+workflow_run: 46529318234
 issue: 4666
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 86
 review:
   strengths:
-  - Physically accurate water phase diagram using Clausius-Clapeyron equation — triple
-    point (273.16 K, 611.73 Pa) and critical point (647.1 K, 22.064 MPa) match real-world
-    water constants exactly
-  - SVG post-processing via xml.etree.ElementTree injects phase region labels (SOLID,
-    LIQUID, GAS, SUPERCRITICAL FLUID) and callout annotation lines — a sophisticated
-    technique demonstrating deep pygal mastery
-  - 'Correct Imprint palette order: Sublimation=green (#009E73), Vaporization=lavender
-    (#C475FD), Melting=blue (#4467A3), Critical Point=ochre (#BD8233), Triple Point=matte-red
-    (#AE3030)'
-  - 'Full theme adaptation: PAGE_BG, INK, and INK_MUTED tokens wired through Style
-    object and SVG callout text — dark render passes the dark-on-dark check cleanly'
-  - Logarithmic Y-axis with y_labels=[1,100,1e4,1e6,1e8] plus smart value_formatter
-    showing Pa/kPa/MPa — covers the full 8-decade pressure range of water phase behavior
-  - Cubic interpolation (interpolate=\"cubic\", interpolation_precision=200) produces
-    smooth phase boundary curves with no visible polygon artifacts
+  - 'Physically grounded water data: Clausius-Clapeyron sublimation and vaporization
+    curves through the exact triple point (273.16 K, 611.73 Pa) and critical point
+    (647.1 K, 22.064 MPa), melting curve with water''s negative slope'
+  - 'Logarithmic pressure only: log10(Pa) on a linear y axis with y_labels value/label
+    dicts at the decades, so the temperature axis stays linear'
+  - Landmark callouts positioned from the dot coordinates pygal rendered, so leader
+    lines start exactly at the triple and critical point markers
+  - SUPERCRITICAL FLUID label placed beyond both Tc and Pc, with the x range extended
+    past the critical temperature to make room
+  - Per-point tooltip labels and fancy tooltip mode give real hover readouts in the
+    HTML output
   weaknesses:
-  - Callout sublabel text (\"273.16 K · 611.73 Pa\", \"647.1 K · 22.064 MPa\") is
-    set to 30px — below the recommended minimum of ~36px for a 3200×1800 canvas. Increase
-    to 34–36px for better mobile readability.
-  - Phase region labels rendered at opacity 0.35 / 0.30 — intentionally subtle, but
-    may be too faint when rendered at mobile thumbnail widths (~400px). Consider raising
-    to 0.50–0.55 to improve legibility at small sizes.
-  - No redundant encoding on the three phase boundary curves — all three are lines
-    of similar weight, distinguishable by color only. Adding distinct linestyles (solid
-    / dashed / dotted) would improve CVD accessibility for the 3-series line group.
+  - 'Suggestion: pygal draws its zero guide as a solid line at 1.0 Pa (log10 = 0)
+    while the sublimation curve continues below it; disabling that baseline (or starting
+    the y range at a decade) would keep it from reading as the x axis.'
+  - 'Suggestion: give the legend swatches a small gap to their text; the 22 px boxes
+    sit flush against the labels.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) as required — not pure white.
-      Chrome: Title "phase-diagram-pt · python · pygal · anyplot.ai" rendered in dark ink, occupies ~55% of canvas width, fully readable. X-axis label "Temperature (K)" and Y-axis label "Pressure (Pa)" are dark and proportionate. Tick labels ("200 K"…"600 K" on X; "1.0 Pa"…"1.0 MPa" on Y) are dark and clearly legible. Legend at bottom with five labeled entries is readable. Callout labels "Triple Point" and "Critical Point" in bold dark ink are readable; sublabels ("273.16 K · 611.73 Pa" / "647.1 K · 22.064 MPa") at 30px are slightly small but still legible.
-      Data: Three phase boundary curves in Imprint palette order — Sublimation in brand green (#009E73), Vaporization in lavender (#C475FD), Melting in blue (#4467A3). Critical Point dot in ochre (#BD8233) and Triple Point dot in matte-red (#AE3030), both large (dots_size=18). Phase region watermarks SOLID / LIQUID / GAS / SUPERCRITICAL FLUID visible at 0.35–0.30 opacity in their palette colors.
-      Legibility verdict: PASS — all critical text is readable; callout sublabels are small but within acceptable range.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'phase-diagram-pt · python · pygal · anyplot.ai' in dark ink, about half the width; axis titles 'Temperature (K)' and 'Pressure (Pa)'; y ticks 1.0 Pa ... 100.0 MPa every two decades; x ticks 200-700 K evenly spaced on a linear axis; dashed muted grid; two-row legend at the bottom. All readable.
+      Data: sublimation curve green #009E73 from 200 K up to the red #AE3030 triple point dot; vaporization curve lavender #C475FD from the triple point to the ochre #BD8233 critical point dot at about 647 K; melting curve blue #4467A3 rising nearly vertically and leaning to lower temperature at the top. Callouts 'Triple Point 273.16 K · 611.7 Pa' and 'Critical Point 647.1 K · 22.1 MPa' with leader lines from the dots. Region labels SOLID (blue), LIQUID (lavender), GAS (green) inside their areas; SUPERCRITICAL FLUID (ochre) at about 700 K / 50-100 MPa, beyond the critical point.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) as required — not pure black.
-      Chrome: Title, axis labels, and tick labels all render in light text (#F0EFE8 / theme-adaptive INK) against the dark background — no dark-on-dark failures. Callout label text uses INK (light) for the dark theme. Legend entries are clearly visible in light text. Grid dashes are visible but subtle.
-      Data: All five data series (three curves + two landmark dots) render in identical Imprint palette colors to the light render — only chrome flips. Brand green sublimation curve, lavender vaporization curve, blue melting curve, ochre critical point, matte-red triple point all confirmed unchanged.
-      Legibility verdict: PASS — theme adaptation is complete; no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink; callout sublabels in light muted grey; no dark-on-dark text.
+      Data: the same Imprint colors as the light render for all five series and region labels; brand green clearly visible; blue SOLID label and melting curve slightly dimmer but readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title, axis labels, tick labels, legend
-          all readable in both themes. Callout sublabels at 30px slightly below recommended
-          36px minimum for mobile readability.
+        comment: All font sizes set explicitly (title 66, ticks 48, legend 44, callouts
+          36, region labels 52); every element readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with data or other text elements. Phase region labels,
-          callout annotations, and data curves are well-separated.
+        comment: No text collides with text or curves; callouts sit in open space
+          beside their dots
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Phase boundary curves at stroke_style width=8 are prominent; landmark
-          point dots at dots_size=18 are clearly visible; all elements well-adapted
-          to data density.
+        comment: Boundary curves 8 px wide, landmark dots at dots_size 18; legend
+          swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette provides CVD-safe color separation; curves are distinguishable
-          by color; landmark points use distinct palette positions.
+        comment: Imprint colors distinct under CVD; boundaries also identified by
+          position and the direct region labels
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Plot fills canvas well with generous
-          but balanced margins. No content overflow or clipping observed.
+        comment: Canvas gate passed (3200x1800); drawing fills the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Temperature (K)'', Y: ''Pressure (Pa)'' — both descriptive
-          with units. Title in correct spec format.'
+        comment: '''Temperature (K)'' and ''Pressure (Pa)'' with units; ticks carry
+          K and Pa/kPa/MPa'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Sublimation) = #009E73 brand green. Subsequent series
-          follow Imprint order: #C475FD, #4467A3, #BD8233, #AE3030. Backgrounds: #FAF8F1
-          light / #1A1A17 dark. Both renders theme-correct.'
+        comment: 'First series #009E73, then Imprint order; backgrounds #FAF8F1 /
+          #1A1A17; categorical colors identical across themes'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -118,28 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: SVG post-processing for phase region labels and callout annotation
-          lines goes clearly above pygal defaults. Semi-transparent phase labels color-coded
-          to their respective boundaries are a thoughtful design choice. Not FiveThirtyEight-level,
-          but solidly above default.
+        comment: Two-tier callout typography (bold name over muted coordinates) and
+          letter-spaced region labels tinted by their boundary go a step beyond the
+          baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: CSS override removes frame border; cubic interpolation produces smooth
-          curves; show_dots=False on boundary curves eliminates point clutter; legend
-          positioned at bottom. Some refinement visible, though no explicit top/right
-          spine removal.
+        comment: Background frame removed via CSS, leader lines start exactly at the
+          rendered dots, callouts placed in open space
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Phase region labels create clear spatial zones; callout annotations
-          with connecting lines guide viewer to landmark points; supercritical fluid
-          region explicitly labeled; logarithmic scale reveals full phase structure.
-          Visual hierarchy guides the reader effectively.
+        comment: Region labels and landmark callouts are what the Notes ask for; no
+          hierarchy beyond them
     spec_compliance:
       score: 15
       max: 15
@@ -149,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct XY line chart with logarithmic Y-axis for P-T phase diagram.
+        comment: Correct P-T phase diagram as an XY chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: three phase boundaries (solid-gas,
-          liquid-gas, solid-liquid), triple point marked and annotated, critical point
-          marked and annotated, logarithmic pressure axis, all four phase regions
-          labeled.'
+        comment: 'All Notes and A-good-version bullets met: three boundaries, landmarks
+          marked and annotated, regions labeled, log pressure axis, SUPERCRITICAL
+          FLUID at T>Tc, P>Pc'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Temperature(K), Y=Pressure(Pa) on log scale. Full range from 200K
-          to 720K, 1Pa to ~100MPa covered.
+        comment: Linear temperature axis, log10 pressure on a linear y axis with decade
+          labels; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'phase-diagram-pt · python · pygal · anyplot.ai' matches required
-          format exactly. Legend entries match series names.
+        comment: Title in the mandated format; legend entries are reader text and
+          match the series
     data_quality:
       score: 15
       max: 15
@@ -182,24 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: all three boundary types, both thermodynamic
-          landmark points, all four phase regions, supercritical fluid region.'
+        comment: All three boundaries, both landmarks, all phase regions and the supercritical
+          region shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real water phase diagram with physically accurate constants: triple
-          point 273.16 K / 611.73 Pa, critical point 647.1 K / 22.064 MPa, Clausius-Clapeyron
-          equation for curves. Neutral scientific topic.'
+        comment: Real water phase diagram, neutral scientific content
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Physical constants are factually correct for water. Pressure range
-          (1 Pa to ~100 MPa, log scale) appropriately spans the data. Temperature
-          range (180-720 K) covers all relevant phase boundaries.
+        comment: 'Checked: triple point at 273.16 K / 611.7 Pa and critical point
+          at 647.1 K / 22.1 MPa on the axes and computed from the constants; Clausius-Clapeyron
+          curves meet them; melting slope about -7.5e-8 K/Pa as for water'
     code_quality:
       score: 10
       max: 10
@@ -209,37 +190,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script structure. fmt_p is a simple formatter utility (not
-          a class or complex function). importlib workaround is the standard project
-          pattern.
+        comment: Top-to-bottom script; fmt_p, svg_text and the other helpers are short
+          and above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — physical constants, no random data.
+        comment: Fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: importlib.util (import workaround), os, sys, ET
-          (SVG post-processing), cairosvg (PNG render), numpy (curve computation).'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. SVG post-processing is well-structured using
-          list-of-dicts iteration. No fake UI, no over-engineering.
+        comment: Appropriate complexity; landmark pixel positions read from pygal's
+          own SVG instead of hard-coded (pygal has no annotation API)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current pygal API used.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current pygal
+          3 API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -247,29 +227,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct use of pygal.XY with logarithmic=True, explicit_size=True,
-          per-series stroke_style, value_formatter, x_value_formatter, y_labels, interpolate='cubic'.
-          Strong idiomatic usage beyond the basics.
+        comment: pygal.XY with per-point label dicts, per-series stroke_style and
+          formatter, y_labels given as value/label dicts for the log axis, xrange
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: SVG post-processing via xml.etree.ElementTree — injects custom phase
-          region text elements and callout lines directly into pygal's SVG output.
-          CSS override for frame removal. cairosvg for final PNG. This is a distinctly
-          pygal-specific pattern not replicable in most other charting libraries.
+        comment: Per-point tooltip labels with fancy tooltip mode give real hover
+          readouts in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-11-30T22:42:47Z'
 impl_tags:
   dependencies:
   - cairosvg
   techniques:
   - annotations
-  - html-export
   - manual-ticks
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready

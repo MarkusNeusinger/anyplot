@@ -1,25 +1,16 @@
 """ anyplot.ai
 acf-pacf: Autocorrelation and Partial Autocorrelation (ACF/PACF) Plot
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-10
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
-import sys
 
-
-# Remove script directory from sys.path to avoid importing local altair.py
-_script_dir = os.path.dirname(os.path.abspath(__file__))
-if _script_dir in sys.path:
-    sys.path.remove(_script_dir)
-# Also strip the '' / '.' empty-string entry added when running from this dir
-sys.path[:] = [p for p in sys.path if os.path.abspath(p or ".") != _script_dir]
-
-import altair as alt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from PIL import Image  # noqa: E402
-from statsmodels.tsa.stattools import acf, pacf  # noqa: E402
+import altair as alt
+import numpy as np
+import pandas as pd
+from PIL import Image
+from statsmodels.tsa.stattools import acf, pacf
 
 
 # Theme tokens — Imprint palette, theme-adaptive chrome
@@ -30,141 +21,118 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic assignments for this chart
-SIGNIFICANT_COLOR = "#009E73"  # position 1, brand green → notable statistical finding
+# Imprint palette (all eight positions) plus semantic anchors for this chart
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SIGNIFICANT_COLOR = IMPRINT_PALETTE[0]  # brand green → notable statistical finding
 SEASONAL_COLOR = "#DDCC77"  # amber anchor → special periodic pattern
 NONSIG_COLOR = INK_MUTED  # theme-adaptive muted → neutral/secondary lags
-CI_COLOR = "#AE3030"  # matte red → confidence boundary
+CI_COLOR = IMPRINT_PALETTE[4]  # matte red → confidence boundary
 
-# Data — airline-style monthly passenger series with trend and seasonality
+# Constants
+N_LAGS = 35  # 30-40 lags by default
+SEASON = 12  # seasonal period in observations
+CI_Z = 1.96  # 95% confidence bound = CI_Z / sqrt(N)
+
+# Columns: set these to your table's column names
+VALUE = "Passengers (thousands)"  # role: value
+LAG = "Lag (months)"  # role: extra
+CORRELATION = "Correlation"  # role: extra
+STATUS = "Lag type"  # role: extra
+
+# Data: replace this block with your own series, for example df = pd.read_csv("series.csv")
 np.random.seed(42)
-n = 200
-t = np.arange(n)
-passengers = 100 + 0.05 * t + 10 * np.sin(2 * np.pi * t / 12) + np.random.normal(0, 2, n)
+n_obs = 200
+t = np.arange(n_obs)
+df = pd.DataFrame({VALUE: 100 + 0.05 * t + 10 * np.sin(2 * np.pi * t / SEASON) + np.random.normal(0, 2, n_obs)})
 
-# Compute ACF and PACF
-n_lags = 35
-acf_values = acf(passengers, nlags=n_lags, fft=True)
-pacf_values = pacf(passengers, nlags=n_lags, method="ywm")
-ci_bound = 1.96 / np.sqrt(n)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+series = df[VALUE].dropna().to_numpy()
+ci_bound = CI_Z / np.sqrt(len(series))
+n_lags = min(N_LAGS, len(series) // 2 - 1)
+acf_values = acf(series, nlags=n_lags, fft=True)
+pacf_values = pacf(series, nlags=n_lags, method="ywm")
 
-# Build dataframes with semantic category labels
-acf_df = pd.DataFrame({"lag": np.arange(len(acf_values)), "value": acf_values})
-acf_df["category"] = "Non-significant"
-acf_df.loc[acf_df["value"].abs() > ci_bound, "category"] = "Significant"
-acf_df.loc[(acf_df["lag"] % 12 == 0) & (acf_df["lag"] > 0), "category"] = "Seasonal (12-month)"
+SIG, SEAS, NONSIG = "Significant", f"Seasonal ({SEASON}-month)", "Non-significant"
 
-pacf_df = pd.DataFrame({"lag": np.arange(1, len(pacf_values)), "value": pacf_values[1:]})
-pacf_df["category"] = "Non-significant"
-pacf_df.loc[pacf_df["value"].abs() > ci_bound, "category"] = "Significant"
 
-ci_rect_acf = pd.DataFrame({"upper": [ci_bound], "lower": [-ci_bound], "x0": [0], "x1": [n_lags]})
-ci_rect_pacf = pd.DataFrame({"upper": [ci_bound], "lower": [-ci_bound], "x0": [1], "x1": [n_lags]})
-ci_line_df = pd.DataFrame({"y": [ci_bound, -ci_bound]})
-zero_df = pd.DataFrame({"y": [0]})
+def lag_table(values, first_lag):
+    """One row per lag with its significance class (seasonal lags are the multiples of SEASON)."""
+    lags = np.arange(first_lag, len(values))
+    kind = np.where(np.abs(values[first_lag:]) > ci_bound, SIG, NONSIG)
+    kind = np.where((lags % SEASON == 0) & (lags > 0), SEAS, kind)
+    return pd.DataFrame({LAG: lags, CORRELATION: values[first_lag:], STATUS: kind})
 
-# Color scale — Imprint palette with semantic ordering
-cat_scale = alt.Scale(
-    domain=["Significant", "Seasonal (12-month)", "Non-significant"],
-    range=[SIGNIFICANT_COLOR, SEASONAL_COLOR, NONSIG_COLOR],
+
+acf_df = lag_table(acf_values, 0)  # lag 0 is always 1.0
+pacf_df = lag_table(pacf_values, 1)  # PACF starts at lag 1
+
+LAG_F, CORR_F, STATUS_F = (c.translate(ESCAPE) for c in (LAG, CORRELATION, STATUS))
+cat_color = alt.Color(
+    STATUS_F,
+    type="nominal",
+    title=STATUS,
+    scale=alt.Scale(domain=[SIG, SEAS, NONSIG], range=[SIGNIFICANT_COLOR, SEASONAL_COLOR, NONSIG_COLOR]),
 )
-cat_color = alt.Color("category:N", scale=cat_scale, legend=alt.Legend(title="Lag Type"))
-
-# Hover selections for interactive HTML (empty=True → all fully opaque in static PNG)
-sel_acf = alt.selection_point(name="sel_acf", fields=["lag"], on="pointerover", nearest=True, empty=True)
-sel_pacf = alt.selection_point(name="sel_pacf", fields=["lag"], on="pointerover", nearest=True, empty=True)
-fade_acf = alt.condition(sel_acf, alt.value(1.0), alt.value(0.3))
-fade_pacf = alt.condition(sel_pacf, alt.value(1.0), alt.value(0.3))
-
-# Shared x encoding
-x_lag = alt.X("lag:Q", title="Lag (months)", axis=alt.Axis(labelFontSize=10, titleFontSize=12))
+x_lag = alt.X(LAG_F, type="quantitative", title=LAG, axis=alt.Axis(labelFontSize=10, titleFontSize=12))
+tooltip = [
+    alt.Tooltip(LAG_F, type="quantitative", title="Lag"),
+    alt.Tooltip(CORR_F, type="quantitative", title=CORRELATION, format=".3f"),
+    alt.Tooltip(STATUS_F, type="nominal", title=STATUS),
+]
 
 # Background layers — CI band, CI lines, zero baseline
 ci_lines = (
-    alt.Chart(ci_line_df)
+    alt.Chart(pd.DataFrame({"y": [ci_bound, -ci_bound]}))
     .mark_rule(strokeDash=[6, 4], strokeWidth=1.5, opacity=0.7)
     .encode(y="y:Q", color=alt.value(CI_COLOR))
 )
-zero_line = alt.Chart(zero_df).mark_rule(strokeWidth=1, opacity=0.25).encode(y="y:Q", color=alt.value(INK_SOFT))
-ci_band_acf = (
-    alt.Chart(ci_rect_acf)
-    .mark_rect(opacity=0.08)
-    .encode(x="x0:Q", x2="x1:Q", y="upper:Q", y2="lower:Q", color=alt.value(CI_COLOR))
-)
-ci_band_pacf = (
-    alt.Chart(ci_rect_pacf)
-    .mark_rect(opacity=0.08)
-    .encode(x="x0:Q", x2="x1:Q", y="upper:Q", y2="lower:Q", color=alt.value(CI_COLOR))
+zero_line = (
+    alt.Chart(pd.DataFrame({"y": [0]}))
+    .mark_rule(strokeWidth=1, opacity=0.25)
+    .encode(y="y:Q", color=alt.value(INK_SOFT))
 )
 
-# ACF panel — dots carry the nearest-point selection; stems share the condition
-acf_dots = (
-    alt.Chart(acf_df)
-    .mark_circle(size=80)
-    .encode(
-        x="lag:Q",
-        y="value:Q",
-        color=cat_color,
-        opacity=fade_acf,
-        tooltip=[
-            alt.Tooltip("lag:Q", title="Lag"),
-            alt.Tooltip("value:Q", title="Correlation", format=".3f"),
-            alt.Tooltip("category:N", title="Status"),
-        ],
-    )
-    .add_params(sel_acf)
-)
-acf_stems = (
-    alt.Chart(acf_df)
-    .mark_rule(strokeWidth=3)
-    .encode(
-        x=x_lag,
-        y=alt.Y("value:Q", title="ACF", axis=alt.Axis(labelFontSize=10, titleFontSize=12)),
-        y2=alt.value(0),
-        color=cat_color,
-        opacity=fade_acf,
-    )
-)
-acf_chart = (ci_band_acf + ci_lines + zero_line + acf_stems + acf_dots).properties(width=580, height=150)
 
-# PACF panel
-pacf_dots = (
-    alt.Chart(pacf_df)
-    .mark_circle(size=80)
-    .encode(
-        x="lag:Q",
-        y="value:Q",
-        color=cat_color,
-        opacity=fade_pacf,
-        tooltip=[
-            alt.Tooltip("lag:Q", title="Lag"),
-            alt.Tooltip("value:Q", title="Correlation", format=".3f"),
-            alt.Tooltip("category:N", title="Status"),
-        ],
+panels = []
+for name, table in (("ACF", acf_df), ("PACF", pacf_df)):
+    # Hover fades the other lags in the interactive HTML (all opaque in the static PNG)
+    sel = alt.selection_point(name=f"sel_{name}", fields=[LAG], on="pointerover", nearest=True, empty=True)
+    fade = alt.condition(sel, alt.value(1.0), alt.value(0.3))
+    band = (
+        alt.Chart(pd.DataFrame({"x0": [table[LAG].min()], "x1": [table[LAG].max()], "u": [ci_bound], "l": [-ci_bound]}))
+        .mark_rect(opacity=0.08)
+        .encode(x="x0:Q", x2="x1:Q", y="u:Q", y2="l:Q", color=alt.value(CI_COLOR))
     )
-    .add_params(sel_pacf)
-)
-pacf_stems = (
-    alt.Chart(pacf_df)
-    .mark_rule(strokeWidth=3)
-    .encode(
-        x=x_lag,
-        y=alt.Y("value:Q", title="PACF", axis=alt.Axis(labelFontSize=10, titleFontSize=12)),
-        y2=alt.value(0),
-        color=cat_color,
-        opacity=fade_pacf,
+    stems = (
+        alt.Chart(table)
+        .mark_rule(strokeWidth=3)
+        .encode(
+            x=x_lag,
+            y=alt.Y(CORR_F, type="quantitative", title=name, axis=alt.Axis(labelFontSize=10, titleFontSize=12)),
+            y2=alt.Y2(datum=0),
+            color=cat_color,
+            opacity=fade,
+        )
     )
-)
-pacf_chart = (ci_band_pacf + ci_lines + zero_line + pacf_stems + pacf_dots).properties(width=580, height=150)
+    dots = (
+        alt.Chart(table)
+        .mark_circle(size=80)
+        .encode(x=x_lag, y=alt.Y(CORR_F, type="quantitative"), color=cat_color, opacity=fade, tooltip=tooltip)
+        .add_params(sel)
+    )
+    panels.append((band + ci_lines + zero_line + stems + dots).properties(width=580, height=150))
 
-# Combined chart — theme-adaptive chrome configured globally
 chart = (
-    alt.vconcat(acf_chart, pacf_chart, spacing=15)
+    alt.vconcat(*panels, spacing=15)
     .properties(
         background=PAGE_BG,
         title=alt.Title(
             text="acf-pacf · python · altair · anyplot.ai",
-            subtitle="Seasonal period ≈ 12 months · Amber stems mark seasonal lags",
+            subtitle=(
+                f"Seasonal period ≈ {SEASON} months · Amber stems mark seasonal lags · "
+                f"Dashed red lines: 95 % confidence bounds (±{CI_Z}/√N = ±{ci_bound:.2f})"
+            ),
             fontSize=16,
             subtitleFontSize=10,
             color=INK,
@@ -189,6 +157,7 @@ chart = (
         titleColor=INK,
         labelFontSize=10,
         titleFontSize=10,
+        padding=8,
     )
 )
 
@@ -198,13 +167,9 @@ chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")

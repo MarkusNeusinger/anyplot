@@ -12,40 +12,55 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/piano-rol
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/piano-roll-midi/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 0
 review:
   strengths:
-  - Musically accurate jazz ii-V-I chord data with correct MIDI note numbers and voicings
-  - 'Full theme adaptation: all chrome correctly flips between light and dark without
-    dark-on-dark failures'
-  - Imprint sequential colormap correctly applied for continuous velocity data
-  - Hierarchical beat grid (3 opacity/weight levels) creates authentic DAW aesthetic
-  - Black key row shading accurately mirrors piano keyboard layout with subtle edge
-    depth
-  - Dynamic markings (ff/pp) and chord name labels provide genuine musical storytelling
-  - All 6 spec requirements fully implemented and working
+  - seaborn heatmap with a NaN mask draws the roll as a note grid with its built-in
+    colorbar, themed through sns.set_theme rc
+  - Black-key row shading with edge bands and octave lines at each C mirror a DAW
+    keyboard in both themes
+  - Three-weight beat grid makes measures, half-measures and beats readable at a glance
+  - Musically accurate jazz ii–V–I–turnaround voicings with a dynamic arc over 8 measures
+  - Two-stop green-to-blue ramp keeps soft and loud notes clearly visible against
+    both pages
   weaknesses:
-  - 'LM-02 headroom: most visual customization is matplotlib-level; seaborn statistical
-    or faceting features unused beyond heatmap'
-  - DE-01 could reach 7-8 with a subtitle or section labels making the dynamic arc
-    legible without musical expertise
-  - Chord labels positioned via clip_on=False at y=-0.7 is fragile — an inset text
-    approach would be more robust
+  - 'AR-09 (both): the x-axis title ''Measure (4/4 time, jazz ii–V–I)'' runs off the
+    bottom canvas edge; its descenders and parentheses are chopped (ink in the last
+    pixel row) → keep the whole title inside the canvas. Likely cause: no tight_layout
+    or bbox handling with labelpad=14 at figsize 8x4.5.'
+  - 'VQ-05 (both): beside the clipped x-axis title, the grid sits right of center
+    with a wide empty band left of the pitch labels → balance the margins so the drawing
+    uses the canvas. Likely cause: default subplot margins without tight_layout.'
+  - 'VQ-07 (both): velocity uses a custom two-stop ramp #009E73→#4467A3, not the imprint_seq
+    stops → the imprint_seq marks stops for the theme. Likely cause: LinearSegmentedColormap.from_list
+    with two hard-coded colors.'
+  - 'VQ-02 (both): the italic ''pp'' marking is drawn on top of the G4 note at beat
+    21.5 in M6 → place it clear of the note. Likely cause: hard-coded xy=(22 / resolution,
+    pp_y - 0.7).'
+  - 'SC-02 (both): beat, measure and octave lines draw over the note bars instead
+    of behind them → draw them below the heatmap mesh. Likely cause: axvline/axhline
+    zorder=3.'
+  - 'SC-03 (both): notes in one pitch row merge into one strip: the melody F4 at beats
+    0.5–1 inside the Dm7 chord''s F4 shows only as a darker patch, and touching chord
+    tones form one bar → keep each note''s extent readable. Likely cause: the loudest-wins
+    fill of a single time-pitch matrix.'
+  - 'Suggestion: label the colorbar ends ''soft'' and ''loud'' to spell out the dynamics
+    without MIDI knowledge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "piano-roll-midi · python · seaborn · anyplot.ai" in dark ink (#1A1A17), clearly readable. Y-axis pitch labels (white keys: A2–F5) in INK_SOFT (#4A4A44), readable. X-axis measure labels M1–M8 in INK_SOFT, readable. Colorbar label "Velocity (MIDI 0–127)" in INK, readable. Chord names (Dm⁷, G⁷, Cmaj⁷, A⁷) in INK_MUTED, readable. "ff" annotation in #AE3030, "pp" in #4467A3 — both readable.
-      Data: Imprint sequential colormap (#009E73 green → #4467A3 blue). Low-velocity chord blocks appear teal-green; high-velocity melody notes appear deep blue. Black key rows have subtle darker shading. Hierarchical beat grid (3 levels) visible.
-      Legibility verdict: PASS — all text elements clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1; black-key rows in a darker beige band with edge lines.
+      Chrome: title in dark ink; white-key note names A2–F5; M1–M8 measure labels; chord names above the grid in muted grey; colorbar 'Velocity (MIDI 0–127)' with ticks 40–120; ff in red above the Eb5 peak; italic pp in blue drawn over the G4 note in M6. The x-axis title 'Measure (4/4 time, jazz ii–V–I)' sits at the bottom edge with its descenders and parentheses cut off. The grid sits right of center with a wide empty left margin.
+      Data: note bars on a two-stop green (#009E73) to blue (#4467A3) ramp; chord tones green-teal, melody notes teal to blue. Faint beat lines cross the held chord bars.
+      Legibility verdict: FAIL (x-axis title clipped at the bottom edge)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light text (#F0EFE8), clearly readable. Y-axis pitch labels in INK_SOFT (#B8B7B0), readable. X-axis measure labels in INK_SOFT, readable. Colorbar label in INK (#F0EFE8), readable. Chord names in INK_MUTED (#A8A79F), readable. "ff" in #AE3030 (semantic red, visible on dark), "pp" in #8AAAD6 (dark-adaptive blue), both readable. No dark-on-dark failures detected.
-      Data: Colors identical to light render — same green-to-blue imprint_seq gradient, same teal chord blocks, same deep blue melody notes. Black key shading adapts subtly to dark surface (#252522 vs #1A1A17).
-      Legibility verdict: PASS — all text elements clearly readable against warm near-black background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17 with lighter black-key bands.
+      Chrome: title, labels and colorbar in light ink and grey, all readable, no dark-on-dark text; same clipped x-axis title at the bottom edge.
+      Data: note colors identical to the light render (the same two-stop ramp in both themes).
+      Legibility verdict: FAIL (x-axis title clipped at the bottom edge)
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 26
       max: 30
       items:
       - id: VQ-01
@@ -53,80 +68,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, labels=10, ticks=8, colorbar=8-9,
-          annotations=8). Proportions balanced in both themes.
+        comment: Title 12 pt, axis titles 10 pt, ticks, chord names and colorbar ticks
+          8 pt, all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: White-key-only labeling creates natural gaps. No tick label collisions.
-          Chord names adequately spaced.
+        passed: false
+        comment: The italic 'pp' marking sits on the G4 note at beat 21.5 in M6 (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells clearly visible across full velocity range. High-velocity
-          melody tiles contrast well with lower-velocity chord blocks.
+        comment: Two-stop green→blue ramp keeps every note clearly off the page in
+          both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential (green to blue) is CVD-safe. No red-green reliance
-          for primary encoding.
+        comment: Sequential ramp varies in lightness and hue; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 3200x1800 canvas confirmed. Heatmap fills plot area well, colorbar
-          appropriately sized, balanced margins.
+        passed: false
+        comment: 'No tight_layout: the x-axis title runs off the bottom edge and the
+          grid sits right of center with a wide empty left margin (defect line)'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Measure (4/4 time, jazz ii-V-I)'', Y: ''Pitch'', colorbar:
-          ''Velocity (MIDI 0-127)'' with units.'
+        comment: '''Measure (4/4 time, jazz ii–V–I)'', ''Pitch'' with note names,
+          ''Velocity (MIDI 0–127)'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq (#009E73 to #4467A3) for continuous velocity. Backgrounds
-          #FAF8F1/#1A1A17. All chrome theme-adaptive.'
+        passed: false
+        comment: 'Custom two-stop ramp #009E73→#4467A3 instead of the imprint_seq
+          stops (defect line); backgrounds and chrome correct'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong domain-specific design: black key shading, hierarchical beat
-          grid (3 weight levels), dynamic markings (ff/pp), octave boundary lines.
-          Clearly above defaults.'
+        passed: false
+        comment: Superscript chord symbols over each measure, a three-weight grid
+          and muted chord typography set a clear hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: All spines removed, tick marks hidden, hierarchical grid with varying
-          opacity, colorbar border removed, generous padding. Near-perfect chrome
-          removal.
+        passed: false
+        comment: Black-key edge bands, octave lines and a three-weight grid, offset
+          by the unbalanced margins
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Dynamic arc visible through velocity colormap intensity. ff/pp emphasize
-          climax and soft passage. Chord labels provide harmonic context. Requires
-          musical knowledge to fully read.
+        passed: false
+        comment: ff on the Eb5 peak and pp in the soft M6 passage; chord names give
+          harmonic context
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -134,29 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct piano roll heatmap: horizontal note tiles by pitch (Y) and
-          time (X), color encoding velocity.'
+        comment: 'Piano roll: pitch rows, time on x, velocity color'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Note names on Y-axis, alternating black/white key shading, hierarchical
-          beat grid, velocity colormap, pitch auto-fit with margin.
+        passed: false
+        comment: Note names, black-key shading, auto-fit pitch range, velocity scale
+          present; the beat and octave lines draw over the notes, against C4 (defect
+          line)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'X: time in beats/measures, Y: MIDI pitch with note names, color:
-          velocity (0-127).'
+        passed: false
+        comment: Pitch and time mapped correctly, but the loudest-wins matrix merges
+          notes in one row so a melody note inside a held chord tone has no rectangle
+          of its own (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''piano-roll-midi · python · seaborn · anyplot.ai'' (exact
-          format). Colorbar label matches spec.'
+        comment: Title in the mandated format; colorbar labeled with the velocity
+          scale
     data_quality:
       score: 15
       max: 15
@@ -166,23 +178,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Chord voicings, single-note melody, varying durations, wide pitch
-          range (A2-F5), velocity range 45-127, rhythmic variety with chromatic approach
-          notes.
+        comment: Chords, melody, short and long notes, rests, velocity range 45–127
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Authentic jazz ii-V-I-turnaround: Dm7-G7-Cmaj7-A7. Realistic music
-          production context, neutral domain.'
+        comment: Jazz ii–V–I–turnaround in D minor/C, neutral and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: MIDI note numbers factually correct. Jazz chord voicings musically
-          accurate. Beat/measure timing correct. Velocity range realistic.
+        comment: 'Checked: MIDI 60 labeled C4, 65 F4, 75 Eb5 row; 8 measures of 4/4
+          = 32 beats; velocities 0–127 range'
     code_quality:
       score: 10
       max: 10
@@ -192,54 +201,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports, theme, data, matrix construction, plot, save.
-          No functions or classes.'
+        comment: Imports → tokens → data → matrix → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, matplotlib.colors, matplotlib.pyplot, numpy,
-          pandas, seaborn.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Matrix construction loop appropriate for note-to-grid
-          conversion. No over-engineering.
+        comment: Loop over iterrows filling the matrix cell by cell is plain; no fake
+          UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No deprecated APIs.
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Expert use of sns.heatmap with NaN masking, cbar_kws, yticklabels/xticklabels,
-          sns.set_theme with full rc dict, sns.despine.
+        passed: false
+        comment: sns.heatmap with NaN mask and cbar_kws, sns.set_theme rc dict, sns.despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: sns.heatmap with mask=np.isnan() is seaborn-distinctive; cbar_kws
-          is seaborn-idiomatic. Most post-plot customization is raw matplotlib (axhspan,
-          axvline, annotate, text).
+        passed: false
+        comment: seaborn's masked heatmap as the roll's note grid with its built-in
+          colorbar
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 15386
+    code: regression
+    note: '#15386 was kept because the review found it worse than the live version
+      here: Soft chord notes (velocity 42–55) now take the fields ramp''s low end
+      and fade toward the page instead of the predecessor''s clearly visible brand
+      green (low-velocity chord bars, most in the dark render. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies: []
   techniques:

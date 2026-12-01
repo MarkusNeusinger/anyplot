@@ -12,129 +12,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 79
 review:
   strengths:
-  - Full Ashby chart implementation with scipy ConvexHull envelopes, not just scatter
-    points
-  - E/rho performance-index guide lines add genuine materials-science storytelling
-  - 'Complete theme adaptation: all chrome tokens correctly applied in both light
-    and dark renders'
-  - 'Imprint palette canonical order correctly assigned; first family is brand green
-    #009E73'
-  - 'Strong Altair-idiomatic usage: declarative hover selection via selection_point,
-    layer composition, condition-based encoding'
-  - Realistic materials data with correct property ranges and real material names
-    (Aluminum, Steel, Alumina, CFRP, etc.)
-  - Canvas pad-only logic correctly implemented with raised SystemExit on overshoot
+  - Padded scipy ConvexHull envelopes in log space with basis-closed smoothing give
+    a true Ashby family-region look
+  - Theme tokens threaded through every chrome element; both renders readable with
+    correct backgrounds
+  - 'Altair-native hover highlight: selection_point on pointerover drives size and
+    opacity via alt.condition'
+  - Two parallel E/ρ guide lines, dashed and lighter than the regions, labeled with
+    their index
   weaknesses:
-  - Metals family label is positioned within the dense scatter cluster; label_nudge
-    (0.0, -0.22) places it inside the marker cloud — a larger y-nudge or horizontal
-    shift toward the envelope edge would improve visibility
-  - Marker stroke on dark theme is PAGE_BG (#1A1A17), making the ring highlight invisible
-    against the dark background — using INK_SOFT or semi-transparent white would preserve
-    separation from light mode
-  - Log-scale gridlines on both axes create a somewhat busy crosshatch even at opacity=0.15
-    — removing x-axis grid (configure_axisX(grid=False)) would reduce visual clutter
-    typical of Ashby charts
+  - 'VQ-01, VQ-02, SC-02 (both): the Metals label is green text on the green Metals
+    fill among Metals points and cannot be read, nearly invisible in the dark render
+    (C3) → place it beside the envelope on the page surface. Likely cause: label at
+    the family''s log centroid with label_nudge (0.0, -0.22).'
+  - 'VQ-05 (both): the drawing sits inside a padded frame with empty bands of about
+    100 px above the title and 80 px below the x-axis title (display scale) → let
+    the chart fill the canvas. Likely cause: fixed view size padded up to 3200×1800
+    instead of autosize type=''fit''.'
+  - 'DQ-02 (code): each named material gets a random density and modulus drawn from
+    its family range, so Tungsten (real density about 19,300 kg/m³) and Magnesium
+    (about 1,740 kg/m³) both land between 2,700 and 8,900 kg/m³ → give each named
+    material its handbook density and modulus, or use unnamed sample labels. Likely
+    cause: 10 ** np.random.uniform(...) per material in the Data block.'
+  - 'Suggestion: move the Polymers label off its own fill, as it competes with the
+    polymer points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct theme surface
-      Chrome: title "scatter-ashby-material · python · altair · anyplot.ai" in dark ink, readable; subtitle in secondary ink; Y-axis "Young's Modulus (GPa)" and X-axis "Density (kg/m³)" both clearly labeled with units; tick labels at all log intervals readable; legend "Material Family" in upper-right with light fill and subtle border
-      Data: Six convex-hull envelope regions filled with Imprint palette — Metals (#009E73 teal-green, top-right), Ceramics (#4467A3 blue, upper-center), Composites (#BD8233 ochre, middle), Polymers (#C475FD lavender, center), Elastomers (#AE3030 red, lower-center), Foams (#2ABCCD cyan, left). Scatter markers with white-ring strokes visible. Two dashed E/rho guide lines with italic labels.
-      Legibility verdict: PASS — all text readable; Metals label partially competes with dense scatter cluster but still legible
+      Background: warm off-white #FAF8F1
+      Chrome: title and subtitle in dark ink; axis titles 'Density (kg/m³)' and 'Young’s Modulus (GPa)'; log ticks 10–20,000 and 0.001–1,000 readable; legend 'Material Family' at right; the drawing sits in a padded frame with empty bands above and below
+      Data: six smoothed hull envelopes in Imprint order with ringed points; family labels near centroids — Metals label inside the green Metals cloud, green on green and hard to read; Polymers label on its own fill; two dashed E/ρ guides with italic labels
+      Legibility verdict: FAIL (Metals label unreadable on its fill)
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct dark theme surface
-      Chrome: title, subtitle, axis labels, tick labels all render in light ink (#F0EFE8 / #B8B7B0 range) — no dark-on-dark failures; legend text light-colored against elevated dark fill (#242420); grid lines subtle
-      Data: colors identical to light render — first series Metals = #009E73, remaining families follow Imprint canonical order; envelope fills visible against dark surface; family labels in matching Imprint colors readable against dark background; marker strokes set to PAGE_BG (#1A1A17) making ring highlights invisible on dark (minor issue, markers still clearly visible by fill color)
-      Legibility verdict: PASS — all text readable against dark background; no chrome failures
+      Background: warm near-black #1A1A17
+      Chrome: all chrome text in light ink, no dark-on-dark chrome
+      Data: categorical colors identical to the light render; the Metals label is green on the green Metals fill and practically invisible
+      Legibility verdict: FAIL (Metals label)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title=16, subtitle=12, axis=12, tick=10,
-          labels=11); readable both themes. Minor deduction: Metals label partially
-          competing with dense scatter cluster.'
+        passed: false
+        comment: The Metals label is green text on the green Metals fill inside its
+          point cloud and cannot be read, worst in the dark render (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Five of six family labels clearly separated. Metals label embedded
-          in scatter cluster, minimal overlap but still legible.
+        passed: false
+        comment: The Metals label runs under Metals points (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: ~61 points at medium density; altair area size 80-120 with opacity
-          0.75-0.95; all data clearly visible; envelopes and guide lines visible.
+        comment: 61 points at size 80 with a page-colored ring, envelopes and dashed
+          guides all visible in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; redundant encoding via envelope regions
-          and direct labels.
+        comment: Imprint palette is CVD-safe; families are also told apart by position
+          and direct labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Chart fills ~70-75% canvas; canvas gate passed; legend well-placed;
-          generous padding; no overflow or cut-off.
+        passed: false
+        comment: The drawing sits in a padded frame with empty bands above the title
+          and below the x-axis title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Young's Modulus (GPa) and Density (kg/m^3) both descriptive with
-          units.
+        comment: 'Density (kg/m³) and Young’s modulus (GPa): property names with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Metals = #009E73; canonical Imprint order; backgrounds
-          #FAF8F1 light / #1A1A17 dark; all chrome theme-adaptive in both renders.'
+        comment: 'Metals = #009E73 first, Imprint canonical order, #FAF8F1 / #1A1A17
+          backgrounds, chrome flips correctly in both renders'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: convex-hull envelopes with variable fill
-          opacity, smooth basis-closed interpolation, performance-index guide lines
-          with italic labels, direct family labels with page-bg halos, hover-highlight
-          interactivity, subtitle. Professional Ashby chart aesthetic.'
+        comment: 'Beyond the baseline: title/subtitle hierarchy, bold family labels
+          in their family color with a page-colored halo, family-size-weighted envelope
+          fill, smooth basis-closed envelopes'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Spines removed, subtle grid (gridOpacity=0.15), generous whitespace,
-          legend with rounded corners. Minor deduction: log-scale generates many gridlines
-          on both axes creating a crosshatch pattern that is slightly busy.'
+        comment: Halos and rounded legend, but label placement inside the Metals cluster
+          and the dense log crosshatch leave nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: E/rho performance-index guide lines explicitly guide material selection
-          decisions. Ashby layout organises families for comparison. Above the default
-          data-displayed level.
+        comment: Data displayed; the E/ρ guides are the Notes' optional feature, no
+          hierarchy chosen beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -142,32 +138,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct log-log scatter with family convex-hull envelope regions;
-          classic Ashby chart.
+        comment: 'Log-log scatter with convex-hull family envelopes: a classic Ashby
+          chart'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Both log axes, colored bubble regions (convex hull), direct family
-          text labels, units on axes, distinct family colors, optional E/rho guide
-          lines — all present.
+        passed: false
+        comment: 'C3 missed: the Metals label is not readable against its region fill
+          and points (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = Density (kg/m^3), Y = Young's Modulus (GPa), both log-scaled,
-          all data visible.
+        comment: Density on x, modulus on y, both log; every point at its values;
+          domains derived from the envelopes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'scatter-ashby-material · python · altair · anyplot.ai';
-          legend 'Material Family' with all 6 families.
+        comment: Title matches the mandated format; legend 'Material family' lists
+          the six families
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -175,22 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 6 material families; scatter points + envelope regions + guide
-          lines; realistic spread across multiple decades.
+        comment: Six families spanning six decades of modulus, envelopes, overlapping
+          Metals/Ceramics regions, two parallel E/ρ guides
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Classic materials science Ashby chart; real material names (Aluminum,
-          Steel, Alumina, CFRP, Natural Rubber, etc.); appropriate family taxonomy.
+        passed: false
+        comment: Real families and real material names, but each material gets a random
+          value from its family range (see defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Density range 20-20,000 kg/m^3 and modulus 0.001-1000 GPa factually
-          correct for these material classes. Family property ranges are realistic.
+        comment: Family ranges (metals 2700–8900 kg/m³ / 45–400 GPa, elastomers 0.001–0.1
+          GPa, foams 20–500 kg/m³) are plausible; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,56 +195,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports -> data generation -> envelope computation
-          -> chart layers -> save. No functions or classes.'
+        comment: Imports → Theme → Constants → Data → Plot → Save, top level throughout,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; importlib pattern documented as path-conflict workaround.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity; scipy ConvexHull is the right tool
-          for envelope computation; no fake functionality.
+        comment: scipy ConvexHull for the envelopes; vectorised padding; nothing a
+          named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; correct vl-convert
-          pad-only logic.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expertly uses alt.layer() composition, proper encoding types (Q/N/O),
-          configure_axis/view/legend/title, resolve_scale, all idiomatic Altair patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Distinctly Altair: selection_point with on=pointerover for hover
-          highlighting; alt.condition for dynamic size/opacity encoding; interpolate=basis-closed
-          for smooth closed envelope curves; fillOpacity as quantitative encoding
-          channel; resolve_scale(color=shared, fill=independent). One point held:
-          label-halo technique is a workaround rather than native Altair affordance.'
+        comment: Declarative layering of six alt.Chart layers on shared scales, typed
+          encodings, configure_axis/legend/view, resolve_scale
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: selection_point on pointerover driving alt.condition size/opacity,
+          interpolate='basis-closed' closed envelopes, fillOpacity as a quantitative
+          channel
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 15488
+    code: regression
+    note: '#15488 was kept because the review found it worse than the live version
+      here: The Composites label, clear of every other region in the predecessor,
+      now sits on the Ceramics envelope over Ceramics points and reads as part of
+      the Ceramics region (Composites label at about 2,000 k. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - scipy

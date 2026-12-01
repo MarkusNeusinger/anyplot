@@ -1,7 +1,7 @@
 """ anyplot.ai
 tree-decision: Decision Tree Visualization with Probabilities
-Library: letsplot 4.10.1 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-02
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -39,194 +39,197 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — node types in canonical order (positions 1, 2, 3)
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-COL_DECISION = IMPRINT[0]  # #009E73 brand green — always first series
-COL_CHANCE = IMPRINT[3]  # #BD8233 ochre — warm tone fits probability/uncertainty
-COL_TERMINAL = IMPRINT[2]  # #4467A3 blue — neutral outcome nodes
-PRUNE_RED = IMPRINT[4]  # #AE3030 semantic red for pruning (rejected branches)
+# Imprint palette — all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COL_DECISION = IMPRINT_PALETTE[0]  # brand green — always first series
+COL_CHANCE = IMPRINT_PALETTE[3]  # ochre — warm tone fits probability/uncertainty
+COL_TERMINAL = IMPRINT_PALETTE[2]  # blue — neutral outcome nodes
+PRUNE_RED = IMPRINT_PALETTE[4]  # semantic red for pruning (rejected branches)
 
-# Two-stage product launch decision tree
-# EMV rollback:
-#   C2: 0.6×$600K + 0.4×$200K = $440K
-#   D2: max($440K, $350K) = $440K → Maintain pruned
-#   C1: 0.3×$900K + 0.5×$440K + 0.2×(−$200K) = $450K
-#   D1: max($450K, $250K) = $450K → License Tech pruned
+# Constants
+DECISION, CHANCE = "decision", "chance"  # node types drawn as squares and circles; a leaf is a terminal triangle
 
-node_records = [
-    {"id": "D1", "type": "decision", "x": 0, "y": 6.0, "value": "EMV $450K"},
-    {"id": "C1", "type": "chance", "x": 5, "y": 9.0, "value": "EMV $450K"},
-    {"id": "T6", "type": "terminal", "x": 5, "y": 2.0, "value": "$250K"},
-    {"id": "T1", "type": "terminal", "x": 10, "y": 12.5, "value": "$900K"},
-    {"id": "D2", "type": "decision", "x": 10, "y": 7.5, "value": "EMV $440K"},
-    {"id": "T2", "type": "terminal", "x": 10, "y": 4.0, "value": "-$200K"},
-    {"id": "C2", "type": "chance", "x": 15, "y": 10.5, "value": "EMV $440K"},
-    {"id": "T3", "type": "terminal", "x": 15, "y": 3.5, "value": "$350K"},
-    {"id": "T4", "type": "terminal", "x": 20, "y": 12.5, "value": "$600K"},
-    {"id": "T5", "type": "terminal", "x": 20, "y": 8.0, "value": "$200K"},
-]
+# Columns: set these to your table's column names
+NODE_ID = "Node"  # role: node_id
+NODE_TYPE = "Node type"  # role: node_type
+PARENT_ID = "Parent"  # role: parent_id
+BRANCH_LABEL = "Branch"  # role: branch_label
+PROBABILITY = "Probability"  # role: probability
+PAYOFF = "Payoff ($K)"  # role: payoff
+EMV = "EMV ($K)"  # role: emv
+PRUNED = "Pruned"  # role: pruned
 
-branch_records = [
-    {"from_id": "D1", "to_id": "C1", "label": "Launch Product", "pruned": False, "is_prob": False},
-    {"from_id": "D1", "to_id": "T6", "label": "License Tech", "pruned": True, "is_prob": False},
-    {"from_id": "C1", "to_id": "T1", "label": "Strong (0.3)", "pruned": False, "is_prob": True},
-    {"from_id": "C1", "to_id": "D2", "label": "Moderate (0.5)", "pruned": False, "is_prob": True},
-    {"from_id": "C1", "to_id": "T2", "label": "Weak (0.2)", "pruned": False, "is_prob": True},
-    {"from_id": "D2", "to_id": "C2", "label": "Scale Up", "pruned": False, "is_prob": False},
-    {"from_id": "D2", "to_id": "T3", "label": "Maintain", "pruned": True, "is_prob": False},
-    {"from_id": "C2", "to_id": "T4", "label": "Success (0.6)", "pruned": False, "is_prob": True},
-    {"from_id": "C2", "to_id": "T5", "label": "Setback (0.4)", "pruned": False, "is_prob": True},
-]
-
-node_lookup = {r["id"]: r for r in node_records}
-
-# Elbow connectors (horizontal → vertical → horizontal)
-active_segs, pruned_segs = [], []
-for b in branch_records:
-    f, t = node_lookup[b["from_id"]], node_lookup[b["to_id"]]
-    mx = (f["x"] + t["x"]) / 2
-    segs = [
-        {"x": f["x"], "y": f["y"], "xend": mx, "yend": f["y"]},
-        {"x": mx, "y": f["y"], "xend": mx, "yend": t["y"]},
-        {"x": mx, "y": t["y"], "xend": t["x"], "yend": t["y"]},
-    ]
-    (pruned_segs if b["pruned"] else active_segs).extend(segs)
-
-df_active = pd.DataFrame(active_segs)
-df_pruned = pd.DataFrame(pruned_segs)
-
-# Branch labels — placed on vertical segment
-# Use 0.55 fraction near D2 to spread labels away from the congested node
-prob_labels, dec_labels = [], []
-for b in branch_records:
-    f, t = node_lookup[b["from_id"]], node_lookup[b["to_id"]]
-    mx = (f["x"] + t["x"]) / 2
-    frac = 0.55 if (b["from_id"] == "D2" or b["to_id"] == "D2") else 0.35
-    ly = f["y"] + (t["y"] - f["y"]) * frac
-    rec = {"x": mx + 0.5, "y": ly, "label": b["label"]}
-    (prob_labels if b["is_prob"] else dec_labels).append(rec)
-
-df_prob = pd.DataFrame(prob_labels)
-df_dec = pd.DataFrame(dec_labels)
-
-# Decision node rectangles (coordinate-space sizing)
-rect_half = 0.55
-df_dec_rects = pd.DataFrame(
+# Data: replace this block with your own table, one row per node, parents listed before their
+# children and siblings in top-to-bottom order, for example df = pd.read_csv("tree.csv")
+# Two-stage product launch; EMV rollback:
+#   C2 = 0.6 x 600 + 0.4 x 200 = 440;  D2 = max(C2 440, Maintain 350) = 440
+#   C1 = 0.3 x 900 + 0.5 x D2 440 + 0.2 x (-200) = 450;  D1 = max(C1 450, License 250) = 450
+df = pd.DataFrame(
     [
-        {
-            "xmin": r["x"] - rect_half,
-            "xmax": r["x"] + rect_half,
-            "ymin": r["y"] - rect_half * 0.72,
-            "ymax": r["y"] + rect_half * 0.72,
-        }
-        for r in node_records
-        if r["type"] == "decision"
-    ]
+        ("D1", "decision", None, None, None, None, 450, False),
+        ("C1", "chance", "D1", "Launch Product", None, None, 450, False),
+        ("T1", "terminal", "C1", "Strong", 0.3, 900, None, False),
+        ("D2", "decision", "C1", "Moderate", 0.5, None, 440, False),
+        ("C2", "chance", "D2", "Scale Up", None, None, 440, False),
+        ("T4", "terminal", "C2", "Success", 0.6, 600, None, False),
+        ("T5", "terminal", "C2", "Setback", 0.4, 200, None, False),
+        ("T3", "terminal", "D2", "Maintain", None, 350, None, True),
+        ("T2", "terminal", "C1", "Weak", 0.2, -200, None, False),
+        ("T6", "terminal", "D1", "License Tech", None, 250, None, True),
+    ],
+    columns=[NODE_ID, NODE_TYPE, PARENT_ID, BRANCH_LABEL, PROBABILITY, PAYOFF, EMV, PRUNED],
 )
 
-# Chance nodes (circles via geom_point)
-df_chance = pd.DataFrame([r for r in node_records if r["type"] == "chance"])
+# Plot
+X_STEP, Y_STEP = 6.0, 2.2  # tree layout: column spacing per depth, row spacing per terminal
+ELBOW = 1.6  # distance from a parent to the vertical part of its elbow connectors
+RECT_HALF, TRI_W, TRI_H = 0.55, 0.55, 0.38  # node glyph half-sizes in layout units
 
-# Terminal node triangles (right-pointing)
-tri_w, tri_h = 0.55, 0.38
+
+def money(v):
+    """Format a value given in thousand USD, empty when missing."""
+    return "" if pd.isna(v) else f"{'-' if v < 0 else ''}${abs(v):,.0f}K"
+
+
+# Tree layout: x from depth, terminals evenly spaced top to bottom, parents centred on their children
+depth, y_of = {}, {}
+known = set(df[NODE_ID])
+df = df.copy()
+df[PARENT_ID] = df[PARENT_ID].where(df[PARENT_ID].isin(known))  # an unknown parent makes a root
+for nid, pid in zip(df[NODE_ID], df[PARENT_ID], strict=True):
+    depth[nid] = 0 if pd.isna(pid) else depth[pid] + 1
+children = df.groupby(PARENT_ID, sort=False)[NODE_ID].apply(list).to_dict()
+leaf_ids = [nid for nid in df[NODE_ID] if nid not in children]
+for k, nid in enumerate(leaf_ids):
+    y_of[nid] = Y_STEP * (len(leaf_ids) - 1 - k) + 2.5
+for nid in reversed(df[NODE_ID].tolist()):
+    if nid not in y_of:
+        kids = [y_of[c] for c in children[nid]]
+        y_of[nid] = (max(kids) + min(kids)) / 2
+nodes = df.assign(x=df[NODE_ID].map(depth) * X_STEP, y=df[NODE_ID].map(y_of)).set_index(NODE_ID, drop=False)
+x_max, y_max = nodes["x"].max(), nodes["y"].max()
+
+# Elbow connectors (horizontal → vertical → horizontal), branch labels and pruning marks
+active_segs, pruned_segs, branch_labels, prune_marks, stubbed = [], [], [], [], set()
+for _, c in nodes[nodes[PARENT_ID].notna()].iterrows():
+    p = nodes.loc[c[PARENT_ID]]
+    mx = p["x"] + ELBOW
+    ex = c["x"] - TRI_W if c[NODE_ID] in leaf_ids else c["x"] - RECT_HALF
+    segs = [] if p[NODE_ID] in stubbed else [{"x": p["x"], "y": p["y"], "xend": mx, "yend": p["y"]}]
+    stubbed.add(p[NODE_ID])
+    segs += [{"x": mx, "y": p["y"], "xend": mx, "yend": c["y"]}, {"x": mx, "y": c["y"], "xend": c["x"], "yend": c["y"]}]
+    (pruned_segs if c[PRUNED] else active_segs).extend(segs)
+    text = c[BRANCH_LABEL] if pd.isna(c[PROBABILITY]) else f"{c[BRANCH_LABEL]}\n({c[PROBABILITY]:.1f})"
+    branch_labels.append(
+        {"x": (mx + ex) / 2, "y": c["y"] + 0.85, "label": text, "after_chance": p[NODE_TYPE] == CHANCE}
+    )
+    if c[PRUNED]:
+        cx, d = (mx + ex) / 2, 0.3
+        prune_marks += [
+            {"x": cx - d, "y": c["y"] - d, "xend": cx + d, "yend": c["y"] + d},
+            {"x": cx - d, "y": c["y"] + d, "xend": cx + d, "yend": c["y"] - d},
+        ]
+seg_cols = ["x", "y", "xend", "yend"]
+df_active = pd.DataFrame(active_segs, columns=seg_cols)
+df_pruned = pd.DataFrame(pruned_segs, columns=seg_cols)
+df_prune = pd.DataFrame(prune_marks, columns=seg_cols)
+df_labels = pd.DataFrame(branch_labels, columns=["x", "y", "label", "after_chance"])
+df_prob, df_dec = df_labels[df_labels["after_chance"]], df_labels[~df_labels["after_chance"]]
+
+# Node glyphs: squares (decision), circles (chance), right-pointing triangles (terminal)
+decision = nodes[nodes[NODE_TYPE] == DECISION]
+df_dec_rects = pd.DataFrame(
+    {
+        "xmin": decision["x"] - RECT_HALF,
+        "xmax": decision["x"] + RECT_HALF,
+        "ymin": decision["y"] - RECT_HALF,
+        "ymax": decision["y"] + RECT_HALF,
+    }
+)
+df_chance = nodes[nodes[NODE_TYPE] == CHANCE]
 tri_polys = []
-for r in node_records:
-    if r["type"] == "terminal":
-        gid = f"tri_{r['id']}"
-        tri_polys.extend(
-            [
-                {"x": r["x"] - tri_w, "y": r["y"] + tri_h, "group": gid},
-                {"x": r["x"] - tri_w, "y": r["y"] - tri_h, "group": gid},
-                {"x": r["x"] + tri_w * 0.6, "y": r["y"], "group": gid},
-            ]
-        )
-df_triangles = pd.DataFrame(tri_polys)
+for nid, r in nodes[nodes[NODE_ID].isin(leaf_ids)].iterrows():
+    tri_polys += [
+        {"x": r["x"] - TRI_W, "y": r["y"] + TRI_H, "group": nid},
+        {"x": r["x"] - TRI_W, "y": r["y"] - TRI_H, "group": nid},
+        {"x": r["x"] + TRI_W * 0.6, "y": r["y"], "group": nid},
+    ]
+df_triangles = pd.DataFrame(tri_polys, columns=["x", "y", "group"])
 
 # Value labels: EMV below non-terminal nodes, payoffs right of terminals
-emv_recs, pay_recs = [], []
-for r in node_records:
-    if r["type"] == "terminal":
-        pay_recs.append({"x": r["x"] + 1.0, "y": r["y"], "label": r["value"]})
-    else:
-        emv_recs.append({"x": r["x"], "y": r["y"] - 0.9, "label": r["value"]})
-df_emv = pd.DataFrame(emv_recs)
-df_pay = pd.DataFrame(pay_recs)
+is_leaf = nodes[NODE_ID].isin(leaf_ids)
+inner, leaves = nodes[~is_leaf], nodes[is_leaf]
+df_emv = pd.DataFrame({"x": inner["x"], "y": inner["y"] - 1.0, "label": "EMV " + inner[EMV].map(money).astype(str)})
+df_pay = pd.DataFrame({"x": leaves["x"] + 0.8, "y": leaves["y"], "label": leaves[PAYOFF].map(money).astype(str)})
 
-# Pruning X crosses (Imprint semantic red)
-prune_marks = []
-for b in branch_records:
-    if b["pruned"]:
-        f, t = node_lookup[b["from_id"]], node_lookup[b["to_id"]]
-        cx = f["x"] + (t["x"] - f["x"]) * 0.4
-        cy = f["y"] + (t["y"] - f["y"]) * 0.4
-        d = 0.3
-        prune_marks += [
-            {"x": cx - d, "y": cy - d, "xend": cx + d, "yend": cy + d},
-            {"x": cx - d, "y": cy + d, "xend": cx + d, "yend": cy - d},
-        ]
-df_prune = pd.DataFrame(prune_marks)
-
-# Manual legend (bottom-right area)
-lx, lby = 16.5, 1.8
+# Manual legend, bottom right
+lx, lby = x_max - X_STEP, 0.5
 df_leg_labels = pd.DataFrame(
-    [
-        {"x": lx + 0.8, "y": lby + 1.3, "label": "Decision Node"},
-        {"x": lx + 0.8, "y": lby + 0.65, "label": "Chance Node"},
-        {"x": lx + 0.8, "y": lby, "label": "Terminal Node"},
-    ]
+    {
+        "x": lx + 0.8,
+        "y": [lby + 1.95, lby + 1.3, lby + 0.65, lby],
+        "label": ["Decision node", "Chance node", "Terminal node", "Pruned branch"],
+    }
 )
-df_leg_rect = pd.DataFrame([{"xmin": lx - 0.3, "xmax": lx + 0.3, "ymin": lby + 1.1, "ymax": lby + 1.5}])
+df_leg_rect = pd.DataFrame([{"xmin": lx - 0.3, "xmax": lx + 0.3, "ymin": lby + 1.95 - 0.3, "ymax": lby + 1.95 + 0.3}])
+df_leg_chance = pd.DataFrame([{"x": lx, "y": lby + 1.3}])
 df_leg_tri = pd.DataFrame(
     [
-        {"x": lx - 0.28, "y": lby + 0.18, "group": "lt"},
-        {"x": lx - 0.28, "y": lby - 0.18, "group": "lt"},
-        {"x": lx + 0.22, "y": lby, "group": "lt"},
+        {"x": lx - 0.28, "y": lby + 0.65 + 0.18, "group": "lt"},
+        {"x": lx - 0.28, "y": lby + 0.65 - 0.18, "group": "lt"},
+        {"x": lx + 0.22, "y": lby + 0.65, "group": "lt"},
     ]
 )
 
-# Subtle depth shading bands to distinguish tree stages
-depth_bands = pd.DataFrame(
-    [{"xmin": -1.5, "xmax": 2.5, "ymin": 0.5, "ymax": 14.0}, {"xmin": 7.5, "xmax": 12.5, "ymin": 0.5, "ymax": 14.0}]
+df_leg_prune_line = pd.DataFrame([{"x": lx - 0.5, "y": lby, "xend": lx + 0.5, "yend": lby}])
+d_leg = 0.2
+df_leg_prune_cross = pd.DataFrame(
+    [
+        {"x": lx - d_leg, "y": lby - d_leg, "xend": lx + d_leg, "yend": lby + d_leg},
+        {"x": lx - d_leg, "y": lby + d_leg, "xend": lx + d_leg, "yend": lby - d_leg},
+    ]
 )
 
-# ── Build plot ────────────────────────────────────────────────────────────────
+# Subtle shading band behind every second tree stage
+y_top = y_max + 2.0
+bands = pd.DataFrame(
+    [
+        {"xmin": x - X_STEP / 2, "xmax": x + X_STEP / 2, "ymin": 0.0, "ymax": y_top}
+        for x in sorted(nodes["x"].unique())[::2]
+    ]
+)
+
 p = (
     ggplot()
-    # Depth shading bands (more visible than before)
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
-        data=depth_bands,
+        data=bands,
         fill=INK,
         color="transparent",
         size=0,
         alpha=0.055,
     )
-    # Active branches
+    # Active branches solid, pruned branches dashed and muted
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_active, size=0.7, color=INK)
-    # Pruned branches (dashed, muted)
     + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"), data=df_pruned, size=0.4, color=INK_MUTED, linetype="dashed"
     )
-    # Pruning X marks
     + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_prune, size=1.0, color=PRUNE_RED)
-    # Decision nodes as filled rectangles (Imprint brand green)
+    # Nodes
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         data=df_dec_rects,
         fill=COL_DECISION,
         color=INK_SOFT,
         size=0.6,
-        alpha=0.92,
     )
-    # Chance nodes as circles (Imprint ochre)
     + geom_point(aes(x="x", y="y"), data=df_chance, shape=21, size=7, fill=COL_CHANCE, color=INK_SOFT, stroke=1.2)
-    # Terminal nodes as right-pointing triangles (Imprint blue)
     + geom_polygon(aes(x="x", y="y", group="group"), data=df_triangles, fill=COL_TERMINAL, color=INK_SOFT, size=0.6)
-    # Probability branch labels (italic, elevated background)
+    # Branch labels: probabilities italic, option names bold
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=df_prob,
-        size=4,
+        size=4.5,
         color=INK_SOFT,
         fill=ELEVATED_BG,
         alpha=0.92,
@@ -235,7 +238,6 @@ p = (
         label_size=0,
         fontface="italic",
     )
-    # Decision branch labels (bold)
     + geom_label(
         aes(x="x", y="y", label="label"),
         data=df_dec,
@@ -248,11 +250,9 @@ p = (
         label_size=0.2,
         fontface="bold",
     )
-    # EMV labels below non-terminal nodes
-    + geom_text(aes(x="x", y="y", label="label"), data=df_emv, size=4, color=INK, fontface="bold")
-    # Payoff labels right of terminal nodes
-    + geom_text(aes(x="x", y="y", label="label"), data=df_pay, size=4, color=INK, fontface="bold")
-    # Legend: decision rectangle
+    + geom_text(aes(x="x", y="y", label="label"), data=df_emv, size=4.5, color=INK, fontface="bold")
+    + geom_text(aes(x="x", y="y", label="label"), data=df_pay, size=4.5, color=INK, fontface="bold", hjust=0)
+    # Legend
     + geom_rect(
         aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
         data=df_leg_rect,
@@ -260,22 +260,19 @@ p = (
         color=INK_SOFT,
         size=0.5,
     )
-    # Legend: chance circle
-    + geom_point(
-        aes(x="x", y="y"),
-        data=pd.DataFrame([{"x": lx, "y": lby + 0.65}]),
-        shape=21,
-        size=4,
-        fill=COL_CHANCE,
-        color=INK_SOFT,
-        stroke=0.8,
-    )
-    # Legend: terminal triangle
+    + geom_point(aes(x="x", y="y"), data=df_leg_chance, shape=21, size=4, fill=COL_CHANCE, color=INK_SOFT, stroke=0.8)
     + geom_polygon(aes(x="x", y="y", group="group"), data=df_leg_tri, fill=COL_TERMINAL, color=INK_SOFT, size=0.4)
-    # Legend text labels
-    + geom_text(aes(x="x", y="y", label="label"), data=df_leg_labels, size=3.5, color=INK_SOFT, hjust=0)
-    + scale_x_continuous(limits=[-2, 23])
-    + scale_y_continuous(limits=[0.0, 14.5])
+    + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"),
+        data=df_leg_prune_line,
+        size=0.4,
+        color=INK_MUTED,
+        linetype="dashed",
+    )
+    + geom_segment(aes(x="x", y="y", xend="xend", yend="yend"), data=df_leg_prune_cross, size=1.0, color=PRUNE_RED)
+    + geom_text(aes(x="x", y="y", label="label"), data=df_leg_labels, size=4, color=INK_SOFT, hjust=0)
+    + scale_x_continuous(limits=[-X_STEP / 2, x_max + X_STEP / 2])
+    + scale_y_continuous(limits=[0.0, y_top])
     + labs(
         title="tree-decision · python · letsplot · anyplot.ai",
         subtitle="Product Launch Strategy — Two-stage EMV rollback analysis",

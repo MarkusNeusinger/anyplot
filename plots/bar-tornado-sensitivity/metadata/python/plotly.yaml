@@ -2,53 +2,49 @@ library: plotly
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:45:38Z'
-updated: '2026-06-02T23:19:54Z'
+updated: '2026-11-30T18:53:12Z'
 generated_by: claude-sonnet
-workflow_run: 26852679661
+workflow_run: 46487854718
 issue: 4566
-language_version: 3.13.13
-library_version: 6.7.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Gradient opacity by influence rank adds a second visual encoding of importance
-    alongside bar width — a creative technique that goes beyond defaults
-  - Semantic color assignment (green=#009E73 for High/upside, blue=#4467A3 for Low/downside)
-    is intentional and appropriate for the financial NPV context
-  - 'Full spec compliance: sorted bars create proper tornado shape, vertical base-case
-    reference line is clear, dual-scenario colors are distinct, value labels at bar
-    ends enable precise reading'
-  - 'Plotly interactive features fully leveraged: hovertemplate with formatted delta
-    values, cliponaxis=False for outside text labels, HTML export alongside PNG'
-  - Both light and dark renders are theme-correct with all chrome tokens wired through
-    to annotations and legend
+  - 'Idiomatic plotly tornado: go.Bar with base= at the base-case NPV and barmode=''overlay''
+    draws both scenario segments from the reference line'
+  - 'Scenario colors applied by scenario, not by side: Discount Rate, Operating Costs,
+    Initial Investment and Tax Rate show their low scenario on the right (C2/C5)'
+  - Per-rank opacity ramp inside each scenario color fades the minor drivers and steers
+    the eye to the top of the tornado
+  - cliponaxis=False keeps outside value labels whole; hovertemplate gives the signed
+    change per scenario in the HTML view
+  - Theme tokens threaded through title, ticks, legend, annotations and the dotted
+    base line; both renders fully readable
   weaknesses:
-  - 'Minor crowding in the top-right corner: the ''Largest swing: $8.0M'' annotation
-    (yshift=20) and the ''$16.0M'' outside text label for the Revenue Growth high
-    bar are positioned very close together horizontally — consider increasing right
-    margin or adjusting annotation x/y to create clearer separation'
-  - Legend border (borderwidth=1) adds visual weight that could be removed or made
-    hairline for a cleaner look; spines are correctly removed but bar bargap=0.25
-    could be tightened slightly to 0.3 for denser grouping
-  - Annotation for 'Largest swing' uses INK_SOFT color which is intentionally secondary,
-    but given it's meant as the key focal-point annotation, using INK (primary) or
-    even the green palette color for emphasis would reinforce its storytelling role
+  - 'VQ-03 (both): the legend swatches carry a pale bluish-white outline (most visible
+    as a light frame in the dark render) that the outline-free bars they explain do
+    not have → draw them without an outline, like the bars. Likely cause: the legend-only
+    go.Bar traces (lines 77-88) omit marker line width 0, so the default template''s
+    bar outline is drawn.'
+  - 'Suggestion: the x range padding (36 % of the data span on each side) leaves the
+    $5-8M and $17-19M bands empty; a slightly tighter pad would enlarge the bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface, not pure white.
-      Chrome: Title "bar-tornado-sensitivity · python · plotly · anyplot.ai" centered in dark ink, clearly readable. X-axis label "Net Present Value ($M)" in dark ink at 12px. Y-axis parameter names (Revenue Growth, Discount Rate, etc.) in secondary gray as tick labels. X-axis tick labels "$6M"–"$18M" in secondary gray. Dashed vertical reference line at $12.5M with "Base: $12.5M" annotation. "Largest swing: $8.0M" bold annotation in upper-right margin. Dollar value labels at bar ends ($8.0M–$16.2M) in secondary gray. Legend box with elevated background above the plot showing "Low Scenario" (blue) and "High Scenario" (teal-green).
-      Data: 8 horizontal bars sorted widest-at-top (Revenue Growth at top, Salvage Value at bottom). Blue bars (#4467A3 at varying 50–100% opacity) for Low Scenario, green bars (#009E73 at varying 50–100% opacity) for High Scenario. Gradient opacity increases with influence rank — top bars are fully opaque, bottom bars are semi-transparent. Bars extend left and right from the $12.5M base case reference. All bars clearly distinguishable with good size and contrast.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background. Minor crowding near Revenue Growth's "$16.0M" label and the "Largest swing" annotation in the upper-right corner (close vertical proximity) but no definitive overlap.
+      Background: warm off-white #FAF8F1.
+      Chrome: centered title 'bar-tornado-sensitivity · python · plotly · anyplot.ai' in dark ink; boxed horizontal legend (Low Scenario / High Scenario) top-left with full-strength swatches with a faint pale outline; 'Base: $12.5M' above a dotted grey base line; bold 'Largest swing: $8.0M' callout upper right; parameter names and $6M-$18M ticks in soft grey; x title 'Net Present Value ($M)'. All readable.
+      Data: 8 horizontal bars, Revenue Growth (widest, $8.0M-$16.0M) at top tapering to Salvage Value; low segments #4467A3 blue, high #009E73 green, opacity rising 50%->100% with rank; reversed parameters show blue on the right; $ value labels outside each bar end.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title in light text (#F0EFE8), clearly readable against dark background. X-axis label and y-axis parameter names in secondary light gray (#B8B7B0). Tick labels in secondary gray. "Base: $12.5M" annotation in secondary gray. "Largest swing: $8.0M" in secondary gray (slightly less prominent than in light render due to lower luminance contrast, but still readable). Legend box with dark elevated background (#242420) and light text — no dark-on-dark failure. Dashed reference line visible against dark background.
-      Data: Identical bar colors to light render — same green (#009E73) and blue (#4467A3) at same gradient opacity levels. Data colors are theme-independent as required. Bars clearly visible against dark background with good contrast.
-      Legibility verdict: PASS — all text readable against dark background. No dark-on-dark failures detected. Chrome correctly inverted from light theme.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis title light; ticks, names, value labels, base and swing annotations light grey; legend box #242420 with light border; swatches full-strength blue and green inside a visible pale outline; dotted base line light grey across all bars. No dark-on-dark text.
+      Data: same blue/green and opacity ramp as the light render; low-opacity bottom bars dimmer on the dark page but distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -59,59 +55,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 16px, axis labels 12px, ticks
-          10px, bar text 11px, legend 10px, annotations 10px. Well-proportioned in
-          both themes, readable at desktop and mobile widths.'
+        comment: All sizes set explicitly (title 16, axis title 12, ticks/legend 10,
+          bar-end labels 11); all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: Near-overlap in top-right corner between Revenue Growth '$16.0M'
-          outside label and 'Largest swing' annotation (yshift=20 provides vertical
-          separation but horizontal proximity is tight). No definitive overlap elsewhere.
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All bars clearly visible. Gradient opacity (50–100%) is intentional
-          design encoding influence rank, not a visibility problem — even lowest-opacity
-          bars are clearly distinguishable in both themes.
+        comment: 'No collisions: legend under the title, swing callout clear of the
+          $16.0M label, value labels clear of bars and base line'
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
+        comment: Bars clear in both themes; legend swatches now full-strength but
+          carry a pale outline the bars lack (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and blue (#4467A3) are CVD-safe Imprint palette members
-          with good luminance contrast. Reference line in muted INK_MUTED for structural
-          role.
+        comment: Imprint green and blue differ in hue and lightness; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800). Right margin 140px provides room
-          for outside value labels. automargin=True on y-axis correctly accommodates
-          long parameter names. Title, legend, and plot area well-balanced.
+        comment: 3200x1800; drawing fills the canvas with room for outside labels;
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Net Present Value ($M)'' with units. Y-axis: parameter
-          names serve as categorical labels. Title in correct format.'
+        comment: '''Net Present Value ($M)'' with units; parameter names on the category
+          axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'High Scenario uses #009E73 (Imprint position 1, brand green); Low
-          Scenario uses #4467A3 (Imprint position 3, blue). Valid semantic exception:
-          finance context where high/upside=green and low/downside=blue is standard.
-          Backgrounds #FAF8F1 / #1A1A17 correct.'
+        comment: 'High #009E73 (position 1), Low #4467A3; backgrounds #FAF8F1 / #1A1A17;
+          data colors identical across themes'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -119,28 +107,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default (4): gradient opacity encoding by influence rank is
-          a creative design choice, semantic color assignment is intentional, ''Largest
-          swing'' annotation creates focal point. Not at publication-ready level (8)
-          but clearly above well-configured defaults.'
+        comment: 'Above default: per-rank opacity ramp inside each scenario color,
+          bold values in the base label and swing callout give a tonal and typographic
+          hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed (showline=False on both axes), x-axis grid only with
-          subtle GRID token at 15% opacity, y-axis grid off (appropriate for horizontal
-          bars), elevated legend background. Some refinement visible but not every
-          detail polished.
+        comment: 'Slightly above default: legend aligned to the plot''s left edge,
+          x-only grid, even gaps for the outside labels'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Sorting creates classic tornado visual hierarchy. Gradient opacity
-          reinforces the ranking narrative. 'Largest swing' annotation highlights
-          the dominant parameter. Base case reference line provides essential context.
-          Good storytelling above the default display-only level.
+        comment: 'Above default: opacity ramp fades minor drivers so the eye lands
+          on the top two, reinforced by the ''Largest swing'' callout'
     spec_compliance:
       score: 15
       max: 15
@@ -150,31 +133,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal bar chart in tornado configuration. barmode='overlay'
-          with base parameter creates proper dual-sided bars from base case.
+        comment: 'Correct tornado: go.Bar with base= in overlay mode'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: vertical reference line at base case, sorted
-          by total range (widest at top), two distinct colors for low/high scenarios,
-          parameter names on y-axis, value labels at bar ends.'
+        comment: 'Base line, widest-at-top sort, scenario colors by scenario (Discount
+          Rate low on the right), names on y, optional end labels: C1-C4 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis shows NPV output metric, y-axis shows all 8 parameters. Low/high
-          deltas correctly computed from base case.
+        comment: Bars span low to high exactly; axis fitted to data, zero not needed
+          (C5)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bar-tornado-sensitivity · python · plotly · anyplot.ai''
-          — correct format. Legend: ''Low Scenario'' and ''High Scenario'' — appropriate
-          labels.'
+        comment: Mandated title; legend Low Scenario / High Scenario matches the colors
     data_quality:
       score: 15
       max: 15
@@ -184,26 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all tornado chart features: dual scenarios per parameter,
-          asymmetric sensitivities (some parameters reverse direction), base case
-          reference, 8 parameters spanning the recommended 6-15 range.'
+        comment: Tapering order, asymmetric reach and reversed-direction parameters
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity analysis for capital investment project — a canonical
-          real-world use case. Parameter names (Discount Rate, Revenue Growth, Initial
-          Investment, etc.) are realistic financial assumptions. Neutral business
-          context.
+        comment: NPV sensitivity of a capital project with standard financial drivers;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'NPV values $8M–$16.2M around a $12.5M base case are plausible for
-          a mid-size capital project. Asymmetric sensitivities add realism (Discount
-          Rate: low rate=high NPV, high rate=low NPV).'
+        comment: NPV $8-16.2M around $12.5M plausible; no Check values; sort verified
+          (8.0 > 7.1 > 5.3 > 4.8 > 4.6 > 3.0 > 1.7 > 1.2)
     code_quality:
       score: 10
       max: 10
@@ -213,36 +188,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → data → sorting/deltas → traces
-          → layout → save. No functions or classes.'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded — fully deterministic, no random seed needed.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, and plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean numpy argsort for sorting, list comprehensions for gradient
-          color generation, well-organized sections.
+        comment: Appropriate complexity; nothing an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (width=800, height=450, scale=4 → 3200×1800)
-          and plot-{THEME}.html. Current plotly API.
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -250,27 +223,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic Plotly: go.Bar with orientation=''h'' and base parameter
-          for starting position, barmode=''overlay'' for dual-sided tornado, add_vline
-          for reference line, add_annotation for callouts. Above default (3).'
+        comment: 'Above default: go.Bar base= with barmode=''overlay'' is the idiomatic
+          plotly tornado; add_vline for the reference'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Uses Plotly-specific features: cliponaxis=False for outside text
-          labels, hovertemplate with formatted delta values (interactive), HTML export
-          alongside PNG, base parameter for bar starting position. Raised above default
-          (1).'
+        comment: 'Above default: cliponaxis=False for outside labels, hovertemplate
+          with signed change per scenario in the HTML'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T18:49:50Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - hover-tooltips
   - html-export
+  - reference-line
   patterns:
-  - data-generation
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - sorting
   styling:
   - alpha-blending
+  - minimal-chrome

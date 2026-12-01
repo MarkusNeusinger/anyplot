@@ -12,119 +12,122 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-a
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-ashby-material/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 78
 review:
   strengths:
-  - KDE envelopes using sns.kdeplot fill=True are an elegant, seaborn-native solution
-    for material family regions -- avoids manual convex-hull patches entirely
-  - Performance index guide lines (E/rho=0.01, E/rho=1) with directional annotation
-    add genuine engineering storytelling
-  - Redundant marker shapes per family applied correctly (required for n=7 per style
-    guide)
-  - Direct family annotation labels replace legend cleanly, improving readability
-  - Full Imprint palette compliance with all 7 families in canonical order; theme-adaptive
-    chrome correct in both renders
-  - Physically realistic material data values across all 7 families
+  - sns.kdeplot(fill=True, hue=..., common_norm=False) draws per-family density envelopes
+    natively
+  - Redundant marker shapes per family via scatterplot style=
+  - Theme tokens threaded through set_theme rc; both renders read cleanly
+  - Physically plausible density and modulus values for all seven families
   weaknesses:
-  - Guide-line annotation text (fontsize=6) is very small -- borderline readable at
-    mobile widths; increase to fontsize=8
-  - Scatter marker size s=60 is slightly small for ~95-point dataset; s=80 would improve
-    prominence without causing over-plotting
-  - E/rho=100 guide line is computed but never appears in the rendered chart (its
-    range lies outside the plotted modulus span); either remove it or adjust mask
-    range to make it visible
+  - 'VQ-02 (both): the Foams, Elastomers, Polymers, Natural Materials and Composites
+    label boxes are placed on their clusters and hide several data points (e.g. the
+    Foams star near 70 kg/m³, Elastomers diamonds near 0.015 GPa) → each label sits
+    clear of all points, on a leader line. Likely cause: label_offsets of (0, 0) or
+    small offsets in data units placing the boxes on the centroids.'
+  - 'VQ-01 (both): the E/ρ guide-line labels and the ''Lightweight & Stiff'' callout
+    are set at 6 pt, below the 8 pt reference of the style guide, and read small →
+    8 pt (+2 pt). Likely cause: fontsize=6 on ax.text and ax.annotate.'
+  - 'SC-02 (both): the KDE envelopes (levels=2, thresh=0.3) leave points outside their
+    own family region — the topmost Ceramics squares above 300 GPa, the Polymers point
+    at 0.23 GPa, the Natural Materials point at 1 GPa, the Foams point at 0.18 GPa
+    → every family region encloses all its points (C2). Likely cause: thresh=0.3 cuts
+    the density contour inside the outliers; lower thresh (e.g. 0.05) or draw a padded
+    convex hull.'
+  - 'Suggestion: the ''Lightweight & Stiff ↗'' arrow points up-right, while low density
+    and high modulus lie toward the top-left.'
+  - 'Suggestion: drop the E/ρ=100 index that is computed but never falls inside the
+    plotted range.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 -- correct
-      Chrome: Title "scatter-ashby-material · python · seaborn · anyplot.ai" in dark ink, ~73% width -- readable. Axis labels "Density (kg/m3)" and "Young's Modulus (GPa)" in dark ink -- readable. Tick labels (10/100/1000/10000 and 0.001/0.01/0.1/1/10/100) in INK_SOFT (#4A4A44) -- readable. Family annotation labels in family colours with ELEVATED_BG boxes -- readable. Guide-line labels at fontsize=6 -- small but visible.
-      Data: Metals (green #009E73 circles), Polymers (lavender #C475FD x), Ceramics (blue #4467A3 squares), Composites (ochre #BD8233 +), Elastomers (matte-red #AE3030 diamonds), Foams (cyan #2ABCCD stars), Natural Materials (rose #954477 triangles). First series is #009E73. KDE envelope fills semi-transparent at alpha=0.12.
+      Background: warm off-white #FAF8F1, correct
+      Chrome: title in dark ink ~55% width; axis labels with units; decade ticks; guide-line labels E/ρ=1, E/ρ=0.01 and the 'Lightweight & Stiff ↗' callout in small 6 pt italic; readable but small
+      Data: the seven families in Imprint order (Metals #009E73 first) with distinct markers over faint KDE envelopes; family label boxes sit directly on the clusters — Foams, Elastomers, Polymers, Natural Materials and Composites boxes cover data points; empty band below 0.001 GPa
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 -- correct
-      Chrome: Title in off-white (#F0EFE8) -- readable. Axis labels in off-white -- readable. Tick labels in muted off-white (#B8B7B0) -- readable. Family annotation boxes with #242420 fill and coloured borders -- all text readable. No dark-on-dark failures detected.
-      Data: All 7 family colours identical to light render -- #009E73 Metals, #C475FD Polymers, #4467A3 Ceramics, #BD8233 Composites, #AE3030 Elastomers, #2ABCCD Foams, #954477 Natural Materials. Brand green #009E73 clearly visible on dark surface.
+      Background: warm near-black #1A1A17, correct
+      Chrome: light ink title and labels, #B8B7B0 ticks, #242420 label boxes; no dark-on-dark text
+      Data: colours identical to the light render; the same label boxes hide points
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set. Guide-line annotations at fontsize=6
-          are very small at mobile widths.
+        passed: false
+        comment: Guide-line labels and the Lightweight & Stiff callout at 6 pt, below
+          the 8 pt reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Labels and data mostly clear. Upper-right Metals/Ceramics region
-          is dense; label boxes adjacent but non-overlapping.
+        passed: false
+        comment: Family label boxes are placed on the clusters and hide data points
+          (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Distinct marker shapes per family. s=60 slightly small for ~95-point
-          dataset; KDE envelopes compensate.
+        comment: Distinct marker shapes per family, sized for about 100 points; KDE
+          fills and points visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 7 series uses colour AND marker shape (required for n=7). CVD-safe
-          Imprint palette.
+        comment: Colour plus redundant marker shape for 7 families; CVD-safe Imprint
+          palette
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good plot area use, balanced margins, L-spine
-          frame.
+        comment: Canvas gate passed; drawing fills the canvas, large empty corners
+          are permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Density (kg/m3) and Young's Modulus (GPa) both include units.
+        comment: Density (kg/m³) and Young's Modulus (GPa), both with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Metals is #009E73. All 7 families use Imprint canonical
-          positions 1-7. Correct backgrounds and theme-adaptive chrome in both renders.'
+        comment: 'Metals first at #009E73, the 7 families in canonical Imprint order;
+          #FAF8F1 / #1A1A17 backgrounds and theme-adaptive chrome in both renders'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strongly above defaults: KDE envelopes, performance index guide
-          lines, direct family labels replacing legend, redundant marker shapes.'
+        comment: Style-guide baseline with coloured family label boxes
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Spines removed, subtle bilateral grid (alpha=0.15), no legend replaced
-          by annotations, KDE fills at alpha=0.12, semi-transparent annotation boxes.
+        comment: Spine and grid rules met; labels sit on the data, no placement refinement
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Performance index guide lines and directional annotation add engineering
-          insight. Clear visual hierarchy through layering.
+        comment: Lightweight & Stiff callout plus E/ρ lines frame the selection question
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,27 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Log-log scatter with material family regions implemented correctly.
+        comment: Log-log Ashby scatter with family regions, correct type
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All required features present: log-log axes, family regions, family
-          labels, units, distinct colours, optional guide lines.'
+        passed: false
+        comment: Log axes, units, coloured family regions, labels and optional guide
+          lines present; but the KDE envelopes (thresh=0.3) leave several points outside
+          their own region (C2 'encloses its points')
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Density on X, Young's modulus on Y, full range covered.
+        comment: Every point at its density/modulus value in log10 space; decade ticks
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format. Direct family labels serve
-          as legend equivalents.
+        comment: Title in mandated format; no legend needed, each family directly
+          labelled
     data_quality:
       score: 15
       max: 15
@@ -162,22 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 canonical material families, wide property range, distinct
-          spatial clusters.
+        comment: 7 families, overlapping metals/ceramics, spread from foams to ceramics,
+          two performance-index lines
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic density-vs-Young's-modulus Ashby chart, neutral engineering
-          context.
+        comment: 'Real engineering context: density vs Young''s modulus of material
+          classes, neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Values match real-world data: steel ~7800/200, alumina ~3980/380,
-          rubber ~920/0.005, foam ~30/0.001. All physically plausible.'
+        comment: 'Checked: steel ~7800 kg/m³ / 200 GPa, aluminium 2700 / 70, elastomers
+          0.002–0.1 GPa, foams 25–300 kg/m³ — all physically plausible'
     code_quality:
       score: 10
       max: 10
@@ -187,51 +192,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear structure, no functions or classes.
+        comment: Flat Imports → Data → Plot → Save script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Pythonic, well-structured, appropriate complexity.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, no bbox_inches='tight', current API.
+        comment: Saves plot-{THEME}.png at 3200×1800, current API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: sns.kdeplot with fill=True, sns.scatterplot with hue+style, sns.despine,
-          sns.set_theme with rc -- all canonical seaborn.
+        comment: seaborn hue/hue_order/palette/style API on kdeplot and scatterplot,
+          set_theme rc, despine — the library default, nothing beyond
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: KDE envelopes via sns.kdeplot fill=True is distinctly seaborn --
-          uses statistical density estimation for smooth family regions without manual
-          convex-hull geometry.
+        comment: sns.kdeplot(fill=True, hue=..., common_norm=False) produces per-family
+          density envelopes, a seaborn-specific route to Ashby bubbles
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 15481
+    code: regression
+    note: '#15481 was kept because the review found it worse than the live version
+      here: The Ceramics label box now overlaps the top-left corner of the Metals
+      label box, covering part of its ''M'' (upper-right label pair, both renders).
+      Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:

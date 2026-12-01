@@ -2,60 +2,48 @@ library: matplotlib
 language: python
 specification_id: bar-tornado-sensitivity
 created: '2026-03-07T08:44:42Z'
-updated: '2026-06-02T23:12:43Z'
+updated: '2026-11-30T18:43:54Z'
 generated_by: claude-sonnet
-workflow_run: 26852512966
+workflow_run: 46486428408
 issue: 4566
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-tornado-sensitivity/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 86
 review:
   strengths:
-  - Perfect tornado shape with bars sorted by impact magnitude — widest at top (Revenue
-    Growth) narrowing to Salvage Value at bottom
-  - Alpha gradient (opacity proportional to bar range) adds a subtle but effective
-    visual dimension reinforcing the sort order
-  - Bold y-tick labels for top 3 drivers (Revenue Growth, Discount Rate, Terminal
-    Value) create clear focal hierarchy without annotations
-  - PathEffects halo strokes on value labels ensure readability across both light
-    and dark themes without visual clutter
-  - 'Styled ''Base: $12.5M'' annotation box with ELEVATED_BG fill and rounded corners
-    is clean and informative'
-  - Both light and dark renders are visually excellent — data colors identical, chrome
-    properly flips, no dark-on-dark failures
-  - 'Correct Imprint palette: Low Scenario = #009E73 (brand green), High Scenario
-    = #C475FD (lavender position 2)'
-  - Left/top/right spines removed — only bottom spine retained, appropriate for horizontal
-    bar orientation
-  - Bar-end value labels use nudge logic to prevent crowding near the center reference
-    line
+  - Tornado sorted correctly by range, widest (Revenue Growth, $10.8M) at the top,
+    tapering to Salvage Value ($1.2M)
+  - 'Scenario colors applied by scenario, not by side: Discount Rate, Operating Costs
+    and four others put the green low-scenario segment on the right'
+  - Bold 9 pt INK tick and value labels for the three largest drivers set a clear
+    focal hierarchy
+  - patheffects.withStroke halos keep bar-end value labels crisp in both themes
+  - Tidy df with column-role constants and data-driven limits and thresholds make
+    the file adaptable
   weaknesses:
-  - 'DE-01: Design is strong but not yet publication-ready — the top driver (Revenue
-    Growth) could be given an additional visual accent (e.g., slightly bolder bar
-    edge or a distinct reference annotation) to push it from ''configured'' to ''editorial''
-    quality'
-  - 'DE-02: The x-axis grid uses color=INK (full ink color) at alpha=0.15 — switching
-    to a muted ink color token (INK_SOFT or INK_MUTED) at alpha=0.15 would give slightly
-    cleaner grid lines more consistent with the style guide''s RULE token intent'
-  - 'DE-03: Visual hierarchy established via bold labels and alpha gradient is effective
-    but the story could be reinforced with a brief subtitle or a callout noting which
-    parameter dominates'
+  - 'CQ-04 (code): lines 75-95 call ax.barh twice per parameter inside a loop with
+    a conditional label → two vectorized calls, ax.barh(y_pos, low_delta, left=base_npv,
+    color=IMPRINT_PALETTE[0], label=''Low Scenario'', …) and the same for high_delta
+    (about −14 lines, same render). Likely cause: per-bar loop kept from a per-bar
+    alpha that no longer exists.'
+  - 'Suggestion: keep a uniform gap between bar ends and value labels; Salvage Value''s
+    $13.1M sits visibly further out than the others because of the fixed 0.30 nudge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "bar-tornado-sensitivity · python · matplotlib · anyplot.ai" in dark ink, clearly readable. X-axis label "Net Present Value ($M)" in dark text at 10pt. X-axis tick labels ($8M–$18M) in INK_SOFT at 8pt — readable. Y-axis parameter labels in INK_SOFT (8pt) for lower rows and bold INK (9pt) for top 3 drivers — readable and hierarchical. "Base: $12.5M" annotation box with ELEVATED_BG fill and INK_SOFT border — clearly readable. Legend ("Low Scenario" / "High Scenario") in lower-right with styled frame.
-      Data: Low Scenario bars in #009E73 (brand green), High Scenario bars in #C475FD (lavender). Alpha gradient applied — widest bars are most opaque (alphas ~1.0), narrowest bars at floor (~0.55). Bars extend bidirectionally from the base case line at $12.5M. Value labels at bar ends with PathEffects halos.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-tornado-sensitivity · python · matplotlib · anyplot.ai' in dark ink; x label 'Net Present Value ($M)'; $8M-$18M ticks in INK_SOFT; parameter names on y, top three bold in INK; 'Base: $12.5M' box above the top bar on the dark base line, clear of the bars; legend lower right. All text readable.
+      Data: ten horizontal bars split at $12.5M, low scenario #009E73 and high scenario #C475FD at full opacity on every bar, matching the legend swatches; value labels at bar ends in the segment color with page-colored halos.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct dark theme surface, not pure black.
-      Chrome: Title in light cream (#F0EFE8), clearly readable against dark background. X-axis label in light text — readable. X-axis tick labels in INK_SOFT (#B8B7B0) — readable. Y-axis parameter labels in INK_SOFT with bold INK (#F0EFE8) for top 3 — readable. "Base: $12.5M" annotation box with ELEVATED_BG (#242420) fill — box background is slightly lighter than page background, text readable. Legend frame uses #242420 fill with INK_SOFT border — readable. No dark-on-dark failures observed.
-      Data: Colors identical to light render — Low Scenario #009E73, High Scenario #C475FD. Alpha gradient preserved.
-      Legibility verdict: PASS — all text clearly readable against the near-black background. No dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, x label, ticks, parameter names, legend text and base box all in light ink; no dark-on-dark text. Base line in light INK_SOFT, visible across all bars.
+      Data: same #009E73 / #C475FD as the light render, full opacity, no muddy lower bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -66,81 +54,75 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set — title via formula, axis label 10pt,
-          tick labels 8pt, top-3 labels 9pt bold. Well-proportioned in both themes.
+        comment: Title 12 pt, axis label 10 pt, ticks 8 pt, value labels 8-9 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps observed. Nudge logic successfully separates label
-          pairs on narrow bars. Annotation box clear of bar labels.
+        comment: Base-case box sits above the top bar with a clear gap; value labels
+          clear of bars, line and names
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All bars clearly visible. Alpha floor at 0.55 keeps narrow bars readable.
-          Bar height 0.62 proportional to row spacing.
+        comment: All bars at full color matching their legend swatches in both themes;
+          base line visible across all bars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette positions 1 and 2 — green/lavender are perceptually
-          distinct under CVD simulation. Alpha gradient adds depth without reducing
-          distinguishability.
+        comment: 'Green #009E73 against lavender #C475FD is CVD-distinct; every bar
+          end also carries its value'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 landscape. subplots_adjust(left=0.20, right=0.96,
-          top=0.93, bottom=0.12) gives balanced margins. Plot area well-utilized.
+        comment: 3200x1800 canvas, gate passed; bars, labels and legend fill the plot
+          area, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Net Present Value ($M)'' — descriptive with units. No
-          Y-axis label needed (parameter names serve as tick labels). Title correct
-          format.'
+        comment: '''Net Present Value ($M)'' with units; parameter names on the category
+          axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green), second series #C475FD (lavender,
-          position 2). Backgrounds #FAF8F1 / #1A1A17. Chrome fully theme-adaptive
-          in both renders. Data colors identical across themes.'
+        comment: 'Low = #009E73, High = #C475FD (Imprint positions 1 and 2), identical
+          in both renders; backgrounds #FAF8F1 / #1A1A17, chrome flips'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: alpha gradient, PathEffects halos, bold top-3 labels,
-          styled annotation box. Clearly above defaults but not yet editorial/publication-ready
-          — top driver could use stronger accent.'
+        comment: 'Typographic hierarchy chosen beyond the baseline: the three widest
+          drivers get bold 9 pt INK tick and value labels, the rest 8 pt INK_SOFT'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Three spines removed, subtle grid, styled legend frame, PathEffects
-          halos, rounded annotation box. Good refinement. Grid uses color=INK rather
-          than a softer RULE token — minor.
+        comment: Value labels carry page-colored patheffects halos and an elevated-surface
+          base-case box; x-only grid suited to horizontal bars
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: bold top-3 drives eye to key parameters;
-          alpha gradient reinforces sort order as visual metaphor; tornado shape itself
-          tells the ranking story. Good but could add brief context.'
+        comment: 'Self-chosen focal point: the three largest drivers emphasised in
+          bold, drawing the eye to the top of the tornado'
     spec_compliance:
       score: 15
       max: 15
@@ -150,30 +132,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct tornado diagram — horizontal bars extending left and right
-          from base case vertical reference line.
+        comment: 'Tornado diagram: horizontal bars split at a base-case line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Vertical reference line at base case, sorted by total range (widest
-          at top), dual colors for low/high, parameter names on Y-axis, value labels
-          at bar ends.
+        comment: Base line, sort by range with widest on top, two scenario colors,
+          names on y, values at bar ends; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis = NPV output metric, Y-axis = parameters, base_npv = $12.5M,
-          bars show deltas from base.
+        comment: Bars span low to high NPV around $12.5M; x-axis $6.1M-$19.9M covers
+          every value; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''bar-tornado-sensitivity · python · matplotlib · anyplot.ai''
-          — correct. Legend: ''Low Scenario'' and ''High Scenario'' — correct.'
+        comment: Mandated title; legend 'Low Scenario' / 'High Scenario'
     data_quality:
       score: 15
       max: 15
@@ -183,26 +162,26 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows full range: bars on both sides of base (some parameters raise
-          NPV at low, others lower it); 10 parameters showing varied impact magnitudes;
-          tornado shape clearly visible.'
+        comment: 10 parameters with tapering ranges; Discount Rate, Operating Costs,
+          Initial CapEx, Tax Rate, Inflation and Working Capital put the low-scenario
+          result above base
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NPV sensitivity analysis for capital investment — real financial
-          scenario with real parameter names (Discount Rate, Revenue Growth, CapEx,
-          etc.). Neutral business context.
+        comment: NPV sensitivity of a capital project with real assumption names;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Base NPV $12.5M plausible for mid-size project. Low/high values in
-          $7.6M–$18.4M range — realistic spread for sensitivity analysis.
+        comment: Base $12.5M with $7.6M-$18.4M outcomes plausible; checked the sort
+          against the ranges (10.8, 8.1, 5.3, 5.1, 3.9, 2.9, 2.5, 1.7, 1.6, 1.2) and
+          the bar-end values against the df
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -210,55 +189,54 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: tokens → data → sort → plot → style → save. No functions
-          or classes.'
+        comment: 'Flat top to bottom: tokens, column constants, df, plot, save; no
+          functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded data arrays, no random generation.
+        comment: Deterministic hardcoded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patheffects, matplotlib.pyplot, matplotlib.ticker,
-          numpy — all used, none extraneous.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Clean and Pythonic. PathEffects usage appropriate. Nudge logic for
-          label placement is justified. No fake interactivity.
+        comment: Per-bar barh loop (lines 75-95) where two vectorized barh calls draw
+          the same (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png. No bbox_inches='tight'. Current matplotlib
-          API throughout.
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Proper Axes methods throughout (ax.barh, ax.axvline, ax.text, ax.tick_params,
-          ax.xaxis.grid). Explicit figure creation, correct label patterns.
+        comment: 'Axes API throughout: barh with left=, axvline, FuncFormatter tick
+          formatting, per-Text styling of tick labels'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: matplotlib.patheffects.withStroke is distinctive and not easily replicated
-          in other libraries. mticker.FuncFormatter for custom dollar tick formatting
-          is library-specific. Good but not exceptional.
+        passed: false
+        comment: matplotlib.patheffects.withStroke halos on value labels
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T18:40:43Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -267,9 +245,8 @@ impl_tags:
   patterns:
   - explicit-figure
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - alpha-blending
+  - publication-ready
   - edge-highlighting
   - grid-styling

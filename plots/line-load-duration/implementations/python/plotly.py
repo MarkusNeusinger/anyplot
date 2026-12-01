@@ -1,12 +1,13 @@
 """ anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 86/100 | Updated: 2026-06-10
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-11-30
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -20,18 +21,27 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette — semantic assignment: green=base (always-on), blue=intermediate, red=peak
-COLOR_BASE = "#009E73"  # Imprint pos 1 — stable, always-on base load
-COLOR_INTERMEDIATE = "#4467A3"  # Imprint pos 3 — intermediate cycling load
-COLOR_PEAK = "#AE3030"  # Imprint pos 5 — high-cost peak demand spikes
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COLOR_BASE = IMPRINT_PALETTE[0]  # stable, always-on base load
+COLOR_INTERMEDIATE = IMPRINT_PALETTE[2]  # intermediate cycling load
+COLOR_PEAK = IMPRINT_PALETTE[4]  # high-cost peak demand spikes
 
-# Data — synthetic annual hourly load profile for a mid-sized utility
+# Constants: generation capacity tiers of the sample utility (MW)
+BASE_CAPACITY = 550
+INTERMEDIATE_CAPACITY = 900
+PEAK_CAPACITY = 1150
+
+# Columns: set these to your table's column names
+HOUR = "Hours (ranked by load, descending)"  # role: hour
+LOAD = "Power Demand (MW)"  # role: load_mw
+
+# Data: replace this block with your own table, for example df = pd.read_csv("load.csv")
+# (one row per hour, load sorted from highest to lowest)
 np.random.seed(42)
 hours = np.arange(8760)
-
 hour_of_day = hours % 24
 day_of_year = hours // 24
 
-base_load = 400
 seasonal = 200 * np.sin(2 * np.pi * (day_of_year - 30) / 365)
 daily_cycle = 250 * np.sin(2 * np.pi * (hour_of_day - 6) / 24) + 150 * np.sin(4 * np.pi * (hour_of_day - 6) / 24)
 peak_factor = np.where(
@@ -41,65 +51,58 @@ peak_factor = np.where(
 )
 noise = np.random.normal(0, 30, 8760)
 
-load_raw = base_load + seasonal + daily_cycle + peak_factor + noise + 400
-load_mw = np.sort(load_raw)[::-1]
-load_mw = np.clip(load_mw, 350, 1250)
+load_raw = 400 + seasonal + daily_cycle + peak_factor + noise + 400
+ranked = np.sort(load_raw)[::-1]
+ranked = 350 + (ranked - ranked.min()) / (ranked.max() - ranked.min()) * 900
+df = pd.DataFrame({HOUR: hours, LOAD: ranked})
 
-# Capacity tier thresholds
-base_capacity = 550
-intermediate_capacity = 900
-peak_capacity = 1150
+# Plot: reads only df and the constants above
+n_hours = len(df)
+hours = df[HOUR].to_numpy()
+load_mw = df[LOAD].to_numpy()
+load_max = np.nanmax(load_mw)
 
 # Hour indices where load crosses each threshold
-peak_hours = np.searchsorted(-load_mw, -peak_capacity)
-intermediate_hours = np.searchsorted(-load_mw, -intermediate_capacity)
+peak_hours = np.searchsorted(-load_mw, -PEAK_CAPACITY)
+intermediate_hours = np.searchsorted(-load_mw, -INTERMEDIATE_CAPACITY)
 
 # Total energy (area under curve) in GWh
 total_energy_gwh = np.trapezoid(load_mw) / 1000
 
-# Plot
 fig = go.Figure()
 
-# Base load region (rightmost — always-on generation)
-fig.add_trace(
-    go.Scatter(
-        x=np.concatenate([hours, hours[::-1]]),
-        y=np.concatenate([np.minimum(load_mw, base_capacity), np.zeros(8760)]),
-        fill="toself",
-        fillcolor="rgba(0,158,115,0.22)",
-        line={"width": 0},
-        name="Base Load",
-        hoverinfo="skip",
-    )
-)
 
-# Intermediate load region (between base and intermediate capacity)
-intermediate_top = np.clip(load_mw, base_capacity, intermediate_capacity)
-fig.add_trace(
-    go.Scatter(
-        x=np.concatenate([hours, hours[::-1]]),
-        y=np.concatenate([intermediate_top, np.full(8760, base_capacity)]),
-        fill="toself",
-        fillcolor="rgba(68,103,163,0.30)",
-        line={"width": 0},
-        name="Intermediate Load",
-        hoverinfo="skip",
+# Fill regions, bottom to top: (upper edge, lower edge, fill color, name)
+regions = [
+    # Base load (rightmost — always-on generation)
+    (np.minimum(load_mw, BASE_CAPACITY), np.zeros(n_hours), "rgba(0,158,115,0.22)", "Base Load"),
+    # Intermediate load (between base and intermediate capacity)
+    (
+        np.clip(load_mw, BASE_CAPACITY, INTERMEDIATE_CAPACITY),
+        np.full(n_hours, BASE_CAPACITY),
+        "rgba(68,103,163,0.30)",
+        "Intermediate Load",
+    ),
+    # Peak load (leftmost — brief spikes), stronger on the dark page
+    (
+        np.maximum(load_mw, INTERMEDIATE_CAPACITY),
+        np.full(n_hours, INTERMEDIATE_CAPACITY),
+        "rgba(174,48,48,0.32)" if THEME == "light" else "rgba(174,48,48,0.50)",
+        "Peak Load",
+    ),
+]
+for upper, lower, fill_color, name in regions:
+    fig.add_trace(
+        go.Scatter(
+            x=np.concatenate([hours, hours[::-1]]),
+            y=np.concatenate([upper, lower]),
+            fill="toself",
+            fillcolor=fill_color,
+            line={"width": 0},
+            name=name,
+            hoverinfo="skip",
+        )
     )
-)
-
-# Peak load region (leftmost — brief high-demand spikes)
-peak_top = np.maximum(load_mw, intermediate_capacity)
-fig.add_trace(
-    go.Scatter(
-        x=np.concatenate([hours, hours[::-1]]),
-        y=np.concatenate([peak_top, np.full(8760, intermediate_capacity)]),
-        fill="toself",
-        fillcolor="rgba(174,48,48,0.32)",
-        line={"width": 0},
-        name="Peak Load",
-        hoverinfo="skip",
-    )
-)
 
 # Main load duration curve
 fig.add_trace(
@@ -114,10 +117,11 @@ fig.add_trace(
 )
 
 # Horizontal dashed capacity tier lines — annotations on right to avoid y-axis crowding
-for capacity, label, color in [
-    (peak_capacity, f"Peak Capacity ({peak_capacity} MW)", COLOR_PEAK),
-    (intermediate_capacity, f"Intermediate ({intermediate_capacity} MW)", COLOR_INTERMEDIATE),
-    (base_capacity, f"Base Capacity ({base_capacity} MW)", COLOR_BASE),
+for capacity, label, color, position in [
+    (PEAK_CAPACITY, f"Peak Capacity ({PEAK_CAPACITY} MW)", COLOR_PEAK, "top right"),
+    (INTERMEDIATE_CAPACITY, f"Intermediate ({INTERMEDIATE_CAPACITY} MW)", COLOR_INTERMEDIATE, "top right"),
+    # Base label sits at the left end, where the curve is far above the line
+    (BASE_CAPACITY, f"Base Capacity ({BASE_CAPACITY} MW)", COLOR_BASE, "top left"),
 ]:
     fig.add_hline(
         y=capacity,
@@ -125,35 +129,37 @@ for capacity, label, color in [
         line_color=color,
         line_width=1.5,
         annotation_text=label,
-        annotation_position="top right",
+        annotation_position=position,
         annotation_font={"size": 12, "color": color},
     )
 
 # Region labels placed within each zone
 fig.add_annotation(
-    x=peak_hours // 2,
-    y=(peak_capacity + intermediate_capacity) // 2 + 40,
+    x=n_hours * 0.045,
+    y=(PEAK_CAPACITY + INTERMEDIATE_CAPACITY) / 2 - 15,
     text="<b>Peak</b>",
     showarrow=False,
     font={"size": 14, "color": COLOR_PEAK},
 )
-
 fig.add_annotation(
     x=(peak_hours + intermediate_hours) // 2,
-    y=(intermediate_capacity + base_capacity) // 2 + 30,
+    y=(INTERMEDIATE_CAPACITY + BASE_CAPACITY) / 2 + 30,
     text="<b>Intermediate</b>",
     showarrow=False,
     font={"size": 14, "color": COLOR_INTERMEDIATE},
 )
-
 fig.add_annotation(
-    x=6500, y=base_capacity // 2 + 30, text="<b>Base Load</b>", showarrow=False, font={"size": 14, "color": COLOR_BASE}
+    x=n_hours * 0.74,
+    y=BASE_CAPACITY / 2 + 30,
+    text="<b>Base Load</b>",
+    showarrow=False,
+    font={"size": 14, "color": COLOR_BASE},
 )
 
 # Total energy annotation (mid-left area, clear of legend and capacity lines)
 fig.add_annotation(
-    x=3800,
-    y=680,
+    x=n_hours * 0.43,
+    y=BASE_CAPACITY + 0.2 * (INTERMEDIATE_CAPACITY - BASE_CAPACITY),
     text=f"Total Energy: {total_energy_gwh:,.0f} GWh/year",
     showarrow=False,
     font={"size": 12, "color": INK_SOFT},
@@ -172,28 +178,29 @@ fig.update_layout(
     font={"color": INK},
     title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Hours (ranked by load, descending)", "font": {"size": 12, "color": INK}},
+        "title": {"text": HOUR, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
-        "range": [0, 8760],
-        "tickvals": [0, 2000, 4000, 6000, 8000, 8760],
-        "ticktext": ["0", "2,000", "4,000", "6,000", "8,000", "8,760"],
+        "range": [0, n_hours],
+        "tickvals": [*range(0, n_hours, 2000), n_hours],
+        "tickformat": ",d",
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": "Power Demand (MW)", "font": {"size": 12, "color": INK}},
+        "title": {"text": LOAD, "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridwidth": 1,
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "zerolinecolor": INK_SOFT,
-        "range": [0, 1400],
+        "range": [0, load_max * 1.12],
     },
     legend={
-        "x": 0.75,
-        "y": 0.15,
+        "x": 0.3,
+        "y": 0.36,
+        "yanchor": "top",
         "font": {"size": 10, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,

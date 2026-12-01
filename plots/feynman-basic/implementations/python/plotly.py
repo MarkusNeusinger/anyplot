@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
-Library: plotly 6.7.0 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-03
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -26,12 +26,12 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 COLORS = {
     "fermion": "#4467A3",  # Imprint blue — electrons / muons (physics convention)
     "vector": "#009E73",  # Imprint green — Z boson (vector, wavy)
-    "photon": "#AE3030",  # Imprint matte red — photons (wavy)
+    "photon": "#BD8233",  # Imprint ochre — photons (wavy)
     "boson": "#C475FD",  # Imprint lavender — Higgs scalar (dashed)
 }
 LINE_W = 4
 
-# Data — Higgs-strahlung: e+e- → Z* → ZH → μ+μ- γγ (lepton collider)
+# Data: Higgs-strahlung e+e- → Z* → ZH → μ+μ- γγ (lepton collider)
 # Showcases all 4 line types: fermion (straight + arrow), vector Z (wavy),
 # photon (wavy), scalar H (dashed)
 vertices = {
@@ -49,25 +49,25 @@ propagators = [
     {"from": "v2", "to": "v4", "type": "boson", "label": "H"},
     {"from": "v3", "to": (1.0, 0.96), "type": "fermion", "label": "μ⁻"},
     {"from": "v3", "to": (1.0, 0.60), "type": "fermion", "label": "μ⁺", "anti": True},
-    {"from": "v4", "to": (1.0, 0.38), "type": "photon", "label": "γ"},
-    {"from": "v4", "to": (1.0, 0.04), "type": "photon", "label": "γ"},
+    {"from": "v4", "to": (1.0, 0.48), "type": "photon", "label": "γ"},
+    {"from": "v4", "to": (1.0, 0.02), "type": "photon", "label": "γ"},
 ]
 
 # Label offsets (dx, dy) from propagator midpoint
 label_offsets = [
-    (-0.04, 0.06),  # e⁻
-    (-0.04, -0.06),  # e⁺
+    (0.025, 0.095),  # e⁻
+    (0.025, -0.095),  # e⁺
     (0.00, 0.07),  # Z*
     (0.00, 0.07),  # Z
     (0.00, -0.07),  # H
     (-0.04, 0.05),  # μ⁻
     (-0.04, -0.05),  # μ⁺
-    (-0.04, 0.05),  # γ upper
-    (-0.04, -0.05),  # γ lower
+    (-0.02, 0.10),  # γ upper
+    (-0.01, -0.10),  # γ lower
 ]
 
+# Plot
 fig = go.Figure()
-
 for i, prop in enumerate(propagators):
     p0 = vertices[prop["from"]] if isinstance(prop["from"], str) else prop["from"]
     p1 = vertices[prop["to"]] if isinstance(prop["to"], str) else prop["to"]
@@ -102,7 +102,7 @@ for i, prop in enumerate(propagators):
             ayref="y",
             showarrow=True,
             arrowhead=3,
-            arrowsize=2.5,
+            arrowsize=1.5,
             arrowwidth=3.5,
             arrowcolor=color,
             text="",
@@ -111,7 +111,7 @@ for i, prop in enumerate(propagators):
     elif ptype in ("photon", "vector"):
         t = np.linspace(0, 1, 400)
         perp_x, perp_y = -dy / length, dx / length
-        amp = 0.030
+        amp = 0.016 if ptype == "photon" else 0.022
         freq = 10 if ptype == "photon" else 7  # Z slightly fewer oscillations
         taper = np.minimum(t / 0.07, 1.0) * np.minimum((1 - t) / 0.07, 1.0)
         wave = amp * np.sin(2 * np.pi * freq * t) * taper
@@ -166,7 +166,7 @@ for name, (vx, vy) in vertices.items():
 
 # Legend — 4 particle types with miniature line samples, horizontal row at bottom
 leg_items = [
-    ("fermion", "Fermion (straight)"),
+    ("fermion", "Fermion (solid)"),
     ("vector", "Z boson (wavy)"),
     ("photon", "Photon (wavy)"),
     ("boson", "Higgs (dashed)"),

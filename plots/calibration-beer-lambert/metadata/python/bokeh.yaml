@@ -2,148 +2,142 @@ library: bokeh
 language: python
 specification_id: calibration-beer-lambert
 created: '2026-03-09T10:51:56Z'
-updated: '2026-06-03T08:05:58Z'
+updated: '2026-11-30T19:54:00Z'
 generated_by: claude-sonnet
-workflow_run: 26871325411
+workflow_run: 46498884030
 issue: 4410
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - All font sizes follow canonical Bokeh sizing (50pt title, 42pt axis labels, 34pt
-    ticks/legend) — both themes fully readable with zero dark-on-dark issues
-  - Uses Bokeh Band model for the 95% prediction interval — idiomatic, clean, and
-    visually subtle at alpha=0.10
-  - 'Semantic color assignments are excellent: #009E73 (Imprint slot 1) for standards,
-    #4467A3 (slot 3) for the fit line, #AE3030 (slot 5 semantic red) for the unknown
-    sample — each role is visually intuitive'
-  - Dashed projection lines to both axes clearly illustrate the concentration-determination
-    process, turning a static calibration chart into a teaching tool
-  - Canvas gate passed (3200×1800) with CDP viewport override and PIL belt-and-braces
-    resize — robust screenshot pipeline that matches the bokeh.md guide exactly
-  - Realistic physics-based data (copper sulfate UV-Vis at 810 nm, epsilon_l = 0.045)
-    with R²=0.9990 demonstrating excellent Beer-Lambert linearity
-  - Per-renderer HoverTool configuration with formatted tooltips gives interactive
-    context without cluttering the static render
-  - Annotation label backgrounds use ELEVATED_BG theme token — boxes remain legible
-    on both warm-cream and near-black surfaces
+  - Bokeh Band annotation draws the 95% prediction interval behind the line and markers,
+    visible as a band in both themes
+  - 'Annotation text color-linked to its marks: the equation in the fit line''s blue,
+    the result label in the unknown''s red'
+  - Result label and '95% PI' label placed in clear space, every standard visible
+    at its value
+  - Per-renderer HoverTool with formatted tooltips, including a separate one for the
+    unknown sample, in the HTML output
+  - 'Theme tokens threaded through title, axes, ticks, legend and annotation boxes:
+    no dark-on-dark text'
+  - Plausible copper-sulfate calibration whose stated slope, intercept and back-calculated
+    7.0 mg/L check out against the data code
   weaknesses:
-  - 'Title is missing the ''python'' language token. Current: ''calibration-beer-lambert
-    · bokeh · anyplot.ai''. Required: ''calibration-beer-lambert · python · bokeh
-    · anyplot.ai''. Fix: update the figure title= argument to include ''· python ·''
-    between the spec-id and library segments.'
-  - 'Plot has a visible 4-sided outline box (p.outline_line_color = INK_SOFT) instead
-    of the style-guide L-shaped frame. Fix: set p.outline_line_color = None to remove
-    the top and right border edges, leaving only the left/bottom axis lines.'
-  - 'DE-02 refinement: the grid uses both x and y axes; for a calibration scatter
-    with a clear linear trend, consider y-axis grid only (set p.xgrid.grid_line_color
-    = None) to reduce visual clutter and let the regression line dominate.'
+  - 'VQ-01 (both): the regression equation at 28 pt and the ''Unknown: 7.0 mg/L''
+    result at 26 pt sit below the 34 pt tick-label reference and read small for the
+    plot''s key readouts → 34 pt (+6 pt / +8 pt). Likely cause: eq_label text_font_size=''28pt'',
+    unknown_label text_font_size=''26pt''.'
+  - 'VQ-03 (both): the legend''s Standards and Unknown keys render as specks (about
+    8 px circle, a few px diamond) beside 34 pt labels and the size-30/34 marks they
+    explain → keys about as tall as the label, matching the marks. Likely cause: bokeh
+    legend scatter keys keep their small default glyph size; glyph_height/glyph_width=36
+    alone does not enlarge the marker, set the key size explicitly (e.g. larger glyph_height/width
+    with matching legend item renderers).'
+  - 'Suggestion: drop the unused p_value / std_err names from the linregress unpacking.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — matches required light theme surface exactly. No pure white.
-      Chrome: Title "calibration-beer-lambert · bokeh · anyplot.ai" in dark INK (#1A1A17), bold, centered — clearly readable. Axis labels "Concentration (mg/L)" (x) and "Absorbance" (y) in italic INK, readable. Tick labels in INK_SOFT (#4A4A44), clearly readable. Grid is very subtle (alpha=0.15). Visible 4-sided outline box in INK_SOFT.
-      Data: Seven green (#009E73) circle scatter points (calibration standards, size=18). Blue (#4467A3) regression line at line_width=3.5. Light blue (#4467A3, alpha=0.10) prediction interval band. Red diamond (#AE3030) unknown sample marker (size=22). Red dashed projection lines to both axes. Blue regression equation annotation ("y = 0.0454x + 0.0015 / R² = 0.9990") with elevated background box. Red "Unknown: 7.0 mg/L" annotation. Italic "95% PI" label upper right.
-      Legend (top-left): "Linear Fit" (blue line), "Standards" (green dot), "Unknown" (red diamond) — all readable.
-      Legibility verdict: PASS — all text elements fully readable against the warm off-white background.
+      Background: warm off-white #FAF8F1, no pure white.
+      Chrome: bold dark title 'calibration-beer-lambert · python · bokeh · anyplot.ai' centered; italic axis titles 'Concentration (mg/L)' and 'Absorbance'; INK_SOFT tick labels; subtle grid; L-shaped axes. Legend top-left (Linear Fit, Standards, Unknown) readable, but its circle and diamond keys are tiny specks.
+      Data: seven green #009E73 standards at 0-12 mg/L at size 30 with white outline, all visible; blue #4467A3 fit line with a pale grey-blue 95% prediction band behind it; red #AE3030 diamond at (7.0, 0.32) with clearly visible dashed red lines to both axes; blue bold boxed equation 'y = 0.0454x + 0.0015 / R² = 0.9990' upper left (28 pt, smaller than ticks); red 'Unknown: 7.0 mg/L' label below-right of the diamond, clear of all standards; italic blue '95% PI' at the band's upper edge near x=10.5, readable.
+      Legibility verdict: PASS (equation and result labels smaller than tick labels)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — matches required dark theme surface exactly. No pure black.
-      Chrome: Title in light INK (#F0EFE8), clearly readable against near-black background. Axis labels in light INK, readable. Tick labels in INK_SOFT (#B8B7B0, light grey), clearly readable — NO dark-on-dark failures. Grid remains subtle. Outline box still present.
-      Data: Data colors are IDENTICAL to light render — green (#009E73) standards, blue (#4467A3) fit line, blue prediction band, red (#AE3030) unknown marker and projection lines. Imprint palette positions are theme-invariant as required.
-      Legend and annotations remain readable on the dark surface (annotation boxes use ELEVATED_BG = #242420 dark token).
-      Legibility verdict: PASS — all text is light-colored on near-black background, no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17, no pure black.
+      Chrome: title, axis titles and ticks in light tokens, all readable; no dark-on-dark; legend and annotation boxes on #242420.
+      Data: identical categorical colors to the light render (green standards, blue fit, red unknown); band a slightly lighter dark-blue strip, visible; dashed projection lines clearly visible; '95% PI' readable in blue; legend keys tiny as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All sizes explicitly set to canonical Bokeh values (50pt/42pt/34pt).
-          Both themes fully readable. Title fills ~60% of canvas width — expected
-          for this length.
+        passed: false
+        comment: Sizes explicit (50/42/34 pt); title, axes, ticks, legend and the
+          34 pt '95% PI' label readable in both themes. The equation (28 pt) and the
+          result label (26 pt) sit below the 34 pt tick reference and read small (defect
+          line).
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Regression equation, unknown label, and 95% PI
-          label are well-separated.
+        comment: 'No collisions: the result label sits below-right of the unknown,
+          clear of the 8 mg/L standard and the line; equation box in empty space.'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 7 sparse data points — size=18 circles (standards) and size=22 diamond
-          (unknown) are appropriately prominent.
+        passed: false
+        comment: Standards at size 30 and the unknown diamond at 34 are prominent;
+          dashed lines at width 4 / alpha 0.9 trace clearly. The legend's scatter
+          keys are specks (about 8 px circle, a few px diamond) beside 34 pt labels
+          (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/red provides good CVD-safe contrast with redundant encoding
-          (circle vs diamond markers).
+        comment: 'Green circles, blue line/band, red diamond: distinct hues plus distinct
+          shapes; not color-only.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Generous min_border margins. Plot
-          fills canvas well with balanced whitespace.
+        comment: 3200x1800, balanced margins, plot area fills the canvas; nothing
+          cut off or overflowing.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Concentration (mg/L) with units and Absorbance — both descriptive
-          and correct.
+        comment: '''Concentration (mg/L)'' with unit and ''Absorbance'', as the Notes
+          ask.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Standards: #009E73 (Imprint slot 1). Fit line: #4467A3 (slot 3).
-          Unknown: #AE3030 (slot 5, semantic red). Backgrounds #FAF8F1/#1A1A17. Data
-          colors identical across themes.'
+        comment: 'Standards #009E73 (position 1), fit #4467A3, unknown #AE3030, all
+          Imprint; backgrounds #FAF8F1 / #1A1A17; data colors identical in both themes.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above well-configured default: semantic color assignments, styled
-          annotation boxes with ELEVATED_BG token, diamond vs circle redundant encoding.
-          Not quite at strong-design level due to full border box and modest typography
-          hierarchy.'
+        passed: false
+        comment: 'Above the baseline: the equation text takes the fit line''s blue
+          and the result label the unknown''s red, tying each annotation to its mark;
+          annotation boxes on the elevated-surface token.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Grid is subtle (alpha=0.15) — good. But p.outline_line_color=INK_SOFT
-          creates a visible 4-sided box instead of the style-guide L-shaped frame.
-          Between default (2) and good (4).
+        passed: false
+        comment: 'Annotations placed in clear space: the result label off the line
+          below-right of the unknown, the ''95% PI'' label on the band''s edge instead
+          of a legend entry, the equation in the empty upper left.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Dashed projection lines to both axes clearly demonstrate the calibration
-          technique. Clear visual hierarchy: standards → fit → unknown. Regression
-          equation prominent. Above default (2) — good storytelling.'
+        passed: false
+        comment: 'Default: the Notes prescribe the unknown with its projection lines;
+          no hierarchy chosen beyond that.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,32 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct calibration curve: scatter points + linear regression line
-          + prediction interval band.'
+        comment: 'Correct calibration curve: standards scatter, linear fit, prediction
+          band.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: regression equation + R², prediction interval
-          band, unknown sample with dashed projection lines to both axes, units on
-          x-axis.'
+        comment: Equation + R², 95% prediction band behind line and markers, unknown
+          on the line with dashed lines to both axes, x unit present; C1-C4 all met.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Concentration (mg/L) on x-axis, Absorbance on y-axis. All 7 calibration
-          points visible.
+        comment: Concentration on x, absorbance on y; marks at their values; drawn
+          line matches the stated slope and intercept; ranges derived from the data.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: 'Title missing ''python'' language token: has ''calibration-beer-lambert
-          · bokeh · anyplot.ai'' instead of ''calibration-beer-lambert · python ·
-          bokeh · anyplot.ai''. Legend labels (Linear Fit, Standards, Unknown) are
-          correct.'
+        comment: Title 'calibration-beer-lambert · python · bokeh · anyplot.ai' correct;
+          legend entries Linear Fit / Standards / Unknown match; band direct-labelled
+          '95% PI'.
     data_quality:
       score: 15
       max: 15
@@ -186,22 +178,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all calibration curve elements: blank at zero, linear range,
-          regression fit, PI band, unknown sample determination.'
+        comment: Blank at zero, linear range, fit, band, unknown back-calculation
+          all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Copper sulfate UV-Vis at 810 nm with realistic epsilon_l=0.045, physical
-          noise model, R²=0.9990 — scientifically credible Beer-Lambert scenario.
+        comment: 'Copper sulfate at 810 nm with a 0.045 slope: a plausible UV-Vis
+          calibration.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0–12 mg/L concentration range and 0–0.55 absorbance units are physically
-          realistic for this system.
+        comment: 'Checked: the stated slope 0.0454 matches the generated 0.045 coefficient;
+          A = 0.32 back-calculates to (0.32 - 0.0015)/0.0454 = 7.0 mg/L, matching
+          the label and the vertical line on the x axis.'
     code_quality:
       score: 10
       max: 10
@@ -211,56 +204,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: constants → data generation → regression → sources
-          → figure → styling → save. No unnecessary functions.'
+        comment: Flat top-to-bottom script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before noise generation.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (os, time, pathlib, numpy, bokeh.*, PIL, scipy, selenium)
-          are used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and Pythonic. No fake interactivity (HoverTool is genuinely
-          interactive in the HTML). CDP viewport override is a smart workaround.
+        comment: Appropriate complexity; scipy.stats.linregress for the fit; the closed-form
+          prediction interval is a formula, not a deduction.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses modern Selenium
-          approach per bokeh.md guide.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium per the
+          bokeh prompt; current Bokeh 3 API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource throughout, Band model for intervals, Label for
-          annotations, HoverTool per renderer, proper figure construction with min_border
-          — all idiomatic Bokeh patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Band (Bokeh-native annotation), per-renderer HoverTool configuration,
-          and CDP viewport override are genuinely Bokeh-specific. Not quite 5 as no
-          Bokeh server or JavaScript callbacks used.
+        passed: false
+        comment: 'ColumnDataSource per layer, Band annotation for the interval, Label
+          models, per-renderer HoverTool: idiomatic Bokeh beyond the mandated pattern.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-renderer HoverTool with formatted tooltips, including a distinct
+          one for the unknown sample, in the HTML; Band is the call any bokeh version
+          would use for the required band.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T19:50:30Z'
 impl_tags:
   dependencies:
   - scipy
@@ -270,11 +263,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - columndatasource
   dataprep:
   - regression
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting

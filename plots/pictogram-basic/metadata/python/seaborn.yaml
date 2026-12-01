@@ -2,134 +2,124 @@ library: seaborn
 language: python
 specification_id: pictogram-basic
 created: '2026-03-10T22:42:01Z'
-updated: '2026-06-03T14:14:32Z'
+updated: '2026-11-30T20:41:44Z'
 generated_by: claude-sonnet
-workflow_run: 26888898606
+workflow_run: 46507628984
 issue: 4674
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pictogram-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Full spec compliance: correct isotype layout with left-aligned icon rows, partial
-    icons for fractional remainders, unit annotation, and value labels'
-  - 'Imprint palette applied in canonical order with Python = #009E73 as required;
-    both theme backgrounds correct (#FAF8F1 light / #1A1A17 dark)'
-  - Creative use of sns.stripplot with jitter=False for precise icon positioning —
-    smart seaborn adaptation for a non-standard chart type
-  - Python row highlight band + bold percentage annotation creates clear visual hierarchy
-    and focal point
-  - 'Perfect code quality: linear structure, deterministic data, clean imports, correct
-    output filename, no bbox_inches=''tight'''
+  - Partial icons drawn as circles cut by a vertical chord in proportion to the remainder,
+    so 0.7 and 0.2 read as different fractions of one icon (C3)
+  - 'Single icon type in Imprint #009E73 for every row, with category labels on the
+    left and nothing excluded by the basic variant (C4)'
+  - Unit legend drawn with the same green circle the rows use, stating '= 10% of respondents'
+    (C2)
+  - 'Idiomatic seaborn: a long-form icon DataFrame drawn with sns.stripplot(jitter=False,
+    order=...) so each row is a regular line of icons'
+  - 'Both themes correct: INK/INK_SOFT chrome, elevated legend fill, all text readable'
   weaknesses:
-  - 'Partial icons use alpha=0.35, which works on light background but makes them
-    nearly invisible in the dark render — alpha-transparent colored dots on #1A1A17
-    produce very dark brownish/olive smudges that barely read as icons (especially
-    Go red → near-black, C++ ochre → near-black). Use an additive tint approach instead:
-    mix 35% category color + 65% PAGE_BG as a computed hex to get a light muted version
-    that reads in both themes.'
-  - 'Y-axis tick labels use colors=INK (primary text) instead of INK_SOFT (secondary
-    text); the style guide specifies tick labels as secondary text (#4A4A44 light
-    / #B8B7B0 dark). Minor inconsistency with the token hierarchy.'
-  - 'Design excellence has headroom: slightly larger icons for the Python row (size=16
-    vs 14) could reinforce the visual hierarchy already established by the highlight
-    band.'
+  - 'Suggestion: draw the legend icon at the rows'' icon size (currently 0.6x) so
+    the key matches the marks one to one.'
+  - 'Suggestion: cutting the partial icon by area rather than by width would make
+    small remainders like 0.2 read slightly more faithfully.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "pictogram-basic · python · seaborn · anyplot.ai" in dark ink — clearly readable. Category labels (Python, JavaScript, Java, C++, Go) on Y-axis in dark ink — readable. Value annotations (67%, 55%, 43%, 32%, 25%) in dark ink — readable. X-axis label "Icons (each = 10% of respondents)" — readable. Unit footnote "● = 10% of respondents   (lighter = partial unit)" at fontsize=8 — readable.
-      Data: Five rows of colored circles using Imprint palette in canonical order: Python=#009E73 (green), JavaScript=#C475FD (purple), Java=#4467A3 (blue), C++=#BD8233 (ochre), Go=#AE3030 (red). Partial icons appear as faded (alpha=0.35) versions of the same color — clearly distinguishable as lighter/faded versions on the cream background. Subtle green background band highlights Python row.
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'pictogram-basic · python · seaborn · anyplot.ai' in dark ink at the top; category labels Python, JavaScript, Java, C++, Go on the left in INK_SOFT; value labels 67%, 55%, 43%, 32%, 25% right of each row in dark ink; legend box lower right with a green circle '= 10% of respondents' on an elevated cream fill. No axes, ticks or grid (permitted). All readable.
+      Data: five left-aligned rows of large #009E73 circles (6, 5, 4, 3, 2 full icons), each ending in a solid green circle cut by a vertical chord in proportion to the remainder (0.7, 0.5, 0.3, 0.2, 0.5). One color for every row.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light text (#F0EFE8-ish) — clearly readable. Category labels in light text — readable. Value annotations in light text — readable. X-axis label in light text — readable. Unit footnote in light/muted text — readable. No dark-on-dark text failures.
-      Data: Data colors are identical to the light render — Python green (#009E73), JavaScript purple (#C475FD), Java blue (#4467A3), C++ ochre (#BD8233), Go red (#AE3030) — all consistent across themes as required. Python row highlight band visible as subtle dark-green tint. HOWEVER: partial icons at alpha=0.35 on #1A1A17 background are nearly invisible — Go partial (matte red × 0.35 blended on near-black ≈ rgb(79,34,32)), C++ partial (ochre × 0.35 on near-black), Java partial (blue × 0.35 on near-black) all render as very dark near-black smudges that barely read as icons.
-      Legibility verdict: PASS for text chrome. MARGINAL for partial icon visibility in dark mode.
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title and value labels in light ink, category labels in light grey INK_SOFT, legend on a dark elevated fill with light text and grey frame. No dark-on-dark text.
+      Data: identical #009E73 circles and cut partial icons as in the light render; brand green reads clearly.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12, xlabel=10, ticks=8, annotations=8).
-          Readable in both themes. Minor: unit footnote at fontsize=8 is at lower
-          edge of mobile readability.'
+        comment: Title 12 pt, category ticks 10 pt, value labels and legend 9 pt,
+          all explicitly set and readable in both themes; tick labels in INK_SOFT,
+          title and labels in INK
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Clean row-based layout, no text/data collisions.
+        comment: 'No collisions: value labels sit right of each row''s last icon,
+          legend sits in the empty lower-right space'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Full icons prominent at size=14. Partial icons (alpha=0.35) work
-          on light render but blend into near-black dark background for Go, C++, Java
-          partial dots.
+        comment: Large solid icons (26 pt) suit 5 sparse rows; cut partial icons solid
+          and clearly visible on both backgrounds; legend glyph visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; PAGE_BG edge color on dots adds definition.
+        comment: Single green series with value labels; no color-only signal, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas (figsize=(8,4.5), dpi=400, no bbox_inches=tight).
-          Good row spacing, no overflow, no clipping.
+        comment: 3200x1800 canvas; rows span most of the width, nothing cut off or
+          overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis label includes unit context; Y-axis uses category names directly
-          (no redundant label needed).
+        comment: N/A for a value axis (permitted by C5); category labels are readable
+          names and the legend states the unit with its meaning
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Python=#009E73 (canonical first). Multi-series follows Imprint order:
-          green→purple→blue→ochre→red. Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'Single series in Imprint #009E73; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above default: intentional color hierarchy (Python highlighted),
-          bold value for leading entry, Imprint palette, edge-highlighted dots. Not
-          yet FiveThirtyEight-level polish.'
+        comment: Clean, restrained style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Full spine removal, no grid (appropriate), subtle row highlight band,
-          PAGE_BG edge color on dots. Good refinement.
+        comment: 'Beyond the baseline: x-limits fitted to the longest row plus label
+          room, legend placed in the empty corner under the shortest rows, page-colored
+          icon edges'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Python row highlight + bold annotation creates clear focal point.
-          Descending order implies ranking. Viewer immediately sees Python dominance.
+        passed: false
+        comment: Data displayed in descending order as given; no hierarchy chosen
+          beyond the data
     spec_compliance:
       score: 15
       max: 15
@@ -139,29 +129,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct isotype/pictogram chart: repeated icon dots in horizontal
-          rows, aligned left, categories on Y-axis.'
+        comment: 'Correct isotype pictogram: one icon type, one color, left-aligned
+          rows, no bands or callouts'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Consistent unit value (1 icon = 10%), partial icons for fractional
-          remainder, left-axis category labels, unit legend annotation all present.
+        comment: Consistent unit (1 icon = 10%), unit legend, partial icon cut in
+          proportion to the remainder (C3), left-aligned rows (C1), category labels
+          on the left, one color (C4)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X position encodes icon count; Y encodes category; value annotations
-          confirm mapping.
+        comment: Icon count times 10 matches each value (67, 55, 43, 32, 25); marks
+          at integer positions, partial at the row's end
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'pictogram-basic · python · seaborn · anyplot.ai'.
-          Unit legend annotation present and informative.
+        comment: Title exactly 'pictogram-basic · python · seaborn · anyplot.ai';
+          legend uses the same green circle as the rows with '= 10% of respondents'
+          (C2)
     data_quality:
       score: 15
       max: 15
@@ -171,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all pictogram features: multiple categories, full icons, partial
-          icons, value annotations, category highlighting.'
+        comment: Full icons, varying row lengths and four different partial remainders
+          (0.2 to 0.7) show all aspects
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Developer survey (Stack Overflow-style) language usage percentages.
-          Real, neutral, technology domain. Not controversial.
+        comment: 'Developer survey of language usage: plausible, neutral technology
+          context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values (25-67%) are realistic for developer survey data. 5 categories
-          within 3-8 spec range. 10% unit value yields 2-7 icons per row — ideal density.
+        comment: '25-67% of respondents is realistic; checked counts: 6+0.7, 5+0.5,
+          4+0.3, 3+0.2, 2+0.5 icons'
     code_quality:
       score: 10
       max: 10
@@ -196,35 +188,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → data → setup → plot → annotations → style
-          → save. No functions or classes.'
+        comment: Imports -> constants -> Data -> Plot -> Save top to bottom; cut_circle
+          is a short pure geometry helper above its use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded data; fully deterministic output.
+        comment: Hard-coded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, sys, matplotlib, pandas, seaborn imported and all used.
+        comment: All imports used (Line2D for legend handle, Path for the cut marker)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriate complexity. No fake UI elements.
+        comment: Appropriate complexity; counts and remainders computed with vectorized
+          pandas
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png without bbox_inches='tight'. Current API
-          throughout.
+        comment: Saves plot-{THEME}.png; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -232,27 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Uses sns.stripplot with jitter=False for precise categorical dot
-          placement — idiomatic seaborn: hue+palette, sns.set_theme, sns.despine all
-          used correctly.'
+        comment: 'Long-form icon DataFrame fed to sns.stripplot with jitter=False
+          and order=, sns.set_theme rc tokens, sns.despine: idiomatic seaborn beyond
+          the mandated theme setup'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: Creative use of sns.stripplot for isotype-style icon rows is a good
-          seaborn adaptation. However highlight band, text annotations, and partial
-          icon loop are matplotlib primitives. Seaborn's distinctive contribution
-          is primarily stripplot positioning.
+        comment: 'Default: the custom Path marker and legend handle are matplotlib,
+          nothing seaborn-distinctive beyond stripplot'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-11-30T20:38:05Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - custom-legend
   patterns:
-  - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
+  - minimal-chrome
   - edge-highlighting

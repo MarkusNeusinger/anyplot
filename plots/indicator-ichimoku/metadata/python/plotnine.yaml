@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: indicator-ichimoku
 created: '2026-03-12T14:16:38Z'
-updated: '2026-06-08T01:52:30Z'
+updated: '2026-11-30T22:05:36Z'
 generated_by: claude-sonnet
-workflow_run: 27111104426
+workflow_run: 46522366804
 issue: 4669
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/indicator-ichimoku/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,123 +15,113 @@ preview_html_dark: null
 quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance: all five Ichimoku lines, cloud with correct bullish/bearish
-    color coding, proper period shifts, standard (9,26,52) parameters — everything
-    the spec requires is present.'
-  - TK crossover diamond markers add genuine data storytelling beyond minimum requirements.
-  - Full theme-adaptive chrome implementation with proper Imprint palette assignments
-    and correct background colors in both renders.
-  - 'Complete code quality: seed, clean imports, KISS structure, correct output file
-    naming.'
-  - Realistic, plausible financial data context with appropriate scale and trading
-    day frequency.
+  - All five Ichimoku lines computed with the standard 9/26/52 parameters; Senkou
+    spans shifted 26 periods ahead so the cloud runs past the last candle, Chikou
+    shifted 26 back and ending early.
+  - Kumo split into runs at the interpolated span crossings with a group aesthetic,
+    so each tint fills only where its span is on top and changes exactly at the crossings.
+  - Candles and cloud in Imprint brand green and matte red, with the five lines on
+    the remaining Imprint hues, so every line reads apart from the candles in both
+    themes.
+  - Candles drawn natively from geom_segment wicks and geom_rect bodies; TK crossover
+    diamonds mapped to a shape scale with their own 'Signal' legend group.
+  - Theme tokens threaded through every chrome element; frameless legend on the elevated
+    surface; both renders fully readable.
   weaknesses:
-  - Legend text at 7pt may be slightly small at mobile widths (~400px); consider 8pt
-    to match tick label size.
-  - 'The Chikou Span line (rose #954477) blends somewhat with the bearish cloud fill
-    in the light render — a different Imprint position (e.g., cyan #2ABCCD) would
-    improve differentiation.'
-  - 'VQ-04: The mandated green/red cloud and candlestick coloring presents a CVD concern
-    — adding linestyle or pattern redundant encoding for the cloud regions would improve
-    accessibility.'
+  - 'Suggestion: extend the date ticks into the forward cloud stretch (beyond the
+    last candle) so the 26 projected periods carry dates too.'
+  - 'Suggestion: build the five-line long frame with one pd.melt instead of five near-identical
+    chained blocks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "indicator-ichimoku · python · plotnine · anyplot.ai" in bold dark ink, clearly readable. Y-axis label "Price ($)" in dark INK token, readable. X-axis date tick labels (Aug '23 through Feb '24) in INK_SOFT, readable. Legend "Ichimoku Indicators" with all five indicator labels in dark text, legible.
-      Data: Tenkan-sen in brand green #009E73 (Imprint #1). Kijun-sen in lavender #C475FD (Imprint #2). Chikou Span in rose #954477 (Imprint #7). Senkou Span A in ochre #BD8233 (Imprint #4). Senkou Span B in matte red #AE3030 (Imprint #5). Cloud is green-tinted in bullish region and red-tinted in bearish region with alpha=0.38. Candlesticks use conventional green (bull) and red (bear). TK crossover markers in amber diamonds visible at signal points.
-      Legibility verdict: PASS — all text is clearly readable against the light background. No light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'indicator-ichimoku · python · plotnine · anyplot.ai', 'Price ($)' y title, $110-$150 ticks, date ticks Aug 14 ... Feb 26 every 20 trading days; frameless legend on #FFFDF6 with groups 'Ichimoku Indicators' (five lines) and 'Signal' (TK cross diamond); all readable.
+      Data: ~148 candles in #009E73 (up) and #AE3030 (down); Tenkan-sen blue #4467A3, Kijun-sen lavender #C475FD, Chikou rose #954477 ending around Jan 29, Senkou A ochre #BD8233, Senkou B cyan #2ABCCD; cloud green where A is on top (Oct-Dec), red where B is on top (Sep, Jan onward), switching at the crossings with no gap-bridging slivers and running about 26 periods past the last candle; four amber diamonds with dark outline at TK crossings, drawn above the lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light INK (#F0EFE8 token), clearly readable. Axis label "Price ($)" in light INK, readable. X-axis date tick labels in INK_SOFT (#B8B7B0), readable. Legend text in light INK_SOFT, legible. Legend box uses elevated dark background #242420 with light border. No dark-on-dark text failures observed.
-      Data: All five indicator line colors are identical to the light render — Tenkan-sen green, Kijun-sen lavender, Chikou Span rose, Senkou Span A ochre, Senkou Span B matte red. Cloud fill alpha unchanged. Candlestick colors unchanged. Brand green #009E73 clearly visible.
-      Legibility verdict: PASS — all text is clearly readable against the dark background. No dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, y title, ticks and legend text in light ink; legend on #242420 without frame; no dark-on-dark text.
+      Data: candle, line, cloud and diamond colors identical to light; cloud reads darker through alpha on the dark page but both tints visible; diamonds outlined in light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=12, axis_title=10, tick=8,
-          legend=7). Readable in both themes. Minor: legend text at 7pt may be small
-          at ~400px mobile width.'
+        comment: Title 12 pt, axis title 10 pt, ticks and legend 8 pt, all set explicitly;
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text-on-text collisions. Minor crowding in dense candlestick region
-          is expected for this chart type.
+        comment: No text collisions; lines over candles are inherent to the overlay
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: All five Ichimoku lines, cloud regions, candlesticks, and crossover
-          markers clearly visible. Chikou Span (rose) blends slightly with bearish
-          cloud in light render but remains distinguishable.
+        comment: Candles, five lines, cloud and TK diamonds all visible; diamonds
+          drawn above the lines; legend swatches match
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Imprint palette used for indicator lines. Green/red for candlesticks
-          and cloud is spec-mandated (semantic finance exception). CVD concern remains
-          for red/green combination, unavoidable for this chart type.
+        comment: Spec-mandated green/red for candles and cloud; lines in five distinct
+          non-green, non-red Imprint hues
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title fills ~65% of plot width. Legend
-          fits cleanly to the right. Appropriate margins throughout.
+        comment: Canvas gate passed (3200x1800); chart fills the canvas, legend fits
+          at right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Price ($)' is descriptive with units. X-axis blank is appropriate
-          (date ticks self-explanatory). Title matches required format exactly.
+        comment: Price ($) with unit; date ticks make the blank x title acceptable
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First indicator (Tenkan-sen) uses brand green #009E73. Remaining
-          lines use Imprint palette members with semantic assignments. Backgrounds
-          #FAF8F1 light / #1A1A17 dark. Both renders theme-correct.'
+        comment: 'Candles and cloud in Imprint #009E73/#AE3030 (semantic up/down exception);
+          lines use Imprint positions 2,3,4,6,7; backgrounds correct in both themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default (4): semantic indicator color assignments with reasoning,
-          TK crossover diamond markers add analytical narrative, alpha-blended cloud
-          with appropriate 0.38 opacity, styled legend with elevated background.'
+        passed: false
+        comment: Green/red reserved for the up/down semantics and the lines moved
+          to the remaining Imprint hues, so price and indicators read as two separate
+          layers
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default (2): y-axis-only grid at alpha=0.15 is appropriately
-          subtle, theme_minimal removes top/right spines, legend background uses elevated
-          token with soft border.'
+        passed: false
+        comment: Frameless legend on the elevated surface with two titled groups in
+          a chosen order; y-only hairline grid; ticks every 20 trading days
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Above default (2): TK crossover markers annotate key trading signals,
-          cloud color shift from green to red communicates trend reversal at-a-glance,
-          Chikou Span correctly lagged.'
+        passed: false
+        comment: TK crossover diamonds, keyed as 'Signal', mark the bullish/bearish
+          turning points beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +131,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Ichimoku Cloud overlay on candlestick chart.
+        comment: Ichimoku overlay on a candlestick chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: All five lines present. Kumo cloud with color-coded regions. Standard
-          (9,26,52) parameters. Chikou shifted 26 back; Senkou spans shifted 26 ahead.
+        comment: 'All Notes bullets and C1-C5 met: candles, cloud tint by span order
+          with crossings, +26 cloud, -26 Chikou, distinct lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X-axis: trading dates. Y-axis: price. All 200 trading days covered.'
+        comment: Cloud split into runs at interpolated crossings, no fill across gaps;
+          all marks at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'indicator-ichimoku · python · plotnine · anyplot.ai' matches
-          required format. Legend labels all five indicators correctly.
+        comment: Title in mandated format; five lines and the TK cross keyed
     data_quality:
       score: 15
       max: 15
@@ -171,22 +161,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All Ichimoku components covered including cloud, all five lines,
-          and TK crossovers.
+        comment: Up and down candles, bullish and bearish cloud, span crossings, forward
+          cloud and lagging Chikou all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ACME Corp simulated daily stock data, 200 trading days from June
-          2023, price range $110-$155 plausible. Neutral, non-controversial context.
+        comment: Plausible daily stock series, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200 trading days appropriate for Ichimoku (needs 52+ period lookback).
-          Business-day frequency. Price values in realistic range.
+        comment: 'Checked in code: rolling windows 9/26/52, Senkou shift +26, Chikou
+          shift(-26); prices $110-155 plausible. No Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -196,59 +185,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes, flat linear structure.
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used, no extras.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for multi-layer financial indicator chart.
-          No fake UI.
+        comment: Appropriate complexity; crossing interpolation needed because plotnine
+          has no tint-switching fill
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, width=8, height=4.5.
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi 400
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Good grammar of graphics layering, scale_fill_identity() for conditional
-          candle colors, guide_legend(override_aes=...) for legend customization.
-          Minor deduction: integer day index instead of scale_x_date.'
+        passed: false
+        comment: Grammar-of-graphics layering with per-layer data, group aesthetic
+          splitting the ribbon into runs, mapped color and shape scales with manual
+          values
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: 'Above default (1): geom_ribbon for cloud fill, scale_fill_identity()
-          for per-candle conditional coloring, multiple independent DataFrames per
-          geom layer, guide_legend override_aes.'
+        passed: false
+        comment: scale_fill_identity and guide_legend(override_aes) - nothing beyond
+          the default
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T22:01:35Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - manual-ticks
-  - custom-legend
   patterns:
   - data-generation
   - wide-to-long
@@ -257,3 +247,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - grid-styling

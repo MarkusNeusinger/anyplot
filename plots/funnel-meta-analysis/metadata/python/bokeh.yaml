@@ -12,46 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-me
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/bokeh/plot-dark.html
-quality_score: 89
+quality_score: 77
 review:
   strengths:
-  - 'Excellent spec compliance — all required funnel plot elements present: inverted
-    y-axis, summary line, null reference line, pseudo-95% CI funnel, weight-proportional
-    marker sizing, and inside/outside funnel classification'
-  - Semantic color and shape redundancy (green circles for inside, red diamonds for
-    outside) provides strong CVD accessibility
-  - Proper theme-adaptive chrome with all font sizes explicitly set at correct bokeh
-    pt values
-  - ColumnDataSource with per-glyph visual properties (marker type, size, color from
-    data columns) is idiomatic bokeh usage
-  - HoverTool with per-study tooltip data demonstrates interactive HTML artifact quality
-  - Realistic meta-analysis scenario with plausible log-odds ratios and simulated
-    publication bias
-  - Clean KISS code structure with no over-engineering
+  - Inverse-variance pooled effect and weight-sized markers
+  - Circle/diamond shape redundancy beside green/red
+  - Span models for pooled and null lines; HoverTool with per-study tooltips
+  - Both themes correct with theme-token chrome
   weaknesses:
-  - Funnel fill nearly invisible in dark render (fill_alpha=0.05) — the defining visual
-    element of a funnel plot is effectively invisible in dark mode; consider raising
-    to 0.08-0.10 for dark to retain funnel shape without the green-on-green wash
-  - Summary label uses BLUE (#4467A3) color — on dark backgrounds this medium-dark
-    blue has borderline contrast; consider using INK (fully light) or ELEVATED_BG
-    with border for better readability in dark mode
-  - Legend implemented as manually placed Label annotations rather than a proper legend
-    widget — functional but less polished and harder to maintain
+  - 'SC-03, SC-02 (both): the fixed x_range (-0.85, 1.15) leaves the study at log
+    OR ~1.55 off the plot and cuts the right pseudo-95% limit at the plot edge around
+    SE 0.45 → x range fitted to the studies and the funnel limits (about +0.5 on the
+    right). Likely cause: hard-coded x_range=(-0.85, 1.15).'
+  - 'VQ-03 (both): the outside-funnel diamonds are a few px wide and the low-weight
+    circles ~14 px, hard to see for 15 sparse points; in the dark render the funnel
+    fill at alpha 0.05 barely separates from the background → markers ~24 px and up,
+    diamonds sized up to match circles, dark fill ~0.10. Likely cause: marker_sizes
+    = 14 + w*22 and FUNNEL_ALPHA 0.05 on dark.'
+  - 'LM-01 (code): the key is two hand-placed Label annotations with unicode glyphs
+    instead of bokeh''s legend → legend_label= on the scatter renderers. Likely cause:
+    one scatter with field-driven marker/color instead of one renderer per group.'
+  - 'Suggestion: the Summary label in INK would read more strongly on the dark surface
+    than the medium blue.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "funnel-meta-analysis · python · bokeh · anyplot.ai" in dark INK, clearly readable; Y-axis "Standard Error" and X-axis "Log Odds Ratio" in dark INK, well-proportioned at 42pt; tick labels in INK_SOFT (#4A4A44), readable; "Summary: 0.26" annotation in blue (#4467A3), clearly visible; "Null (0)" label in INK_SOFT, readable
-      Data: Green (#009E73) circles for 12 inside-funnel studies, red (#AE3030) diamonds for 3 outside-funnel studies; funnel filled with semi-transparent green (#009E73 at 0.15 alpha) forming clear inverted triangle; blue solid vertical line at ~0.26 (summary effect); gray dashed vertical line at x=0 (null effect); marker sizes vary by weight (14–36px), clearly distinguishable
-      Legibility verdict: PASS — all text readable, no light-on-light issues, good contrast throughout
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title in INK, italic axis titles, INK_SOFT ticks, inverted SE axis; "Null (0)" in INK_SOFT and bold "Summary: 0.26" in blue at the top; a key of two Label lines lower left ("● Inside funnel (12 studies)" in green, "◆ Outside funnel (3 studies)" in red). All readable.
+      Data: translucent green funnel with dashed edges, apex at 0.26; the x axis ends at 1.15, so the right funnel limit runs into the plot edge at SE ~0.45 and one study is off the plot; green circles 14-36 px, many small; two red diamonds only a few px wide.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title in light INK (#F0EFE8), clearly readable; axis labels and tick labels in appropriate light colors (INK and INK_SOFT for dark theme); "Summary: 0.26" in blue (#4467A3) — visible but borderline contrast on dark background; "Null (0)" in INK_SOFT (#B8B7B0), readable; legend annotations ("Inside funnel" in green, "Outside funnel" in red) both readable
-      Data: Data colors identical to light render (#009E73 green circles, #AE3030 red diamonds) — correct; summary line and null line same colors; CRITICAL WEAKNESS: funnel fill essentially invisible (alpha=0.05 is too low for dark mode — the triangular funnel shape that defines this chart type is nearly gone); funnel outline visible as faint dashed green lines, partially salvaging the shape
-      Legibility verdict: PASS with weakness — all text is readable (no dark-on-dark failures), but funnel fill at 0.05 alpha is too low for dark mode, significantly degrading the key visual element
+      Background: warm near-black #1A1A17.
+      Chrome: light INK/INK_SOFT text, no dark-on-dark; blue Summary label bold and legible.
+      Data: identical colors; funnel fill at 0.05 alpha barely separates from the background, the shape carried by the faint dashed edges.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -59,81 +56,69 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 50pt, axis labels 42pt, tick
-          labels 34pt, annotation labels 28-30pt); well-proportioned in both themes
+        comment: Explicit sizes, readable in both themes; blue Summary label is bold
+          and legible on dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with data or other elements; lower-left annotations
-          and top annotations are spatially separated
+        comment: No collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Scatter markers perfectly visible and well-sized for 15 data points;
-          funnel outline visible in dark mode; funnel fill at 0.05 alpha is essentially
-          invisible in dark render, weakening the defining visual element
+        comment: Tiny diamonds and small points; dark funnel fill near invisible (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundancy (circle vs diamond) combined with color encoding;
-          Imprint palette green/red are CVD-safe
+        comment: Shape redundancy
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); good use of min_border settings;
-          balanced whitespace; no clipping
+        comment: Canvas gate passed; plot uses the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Log Odds Ratio, Y: Standard Error — descriptive and contextually
-          appropriate for meta-analysis'
+        comment: Log Odds Ratio / Standard Error
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green); red #AE3030 used semantically
-          for outside-funnel (error/concern role); blue #4467A3 for summary line;
-          both backgrounds correct (#FAF8F1 light, #1A1A17 dark)'
+        comment: Correct palette and surfaces
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above generic defaults: semantic color mapping, shape redundancy
-          for accessibility, weight-proportional markers, and clean semantic annotations.
-          Not quite FiveThirtyEight-level but intentionally designed.'
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid at 0.12 alpha (very subtle), outline_line_color=None removes
-          outer box, min_border spacing is generous. Good refinement above defaults.
+        passed: false
+        comment: Baseline spines and grid
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Semantic coloring (inside=safe green, outside=concern red), labeled
-          summary and null reference lines, asymmetric scatter suggests publication
-          bias — visual hierarchy guides interpretation.
+        comment: Outside-funnel studies picked out by color and shape with counts
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -141,31 +126,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct funnel plot: inverted y-axis (SE 0 at top), scatter of studies,
-          funnel pseudo-CI, summary and null lines'
+        comment: Funnel plot
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
         passed: true
-        comment: 'All spec features present: inverted y-axis, summary effect line,
-          null reference line, funnel 95% CI, weight-sized markers, inside/outside
-          classification'
+        comment: 'C1 missed: one study is off the plot; C3: right funnel limit cut
+          at the plot edge (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: X=effect_size (log odds ratio), Y=std_error (inverted, 0 at top);
-          all 15 studies visible
+        passed: false
+        comment: Fixed x_range hides a study (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''funnel-meta-analysis · python · bokeh · anyplot.ai'' —
-          correct format; annotations correctly label inside/outside funnel groups
-          with counts'
+        comment: Correct title; Label-based key
     data_quality:
       score: 15
       max: 15
@@ -175,23 +155,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all funnel plot aspects: studies at varying precision levels,
-          some inside/outside funnel, simulated publication bias (small-study effect),
-          weight variation'
+        comment: Precision spread, outliers, bias
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Meta-analysis of 15 RCTs comparing drug vs placebo with log odds
-          ratios — realistic, neutral medical research scenario
+        comment: Drug-vs-placebo RCTs
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log-OR range -0.85 to 1.15, SE range 0.05-0.50, summary effect ~0.26
-          — all plausible for a drug-vs-placebo meta-analysis
+        comment: Plausible log OR and SE; pooled 0.26 computed
     code_quality:
       score: 10
       max: 10
@@ -201,55 +177,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean imports → data → plot → save structure; no functions or classes
+        comment: Top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: Seeded
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (os, time, Path, numpy, bokeh.io, bokeh.models,
-          bokeh.plotting, selenium)
+        comment: All used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized; HoverTool is legitimate interactive feature
-          for bokeh (not fake interactivity); CDP metrics override for accurate screenshots
-          is appropriate
+        comment: Appropriate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API
+        comment: plot-{THEME}.png/.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ColumnDataSource with multiple visual-property columns (marker type,
-          size, color from data), Span model for reference lines, Label layout model
-          for annotations — idiomatic bokeh patterns above basic usage
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: HoverTool with 5 per-study data fields (genuinely interactive in
-          HTML), per-glyph marker_type switching from data column, CDP setDeviceMetricsOverride
-          for accurate screenshot dimensions
+        comment: ColumnDataSource, Span; key hand-built from Label instead of bokeh's
+          Legend
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool with per-study tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15612
+    code: regression
+    note: '#15612 was kept because the review found it worse than the live version
+      here: legend keys shrank: the old key''s ● and ◆ glyphs were legible at 30 pt,
+      the new legend''s circle and diamond glyphs are ~8 px beside 34 pt labels (legend,
+      both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - selenium

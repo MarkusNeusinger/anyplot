@@ -1,18 +1,13 @@
 """ anyplot.ai
 bar-tornado-sensitivity: Tornado Diagram for Sensitivity Analysis
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-02
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
-import sys
 
-
-# Prevent current directory from shadowing the plotnine package
-sys.path = [p for p in sys.path if p and not p.endswith("implementations") and not p.endswith("python")]
-
-import pandas as pd  # noqa: E402
-from plotnine import (  # noqa: E402
+import pandas as pd
+from plotnine import (
     aes,
     annotate,
     coord_flip,
@@ -46,87 +41,95 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 CLR_HIGH = "#009E73"  # Imprint position 1 — brand green, gain
 CLR_LOW = "#AE3030"  # Imprint semantic anchor — matte red, loss
 
-# Data
-base_npv = 120.0
+# Constants
+LOW_NAME = "Low Scenario"
+HIGH_NAME = "High Scenario"
+TOP_N = 3  # the most influential parameters drawn at full opacity
+MUTED_ALPHA = 0.55  # opacity of the remaining parameters
 
-parameters = [
-    "Discount Rate",
-    "Revenue Growth",
-    "Material Cost",
-    "Labor Cost",
-    "Tax Rate",
-    "Inflation Rate",
-    "Market Share",
-    "Capex",
-    "Operating Margin",
-    "Terminal Value",
-]
-low_values = [95.0, 98.0, 102.0, 105.0, 108.0, 110.0, 112.0, 113.0, 115.0, 116.0]
-high_values = [148.0, 145.0, 140.0, 137.0, 134.0, 131.0, 129.0, 127.0, 126.0, 124.5]
+# Columns: set these to your table's column names
+PARAMETER = "Parameter"  # role: parameter
+LOW_VALUE = "Low-scenario NPV ($M)"  # role: low_value
+HIGH_VALUE = "High-scenario NPV ($M)"  # role: high_value
+BASE_VALUE = "Base-case NPV ($M)"  # role: base_value
 
-# Compute deviations from base case
-records = []
-for param, low, high in zip(parameters, low_values, high_values, strict=True):
-    total_range = high - low
-    records.append(
+# Columns derived below the Data block
+SCENARIO = "Scenario"
+DEVIATION = "Deviation from base case ($M)"
+RESULT_LABEL = "Result label"
+BAR_ALPHA = "Bar opacity"
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sensitivity.csv")
+df = pd.DataFrame(
+    {
+        PARAMETER: [
+            "Discount Rate",
+            "Revenue Growth",
+            "Material Cost",
+            "Labor Cost",
+            "Tax Rate",
+            "Inflation Rate",
+            "Market Share",
+            "Capex",
+            "Operating Margin",
+            "Terminal Value",
+        ],
+        LOW_VALUE: [95.0, 98.0, 102.0, 105.0, 108.0, 110.0, 112.0, 113.0, 115.0, 116.0],
+        HIGH_VALUE: [148.0, 145.0, 140.0, 137.0, 134.0, 131.0, 129.0, 127.0, 126.0, 124.5],
+        BASE_VALUE: [120.0] * 10,
+    }
+)
+
+# Plot: reads only df and the constants above
+base_npv = df[BASE_VALUE].iloc[0]
+total_range = (df[HIGH_VALUE] - df[LOW_VALUE]).abs()
+
+# Sort by total range: ascending so the widest bar sits at the top after coord_flip
+sort_order = df.assign(_range=total_range).sort_values("_range", kind="stable")[PARAMETER].tolist()
+top_range = total_range.max()
+top3 = set(sort_order[-TOP_N:])
+
+# One row per bar end: deviation from the base case, its result label and the emphasis opacity
+bar_ends = []
+for scenario, column in ((LOW_NAME, LOW_VALUE), (HIGH_NAME, HIGH_VALUE)):
+    ends = pd.DataFrame(
         {
-            "parameter": param,
-            "scenario": "Low Scenario",
-            "deviation": low - base_npv,
-            "npv_label": f"${low:.0f}M",
-            "total_range": total_range,
+            PARAMETER: df[PARAMETER],
+            SCENARIO: scenario,
+            DEVIATION: df[column] - df[BASE_VALUE],
+            RESULT_LABEL: df[column].map(lambda v: f"${v:g}M"),
         }
     )
-    records.append(
-        {
-            "parameter": param,
-            "scenario": "High Scenario",
-            "deviation": high - base_npv,
-            "npv_label": f"${high:.0f}M",
-            "total_range": total_range,
-        }
-    )
+    bar_ends.append(ends)
+bars = pd.concat(bar_ends, ignore_index=True)
+bars[PARAMETER] = pd.Categorical(bars[PARAMETER], categories=sort_order, ordered=True)
+bars[BAR_ALPHA] = bars[PARAMETER].map(lambda p: 1.0 if p in top3 else MUTED_ALPHA).astype(float)
 
-df = pd.DataFrame(records)
-
-# Sort by total range: ascending so widest bar sits at top after coord_flip
-sort_order = df.groupby("parameter")["total_range"].first().sort_values(ascending=True).index.tolist()
-top_range = int(high_values[0] - low_values[0])  # Discount Rate: 148 - 95 = 53
-df["parameter"] = pd.Categorical(df["parameter"], categories=sort_order, ordered=True)
-
-# Visual emphasis: top 3 influential parameters at full opacity, rest muted
-top3 = set(sort_order[-3:])
-df["bar_alpha"] = df["parameter"].apply(lambda p: 1.0 if p in top3 else 0.55)
-
-df_low = df[df["scenario"] == "Low Scenario"]
-df_high = df[df["scenario"] == "High Scenario"]
+bars_low = bars[bars[SCENARIO] == LOW_NAME]
+bars_high = bars[bars[SCENARIO] == HIGH_NAME]
 
 # Title — scale fontsize if title exceeds 67-char baseline
 title = "bar-tornado-sensitivity · python · plotnine · anyplot.ai"
-title_n = len(title)
-default_title_fs = 12
-title_fontsize = round(default_title_fs * 67 / title_n) if title_n > 67 else default_title_fs
-title_fontsize = max(title_fontsize, 8)
+title_fontsize = max(round(12 * 67 / len(title)) if len(title) > 67 else 12, 8)
 
-# Plot
 plot = (
-    ggplot(df, aes(x="parameter", y="deviation", fill="scenario"))
-    + geom_col(aes(alpha="bar_alpha"), position="identity", width=0.7)
+    ggplot(bars, aes(x=PARAMETER, y=DEVIATION, fill=SCENARIO))
+    + geom_col(aes(alpha=BAR_ALPHA), position="identity", width=0.7)
     + geom_hline(yintercept=0, linetype="dashed", color=INK_SOFT, size=0.8)
-    + geom_text(aes(label="npv_label", y="deviation"), data=df_low, ha="right", nudge_y=-1.0, size=3.2, color=INK_MUTED)
-    + geom_text(aes(label="npv_label", y="deviation"), data=df_high, ha="left", nudge_y=1.0, size=3.2, color=INK_MUTED)
+    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_low, ha="right", nudge_y=-1.2, size=8, color=INK_MUTED)
+    + geom_text(aes(label=RESULT_LABEL, y=DEVIATION), data=bars_high, ha="left", nudge_y=1.2, size=8, color=INK_MUTED)
     + annotate(
         "text",
-        x=10.35,
-        y=30.0,
-        label=f"Primary driver: ${top_range}M NPV range",
-        size=2.8,
+        x=len(sort_order) + 0.35,
+        y=bars_high[DEVIATION].max() * 1.07,
+        label=f"Primary driver: ${top_range:.0f}M NPV range",
+        size=3.4,
         color=INK_MUTED,
         ha="left",
         va="center",
     )
     + coord_flip()
-    + scale_fill_manual(values={"Low Scenario": CLR_LOW, "High Scenario": CLR_HIGH})
+    + scale_fill_manual(values={LOW_NAME: CLR_LOW, HIGH_NAME: CLR_HIGH})
     + scale_alpha_identity(guide=None)
     + scale_y_continuous(labels=lambda vals: [f"${base_npv + v:.0f}M" for v in vals], expand=(0.15, 0.15))
     + labs(

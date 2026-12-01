@@ -2,142 +2,138 @@ library: bokeh
 language: python
 specification_id: scatter-hr-diagram
 created: '2026-03-07T06:45:43Z'
-updated: '2026-06-02T18:22:02Z'
+updated: '2026-11-30T18:42:38Z'
 generated_by: claude-sonnet
-workflow_run: 26837538339
+workflow_run: 46485660553
 issue: 4558
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-hr-diagram/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 87
 review:
   strengths:
-  - Dual redundant encoding (color + distinct marker shape per spectral type) handles
-    both aesthetics and CVD accessibility simultaneously
-  - 'Theme-adaptive label colors (SPECTRAL_LABEL_COLORS) darken label text for the
-    light theme — preventing washed-out labels from #2ABCCD and #C475FD on the cream
-    surface'
-  - 'Star-shaped amber Sun reference marker at T=5778 K, L=1 L☉ uses the correct #DDCC77
-    semantic anchor and provides crucial educational scale'
-  - Spectral class letters (O-M) along the top row, color-coded and bold, serve as
-    an implicit secondary axis reference
-  - CDP setDeviceMetricsOverride + PIL canvas-pin is a robust workaround for Chrome
-    headless height-drift
+  - 'Redundant encoding: each spectral type has its own marker shape (circle, diamond,
+    hexagon, inverted triangle, triangle, square) as well as its Imprint color, so
+    the classes stay distinguishable without hue'
+  - Theme-adaptive label colors darken the cyan, lavender and lime class/region labels
+    on the cream page and keep the palette colors in dark
+  - Upper main sequence steepens above 10000 K (6.5·log T), putting 40000 K O stars
+    near 10^5 L☉ and 20000 K B stars near 10^3 L☉, as real stars sit
+  - FixedTicker labels the reversed log temperature axis at 40000–2500 K, so temperatures
+    can be read across the cool half where the Sun and the A–M stars lie
+  - The Sun is a distinct amber star with a boxed bold label at 5778 K, 1 L☉ on the
+    main sequence
+  - Spectral class letters O–M run along the top at the midpoints of their temperature
+    ranges, tinted like their stars
+  - HoverTool with Bokeh number formatters ({0,0}, {0.00e+0}) and a click-to-hide
+    legend in the HTML output
   weaknesses:
-  - F stars assigned lime (#99B314) instead of a yellow/ochre color; the spec explicitly
-    says F/G stars should be yellow, and lime green creates a misleading association
-    that breaks the hot-blue/cool-red gradient story
-  - A stars assigned lavender (#C475FD) instead of a white/blue-white color; A-type
-    stars are spectrally white with slight blue tinge — lavender introduces purple
-    hue that readers associate with neither white nor blue
-  - Region label 'Main Sequence' has no background fill, making it overlap visually
-    with the dense G/K scatter zone — add background_fill_color=ELEVATED_BG, background_fill_alpha=0.85
-    consistent with the Sun label
-  - No visual emphasis on the main sequence itself (e.g. a faint diagonal guide or
-    slightly larger main-sequence markers) to make it the clear focal point
+  - 'VQ-02 (both): the boxed ''Red Giants'' label (elevated fill, alpha 0.85) sits
+    on top of the M giant at about 3500 K, 700 L☉, hiding most of that marker → place
+    the label in empty space beside the red-giant clump, for example at a luminosity
+    of about 3000–5000 L☉. Likely cause: region_labels entry (''Red Giants'', 3600,
+    800).'
+  - 'Suggestion: the Sun''s amber star (32 px) sits among ochre G stars of a similar
+    hue; a slightly larger marker would let it stand out further.'
+  - 'Suggestion: the 50000 K tick could return so that the hottest O stars at the
+    left edge have a labelled value next to them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Bold dark title "scatter-hr-diagram · python · bokeh · anyplot.ai" fully visible at top (~75% width, expected for title length). X-axis label "Surface Temperature (K)" and Y-axis label "Luminosity (L☉)" in dark INK color, readable. Tick labels in INK_SOFT (#4A4A44), readable. Spectral class letters O-M in darkened spectral label colors across top — readable.
-      Data: 7 spectral types with Imprint palette colors and distinct marker shapes: O=blue circles, B=cyan diamonds, A=lavender hexagons, F=lime inverted-triangles, G=ochre circles, K=matte-red triangles, M=rose squares. Sun marker = amber star (#DDCC77) at (5778K, 1 L☉). Region labels (Main Sequence, Red Giants, Supergiants, White Dwarfs) positioned in data space. Alpha=0.85.
+      Background: warm off-white #FAF8F1 across the plot and the border, no white seams.
+      Chrome: bold dark title 'scatter-hr-diagram · python · bokeh · anyplot.ai' top left (~50 % of the width); italic axis titles 'Surface Temperature (K)' and 'Luminosity (L☉)' in INK; tick labels in INK_SOFT. The x axis is reversed log, labelled 40000, 30000, 20000, 10000, 7000, 5000, 4000, 3000, 2500 K; the y axis is log with decades 10^-3 to 10^6. Boxed 'Spectral Type' legend on the right with keys about as large as the data markers. Subtle grid, L-shaped axis lines. All text is readable.
+      Data: about 300 stars by spectral type: O blue circles, B cyan diamonds, A lavender hexagons, F lime inverted triangles, G ochre circles, K red triangles, M plum squares, with dark outlines. The main sequence runs as a diagonal from the O stars at 10^4–10^5 L☉ (upper left) to the M dwarfs at about 0.03 L☉ (lower right); red giants are clumped in the upper right, supergiants are spread across the top, white dwarfs sit at 10^-4–10^-2 L☉ toward the hot side. The Sun is an amber star at 5778 K, 1 L☉ with a boxed bold '☀ Sun' label. Italic boxed region labels: Main Sequence (grey), Supergiants (teal), Red Giants (dark red), White Dwarfs (teal). Class letters O B A F G K M run along the top. This is a semantic exception of the palette, so #009E73 is not used, by design.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, tick labels all in light tones (INK=#F0EFE8, INK_SOFT=#B8B7B0) — fully readable against dark background. No dark-on-dark failures. Grid lines visible at alpha=0.12. Legend on right with light label text.
-      Data: Colors identical to light render — O blue, B cyan, A lavender, F lime, G ochre, K matte-red, M rose. Sun amber star visible. Region labels readable with appropriate light color values.
+      Background: warm near-black #1A1A17, edges clean.
+      Chrome: the title, axis titles and ticks are light INK/INK_SOFT; the legend sits on an elevated #242420 box with light text; the region labels are on dark boxes with palette-colored text. There is no dark-on-dark text.
+      Data: the marker fill colors are identical to the light render; the outlines are thin and white. The Sun's star is pale amber and clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (50pt title, 42pt axis, 34pt ticks,
-          28pt annotations). Readable in both themes. Minor: region labels at 28pt
-          are small relative to total plot area.'
+        comment: All sizes set explicitly (50pt title, 42pt axis titles, 34pt ticks
+          and legend, 28pt annotations); every element is readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Mostly clean layout. Main Sequence label (no background fill) sits
-          atop data cloud; minor crowding near Sun label.
+        passed: false
+        comment: The boxed 'Red Giants' label hides most of an M giant at about 3500
+          K, 700 L☉ (defect line); no text collides with other text
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers size 14-18px well-adapted to 300 points, alpha=0.85 reasonable.
-          A/F boosted to 18px. B diamonds and A hexagons somewhat subtle at thumbnail
-          scale.
+        comment: Markers (14–18 px, alpha 0.85, outlined) suit about 300 stars; the
+          legend keys are drawn at the marker size and visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dual redundant encoding color + distinct marker shapes. Edge outlines
-          add definition. CVD-safe.
+        comment: Every spectral type has its own marker shape as well as its color,
+          so hue is never the only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good min_border reservations (110/160/180/80).
-          Legend on right without crowding.
+        comment: The plot fills the landscape canvas; the legend sits beside the plot
+          with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Surface Temperature (K) and Luminosity (L☉) — descriptive with units.
+        comment: 'Surface Temperature (K) and Luminosity (L☉): descriptive, with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds correct. Chrome theme-adaptive. Semantic exception justified
-          for spectral types. Deduction: F stars use lime (#99B314) when spec calls
-          for yellow, A stars use lavender (#C475FD) when spec calls for white/blue-white.
-          These specific Imprint assignments don''t satisfy the semantic exception
-          well.'
+        passed: true
+        comment: Imprint members reassigned on the spectral semantic exception (blue/cyan
+          hot → red/plum cool); amber anchor for the Sun; correct backgrounds and
+          theme chrome in both renders
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Clearly above defaults: spectral class letters at top, darkened
-          SPECTRAL_LABEL_COLORS for light theme, star-shaped amber Sun reference,
-          redundant shape encoding. No strong focal-point emphasis on main sequence.'
+        passed: false
+        comment: 'Beyond the baseline: per-theme darkened label colors for cyan/lavender/lime
+          on the cream page, italic region labels colored after their populations,
+          bold class letters tinted per type'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'outline_line_color=None removes box. Grid at alpha=0.12 subtle.
-          Minor tick marks removed. Generous whitespace. Deduction: Main Sequence
-          region label lacks background fill, competes with data.'
+        passed: false
+        comment: 'Beyond the baseline: region and Sun labels on translucent elevated
+          boxes, minor ticks removed, grid alpha tuned to 0.12, enlarged A/F markers'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: 'Color temperature gradient (blue=hot to rose=cool) reads as natural
-          narrative. Region labels give roadmap. Sun contextualizes scale. Missing:
-          no visual emphasis on main sequence as primary focal point.'
+        passed: false
+        comment: Region labels tinted after the populations they name tie the text
+          to the clusters; otherwise the data is displayed without further hierarchy
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,30 +141,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter plot with reversed log x-axis and log y-axis. All
-          four stellar populations visible.
+        comment: HR scatter with a reversed log temperature axis and a log luminosity
+          axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'X reversed, y-log, spectral colors, four region labels, Sun reference,
-          spectral class letters — all present. Deduction: A (lavender) and F (lime)
-          deviate from spec''s conventional color guidance.'
+        comment: 'Reversed x, log y, spectral colors hot-blue to cool-red, four region
+          labels, the Sun marked, and the optional class letters O–M at their ranges:
+          all present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on reversed x, luminosity on log y, spectral type mapped
-          to color and shape. All populations in expected regions.
+        comment: Marks at their values; the reversed log x axis is labelled from 40000
+          to 2500 K and the log y axis in decades, so values can be read off across
+          the range
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: scatter-hr-diagram · python · bokeh · anyplot.ai. Legend:
-          Spectral Type with Type O through Type M in correct order.'
+        comment: Title format correct; the legend titled 'Spectral Type' with Type
+          O–M entries
     data_quality:
       score: 15
       max: 15
@@ -178,22 +175,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four stellar populations, full spectral range O-M, log-log structure
-          shows classical HR diagram.
+        comment: Main sequence, red giants, supergiants and white dwarfs all present
+          across O–M
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: HR diagram is canonical neutral astrophysics scenario. Sun at T=5778
-          K, L=1 L☉ is factually correct.
+        comment: Canonical neutral astrophysics scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature 2400-50000 K, luminosity 1e-4 to 1e6 L☉, L∝T^4 main sequence,
-          300 stars — all realistic.
+        comment: 'Checked: Sun at 5778 K, 1 L☉ (code and render); O stars at 40000
+          K sit near 10^4.9 L☉ and B stars at 20000 K near 10^2.9 L☉ (formula and
+          render); the class ranges are correct'
     code_quality:
       score: 10
       max: 10
@@ -203,63 +200,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → figure → series → labels
-          → style → save.'
+        comment: Reads top to bottom; one short helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) before all data generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean iteration, sensible constants, PIL resize-pin is a justified
-          workaround for CDP screenshot size drift.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png for both themes.
+        comment: plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource per series, Range1d for axis reversal, LegendItem
-          with renderer references, add_layout for external legend and labels, HoverTool
-          with formatted tooltips, CDP workaround for headless Chrome.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: 'click_policy=hide for interactive legend, rich HoverTool tooltips
-          with number formatting, HTML export + PNG. Full 5 withheld: no CustomJS
-          callbacks or other uniquely-Bokeh interactive capability.'
+        passed: false
+        comment: ColumnDataSource per group built from the tidy df, Range1d reversal
+          on log axes, explicit Legend/LegendItem, Label annotations in data units
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: HoverTool with Bokeh number formatters ({0,0}, {0.00e+0}) and a click_policy='hide'
+          interactive legend in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T18:38:52Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
+  - annotations
   - custom-legend
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
@@ -268,3 +264,4 @@ impl_tags:
   styling:
   - alpha-blending
   - edge-highlighting
+  - publication-ready

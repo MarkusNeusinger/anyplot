@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-hr-diagram: Hertzsprung-Russell Diagram
-Library: altair 6.1.0 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-02
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -19,12 +19,37 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
+# Imprint palette, canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+ANYPLOT_AMBER = "#DDCC77"
+
+# Constants
+# Semantic exception of the style guide: spectral classes follow the astrophysical hot-blue to
+# cool-red sequence, drawn from the Imprint palette (no white exists there for A stars).
+SPECTRAL_DOMAIN = ["O", "B", "A", "F", "G", "K", "M"]
+SPECTRAL_RANGE = [IMPRINT_PALETTE[2], IMPRINT_PALETTE[5], IMPRINT_PALETTE[1], ANYPLOT_AMBER]
+SPECTRAL_RANGE += [IMPRINT_PALETTE[7], IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]]
+# Redundant shape encoding keeps the classes apart without color
+SPECTRAL_SHAPES = ["circle", "diamond", "square", "triangle-up", "triangle-down", "cross", "triangle-left"]
+# Lower bound (K) of each spectral class, hottest first; M takes the rest
+CLASS_BOUNDS = [30000, 10000, 7500, 6000, 5200, 3700]
+TEMPERATURE_TICKS = [2000, 3000, 5000, 7000, 10000, 20000, 40000]
+SUN_TEMPERATURE = 5778
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+
+TEMPERATURE = "Temperature (K)"  # role: temperature
+LUMINOSITY = "Luminosity (L/L☉)"  # role: luminosity
+SPECTRAL_TYPE = "Spectral type"  # role: spectral_type
+STAR_NAME = "Star"  # role: star_name
+REGION = "Region"  # role: region
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
 # Main sequence stars (diagonal band from hot/bright to cool/dim)
 n_main = 250
 main_temp = 10 ** np.random.uniform(np.log10(2500), np.log10(35000), n_main)
-main_log_lum = (np.log10(main_temp) - np.log10(5778)) * 5.5 + np.random.normal(0, 0.3, n_main)
+main_log_lum = (np.log10(main_temp) - np.log10(SUN_TEMPERATURE)) * 5.5 + np.random.normal(0, 0.3, n_main)
 main_lum = 10**main_log_lum
 
 # Red giants (cool but bright)
@@ -47,108 +72,138 @@ luminosities = np.concatenate([main_lum, giant_lum, super_lum, wd_lum])
 regions = ["Main Sequence"] * n_main + ["Red Giants"] * n_giants + ["Supergiants"] * n_super + ["White Dwarfs"] * n_wd
 
 spectral_types = np.select(
-    [
-        temperatures >= 30000,
-        temperatures >= 10000,
-        temperatures >= 7500,
-        temperatures >= 6000,
-        temperatures >= 5200,
-        temperatures >= 3700,
-    ],
-    ["O", "B", "A", "F", "G", "K"],
-    default="M",
+    [temperatures >= bound for bound in CLASS_BOUNDS], SPECTRAL_DOMAIN[: len(CLASS_BOUNDS)], default="M"
 )
 
 df = pd.DataFrame(
     {
-        "Temperature (K)": temperatures,
-        "Luminosity (Solar)": luminosities,
-        "Region": regions,
-        "Spectral Type": spectral_types,
+        TEMPERATURE: temperatures,
+        LUMINOSITY: luminosities,
+        SPECTRAL_TYPE: spectral_types,
+        STAR_NAME: [f"Star {i + 1:03d}" for i in range(len(temperatures))],
+        REGION: regions,
     }
 )
+# The Sun, the reference point
+sun_row = pd.DataFrame(
+    {
+        TEMPERATURE: [SUN_TEMPERATURE],
+        LUMINOSITY: [1.0],
+        SPECTRAL_TYPE: ["G"],
+        STAR_NAME: ["Sun"],
+        REGION: ["Main Sequence"],
+    }
+)
+df = pd.concat([df, sun_row], ignore_index=True)
 
-# Sun as a reference point
-sun = pd.DataFrame({"Temperature (K)": [5778], "Luminosity (Solar)": [1.0], "label": ["Sun ☉"]})
+# Plot
+stars_df = df.iloc[:-1]  # the Sun is the last row
+sun = df.iloc[[-1]].assign(label="Sun ☉")
 
-# Region labels placed in clear areas away from dense data
+# Region labels sit at their own population: beside the biggest, below the dimmest, above the rest
+centre = stars_df.groupby(REGION).agg(
+    n=(TEMPERATURE, "size"),
+    temp=(TEMPERATURE, lambda s: np.exp(np.log(s).mean())),
+    lum=(LUMINOSITY, lambda s: np.exp(np.log(s).mean())),
+    lum_max=(LUMINOSITY, "max"),
+    lum_min=(LUMINOSITY, "min"),
+)
+largest, dimmest = centre["n"].idxmax(), centre["lum"].idxmin()
 region_labels = pd.DataFrame(
     {
-        "Temperature (K)": [8000, 3200, 9000, 25000],
-        "Luminosity (Solar)": [0.015, 800, 200000, 0.0008],
-        "text": ["Main Sequence", "Red Giants", "Supergiants", "White Dwarfs"],
+        "x": centre["temp"] * np.where(centre.index == largest, 1.3, 1.0),
+        "y": np.select(
+            [centre.index == largest, centre.index == dimmest],
+            [centre["lum"] * 250, centre["lum_min"] / 4.0],
+            default=centre["lum_max"] * 2.2,
+        ),
+        "text": centre.index,
     }
 )
 
-# Interactive selection: click legend to highlight spectral type
-selection = alt.selection_point(fields=["Spectral Type"], bind="legend")
+# Axis limits come from the data, a little outside its extremes
+temp_lo, temp_hi = df[TEMPERATURE].min(), df[TEMPERATURE].max()
+lum_lo, lum_hi = df[LUMINOSITY].min(), df[LUMINOSITY].max()
+x_scale = alt.Scale(type="log", domain=[temp_hi * 1.25, temp_lo / 1.2])  # reversed: hot on the left
+y_scale = alt.Scale(type="log", domain=[lum_lo / 8, lum_hi * 8])
 
-# Spectral colors mapped to nearest Imprint palette members while preserving
-# hot-blue-to-cool-red astrophysical temperature sequence.
-SPECTRAL_DOMAIN = ["O", "B", "A", "F", "G", "K", "M"]
-SPECTRAL_RANGE = ["#4467A3", "#2ABCCD", "#C475FD", "#DDCC77", "#99B314", "#BD8233", "#AE3030"]
-# Redundant shape encoding ensures CVD accessibility (deuteranopia/protanopia safe).
-SPECTRAL_SHAPES = ["circle", "diamond", "square", "triangle-up", "triangle-down", "cross", "triangle-left"]
+# Interactive selection: click the legend to highlight a spectral class
+selection = alt.selection_point(fields=[SPECTRAL_TYPE.translate(ESCAPE)], bind="legend")
+
+legend = alt.Legend(title=SPECTRAL_TYPE, symbolSize=150, orient="right")
+x_enc = alt.X(
+    TEMPERATURE.translate(ESCAPE),
+    type="quantitative",
+    scale=x_scale,
+    axis=alt.Axis(title="Surface temperature (K)", values=TEMPERATURE_TICKS, format="~s"),
+)
+y_enc = alt.Y(
+    LUMINOSITY.translate(ESCAPE), type="quantitative", scale=y_scale, axis=alt.Axis(title=LUMINOSITY, format=".0e")
+)
 
 stars = (
-    alt.Chart(df)
+    alt.Chart(stars_df)
     .mark_point(strokeWidth=0, filled=True)
     .encode(
-        x=alt.X(
-            "Temperature (K):Q",
-            scale=alt.Scale(type="log", domain=[50000, 2000]),
-            axis=alt.Axis(
-                title="Surface Temperature (K)", values=[2000, 3000, 5000, 7000, 10000, 20000, 40000], format="~s"
-            ),
-        ),
-        y=alt.Y(
-            "Luminosity (Solar):Q",
-            scale=alt.Scale(type="log", domain=[0.00005, 2000000]),
-            axis=alt.Axis(title="Luminosity (L/L☉)", format=".0e"),
-        ),
+        x=x_enc,
+        y=y_enc,
         color=alt.Color(
-            "Spectral Type:N",
+            SPECTRAL_TYPE.translate(ESCAPE),
+            type="nominal",
+            title=SPECTRAL_TYPE,
             scale=alt.Scale(domain=SPECTRAL_DOMAIN, range=SPECTRAL_RANGE),
             sort=SPECTRAL_DOMAIN,
-            legend=alt.Legend(title="Spectral Type", symbolSize=150, orient="right"),
+            legend=legend,
         ),
         shape=alt.Shape(
-            "Spectral Type:N",
+            SPECTRAL_TYPE.translate(ESCAPE),
+            type="nominal",
+            title=SPECTRAL_TYPE,
             scale=alt.Scale(domain=SPECTRAL_DOMAIN, range=SPECTRAL_SHAPES),
             sort=SPECTRAL_DOMAIN,
-            legend=alt.Legend(title="Spectral Type", symbolSize=150, orient="right"),
+            legend=legend,
         ),
         size=alt.value(60),
         opacity=alt.condition(selection, alt.value(0.75), alt.value(0.08)),
-        tooltip=["Temperature (K):Q", "Luminosity (Solar):Q", "Spectral Type:N", "Region:N"],
+        tooltip=[
+            alt.Tooltip(STAR_NAME.translate(ESCAPE), title=STAR_NAME),
+            alt.Tooltip(TEMPERATURE.translate(ESCAPE), title=TEMPERATURE),
+            alt.Tooltip(LUMINOSITY.translate(ESCAPE), title=LUMINOSITY),
+            alt.Tooltip(SPECTRAL_TYPE.translate(ESCAPE), title=SPECTRAL_TYPE),
+            alt.Tooltip(REGION.translate(ESCAPE), title=REGION),
+        ],
     )
     .add_params(selection)
 )
 
 sun_point = (
     alt.Chart(sun)
-    .mark_point(shape="cross", size=400, color="#FFD700", strokeWidth=3, filled=True)
-    .encode(x="Temperature (K):Q", y="Luminosity (Solar):Q", tooltip=alt.value("Sun (G2V, 5778 K, 1.0 L☉)"))
+    .mark_point(shape="cross", size=400, color=INK, stroke=PAGE_BG, strokeWidth=1.5, opacity=1, filled=True)
+    .encode(x=x_enc, y=y_enc, tooltip=alt.value("Sun (G2V, 5778 K, 1.0 L☉)"))
 )
-
-SUN_LABEL_COLOR = "#b07c00" if THEME == "light" else "#FFD700"
 sun_label = (
     alt.Chart(sun)
-    .mark_text(fontSize=11, fontWeight="bold", color=SUN_LABEL_COLOR, dx=22, dy=-14)
-    .encode(x="Temperature (K):Q", y="Luminosity (Solar):Q", text="label:N")
+    .mark_text(fontSize=11, fontWeight="bold", color=INK, dx=26, dy=-24)
+    .encode(x=x_enc, y=y_enc, text="label:N")
 )
-
 labels = (
     alt.Chart(region_labels)
     .mark_text(fontSize=13, fontStyle="italic", color=INK_MUTED, fontWeight="bold")
-    .encode(x="Temperature (K):Q", y="Luminosity (Solar):Q", text="text:N")
+    .encode(x=alt.X("x:Q", scale=x_scale), y=alt.Y("y:Q", scale=y_scale), text="text:N")
 )
 
 TITLE = "scatter-hr-diagram · python · altair · anyplot.ai"
 
 chart = (
-    (stars + sun_point + sun_label + labels)
-    .properties(width=620, height=320, title=alt.Title(TITLE, fontSize=16, anchor="start"), background=PAGE_BG)
+    alt.layer(stars, sun_point, sun_label, labels)
+    .properties(
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
+        title=alt.Title(TITLE, fontSize=16, anchor="start"),
+        background=PAGE_BG,
+    )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
         domainColor=INK_SOFT,
@@ -169,23 +224,20 @@ chart = (
         titleColor=INK,
         labelFontSize=10,
         titleFontSize=10,
+        padding=8,
     )
 )
 
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
-# Pad to exact 3200×1800 target (vl-convert output is smaller than the inner view * scale_factor)
+# Fit-to-canvas block: only a chart that missed the target lands here
 TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")

@@ -12,150 +12,153 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrenc
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 76
 review:
   strengths:
-  - Perfect Imprint sequential colormap (green to blue) mapping near-zero distances
-    to brand green and near-threshold to blue — exactly the imprint_seq specification.
-  - 'Complete theme adaptation: all chrome tokens (INK, INK_SOFT, INK_MUTED, PAGE_BG,
-    ELEVATED_BG) applied to every visual element in both themes; no dark-on-dark failures.'
-  - 'Expert data choice: logistic map at r=3.8284 near type-I intermittency creates
-    a visually rich recurrence pattern showcasing diagonal lines, laminar phases,
-    and block structures simultaneously.'
-  - 'Sophisticated annotation layer technique: shadow text + colored text + dots elegantly
-    highlights three key structural features for educational clarity.'
-  - Time-delay embedding (Takens d=3, tau=1) correctly implemented per spec note.
-  - Canvas correctly padded to exact 2400x2400 with PIL; raise-on-overflow guard prevents
-    silent AR-09 clipping.
+  - Square distance-colored recurrence matrix on ordinal mark_rect scales with zero
+    band padding; main diagonal filled and mirrored.
+  - Takens embedding (d=3, τ=1) and vectorized Euclidean distance matrix; only recurrent
+    pairs passed.
+  - Theme tokens threaded through title, subtitle, axes and legend; chrome legible
+    in both themes.
+  - Logistic map at r = 3.8284 shows transient bands, diagonal lines and a laminar
+    block.
+  - selection_point hover with alt.condition opacity and tooltips in the HTML.
   weaknesses:
-  - subtitleFontSize=10 renders at 40px at 4x scale — at the floor of mobile readability;
-    raising to 11-12 would add margin.
-  - The annotation label for 'Main diagonal (self-recurrence)' at position (x=20,
-    y=14) sits in the dense upper region of the heatmap; the label partially obscures
-    recurrence cells — repositioning with a larger dy offset or outside the plot area
-    would improve clarity.
-  - 'LM-02 could reach 4-5 by leveraging Altair multi-view composition: a linked companion
-    time-series view below the recurrence matrix is a classic Altair strength for
-    this plot type.'
+  - 'SC-01 (both): an annotation layer of three red dots and bold callout labels (''Main
+    diagonal (self-recurrence)'', ''Diagonal lines (determinism)'', ''Laminar phase'')
+    sits on the matrix, and the main-diagonal label points at cell (20, 14), not at
+    the diagonal; the basic variant excludes callouts on structures → remove the layer.
+    Likely cause: annotation_dots, annotation_shadow and annotation_marks layered
+    onto the heatmap.'
+  - 'VQ-02 (both): the callout labels are drawn on top of recurrence cells, and the
+    legend title ''Distance'' overruns its frame on both sides → no text over data
+    and a legend frame wide enough for its title. Likely cause: the mark_text layers
+    at data positions and the default legend padding with a 10 px title.'
+  - 'VQ-01 (both): x tick labels are rotated 90° though they are two-digit numbers,
+    and the red #AE3030 label text over dark cells is hard to read in the dark render
+    → horizontal ticks (labelAngle=0) and no text on the cells. Likely cause: the
+    ordinal axis default label angle and the red mark_text layer.'
+  - 'VQ-07 (both): the distance ramp is the earlier two-stop imprint_seq #009E73 →
+    #4467A3, identical in both themes, drawn at opacity 0.88 → the style guide''s
+    imprint_seq marks stops per theme, cells opaque. Likely cause: the two-color alt.Scale
+    range and opacity alt.value(0.88).'
+  - 'Suggestion: subtitleFontSize 10 could rise to 12 to balance the 16 pt title.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct, not pure white
-      Chrome: title "recurrence-basic · python · altair · anyplot.ai" bold dark ink, ~65-70% width; two subtitle lines in muted ink (INK_MUTED); axis labels "Time Index (step)" in dark ink; tick labels at 0/20/40/60/80 in INK_SOFT — all clearly readable
-      Data: Imprint sequential colormap green (#009E73) at distance=0 to blue (#4467A3) at threshold=0.17; 98x98 recurrence cells show main diagonal, diagonal lines (determinism), laminar phase blocks; three red annotation dots with labeled shadow text
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1; legend box on #FFFDF6.
+      Chrome: bold dark title in the mandated format, two muted subtitle lines (logistic map r=3.8284, ε=0.17, Takens d=3 τ=1; a reading guide), axis titles 'Time Index (step)', y ticks 20–80 horizontal, x ticks 20–80 rotated 90°; the legend title 'Distance' runs past its frame.
+      Data: square 98×98 recurrence matrix, cells green #009E73 to blue #4467A3; main diagonal filled, transient bands near steps 3–6 and 12–14, then a period-3 checkerboard of diagonals. Three red #AE3030 dots with bold red labels ('Main diagonal (self-recurrence)', 'Diagonal lines (determinism)', 'Laminar phase') sit on top of the cells; the main-diagonal label points at an off-diagonal cell.
+      Legibility verdict: PASS (the red labels collide with the cells)
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct, not pure black
-      Chrome: title and subtitles in light off-white ink (INK: #F0EFE8); axis labels and tick labels in light INK_SOFT (#B8B7B0) — all clearly readable; legend box filled with ELEVATED_BG (#242420), stroked with INK_SOFT — no dark-on-dark failures detected
-      Data: identical green-to-blue sequential colors as light render — only chrome flips; annotation red dots (#AE3030) with PAGE_BG shadow (near-black adapts correctly) remain legible
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17; legend box on #242420.
+      Chrome: title, axis titles, ticks and subtitle in light ink — no dark-on-dark chrome.
+      Data: the same cell colors as the light render; the red annotation text over dark cells reads poorly.
+      Legibility verdict: PASS for chrome; the red annotation labels are hard to read
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set; both themes fully legible. Minor:
-          subtitleFontSize=10 at 40px at 4x scale is at the mobile readability floor.'
+        passed: false
+        comment: Red annotation text reads poorly over the cells in the dark render;
+          x tick labels rotated 90 degrees (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: No text or data element overlaps.
+        passed: false
+        comment: Annotation labels sit on recurrence cells; the legend title 'Distance'
+          overruns its frame (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 98x98 recurrence cells clearly visible; color gradient distinguishes
-          near-zero from near-threshold distances.
+        comment: 98x98 cells clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint sequential green-to-blue is CVD-safe; red annotation dots
-          provide redundant encoding.
+        comment: Green-to-blue ramp CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed, 2400x2400 square. Plot fills ~75% with balanced
-          margins.
+        comment: Square matrix and legend fill the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled 'Time Index (step)'; informative subtitle present.
+        comment: Both axes 'Time Index (step)', color bar 'Distance'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq colormap (#009E73 to #4467A3); backgrounds #FAF8F1/#1A1A17;
-          all chrome tokens correctly applied in both themes.'
+        passed: false
+        comment: Chrome theme-correct, but the ramp is the earlier two-stop imprint_seq
+          at opacity 0.88 (defect line)
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: 'Strong design: annotation shadow technique, Imprint sequential palette
-          applied with intent, scientific subtitle. Clearly above defaults.'
+        passed: false
+        comment: 'Baseline: title/subtitle hierarchy, but the red callouts work against
+          the palette'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: No grid (appropriate for heatmap), view border removed, clean gradient
-          legend. Good refinement above defaults.
+        passed: false
+        comment: 'Baseline: view stroke removed, no grid'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Three annotations guide viewer to key recurrence features; subtitle
-          provides scientific context; expert data choice creates rich structure.
+        passed: false
+        comment: Default; the callout layer is an excluded addition and earns no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct recurrence plot as distance-based matrix heatmap using mark_rect.
+        passed: false
+        comment: Recurrence matrix plus an annotation layer of callouts on structures
+          the basic variant excludes (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Main diagonal, Euclidean distance matrix, binary threshold, time-delay
-          embedding (Takens d=3, tau=1), color-mapped continuous variant.
+        comment: Embedding, Euclidean distance, threshold, main diagonal, color bar,
+          square plot
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes are time indices; square plot; color encodes distance.
+        comment: Both axes time indices, cells at their pair positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly; Distance gradient legend present
-          and labeled.
+        comment: Title in mandated format; color bar titled 'Distance'
     data_quality:
       score: 15
       max: 15
@@ -165,22 +168,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all key features: main diagonal, diagonal lines (determinism),
-          laminar states, block structures (regime changes).'
+        comment: Main diagonal, diagonal lines, transient bands and laminar block
+          visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map at r=3.8284 near type-I intermittency is canonical and
-          scientifically meaningful. Neutral scientific context.
+        comment: Logistic map, canonical and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: r=3.8284 physically accurate for type-I intermittency; threshold
-          e=0.17 sensible; 100 time steps provides clear structure.
+        comment: r = 3.8284 at period-3 intermittency onset; epsilon 0.17 sensible
     code_quality:
       score: 10
       max: 10
@@ -190,51 +191,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> data generation -> distance matrix -> chart
-          assembly -> save.'
+        comment: Flat script top to bottom
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Deterministic (unused seed is harmless)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; importlib workaround documented.
+        comment: Vectorized distance matrix, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: 'Excellent Altair idioms: mark_rect, :O ordinal encoding, alt.Title
-          with subtitle, alt.Scale(paddingInner=0), configure_* for global theming.'
+        passed: false
+        comment: mark_rect on ordinal scales, alt.Title with subtitle, configure_*
+          theming; the layer() serves the excluded callouts and earns nothing
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: alt.selection_point for hover cross-highlighting; alt.condition for
-          opacity; alt.layer() composition; interactive HTML export.
+        passed: false
+        comment: selection_point hover with alt.condition opacity and tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 15592
+    code: regression
+    note: '#15592 was kept because the review found it worse than the live version
+      here: The matrix is no longer square: the cell area is about 1832 × 1912 px
+      (about 4 % taller than wide) where the predecessor''s was square, so the two
+      time axes lose their equal scale (matrix outline, both. Keep these as the live
+      version has them.'
 impl_tags:
   dependencies:
   - pillow

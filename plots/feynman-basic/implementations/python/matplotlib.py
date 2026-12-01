@@ -1,7 +1,7 @@
 """ anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-03
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
@@ -21,30 +21,31 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — particle types (positions 1–4)
-FERMION_COLOR = "#009E73"  # pos 1: brand green
-PHOTON_COLOR = "#C475FD"  # pos 2: lavender
-GLUON_COLOR = "#4467A3"  # pos 3: blue
-BOSON_COLOR = "#BD8233"  # pos 4: ochre
+# Imprint palette — all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Two-process layout: top QED (e+e- annihilation), bottom QCD (gg -> H)
-vertices = {"v1": (0.28, 0.74), "v2": (0.72, 0.74), "v3": (0.28, 0.26), "v4": (0.72, 0.26)}
+# Particle types take palette positions 1–4
+PARTICLE_COLORS = {
+    "fermion": IMPRINT_PALETTE[0],
+    "photon": IMPRINT_PALETTE[1],
+    "gluon": IMPRINT_PALETTE[2],
+    "boson": IMPRINT_PALETTE[3],
+}
+FERMION_COLOR, PHOTON_COLOR, GLUON_COLOR, BOSON_COLOR = PARTICLE_COLORS.values()
+
+# Data: replace this block with your own vertices and propagators
+# One process: e+e- annihilation into a photon, which produces mu+mu-
+vertices = {"v1": (0.28, 0.5), "v2": (0.72, 0.5)}
 
 propagators = [
-    # QED: e-e+ -> gamma -> mu-mu+
-    {"from": (0.04, 0.92), "to": "v1", "type": "fermion", "label": r"$e^-$", "arrow_fwd": True},
-    {"from": (0.04, 0.56), "to": "v1", "type": "fermion", "label": r"$e^+$", "arrow_fwd": False},
+    {"from": (0.04, 0.88), "to": "v1", "type": "fermion", "label": r"$e^-$", "arrow_fwd": True},
+    {"from": (0.04, 0.12), "to": "v1", "type": "fermion", "label": r"$e^+$", "arrow_fwd": False},
     {"from": "v1", "to": "v2", "type": "photon", "label": r"$\gamma$"},
-    {"from": "v2", "to": (0.96, 0.92), "type": "fermion", "label": r"$\mu^-$", "arrow_fwd": True},
-    {"from": "v2", "to": (0.96, 0.56), "type": "fermion", "label": r"$\mu^+$", "arrow_fwd": False},
-    # QCD: gg -> H -> bb-bar
-    {"from": (0.04, 0.44), "to": "v3", "type": "gluon", "label": r"$g$"},
-    {"from": (0.04, 0.08), "to": "v3", "type": "gluon", "label": r"$g$"},
-    {"from": "v3", "to": "v4", "type": "boson", "label": r"$H$"},
-    {"from": "v4", "to": (0.96, 0.44), "type": "fermion", "label": r"$b$", "arrow_fwd": True},
-    {"from": "v4", "to": (0.96, 0.08), "type": "fermion", "label": r"$\bar{b}$", "arrow_fwd": False},
+    {"from": "v2", "to": (0.96, 0.88), "type": "fermion", "label": r"$\mu^-$", "arrow_fwd": True},
+    {"from": "v2", "to": (0.96, 0.12), "type": "fermion", "label": r"$\mu^+$", "arrow_fwd": False},
 ]
 
+# Plot: reads only the vertices and propagators above
 # Canvas: landscape 3200×1800 px (figsize=(8, 4.5), dpi=400)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -98,8 +99,8 @@ for prop in propagators:
         # patheffects: wider same-color stroke gives the wave a luminous, glowing appearance
         line.set_path_effects([pe.withStroke(linewidth=6, foreground=PHOTON_COLOR)])
         ax.text(
-            mx - px * 0.07,
-            my - py * 0.07,
+            mx - px * 0.1,
+            my - py * 0.1,
             prop["label"],
             fontsize=14,
             ha="center",
@@ -151,13 +152,6 @@ for prop in propagators:
 for vx, vy in vertices.values():
     ax.plot(vx, vy, "o", color=INK, markersize=10, zorder=5)
 
-# Separator between QED and QCD processes
-ax.axhline(y=0.50, xmin=0.05, xmax=0.95, color=INK_MUTED, lw=0.8, linestyle="--", alpha=0.5)
-
-# Process labels — nudged inward and bumped to 10pt for mobile readability
-ax.text(0.02, 0.74, "QED", fontsize=10, ha="left", va="center", color=INK_MUTED, fontstyle="italic", rotation=90)
-ax.text(0.02, 0.26, "QCD", fontsize=10, ha="left", va="center", color=INK_MUTED, fontstyle="italic", rotation=90)
-
 # Time arrow (inside axes area, above legend)
 ax.annotate("", xy=(0.95, -0.03), xytext=(0.05, -0.03), arrowprops={"arrowstyle": "->", "color": INK_MUTED, "lw": 1.2})
 ax.text(0.5, -0.05, "time", fontsize=10, ha="center", va="top", color=INK_MUTED, fontstyle="italic")
@@ -179,8 +173,6 @@ legend_handles = [
         label="Fermion (solid + arrow)",
     ),
     Line2D([0], [0], color=PHOTON_COLOR, lw=2.5, label="Photon (wavy)"),
-    Line2D([0], [0], color=GLUON_COLOR, lw=2.0, label="Gluon (coiled)"),
-    Line2D([0], [0], color=BOSON_COLOR, lw=2.5, linestyle="--", label="Boson (dashed)"),
     Line2D([0], [0], marker="o", color=PAGE_BG, markerfacecolor=INK, markersize=7, lw=0, label="Vertex"),
 ]
 leg = ax.legend(
@@ -191,7 +183,7 @@ leg = ax.legend(
     frameon=False,
     handlelength=2.5,
     columnspacing=1.5,
-    bbox_to_anchor=(0.5, 0.0),
+    bbox_to_anchor=(0.5, -0.10),
     bbox_transform=ax.transAxes,
 )
 plt.setp(leg.get_texts(), color=INK_SOFT)
