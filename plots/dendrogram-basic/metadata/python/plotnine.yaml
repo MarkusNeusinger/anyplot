@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:00:38Z'
-updated: '2026-12-01T18:42:44Z'
+updated: '2026-12-01T18:49:30Z'
 generated_by: claude-sonnet
-workflow_run: 46716381076
+workflow_run: 46718165370
 issue: 986
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,39 +12,34 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 82
 review:
   strengths:
   - Branch heights come straight from scipy's Ward linkage via dendrogram(no_plot=True)
     coordinates, drawn as tidy geom_segment data so every crossbar sits at its merge
     distance
-  - Leaf labels at 45° are large enough to read in both themes and never collide
+  - Branches colored by fcluster clusters below a cut at 0.7 of the root height, exactly
+    the coloring the Notes allow, with no cut line drawn
+  - Leaf labels at 45° in ink, readable in both themes and never colliding
   - 'Clean, fully theme-adaptive chrome: no spines, subtle y-only grid, all text on
     INK/INK_SOFT tokens, correct #FAF8F1 / #1A1A17 surfaces'
-  - Code reads top to bottom with a clear data block, seeded sampling and all imports
-    used
   weaknesses:
-  - 'SC-01 (both): branches and leaf labels are colored by species purity (Setosa
-    / Versicolor / Virginica / Mixed species), a channel driven by the species column
-    that the basic spec does not offer; the Notes allow coloring by cluster below
-    a cut height only → color branches by cluster below a cut height (or draw one
-    color), with leaf labels in ink. Likely cause: the node_groups / merge_types species-purity
-    loop feeding color=''branch_type''.'
   - 'Suggestion: drop the legend''s box frame (legend_background color=''none''),
     as the plotnine prompt''s chrome template does.'
-  - 'Suggestion: scipy''s dendrogram(link_color_func=...) with dend[''color_list'']
-    could replace the height_to_merge lookup that maps links back to merges.'
+  - 'Suggestion: scipy''s dendrogram(color_threshold=..., link_color_func=...) with
+    dend[''color_list''] could replace the height_to_merge lookup that maps links
+    back to merges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold title 'Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai' (~80% width) and subtitle 'Hierarchical clustering of 15 iris samples (Ward's method)' in dark ink; y-axis title 'Ward linkage distance' with ticks 0-10; x-axis blank; subtle horizontal grid; framed legend 'Branch type' on the right. All readable.
-      Data: vertical dendrogram with step links: Setosa subtree in #009E73 merging below 0.7, Versicolor pure links in #C475FD, Virginica in #4467A3, mixed-species links in grey; root merge at ~10.6, Versicolor/Virginica merge at ~4.5. 15 leaf labels at 45°, colored by species, readable and not overlapping.
+      Chrome: bold title 'Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai' (~80% width) and subtitle 'Hierarchical clustering of 15 iris samples (Ward's method)' in dark ink; y-axis title 'Ward linkage distance' with ticks 0-10; x-axis blank; subtle horizontal grid; framed legend 'Branches' on the right. All readable.
+      Data: vertical step dendrogram: Setosa subtree (Cluster 1) in #009E73 merging below 0.7, Versicolor+Virginica subtree (Cluster 2) in #C475FD up to the 4.5 merge, root link at ~10.6 in grey INK_MUTED ('Between clusters'). 15 leaf labels at 45° in dark ink, readable and not overlapping.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis title and ticks flip to light ink; legend on an elevated dark fill with a light frame; no dark-on-dark text.
-      Data: identical categorical colors (#009E73, #C475FD, #4467A3); mixed links flip to the light grey INK_MUTED; Virginica leaf labels in #4467A3 are dimmer but readable.
+      Chrome: title, subtitle, axis title, ticks and leaf labels flip to light ink; legend on an elevated dark fill with a light frame; no dark-on-dark text.
+      Data: identical categorical colors (#009E73, #C475FD); the between-cluster root link flips to light grey INK_MUTED.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,9 +51,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, axis title, ticks and 45° leaf labels all explicitly
-          sized and readable in both themes; Virginica leaf labels (#4467A3) still
-          read on the dark surface
+        comment: Title, subtitle, axis title, ticks, legend and 45° leaf labels explicitly
+          sized and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -71,8 +65,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Branch lines at size 1.2 are clearly visible; legend line samples
-          match the branches in both themes
+        comment: Branch lines at size 1.2 clearly visible; legend line samples match
+          the branches in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -84,8 +78,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Tree spans the panel width, the root sits just under the top limit,
-          legend sits next to the plot; margins hold title, labels and legend
+        comment: Tree spans the panel, root just below the top limit, legend beside
+          the panel; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -98,9 +92,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Setosa #009E73, Versicolor #C475FD, Virginica #4467A3 in canonical
-          order, mixed branches in theme-adaptive INK_MUTED; backgrounds #FAF8F1 /
-          #1A1A17'
+        comment: 'Cluster 1 #009E73, Cluster 2 #C475FD in canonical order, between-cluster
+          links in theme-adaptive INK_MUTED; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -110,8 +103,8 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: Style-guide baseline with a descriptive title prefix and subtitle;
-          nothing beyond it (leaf-label coloring is part of the excluded species channel)
+        comment: Style-guide baseline with a descriptive title prefix and method subtitle;
+          nothing beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -123,20 +116,18 @@ review:
         score: 2
         max: 6
         passed: false
-        comment: No hierarchy chosen beyond the data; the species-purity coloring
-          is variant creep and earns no credit
+        comment: No hierarchy chosen beyond the data and what the Notes allow
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct dendrogram, but branches and leaves are colored by species
-          purity, a channel the spec does not offer (it allows coloring by cluster
-          below a cut height) - defect line
+        passed: true
+        comment: Correct dendrogram; branches colored by cluster below a cut at 0.7
+          of the root height, as the Notes allow, no cut line drawn
       - id: SC-02
         name: Required Features
         score: 4
@@ -150,15 +141,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Merges sit at their Ward distances, y from 0 to just above the 10.6
-          root merge, readable 0-10 ticks
+        comment: Merges sit at their Ward distances from scipy, y from 0 to just above
+          the 10.6 root merge, readable 0-10 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format with descriptive prefix; legend 'Branch
-          type' entries readable
+        comment: Title in the mandated format with descriptive prefix; legend 'Branches'
+          with Cluster 1 / Cluster 2 / Between clusters
     data_quality:
       score: 15
       max: 15
@@ -168,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows clear tight clusters, a late root merge and mixed intermediate
-          merges
+        comment: Shows tight low merges, an intermediate merge and a late root merge
+          far above the rest
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -181,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Ward distances 0.1-10.6 for 15 iris samples on 4 cm features are
-          plausible; no Check values in the spec
+        comment: Ward distances 0.1-10.6 for 15 iris samples on cm features are plausible;
+          no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -211,8 +202,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Proportionate: scipy computes the linkage and link coordinates,
-          the file only maps them to segments'
+        comment: 'Proportionate: scipy computes linkage, clusters and link coordinates;
+          the file maps them to segments'
       - id: CQ-05
         name: Output & API
         score: 1
@@ -239,18 +230,18 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T18:38:37Z'
+  rendered_at: '2026-12-01T18:46:20Z'
 impl_tags:
   dependencies:
   - scipy
-  - scikit-learn
+  - sklearn
   techniques:
-  - layer-composition
-  - manual-ticks
+  - custom-legend
   patterns:
+  - data-generation
   - dataset-loading
   dataprep:
   - hierarchical-clustering
   styling:
+  - minimal-chrome
   - grid-styling
-  - publication-ready
