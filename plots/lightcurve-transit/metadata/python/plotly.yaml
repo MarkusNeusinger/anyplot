@@ -2,150 +2,130 @@ library: plotly
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:18:45Z'
-updated: '2026-06-20T07:40:01Z'
+updated: '2026-12-01T21:09:01Z'
 generated_by: claude-sonnet
-workflow_run: 27864241389
+workflow_run: 46744193559
 issue: 4559
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 89
 review:
   strengths:
-  - Scientifically accurate data simulation with quadratic limb darkening model and
-    realistic photometric noise levels
-  - Sophisticated depth annotation with bracket lines (T₁/T₄ contact markers) adds
-    publication-quality scientific context
-  - Full Imprint palette compliance with correct brand green for observations and
-    lavender for transit model
-  - Perfect theme adaptation — all chrome tokens wired through for both light and
-    dark renders with no readability failures
-  - 'Excellent spec compliance: phase-folded data, error bars, smooth model overlay,
-    and transit window highlight all present'
-  - 'Idiomatic plotly usage: add_vrect, add_hline, spike lines, hovertemplate, and
-    HTML export leverage library-specific capabilities'
-  - Clean KISS code structure with reproducible seed and no over-engineering
+  - Native error_y on the observation trace with a 0.35-alpha green keeps every error
+    bar visible while the points and the dip stay readable in both themes
+  - Quadratic limb-darkened transit model with Kepler/TESS-like noise; depth label
+    computed from the data and matching the 1 % model minimum
+  - Annotation hierarchy (muted 13-14 px labels, depth bracket, T1/T4 contacts, subtle
+    transit band) guides the eye to the dip without colliding with data
+  - 'Full Imprint compliance and theme-token chrome: identical data colors in both
+    renders, all text readable on #FAF8F1 and #1A1A17'
+  - Plotly-native add_vrect annotation, spike lines and per-trace hovertemplate add
+    real value in the HTML output
+  - 'Adaptable structure: column constants, Data block ending in one tidy df, plot
+    code reads only df'
   weaknesses:
-  - Depth annotation text (fontsize=16) matches the title size, creating a slight
-    typographic imbalance — the annotation is functionally a tertiary element and
-    should be closer to 12–13px to respect the hierarchy below axis labels (12px)
-  - Markers at size=8 with 500 points produce visible crowding in the transit dip
-    region where data naturally clusters — reducing to size=6 or opacity to 0.45 would
-    improve readability of the dense transit region
-  - Baseline reference line uses the GRID color (rgba with 0.15 opacity) making it
-    nearly invisible in both renders — a dotted line intended as a visual reference
-    should use INK_MUTED (0.4–0.6 opacity) to serve its purpose
+  - 'Suggestion: the dotted baseline reference line runs exactly under the flat model
+    line and adds little; it could be dropped or drawn behind a lighter model line.'
+  - 'Suggestion: the three add_shape calls for the depth bracket could be one SVG
+    path shape.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white consistent with #FAF8F1 — not pure white, correct anyplot surface.
-      Chrome: Title "Exoplanet Transit · lightcurve-transit · python · plotly · anyplot.ai" is dark (#1A1A17) at center, spans ~80% of plot width, fully readable. X-axis label "Orbital Phase" and Y-axis label "Relative Flux" are visible in dark secondary ink. Tick labels on both axes use INK_SOFT, clearly readable. "Transit Window" label above the shaded region is in muted ink, readable. "Depth: 1.0%" annotation box has elevated background (#FFFDF6) with INK_SOFT text. T₁ and T₄ contact markers are small but readable in muted ink.
-      Data: Observations rendered in brand green (#009E73) markers (size=8, opacity=0.55) with matching green error bars at 0.35 opacity. Transit model is lavender (#C475FD) line (width=3). Transit window shaded in very subtle lavender (0.06 opacity). Baseline dotted reference at y=1.0 is nearly invisible (GRID color at 0.15 opacity). Depth bracket lines use INK_SOFT (#4A4A44). Transit dip clearly visible at phase 0.5, model overlays data correctly.
-      Legibility verdict: PASS — all text readable against light background. No light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Exoplanet Transit · lightcurve-transit · python · plotly · anyplot.ai' dark ink, centered, ~57 % of width; axis titles 'Orbital Phase' / 'Relative Flux' dark; ticks INK_SOFT; subtle y-only grid; 'Transit Window' muted label above a faint lavender band; 'Depth: 1.0%' on an elevated box right of a dark bracket from 1.000 to 0.990; T1/T4 labels anchored outward below the dip; boxed legend lower-left. All readable.
+      Data: 500 brand-green #009E73 points (size 8, alpha 0.55) with light green error bars; lavender #C475FD model line flat at 1.0 with a limb-darkened dip to 0.990 at phase 0.5; dotted grey baseline at 1.0.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black consistent with #1A1A17 — not pure black, correct anyplot dark surface.
-      Chrome: Title and all axis labels are rendered in light ink (#F0EFE8), clearly readable against the dark background. Tick labels use INK_SOFT dark variant (#B8B7B0), visible and well-contrasted. "Transit Window" label in muted ink — readable. "Depth: 1.0%" annotation box uses elevated dark background (#242420) with light INK_SOFT text. T₁ and T₄ labels visible in muted light ink. Legend box has dark elevated background with light text. No dark-on-dark failures observed.
-      Data: Observations are identical brand green (#009E73) — data colors unchanged from light render. Transit model is same lavender (#C475FD). Transit window shading appears as darker lavender area, distinguishable on the dark surface. Baseline dotted line near-invisible but consistent with light render (by design).
-      Legibility verdict: PASS — all chrome text is light-colored against the dark background. Data colors are identical to the light render. No dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink; ticks light grey; legend and depth label on #242420 elevated boxes with light text; bracket and T labels light grey. No dark-on-dark text.
+      Data: same #009E73 points and #C475FD model as light render; error bars a dimmer green but visible; transit band a faint violet tint.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=16, axis=12, ticks=10, legend=10,
-          annotations=14-16). Both themes fully readable. Minor: annotation fontsize=16
-          matches title, creating slight hierarchy imbalance. Proportions good overall.'
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks/legend
+          10, annotations 13-14 px); every text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps with other text or data elements. Legend is bottom-left
-          clear of transit region. Depth annotation placed in data-free area right
-          of transit. T₁/T₄ markers are close to data but not overlapping.
+        comment: 'No text collisions: depth label sits right of the bracket in a data-free
+          area, T1/T4 anchored outward clear of points, legend clear of data'
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Markers size=8 at opacity=0.55 for 500 points — slightly large for
-          this density, producing some crowding in the transit dip region. Error bars
-          visible. Model line width=3 well-prominent. Overall visible but not perfectly
-          density-adapted.
+        comment: 500 points at size 8 with 0.55 opacity and thin page-colored outline;
+          dense baseline band permitted by the spec (C5); error bars at 0.35 alpha
+          visible; legend glyphs match marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are CVD-safe and perceptually
-          distinct. Error bars at 0.35 opacity still distinguishable. No red-green
-          sole-signal issues.
+        comment: Green observations vs lavender model, CVD-safe, distinct by shape
+          (markers vs line) too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800). Margins l=80, r=40, t=80, b=60 provide
-          balanced whitespace. Plot fills canvas well. Depth annotation fits within
-          right margin. No content clipped.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas, nothing cut
+          off, legend inside lower-left corner clear of data
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Orbital Phase'' — descriptive (dimensionless, no units needed).
-          Y: ''Relative Flux'' — descriptive (normalized, no units needed). Title
-          format correct.'
+        comment: '''Orbital Phase'' and ''Relative Flux'' are descriptive; both dimensionless,
+          no units needed'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) ✓. Second series #C475FD (Imprint
-          position 2 lavender) ✓. Light background #FAF8F1 ✓. Dark background #1A1A17
-          ✓. All theme-adaptive chrome tokens correct. Error bar color is green-tinted
-          rgba extension of first series — appropriate.'
+        comment: 'Observations #009E73 (position 1), model #C475FD (position 2); backgrounds
+          #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: custom Imprint palette, depth bracket annotation
-          (sophisticated scientific visualization element), T₁/T₄ contact markers,
-          transit window highlight, spike lines for interactivity. Clearly above configured
-          defaults. Not quite FiveThirtyEight-level but professional and purposeful.'
+        comment: 'Beyond baseline: deliberate typographic hierarchy for the annotation
+          layer (muted 13-14 px labels below the 16 px title), elevated-background
+          legend and depth label'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: spines removed (showline=False both axes), Y-only
-          grid with subtle GRID color, transit window at 0.06 opacity (very subtle),
-          elevated background for legend box, no X-axis grid. Baseline dotted line
-          nearly invisible (GRID color at 0.15 opacity) — slightly too faint to serve
-          as reference.'
+        comment: x grid off, y-only subtle grid, transit band at 0.06 opacity, depth
+          label placed clear of the egress curve - a little beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Good hierarchy: transit window region highlighted → observations
-          scattered → model overlaid → depth quantified → contact points marked. The
-          viewer is guided clearly through the transit event. Color contrast (green
-          data vs. purple model) creates natural focal point at transit dip. Not quite
-          ''immediately obvious'' level 6 but well above default 2.'
+        comment: 'Implementation chose its own focal point: subtle transit-window
+          band, depth bracket with ''Depth: 1.0%'' and T1/T4 contact labels lead the
+          eye to the dip'
     spec_compliance:
       score: 15
       max: 15
@@ -155,31 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: phase-folded light curve scatter plot with model overlay.
-          Transit dip clearly visible going downward.'
+        comment: Phase-folded light curve scatter with model overlay; spec is not
+          -basic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: phase-folded data ✓, error bars ✓, smooth
-          transit model overlay ✓, clean scientific style ✓. Bonus: transit window
-          highlight, depth annotation, T₁/T₄ markers.'
+        comment: Phase folding, error bars on every point, smooth model overlay, relative
+          flux with downward dip, clean style; C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Orbital Phase (0.0-1.0) ✓. Y: Relative Flux (0.985-1.005) ✓.
-          All data visible with x-range [-0.02, 1.02].'
+        comment: Marks at their data values; x range derived from data; flux axis
+          automatic
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Exoplanet Transit · lightcurve-transit · python · plotly
-          · anyplot.ai'' — correct optional descriptive prefix format. Legend: ''Observations''
-          and ''Transit Model'' — appropriate labels.'
+        comment: Title '{prefix} · lightcurve-transit · python · plotly · anyplot.ai'
+          correct; legend 'Observations' / 'Transit Model'
     data_quality:
       score: 15
       max: 15
@@ -189,25 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: out-of-transit baseline, ingress/egress, transit
-          minimum, noise variation. Both the data scatter and model cover full phase
-          range 0-1.'
+        comment: Out-of-transit baseline, ingress, limb-darkened bottom, egress and
+          noise all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Exoplanet photometry is a neutral, scientifically well-established
-          context. Quadratic limb-darkening model (u1=0.4, u2=0.2) and transit parameters
-          are realistic for a typical hot Jupiter survey observation.
+        comment: Exoplanet photometry with Kepler/TESS-like noise (0.08-0.2 %), neutral
+          and plausible
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Transit depth 1% and transit duration 0.06 in phase are physically
-          realistic. Flux range 0.985-1.005 correct for normalized photometry. Photometric
-          noise 0.08-0.2% is consistent with space-based survey precision (Kepler/TESS).
+        comment: 'Checked: model minimum at 0.990 on the axis = 1 % depth from the
+          quadratic limb-darkened profile at mu=1; flux band 0.985-1.005 sensible'
     code_quality:
       score: 10
       max: 10
@@ -217,37 +192,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → data generation → model → plot
-          → save. No functions or classes.'
+        comment: Imports -> tokens -> short transit_model helper above first use ->
+          column constants -> Data block ending in df -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random operations.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'Only three imports: os (used for ANYPLOT_THEME), numpy, plotly.graph_objects.
-          All used.'
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and appropriately complex. Dual-pass model computation (500pt
-          for noise, 2000pt fine curve) is intentional and correct. No fake UI elements.
+        comment: Model profile computed once through the helper, reused for the smooth
+          curve; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly. Current plotly
-          API used throughout.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current plotly API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -255,23 +228,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct graph_objects usage with go.Scatter, add_vrect, add_hline,
-          add_shape, add_annotation. Layout configuration is complete and idiomatic.
-          Uses update_layout correctly.
+        comment: go.Scatter with native error_y, add_vrect with built-in annotation,
+          add_hline, hovertemplate - idiomatic graph_objects
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Uses multiple plotly-specific features: add_vrect (vertical region
-          highlighting), add_hline (reference line), spike lines (spikemode, spikethickness),
-          custom hovertemplate per trace, HTML export with displayModeBar and scrollZoom
-          config. This combination is distinctly plotly.'
+        comment: 'Plotly-specific: add_vrect annotation_text, spike lines across both
+          axes, per-trace hovertemplate, HTML export with scrollZoom'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T21:05:28Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -279,3 +253,5 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
