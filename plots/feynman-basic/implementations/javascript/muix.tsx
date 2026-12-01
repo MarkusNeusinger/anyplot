@@ -1,7 +1,7 @@
 // anyplot.ai
 // feynman-basic: Feynman Diagram for Particle Interactions
-// Library: muix 9.16.0 | JavaScript 22.23.3
-// Quality: 86/100 | Updated: 2026-10-24
+// Library: muix 9.18.1 | JavaScript 22.23.5
+// Quality: 81/100 | Updated: 2026-12-01
 
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
@@ -17,55 +17,67 @@ const TIME_AXIS_LABEL = "time";
 const FONT =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-const X_PAD_SHARE = 0.095;
-const Y_TOP_PAD_SHARE = 0.62;
-const Y_BOTTOM_PAD_SHARE = 0.72;
-const TIME_AXIS_DROP_SHARE = 0.25;
-const STYLE_KEY_DROP_SHARE = 0.54;
+// Schematic coordinate domain: equal pixels per unit in x and y (1576 px / 116 units)
+const X_DOMAIN = [-8, 108];
+const Y_HALF_SPAN = (((X_DOMAIN[1] - X_DOMAIN[0]) / (SIZE.width - 24)) * (SIZE.height - 24)) / 2;
+const Y_CENTER = 50;
+const TITLE_Y = 79.5;
+const TIME_AXIS_Y = 23.5;
+const STYLE_KEY_Y = 20.5;
+
 const PHOTON_WAVES = 6;
 const PHOTON_AMP_PX = 12;
 const GLUON_LOOPS = 8;
-const GLUON_R_PX = 9;
+const GLUON_C_PX = 11;
 const KEY_SWATCH_W_PX = 60;
 const KEY_WAVES = 2.5;
 const KEY_AMP_PX = 8;
+const KEY_LOOPS = 4;
+const KEY_LOOP_C_PX = 7;
 
-const STYLE_KEY: { kind: "fermion" | "photon" | "gluon" | "boson"; label: string }[] = [
-  { kind: "fermion", label: "Fermion (e⁻, q, …)" },
+type Kind = "fermion" | "photon" | "gluon" | "boson";
+
+const STYLE_KEY: { kind: Kind; label: string }[] = [
+  { kind: "fermion", label: "Fermion (t)" },
   { kind: "photon", label: "Photon (γ)" },
   { kind: "gluon", label: "Gluon (g)" },
   { kind: "boson", label: "Scalar boson (H)" },
 ];
 
-// Data: replace this block with your own parameters
+// Data: gluon fusion into a Higgs boson that decays into two photons, gg → H → γγ
 const VERTICES = [ // role: vertices
-  { id: "eIn", x: 8, y: 24, isInteraction: false },
-  { id: "posIn", x: 8, y: 0, isInteraction: false },
-  { id: "v1", x: 34, y: 12, isInteraction: true },
-  { id: "v2", x: 66, y: 12, isInteraction: true },
-  { id: "muOut", x: 92, y: 24, isInteraction: false },
-  { id: "antiMuOut", x: 92, y: 0, isInteraction: false },
+  { id: "gIn1", x: 3, y: 70, isInteraction: false },
+  { id: "gIn2", x: 3, y: 30, isInteraction: false },
+  { id: "a", x: 22, y: 60, isInteraction: true },
+  { id: "b", x: 22, y: 40, isInteraction: true },
+  { id: "c", x: 40, y: 50, isInteraction: true },
+  { id: "d", x: 60, y: 50, isInteraction: true },
+  { id: "e", x: 78, y: 60, isInteraction: true },
+  { id: "f", x: 78, y: 40, isInteraction: true },
+  { id: "pOut1", x: 97, y: 70, isInteraction: false },
+  { id: "pOut2", x: 97, y: 30, isInteraction: false },
 ];
 
-const PARTICLES: {
-  id: string;
-  type: "fermion" | "photon" | "gluon" | "boson";
-  label: string;
-  anti: boolean;
-}[] = [ // role: particles
-  { id: "e-", type: "fermion", label: "e⁻", anti: false },
-  { id: "e+", type: "fermion", label: "e⁺", anti: true },
-  { id: "gamma", type: "photon", label: "γ*", anti: false },
-  { id: "mu-", type: "fermion", label: "μ⁻", anti: false },
-  { id: "mu+", type: "fermion", label: "μ⁺", anti: true },
+const PARTICLES: { id: string; type: Kind; label: string }[] = [ // role: particles
+  { id: "g", type: "gluon", label: "g" },
+  { id: "t", type: "fermion", label: "t" },
+  { id: "H", type: "boson", label: "H" },
+  { id: "gamma", type: "photon", label: "γ" },
 ];
 
+// loop: the closed top-quark triangle a propagator belongs to; arrows run around it in one direction
 const PROPAGATORS = [ // role: propagators
-  { fromVertex: "eIn", toVertex: "v1", particleId: "e-" },
-  { fromVertex: "posIn", toVertex: "v1", particleId: "e+" },
-  { fromVertex: "v1", toVertex: "v2", particleId: "gamma" },
-  { fromVertex: "v2", toVertex: "muOut", particleId: "mu-" },
-  { fromVertex: "v2", toVertex: "antiMuOut", particleId: "mu+" },
+  { fromVertex: "gIn1", toVertex: "a", particleId: "g", loop: "" },
+  { fromVertex: "gIn2", toVertex: "b", particleId: "g", loop: "" },
+  { fromVertex: "a", toVertex: "b", particleId: "t", loop: "top1" },
+  { fromVertex: "b", toVertex: "c", particleId: "t", loop: "top1" },
+  { fromVertex: "c", toVertex: "a", particleId: "t", loop: "top1" },
+  { fromVertex: "c", toVertex: "d", particleId: "H", loop: "" },
+  { fromVertex: "d", toVertex: "e", particleId: "t", loop: "top2" },
+  { fromVertex: "e", toVertex: "f", particleId: "t", loop: "top2" },
+  { fromVertex: "f", toVertex: "d", particleId: "t", loop: "top2" },
+  { fromVertex: "e", toVertex: "pOut1", particleId: "gamma", loop: "" },
+  { fromVertex: "f", toVertex: "pOut2", particleId: "gamma", loop: "" },
 ];
 
 // Plot: reads only data and the constants above
@@ -77,25 +89,21 @@ STYLE_KEY.forEach((entry, idx) => {
   typeColorMap.set(entry.kind, t.palette[idx]);
 });
 
-const vxValues = VERTICES.map((v) => v.x);
-const vyValues = VERTICES.map((v) => v.y);
-const minVx = Math.min(...vxValues);
-const maxVx = Math.max(...vxValues);
-const minVy = Math.min(...vyValues);
-const maxVy = Math.max(...vyValues);
-const vxSpan = maxVx - minVx;
-const vySpan = maxVy - minVy;
-const midVx = (minVx + maxVx) / 2;
-
-const xDomainMin = minVx - vxSpan * X_PAD_SHARE;
-const xDomainMax = maxVx + vxSpan * X_PAD_SHARE;
-const yDomainMin = minVy - vySpan * Y_BOTTOM_PAD_SHARE;
-const yDomainMax = maxVy + vySpan * Y_TOP_PAD_SHARE;
-
-const timeAxisY = minVy - vySpan * TIME_AXIS_DROP_SHARE;
-const styleKeyY = minVy - vySpan * STYLE_KEY_DROP_SHARE;
+// Centroid of each closed loop, so loop labels sit outside their triangle
+const loopCentroid = new Map<string, { x: number; y: number }>();
+PROPAGATORS.filter((p) => p.loop).forEach((p) => {
+  const ids = new Set(PROPAGATORS.filter((q) => q.loop === p.loop).flatMap((q) => [q.fromVertex, q.toVertex]));
+  const vs = [...ids].map((id) => vertexMap.get(id)!);
+  loopCentroid.set(p.loop, {
+    x: vs.reduce((s, v) => s + v.x, 0) / vs.length,
+    y: vs.reduce((s, v) => s + v.y, 0) / vs.length,
+  });
+});
 
 const interactionVertices = VERTICES.filter((v) => v.isInteraction);
+const minVx = Math.min(...VERTICES.map((v) => v.x));
+const maxVx = Math.max(...VERTICES.map((v) => v.x));
+const midVx = (minVx + maxVx) / 2;
 
 function FeynmanCanvas() {
   const xs = useXScale() as (v: number) => number;
@@ -144,19 +152,6 @@ function FeynmanCanvas() {
         const mx = (x1 + x2) / 2;
         const my = (y1 + y2) / 2;
 
-        let labelX = mx;
-        let labelY = my - 22;
-        let labelAnchor: "start" | "middle" | "end" = "middle";
-        if (!fromV.isInteraction) {
-          labelX = x1 - 14;
-          labelY = y1 + (fromV.y > toV.y ? -10 : 24);
-          labelAnchor = "end";
-        } else if (!toV.isInteraction) {
-          labelX = x2 + 14;
-          labelY = y2 + (toV.y > fromV.y ? -10 : 24);
-          labelAnchor = "start";
-        }
-
         const dx = x2 - x1;
         const dy = y2 - y1;
         const len = Math.hypot(dx, dy);
@@ -165,9 +160,18 @@ function FeynmanCanvas() {
         const px = -uy;
         const py = ux;
 
+        // Label: perpendicular to the line, pointing away from its loop centroid (or up/down off the axis)
+        const centroid = loopCentroid.get(prop.loop);
+        const refX = centroid ? xs(centroid.x) : mx;
+        const refY = centroid ? ys(centroid.y) : ys(Y_CENTER) + 1;
+        const side = (mx - refX) * px + (my - refY) * py >= 0 ? 1 : -1;
+        const labelOffset = particle.type === "fermion" ? 28 : 38;
+        const labelX = mx + side * px * labelOffset;
+        const labelY = my + side * py * labelOffset;
+
         let lineEl: React.ReactNode;
         if (particle.type === "photon") {
-          const steps = Math.round(PHOTON_WAVES * 22);
+          const steps = PHOTON_WAVES * 22;
           let d = "";
           for (let s = 0; s <= steps; s++) {
             const u = s / steps;
@@ -178,18 +182,19 @@ function FeynmanCanvas() {
           }
           lineEl = <path d={d} stroke={color} strokeWidth={4.5} fill="none" />;
         } else if (particle.type === "gluon") {
-          const steps = Math.round(GLUON_LOOPS * 24);
+          // Prolate cycloid: loops touch the line at both vertices
+          const steps = GLUON_LOOPS * 24;
           let d = "";
           for (let s = 0; s <= steps; s++) {
             const u = s / steps;
             const theta = u * GLUON_LOOPS * 2 * Math.PI;
-            const along = u * len + GLUON_R_PX * 0.72 * Math.sin(theta);
-            const perp = -GLUON_R_PX * Math.cos(theta);
+            const along = u * len - GLUON_C_PX * Math.sin(theta);
+            const perp = GLUON_C_PX * (1 - Math.cos(theta)) * 0.9;
             const gx = x1 + ux * along + px * perp;
             const gy = y1 + uy * along + py * perp;
             d += `${s === 0 ? "M" : "L"} ${gx.toFixed(1)} ${gy.toFixed(1)} `;
           }
-          lineEl = <path d={d} stroke={color} strokeWidth={3.6} fill="none" />;
+          lineEl = <path d={d} stroke={color} strokeWidth={3.6} fill="none" strokeLinejoin="round" />;
         } else if (particle.type === "boson") {
           lineEl = (
             <line
@@ -199,18 +204,15 @@ function FeynmanCanvas() {
               y2={y2}
               stroke={color}
               strokeWidth={4.5}
-              strokeDasharray="12,7"
+              strokeDasharray="14,8"
               strokeLinecap="round"
             />
           );
         } else {
-          const marked = particle.anti
-            ? { ax: x2, ay: y2, bx: x1, by: y1 }
-            : { ax: x1, ay: y1, bx: x2, by: y2 };
           lineEl = (
             <g stroke={color} strokeWidth={4.5} strokeLinecap="round">
-              <line x1={marked.ax} y1={marked.ay} x2={mx} y2={my} markerEnd="url(#arrow-fermion)" />
-              <line x1={marked.bx} y1={marked.by} x2={mx} y2={my} />
+              <line x1={x1} y1={y1} x2={mx} y2={my} markerEnd="url(#arrow-fermion)" />
+              <line x1={x2} y1={y2} x2={mx} y2={my} />
             </g>
           );
         }
@@ -221,9 +223,11 @@ function FeynmanCanvas() {
             <text
               x={labelX}
               y={labelY}
-              textAnchor={labelAnchor}
+              textAnchor="middle"
+              dominantBaseline="central"
               fontSize={24}
               fontWeight={700}
+              fontStyle="italic"
               fill={color}
             >
               {particle.label}
@@ -234,50 +238,35 @@ function FeynmanCanvas() {
 
       {/* Interaction vertex dots */}
       {interactionVertices.map((v) => (
-        <circle
-          key={v.id}
-          cx={xs(v.x)}
-          cy={ys(v.y)}
-          r={9}
-          fill={t.ink}
-        />
+        <circle key={v.id} cx={xs(v.x)} cy={ys(v.y)} r={9} fill={t.ink} />
       ))}
 
       {/* Time direction axis */}
       <line
         x1={xs(minVx)}
-        y1={ys(timeAxisY)}
+        y1={ys(TIME_AXIS_Y)}
         x2={xs(maxVx)}
-        y2={ys(timeAxisY)}
+        y2={ys(TIME_AXIS_Y)}
         stroke={t.inkSoft}
         strokeWidth={1.5}
         markerEnd="url(#arrow-axis)"
       />
-      <text x={xs(maxVx) + 14} y={ys(timeAxisY) + 5} fontSize={16} fill={t.inkSoft}>
+      <text x={xs(maxVx) + 14} y={ys(TIME_AXIS_Y) + 5} fontSize={16} fill={t.inkSoft}>
         {TIME_AXIS_LABEL}
       </text>
 
-      {/* Four-type Feynman propagator style key */}
+      {/* Four-type propagator style key */}
       {STYLE_KEY.map((item, idx) => {
         const { kind, label } = item;
         const color = typeColorMap.get(kind)!;
-        const xFrac = minVx + vxSpan * 0.02 + (vxSpan * 0.86 * idx) / (STYLE_KEY.length - 1);
-        const px = xs(xFrac);
-        const py = ys(styleKeyY);
+        const px = xs(minVx + 6 + ((maxVx - minVx - 20) * idx) / (STYLE_KEY.length - 1));
+        const py = ys(STYLE_KEY_Y);
         const x2 = px + KEY_SWATCH_W_PX;
 
         let swatchEl: React.ReactNode;
         if (kind === "fermion") {
           swatchEl = (
-            <line
-              x1={px}
-              y1={py}
-              x2={x2}
-              y2={py}
-              stroke={color}
-              strokeWidth={4}
-              markerEnd="url(#arrow-fermion)"
-            />
+            <line x1={px} y1={py} x2={x2} y2={py} stroke={color} strokeWidth={4} markerEnd="url(#arrow-fermion)" />
           );
         } else if (kind === "photon") {
           const steps = Math.round(KEY_WAVES * 22);
@@ -290,36 +279,26 @@ function FeynmanCanvas() {
           }
           swatchEl = <path d={d} stroke={color} strokeWidth={4} fill="none" />;
         } else if (kind === "gluon") {
-          const loops = 4;
-          const steps = 96;
-          const rLoop = 7.5;
+          const steps = KEY_LOOPS * 24;
           let d = "";
           for (let s = 0; s <= steps; s++) {
             const u = s / steps;
-            const theta = u * loops * 2 * Math.PI;
-            const gx = px + u * KEY_SWATCH_W_PX + rLoop * 0.72 * Math.sin(theta);
-            const gy = py - rLoop * Math.cos(theta);
+            const theta = u * KEY_LOOPS * 2 * Math.PI;
+            const gx = px + u * KEY_SWATCH_W_PX - KEY_LOOP_C_PX * Math.sin(theta);
+            const gy = py - KEY_LOOP_C_PX * (1 - Math.cos(theta)) * 0.9 + KEY_LOOP_C_PX * 0.9;
             d += `${s === 0 ? "M" : "L"} ${gx.toFixed(1)} ${gy.toFixed(1)} `;
           }
-          swatchEl = <path d={d} stroke={color} strokeWidth={3.2} fill="none" />;
+          swatchEl = <path d={d} stroke={color} strokeWidth={3.2} fill="none" strokeLinejoin="round" />;
         } else {
           swatchEl = (
-            <line
-              x1={px}
-              y1={py}
-              x2={x2}
-              y2={py}
-              stroke={color}
-              strokeWidth={4}
-              strokeDasharray="12,7"
-            />
+            <line x1={px} y1={py} x2={x2} y2={py} stroke={color} strokeWidth={4} strokeDasharray="14,8" strokeLinecap="round" />
           );
         }
 
         return (
           <g key={kind}>
             {swatchEl}
-            <text x={px} y={py + 26} fontSize={15} fill={t.inkSoft}>
+            <text x={px} y={py + 28} fontSize={15} fill={t.inkSoft}>
               {label}
             </text>
           </g>
@@ -327,14 +306,7 @@ function FeynmanCanvas() {
       })}
 
       {/* Title */}
-      <text
-        x={xs(midVx)}
-        y={ys(maxVy + vySpan * 0.5)}
-        textAnchor="middle"
-        fontSize={22}
-        fontWeight={600}
-        fill={t.ink}
-      >
+      <text x={xs(midVx)} y={ys(TITLE_Y)} textAnchor="middle" fontSize={22} fontWeight={600} fill={t.ink}>
         {TITLE}
       </text>
     </g>
@@ -349,8 +321,10 @@ export default function Chart() {
         height={SIZE.height}
         margin={{ top: 12, right: 12, bottom: 12, left: 12 }}
         series={[]}
-        xAxis={[{ id: "x", scaleType: "linear", min: xDomainMin, max: xDomainMax, position: "none" }]}
-        yAxis={[{ id: "y", scaleType: "linear", min: yDomainMin, max: yDomainMax, position: "none" }]}
+        xAxis={[{ id: "x", scaleType: "linear", min: X_DOMAIN[0], max: X_DOMAIN[1], position: "none" }]}
+        yAxis={[
+          { id: "y", scaleType: "linear", min: Y_CENTER - Y_HALF_SPAN, max: Y_CENTER + Y_HALF_SPAN, position: "none" },
+        ]}
         skipAnimation
       >
         <FeynmanCanvas />
