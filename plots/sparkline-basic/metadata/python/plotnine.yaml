@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:46:05Z'
-updated: '2026-12-01T12:49:24Z'
+updated: '2026-12-01T12:56:05Z'
 generated_by: claude-sonnet
-workflow_run: 46649008493
+workflow_run: 46650177292
 issue: 1011
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,14 +12,15 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 86
 review:
   strengths:
   - 'Textbook sparkline minimalism: axis titles, text, ticks, lines and both grids
     removed with element_blank(), leaving only the line and the title.'
+  - Wide, short sparkline strip (~4:1) set natively with theme(aspect_ratio=0.25)
+    inside the mandated 16:9 canvas.
   - 'Clear point hierarchy: minimum in matte red (#AE3030), maximum in blue (#4467A3),
-    and both endpoints in theme-adaptive muted ink, so the extremes stand out while
-    first/last stay reference marks.'
+    both endpoints in theme-adaptive muted ink.'
   - Area fill baseline placed just below the minimum, so the 12% brand-green tint
     hugs the line instead of swelling from zero.
   - 'Idiomatic plotnine layering: geom_ribbon + geom_line + geom_point with a per-layer
@@ -27,26 +28,23 @@ review:
   - 'Theme-correct in both renders: #FAF8F1 / #1A1A17 surfaces, title ink flips, data
     hues identical.'
   weaknesses:
-  - 'SC-02 (both): the plot area fills the 16:9 canvas at about 1.8:1 (width:height),
-    so the chart reads as a tall area chart rather than the wide, short sparkline
-    strip the Notes (typically 4:1 to 8:1) and the spec''s first ''A good version
-    shows'' bullet ask for → a panel about 4-6 times wider than tall (height/width
-    about 0.2, from about 0.55). Likely cause: no theme(aspect_ratio=...) — the panel
-    stretches to figure_size=(8, 4.5).'
   - 'Suggestion: the Tufte convention the Notes allow — the series name and its last
     value as text beside the line''s end — would anchor the sparkline without adding
     chrome.'
+  - 'Suggestion: with the panel now a 4:1 strip, the title floats near the canvas
+    middle; a slightly tighter vertical composition (title closer to the strip''s
+    top edge region) would feel more deliberate.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no panel border, axes or grid.
-      Chrome: only the centered title "sparkline-basic · python · plotnine · anyplot.ai" in dark ink, about half the width, fully readable.
-      Data: a brand-green (#009E73) line through 50 daily-sales values over a pale green tint fill; minimum dot matte red (#AE3030), maximum dot blue (#4467A3), first and last dots dark muted ink (#4A4A44). The panel fills the 16:9 canvas.
+      Chrome: only the centered title "sparkline-basic · python · plotnine · anyplot.ai" in dark ink, about half the canvas width, fully readable; it sits just above the strip, with even empty bands above the title and below the strip.
+      Data: a brand-green (#009E73) line through 50 daily-sales values over a pale green tint fill in a wide, short panel (~4:1, spanning nearly the full width); minimum dot matte red (#AE3030), maximum dot blue (#4467A3), first and last dots dark muted ink (#4A4A44).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no axes, frame or grid.
       Chrome: title in light ink (#F0EFE8), fully readable; no dark-on-dark text.
-      Data: identical green line, red minimum and blue maximum as in the light render; the fill tint reads as a deep green; endpoint dots flip to light muted ink (#B8B7B0) and stay visible. Only chrome and the neutral endpoints changed.
+      Data: identical green line, red minimum and blue maximum as in the light render, same 4:1 strip; fill tint reads as deep green; endpoint dots flip to light muted ink (#B8B7B0) and stay visible. Only chrome and the neutral endpoints changed.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,8 +70,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Line (size 1.3) and 4.5-size dots are clearly visible on both backgrounds;
-          endpoint dots flip to the theme's muted ink and stay visible
+        comment: Line (size 1.3) and 4.5-size dots clearly visible on both backgrounds;
+          endpoint dots flip to the theme's muted ink
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 (gate passed); the drawing uses the canvas with
-          balanced margins and nothing cut off
+        comment: 3200x1800 canvas; drawing spans the full width with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,8 +97,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Line #009E73; min #AE3030 and max #4467A3 are Imprint hues, endpoints
-          use theme-neutral muted ink; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Line #009E73; min #AE3030 and max #4467A3 are Imprint hues; endpoints
+          theme-neutral muted ink; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -109,26 +107,26 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: false
-        comment: 'Beyond baseline: a deliberate hierarchy of hue (red low, blue high)
-          against neutral muted-ink endpoints, and a 12% tint fill that stays quiet
-          under the line'
+        passed: true
+        comment: 'Beyond baseline: deliberate hue hierarchy (red low, blue high) against
+          neutral muted-ink endpoints, with a 12% tint fill that stays quiet under
+          the line'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Fill baseline set just below the minimum (15% of the range) so the
           tint hugs the line instead of swelling from zero
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: false
+        passed: true
         comment: Neutral endpoints versus colored extremes make min and max the focal
           points while first/last stay reference marks
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -140,17 +138,17 @@ review:
           and fill; no extra layers
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Chrome stripped, thin line, optional dots and fill present; missed:
-          the wide-and-short plot area of Notes/C1 (see defect line)'
+        passed: true
+        comment: Chrome stripped, thin line, optional dots and fill present; theme(aspect_ratio=0.25)
+          gives the wide, short ~4:1 plot area of the Notes and C1
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Values joined in sequence with straight segments; the dots sit exactly
+        comment: Values joined in sequence with straight segments; dots sit exactly
           on the line at their values; the line spans its own range
       - id: SC-04
         name: Title & Legend
@@ -226,9 +224,10 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Grammar-of-graphics layering with a per-layer data= override for
-          the highlight points mapped through scale_color_manual with a dict
+          the highlight points mapped through scale_color_manual with a dict; theme(aspect_ratio=0.25)
+          shapes the panel natively
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -239,7 +238,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T12:46:16Z'
+  rendered_at: '2026-12-01T12:53:00Z'
 impl_tags:
   dependencies: []
   techniques:
