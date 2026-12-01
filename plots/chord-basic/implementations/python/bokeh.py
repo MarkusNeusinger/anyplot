@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-17
@@ -17,8 +17,9 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label
+from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -33,23 +34,43 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — colorblind-safe, first series always #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — Migration flows between continents (in millions)
-entities = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+# Columns: set these to your table's column names
+SOURCE = "source"  # role: source
+TARGET = "target"  # role: target
+VALUE = "value"  # role: value
+
+# Data: replace this block with your own edge list, for example df = pd.read_csv("flows.csv")
+# Migration flows between continents (millions), one row per directed flow
+_names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+_flows = [
+    [0, 8, 12, 3, 2, 1],  # Africa to others
+    [5, 0, 15, 10, 2, 4],  # Asia to others
+    [3, 10, 0, 8, 4, 2],  # Europe to others
+    [2, 6, 12, 0, 8, 1],  # N. America to others
+    [4, 3, 7, 12, 0, 1],  # S. America to others
+    [1, 5, 3, 2, 1, 0],  # Oceania to others
+]
+df = pd.DataFrame(
+    [
+        {SOURCE: _names[i], TARGET: _names[j], VALUE: _flows[i][j]}
+        for i in range(len(_names))
+        for j in range(len(_names))
+        if _flows[i][j] > 0
+    ]
+)
+
+# Plot: reads only df and the constants above
+entities = list(dict.fromkeys([*df[SOURCE], *df[TARGET]]))
 n = len(entities)
-colors = IMPRINT_PALETTE[:n]
+colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(n)]
 
 # Flow matrix (rows = source, cols = target)
-flow_matrix = np.array(
-    [
-        [0, 8, 12, 3, 2, 1],  # Africa to others
-        [5, 0, 15, 10, 2, 4],  # Asia to others
-        [3, 10, 0, 8, 4, 2],  # Europe to others
-        [2, 6, 12, 0, 8, 1],  # N. America to others
-        [4, 3, 7, 12, 0, 1],  # S. America to others
-        [1, 5, 3, 2, 1, 0],  # Oceania to others
-    ]
+flow_matrix = (
+    df.pivot_table(index=SOURCE, columns=TARGET, values=VALUE, aggfunc="sum", fill_value=0)
+    .reindex(index=entities, columns=entities, fill_value=0)
+    .to_numpy()
 )
 
 # Total flows for each entity (outgoing + incoming)
@@ -116,17 +137,6 @@ for i in range(n):
     )
     p.patches("x", "y", source=source, fill_color=colors[i], fill_alpha=0.92, line_color=PAGE_BG, line_width=2.5)
 
-# Inner ring — subtle decorative detail (theme-adaptive)
-inner_ring_r = inner_radius - 0.005
-theta_full = np.linspace(0, 2 * np.pi, 360)
-p.line(
-    inner_ring_r * np.cos(theta_full),
-    inner_ring_r * np.sin(theta_full),
-    line_color=INK_SOFT,
-    line_width=0.8,
-    line_alpha=0.35,
-)
-
 # Entity labels with flow totals
 label_radius = 1.12
 for i in range(n):
@@ -171,16 +181,7 @@ n_bezier = 40
 
 # Build all chord shapes — visual hierarchy via alpha scaling.
 # Minor flows lifted off the floor so faint thin chords stay traceable.
-chord_data = {
-    "x": [],
-    "y": [],
-    "source_name": [],
-    "target_name": [],
-    "value": [],
-    "color": [],
-    "alpha": [],
-    "line_width": [],
-}
+chord_data = {"x": [], "y": [], SOURCE: [], TARGET: [], VALUE: [], "color": [], "alpha": [], "line_width": []}
 
 for i in range(n):
     for j in range(n):
@@ -221,9 +222,9 @@ for i in range(n):
 
         chord_data["x"].append(list(cx))
         chord_data["y"].append(list(cy))
-        chord_data["source_name"].append(entities[i])
-        chord_data["target_name"].append(entities[j])
-        chord_data["value"].append(int(val))
+        chord_data[SOURCE].append(entities[i])
+        chord_data[TARGET].append(entities[j])
+        chord_data[VALUE].append(int(val))
         chord_data["color"].append(colors[i])
         chord_data["alpha"].append(round(alpha, 3))
         chord_data["line_width"].append(lw)
@@ -247,8 +248,8 @@ hover = HoverTool(
     renderers=[chords],
     tooltips=f"""
 <div style="font-size:18px;padding:8px;background:{tooltip_bg};border:1px solid {INK_SOFT};border-radius:4px;color:{INK};">
-<b>@source_name → @target_name</b><br/>
-Flow: <b>@value</b> million
+<b>@{{{SOURCE}}} → @{{{TARGET}}}</b><br/>
+Flow: <b>@{{{VALUE}}}</b> million
 </div>
 """,
 )
@@ -276,23 +277,6 @@ for rank, idx in enumerate(sorted_indices):
         text_color=INK_SOFT,
     )
 
-# Annotation for top flow — focal point for data storytelling
-top_idx = np.unravel_index(flow_matrix.argmax(), flow_matrix.shape)
-top_src, top_tgt = entities[top_idx[0]], entities[top_idx[1]]
-top_val = flow_matrix[top_idx[0], top_idx[1]]
-
-p.add_layout(
-    Label(
-        x=0,
-        y=-1.30,
-        text=f"Largest flow: {top_src} → {top_tgt} ({top_val}M)",
-        text_font_size="26pt",
-        text_color=INK_MUTED,
-        text_align="center",
-        text_font_style="italic",
-    )
-)
-
 # Save — interactive HTML + PNG screenshot via headless Chrome (Selenium).
 # export_png is avoided: its chromedriver probe fails on this dev box.
 output_file(f"plot-{THEME}.html", title="chord-basic · bokeh · anyplot.ai")
@@ -316,6 +300,11 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme colour: the canvas edge is anti-aliased, so the default white page
+# would show through as a light line along the top and left edge of the PNG.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)  # let bokeh's JS render the canvas
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
