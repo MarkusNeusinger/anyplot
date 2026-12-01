@@ -12,138 +12,122 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/letsplot/plot-dark.html
-quality_score: 87
+quality_score: 83
 review:
   strengths:
-  - 'Semantic Imprint palette usage: Eagles correctly mapped to brand green (#009E73)
-    and Cowboys to Imprint blue (#4467A3) — both a palette-rule win and a domain-expectation
-    win'
-  - 'Theme-adaptive chrome fully threaded: all text, backgrounds, and elevated label
-    fills use INK/INK_SOFT/PAGE_BG/ELEVATED_BG tokens, producing readable renders
-    in both light and dark themes'
-  - 'Layer composition shows clear design thinking: ribbon fills, probability line,
-    50% reference line, quarter dividers, event markers, and annotated labels all
-    work together without visual conflict'
-  - 'Spec fully satisfied: 0–100% y-axis, prominent 50% dashed reference line, ribbon
-    fills above/below baseline, key event annotations, quarter progression markers,
-    and final score in subtitle'
-  - layer_tooltips() provides genuine letsplot interactivity in the HTML output with
-    formatted win-probability values
-  - np.random.seed(42) ensures reproducibility; clean linear KISS structure with no
-    functions or classes
+  - 'Semantic Imprint mapping: home Eagles in brand green #009E73, away Cowboys in
+    Imprint blue #4467A3, identical in both themes'
+  - Theme tokens threaded through every chrome element, including the elevated label-box
+    fill, so both renders read cleanly
+  - layer_tooltips() gives play-by-play win-probability hover in the HTML output
   weaknesses:
-  - Event label size=4 (mm) is on the small side for a 3200px output — consider size=5
-    for slightly better legibility at scaled-down mobile widths
-  - Win probability main line uses size=1.0; with 120 plays rendered at 3200px width,
-    size=1.2–1.5 would give slightly more visual weight to the primary data series
-  - Only 5 of 8 scoring events are labelled — a design tradeoff that avoids clutter
-    but leaves 3 events (Eagles FG 3-0, Eagles FG 13-7, Cowboys FG 20-17) unmarked;
-    the alternating-nudge approach could accommodate the field-goal events at smaller
-    size or leader lines
-  - 'Design excellence ceiling: DE-01 and DE-03 are good but not exceptional — no
-    dominant focal emphasis (e.g., shading the ''comeback window'' in Q3–Q4 with a
-    highlighted band or stronger visual anchor at the peak Eagles deficit) that would
-    push it above a solid-but-standard sports chart'
+  - 'DE-02 (both): the panel is enclosed by all four spines (a box over the data)
+    where the plot type needs none → L-shaped frame, top and right spines removed.
+    Likely cause: panel_background=element_rect(fill=PAGE_BG) without size=0 draws
+    lets-plot''s default panel stroke.'
+  - 'SC-02 (both): at the steep crossings (plays 21-22, 34-35, 67-68, 77-78, 104-105)
+    each ribbon ramps linearly back to 50% between samples, so the green and blue
+    fills overlap in greyish wedges on the wrong side of the line instead of switching
+    exactly where the line crosses 50% (C2) → insert the interpolated crossing point
+    as an extra row before computing the above/below bounds so each fill ends at the
+    crossing. Likely cause: np.maximum/np.minimum against 0.5 per sample only.'
+  - 'Suggestion: mark the three unlabelled field-goal swings (plays 8, 52, 92) with
+    a lighter marker so every scoring swing is placed.'
+  - 'Suggestion: a slightly heavier win-probability line (size 1.2-1.4) would lift
+    the primary series above the fills.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct; no pure white.
-      Chrome: Title "line-win-probability · python · letsplot · anyplot.ai" in dark ink, clear and proportionate (~60% of canvas width). Subtitle "Eagles 27 – Cowboys 17 · Eagles recover from Q3 deficit for convincing finish" in INK_SOFT — readable. Y-axis label "Eagles Win Probability" and X-axis label "Game Progress" both dark, size 12 — legible. Tick labels (0%–100%, Q1–Q4/End) in INK_SOFT, size 10 — clear. Subtle y-only gridlines in muted ink.
-      Data: Green (#009E73) ribbon fill above 50% baseline (Eagles winning zone, alpha=0.28); blue (#4467A3) ribbon fill below 50% (Cowboys advantage zone, alpha=0.28). Probability line in dark INK. Dashed 50% reference line in INK_SOFT. Dotted quarter dividers at plays 30/60/90. Five hollow circle markers at key events with elevated-bg label boxes: "Eagles TD 10-7", "Cowboys TD 3-7", "Cowboys TD 13-14", "Eagles TD 20-14", "Eagles TD 27-17". Labels alternate above/below to avoid collision — all readable.
-      Legibility verdict: PASS — all text readable against the warm off-white background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-win-probability · python · letsplot · anyplot.ai' (~48% width) and subtitle 'Eagles 27 – Cowboys 17 · Eagles recover from Q3 deficit for convincing finish' readable; y title 'Eagles Win Probability' with 0%-100% ticks, x title 'Game Progress' with Q1-Q4/End ticks, all dark ink. Panel enclosed by a four-sided box, subtle y grid, dotted quarter dividers.
+      Data: near-black win-probability line over 120 plays; green #009E73 fill above the dashed 50% line, blue #4467A3 below; five hollow event markers with boxed labels (Cowboys TD 3-7, Eagles TD 10-7, Cowboys TD 13-14, Eagles TD 20-14, Eagles TD 27-17). Small greyish fill wedges at the steep crossings.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct; no pure black.
-      Chrome: Title and subtitle in light ink (#F0EFE8-equivalent) — clearly visible. Axis labels and tick labels in B8B7B0-equivalent — readable against the dark surface. Y-only gridlines subtle. Event label boxes use elevated dark fill (#242420) with light text — readable.
-      Data: Green and blue ribbon colors are identical to the light render — only chrome elements flipped. Probability line rendered in near-white INK (#F0EFE8). Dashed reference line and dotted quarter dividers visible in muted light ink.
-      No dark-on-dark failures observed: tick labels, axis titles, and annotation text are all rendered in light/warm-cream tones, not dark-on-dark.
-      Legibility verdict: PASS — all text readable against the warm near-black background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks in light ink, all readable; no dark-on-dark text; a grey four-sided panel box. Label boxes on #242420 with light text.
+      Data: line flips to light ink; green and blue fills identical to the light render; markers and labels in the same places.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (16pt), axis labels (12pt), ticks (10pt) all legible in both
-          themes. Event labels size=4mm are readable but slightly small at mobile-scaled
-          widths.
+        comment: Title 16, subtitle 10, axis titles 12, ticks 10, event labels size
+          4 all set explicitly and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Alternating nudge directions prevent label collisions. Minor crowding
-          risk near play 92 label but no visible overlap.
+        comment: No text collides with text; event labels alternate below/above their
+          markers and sit clear of the line
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 120-play medium-density time series. Ribbon fills (alpha=0.28) and
-          line (size=1.0) visible; markers (size=3.0, stroke=1.5) clearly identifiable.
-          Line size could be slightly heavier for the primary data series.
+        comment: 120-play line at size 1.0 clearly visible; hollow event markers prominent;
+          ribbons at alpha 0.28 readable on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint green and blue are CVD-safe. No red-green sole signal.
+        comment: Imprint green vs Imprint blue fills, CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). ggsize(800,450) + scale=4 correct.
-          Margins generous (plot_margin=[40,60,20,20]). No clipping.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ''Eagles Win Probability'' (descriptive, team-specific). X: ''Game
-          Progress''. Title correct format. Subtitle includes final score as spec
-          requires.'
+        comment: '''Eagles Win Probability'' with percent ticks and ''Game Progress''
+          with quarter ticks are descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Home team (Eagles) = #009E73 (Imprint brand green). Away team (Cowboys)
-          = #4467A3 (Imprint blue). Semantic exception correctly applied (Eagles=green,
-          Cowboys=blue). Backgrounds #FAF8F1/#1A1A17. Data colors identical across
-          themes.'
+        comment: 'Home = #009E73, away = #4467A3; backgrounds #FAF8F1 / #1A1A17; data
+          colors identical in both renders'
     design_excellence:
-      score: 13
+      score: 7
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic palette choices, layer composition with clear
-          visual hierarchy, elevated label backgrounds. Above default but not exceptional
-          — no strong focal emphasis technique.
+        comment: Style-guide baseline plus elevated label boxes; nothing beyond that
+          raises it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 0
         max: 6
-        passed: true
-        comment: X-grid removed, Y-only subtle gridlines (size=0.2), panel border
-          removed, generous margins. Clean separation of structural chrome from data.
+        passed: false
+        comment: 'All four spines: panel_background element_rect without size=0 draws
+          a box around the panel where the plot type needs none (defect line)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Chart clearly narrates Eagles comeback. Color fills immediately signal
-          game state. Quarter markers segment narrative. Event annotations at turning
-          points. Subtitle completes the story.
+        comment: Narrative subtitle chosen by the implementation ('recover from Q3
+          deficit ...') plus alternating labels on the decisive TDs give a focal story
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -151,30 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Win probability line chart with dual ribbon fills above/below 50%
-          baseline — correct chart type.
+        comment: 'Win probability line with team-colored fills around the 50% baseline:
+          correct type'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 0–100% y-axis with 50% dashed reference, home/away ribbon fills,
-          key event annotations, final score in subtitle, quarter/period markers.
+        passed: false
+        comment: '0-100% y axis, 50% reference, event annotations, quarter markers
+          and final score present; C2 missed in part: the fills do not switch exactly
+          at the crossing (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: play number (game progression). Y: win probability 0–100%. All
-          120 plays plotted.'
+        comment: Play on x, win probability on y fixed 0-100%; all 120 plays plotted
+          at their values; label boxes nudged, markers on the line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-win-probability · python · letsplot · anyplot.ai''
-          — exact required format. No legend needed (fills self-explanatory via context
-          and annotations).'
+        comment: 'Title in the mandated format; no legend needed: the subtitle and
+          event labels name the teams'
     data_quality:
       score: 15
       max: 15
@@ -184,23 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all aspects: probability evolution, dual team fills, event
-          markers, quarter structure, score display. 5 of 8 events labelled — appropriate
-          editorial choice to avoid clutter.'
+        comment: 'Shows swings, crossings, flat stretches, a late comeback and a pinned-high
+          finish: every aspect of the plot type'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NFL Eagles vs Cowboys game with realistic scoring events, play numbers,
-          and probability swings. Neutral sports context.
+        comment: 'NFL Eagles vs Cowboys game: comprehensible, neutral sports scenario
+          as the spec''s example asks'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 120 plays (realistic NFL play count). Probability bounded 0–1. Scoring
-          shifts (0.08–0.22) plausible for NFL scoring events.
+        comment: 'Checked: score progression in the labels (3-7, 10-7, 13-14, 20-14,
+          27-17) is consistent with the subtitle''s 27-17; probabilities stay inside
+          0.02-0.98 until the end at 97%'
     code_quality:
       score: 10
       max: 10
@@ -210,34 +194,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear script from data generation to save.
+        comment: Imports, constants, Data block, Plot, Save at top level; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all stochastic operations.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot.*  and ggsave — all used. noqa annotations
-          appropriate for wildcard import pattern.
+        comment: Wildcard import as the library prompt prescribes, plus ggsave; nothing
+          unused beyond that
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layer composition; no fake UI. layer_tooltips() is genuine
-          letsplot interactivity for HTML output.
+        comment: Appropriate complexity; no fake UI, nothing a library call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html. Correct API
-          usage.
+        comment: Saves plot-{THEME}.png at scale=4 and plot-{THEME}.html with the
+          current API
     library_mastery:
       score: 7
       max: 10
@@ -247,17 +231,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Grammar-of-graphics layering, ggsize + ggsave(scale=4), scale_x/y_continuous,
-          coord_cartesian, theme_minimal + custom theme override — all idiomatic letsplot.
+        comment: 'Grammar-of-graphics layering, geom_ribbon pair, scale_* with labels,
+          coord_cartesian, theme_minimal + theme override: idiomatic lets-plot above
+          the default'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: layer_tooltips() with formatted percentage output in HTML, geom_ribbon
-          for area fills, geom_label with label_r/label_size/label_padding parameters.
-          Good use of letsplot-specific capabilities.
+        comment: layer_tooltips() hover lines in the HTML output and geom_label with
+          label_r/label_padding/label_size are lets-plot-specific features beyond
+          what the prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16223
+    code: no_defect_improvement
+    note: '#16223 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:

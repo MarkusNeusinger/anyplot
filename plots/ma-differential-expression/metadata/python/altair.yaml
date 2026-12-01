@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: ma-differential-expression
 created: '2026-03-20T10:41:52Z'
-updated: '2026-12-01T23:26:52Z'
+updated: '2026-12-01T23:40:53Z'
 generated_by: claude-sonnet
-workflow_run: 46768238082
+workflow_run: 46770023633
 issue: 4420
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,41 +12,31 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/altair/plot-dark.html
-quality_score: 85
+quality_score: 88
 review:
   strengths:
-  - 'Idiomatic Altair layering: reference rules, shaded threshold band, two point
-    layers, transform_loess and text composed with +'
+  - 'Idiomatic Altair layering: threshold band, reference rules, two point layers,
+    transform_loess and text composed with +, sharing one status scale so a single
+    legend keys all four elements'
   - Redundant color + shape encoding (triangle-up green / triangle-down red) keeps
     up/down readable for CVD viewers
   - 'Density well handled: 15,000 faint gray points read as density while the significant
     triangles stay on top'
-  - Canvas filled with autosize fit, both themes correct with all text readable
+  - Both themes correct with all text readable; canvas filled with autosize fit
   - HTML adds hover tooltips, hover enlargement via selection_point and pan/zoom
   weaknesses:
-  - 'SC-04 (both): the gray non-significant cloud and the ochre LOESS curve have no
-    legend entry or direct label; the legend keys only Upregulated/Downregulated →
-    add ''Not significant'' and ''LOESS trend'' to the key. Likely cause: the legend
-    comes only from the color encoding of points_sig.'
-  - 'DQ-02 (both): real gene names BRCA1, MYC, EGFR, PTEN, RB1, KRAS carry invented
-    fold changes → use clearly synthetic identifiers for the labelled genes. Likely
-    cause: the hard-coded name list assigned to the top simulated genes.'
-  - 'DQ-03 (both): np.clip(mean_expression, 0.1, 16) stacks about 170 genes on A =
-    0.1 and a few on A = 16, visible as vertical columns at both x limits → draw A
-    from a bounded distribution without a clip. Likely cause: the exponential and
-    normal components clipped at 0.1 and 16.'
-  - 'Suggestion: place each gene label next to its own triangle (MYC sits about 1.3
-    units above any point), so the name identifies one mark.'
+  - 'Suggestion: the solid zero rule is hidden under the LOESS curve over most of
+    the range; a thinner or more translucent LOESS stroke would let both read separately.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, chart fills the 3200×1800 canvas.
-      Chrome: title 'ma-differential-expression · python · altair · anyplot.ai' and subtitle centered in dark ink; axis titles 'Mean Expression (A)' and 'Log₂ Fold Change (M)'; ticks 0–16 and −6..6; legend top-right with green triangle-up 'Upregulated' and red triangle-down 'Downregulated'. All readable.
-      Data: ~14,250 faint gray non-significant points forming the dense band around M = 0 inside a shaded ±1 band; ~400 green #009E73 triangles above +1, ~350 red #AE3030 triangles below −1; solid rule at 0, dashed rules at ±1; ochre LOESS almost on the zero line, rising slightly beyond A = 12; italic bold labels BRCA1, MYC, EGFR, RB1, PTEN, KRAS, with MYC and KRAS floating away from any point. Vertical stacks of gray points at A = 0.1 and A = 16.
+      Background: warm off-white #FAF8F1, chart fills the 3200x1800 canvas.
+      Chrome: centered title 'ma-differential-expression · python · altair · anyplot.ai' and subtitle in dark ink; framed horizontal legend top-left (Upregulated green triangle-up, Downregulated red triangle-down, Not significant gray circle, LOESS trend ochre dash); axis titles 'Mean Expression (A)' and 'Log₂ Fold Change (M)'; ticks 0-16 and -6..6. All readable.
+      Data: ~14,250 faint gray points form the dense band around M = 0 inside a shaded +/-1 band; ~400 green #009E73 triangles above +1 and ~350 red #AE3030 triangles below -1; solid rule at 0, dashed rules at +/-1; ochre LOESS almost on the zero line; cloud thins toward A = 15; italic bold labels GENE03304, GENE12855, GENE07717 above, GENE03637, GENE04699, GENE08134 below, each next to its own triangle.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend text in light ink, all readable; no dark-on-dark text.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink on an elevated legend box; no dark-on-dark text.
       Data: green and red triangles identical to the light render; gray cloud lighter for the dark surface; LOESS ochre unchanged; rules and band visible; gene labels in light ink.
       Legibility verdict: PASS
   criteria_checklist:
@@ -59,52 +49,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16, subtitle 12, axis titles 12, ticks 10, legend 10, gene
-          labels 12 bold italic: all readable in both themes'
+        comment: Title 16, subtitle 12, axis titles 12, ticks 10, legend 10, gene
+          labels 12 bold italic at the library prompt's sizes; all readable in both
+          themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the legend sits clear of the marks; cloud overlap
-          handled with alpha (permitted)
+        comment: No text collisions; legend clear of the marks; cloud overlap handled
+          with alpha (permitted by the spec)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Non-significant cloud at size 15 / opacity 0.2, significant triangles
-          at size 50 with a page-colored outline, LOESS and rules all visible in both
+          at size 50 with a page-colored outline, rules and LOESS visible in both
           themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Up/down carried by shape (triangle-up / triangle-down) as well as
-          green/red, so not color-only
+        comment: Up/down carried by triangle-up/triangle-down shape as well as green/red,
+          so not color-only
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: autosize fit fills the 3200×1800 canvas; nothing cut off; title proportion
+        comment: autosize fit fills the 3200x1800 canvas; nothing cut off; title proportion
           fine
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Mean Expression (A)'' and ''Log₂ Fold Change (M)'': descriptive,
+        comment: '''Mean Expression (A)'' and ''Log2 Fold Change (M)'': descriptive
           with the A/M notation'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Upregulated #009E73 (pos 1), downregulated #AE3030 (semantic loss
-          anchor), LOESS #BD8233; gray cloud from INK_MUTED; backgrounds #FAF8F1 /
-          #1A1A17'
+        comment: 'Up #009E73 (pos 1), down #AE3030 (semantic loss anchor), LOESS #BD8233;
+          gray cloud from INK_MUTED; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -123,8 +113,7 @@ review:
         max: 6
         passed: true
         comment: 'Above default: a soft shaded band between the fold-change thresholds,
-          elevated legend fill, no view stroke; label placement detached from the
-          points keeps it from rising further'
+          elevated legend fill, no view stroke'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -133,7 +122,7 @@ review:
         comment: 'Above default: the shaded no-change band plus the faint cloud puts
           the focus on the significant genes outside it'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -147,25 +136,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes features present: significant genes highlighted, solid
-          rule at 0, dashed rules at ±1, LOESS curve, transparency, a few labelled
-          top genes'
+        comment: 'All Notes features: significant genes highlighted, solid rule at
+          0, dashed rules at +/-1, LOESS curve, transparency, a few labelled top genes;
+          C1-C5 met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their values; axes cover the data (y −6..6, x 0..16); label
-          nudging moves only text
+        comment: Points at their values; axes cover the data; only text is offset
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend keys up/down, but the gray non-significant
-          class and the ochre LOESS curve have no key (defect line)
+        comment: Mandated title; one merged legend keys Upregulated, Downregulated,
+          Not significant and LOESS trend
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -177,19 +165,17 @@ review:
           extremes
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Plausible RNA-seq scenario with 15,000 genes, but real gene names
-          (BRCA1, MYC, EGFR, PTEN, RB1, KRAS) carry invented fold changes (defect
-          line)
+        comment: Plausible RNA-seq scenario, 15,000 genes, synthetic GENE##### identifiers
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Fold changes ±1..±4.5 and 5 % significant are sensible; the clip
-          of mean expression to 0.1..16 stacks genes on the axis limits (defect line)
+        comment: Fold changes +/-1..4.5 and 5 % significant are sensible; A drawn
+          from a bounded beta, no stacks at the limits; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -199,7 +185,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat Imports → Data → Plot → Save; no functions
+        comment: Flat Imports -> Data -> Plot -> Save; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -217,14 +203,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI; LOESS via transform_loess
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; Altair 6 API, autosize
-          fit per the library prompt
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -234,8 +219,8 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Above default: layered composition with +, transform_loess, configure_*
-          theming, escaped field names with explicit types'
+        comment: 'Above default: layered composition with +, shared color/shape scales
+          across layers, transform_loess, configure_* theming'
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -246,7 +231,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T23:22:56Z'
+  rendered_at: '2026-12-01T23:37:46Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -254,10 +239,13 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - custom-legend
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - regression
   styling:
   - alpha-blending
   - publication-ready
+  - grid-styling

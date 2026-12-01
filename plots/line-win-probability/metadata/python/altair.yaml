@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: line-win-probability
 created: '2026-03-20T12:32:22Z'
-updated: '2026-12-01T23:34:43Z'
+updated: '2026-12-01T23:42:47Z'
 generated_by: claude-sonnet
-workflow_run: 46769678499
+workflow_run: 46771284550
 issue: 4418
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,52 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - Canvas filled with Altair's own fit autosize (width=800, height=450, autosize
-    type=fit, contains=padding) — the chart, title and labels fill 3200x1800 with
-    no padded frame
-  - Event labels are derived from the data (scoring team, play and running score computed
-    in the loop) and placed on the side of the swing (above after a rise, below after
-    a drop), so each label sits next to the jump it caused
-  - 'Idiomatic Altair layering: mark_area with y2=alt.datum(50) on clipped above/below
-    columns gives the green home and blue away fills changing at the 50 % line'
-  - 'Library-native interactivity in the HTML: a nearest selection_point drives a
-    crosshair rule and highlight dot through alt.condition opacity, plus tooltips
-    on line and event markers'
-  - Theme tokens threaded through every chrome element — no dark-on-dark text in the
-    dark render; Imprint green/blue fills identical in both themes
+  - 'Canvas filled with Altair''s own fit autosize (width=800, height=450, type=fit,
+    contains=padding): exactly 3200x1800 with no padded frame'
+  - 'Idiomatic layering: mark_area with y2=alt.datum(50) on clipped above/below columns
+    gives green home and blue away fills switching exactly at the 50 % line'
+  - Event labels derived from the data (scoring team, play, running score) and placed
+    on the side of each swing, with page-colored halo layers that knock the quarter
+    rules out behind the text
+  - 'Library-native interactivity in the HTML: nearest selection_point drives a crosshair
+    rule and highlight dot through alt.condition, plus tooltips on line and event
+    markers'
+  - Theme tokens threaded through every chrome element; no dark-on-dark text, Imprint
+    green/blue fills identical in both themes
   weaknesses:
-  - 'VQ-02 (both): the dashed quarter rules cut through six event labels (''TD Cowboys
-    7-10'' at Q2; ''TD Eagles 17-10'', ''TD Cowboys 17-17'', ''FG Cowboys 17-20''
-    at Q3; ''TD Eagles 24-20'', ''FG Eagles 27-20'' at Q4) → no rule crossing label
-    text. Likely cause: quarter_rules is layered after event_labels and the labels
-    carry no page-colored knock-out; put quarter_rules below the text layers and give
-    mark_text a PAGE_BG stroke (e.g. stroke=PAGE_BG, strokeWidth=4) drawn under the
-    fill.'
-  - 'SC-04 (both): the green home fill and blue away fill have no key or direct label,
-    so a reader must infer which team each color is from the event labels → a key
-    or direct team labels for the two fills (''Eagles (home)'' in the green area,
-    ''Cowboys (away)'' in the blue area). Likely cause: both areas use a constant
-    mark color instead of a color encoding with a legend.'
-  - 'Suggestion: the ''Kickoff'' and ''Final'' period labels hang past the plot edges;
-    aligning them left and right at the ends would tidy the top band.'
+  - 'VQ-02 (both): the win-probability line''s dip at minute ~12 (about 33 %) runs
+    through the ''ys'' of ''FG Cowboys 0-3'', whose label sits only 7 points below
+    its marker → keep the label clear of the line by at least ~3 percentage points
+    (label_y about −11 instead of −7 for the early drop, −4 points). Likely cause:
+    events.loc[early, LABEL_Y_F] = events[WIN_PROB] - 7.'
+  - 'Suggestion: the team key is built from data-coordinate squares and text; a color
+    encoding on the areas (e.g. transform_fold of the above/below columns with alt.Color
+    and a legend) would give a native Altair legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; the chart fills the canvas (no padded frame).
-      Chrome: bold title "Eagles vs Cowboys · line-win-probability · python · altair · anyplot.ai" in dark ink (~80 % of width), subtitle "Final Score: Eagles 27 – Cowboys 20" in INK_SOFT; axis titles "Game time (minutes)" and "Win probability (%)"; ticks 0–60 and 0–100 in INK_SOFT; period labels Kickoff/Q2/Q3/Q4/Final in muted gray above the plot with dashed rules at 15/30/45. All text readable.
-      Data: thick near-black win-probability line on a fixed 0–100 axis; area above the dashed 50 % baseline filled #009E73 (Imprint green, home Eagles), below filled #4467A3 (Imprint blue, away Cowboys), both at 0.4 opacity; ten amber #DDCC77 event markers with dark outlines on the post-jump points, bold labels with running score beside each swing. Line ends pinned at 100 %. Quarter rules cross six of the event labels.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; chart fills the canvas.
+      Chrome: bold dark title "Eagles vs Cowboys · line-win-probability · python · altair · anyplot.ai" (~80 % width), soft subtitle "Final Score: Eagles 27 – Cowboys 20"; axis titles "Game time (minutes)" and "Win probability (%)"; ticks 0-60 and 0-100 in INK_SOFT; muted period labels Kickoff/Q2/Q3/Q4/Final above the plot with dashed rules at 15/30/45; key top left with green "Eagles (home)" and blue "Cowboys (away)" swatches. All text readable.
+      Data: thick near-black line on a fixed 0-100 axis; area above the dashed 50 % line filled #009E73 (home), below #4467A3 (away), both at 0.4 opacity; ten amber #DDCC77 event markers with ink outline and bold labels with running scores; quarter rules are knocked out behind the labels. The line's dip near minute 12 touches 'FG Cowboys 0-3'. Line ends pinned at 100 %.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles in light ink #F0EFE8, ticks and subtitle in light gray, period labels muted gray; no dark-on-dark text anywhere.
-      Data: the line flips to light ink; the green and blue fills and amber markers keep the same hues as the light render (fills read darker through 0.4 opacity on the dark page); event labels in light ink, readable over both fills. Same rule-through-label crossings as the light render.
+      Chrome: title, axis titles, key and event labels in light ink #F0EFE8; ticks and subtitle light gray; period labels muted gray; no dark-on-dark text.
+      Data: line flips to light ink; green and blue fills and amber markers keep the same hues as the light render (darker through 0.4 opacity on the dark page); halos in the dark page color knock out the rules behind labels.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -65,50 +58,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 16, axis titles 14, ticks 12, event labels
-          13 bold); all text readable in both themes
+        comment: Explicit sizes (title 16, axis titles 14, ticks 12, event and key
+          labels 13 bold, period labels 12); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: Quarter rules cut through six event labels (defect line); labels
-          themselves are clear of the line and of each other
+        comment: The line's dip at minute ~12 runs through 'Cowboys' of 'FG Cowboys
+          0-3' (defect line); the quarter rules are now knocked out behind every label
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 3.5 px line over 200 points, 240-size amber markers with ink outline
-          visible on both fills and pages
+        comment: 3.5 px ink line over 200 points; 240-size amber event markers with
+          ink outline visible on both fills and both pages
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue CVD-safe pair; amber markers outlined in ink
+        comment: Green/blue team pair is CVD-safe; amber markers carry an ink outline;
+          nothing relies on red-green
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; fit autosize fills 3200x1800; title ~80 % width,
-          expected for the long mandated title
+        comment: Canvas gate passed (3200x1800); fit autosize fills the canvas; title
+          ~80 % width, expected for the long mandated title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Game time (minutes)'', ''Win probability (%)'' with units'
+        comment: '''Game time (minutes)'' and ''Win probability (%)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Home #009E73 (pos 1), away #4467A3 (pos 3), amber anchor for events;
-          backgrounds correct in both themes'
+        comment: 'Home #009E73 (position 1), away #4467A3 (team-color semantic choice),
+          amber anchor for events; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 12
+      score: 13
       max: 20
       items:
       - id: DE-01
@@ -116,26 +110,26 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: A neutral ink line carries the data over translucent team fills,
-          with amber markers as the one accent and a three-level text hierarchy (title,
-          score subtitle, muted period band)
+        comment: Neutral ink line carries the data over translucent team fills with
+          amber markers as the single accent; three-level text hierarchy (bold title,
+          soft score subtitle, muted period band)
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: false
-        comment: Period labels set in a band above the plot aligned to their rules;
-          label side chosen by swing direction; grid dropped for the baseline as sole
-          reference
+        comment: Page-colored halos knock the quarter rules out behind the event labels;
+          period band aligned to its rules; label side chosen by swing direction;
+          grid dropped for the baseline as sole reference
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: Labels carry the running score computed from the plays, so the lead
-          changes read as a story ending at the sealing INT
+        comment: Event labels carry the running score computed from the plays, so
+          the lead changes read as a story ending at the sealing INT
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -143,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Win probability line with two-color fills around 50 %
+        comment: Win probability line with two-color fills around the 50 % line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 fixed 0–100 axis, C2 dashed 50 % line with fills changing at the
-          crossing, C3 events at their positions with labels beside their swings,
-          C4 quarter markers, C5 final score subtitle — all present
+        comment: C1 fixed 0-100 axis, C2 dashed 50 % line with fills switching at
+          the crossing, C3 events at their positions with labels by their swings,
+          C4 Kickoff/Q2/Q3/Q4/Final markers, C5 final score subtitle — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Markers on their data rows; monotone interpolation does not overshoot;
-          axes 0–60 and 0–100
+        comment: Markers sit on their data rows; monotone interpolation does not overshoot;
+          axes 0-60 and 0-100
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct with descriptive prefix; the two team fill colors
-          have no key or direct label (defect line)
+        passed: true
+        comment: Title format correct with descriptive prefix; the team fills now
+          have a key (Eagles (home) / Cowboys (away)) top left
     data_quality:
       score: 15
       max: 15
@@ -182,15 +176,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: NFL game play-by-play, the spec's own example; neutral
+        comment: NFL Eagles vs Cowboys play-by-play, the spec's own example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: final score 27–20 computed from the plays (Eagles 7+3+7+7+3,
-          Cowboys 3+7+7+3) and matches the subtitle and last labels; 60 minutes, 200
-          points within 50–300'
+        comment: 'Checked: final 27-20 computed from the plays (Eagles 7+3+7+7+3,
+          Cowboys 3+7+7+3) matches subtitle and last labels; 200 points within 50-300;
+          60 minutes in four 15-minute quarters'
     code_quality:
       score: 10
       max: 10
@@ -212,7 +206,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: importlib imports needed by the altair.py file name; all used
+        comment: importlib imports needed because the file is named altair.py; all
+          used
       - id: CQ-04
         name: Code Elegance
         score: 2
@@ -224,7 +219,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html; current Altair API
+        comment: plot-{THEME}.png and plot-{THEME}.html; current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -234,32 +229,31 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: alt.layer composition, y2=alt.datum for bounded areas, fit autosize,
-          configure_axis/title/view
+        comment: alt.layer composition, y2=alt.datum for bounded areas, halo layers
+          derived from the label charts with .mark_text, fit autosize, configure_axis/title/view
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
         comment: Nearest selection_point driving a crosshair rule and highlight dot
-          via alt.condition — a Vega-Lite selection idiom
+          via alt.condition opacity, plus tooltips — a Vega-Lite selection idiom
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T23:30:44Z'
+  rendered_at: '2026-12-01T23:38:55Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
   - hover-tooltips
-  - reference-lines
+  - reference-line
   - html-export
   patterns:
   - data-generation
-  - columnar-config
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - theme-adaptive
+  - publication-ready
