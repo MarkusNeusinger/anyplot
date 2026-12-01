@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-17
@@ -460,42 +460,39 @@ for abbr, full_name in constellation_names.items():
     cr = np.mean(member_r)
     label_seeds.append((ct, cr, full_name))
 
-xy = np.array([[r * np.cos(t), r * np.sin(t)] for t, r, _ in label_seeds])
-# Width-aware half-extents (data units) so long names reserve more room.
-half_w = np.array([len(full) * 0.95 + 2.0 for _, _, full in label_seeds])
-# Fixed obstacles: bright-star labels keep their place, so push names off them.
-fixed_xy = np.array(
-    [
-        [project(ra, dec)[1] * np.cos(project(ra, dec)[0]), project(ra, dec)[1] * np.sin(project(ra, dec)[0])]
-        for ra, dec, mag, _ in stars.values()
-        if mag < 1.0
-    ]
-)
-MIN_D_FIXED = 12.0
-for _ in range(200):
+xy = np.array([[r * np.sin(t), r * np.cos(t)] for t, r, _ in label_seeds])
+# Label boxes in data units: half widths grow with the name length, half height is fixed.
+half_w = np.array([len(full) * 2.8 + 4.0 for _, _, full in label_seeds])
+HALF_H = 5.5
+# Fixed obstacles: bright-star labels (centre, half width) keep their place; names move off them.
+fixed_boxes = []
+for name, (ra, dec, mag, _) in stars.items():
+    if mag < 1.0:
+        bt, br = project(ra, dec)
+        ox, oy = bright_offsets.get(name, (7, 6))
+        fixed_boxes.append(
+            (br * np.sin(bt) + np.sign(ox) * (len(name) * 1.9 + 3), br * np.cos(bt) + oy * 0.6, len(name) * 1.9 + 2)
+        )
+for _ in range(1000):
     moved = False
     for i in range(len(xy)):
-        for j in range(i + 1, len(xy)):
-            d = xy[i] - xy[j]
-            dist = np.hypot(d[0], d[1])
-            need = half_w[i] + half_w[j]
-            if 1e-6 < dist < need:
-                shift = (d / dist) * (need - dist) / 2.0
-                xy[i] += shift
-                xy[j] -= shift
-                moved = True
-        for fx in fixed_xy:
-            d = xy[i] - fx
-            dist = np.hypot(d[0], d[1])
-            if 1e-6 < dist < MIN_D_FIXED:
-                xy[i] += (d / dist) * (MIN_D_FIXED - dist)
+        others = [(xy[j], half_w[j]) for j in range(len(xy)) if j != i] + [(np.array(b[:2]), b[2]) for b in fixed_boxes]
+        for k, (c, w) in enumerate(others):
+            d = xy[i] - c
+            ox_, oy_ = half_w[i] + w - abs(d[0]), 2 * HALF_H + 1.0 - abs(d[1])
+            if ox_ > 0 and oy_ > 0:
+                share = 0.5 if k < len(xy) - 1 else 1.0
+                if oy_ < ox_:
+                    xy[i, 1] += np.sign(d[1] or 1.0) * oy_ * share
+                else:
+                    xy[i, 0] += np.sign(d[0] or 1.0) * ox_ * share
                 moved = True
     if not moved:
         break
 
 for (x, y), (_, _, full_name) in zip(xy, label_seeds, strict=True):
     nr = min(np.hypot(x, y), R_MAX - 4.0)
-    nt = np.arctan2(y, x)
+    nt = np.arctan2(x, y)
     ax.text(
         nt,
         nr,
