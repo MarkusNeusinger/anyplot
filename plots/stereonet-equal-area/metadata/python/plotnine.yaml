@@ -2,144 +2,140 @@ library: plotnine
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T22:58:28Z'
-updated: '2026-06-16T21:23:37Z'
-generated_by: claude-opus
-workflow_run: 27648610613
+updated: '2026-12-01T13:05:04Z'
+generated_by: claude-sonnet
+workflow_run: 46651264854
 issue: 4576
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - 'Correct Schmidt equal-area lower-hemisphere projection with full net: primitive
-    circle, 30-degree small-circle and radial grid, perimeter degree ticks every 10
-    degrees, and N/E/S/W cardinal labels with North at top.'
-  - 'All required structural-geology elements present: poles to planes as points,
-    great circles for representative planes, and KDE density contours highlighting
-    clustered orientations.'
-  - Canonical Imprint palette with Bedding=#009E73 (brand green) first, Fault=#C475FD,
-    Joint=#4467A3, reinforced with distinct shapes (circle/diamond/square) so the
-    encoding is CVD-safe.
-  - 'Theme-adaptive chrome threaded correctly through all elements: backgrounds #FAF8F1/#1A1A17,
-    white-on-dark and dark-on-light text, subtle grid, and a properly dark legend
-    box in dark mode (no dark-on-dark).'
-  - 'Idiomatic layered grammar of graphics: after_stat(''level'') drives contour alpha,
-    scale_shape_manual + scale_color_manual, coord_fixed(ratio=1) keeps the net circular,
-    and mean strike/dip annotations add geological context.'
-  - Clean reproducible KISS script (seed=42, no functions/classes, no unused imports),
-    exact 2400x2400 square canvas, correct plot-{THEME}.png output, and exact mandated
-    title format.
+  - 'Poles correctly plotted opposite the dip direction: gentle bedding poles NW near
+    the center, steep fault poles NE and joint poles S toward the rim'
+  - 'Full Schmidt net chrome: primitive circle, 10-degree perimeter ticks, degree
+    labels every 30 deg and bold N/E/S/W with North at the top'
+  - Imprint palette in canonical order with redundant circle/diamond/square shapes
+    so the feature types read in both themes and for CVD viewers
+  - 'Theme tokens threaded through every layer: primitive, ticks, grid, contours and
+    legend box flip cleanly between #FAF8F1 and #1A1A17'
+  - 'Idiomatic plotnine layering: per-layer data frames, coord_fixed(ratio=1), shared
+    color+shape legend, after_stat(''level'') driving contour alpha'
   weaknesses:
-  - Spec asks specifically for Kamb density contours; the implementation uses geom_density_2d
-    (Gaussian KDE) which approximates concentration but is not the Kamb method with
-    its expected-count significance contours.
-  - Per-cluster mean strike/dip annotations (e.g. '279/75') are placed at cluster
-    center minus a small y-offset and visually overlap the dense pole markers, slightly
-    reducing legibility of both the text and the underlying points.
-  - Perimeter degree labels (30/60/...) at geom_text size 3.6 are quite small; readable
-    at full 2400px but near the lower bound when scaled to ~400px mobile width.
-  - Great circles and density contours cross the whole net and partly overlap each
-    other and the radial grid, which is geologically expected but adds some visual
-    busyness in the net interior.
-  image_description: "Light render (plot-light.png):\n  Background: warm off-white\
-    \ (#FAF8F1) across plot and panel. PASS.\n  Chrome: dark title \"stereonet-equal-area\
-    \ · python · plotnine · anyplot.ai\" centered and crisp; black primitive circle;\
-    \ gray degree labels (30°..330°) and INK_SOFT perimeter ticks every 10°; bold\
-    \ black N/E/S/W cardinal labels; bottom legend with dark text on light elevated\
-    \ box. All readable.\n  Data: Bedding poles = green #009E73 circles (lower-right\
-    \ cluster), Fault = lavender #C475FD diamonds (left cluster), Joint = blue #4467A3\
-    \ squares (upper cluster); matching-color great-circle arcs; dashed gray KDE density\
-    \ contours; italic mean strike/dip annotations. First series is #009E73. \n  Legibility\
-    \ verdict: PASS\n\nDark render (plot-dark.png):\n  Background: warm near-black\
-    \ (#1A1A17). PASS.\n  Chrome: light title and white primitive circle; light-gray\
-    \ degree/tick labels; light N/E/S/W labels; legend box is dark (#242420) with\
-    \ white \"Feature type\" title and light-gray entries plus subtle border — verified\
-    \ by cropping, NO dark-on-dark failure.\n  Data: identical colors to light render\
-    \ (green circles, lavender diamonds, blue squares, matching great circles, dashed\
-    \ contours). Only chrome flipped. Brand green clearly visible on the dark surface.\n\
-    \  Legibility verdict: PASS"
+  - 'SC-03, SC-02 (both): every pole and great circle is drawn at 1/sqrt(2) of its
+    true radius: the great circles end at about 0.71 of the primitive instead of on
+    it (C2), and the steep joint poles (plunge ~15 deg) sit at about 0.60 of the radius
+    instead of about 0.86 → project lines so that plunge 0 lands on the primitive
+    (+41% radius). Likely cause: R_PRIM = sqrt(2) is used both as the primitive radius
+    and as the sqrt(2) factor in project(); draw the primitive at 1 or scale project()
+    by R_PRIM/sqrt(2) times sqrt(2)·sin((90°−plunge)/2) consistently.'
+  - 'SC-02 (both): the density layer is a Gaussian KDE (geom_density_2d) rather than
+    the Kamb contours the Notes ask for (C5) → Kamb counts on a grid (count within
+    the Kamb circle, contoured in multiples of sigma) via geom_contour. Likely cause:
+    geom_density_2d on poles_df.'
+  - 'VQ-05 (both): the net''s diameter fills only about 60% of the 2400 px width,
+    leaving about 300 px empty above N and below S and pushing the legend to the bottom
+    edge → about 75-80% of the width. Likely cause: VIEW_LIMIT = R_PRIM * 1.31.'
+  - 'Suggestion: the ''42°/30°'' mean label is crossed by a fault great circle; an
+    unrequested annotation layer, so either drop it or set it on a page-colored label
+    box.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1 across figure and panel.
+      Chrome: dark title 'stereonet-equal-area · python · plotnine · anyplot.ai' centered; heavy black primitive circle with INK_SOFT ticks every 10 deg; gray degree labels 30°..330°; bold N/E/S/W; subtle gray small circles and 30-deg radials; legend 'Feature type' (Bedding circle, Fault diamond, Joint square) in a framed box at the bottom. All readable.
+      Data: Bedding #009E73 circles clustered NW near the center, Fault #C475FD diamonds NE, Joint #4467A3 squares toward S; matching great circles (4 green, 3 lavender, 4 blue) that end at about 0.71 of the primitive radius; dashed gray alpha-ramped density contours around each cluster; italic colored mean labels 42°/30°, 148°/66°, 281°/75° below each cluster. First series is #009E73.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: light title, off-white primitive circle and ticks, light-gray degree labels, light N/E/S/W, legend box #242420 with light text and light border. No dark-on-dark text.
+      Data: identical green/lavender/blue marks and arcs; contours lighter gray dashed; brand green clearly visible. Only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, cardinal labels, legend all readable in both themes; perimeter
-          degree labels small (size 3.6) and mean annotations slightly tight.
+        comment: Title 13 pt, legend 10-11 pt, cardinal labels and degree labels all
+          at or above the style-guide references; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Mean strike/dip annotations overlap dense pole markers slightly;
-          no text-text collisions.
+        comment: No text-text collisions; pole overlap within clusters is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Pole markers size 3.5 prominent; great circles and contours clearly
-          visible.
+        comment: Poles at size 3.5 are prominent for 100 points; great circles, primitive,
+          ticks and dashed contours visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint colors plus redundant shape encoding.
+        comment: Imprint colors reinforced by circle/diamond/square shapes; CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Exact 2400x2400 square; net well-centered; nothing clipped.
+        passed: false
+        comment: Square 2400x2400 canvas, but the net spans only about 60% of the
+          width with wide empty bands above and below (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally blanked (correct for a stereonet); compass/degree
-          labels serve as orientation; title present.
+        comment: Axes blanked as a stereonet needs; N/E/S/W and degree labels orient
+          the reader
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Bedding=#009E73 first, canonical Imprint order; backgrounds theme-correct
-          in both renders.
+        comment: 'Bedding #009E73, Fault #C475FD, Joint #4467A3 in canonical order;
+          #FAF8F1 / #1A1A17 backgrounds; same data colors in both renders'
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Full custom stereonet net, per-category shapes, contours and annotations
-          — well beyond defaults.
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes;
+          the mean strike/dip annotations are an unrequested layer and earn nothing'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines/axes removed, subtle grid, generous whitespace.
+        passed: false
+        comment: 'A deliberate line-weight hierarchy: heavy primitive circle, 10-degree
+          ticks in INK_SOFT, grid at alpha 0.15, contours dashed and alpha-ramped
+          by level'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Three separated clusters with mean annotations and density contours
-          guide interpretation.
+        passed: false
+        comment: Data displayed; no focal hierarchy chosen beyond the Notes (the mean
+          labels are an unrequested annotation layer)
     spec_compliance:
-      score: 14
+      score: 11
       max: 15
       items:
       - id: SC-01
@@ -147,27 +143,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct equal-area lower-hemisphere stereonet.
+        comment: Lower-hemisphere equal-area stereonet with poles, great circles and
+          density contours
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Poles, great circles, primitive circle, 10-degree ticks, cardinal
-          labels, subtle net all present; density uses KDE rather than the requested
-          Kamb method.
+        passed: false
+        comment: 'C2: great circles stop at about 71% of the primitive radius instead
+          of running rim to rim; C5: density is geom_density_2d (Gaussian KDE), not
+          Kamb contours (defect lines)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: Strike/dip correctly mapped to poles and great circles.
+        passed: false
+        comment: 'Poles now plot opposite the dip direction, but every pole and arc
+          sits at 1/sqrt(2) of its true radius: the primitive is drawn at sqrt(2)
+          while project() maps the horizontal to radius 1 (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact title format; legend labels match feature types.
+        comment: Mandated title exact; legend 'Feature type' with Bedding/Fault/Joint
+          matches marks and arcs
     data_quality:
       score: 15
       max: 15
@@ -177,20 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Poles, great circles, contours, and three feature types fully exercise
-          the plot type.
+        comment: Three feature types with distinct gentle (bedding) and steep (fault,
+          joint) clusters, great circles and density contours exercise the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral geological strike/dip distributions.
+        comment: 'Plausible, neutral geological field campaign: bedding ~30 deg, faults
+          ~65 deg, joints ~75 deg'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Dips 5-89, strikes 0-360 — sensible domain values.
+        comment: Dips 5-89 deg and strikes 0-360 deg are sensible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -200,65 +202,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: Imports -> constants -> data -> plot -> save; one short project()
+          helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear projection math; no fake UI.
+        comment: Direct vector math for the projection; no fake UI, nothing a named
+          shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save.
-    library_features:
-      score: 8
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=6, height=6)
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Strong layered grammar with scales, coord_fixed, theme tokens.
+        passed: false
+        comment: 'Layered grammar: one ggplot with seven layers each taking its own
+          data frame, coord_fixed(ratio=1) keeps the net round, manual color and shape
+          scales share one legend'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: after_stat('level') alpha mapping, scale_shape_manual, multi-layer
-          ggplot composition.
+        passed: false
+        comment: geom_density_2d with after_stat('level') mapped to alpha through
+          scale_alpha_continuous
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T13:00:51Z'
 impl_tags:
   dependencies: []
   techniques:
-  - density-contour
+  - layer-composition
   - annotations
-  - custom-projection
-  - multi-series
-  - shape-encoding
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - kde
-  - coordinate-transform
-  - trigonometry
   styling:
-  - publication-ready
   - alpha-blending
-  - theme-adaptive
+  - publication-ready
