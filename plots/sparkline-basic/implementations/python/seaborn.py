@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
