@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -19,13 +19,11 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
+BAND_FILL = "rgba(107,106,99,0.12)" if THEME == "light" else "rgba(168,167,159,0.12)"  # muted grey at 12% alpha
 
 # Imprint palette
 BRAND = "#009E73"  # brand green — within-range points (first categorical series)
 NEUTRAL = INK  # totals / baseline / reference line (theme-adaptive)
-MUTED = INK_MUTED  # confidence-band fill (theme-adaptive)
 
 # Column constants
 OBSERVED = "Observed value"  # role: observed
@@ -57,7 +55,7 @@ fig.add_trace(
         x=np.concatenate([diag, diag[::-1]]),
         y=np.concatenate([diag + ks_band, (diag - ks_band)[::-1]]),
         fill="toself",
-        fillcolor="rgba(107,106,99,0.12)" if THEME == "light" else "rgba(168,167,159,0.12)",
+        fillcolor=BAND_FILL,
         line={"width": 0},
         name="95% KS confidence band",
         hoverinfo="skip",
