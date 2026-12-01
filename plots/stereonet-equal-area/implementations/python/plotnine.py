@@ -1,7 +1,7 @@
 """ anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-16
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-01
 """
 
 import os
@@ -39,47 +39,69 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — Bedding=brand green (always first), Fault=lavender, Joint=blue
-IMPRINT = {"Bedding": "#009E73", "Fault": "#C475FD", "Joint": "#4467A3"}
-SHAPES = {"Bedding": "o", "Fault": "D", "Joint": "s"}
+# Imprint palette: first group is brand green
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+SHAPES = ["o", "D", "s", "^", "v", "P", "X", "*"]
 
-# Data — geological field measurements (strike/dip for bedding, faults, joints)
+# Constants
+R_PRIM = np.sqrt(2)  # primitive circle radius of the Schmidt equal-area net
+VIEW_LIMIT = R_PRIM * 1.31  # half-width of the panel, leaves room for the perimeter labels
+GC_STEP = 10  # every 10th measurement of a feature type gets its great circle
+
+# Columns: set these to your table's column names
+STRIKE = "strike"  # role: strike
+DIP = "dip"  # role: dip
+DIP_DIRECTION = "dip_direction"  # role: dip_direction
+FEATURE_TYPE = "feature_type"  # role: feature_type
+X = "x"  # role: extra
+Y = "y"  # role: extra
+X_END = "x_end"  # role: extra
+Y_END = "y_end"  # role: extra
+LABEL = "label"  # role: extra
+PATH_ID = "path_id"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("field_measurements.csv")
+# Geological field measurements: strike/dip for bedding, faults and joints
 np.random.seed(42)
+strike = np.concatenate(
+    [np.random.normal(45, 12, 40)] + [np.random.normal(150, 15, 25)] + [np.random.normal(280, 20, 35)]
+)
+dip = np.concatenate(
+    [
+        np.clip(np.random.normal(30, 8, 40), 5, 85),
+        np.clip(np.random.normal(65, 10, 25), 10, 88),
+        np.clip(np.random.normal(75, 8, 35), 15, 89),
+    ]
+)
+df = pd.DataFrame(
+    {
+        STRIKE: strike % 360,
+        DIP: dip,
+        DIP_DIRECTION: (strike + 90) % 360,
+        FEATURE_TYPE: ["Bedding"] * 40 + ["Fault"] * 25 + ["Joint"] * 35,
+    }
+)
 
-bedding_strike = np.random.normal(45, 12, 40)
-bedding_dip = np.clip(np.random.normal(30, 8, 40), 5, 85)
+# Plot: reads only df and the constants above
+types = df[FEATURE_TYPE].unique().tolist()
 
-fault_strike = np.random.normal(150, 15, 25)
-fault_dip = np.clip(np.random.normal(65, 10, 25), 10, 88)
 
-joint_strike = np.random.normal(280, 20, 35)
-joint_dip = np.clip(np.random.normal(75, 8, 35), 15, 89)
+def project(trend, plunge):
+    """Schmidt equal-area projection of a lower-hemisphere line (angles in radians)."""
+    r = R_PRIM * np.sin((np.pi / 2 - plunge) / 2)
+    return r * np.sin(trend), r * np.cos(trend)
 
-strikes = np.concatenate([bedding_strike, fault_strike, joint_strike]) % 360
-dips = np.concatenate([bedding_dip, fault_dip, joint_dip])
-feature_types = ["Bedding"] * 40 + ["Fault"] * 25 + ["Joint"] * 35
 
-# Primitive circle radius for the Schmidt equal-area projection
-r_prim = np.sqrt(2)
+# Poles to planes: they plot opposite the dip direction
+pole_x, pole_y = project(np.radians((df[DIP_DIRECTION] + 180) % 360), np.radians(90 - df[DIP]))
+poles_df = pd.DataFrame({X: pole_x, Y: pole_y, FEATURE_TYPE: df[FEATURE_TYPE]})
 
-# Compute poles to planes (equal-area lower-hemisphere projection)
-pole_trend = np.radians((strikes + 90) % 360)
-pole_plunge = np.radians(90 - dips)
-pole_r = np.sqrt(2) * np.sin((np.pi / 2 - pole_plunge) / 2)
-pole_x = pole_r * np.sin(pole_trend)
-pole_y = pole_r * np.cos(pole_trend)
-poles_df = pd.DataFrame({"x": pole_x, "y": pole_y, "feature_type": feature_types})
-
-# Compute great circles for a few representative planes per feature type
+# Great circles for a sample of planes per feature type
 gc_rows = []
-gc_indices = {"Bedding": [0, 10, 20, 30], "Fault": [40, 48, 56], "Joint": [65, 75, 85]}
 gc_id = 0
-for ftype, indices in gc_indices.items():
-    for idx in indices:
-        if idx >= len(strikes):
-            continue
-        strike_rad = np.radians(strikes[idx])
-        dip_rad = np.radians(dips[idx])
+for ftype in types:
+    for strike_deg, dip_deg in df.loc[df[FEATURE_TYPE] == ftype, [STRIKE, DIP]].to_numpy()[::GC_STEP]:
+        strike_rad, dip_rad = np.radians(strike_deg), np.radians(dip_deg)
         strike_vec = np.array([np.sin(strike_rad), np.cos(strike_rad), 0.0])
         dip_dir_rad = strike_rad + np.pi / 2
         dip_vec = np.array(
@@ -89,89 +111,84 @@ for ftype, indices in gc_indices.items():
             pt = np.cos(a) * dip_vec + np.sin(a) * strike_vec
             if pt[2] > 0:
                 pt = -pt
-            horiz = np.sqrt(pt[0] ** 2 + pt[1] ** 2)
-            plunge = np.arctan2(-pt[2], horiz)
-            trend = np.arctan2(pt[0], pt[1])
-            r = np.sqrt(2) * np.sin((np.pi / 2 - plunge) / 2)
-            x, y = r * np.sin(trend), r * np.cos(trend)
-            if x**2 + y**2 <= r_prim**2 * 1.01:
-                gc_rows.append({"x": x, "y": y, "feature_type": ftype, "gc_id": f"{ftype}_{gc_id}"})
+            plunge = np.arctan2(-pt[2], np.hypot(pt[0], pt[1]))
+            x, y = project(np.arctan2(pt[0], pt[1]), plunge)
+            if x**2 + y**2 <= R_PRIM**2 * 1.01:
+                gc_rows.append({X: x, Y: y, FEATURE_TYPE: ftype, PATH_ID: f"{ftype}_{gc_id}"})
         gc_id += 1
-
 gc_df = pd.DataFrame(gc_rows)
 
-# Stereonet net — primitive circle
+# Primitive circle
 circle_angles = np.linspace(0, 2 * np.pi, 361)
-prim_df = pd.DataFrame({"x": r_prim * np.cos(circle_angles), "y": r_prim * np.sin(circle_angles)})
+prim_df = pd.DataFrame({X: R_PRIM * np.cos(circle_angles), Y: R_PRIM * np.sin(circle_angles)})
 
-# Equal-area net grid — small circles at 30 deg dip intervals
+# Equal-area net grid: small circles every 30 deg of dip, radial lines every 30 deg of azimuth
 grid_rows = []
 for dip_interval in range(30, 90, 30):
-    plunge_rad = np.radians(90 - dip_interval)
-    r_circle = np.sqrt(2) * np.sin((np.pi / 2 - plunge_rad) / 2)
+    r_circle = R_PRIM * np.sin(np.radians(dip_interval) / 2)
     for angle in np.linspace(0, 2 * np.pi, 181):
-        grid_rows.append(
-            {"x": r_circle * np.cos(angle), "y": r_circle * np.sin(angle), "grid_id": f"dip_{dip_interval}"}
-        )
-
-# Radial lines at 30 deg azimuth intervals
+        grid_rows.append({X: r_circle * np.cos(angle), Y: r_circle * np.sin(angle), PATH_ID: f"dip_{dip_interval}"})
 for az in range(0, 360, 30):
     az_rad = np.radians(az)
-    for t in np.linspace(0, r_prim, 50):
-        grid_rows.append({"x": t * np.sin(az_rad), "y": t * np.cos(az_rad), "grid_id": f"az_{az}"})
-
+    for t in np.linspace(0, R_PRIM, 50):
+        grid_rows.append({X: t * np.sin(az_rad), Y: t * np.cos(az_rad), PATH_ID: f"az_{az}"})
 grid_df = pd.DataFrame(grid_rows)
 
 # Degree tick marks every 10 degrees around the perimeter
-tick_rows = []
-for deg in range(0, 360, 10):
-    rad = np.radians(deg)
-    inner, outer = r_prim * 0.97, r_prim * 1.0
-    tick_rows.append(
-        {"x1": inner * np.sin(rad), "y1": inner * np.cos(rad), "x2": outer * np.sin(rad), "y2": outer * np.cos(rad)}
+tick_rad = np.radians(np.arange(0, 360, 10))
+tick_df = pd.DataFrame(
+    {
+        X: R_PRIM * 0.97 * np.sin(tick_rad),
+        Y: R_PRIM * 0.97 * np.cos(tick_rad),
+        X_END: R_PRIM * np.sin(tick_rad),
+        Y_END: R_PRIM * np.cos(tick_rad),
+    }
+)
+
+# Cardinal direction labels and degree labels every 30 degrees
+card_deg = np.array([0, 90, 180, 270])
+card_df = pd.DataFrame(
+    {
+        X: R_PRIM * 1.13 * np.sin(np.radians(card_deg)),
+        Y: R_PRIM * 1.13 * np.cos(np.radians(card_deg)),
+        LABEL: ["N", "E", "S", "W"],
+    }
+)
+deg_values = np.array([d for d in range(0, 360, 30) if d not in card_deg])
+deg_label_df = pd.DataFrame(
+    {
+        X: R_PRIM * 1.1 * np.sin(np.radians(deg_values)),
+        Y: R_PRIM * 1.1 * np.cos(np.radians(deg_values)),
+        LABEL: [f"{d}°" for d in deg_values],
+    }
+)
+
+# Mean strike/dip per cluster, placed just below the cluster's points
+annot_rows = []
+for ftype in types:
+    sub = poles_df[poles_df[FEATURE_TYPE] == ftype]
+    meas = df[df[FEATURE_TYPE] == ftype]
+    annot_rows.append(
+        {
+            X: sub[X].mean(),
+            Y: sub[Y].min() - 0.12,
+            FEATURE_TYPE: ftype,
+            LABEL: f"{meas[STRIKE].mean():.0f}°/{meas[DIP].mean():.0f}°",
+        }
     )
-tick_df = pd.DataFrame(tick_rows)
+annot_df = pd.DataFrame(annot_rows)
 
-# Cardinal direction labels
-dir_labels = []
-for deg, label in [(0, "N"), (90, "E"), (180, "S"), (270, "W")]:
-    rad = np.radians(deg)
-    offset = r_prim * 1.13
-    dir_labels.append({"x": offset * np.sin(rad), "y": offset * np.cos(rad), "label": label})
-dir_df = pd.DataFrame(dir_labels)
-
-# Degree labels every 30 degrees (excluding cardinal directions)
-deg_labels = []
-for deg in range(0, 360, 30):
-    if deg in (0, 90, 180, 270):
-        continue
-    rad = np.radians(deg)
-    offset = r_prim * 1.09
-    deg_labels.append({"x": offset * np.sin(rad), "y": offset * np.cos(rad), "label": f"{deg}°"})
-deg_label_df = pd.DataFrame(deg_labels)
-
-# Mean strike/dip annotation per cluster (geological context)
-annotations = []
-for ftype in ["Bedding", "Fault", "Joint"]:
-    mask = poles_df["feature_type"] == ftype
-    cx, cy = poles_df.loc[mask, "x"].mean(), poles_df.loc[mask, "y"].mean()
-    mean_strike = strikes[np.array(feature_types) == ftype].mean()
-    mean_dip = dips[np.array(feature_types) == ftype].mean()
-    annotations.append({"x": cx, "y": cy - 0.14, "feature_type": ftype, "label": f"{mean_strike:.0f}°/{mean_dip:.0f}°"})
-annot_df = pd.DataFrame(annotations)
-
-# Plot — layered grammar of graphics on the equal-area net
 plot = (
     ggplot()
     # Equal-area net grid (subtle, theme-adaptive)
-    + geom_path(aes(x="x", y="y", group="grid_id"), data=grid_df, color=INK, size=0.3, alpha=0.15)
+    + geom_path(aes(x=X, y=Y, group=PATH_ID), data=grid_df, color=INK, size=0.3, alpha=0.15)
     # Primitive circle (projection boundary)
-    + geom_path(aes(x="x", y="y"), data=prim_df, color=INK, size=1.2)
+    + geom_path(aes(x=X, y=Y), data=prim_df, color=INK, size=1.2)
     # Perimeter degree ticks
-    + geom_segment(aes(x="x1", y="y1", xend="x2", yend="y2"), data=tick_df, color=INK_SOFT, size=0.6)
+    + geom_segment(aes(x=X, y=Y, xend=X_END, yend=Y_END), data=tick_df, color=INK_SOFT, size=0.6)
     # Pole concentration density contours
     + geom_density_2d(
-        aes(x="x", y="y", alpha=after_stat("level")),
+        aes(x=X, y=Y, alpha=after_stat("level")),
         data=poles_df,
         color=INK_MUTED,
         size=0.6,
@@ -180,29 +197,29 @@ plot = (
     )
     + scale_alpha_continuous(range=(0.25, 0.7))
     # Great circles for representative planes
-    + geom_path(aes(x="x", y="y", color="feature_type", group="gc_id"), data=gc_df, size=0.9, alpha=0.65)
+    + geom_path(aes(x=X, y=Y, color=FEATURE_TYPE, group=PATH_ID), data=gc_df, size=0.9, alpha=0.65)
     # Poles to planes
-    + geom_point(
-        aes(x="x", y="y", color="feature_type", shape="feature_type"), data=poles_df, size=3.5, alpha=0.9, stroke=0.5
-    )
+    + geom_point(aes(x=X, y=Y, color=FEATURE_TYPE, shape=FEATURE_TYPE), data=poles_df, size=3.5, alpha=0.9, stroke=0.5)
     # Cardinal direction labels
-    + geom_text(aes(x="x", y="y", label="label"), data=dir_df, size=7, fontweight="bold", color=INK)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=card_df, size=7, fontweight="bold", color=INK)
     # Perimeter degree labels
-    + geom_text(aes(x="x", y="y", label="label"), data=deg_label_df, size=3.6, color=INK_SOFT)
+    + geom_text(aes(x=X, y=Y, label=LABEL), data=deg_label_df, size=5, color=INK_SOFT)
     # Mean strike/dip per cluster
     + geom_text(
-        aes(x="x", y="y", label="label", color="feature_type"),
+        aes(x=X, y=Y, label=LABEL, color=FEATURE_TYPE),
         data=annot_df,
-        size=4.0,
+        size=4.5,
         fontstyle="italic",
         fontweight="bold",
         show_legend=False,
     )
-    + scale_color_manual(name="Feature type", values=IMPRINT)
-    + scale_shape_manual(name="Feature type", values=SHAPES)
+    + scale_color_manual(
+        name="Feature type", values=[IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(types))], limits=types
+    )
+    + scale_shape_manual(name="Feature type", values=[SHAPES[i % len(SHAPES)] for i in range(len(types))], limits=types)
     + coord_fixed(ratio=1)
-    + scale_x_continuous(limits=(-1.85, 1.85))
-    + scale_y_continuous(limits=(-1.85, 1.85))
+    + scale_x_continuous(limits=(-VIEW_LIMIT, VIEW_LIMIT))
+    + scale_y_continuous(limits=(-VIEW_LIMIT, VIEW_LIMIT))
     + labs(title="stereonet-equal-area · python · plotnine · anyplot.ai")
     + theme(
         figure_size=(6, 6),
