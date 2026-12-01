@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -13,7 +13,7 @@ import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, FixedTicker, HoverTool
 from bokeh.plotting import figure
-from scipy.cluster.hierarchy import leaves_list, linkage
+from scipy.cluster.hierarchy import dendrogram, linkage
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -25,7 +25,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette: position 1 for branches inside a cluster, position 3 for the merges above the cut
+# Imprint palette: position 1 for branches inside a cluster, position 2 for the merges above the cut
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
 # Constants
@@ -56,26 +56,25 @@ df = pd.DataFrame(
 labels = df.index.tolist()
 n_samples = len(labels)
 linkage_matrix = linkage(df.to_numpy(), method="ward")
-leaf_order = leaves_list(linkage_matrix)
-ordered_labels = [labels[i] for i in leaf_order]
 max_dist = linkage_matrix[:, 2].max()
 cut_height = CUT_SHARE * max_dist
 
-# Leaf positions along the common baseline, then one U-shaped link per merge at its true distance
-node_x = {leaf: pos for pos, leaf in enumerate(leaf_order)}
-node_y = dict.fromkeys(range(n_samples), 0.0)
+# scipy lays out the U-shaped links; sorted by merge distance they match the rows of the linkage matrix
+tree = dendrogram(linkage_matrix, no_plot=True)
+leaf_order = tree["leaves"]
+ordered_labels = [labels[i] for i in leaf_order]
+link_rows = np.argsort(np.array(tree["dcoord"])[:, 1], kind="stable")
 members = {i: [labels[i]] for i in range(n_samples)}
 branches = {"within": [], "between": []}
-for step, (left, right, dist, count) in enumerate(linkage_matrix):
-    left, right, node = int(left), int(right), n_samples + step
-    node_x[node] = (node_x[left] + node_x[right]) / 2
-    node_y[node] = dist
-    members[node] = members[left] + members[right]
+for step, link in enumerate(link_rows):
+    left, right, dist, count = linkage_matrix[step]
+    left, right = int(left), int(right)
+    members[n_samples + step] = members[left] + members[right]
     kind = "between" if dist > cut_height else "within"
     branches[kind].append(
         {
-            "xs": [node_x[left], node_x[left], node_x[right], node_x[right]],
-            "ys": [node_y[left], dist, dist, node_y[right]],
+            "xs": [x / 10 - 0.5 for x in tree["icoord"][link]],
+            "ys": tree["dcoord"][link],
             "distance": f"{dist:.2f}",
             "size": f"{int(count)} items",
             "left": ", ".join(members[left][:3]) + ("..." if len(members[left]) > 3 else ""),
@@ -101,7 +100,7 @@ p = figure(
 
 # Dendrogram branches: one renderer per color class so the legend explains each
 renderers = []
-styles = {"within": ("Within-cluster", IMPRINT_PALETTE[0]), "between": ("Between-cluster", IMPRINT_PALETTE[2])}
+styles = {"within": ("Within-cluster", IMPRINT_PALETTE[0]), "between": ("Between-cluster", IMPRINT_PALETTE[1])}
 for kind, (legend_text, color) in styles.items():
     if not branches[kind]:
         continue
