@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-20
@@ -17,126 +17,115 @@ LetsPlot.setup_html()
 # Theme-adaptive chrome tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-GRID = "#E0DDD6" if THEME == "light" else "#2E2E2A"
+GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"  # INK at 15 %
 
-# Imprint categorical palette — positions used by name, not ordinal
+# Imprint palette, all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Patient trajectory: Imprint position 5 (matte red — semantic: clinical concern / growth faltering)
-PATIENT_COLOR = IMPRINT_PALETTE[4]  # "#AE3030"
 
-# ---------------------------------------------------------------------------
-# Data — WHO-approximated weight-for-age for boys 0-36 months
-# ---------------------------------------------------------------------------
-np.random.seed(42)
-age_months = np.arange(0, 37, 1)
+# Constants
+# Boys convention: blue tones (Imprint blue, cyan); patient in matte red, the semantic anchor for clinical concern
+BLUE = IMPRINT_PALETTE[2]
+CYAN = IMPRINT_PALETTE[5]
+PATIENT_COLOR = IMPRINT_PALETTE[4]
 
-# Smooth log-growth approximating WHO median for boys
-percentile_50 = 3.3 + 3.8 * np.log1p(age_months * 0.6)
+# Columns: set these to your table's column names
+AGE_MONTHS = "Age (months)"  # role: age_months
+MEASUREMENT = "Weight (kg)"  # role: measurement
+PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+PATIENT_AGE = "Patient age (months)"  # role: patient_age
+PATIENT_VALUE = "Patient weight (kg)"  # role: patient_value
 
-# SD widens with age (heteroscedastic spread)
-spread = 0.25 + 0.03 * age_months
-percentile_3 = percentile_50 - 1.88 * spread
-percentile_10 = percentile_50 - 1.28 * spread
-percentile_25 = percentile_50 - 0.67 * spread
-percentile_75 = percentile_50 + 0.67 * spread
-percentile_90 = percentile_50 + 1.28 * spread
-percentile_97 = percentile_50 + 1.88 * spread
-
-# Individual patient — growth faltering episode (months 9–18) then catch-up
-patient_ages = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
-patient_weights = np.array([3.5, 4.6, 5.8, 7.2, 8.1, 9.0, 9.6, 10.1, 10.8, 12.4, 14.0, 15.2])
-
-df_bands = pd.DataFrame(
+# Data: WHO-approximated weight-for-age for boys 0-36 months, one row per age;
+# replace this block with your own table, for example df = pd.read_csv("growth.csv")
+age = np.arange(0, 37, 1)
+median = 3.3 + 3.8 * np.log1p(age * 0.6)  # smooth log-growth approximating the WHO median for boys
+spread = 0.25 + 0.03 * age  # SD widens with age (heteroscedastic)
+visit_ages = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36]
+visit_weights = [
+    3.5,
+    4.6,
+    5.8,
+    7.2,
+    8.1,
+    9.0,
+    9.6,
+    10.1,
+    10.8,
+    12.4,
+    14.0,
+    15.2,
+]  # faltering at 9-18 months, then catch-up
+patient_weight = dict(zip(visit_ages, visit_weights, strict=True))
+df = pd.DataFrame(
     {
-        "age": age_months,
-        "p3": percentile_3,
-        "p10": percentile_10,
-        "p25": percentile_25,
-        "p50": percentile_50,
-        "p75": percentile_75,
-        "p90": percentile_90,
-        "p97": percentile_97,
+        AGE_MONTHS: age,
+        **{
+            name: median + z * spread
+            for name, z in zip(PERCENTILES, [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88], strict=True)
+        },
+        PATIENT_AGE: [a if a in patient_weight else np.nan for a in age],
+        PATIENT_VALUE: [patient_weight.get(a, np.nan) for a in age],
     }
 )
 
-p50_at_patient = np.interp(patient_ages, age_months, percentile_50)
-p25_at_patient = np.interp(patient_ages, age_months, percentile_25)
-p75_at_patient = np.interp(patient_ages, age_months, percentile_75)
-df_patient = pd.DataFrame(
-    {
-        "age": patient_ages,
-        "weight": patient_weights,
-        "p50_ref": np.round(p50_at_patient, 1),
-        "p25_ref": np.round(p25_at_patient, 1),
-        "p75_ref": np.round(p75_at_patient, 1),
-    }
+# Plot: reads only df and the constants above
+P3, P10, P25, P50, P75, P90, P97 = PERCENTILES
+patient = df.dropna(subset=[PATIENT_VALUE]).round({P25: 1, P50: 1, P75: 1})
+last_age = df[AGE_MONTHS].max()
+labels = pd.DataFrame(
+    {AGE_MONTHS: last_age + 0.5, MEASUREMENT: df[PERCENTILES].iloc[-1].to_numpy(), "label": PERCENTILES}
 )
 
-# Right-margin percentile labels
-label_x = 36.5
-df_labels = pd.DataFrame(
-    {
-        "age": [label_x] * 7,
-        "weight": [
-            percentile_3[-1],
-            percentile_10[-1],
-            percentile_25[-1],
-            percentile_50[-1],
-            percentile_75[-1],
-            percentile_90[-1],
-            percentile_97[-1],
-        ],
-        "label": ["P3", "P10", "P25", "P50", "P75", "P90", "P97"],
-    }
-)
+low, high = df[P3].min(), max(df[P97].max(), df[PATIENT_VALUE].max())
+pad = high - low
 
-# ---------------------------------------------------------------------------
-# Color scheme — Imprint palette members for boys convention, graduated by proximity to median
-# Outer extremes: Imprint blue (#4467A3, slot 3); inner/mid: Imprint cyan (#2ABCCD, slot 6)
-# ---------------------------------------------------------------------------
-blue_outer = IMPRINT_PALETTE[2]  # "#4467A3" — extreme percentiles (P3, P97)
-blue_mid = IMPRINT_PALETTE[5]  # "#2ABCCD" — mid bands (P10, P90)
-blue_inner = IMPRINT_PALETTE[5]  # "#2ABCCD" — inner band (P25, P75), lower alpha → appears lighter
-blue_median = IMPRINT_PALETTE[2]  # "#4467A3" — median P50 line
+title = "Boys Weight-for-Age · line-growth-percentile · python · letsplot · anyplot.ai"
+title_size = round(16 * 67 / len(title)) if len(title) > 67 else 16
 
-# Rich tooltips — lets-plot-native structured interactivity
 patient_tooltips = (
     layer_tooltips()
     .title("Patient Visit")
-    .line("Age|@age months")
-    .line("Weight|@weight kg")
-    .line("P50 ref|@p50_ref kg")
-    .line("P25–P75|@p25_ref – @p75_ref kg")
+    .line(f"Age|@{{{AGE_MONTHS}}} months")
+    .line(f"Weight|@{{{PATIENT_VALUE}}} kg")
+    .line(f"P50 ref|@{{{P50}}} kg")
+    .line(f"P25–P75|@{{{P25}}} – @{{{P75}}} kg")
 )
 
-# ---------------------------------------------------------------------------
-# Plot
-# ---------------------------------------------------------------------------
+# Percentile bands: darker at the extremes, lighter near the median
+bands = [
+    (P3, P10, BLUE, 0.35),
+    (P90, P97, BLUE, 0.35),
+    (P10, P25, CYAN, 0.30),
+    (P75, P90, CYAN, 0.30),
+    (P25, P75, CYAN, 0.28),
+]
+# Boundary lines per percentile: (color, size, alpha), the median emphasized
+lines = {
+    P3: (BLUE, 0.9, 0.75),
+    P10: (CYAN, 0.8, 0.70),
+    P25: (CYAN, 0.7, 0.70),
+    P50: (BLUE, 1.8, 1.0),
+    P75: (CYAN, 0.7, 0.70),
+    P90: (CYAN, 0.8, 0.70),
+    P97: (BLUE, 0.9, 0.75),
+}
+
+plot = ggplot(df)
+for lower, upper, color, alpha in bands:
+    plot += geom_ribbon(aes(x=AGE_MONTHS, ymin=lower, ymax=upper), fill=color, alpha=alpha, tooltips="none")
+for column, (color, size, alpha) in lines.items():
+    plot += geom_line(aes(x=AGE_MONTHS, y=column), color=color, size=size, alpha=alpha, tooltips="none")
+
 plot = (
-    ggplot()
-    # Percentile bands — graduated opacity (darker at extremes, lighter near median)
-    + geom_ribbon(aes(x="age", ymin="p3", ymax="p10"), data=df_bands, fill=blue_outer, alpha=0.35, tooltips="none")
-    + geom_ribbon(aes(x="age", ymin="p90", ymax="p97"), data=df_bands, fill=blue_outer, alpha=0.35, tooltips="none")
-    + geom_ribbon(aes(x="age", ymin="p10", ymax="p25"), data=df_bands, fill=blue_mid, alpha=0.30, tooltips="none")
-    + geom_ribbon(aes(x="age", ymin="p75", ymax="p90"), data=df_bands, fill=blue_mid, alpha=0.30, tooltips="none")
-    + geom_ribbon(aes(x="age", ymin="p25", ymax="p75"), data=df_bands, fill=blue_inner, alpha=0.28, tooltips="none")
-    # Percentile boundary lines — improved visibility
-    + geom_line(aes(x="age", y="p3"), data=df_bands, color=blue_outer, size=0.9, alpha=0.75, tooltips="none")
-    + geom_line(aes(x="age", y="p10"), data=df_bands, color=blue_mid, size=0.8, alpha=0.70, tooltips="none")
-    + geom_line(aes(x="age", y="p25"), data=df_bands, color=blue_inner, size=0.7, alpha=0.70, tooltips="none")
-    + geom_line(aes(x="age", y="p50"), data=df_bands, color=blue_median, size=1.8, tooltips="none")
-    + geom_line(aes(x="age", y="p75"), data=df_bands, color=blue_inner, size=0.7, alpha=0.70, tooltips="none")
-    + geom_line(aes(x="age", y="p90"), data=df_bands, color=blue_mid, size=0.8, alpha=0.70, tooltips="none")
-    + geom_line(aes(x="age", y="p97"), data=df_bands, color=blue_outer, size=0.9, alpha=0.75, tooltips="none")
-    # Patient trajectory — Imprint #AE3030 (semantic: clinical growth concern)
-    + geom_line(aes(x="age", y="weight"), data=df_patient, color=PATIENT_COLOR, size=1.4, tooltips="none")
+    plot
+    # Patient trajectory
+    + geom_line(aes(x=AGE_MONTHS, y=PATIENT_VALUE), data=patient, color=PATIENT_COLOR, size=1.4, tooltips="none")
     + geom_point(
-        aes(x="age", y="weight"),
-        data=df_patient,
+        aes(x=AGE_MONTHS, y=PATIENT_VALUE),
+        data=patient,
         color=PATIENT_COLOR,
         fill="white",
         shape=21,
@@ -146,22 +135,21 @@ plot = (
     )
     # Right-margin percentile labels
     + geom_text(
-        aes(x="age", y="weight", label="label"), data=df_labels, size=5, color=INK_MUTED, hjust=0, tooltips="none"
+        aes(x=AGE_MONTHS, y=MEASUREMENT, label="label"), data=labels, size=5, color=INK_MUTED, hjust=0, tooltips="none"
     )
-    # Axis formatting
-    + scale_x_continuous(breaks=list(range(0, 37, 6)), limits=[0, 40], format="{d}")
+    + scale_x_continuous(
+        breaks=list(np.arange(df[AGE_MONTHS].min(), last_age + 1, 6)),
+        limits=[df[AGE_MONTHS].min(), last_age + 4],
+        format="{d}",
+    )
     + scale_y_continuous(format=".1f")
-    + coord_cartesian(ylim=[1, 18])
-    + labs(
-        title="Boys Weight-for-Age · line-growth-percentile · python · letsplot · anyplot.ai",
-        x="Age (months)",
-        y="Weight (kg)",
-    )
+    + coord_cartesian(ylim=[low - 0.1 * pad, high + 0.03 * pad])
+    + labs(title=title, x=AGE_MONTHS, y=MEASUREMENT)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
-        plot_title=element_text(size=16, face="bold", color=INK),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
+        plot_title=element_text(size=title_size, face="bold", color=INK),
         axis_title=element_text(size=12, color=INK),
         axis_text=element_text(size=10, color=INK_SOFT),
         axis_line=element_line(color=INK_SOFT, size=0.4),
@@ -174,6 +162,6 @@ plot = (
     + ggsize(800, 450)
 )
 
-# Save both PNG and HTML (interactive) — theme-suffixed
+# Save both PNG and HTML (interactive), theme-suffixed
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
 ggsave(plot, f"plot-{THEME}.html", path=".")
