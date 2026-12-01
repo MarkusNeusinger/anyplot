@@ -1,7 +1,7 @@
 """anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-16
+Quality: pending | Updated: 2026-06-16
 """
 
 import os
