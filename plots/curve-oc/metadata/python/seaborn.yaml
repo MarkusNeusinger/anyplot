@@ -2,111 +2,101 @@ library: seaborn
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:39:18Z'
-updated: '2026-06-20T11:24:29Z'
+updated: '2026-12-01T21:58:08Z'
 generated_by: claude-sonnet
-workflow_run: 27869008328
+workflow_run: 46753504063
 issue: 4553
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - Monte Carlo simulation approach with seaborn CI bands (errorbar='se', 1.96) is
-    the perfect idiomatic use of seaborn's statistical aggregation — shows the library's
-    distinctive strength
-  - 'Full Imprint palette compliance: first series #009E73, second #C475FD, third
-    #4467A3; amber #DDCC77 for caution markers; correct backgrounds in both themes'
-  - 'Comprehensive spec coverage: AQL/LTPD reference lines, producer''s/consumer''s
-    risk annotations with amber markers and arrows, three sampling plans, x-range
-    0–0.20'
-  - Theme-adaptive chrome done correctly — all text, annotations, legend, grid colours
-    flip properly between light (#FAF8F1) and dark (#1A1A17) without any dark-on-dark
-    failure
-  - 'Clean code structure: no classes/functions, vectorised Monte Carlo loop, seed=42
-    for reproducibility, no bbox_inches=''tight'' on savefig'
+  - Axes-level sns.lineplot with hue on a long-format frame maps the three plans to
+    Imprint positions 1-3 with an automatic legend
+  - Acceptance probabilities computed exactly with binom.cdf on a 161-point grid,
+    so every curve is smooth, starts at 1 and never rises
+  - AQL and LTPD dashed reference lines named in a band above the curves, and producer's/consumer's
+    risk marked with amber points and boxed, arrowed annotations whose alpha and beta
+    values come from binom.cdf
+  - 'Theme-adaptive chrome threaded through sns.set_theme rc and explicit tokens:
+    no dark-on-dark text, elevated legend and annotation boxes in both renders'
   weaknesses:
-  - Annotation text (Producer's risk, Consumer's risk) and AQL/LTPD labels are set
-    at fontsize=8 — at the very edge of mobile readability when the 3200×1800 canvas
-    is scaled to 400px width; bumping to fontsize=9 would add safety margin without
-    layout risk
-  - 'DE-01 moderate: design is clean and professional but the annotation-driven approach
-    is the primary sophistication lift; no emphasis technique (e.g. shading the AQL-to-LTPD
-    band, or varying line dash style across plans) that would further differentiate
-    sampling plans at a glance'
+  - 'Suggestion: format the reference labels alike (LTPD = 0.10 next to AQL = 0.02)
+    so the two thresholds read as a pair.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "curve-oc · python · seaborn · anyplot.ai" in medium-weight dark ink at fontsize=12 is fully readable. X-axis label "Fraction Defective (p)" and Y-axis label "Probability of Acceptance P(a)" both at fontsize=10, dark ink, clearly legible. Tick labels at fontsize=8 in INK_SOFT (#4A4A44) are readable. AQL=0.02 and LTPD=0.1 labels at fontsize=8 at top of plot area are small but readable at full resolution.
-      Data: Three OC S-curves in Imprint palette order (#009E73 green for n=50,c=1; #C475FD lavender for n=80,c=2; #4467A3 blue for n=100,c=2) with CI bands. Amber (#DDCC77) dot markers at AQL and LTPD risk points. Dashed grey reference lines at AQL=0.02 and LTPD=0.10. Annotation boxes with rounded corners label producer's risk (α=0.216) and consumer's risk (β=0.011) with arrows.
-      Legibility verdict: PASS — all text readable, no light-on-light failures
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'curve-oc · python · seaborn · anyplot.ai' in dark ink at the top centre; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)' and tick labels (0.000-0.200, 0.0-1.0) in dark/soft ink, all readable; subtle horizontal grid; legend 'Sampling Plan' in an elevated box upper right; muted 'AQL = 0.02' and 'LTPD = 0.1' labels beside the dashed reference lines
+      Data: three smooth falling OC curves, n=50 c=1 in #009E73 green (first series), n=80 c=2 in #C475FD lavender, n=100 c=2 in #4467A3 blue; green and lavender cross near p=0.033; amber #DDCC77 points at (0.02, 0.784) and (0.10, 0.011) on the lavender curve with boxed arrowed labels 'Producer's risk α = 0.216' and 'Consumer's risk β = 0.011'
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title readable in near-white ink. Axis labels and tick labels adapt correctly to INK (#F0EFE8) / INK_SOFT (#B8B7B0) tokens — no dark-on-dark failure observed. Legend box uses ELEVATED_BG (#242420) with INK_SOFT border, legible.
-      Data: Identical Imprint palette data colors to light render — green, lavender, blue curves; amber risk markers unchanged. CI bands visible against dark background. Reference lines and annotations adapt to dark chrome correctly.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failure
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, axis titles and tick labels in light ink, all readable; no dark-on-dark text; legend and annotation boxes on the #242420 elevated surface with light outlines; grid subtle
+      Data: the same green, lavender and blue curves and amber markers as the light render, identical hues
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/axis labels/ticks all readable in both themes; annotation and
-          AQL/LTPD labels at fontsize=8 are at the minimum mobile-readable size —
-          small but acceptable
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend, reference labels and
+          annotations 8 pt, all set explicitly; every text element reads clearly in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap; annotation boxes positioned
-          clear of curves
+        comment: No text collides with text or data; annotation boxes sit in empty
+          space, AQL/LTPD labels in a band above the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at linewidth=2.5 clearly visible; CI bands add depth; amber
-          markers prominent at risk points
+        comment: Lines at 2.5 width clearly visible; amber risk points prominent;
+          legend line samples match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe; amber anchor correctly used for caution;
-          no red-green sole signal
+        comment: Green, lavender and blue are CVD-distinct; no red-green sole signal;
+          amber risk points read by size and position on the curve
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; figsize=(8,4.5) dpi=400 → 3200x1800; no bbox_inches=tight;
-          legend, annotations, and reference labels all within bounds
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas, legend
+          in the empty upper right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct; x-axis 'Fraction Defective (p)' and y-axis
-          'Probability of Acceptance P(a)' are descriptive with notation
+        comment: '''Fraction Defective (p)'' and ''Probability of Acceptance P(a)''
+          are descriptive with notation'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD, third #4467A3 — canonical
-          Imprint order; backgrounds #FAF8F1 light / #1A1A17 dark; data colours identical
-          across themes'
+        comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3) in order; amber
+          #DDCC77 in its warning/caution anchor role for the risk points; backgrounds
+          #FAF8F1 / #1A1A17; data colours identical across themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,24 +104,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Professional finish above default: clean annotation boxes, amber
-          risk markers, well-styled legend; CI bands add statistical richness; not
-          exceptional but above average'
+        comment: 'Beyond baseline: rounded elevated-surface annotation boxes with
+          muted outlines and a deliberate 12/10/8 pt hierarchy with medium-weight
+          title and legend title'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, tick length=0, y-axis-only subtle grid
-          (alpha=0.15), elevated background legend box — good refinement above default
+        comment: 'Beyond baseline: tick marks removed (length=0), y-only grid, reference
+          labels pinned to an axes-fraction band above the curves so they never meet
+          the data'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Annotations explicitly name producer's and consumer's risk with values;
-          AQL/LTPD reference lines contextualise sampling thresholds; multiple curves
-          enable direct comparison
+        comment: Plan choice n=80 vs n=100 at the same c=2 isolates the effect of
+          sample size next to the n=50 c=1 plan, so the discrimination comparison
+          reads; the risk marks themselves are what the Notes prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -141,30 +132,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct OC curve — probability of acceptance vs fraction defective,
-          S-shaped
+        comment: 'Correct OC curve: P(accept) against fraction defective for three
+          single-sample plans'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: AQL+LTPD vertical reference lines, producer's risk (alpha) and consumer's
-          risk (beta) annotated, 3 sampling plans (within spec's 2-4 range), x-range
-          0-0.20, binomial CDF used
+        comment: C1 three plans in a legend; C2 smooth exact binomial CDF lines on
+          161 points per plan, starting at 1 and never rising; C3 x 0-0.20; C4 dashed
+          AQL/LTPD lines named; C5 alpha at AQL and beta at LTPD as labeled points
+          on the n=80 curve
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Fraction defective on x (0-0.20), P(accept) on y (0-1); all curves
-          span full x range
+        comment: x = fraction defective, y = P(accept) from 0; axes fit the data with
+          readable ticks; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'curve-oc · python · seaborn · anyplot.ai' correct; legend
-          titled 'Sampling Plan' with plan labels n=50/c=1, n=80/c=2, n=100/c=2
+          'Sampling Plan' with readable plan labels
     data_quality:
       score: 15
       max: 15
@@ -174,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full OC curve shown with S-shape, CI bands, risk markers, reference
-          lines, multiple plans for comparison
+        comment: Shoulder, steep fall and tail all shown; plans differ in steepness
+          so discrimination reads; risks at both quality levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AQL=2%, LTPD=10% are realistic industry acceptance sampling values;
-          n=50/80/100 c=1/2 are plausible plan parameters; binomial CDF is the correct
-          model
+        comment: AQL 2 %, LTPD 10 %, plans n=50/80/100 with c=1/2 are realistic incoming-inspection
+          parameters
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: X-range 0-0.20 appropriate (spec suggests 0.15-0.20 upper bound);
-          5000 Monte Carlo runs per point gives smooth curves; 50 x-points adequate
+        comment: 'Checked: n=80, c=2 gives P(a)=0.784 at p=0.02 (alpha 0.2156, labeled
+          0.216) and P(a)=0.0107 at p=0.10 (beta labeled 0.011), computed with binom.cdf;
+          markers sit on the n=80 curve; no Check values bullet in the spec'
     code_quality:
       score: 10
       max: 10
@@ -200,66 +192,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear structure; loop over plans list is
-          idiomatic
+        comment: Imports, data, plot, save top to bottom; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic Monte Carlo output
+        comment: 'Deterministic: exact binom.cdf on a fixed grid, no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, matplotlib.pyplot, numpy, pandas, seaborn,
-          scipy.stats.binom'
+        comment: All imports used (os, plt, numpy, pandas, seaborn, binom)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorised binomial sampling, concise long-format DataFrame construction,
-          no fake UI
+        comment: Data block is binom.cdf(c, n, x_grid) per plan in a small long-format
+          frame; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png; no bbox_inches='tight'; facecolor=PAGE_BG
-          on savefig; current seaborn 0.13 API
+        comment: Saves plot-{THEME}.png at 3200x1800; current seaborn 0.13 API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Axes-level sns.lineplot with hue and errorbar — the recommended seaborn
-          pattern; sns.set_theme for global chrome; axes-level API throughout
+        comment: 'Axes-level sns.lineplot with long-format data and hue mapping, sns.set_theme
+          rc for chrome: the standard pattern, nothing beyond'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Uses seaborn's built-in statistical aggregation (errorbar='se', 1.96)
-          via Monte Carlo simulation — the rows-as-trials approach makes CI bands
-          emerge naturally from seaborn's aggregation engine, which is the library's
-          core differentiator
+        passed: false
+        comment: Nothing beyond the default hue-mapped lineplot
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T21:54:50Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - custom-legend
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
-  - alpha-blending
   - grid-styling
