@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' feynman-basic: Feynman Diagram for Particle Interactions
-#' Library: ggplot2 3.5.1 | R 4.4.1
-#' Quality: 93/100 | Created: 2026-06-03
+#' Library: ggplot2 4.0.3 | R 4.6.1
+#' Quality: 85/100 | Updated: 2026-12-01
 
 library(ggplot2)
 library(dplyr)
@@ -32,66 +32,77 @@ wavy_line <- function(x0, y0, x1, y1, n_waves = 3, amplitude = 0.35, n_pts = 300
          y = y0 + t * dy + wave * py)
 }
 
-# --- Helper: curly gluon line (higher-frequency sinusoid — visually curlier) -
-gluon_line <- function(x0, y0, x1, y1, n_loops = 6, amplitude = 0.42, n_pts = 500) {
+# --- Helper: curly gluon line (prolate cycloid — closed looped coils) ------
+gluon_line <- function(x0, y0, x1, y1, n_loops = 5, radius = 0.3, n_pts = 600) {
   t   <- seq(0, 1, length.out = n_pts)
   dx  <- x1 - x0;  dy  <- y1 - y0
   len <- sqrt(dx^2 + dy^2)
-  px  <- -dy / len; py  <-  dx / len
-  curl <- amplitude * sin(n_loops * 2 * pi * t)
-  tibble(x = x0 + t * dx + curl * px,
-         y = y0 + t * dy + curl * py)
+  ux  <- dx / len; uy  <- dy / len
+  px  <- -uy;      py  <- ux
+  phi    <- n_loops * 2 * pi * t
+  along  <- t * len - radius * 1.6 * sin(phi)
+  across <- radius * 1.6 * (1 - cos(phi)) / 2 * 1.4
+  tibble(x = x0 + along * ux + across * px,
+         y = y0 + along * uy + across * py)
 }
 
 # --- Diagram: gg -> H -> gamma gamma (Higgs via gluon fusion) ---------------
 # Coordinate space: x in [0, 16], y in [0, 9]  (16:9 aspect ratio)
 #
-# Process: two gluons (curly) fuse via a top-quark loop (fermion triangle)
-# producing a Higgs boson (dashed) that decays to two photons (wavy).
-# All 4 Feynman line types are shown.
+# Two curly gluons enter a top-quark triangle (left), a dashed Higgs line joins
+# it to a second top-quark triangle (right), and two wavy photons leave it.
+# 6 vertices and 11 lines, all four line types in one diagram.
 
-VT <- c(5.0, 6.2)   # top gluon-quark vertex
-VB <- c(5.0, 2.8)   # bottom gluon-quark vertex
-VR <- c(8.5, 4.5)   # quark-loop / Higgs emission vertex
-VH <- c(12.0, 4.5)  # Higgs decay vertex (H -> gamma gamma)
+VT <- c(4.6, 6.0)    # left triangle: top gluon vertex
+VB <- c(4.6, 3.0)    # left triangle: bottom gluon vertex
+VR <- c(7.4, 4.5)    # left triangle: Higgs emission vertex
+VH <- c(10.6, 4.5)   # right triangle: Higgs absorption vertex
+PT <- c(13.4, 6.0)   # right triangle: top photon vertex
+PB <- c(13.4, 3.0)   # right triangle: bottom photon vertex
 
 # Gluon lines (curly, ochre) — incoming from left
 gluons <- bind_rows(
-  gluon_line(0.5, 7.2, VT[1], VT[2], n_loops = 5) |> mutate(group = "g_top"),
-  gluon_line(0.5, 1.8, VB[1], VB[2], n_loops = 5) |> mutate(group = "g_bot")
+  gluon_line(0.8, 7.4, VT[1], VT[2], n_loops = 5) |> mutate(group = "g_top"),
+  gluon_line(VB[1], VB[2], 0.8, 1.6, n_loops = 5) |> mutate(group = "g_bot")
 )
 
-# Fermion (top quark) loop — triangle: VT -> VR -> VB -> VT
-quark_loop <- tibble(
-  x    = c(VT[1], VR[1], VB[1]),
-  y    = c(VT[2], VR[2], VB[2]),
-  xend = c(VR[1], VB[1], VT[1]),
-  yend = c(VR[2], VB[2], VT[2])
+# Fermion (top quark) loops — each side runs around its triangle in one direction
+quark_loops <- tibble(
+  x    = c(VT[1], VR[1], VB[1], PT[1], PB[1], VH[1]),
+  y    = c(VT[2], VR[2], VB[2], PT[2], PB[2], VH[2]),
+  xend = c(VR[1], VB[1], VT[1], PB[1], VH[1], PT[1]),
+  yend = c(VR[2], VB[2], VT[2], PB[2], VH[2], PT[2])
 )
 
-# Higgs propagator (dashed, lavender) — VR to VH
+# Arrowheads sit mid-side so the direction reads unbroken through every vertex
+quark_arrows <- quark_loops |>
+  mutate(mx = (x + xend) / 2, my = (y + yend) / 2,
+         ax = mx - (xend - x) * 0.02, ay = my - (yend - y) * 0.02,
+         axend = mx + (xend - x) * 0.02, ayend = my + (yend - y) * 0.02)
+
+# Higgs propagator (dashed, lavender) — between the two triangles
 higgs_seg <- tibble(x = VR[1], y = VR[2], xend = VH[1], yend = VH[2])
 
-# Photon lines (wavy, blue) — Higgs decays to two photons
+# Photon lines (wavy, blue) — leave the right triangle
 photons <- bind_rows(
-  wavy_line(VH[1], VH[2], 15.5, 7.2, n_waves = 3) |> mutate(group = "gamma_top"),
-  wavy_line(VH[1], VH[2], 15.5, 1.8, n_waves = 3) |> mutate(group = "gamma_bot")
+  wavy_line(PT[1], PT[2], 15.6, 7.6, n_waves = 3) |> mutate(group = "gamma_top"),
+  wavy_line(PB[1], PB[2], 15.6, 1.4, n_waves = 3) |> mutate(group = "gamma_bot")
 )
 
-# All four interaction vertices
+# All six interaction vertices
 vertices <- tibble(
-  x = c(VT[1], VB[1], VR[1], VH[1]),
-  y = c(VT[2], VB[2], VR[2], VH[2])
+  x = c(VT[1], VB[1], VR[1], VH[1], PT[1], PB[1]),
+  y = c(VT[2], VB[2], VR[2], VH[2], PT[2], PB[2])
 )
 
 # Particle labels — colored to match their line type
 labels_df <- tibble(
-  x     = c(0.2,      0.2,      10.25,    15.7,     15.7,     6.2),
-  y     = c(7.4,      1.6,      5.1,      7.4,      1.6,      4.5),
-  label = c("g",      "g",      "H",      "γ", "γ", "t"),
-  hjust = c(1.0,      1.0,      0.5,      0.0,      0.0,      0.5),
-  vjust = c(0.5,      0.5,      0.0,      0.5,      0.5,      0.5),
-  col   = c(COL_GLUON, COL_GLUON, COL_BOSON, COL_PHOTON, COL_PHOTON, COL_FERMION)
+  x     = c(0.5,      0.5,      9.0,       15.75,     15.75,     5.4,        12.7),
+  y     = c(7.6,      1.4,      4.75,      7.8,       1.2,       4.5,        4.5),
+  label = c("g",      "g",      "H",       "γ",       "γ",       "t",        "t"),
+  hjust = c(1.0,      1.0,      0.5,       0.0,       0.0,       0.5,        0.5),
+  vjust = c(0.5,      0.5,      0.0,       0.5,       0.5,       0.5,        0.5),
+  col   = c(COL_GLUON, COL_GLUON, COL_BOSON, COL_PHOTON, COL_PHOTON, COL_FERMION, COL_FERMION)
 )
 
 # --- Title ------------------------------------------------------------------
@@ -103,11 +114,15 @@ p <- ggplot() +
   # Gluon curly lines (ochre) — two incoming gluons
   geom_path(data = gluons, aes(x = x, y = y, group = group),
             color = COL_GLUON, linewidth = 1.0) +
-  # Top-quark fermion loop — triangle with directional arrows (green)
-  geom_segment(data = quark_loop,
+  # Top-quark fermion loops — solid triangle sides (green)
+  geom_segment(data = quark_loops,
                aes(x = x, y = y, xend = xend, yend = yend),
+               color = COL_FERMION, linewidth = 1.0) +
+  # Mid-side arrowheads giving the loop direction
+  geom_segment(data = quark_arrows,
+               aes(x = ax, y = ay, xend = axend, yend = ayend),
                color = COL_FERMION, linewidth = 1.0,
-               arrow = arrow(length = unit(0.20, "cm"), type = "closed", ends = "last")) +
+               arrow = arrow(length = unit(0.22, "cm"), type = "closed", ends = "last")) +
   # Higgs scalar propagator (lavender dashed)
   geom_segment(data = higgs_seg, aes(x = x, y = y, xend = xend, yend = yend),
                color = COL_BOSON, linewidth = 1.2, linetype = "dashed") +
