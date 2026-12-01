@@ -1,13 +1,12 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-20
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
 
@@ -41,10 +40,17 @@ sns.set_theme(
 )
 sns.set_context("notebook", font_scale=0.8)
 
-# Data — 10 surface-quality defect categories (paint/surface/rework domain), descending frequency
-data = pd.DataFrame(
+# Constants
+THRESHOLD = 80  # Pareto 80/20 reference, in percent of the total
+
+# Columns: set these to your table's column names
+DEFECT = "Defect type"  # role: category
+COUNT = "Frequency (count)"  # role: count
+
+# Data: replace this block with your own table, for example df = pd.read_csv("defects.csv")
+df = pd.DataFrame(
     {
-        "defect": [
+        DEFECT: [
             "Paint blistering",
             "Surface scratches",
             "Dents",
@@ -56,45 +62,47 @@ data = pd.DataFrame(
             "Burrs",
             "Edge chips",
         ],
-        "count": [156, 124, 93, 71, 58, 37, 24, 16, 10, 7],
+        COUNT: [156, 124, 93, 71, 58, 37, 24, 16, 10, 7],
     }
 )
 
-# Cumulative percentage
-cumulative_pct = np.cumsum(data["count"]) / data["count"].sum() * 100
+# Plot: reads only df and the constants above
+df = df.sort_values(COUNT, ascending=False).reset_index(drop=True)
+cumulative_pct = df[COUNT].cumsum() / df[COUNT].sum() * 100
+is_vital = cumulative_pct <= THRESHOLD
+n_vital = int(is_vital.sum())
 
-# Bar colors via seaborn palette API: dominant (≤80%) → brand green; tail → muted
-bar_color_list = [BRAND if cum <= 80 else INK_MUTED for cum in cumulative_pct]
-bar_palette = sns.color_palette(bar_color_list)
+# Bar colors via seaborn palette API: vital few → brand green; tail → muted
+bar_palette = sns.color_palette([BRAND if vital else INK_MUTED for vital in is_vital])
 
 # Canvas — 3200 × 1800 px landscape (hard contract: figsize=(8,4.5) × dpi=400)
 fig, ax1 = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax1.set_facecolor(PAGE_BG)
 
 # Bars
-sns.barplot(data=data, x="defect", y="count", hue="defect", palette=bar_palette, legend=False, width=0.72, ax=ax1)
+sns.barplot(data=df, x=DEFECT, y=COUNT, hue=DEFECT, palette=bar_palette, legend=False, width=0.72, ax=ax1)
 
 # Count annotations above each bar (fontsize=8 for safer mobile readability)
-for i, (_, row) in enumerate(data.iterrows()):
+for i, count in enumerate(df[COUNT]):
     ax1.text(
         i,
-        row["count"] + 3,
-        str(int(row["count"])),
+        count + df[COUNT].max() * 0.02,
+        str(int(count)),
         ha="center",
         va="bottom",
         fontsize=8,
         fontweight="bold",
-        color=BRAND if cumulative_pct.iloc[i] <= 80 else INK_MUTED,
+        color=BRAND if is_vital.iloc[i] else INK_MUTED,
     )
 
 # Primary axis styling
-ax1.set_xlabel("Defect Type", fontsize=10, color=INK)
-ax1.set_ylabel("Frequency (Count)", fontsize=10, color=INK)
-ax1.tick_params(axis="x", labelsize=7, colors=INK_SOFT, rotation=28)
+ax1.set_xlabel(DEFECT, fontsize=10, color=INK)
+ax1.set_ylabel(COUNT, fontsize=10, color=INK)
+ax1.tick_params(axis="x", labelsize=8, colors=INK_SOFT, rotation=28)
 ax1.tick_params(axis="y", labelsize=8, colors=INK_SOFT)
 ax1.yaxis.grid(True, alpha=0.15, linewidth=0.8)
 ax1.set_axisbelow(True)
-ax1.set_ylim(0, data["count"].max() * 1.22)
+ax1.set_ylim(0, df[COUNT].max() * 1.22)
 sns.despine(ax=ax1, top=True, right=True)
 
 # Secondary y-axis — cumulative percentage
@@ -102,7 +110,7 @@ ax2 = ax1.twinx()
 ax2.patch.set_alpha(0)  # transparent so ax1 background shows through
 
 # Cumulative line — seaborn lineplot with DataFrame, explicit sort/estimator control
-line_df = pd.DataFrame({"x": range(len(data)), "cumulative_pct": cumulative_pct})
+line_df = pd.DataFrame({"x": range(len(df)), "cumulative_pct": cumulative_pct})
 sns.lineplot(
     data=line_df,
     x="x",
@@ -127,14 +135,14 @@ sns.despine(ax=ax2, top=True, left=True, right=False)
 ax2.spines["right"].set_color(LINE_COLOR)
 
 # 80% reference line
-ax2.axhline(y=80, color=LINE_COLOR, linestyle="--", linewidth=1.2, alpha=0.55)
-ax2.text(len(data) - 0.5, 82, "80%", fontsize=8, color=LINE_COLOR, ha="right", va="bottom")
+ax2.axhline(y=THRESHOLD, color=LINE_COLOR, linestyle="--", linewidth=1.2, alpha=0.55)
+ax2.text(len(df) - 0.5, THRESHOLD + 2, f"{THRESHOLD}%", fontsize=8, color=LINE_COLOR, ha="right", va="bottom")
 
 # Narrative annotation: 4 categories drive 75% of defects — Pareto insight at crossover
 ax2.text(
-    3.5,
-    88,
-    "top 4 → 75% of defects",
+    n_vital - 1.5,
+    THRESHOLD + 10,
+    f"top {n_vital} → {cumulative_pct.iloc[n_vital - 1]:.0f}% of defects",
     fontsize=7.5,
     color=LINE_COLOR,
     ha="center",
