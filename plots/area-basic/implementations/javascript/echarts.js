@@ -89,7 +89,7 @@ chart.setOption({
     {
       type: "line",
       data: visitors,
-      smooth: true,
+      smooth: false,
       symbol: "circle",
       symbolSize: 8,
       showSymbol: false,
@@ -97,9 +97,9 @@ chart.setOption({
       itemStyle: { color: t.palette[0], borderColor: t.pageBg, borderWidth: 2 },
       // ECharts-distinctive: vertical LinearGradient fill from line down to axis
       areaStyle: {
-        opacity: 0.85,
+        opacity: 1,
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: t.palette[0] + "B3" }, // ~70% alpha at top
+          { offset: 0, color: t.palette[0] + "80" }, // ~50% alpha at top
           { offset: 1, color: t.palette[0] + "1A" }, // ~10% alpha at axis
         ]),
       },
