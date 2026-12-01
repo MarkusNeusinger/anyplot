@@ -1,7 +1,7 @@
 """anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
