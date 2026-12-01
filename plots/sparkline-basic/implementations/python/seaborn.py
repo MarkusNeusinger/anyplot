@@ -1,7 +1,7 @@
 """ anyplot.ai
 sparkline-basic: Basic Sparkline
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-16
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -22,9 +22,16 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 BRAND = "#009E73"  # brand green — the sparkline line
 LOW = "#AE3030"  # matte red — semantic anchor for the low point
 
-# Data — daily readings for six dashboard KPIs ----------------------------
+# Columns: set these to your table's column names
+DAY = "Day"  # role: extra
+VALUE = "Value"  # role: values
+METRIC = "Metric"  # role: extra
+PREFIX = "Prefix"  # role: extra
+SUFFIX = "Suffix"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
 rng = np.random.default_rng(42)
-metrics = [
+kpis = [
     ("Revenue", "$", "K", 124.0, 0.9),
     ("Active Users", "", "K", 48.0, 0.7),
     ("Conversion", "", "%", 3.4, 0.04),
@@ -32,17 +39,16 @@ metrics = [
     ("Churn", "", "%", 2.3, 0.05),
     ("NPS", "", "", 54.0, 0.8),
 ]
-N_DAYS = 40
-meta = {m[0]: m for m in metrics}
-order = [m[0] for m in metrics]
-
 records = []
-for name, _prefix, _suffix, base, vol in metrics:
-    walk = np.cumsum(rng.normal(0, vol, N_DAYS))
-    y = base + walk - walk[0]
-    for day, value in enumerate(y):
-        records.append({"metric": name, "day": day, "value": value})
+for name, prefix, suffix, base, vol in kpis:
+    walk = np.cumsum(rng.normal(0, vol, 40))
+    series = base + walk - walk[0]
+    for day, value in enumerate(series):
+        records.append({DAY: day, VALUE: value, METRIC: name, PREFIX: prefix, SUFFIX: suffix})
 df = pd.DataFrame(records)
+
+# Plot
+order = df[METRIC].unique().tolist()
 
 # Theme — strip every default chrome element; sparklines carry none --------
 sns.set_theme(
@@ -53,9 +59,9 @@ sns.set_theme(
 # Idiomatic seaborn small-multiples: relplot builds the faceted grid -------
 g = sns.relplot(
     data=df,
-    x="day",
-    y="value",
-    col="metric",
+    x=DAY,
+    y=VALUE,
+    col=METRIC,
     col_order=order,
     col_wrap=2,
     kind="line",
@@ -72,23 +78,24 @@ g.figure.set_dpi(400)
 
 # Per-facet sparkline detailing: area fill, focal dots, value + trend delta
 for ax, name in zip(g.axes.flat, order, strict=True):
-    prefix, suffix = meta[name][1], meta[name][2]
-    sub = df[df["metric"] == name]
-    x = sub["day"].to_numpy()
-    y = sub["value"].to_numpy()
+    sub = df[df[METRIC] == name]
+    prefix, suffix = sub[PREFIX].iloc[0], sub[SUFFIX].iloc[0]
+    x = sub[DAY].to_numpy()
+    y = sub[VALUE].to_numpy()
 
-    ax.fill_between(x, y.min(), y, color=BRAND, alpha=0.12, linewidth=0)
+    ax.fill_between(x, np.nanmin(y), y, color=BRAND, alpha=0.12, linewidth=0)
 
     # Highlight min (red), max (brand green), and the current value
-    i_min, i_max = int(np.argmin(y)), int(np.argmax(y))
+    i_min, i_max = int(np.nanargmin(y)), int(np.nanargmax(y))
     ax.scatter(i_min, y[i_min], color=LOW, s=42, zorder=5, edgecolors=PAGE_BG, linewidths=1.2)
     ax.scatter(i_max, y[i_max], color=BRAND, s=42, zorder=5, edgecolors=PAGE_BG, linewidths=1.2)
     ax.scatter(x[-1], y[-1], color=BRAND, s=60, zorder=6, edgecolors=PAGE_BG, linewidths=1.4)
 
     # Breathing room above/below the trace
-    span = y.max() - y.min()
-    ax.set_ylim(y.min() - span * 0.35, y.max() + span * 0.45)
-    ax.set_xlim(-1, N_DAYS + 7)
+    y_lo, y_hi = np.nanmin(y), np.nanmax(y)
+    span = y_hi - y_lo
+    ax.set_ylim(y_lo - span * 0.35, y_hi + span * 0.45)
+    ax.set_xlim(x.min() - 1, x.max() + 8)
 
     # Metric label (top-left) — the only text chrome a sparkline keeps
     ax.set_title(name, loc="left", fontsize=9, fontweight="bold", color=INK, pad=4)
