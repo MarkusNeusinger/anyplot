@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -22,8 +22,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 PITCH_LENGTH = 105  # FIFA pitch, metres
 PITCH_WIDTH = 68
-PITCH_GRASS = "#3A9D5C"  # bright green playing surface (real-world field, not theme chrome)
-PITCH_SURROUND = "#1B5E20"  # dark green out-of-bounds surround
+PITCH_GRASS = "#2B6E40"  # bright green playing surface (real-world field, not theme chrome)
+PITCH_SURROUND = "#17391F"  # dark green out-of-bounds surround
 PITCH_LINE = "rgba(255,255,255,0.90)"
 LINE_W = 2.5
 # Event type -> (Imprint position, filled symbol, open symbol, marker size, outcome names (good, bad), arrow width)
@@ -31,7 +31,7 @@ EVENT_STYLE = {
     "Pass": (0, "circle", "circle-open", 11, ("successful", "unsuccessful"), 1.4),
     "Tackle": (1, "triangle-up", "triangle-up-open", 16, ("successful", "unsuccessful"), 0),
     "Interception": (2, "diamond", "diamond-open", 15, ("successful", "unsuccessful"), 0),
-    "Shot": (4, "star", "star-open", 22, ("on target", "off target"), 2.2),  # semantic: red = danger / goal
+    "Shot": (3, "star", "star-open", 22, ("on target", "off target"), 2.2),
 }
 GOOD, BAD = "Successful", "Unsuccessful"
 HIGHLIGHT_EVENT = "Shot"  # the event type the "Danger Zone" callout points at
@@ -121,7 +121,7 @@ for x_goal_line, sign in [(0, 1), (L, -1)]:
 
 # Center circle and spot, penalty spots (11 m from each goal line), penalty arcs outside the penalty areas
 theta = np.linspace(0, 2 * np.pi, 100)
-arc = np.linspace(-0.65, 0.65, 50)
+arc = np.linspace(-np.arccos(5.5 / 9.15), np.arccos(5.5 / 9.15), 50)
 pitch_lines = [
     (L / 2 + 9.15 * np.cos(theta), W / 2 + 9.15 * np.sin(theta)),
     (11 + 9.15 * np.cos(arc), W / 2 + 9.15 * np.sin(arc)),
@@ -151,7 +151,7 @@ for event, (_, _, _, size, _, arrow_w) in EVENT_STYLE.items():
         continue
     base = IMPRINT_PALETTE[EVENT_STYLE[event][0]]
     rgb = ",".join(str(int(base[i : i + 2], 16)) for i in (1, 3, 5))
-    for outcome, alpha in [(GOOD, 0.85), (BAD, 0.55)]:
+    for outcome, alpha in [(GOOD, 0.95), (BAD, 0.9)]:
         rows = df[(df[EVENT_TYPE] == event) & (df[OUTCOME] == outcome)].dropna(subset=[END_X, END_Y])
         for sx, sy, ex, ey in zip(rows[X], rows[Y], rows[END_X], rows[END_Y], strict=True):
             fig.add_annotation(
@@ -186,9 +186,9 @@ for event, (palette_pos, filled, hollow, size, (good_name, bad_name), _) in EVEN
                 marker={
                     "size": size,
                     "color": color,
-                    "opacity": 0.95 if is_filled else 0.7,
+                    "opacity": 1.0,
                     "symbol": symbol,
-                    "line": {"width": 1.5 if is_filled else 2.5, "color": "white" if is_filled else color},
+                    "line": {"width": 1.5 if is_filled else 3, "color": "white" if is_filled else color},
                 },
                 name=f"{event} ({label})",
                 hovertemplate=f"<b>{event} ({label})</b><br>x: %{{x:.0f}}m, y: %{{y:.0f}}m<extra></extra>",
@@ -223,10 +223,10 @@ fig.update_layout(
         "font": {"size": 16, "color": INK, "family": "Arial Black, Arial, sans-serif"},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.97,
+        "y": 0.975,
     },
     xaxis={
-        "range": [-4, L + 4],
+        "range": [-1.5, L + 1.5],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
@@ -234,7 +234,7 @@ fig.update_layout(
         "fixedrange": True,
     },
     yaxis={
-        "range": [-4, W + 4],
+        "range": [-1.5, W + 1.5],
         "showgrid": False,
         "zeroline": False,
         "showticklabels": False,
@@ -245,7 +245,7 @@ fig.update_layout(
     },
     plot_bgcolor=PITCH_SURROUND,
     paper_bgcolor=PAGE_BG,
-    margin={"l": 30, "r": 30, "t": 60, "b": 55},
+    margin={"l": 30, "r": 30, "t": 40, "b": 44},
     legend={
         "font": {"size": 11, "color": INK, "family": "Arial, sans-serif"},
         "bgcolor": "rgba(0,0,0,0)",
