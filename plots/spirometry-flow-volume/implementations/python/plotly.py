@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -21,6 +21,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
 # Imprint palette
+DEFICIT_FILL = "rgba(174, 48, 48, 0.12)" if THEME == "light" else "rgba(174, 48, 48, 0.40)"
 BRAND = "#009E73"  # measured loop (always first series)
 BLUE = "#4467A3"  # PEF landmark
 MUTED = INK_MUTED  # predicted normal reference
@@ -87,7 +88,7 @@ fig.add_trace(
         x=np.concatenate([vol_common, vol_common[::-1]]),
         y=np.concatenate([flow_pred_interp, flow_meas_interp[::-1]]),
         fill="toself",
-        fillcolor="rgba(174, 48, 48, 0.12)",
+        fillcolor=DEFICIT_FILL,
         line={"width": 0},
         name="Flow Deficit",
         showlegend=True,
@@ -144,9 +145,9 @@ fig.add_annotation(
     arrowhead=0,
     arrowwidth=2,
     arrowcolor=BLUE,
-    ax=55,
-    ay=-32,
-    font={"size": 13, "color": BLUE},
+    ax=180,
+    ay=-40,
+    font={"size": 13, "color": INK},
     bgcolor=ELEVATED_BG,
     bordercolor=BLUE,
     borderwidth=1.5,
@@ -215,7 +216,7 @@ fig.update_layout(
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
-        "range": [-0.0625 * fvc_pred, fvc_pred + 0.6],
+        "range": [-0.0625 * fvc_pred, fvc_pred + 1.8],
         "linecolor": INK_SOFT,
         "linewidth": 1.5,
         "ticks": "outside",
@@ -236,12 +237,13 @@ fig.update_layout(
         "ticklen": 6,
         "tickcolor": INK_SOFT,
         "dtick": 2,
+        "range": [df[FLOW_PRED_INSP].min() * 1.2, df[FLOW_PRED_EXP].max() * 1.25],
     },
     legend={
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
+        "x": 0.99,
         "y": 0.02,
-        "xanchor": "left",
+        "xanchor": "right",
         "yanchor": "bottom",
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
