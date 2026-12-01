@@ -2,132 +2,127 @@ library: plotly
 language: python
 specification_id: gauge-activity-rings
 created: '2026-06-14T20:29:26Z'
-updated: '2026-06-14T20:44:44Z'
+updated: '2026-12-01T10:29:38Z'
 generated_by: claude-sonnet
-workflow_run: 27510911348
+workflow_run: 46625819961
 issue: 8648
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Rounded end caps via endpoint markers deliver the iconic fitness-tracker ring
-    aesthetic
-  - Theme-adaptive track opacity (0.14 light / 0.22 dark) shows thoughtful dark-mode
-    refinement
-  - Center percentage annotation creates an immediate focal point and clear visual
-    hierarchy
-  - 'Fully spec-compliant: all required features (arcs, tracks, center label, legend,
-    square aspect) present'
-  - Realistic fitness tracker scenario (Move/Exercise/Stand) with factually accurate
-    values
-  - Correct Imprint palette in canonical order across both themes with proper chrome
-    adaptation
-  - Rich hover tooltips with per-ring context (value/goal/percent) leverage Plotly
-    interactive strength
+  - 'Smooth, true-circle rings: line.simplify=False keeps plotly from flattening the
+    thick arcs into polygons'
+  - Rounded end caps from markers placed on the arc's own first and last points, sized
+    to the stroke width
+  - Theme-tuned track opacity (0.14 light / 0.22 dark) keeps the remaining-progress
+    tracks readable on both surfaces
+  - Axis extent derived from the outer radius plus stroke width, with scaleanchor
+    for equal scaling, so the rings fill the square canvas
+  - hovertemplate per ring with value, goal and percent complete for the HTML view
+  - Imprint palette in canonical order with theme-correct chrome in both renders
   weaknesses:
-  - Three helper functions (arc_xy, circle_xy, hex_to_rgba) violate the KISS flat-script
-    guideline — inline hex_to_rgba and merge circle_xy into arc_xy(radius, fraction=1.0)
-  - Center 'avg. complete' sub-label at font size=11 is small relative to the 2400px
-    canvas — increase to size=13 for better mobile readability
-  - Ring gap spacing between radii (0.83, 0.58, 0.33) produces slightly inconsistent
-    visual band widths due to line_width rendering on different arc circumferences
+  - 'Suggestion: the center caption could name what is averaged (e.g. ''avg. of 3
+    goals'') so the 76% reads without the legend.'
+  - 'Suggestion: the legend could use a small gap between metric name and value/goal
+    instead of two spaces, or a muted color for the numbers, to separate name and
+    figures.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "gauge-activity-rings · python · plotly · anyplot.ai" in dark ink at top center — fully readable. Center "76%" bold annotation in dark (#1A1A17) ink — clearly readable. "avg. complete" sub-label in muted gray (#6B6A63) — readable. Legend at bottom with dark text on elevated background (#FFFDF6) with subtle border — all metric labels visible.
-      Data: Outer ring green (#009E73) sweeping ~70%, middle ring lavender (#C475FD) at ~83%, inner ring blue (#4467A3) at ~75%. Background tracks at 14% opacity visible. Rounded end caps via endpoint circle markers.
-      Legibility verdict: PASS — all text readable against warm off-white background
+      Background: warm off-white #FAF8F1, not pure white
+      Chrome: title 'gauge-activity-rings · python · plotly · anyplot.ai' dark ink at top center; bold '76%' headline and muted 'avg. complete' caption inside the innermost ring; framed horizontal legend below the rings (Move 420/600 kcal, Exercise 25/30 min, Stand 9/12 hr) in dark-soft ink; all readable
+      Data: three smooth concentric rings, outer green #009E73 (~70%, ends near 8 o'clock), middle lavender #C475FD (~83%, ends near 10 o'clock), inner blue #4467A3 (75%, ends at 9 o'clock); all start at 12 o'clock and sweep clockwise with rounded caps; faint tracks in each ring's color complete the circles
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black
-      Chrome: Title in light ink (#F0EFE8) on dark background — fully readable, no dark-on-dark issue. Center "76%" in light text — clearly visible. "avg. complete" in muted gray (#A8A79F) — subtle but readable. Legend on elevated dark background (#242420) with light-colored text — all entries readable.
-      Data: Ring colors identical to light render — green/lavender/blue unchanged as required. Background tracks at 22% opacity (higher than light mode) — appropriately more visible on near-black surface.
-      Legibility verdict: PASS — all text readable against warm near-black background, no dark-on-dark failures
+      Background: warm near-black #1A1A17, not pure black
+      Chrome: title, headline and legend text in light ink, caption in light muted grey; legend box on elevated #242420 with light border; no dark-on-dark text
+      Data: ring colors identical to the light render; tracks at higher opacity read as dark green / plum / slate bands, visible on the near-black page
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Both themes fully readable. Minor:
-          center sub-label ''avg. complete'' at size=11 is small on 2400px canvas.'
+        comment: 'All sizes set: title 16, center 28 bold, caption 13, legend 11;
+          readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Legend well-spaced. Center text isolated
-          from rings.
+        comment: No text collisions; center text inside innermost ring, legend clear
+          of rings
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thick arcs (line_width=30) highly prominent. Background tracks appropriately
-          faint at alpha=0.14/0.22.
+        comment: Thick 30 px strokes, smooth arcs; tracks visible in both themes;
+          legend line samples match ring colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette green/lavender/blue provides high CVD-safe perceptual
-          distance.
+        comment: Green / lavender / blue well separated in hue and lightness; rings
+          also separated by position
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas 2400x2400 ideal for circular rings. Rings fill ~65%
-          with balanced margins.
+        comment: Square canvas; axis range fitted to outer stroke edge (extent derived
+          from radius + stroke); legend directly below rings
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axis labels needed for radial chart. Legend shows metric names
-          with units. Title correct.
+        comment: 'N/A: radial chart without axes; legend carries metric names with
+          units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First ring #009E73. Canonical Imprint order. Background #FAF8F1/#1A1A17.
-          Chrome fully theme-adaptive.'
+        comment: 'Imprint canonical order #009E73, #C475FD, #4467A3; #FAF8F1 / #1A1A17
+          backgrounds; theme-correct chrome'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above library defaults: rounded end caps, theme-adaptive track opacity,
-          center summary hierarchy. Not quite FiveThirtyEight-tier typographic control.'
+        comment: 'Beyond baseline: typographic hierarchy of bold 28 px headline over
+          a muted 13 px caption; track alpha tuned per theme (0.14 light / 0.22 dark)'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: 'No grid, no axes, no spines. Subtle background tracks. Elevated
-          legend with subtle border. Dark mode bumps track opacity. Minor: ring band
-          widths slightly inconsistent.'
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Center percentage creates immediate focal point. Visual hierarchy
-          from summary to detail. Per-ring value/goal adds specifics.
+        comment: 'Beyond baseline: all axis chrome removed, legend centered beneath
+          rings, view range fitted to the stroke edge, center text vertically balanced
+          around the ring center'
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: true
+        comment: Center headline is the optional element the Notes offer; no further
+          hierarchy chosen
     spec_compliance:
       score: 15
       max: 15
@@ -137,29 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct activity rings: thick partial arcs, clockwise from 12 o''clock,
-          concentric, rounded end caps, background tracks.'
+        comment: Concentric activity rings with tracks and rounded caps
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: rounded caps, tracks, clockwise sweep, center
-          label, legend, square aspect with equal scaling.'
+        comment: C1 arcs from 12 o'clock clockwise with round caps; C2 tracks in both
+          themes; C3 true circles, equal strokes, consistent pitch, first metric outermost;
+          C4 legend + center headline inside innermost ring; C5 conditional (no metric
+          over goal in data), clamp coded
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Move 420/600 kcal outer, Exercise 25/30 min middle, Stand 9/12 hr
-          inner. Fractions correct.
+        comment: 'Sweeps match fractions: Move ends near 252 deg, Exercise 300 deg,
+          Stand 270 deg; equal axis scaling'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: gauge-activity-rings · python · plotly · anyplot.ai. Legend:
-          Move/Exercise/Stand with value/goal/units.'
+        comment: Mandated title; legend entries name metric, value/goal and unit
     data_quality:
       score: 15
       max: 15
@@ -169,60 +164,57 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three rings at varied completion (70%/83%/75%). Background tracks
-          show remaining capacity. Center aggregates.
+        comment: Three rings at different completion levels; over-goal case is conditional
+          and not required of the data
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily fitness summary matches real-world fitness tracker UX. Neutral,
-          non-controversial scenario.
+        comment: Daily fitness summary Move/Exercise/Stand, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 420/600 kcal, 25/30 min exercise, 9/12 hr standing — all factually
-          plausible fitness tracker targets.
+        comment: 'Checked: 420/600=70%, 25/30=83%, 9/12=75%, average 76% shown in
+          center (computed from df)'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Three helper functions defined (arc_xy, circle_xy, hex_to_rgba).
-          Deviates from flat KISS structure though functions are geometrically necessary.
+        passed: true
+        comment: Top to bottom; one short arc_xy helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data. No random seed needed.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects — all used, nothing extraneous.
+        comment: os, numpy, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable. Title scaling formula documented. Theme tokens well-organized.
-          No fake functionality.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API.
+        comment: plot-{THEME}.png and .html via write_image/write_html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,16 +222,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct go.Figure/go.Scatter pattern for custom charts. add_annotation,
-          update_layout, write_image, write_html all idiomatic.
+        comment: go.Scatter traces with line.simplify=False, the plotly knob that
+          keeps thick curved lines from being flattened to polygons; scaleanchor for
+          equal axes
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Rich hovertemplate with HTML formatting. Dual PNG+HTML output. Creative
-          scatter-trace arc construction shows Plotly fluency.
+        comment: hovertemplate written for value / goal / percent of each ring, with
+          <extra></extra>
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T10:26:02Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -250,5 +246,4 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
   - minimal-chrome
