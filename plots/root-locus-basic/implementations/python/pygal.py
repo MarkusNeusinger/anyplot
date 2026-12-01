@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 87/100 | Updated: 2026-06-18
@@ -7,6 +7,7 @@ Quality: 87/100 | Updated: 2026-06-18
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -17,100 +18,127 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — root locus for G(s) = (s+3) / [s(s+1)(s+2)(s+4)]
-# Open-loop poles: 0, -1, -2, -4  |  Open-loop zero: -3
+# Imprint palette: all eight positions in canonical order; amber is the caution anchor outside the pool
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+AMBER = "#DDCC77"
+
+# Constants
+ZETA_VALUES = [0.2, 0.4, 0.6, 0.8]  # constant damping-ratio rays
+WN_VALUES = [1, 2, 3, 4, 5]  # constant natural-frequency arcs
+ARROW_GAIN_SHARES = [0.006, 0.016, 0.04, 0.12, 0.36]  # where along the gain sweep arrows sit
+MARKER_SIZE = 0.17  # half-width of the pole cross and radius of the zero ring, in plane units
+
+# Columns: set these to your table's column names
+REAL = "Real Axis (σ)"  # role: real
+IMAG = "Imaginary Axis (jω)"  # role: imaginary
+GAIN = "Gain K"  # role: gain
+BRANCH = "Branch"  # role: branch
+
+# Data: replace this block with your own table, for example df = pd.read_csv("locus.csv")
+# Root locus of G(s) = (s+3) / [s(s+1)(s+2)(s+4)]: closed-loop poles for each gain K
 num = np.array([1, 3])
 den = np.polymul(np.polymul([1, 0], [1, 1]), np.polymul([1, 2], [1, 4]))
-
-ol_poles = np.sort(np.roots(den).real)
-ol_zeros = np.sort(np.roots(num).real)
 n_branches = len(den) - 1
 num_padded = np.zeros(len(den))
 num_padded[-len(num) :] = num
-
-# Gain sweep with variable density: finer near breakaway and jω crossing
+# Variable-density gain sweep: finer near the breakaway and the jω crossing
 gains = np.concatenate(
     [np.linspace(0, 2, 200), np.linspace(2, 15, 300), np.linspace(15, 80, 200), np.linspace(80, 500, 150)]
 )
-
-# Compute closed-loop poles via nearest-neighbor tracking
+# Nearest-neighbour tracking keeps each root on its own branch
 loci = np.zeros((len(gains), n_branches), dtype=complex)
 for i, K in enumerate(gains):
     roots = np.roots(den + K * num_padded)
     if i == 0:
         loci[i] = roots[np.argsort(roots.real)]
     else:
-        prev = loci[i - 1]
         available = list(range(n_branches))
         for j in range(n_branches):
-            dists = [abs(roots[k] - prev[j]) if k in available else np.inf for k in range(n_branches)]
+            dists = [abs(roots[k] - loci[i - 1, j]) if k in available else np.inf for k in range(n_branches)]
             best = int(np.argmin(dists))
             loci[i, j] = roots[best]
             available.remove(best)
+df = pd.DataFrame(
+    {
+        REAL: loci.T.real.ravel(),
+        IMAG: loci.T.imag.ravel(),
+        GAIN: np.tile(gains, n_branches),
+        BRANCH: np.repeat([f"Branch {b + 1}" for b in range(n_branches)], len(gains)),
+    }
+)
 
-# Imaginary axis crossings (stability boundary)
+# Plot: reads only df and the constants above
+groups = [g.reset_index(drop=True) for _, g in df.groupby(BRANCH, sort=False)]
+
+# Open-loop poles are the roots at the lowest gain; zeros are the branch ends that have stopped moving
+ol_poles = [(float(g[REAL][0]), float(g[IMAG][0])) for g in groups]
+ol_zeros = [
+    (float(g[REAL].iloc[-1]), float(g[IMAG].iloc[-1]))
+    for g in groups
+    if abs(complex(g[REAL].iloc[-1], g[IMAG].iloc[-1]) - complex(g[REAL].iloc[-2], g[IMAG].iloc[-2])) < 0.01
+]
+
+# Imaginary-axis crossings: a branch whose real part changes sign away from the real axis
 jw_crossings = []
-for b in range(n_branches):
-    reals = loci[:, b].real
-    for i in range(len(reals) - 1):
-        if reals[i] * reals[i + 1] < 0 and abs(loci[i, b].imag) > 0.1:
-            frac = abs(reals[i]) / (abs(reals[i]) + abs(reals[i + 1]))
-            im = float(loci[i, b].imag + frac * (loci[i + 1, b].imag - loci[i, b].imag))
-            K_cross = float(gains[i] + frac * (gains[i + 1] - gains[i]))
-            jw_crossings.append((round(im, 3), round(K_cross, 2)))
+for g in groups:
+    re, im, k = g[REAL].to_numpy(), g[IMAG].to_numpy(), g[GAIN].to_numpy()
+    for i in range(len(re) - 1):
+        if re[i] * re[i + 1] < 0 and abs(im[i]) > 0.1:
+            frac = abs(re[i]) / (abs(re[i]) + abs(re[i + 1]))
+            jw_crossings.append((im[i] + frac * (im[i + 1] - im[i]), k[i] + frac * (k[i + 1] - k[i])))
 
-# Breakaway point between poles at -1 and -2
-s_test = np.linspace(-1.01, -1.99, 500)
-ratio = np.polyval(den, s_test) / np.polyval(num, s_test)
-breakaway_idx = np.argmin(np.abs(np.gradient(ratio, s_test)))
-breakaway_s = round(float(s_test[breakaway_idx]), 3)
-breakaway_K = round(float(-np.polyval(den, breakaway_s) / np.polyval(num, breakaway_s)), 2)
+# Breakaway point: where the first branches leave the real axis
+off_axis = df[df[IMAG].abs() > 1e-6]
+breakaway_s = float(off_axis.loc[off_axis[GAIN].idxmin(), REAL]) if len(off_axis) else None
 
-# Real-axis locus segments (left of odd number of real poles/zeros)
-real_segments = [(0, -1), (-2, -3), (-4, -6)]
+# Real-axis locus: left of an odd number of real poles and zeros
+critical = sorted([p[0] for p in ol_poles + ol_zeros if abs(p[1]) < 1e-9], reverse=True) or [float(df[REAL].min())]
 
-# Guide parameters
-zeta_values = [0.2, 0.4, 0.6, 0.8]
-guide_extent = 5.5
-wn_values = [1, 2, 3, 4, 5]
+# Plane framing: origin at the right, real axis and imaginary axis spans equal
+x_lo = np.floor(min(critical)) - 2
+span = 2 * (abs(np.floor(min(critical))) + 1)
+x_hi = x_lo + span
+y_lim = span / 2
+real_segments = [(critical[i], critical[i + 1] if i + 1 < len(critical) else x_lo) for i in range(0, len(critical), 2)]
 
-# Style — Imprint palette with theme-adaptive chrome
-# Color order: INK_MUTED for guides, then Imprint positions 1→6 for data series
+# Style: Imprint palette with theme-adaptive chrome; one color per series in the order they are added
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(
-        INK_MUTED,  # ζ/ωn reference lines (muted, background layer)
-        "#009E73",  # Root Locus — Imprint palette position 1 (ALWAYS first data series)
-        "#BD8233",  # Real-Axis Locus — Imprint ochre
-        "#AE3030",  # Poles — semantic red (critical system points)
-        "#4467A3",  # Zero — Imprint blue
-        "#DDCC77",  # Breakaway — amber (caution marker)
-        "#2ABCCD",  # Stability Boundary — Imprint cyan
-        "#009E73",  # Direction arrows — same color as root locus
+        INK_MUTED,  # damping / frequency reference lines
+        IMPRINT_PALETTE[0],  # root locus
+        IMPRINT_PALETTE[3],  # real-axis locus
+        IMPRINT_PALETTE[4],  # poles
+        IMPRINT_PALETTE[2],  # zeros
+        AMBER,  # breakaway
+        IMPRINT_PALETTE[5],  # stability boundary
+        IMPRINT_PALETTE[0],  # direction arrows
     ),
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
 )
 
-# Chart — 2400×2400 square canvas (root locus is symmetric in the complex plane)
+
 chart = pygal.XY(
     width=2400,
     height=2400,
     style=custom_style,
     title="root-locus-basic · python · pygal · anyplot.ai",
-    x_title="Real Axis (σ)",
-    y_title="Imaginary Axis (jω)",
+    x_title=REAL,
+    y_title=IMAG,
     show_legend=True,
     legend_at_bottom=True,
-    legend_at_bottom_columns=4,
+    legend_at_bottom_columns=3,
     legend_box_size=20,
     stroke=True,
     dots_size=0,
@@ -118,12 +146,12 @@ chart = pygal.XY(
     show_y_guides=True,
     x_value_formatter=lambda v: f"{v:.1f}",
     value_formatter=lambda v: f"{v:.1f}",
-    margin_bottom=90,
+    margin_bottom=150,
     margin_left=80,
     margin_right=50,
     margin_top=55,
-    xrange=(-6, 4),
-    range=(-5, 5),
+    xrange=(x_lo, x_hi),
+    range=(-y_lim, y_lim),
     print_values=False,
     print_zeroes=False,
     js=[],
@@ -133,23 +161,19 @@ chart = pygal.XY(
     spacing=18,
 )
 
-# Reference guide lines — ζ (damping ratio) rays and ωn (natural frequency) arcs combined
-# into one subtle series to reduce legend clutter (was two separate series in prior version)
+# Reference lines: damping-ratio rays and natural-frequency arcs in one muted series
+guide_extent = y_lim * 1.1
 guide_pts = []
-for zeta in zeta_values:
+for zeta in ZETA_VALUES:
     theta = np.arccos(zeta)
-    for t in np.linspace(0, guide_extent, 25):
-        guide_pts.append((round(-t * np.cos(theta), 3), round(t * np.sin(theta), 3)))
-    guide_pts.append(None)
-    for t in np.linspace(0, guide_extent, 25):
-        guide_pts.append((round(-t * np.cos(theta), 3), round(-t * np.sin(theta), 3)))
-    guide_pts.append(None)
-for wn in wn_values:
-    angles = np.linspace(np.pi / 2, 3 * np.pi / 2, 50)
-    for a in angles:
+    for sign in (1, -1):
+        for t in np.linspace(0, guide_extent, 25):
+            guide_pts.append((round(-t * np.cos(theta), 3), round(sign * t * np.sin(theta), 3)))
+        guide_pts.append(None)
+for wn in WN_VALUES:
+    for a in np.linspace(np.pi / 2, 3 * np.pi / 2, 50):
         guide_pts.append((round(wn * np.cos(a), 3), round(wn * np.sin(a), 3)))
     guide_pts.append(None)
-
 chart.add(
     "ζ/ωn Reference Lines",
     guide_pts,
@@ -158,102 +182,98 @@ chart.add(
     allow_interruptions=True,
 )
 
-# Root locus branches — primary data series (Imprint brand green #009E73)
-zero_exclusion_radius = 0.35
+# Root locus branches; points near a zero are dropped so the branch ends at its marker
 locus_pts = []
-for b in range(n_branches):
-    branch_data = []
-    for i in range(len(gains)):
-        r, im = float(loci[i, b].real), float(loci[i, b].imag)
-        if -6 <= r <= 4 and -5 <= im <= 5:
-            near_zero = any(
-                abs(r - float(z)) < zero_exclusion_radius and abs(im) < zero_exclusion_radius for z in ol_zeros
-            )
-            if near_zero:
-                if branch_data:
-                    locus_pts.extend(branch_data)
-                    locus_pts.append(None)
-                    branch_data = []
-            else:
-                branch_data.append({"value": (round(r, 4), round(im, 4)), "label": f"K = {gains[i]:.2f}"})
-    if branch_data:
-        locus_pts.extend(branch_data)
-    locus_pts.append(None)
-
+for g in groups:
+    run = []
+    for r, im, k in zip(g[REAL], g[IMAG], g[GAIN], strict=True):
+        if not (x_lo <= r <= x_hi and -y_lim <= im <= y_lim):
+            continue
+        if any(abs(r - zr) < 2 * MARKER_SIZE and abs(im - zi) < 2 * MARKER_SIZE for zr, zi in ol_zeros):
+            if run:
+                locus_pts.extend(run + [None])
+                run = []
+        else:
+            run.append({"value": (round(float(r), 4), round(float(im), 4)), "label": f"K = {k:.2f}"})
+    locus_pts.extend(run + [None])
 chart.add(
     "Root Locus", locus_pts, stroke_style={"width": 9, "linecap": "round"}, show_dots=False, allow_interruptions=True
 )
 
-# Real-axis locus segments — ochre, thick to distinguish from guides
+# Real-axis locus segments
 real_pts = []
 for seg_start, seg_end in real_segments:
-    for x in np.linspace(seg_start, seg_end, 60):
-        real_pts.append((round(float(x), 3), 0.0))
-    real_pts.append(None)
+    real_pts.extend([(round(float(x), 3), 0.0) for x in np.linspace(seg_start, seg_end, 60)] + [None])
 chart.add(
     "Real-Axis Locus",
     real_pts,
     stroke_style={"width": 10, "linecap": "round"},
-    show_dots=True,
-    dots_size=7,
+    show_dots=False,
     allow_interruptions=True,
 )
 
-# Open-loop poles (×) — semantic red for critical control points
-pole_pts = [{"value": (round(float(p), 2), 0.0), "label": f"Pole at s = {p:.0f}"} for p in ol_poles]
-chart.add("Poles (×)", pole_pts, stroke=False, dots_size=15)
+# Open-loop poles as x markers: two crossing strokes per pole
+h = MARKER_SIZE
+pole_pts = []
+for pr, pi in ol_poles:
+    pole_pts += [(pr - h, pi - h), (pr + h, pi + h), None, (pr - h, pi + h), (pr + h, pi - h), None]
+chart.add(
+    "Poles (×)", pole_pts, stroke_style={"width": 12, "linecap": "round"}, show_dots=False, allow_interruptions=True
+)
 
-# Open-loop zero (○) — Imprint blue, distinct from poles
-zero_pts = [{"value": (round(float(z), 2), 0.0), "label": f"Zero at s = {z:.0f}"} for z in ol_zeros]
-chart.add("Zero (○)", zero_pts, stroke=False, dots_size=18)
+# Open-loop zeros as o markers: one ring per zero
+ring = np.linspace(0, 2 * np.pi, 41)
+zero_pts = []
+for zr, zi in ol_zeros:
+    zero_pts += [(round(zr + h * np.cos(a), 3), round(zi + h * np.sin(a), 3)) for a in ring] + [None]
+chart.add(
+    "Zero (○)", zero_pts, stroke_style={"width": 12, "linecap": "round"}, show_dots=False, allow_interruptions=True
+)
 
-# Breakaway point — amber caution marker
-breakaway_pts = [{"value": (breakaway_s, 0.0), "label": f"Breakaway: s = {breakaway_s:.3f}, K = {breakaway_K}"}]
-chart.add("Breakaway", breakaway_pts, stroke=False, dots_size=20)
+# Breakaway point
+chart.add(
+    "Breakaway",
+    [{"value": (round(breakaway_s, 3), 0.0), "label": f"Breakaway: s ≈ {breakaway_s:.2f}"}]
+    if breakaway_s is not None
+    else [],
+    stroke=False,
+    dots_size=20,
+)
 
-# Stability boundary (jω axis crossings) — cyan, clearly marks instability threshold
-jw_pts = [{"value": (0.0, im), "label": f"jω crossing: s = {im:+.3f}j, K = {K:.2f}"} for im, K in jw_crossings]
+# Stability boundary: where the locus crosses the imaginary axis
+jw_pts = [
+    {"value": (0.0, round(float(im), 3)), "label": f"jω crossing: {im:+.2f}j, K = {k:.1f}"} for im, k in jw_crossings
+]
 chart.add("Stability Boundary", jw_pts, stroke=False, dots_size=17)
 
-# Direction arrows along complex locus branches — V-shaped tick marks indicating increasing K
-arrow_pts = []
-arrow_target_gains = [3, 8, 20, 60, 180]
+# Direction arrows: V-shaped heads pointing along increasing gain on the complex branches
 arrow_size = 0.28
-for b in range(n_branches):
-    for target_K in arrow_target_gains:
-        idx = int(np.argmin(np.abs(gains - target_K)))
-        if idx < 3:
+arrow_pts = []
+for g in groups:
+    for share in ARROW_GAIN_SHARES:
+        idx = int(np.argmin(np.abs(g[GAIN] - share * df[GAIN].max())))
+        x, y = float(g[REAL][idx]), float(g[IMAG][idx])
+        if idx < 3 or abs(y) < 0.25 or not (x_lo + 0.2 <= x <= x_hi - 0.2 and abs(y) <= y_lim - 0.2):
             continue
-        x, y = float(loci[idx, b].real), float(loci[idx, b].imag)
-        if abs(y) < 0.25 or not (-5.8 <= x <= 3.8 and -4.8 <= y <= 4.8):
-            continue
-        dx = float(loci[idx, b].real - loci[idx - 3, b].real)
-        dy = float(loci[idx, b].imag - loci[idx - 3, b].imag)
-        length = np.sqrt(dx**2 + dy**2)
+        dx, dy = x - float(g[REAL][idx - 3]), y - float(g[IMAG][idx - 3])
+        length = np.hypot(dx, dy)
         if length < 1e-6:
             continue
         dx, dy = dx / length, dy / length
-        px, py = -dy, dx
-        bx = x - dx * arrow_size
-        by = y - dy * arrow_size
-        arrow_pts.extend(
-            [
-                (round(bx + px * arrow_size * 0.55, 3), round(by + py * arrow_size * 0.55, 3)),
-                (round(x, 3), round(y, 3)),
-                (round(bx - px * arrow_size * 0.55, 3), round(by - py * arrow_size * 0.55, 3)),
-            ]
-        )
-        arrow_pts.append(None)
-
-if arrow_pts:
-    chart.add(
-        "→ increasing gain",
-        arrow_pts,
-        stroke_style={"width": 4, "linecap": "round"},
-        show_dots=False,
-        stroke=True,
-        allow_interruptions=True,
-    )
+        bx, by = x - dx * arrow_size, y - dy * arrow_size
+        arrow_pts += [
+            (round(bx - dy * arrow_size * 0.55, 3), round(by + dx * arrow_size * 0.55, 3)),
+            (round(x, 3), round(y, 3)),
+            (round(bx + dy * arrow_size * 0.55, 3), round(by - dx * arrow_size * 0.55, 3)),
+            None,
+        ]
+chart.add(
+    "→ increasing gain",
+    arrow_pts,
+    stroke_style={"width": 4, "linecap": "round"},
+    show_dots=False,
+    allow_interruptions=True,
+)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
