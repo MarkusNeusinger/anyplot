@@ -1,13 +1,8 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: altair 6.2.1 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-20
 """
-
-import sys
-
-
-sys.path = sys.path[1:]  # prevent local altair.py from shadowing the altair package
 
 import os
 
@@ -17,146 +12,125 @@ import pandas as pd
 from PIL import Image
 
 
-# Theme tokens (Imprint palette — see prompts/default-style-guide.md)
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-MARKER_START = "#BD8233"  # Imprint ochre — start of traversal
-MARKER_END = "#AE3030"  # Imprint matte red — end of traversal
 
-# Data
+# Imprint palette: gradient runs from position 1 (green) to position 3 (blue);
+# ochre (position 4) marks the start, matte red (position 5) the end
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+GRADIENT_FROM, GRADIENT_TO = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]
+MARKER_START, MARKER_END = IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]
+
+# Constants
+N_SEG = 100  # a Vega-Lite line takes one color, so each curve is drawn as N_SEG colored pieces
+PAD = 1.15  # share of the largest coordinate that the equal axes span
+
+# Columns: set these to your table's column names
+CURVE = "Curve"  # role: extra
+T = "Parameter t"  # role: t
+X = "x(t)"  # role: x
+Y = "y(t)"  # role: y
+
+# Data: replace this block with your own table, one row per sample of each curve
 t_liss = np.linspace(0, 2 * np.pi, 1200)
 t_spir = np.linspace(0, 6 * np.pi, 1200)
-
-df_liss = pd.DataFrame({"x": np.sin(3 * t_liss), "y": np.sin(2 * t_liss), "t": t_liss})
-df_spir = pd.DataFrame(
-    {"x": t_spir * np.cos(t_spir) / (6 * np.pi), "y": t_spir * np.sin(t_spir) / (6 * np.pi), "t": t_spir}
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {CURVE: "Lissajous · x = sin(3t), y = sin(2t)", T: t_liss, X: np.sin(3 * t_liss), Y: np.sin(2 * t_liss)}
+        ),
+        pd.DataFrame(
+            {
+                CURVE: "Archimedean Spiral · x = t·cos(t), y = t·sin(t)",
+                T: t_spir,
+                X: t_spir * np.cos(t_spir) / (6 * np.pi),
+                Y: t_spir * np.sin(t_spir) / (6 * np.pi),
+            }
+        ),
+    ],
+    ignore_index=True,
 )
 
-# Discrete gradient: 100 colors interpolated from Imprint sequential (#009E73 → #4467A3)
-# mark_trail/mark_line with quantitative color encoding don't render path geometry in
-# Vega-Lite v6.4 — workaround: N layered mark_line segments with constant colors each.
-# 100 segments closes the visible gap artifacts that 30 segments produced.
-N_SEG = 100
-_c0 = np.array([0, 158, 115])  # #009E73
-_c1 = np.array([68, 103, 163])  # #4467A3
-seg_colors = ["#{:02x}{:02x}{:02x}".format(*(_c0 + (_c1 - _c0) * i / (N_SEG - 1)).astype(int)) for i in range(N_SEG)]
-
-# Shared axis / scale config
-scale_xy = alt.Scale(domain=[-1.15, 1.15])
-axis_cfg = alt.Axis(labelFontSize=10, titleFontSize=12, domain=False, ticks=False)
-color_scale = alt.Scale(range=["#009E73", "#4467A3"])
-grad_legend = alt.Legend(gradientLength=120, gradientThickness=10, orient="right")
-
-# Panel configs
-panel_configs = [
-    {
-        "df": df_liss,
-        "title": "Lissajous · x = sin(3t), y = sin(2t)",
-        "xs": 0.0,
-        "ys": 0.0,  # t=0 and t=2π both map to (0, 0) for this curve
-        "xe": 0.0,
-        "ye": 0.0,
-        "ls": "t = 0",
-        "le": "t = 2π",
-        "dys": -18,
-        "dxs": -5,
-        "dye": 18,
-        "dxe": 5,
-        "legend": grad_legend,
-    },
-    {
-        "df": df_spir,
-        "title": "Archimedean Spiral · x = t·cos(t), y = t·sin(t)",
-        "xs": float(df_spir["x"].iloc[0]),
-        "ys": float(df_spir["y"].iloc[0]),
-        "xe": float(df_spir["x"].iloc[-1]),
-        "ye": float(df_spir["y"].iloc[-1]),
-        "ls": "t = 0",
-        "le": "t = 6π",
-        "dys": -18,
-        "dxs": 10,
-        "dye": -18,
-        "dxe": -15,
-        "legend": None,
-    },
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+colors_from, colors_to = (
+    np.array([int(GRADIENT_FROM[i : i + 2], 16) for i in (1, 3, 5)]),
+    np.array([int(GRADIENT_TO[i : i + 2], 16) for i in (1, 3, 5)]),
+)
+seg_colors = [
+    "#" + "".join(f"{v:02x}" for v in (colors_from + (colors_to - colors_from) * i / (N_SEG - 1)).astype(int))
+    for i in range(N_SEG)
 ]
 
-
-def build_gradient_segments(df, n_seg, colors, scale_xy, axis_cfg):
-    t_vals = df["t"].values
-    t_breaks = np.linspace(t_vals[0], t_vals[-1], n_seg + 1)
-    layers = []
-    for i in range(n_seg):
-        mask = (t_vals >= t_breaks[i]) & (t_vals <= t_breaks[i + 1])
-        df_seg = df[mask]
-        if len(df_seg) < 2:
-            continue
-        layers.append(
-            alt.Chart(df_seg)
-            .mark_line(strokeWidth=3, color=colors[i], clip=True, strokeCap="square")
-            .encode(
-                x=alt.X("x:Q", title="x(t)", scale=scale_xy, axis=axis_cfg),
-                y=alt.Y("y:Q", title="y(t)", scale=scale_xy, axis=axis_cfg),
-                order=alt.Order("t:Q"),
-            )
-        )
-    return layers
-
+# Equal axes: one square domain, shared by both panels and both axes, from the data
+limit = df[[X, Y]].abs().to_numpy().max() * PAD
+scale_xy = alt.Scale(domain=[-limit, limit])
+axis_cfg = alt.Axis(labelFontSize=10, titleFontSize=12, domain=False, ticks=False)
+color_scale = alt.Scale(range=[GRADIENT_FROM, GRADIENT_TO])
 
 panels = []
-for c in panel_configs:
-    df = c["df"]
-    seg_layers = build_gradient_segments(df, N_SEG, seg_colors, scale_xy, axis_cfg)
+for k, (name, curve) in enumerate(df.groupby(CURVE, sort=False)):
+    t_vals = curve[T].to_numpy()
+    t_breaks = np.linspace(t_vals[0], t_vals[-1], N_SEG + 1)
 
-    # Invisible dummy to carry the gradient legend and set the color scale domain
-    df_ends = df.iloc[[0, -1]][["x", "y", "t"]].copy()
-    dummy = (
-        alt.Chart(df_ends)
+    # Colored pieces share their end points, so the line stays closed between pieces
+    layers = []
+    for i in range(N_SEG):
+        piece = curve[(t_vals >= t_breaks[i]) & (t_vals <= t_breaks[i + 1])]
+        layers.append(
+            alt.Chart(piece)
+            .mark_line(strokeWidth=3, color=seg_colors[i], clip=True, strokeCap="square")
+            .encode(
+                x=alt.X(X.translate(ESCAPE), type="quantitative", title=X, scale=scale_xy, axis=axis_cfg),
+                y=alt.Y(Y.translate(ESCAPE), type="quantitative", title=Y, scale=scale_xy, axis=axis_cfg),
+                order=alt.Order(T.translate(ESCAPE), type="quantitative"),
+            )
+        )
+
+    # Invisible layer that carries the gradient legend and fixes the color domain
+    ends = curve.iloc[[0, -1]]
+    legend = alt.Legend(gradientLength=120, gradientThickness=10, orient="right") if k == 0 else None
+    layers.append(
+        alt.Chart(ends)
         .mark_point(opacity=0, size=0)
         .encode(
-            x=alt.X("x:Q", scale=scale_xy),
-            y=alt.Y("y:Q", scale=scale_xy),
-            color=alt.Color("t:Q", title="Parameter t", scale=color_scale, legend=c["legend"]),
+            x=alt.X(X.translate(ESCAPE), type="quantitative", scale=scale_xy),
+            y=alt.Y(Y.translate(ESCAPE), type="quantitative", scale=scale_xy),
+            color=alt.Color(T.translate(ESCAPE), type="quantitative", title=T, scale=color_scale, legend=legend),
         )
     )
 
-    curve = alt.layer(*seg_layers, dummy)
-
-    df_s = pd.DataFrame({"x": [c["xs"]], "y": [c["ys"]]})
-    df_e = pd.DataFrame({"x": [c["xe"]], "y": [c["ye"]]})
-
-    s_dot = (
-        alt.Chart(df_s)
+    # Start and end markers sit on the true first and last sample
+    start, end = curve.iloc[[0]], curve.iloc[[-1]]
+    closed = np.allclose(start[[X, Y]].to_numpy(), end[[X, Y]].to_numpy())
+    start_dy, start_dx, end_dy, end_dx = (-22, 0, 22, 0) if closed else (-18, 10, -18, -15)
+    start_text = f"t = {start[T].iloc[0] / np.pi:g}π" if start[T].iloc[0] else "t = 0"
+    end_text = f"t = {end[T].iloc[0] / np.pi:g}π"
+    xy = {"x": alt.X(X.translate(ESCAPE), type="quantitative"), "y": alt.Y(Y.translate(ESCAPE), type="quantitative")}
+    layers += [
+        alt.Chart(start)
         .mark_point(size=160, filled=True, color=MARKER_START, stroke=PAGE_BG, strokeWidth=1.5)
-        .encode(x="x:Q", y="y:Q")
-    )
-    e_dot = (
-        alt.Chart(df_e)
+        .encode(**xy),
+        alt.Chart(end)
         .mark_point(size=160, shape="triangle-up", filled=True, color=MARKER_END, stroke=PAGE_BG, strokeWidth=1.5)
-        .encode(x="x:Q", y="y:Q")
-    )
-    s_lbl = (
-        alt.Chart(df_s)
-        .mark_text(fontSize=10, fontWeight="bold", dy=c["dys"], dx=c["dxs"], color=MARKER_START)
-        .encode(x="x:Q", y="y:Q", text=alt.value(c["ls"]))
-    )
-    e_lbl = (
-        alt.Chart(df_e)
-        .mark_text(fontSize=10, fontWeight="bold", dy=c["dye"], dx=c["dxe"], color=MARKER_END)
-        .encode(x="x:Q", y="y:Q", text=alt.value(c["le"]))
-    )
+        .encode(**xy),
+        alt.Chart(start)
+        .mark_text(fontSize=11, fontWeight="bold", dy=start_dy, dx=start_dx, color=MARKER_START)
+        .encode(**xy, text=alt.value(start_text)),
+        alt.Chart(end)
+        .mark_text(fontSize=11, fontWeight="bold", dy=end_dy, dx=end_dx, color=MARKER_END)
+        .encode(**xy, text=alt.value(end_text)),
+    ]
 
     panels.append(
-        (curve + s_dot + e_dot + s_lbl + e_lbl).properties(
-            width=270, height=300, title=alt.Title(c["title"], fontSize=12, color=INK_SOFT)
-        )
+        alt.layer(*layers).properties(width=330, height=330, title=alt.Title(name, fontSize=12, color=INK_SOFT))
     )
 
-# Combine panels
 chart = (
     alt.hconcat(*panels, spacing=25)
     .resolve_scale(color="independent")
@@ -177,23 +151,25 @@ chart = (
         gridColor=INK, gridOpacity=0.10, domainColor=INK_SOFT, tickColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK
     )
     .configure_title(color=INK)
-    .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
+    .configure_legend(
+        fillColor=ELEVATED_BG,
+        strokeColor=INK_SOFT,
+        labelColor=INK_SOFT,
+        titleColor=INK,
+        labelFontSize=10,
+        titleFontSize=10,
+    )
 )
 
-# Save — canvas gate: 3200 × 1800 (landscape 16:9)
+# Save: a compound chart cannot fit, so scale an overshoot down and pad a shortfall (never crop)
 TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
