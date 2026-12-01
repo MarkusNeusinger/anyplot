@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-21
@@ -47,7 +47,23 @@ UP_COLOR = "#009E73"  # Imprint position 1: brand green (growth/gain)
 DOWN_COLOR = "#AE3030"  # Imprint position 5: matte red (loss/error)
 ANYPLOT_AMBER = "#DDCC77"  # caution anchor — LOESS bias indicator
 
-# Data
+# Constants
+UP = "Up-regulated"
+DOWN = "Down-regulated"
+NOT_SIG = "Not significant"
+FC_THRESHOLD = 1  # 2-fold change, M = +/-1 (spec Notes)
+LABEL_NUDGES = [(-1.2, 0.6), (0.8, 0.9), (-1.0, 1.4), (1.2, 0.5), (0.9, -0.6), (-1.1, -0.9), (-0.6, -1.4), (1.0, -0.5)]
+
+# Columns: set these to your table's column names
+MEAN_EXPR = "Mean Expression (A)"  # role: mean_expression
+LFC = "Log₂ Fold Change (M)"  # role: log_fold_change
+SIGNIFICANT = "Significant"  # role: significant
+GENE = "Gene"  # role: gene_name
+REGULATION = "Regulation"  # role: extra
+LABEL_X = "Label x"  # role: extra
+LABEL_Y = "Label y"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("de_results.csv")
 np.random.seed(42)
 n_genes = 15000
 
@@ -69,63 +85,52 @@ p_values = np.ones(n_genes)
 p_values[up_idx] = np.random.uniform(1e-20, 0.01, n_up)
 p_values[down_idx] = np.random.uniform(1e-20, 0.01, n_down)
 
-significant = p_values < 0.05
-status = np.where(~significant, "Not significant", np.where(log_fold_change > 0, "Up-regulated", "Down-regulated"))
-
-df = pd.DataFrame(
-    {
-        "A": mean_expression,
-        "M": log_fold_change,
-        "status": pd.Categorical(status, categories=["Down-regulated", "Not significant", "Up-regulated"]),
-    }
-)
-df_nonsig = df[df["status"] == "Not significant"]
-df_sig = df[df["status"] != "Not significant"]
-
-# Top gene labels — real cancer biology gene names
-real_names_up = ["FOXM1", "CDK1", "MYC", "EGFR"]
-real_names_down = ["CDKN1A", "RB1", "BRCA2", "TP53"]
+# Top gene labels — real cancer biology gene names on the four strongest genes per direction
+gene_name = np.full(n_genes, None, dtype=object)
 top_up = up_idx[np.argsort(log_fold_change[up_idx])[-4:]]
 top_down = down_idx[np.argsort(log_fold_change[down_idx])[:4]]
-top_idx = np.concatenate([top_up, top_down])
+gene_name[top_up] = ["FOXM1", "CDK1", "MYC", "EGFR"]
+gene_name[top_down] = ["CDKN1A", "RB1", "BRCA2", "TP53"]
 
-nudges = [(-1.2, 0.6), (0.8, 0.9), (-1.0, 1.4), (1.2, 0.5), (0.9, -0.6), (-1.1, -0.9), (-0.6, -1.4), (1.0, -0.5)]
-df_labels = pd.DataFrame(
-    {
-        "A": mean_expression[top_idx],
-        "M": log_fold_change[top_idx],
-        "gene": real_names_up + real_names_down,
-        "label_x": mean_expression[top_idx] + [n[0] for n in nudges],
-        "label_y": log_fold_change[top_idx] + [n[1] for n in nudges],
-        "regulation": ["Up-regulated"] * 4 + ["Down-regulated"] * 4,
-    }
+df = pd.DataFrame({MEAN_EXPR: mean_expression, LFC: log_fold_change, SIGNIFICANT: p_values < 0.05, GENE: gene_name})
+
+# Plot: reads only df and the constants above
+is_sig = df[SIGNIFICANT].fillna(False).astype(bool)
+df[REGULATION] = pd.Categorical(
+    np.where(~is_sig, NOT_SIG, np.where(df[LFC] > 0, UP, DOWN)), categories=[DOWN, NOT_SIG, UP]
 )
+df_nonsig = df[~is_sig]
+df_sig = df[is_sig]
 
-# Plot — ggplot(df) as base for idiomatic single-data approach
+# Labelled genes: strongest up genes then strongest down genes, each ordered by fold change
+labelled = df[df[GENE].notna()]
+df_labels = pd.concat([labelled[labelled[LFC] > 0].sort_values(LFC), labelled[labelled[LFC] < 0].sort_values(LFC)])
+nudges = np.resize(np.array(LABEL_NUDGES), (len(df_labels), 2))
+df_labels[LABEL_X] = df_labels[MEAN_EXPR] + nudges[:, 0]
+df_labels[LABEL_Y] = df_labels[LFC] + nudges[:, 1]
+
 plot = (
-    ggplot(df, aes(x="A", y="M"))
+    ggplot(df, aes(x=MEAN_EXPR, y=LFC))
     + geom_hline(yintercept=0, color=INK, size=0.8)
-    + geom_hline(yintercept=1, color=INK_SOFT, size=0.5, linetype="dashed")
-    + geom_hline(yintercept=-1, color=INK_SOFT, size=0.5, linetype="dashed")
+    + geom_hline(yintercept=FC_THRESHOLD, color=INK_SOFT, size=0.5, linetype="dashed")
+    + geom_hline(yintercept=-FC_THRESHOLD, color=INK_SOFT, size=0.5, linetype="dashed")
     + geom_point(data=df_nonsig, color=INK_MUTED, size=1.0, alpha=0.20)
     + geom_point(
-        aes(color="status"),
+        aes(color=REGULATION),
         data=df_sig,
         size=2.5,
         alpha=0.70,
         tooltips=layer_tooltips()
-        .line("@status")
-        .line("Mean expr: @A")
-        .line("Log₂FC: @M")
-        .format("A", ".1f")
-        .format("M", ".2f"),
+        .line(f"@{REGULATION}")
+        .line(f"Mean expr: @{{{MEAN_EXPR}}}")
+        .line(f"Log₂FC: @{{{LFC}}}"),
     )
     + geom_smooth(color=ANYPLOT_AMBER, size=1.5, se=False, method="loess", span=0.3)
     + geom_segment(
-        aes(x="A", y="M", xend="label_x", yend="label_y"), data=df_labels, color=INK_SOFT, size=0.4, linetype="dotted"
+        aes(x=MEAN_EXPR, y=LFC, xend=LABEL_X, yend=LABEL_Y), data=df_labels, color=INK_SOFT, size=0.4, linetype="dotted"
     )
     + geom_label(
-        aes(x="label_x", y="label_y", label="gene", color="regulation"),
+        aes(x=LABEL_X, y=LABEL_Y, label=GENE, color=REGULATION),
         data=df_labels,
         size=4,
         fill=ELEVATED_BG,
@@ -135,18 +140,14 @@ plot = (
         label_size=0.5,
         show_legend=False,
     )
-    + scale_color_manual(values={"Up-regulated": UP_COLOR, "Down-regulated": DOWN_COLOR}, name="Regulation")
-    + labs(
-        x="Mean Expression (A)",
-        y="Log₂ Fold Change (M)",
-        title="ma-differential-expression · python · letsplot · anyplot.ai",
-    )
-    + coord_cartesian(xlim=[0, 16])
+    + scale_color_manual(values={UP: UP_COLOR, DOWN: DOWN_COLOR}, name=REGULATION)
+    + labs(x=MEAN_EXPR, y=LFC, title="ma-differential-expression · python · letsplot · anyplot.ai")
+    + coord_cartesian(xlim=[0, df[MEAN_EXPR].max() * 1.07])
     + ggsize(800, 450)
     + theme_minimal()
     + theme(
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        panel_background=element_rect(fill=PAGE_BG),
+        panel_background=element_rect(fill=PAGE_BG, size=0),
         panel_grid_major=element_line(color=INK_SOFT, size=0.2),
         panel_grid_major_x=element_blank(),
         panel_grid_minor=element_blank(),
