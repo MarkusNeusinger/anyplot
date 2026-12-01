@@ -1,7 +1,7 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -27,6 +27,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 ANNOTATION_COLOR = "#AE3030"  # Imprint matte-red for measurement indicators
 
+# Imprint continuous ramp (fields): cells fill the plot, stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
@@ -41,7 +48,8 @@ n_traces = 300
 samples_per_ui = 200
 noise_sigma = 0.05
 jitter_sigma = 0.03
-transition_width = 0.12
+transition_center = 0.3  # UI within the bit where the edge is halfway
+transition_scale = 0.07  # sigmoid scale: a 10-90 % edge takes about 0.3 UI (band-limited)
 
 n_bits = n_traces + 4
 bits = np.random.randint(0, 2, n_bits)
@@ -49,7 +57,7 @@ sample_idx = np.arange(n_bits * samples_per_ui)
 bit_idx = sample_idx // samples_per_ui
 frac = sample_idx / samples_per_ui - bit_idx
 prev_level = bits[np.maximum(bit_idx - 1, 0)]
-blend = 1.0 / (1.0 + np.exp(-14 * (frac - transition_width) / transition_width))
+blend = 1.0 / (1.0 + np.exp(-(frac - transition_center) / transition_scale))
 signal = prev_level + (bits[bit_idx] - prev_level) * blend
 signal = signal + np.random.normal(0, noise_sigma, signal.size)
 
@@ -84,7 +92,7 @@ cells = pd.DataFrame(
         "density": hist[ti, vi],
     }
 )
-cells["log_density"] = np.log1p(cells["density"])
+lo, hi = cells["density"].min(), cells["density"].max()
 
 # Eye measurements: signal levels are the outer quantiles; the eye lies between two edge crossings
 level_low, level_high = df[VOLTAGE].quantile([0.05, 0.95])
@@ -122,9 +130,15 @@ heatmap = (
         y=alt.Y("v_bottom:Q", title=VOLTAGE, scale=alt.Scale(domain=[volt_edges[0], volt_edges[-1]], nice=False)),
         y2=alt.Y2("v_top:Q"),
         color=alt.Color(
-            "log_density:Q",
-            scale=alt.Scale(range=["#009E73", "#4467A3"]),  # Imprint sequential
-            legend=alt.Legend(title="Log Density", gradientLength=200, orient="right"),
+            "density:Q",
+            # Log scale: stops placed by position along the log range, legend ticks read in trace counts
+            scale=alt.Scale(
+                type="log",
+                domain=[lo * (hi / lo) ** p for p, _ in SEQ_FIELDS],
+                range=[c for _, c in SEQ_FIELDS],
+                interpolate="rgb",
+            ),
+            legend=alt.Legend(title="Count per bin", gradientLength=200, orient="right"),
         ),
         tooltip=[
             alt.Tooltip("t_left:Q", title=TIME, format=".3f"),
@@ -152,20 +166,16 @@ width_rule = (
 ann_labels = pd.DataFrame(
     [
         {
-            "x": eye_center_t - 0.25 * ui,
+            "x": eye_center_t - 0.04 * ui,
             "y": eye_center_v + 0.19 * level_span,
-            "text": f"Eye Height: {eye_height_val:.3f} V",
+            "text": f"Height {eye_height_val:.3f} V",
         },
-        {
-            "x": eye_center_t - 0.25 * ui,
-            "y": eye_center_v - 0.12 * level_span,
-            "text": f"Eye Width: {eye_width_val:.2f} UI",
-        },
+        {"x": eye_center_t - 0.04 * ui, "y": eye_center_v - 0.12 * level_span, "text": f"Width {eye_width_val:.2f} UI"},
     ]
 )
 labels = (
     alt.Chart(ann_labels)
-    .mark_text(color=ANNOTATION_COLOR, fontSize=12, fontWeight="bold", align="center", baseline="middle")
+    .mark_text(color=ANNOTATION_COLOR, fontSize=12, fontWeight="bold", align="right", baseline="middle")
     .encode(x="x:Q", y="y:Q", text="text:N")
 )
 
