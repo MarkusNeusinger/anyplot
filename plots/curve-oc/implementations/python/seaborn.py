@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -54,27 +54,19 @@ PLAN = "Sampling Plan"  # role: sample_plan
 SAMPLE_SIZE = "Sample size n"  # role: extra
 ACCEPT_NUMBER = "Acceptance number c"  # role: extra
 
-# Data: replace this block with your own table of simulated lot inspections (one row per lot, 0 = reject, 1 = accept)
-np.random.seed(42)
-N_SIMS = 5000  # runs per (plan, defect-level): large N gives smooth curves and tight CI bands
-x_grid = np.linspace(0, 0.20, 50)
+# Data: replace this block with your own table (one row per plan and defect level, exact binomial P(accept))
+x_grid = np.linspace(0, 0.20, 161)
 sample_plans = [(50, 1), (80, 2), (100, 2)]
 
-sim_dfs = []
-for n, c in sample_plans:
-    outcomes = np.random.binomial(n, x_grid[:, None], (len(x_grid), N_SIMS))
-    sim_dfs.append(
+df = pd.concat(
+    [
         pd.DataFrame(
-            {
-                FRACTION: np.repeat(x_grid, N_SIMS),
-                ACCEPT: (outcomes <= c).astype(float).ravel(),
-                PLAN: f"n={n}, c={c}",
-                SAMPLE_SIZE: n,
-                ACCEPT_NUMBER: c,
-            }
+            {FRACTION: x_grid, ACCEPT: binom.cdf(c, n, x_grid), PLAN: f"n={n}, c={c}", SAMPLE_SIZE: n, ACCEPT_NUMBER: c}
         )
-    )
-df = pd.concat(sim_dfs, ignore_index=True)
+        for n, c in sample_plans
+    ],
+    ignore_index=True,
+)
 
 # Plot
 plans = df.drop_duplicates(PLAN)
@@ -87,16 +79,8 @@ x_min, x_max = df[FRACTION].min(), df[FRACTION].max()
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# seaborn aggregates empirical runs and adds 95% CI shading — distinctive statistical feature
 sns.lineplot(
-    data=df,
-    x=FRACTION,
-    y=ACCEPT,
-    hue=PLAN,
-    palette=IMPRINT_PALETTE[: len(plans)],
-    linewidth=2.5,
-    errorbar=("se", 1.96),
-    ax=ax,
+    data=df, x=FRACTION, y=ACCEPT, hue=PLAN, palette=IMPRINT_PALETTE[: len(plans)], linewidth=2.5, errorbar=None, ax=ax
 )
 
 # AQL and LTPD reference lines
