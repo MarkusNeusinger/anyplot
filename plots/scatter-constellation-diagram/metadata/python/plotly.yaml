@@ -2,48 +2,48 @@ library: plotly
 language: python
 specification_id: scatter-constellation-diagram
 created: '2026-03-17T23:24:17Z'
-updated: '2026-06-18T03:17:38Z'
+updated: '2026-12-01T18:19:44Z'
 generated_by: claude-sonnet
-workflow_run: 27733868353
+workflow_run: 46711341079
 issue: 4562
-language_version: 3.13.14
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/plotly/plot-dark.html
-quality_score: 93
+quality_score: 88
 review:
   strengths:
-  - 'Perfect spec compliance: all 8 required features implemented correctly including
-    equal aspect ratio, dashed decision boundaries, EVM annotation, and 16-QAM grid.'
-  - Excellent use of imprint_seq colormap to encode error magnitude continuously —
-    makes the diagnostic value of the constellation diagram immediately clear.
-  - go.Scattergl (WebGL) is the right tool for 1200-point scatter performance; correct
-    semantic use of matte red (#AE3030) for reference-target markers.
-  - All font sizes explicitly set and both theme renders pass legibility checks with
-    no dark-on-dark or light-on-light failures.
-  - Phase offset impairment is correctly modeled, adding realistic engineering context
-    visible as systematic cluster rotation.
+  - Ideal 16-QAM points drawn as large matte-red X markers above the received clouds,
+    recognizable at every point in both themes.
+  - Received symbols colored by error magnitude with imprint_seq's theme-specific
+    marks stops, so the 5 degree carrier rotation reads as a color gradient across
+    each cloud.
+  - EVM, SNR estimate and phase estimate are all computed from the data; EVM 13.0%
+    agrees with the injected 20 dB noise plus 5 degree phase error.
+  - Equal aspect via scaleanchor/scaleratio with constrain='domain' and symmetric
+    limits derived from the data keep the constellation geometry true.
+  - 'Native Plotly interactivity: hovertemplate shows I, Q and per-point error in
+    the HTML output.'
   weaknesses:
-  - 'DE-01 could reach 8/8 with minor polish: legend box border could be removed or
-    made subtler, colorbar could use a title position above the bar rather than inline.'
-  - 'DE-02: axis spines fully visible — removing top and right spines would improve
-    visual refinement.'
-  - 'LM-02: no truly unique Plotly interactive feature (e.g., custom hovertemplate
-    per-trace with computed EVM contribution) that would push beyond 4/5.'
+  - 'Suggestion: the center decision boundaries coincide with the solid INK_SOFT zero
+    lines; a dashed treatment there too would make all six boundaries read as one
+    family.'
+  - 'Suggestion: the large empty band between the title and the plot top could be
+    tightened by a smaller top margin.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "scatter-constellation-diagram · python · plotly · anyplot.ai" in dark ink #1A1A17, centered, ~65% canvas width — fully readable. Axis labels "In-Phase (I)" and "Quadrature (Q)" in dark ink size 12px. Tick labels (-4 to 4) in soft dark #4A4A44 size 10px. Legend text in #4A4A44. Colorbar label "Error Magnitude" and tick labels in soft dark tone. EVM annotation box (elevated bg #FFFDF6) with "EVM = 13.2% / SNR = 20 dB · Phase offset = 5°" in dark ink — all readable.
-      Data: 16 clusters of ~75 received symbols each using imprint_seq colormap (#009E73 green at cluster center → #4467A3 blue at edges), opacity 0.6. 16 ideal constellation points as matte red X markers (#AE3030, size=20). Dashed decision boundaries at ±2 and 0 in both axes using GRID token (subtle). Zero lines shown as slightly bolder rules. Colorbar on right shows gradient 0–0.6+.
-      Legibility verdict: PASS — all text readable against warm off-white background
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'scatter-constellation-diagram · python · plotly · anyplot.ai' in dark ink, centered at ~68% width; axis titles 'In-Phase (I)' and 'Quadrature (Q)'; ticks -5..5 in soft dark; legend (Received symbols / Ideal points) top-left and EVM box 'EVM = 13.0% / SNR ≈ 18 dB · Phase offset ≈ 5°' top-right on elevated surface; colorbar 'Error magnitude' 0-0.6 bottom-right. All readable.
+      Data: 16 clouds of 1200 received dots colored by error with the light marks ramp (#009E73 green near the ideal point -> deep blue -> dark violet at the far edges), opacity 0.6; matte red #AE3030 X ideal markers drawn on top and visible at every point; dashed subtle boundaries at +/-2, solid zero lines.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light off-white #F0EFE8 — clearly readable. Axis labels in #F0EFE8. Tick labels in #B8B7B0 (soft light). Legend text in #B8B7B0. EVM annotation box in elevated dark #242420 with light ink text — no dark-on-dark failure detected. Colorbar label and ticks in soft light tone.
-      Data: Identical colors to light render — imprint_seq green (#009E73) to blue (#4467A3) for received symbols, matte red (#AE3030) for ideal points. Decision boundaries use rgba(240,239,232,0.15) — subtle light lines on dark. Brand green #009E73 visible at cluster centers.
-      Legibility verdict: PASS — all text readable against warm near-black background, no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks/legend/colorbar text in soft light; boxes on #242420; no dark-on-dark text.
+      Data: same red X markers as light; the continuous ramp uses the dark marks stops (olive -> #009E73 -> pale lavender), as required for a continuous ramp; clouds and markers clearly visible; dashed boundaries subtle.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -54,79 +54,79 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 16px, axis labels 12px, tick/legend
-          10px. Balanced proportions, both themes readable, no overflow.'
+        comment: Title 16 px, axis titles 12 px, ticks/legend/colorbar 10-12 px (x4
+          scale); all text readable in both themes, no dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-to-text or text-to-data overlap. Legend, EVM box, and colorbar
-          well-separated.
+        comment: No text collisions; the EVM box and legend sit in the empty band
+          above Q=4, clear of every symbol. Cloud overlap is permitted by the spec.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1200 symbols with size=9 opacity=0.6 appropriate for density. Cluster
-          shape and error gradient clearly visible. Red X markers (size=20) prominent.
+        comment: 1200 symbols at size 9, opacity 0.6; the red X ideal markers are
+          drawn above the clouds and stay visible at all 16 points in both themes.
+          Legend glyphs visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe. Semantic red for ideal points
-          provides strong contrast. No red-green-only signal.
+        comment: Red ideal markers vs green-blue-violet / olive-green-lavender ramp;
+          color is not the sole signal (shape X vs dot).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 correct for equal-aspect constellation. Good margins,
-          plot fills canvas well. No content cut off.
+        comment: Square 2400x2400, equal-aspect plot fills the canvas with colorbar
+          at right; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: In-Phase (I) and Quadrature (Q) are domain-standard labels with signal
-          component notation.
+        comment: In-Phase (I) and Quadrature (Q) as the spec asks; colorbar 'Error
+          magnitude'.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq [[0.0, #009E73], [1.0, #4467A3]] for single-polarity
-          continuous data. Matte red #AE3030 as semantic anchor. Correct backgrounds.
-          Theme-adaptive chrome. Data colors identical across themes.'
+        comment: 'imprint_seq marks stops per theme (light #009E73->#024582->#351E45,
+          dark #6F7E20->#009E73->#CDD9FF); matte red #AE3030 for reference targets;
+          #FAF8F1 / #1A1A17 backgrounds.'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: continuous error-magnitude colormap, semantic red
-          X for reference targets, annotated EVM box. Above defaults but not publication-level
-          — standard Plotly legend box and colorbar styling.'
+        comment: 'Beyond baseline: EVM box with bold headline and smaller secondary
+          line (SNR, phase), legend and annotation on elevated surface aligned to
+          the plot''s top corners.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid disabled, decision boundaries drawn with shape primitives using
-          GRID token, zero lines shown. All four spines visible — removing top/right
-          would improve.
+        comment: Grid off in favour of subtle GRID-token dashed boundaries; zero lines
+          in INK_SOFT as the origin reference; left/bottom spines only.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Error-magnitude colormap and EVM annotation create clear diagnostic
-          narrative. Phase offset rotation visible as systematic cluster shift. Good
-          visual hierarchy.
+        comment: 'Error-magnitude color makes the 5 degree rotation readable: far
+          side of each cloud darkens (light) / brightens (dark), and the EVM headline
+          is the focal summary.'
     spec_compliance:
       score: 15
       max: 15
@@ -136,30 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct I/Q constellation diagram with ideal points and received
-          symbol layers.
+        comment: Correct I/Q constellation diagram.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All 8 required features: 16-QAM grid, large distinct ideal markers,
-          semi-transparent received symbols, dashed decision boundaries, equal aspect
-          ratio, correct axis labels, EVM annotation, symmetric axis limits.'
+        comment: 16-QAM, large X ideal markers, semi-transparent dots, dashed boundaries
+          at +/-2 (center boundary shown by the zero line), equal aspect, symmetric
+          limits, axis labels, EVM label — all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: I on x-axis, Q on y-axis, 16 ideal points at ±1/±3, 1200 received
-          symbols with noise + phase offset.
+        comment: I on x, Q on y, marks at their own values, symmetric +/-5 limits
+          computed from data; boundaries computed midway between levels.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format exactly. Legend labels Received symbols
-          and Ideal points are accurate.
+        comment: Title in mandated format; legend 'Received symbols' / 'Ideal points';
+          colorbar keyed.
     data_quality:
       score: 15
       max: 15
@@ -169,23 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all 16-QAM aspects: noise spread, phase offset rotation, error
-          gradient, decision boundaries, quantitative EVM/SNR summary.'
+        comment: Shows noise clouds, phase rotation, boundaries and EVM summary.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 16-QAM with SNR=20dB and 5° phase offset is a real-world wireless
-          communications scenario. Neutral technical domain.
+        comment: '16-QAM at 20 dB SNR with 5 degree carrier phase error: real, neutral
+          engineering scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: ±1/±3 grid is standard for Gray-coded 16-QAM. SNR=20dB realistic.
-          EVM=13.2% plausible for combined noise+phase impairment. 1200 symbols is
-          practical test size.
+        comment: 'Checked: EVM 13.0% matches the expected sqrt(0.1^2 + (2 sin 2.5deg)^2)
+          ~ 13.3% for 20 dB noise plus 5 deg phase error; phase estimate 5 deg matches
+          the injected offset. No Check values in spec.'
     code_quality:
       score: 10
       max: 10
@@ -195,60 +193,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clean imports→data→traces→shapes→annotation→layout→save. No functions
-          or classes.
+        comment: Imports -> theme -> column constants -> Data (ends binding df) ->
+          derived values -> traces -> layout -> save; no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects — all used.
+        comment: os, numpy, pandas, plotly.graph_objects — all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. go.Scattergl for performance, loop for decision
-          boundaries, EVM computed analytically. No over-engineering.
+        comment: EVM, SNR and phase estimate computed in a few vectorised lines; no
+          hand-rolled algorithm or dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API.
+        comment: write_image plot-{THEME}.png (600x600 at scale 4) and write_html
+          plot-{THEME}.html; current API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Plotly: go.Scattergl for WebGL-accelerated dense scatter,
-          fig.add_shape for boundary lines, fig.add_annotation with paper coordinates,
-          colorbar in marker spec, write_image + write_html dual output.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: go.Scattergl (WebGL — Plotly-exclusive), inline colorbar in marker
-          dict, hovertemplate with per-point color values, paper-coordinate annotation
-          overlay. Solidly library-specific but no uniquely interactive Plotly feature
-          pushed further.
+        comment: Idiomatic go.Scatter with marker colorscale + inline colorbar, add_shape
+          for boundaries, paper-ref annotation, scaleanchor/scaleratio for equal aspect.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: hovertemplate reading %{marker.color} for per-point error, scaleanchor+constrain='domain'
+          for true geometry — Plotly-specific.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T18:15:52Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
   - hover-tooltips
   - html-export
   patterns:
@@ -256,4 +255,4 @@ impl_tags:
   dataprep: []
   styling:
   - alpha-blending
-  - custom-colormap
+  - publication-ready
