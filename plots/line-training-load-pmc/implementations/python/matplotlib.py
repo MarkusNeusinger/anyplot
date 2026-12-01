@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 90/100 | Created: 2026-06-13
@@ -34,7 +34,16 @@ COLOR_ATL = "#C475FD"  # lavender → Fatigue / Acute Training Load
 COLOR_TSB_POS = "#009E73"  # green    → positive form (fresh, rested)
 COLOR_TSB_NEG = "#AE3030"  # matte red → negative form (fatigued, overloaded)
 
-# Data — 180-day cycling training block (1 Jan – 29 Jun 2026)
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+TSS = "Daily TSS"  # role: tss
+CTL = "Fitness (CTL)"  # role: ctl
+ATL = "Fatigue (ATL)"  # role: atl
+TSB = "Form (TSB)"  # role: tsb
+EVENT = "Event"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("training.csv")
+# 180-day cycling training block (1 Jan – 29 Jun 2026)
 np.random.seed(42)
 n_days = 180
 dates = pd.date_range("2026-01-01", periods=n_days, freq="D")
@@ -71,13 +80,17 @@ atl = np.zeros(n_days)
 tsb = np.zeros(n_days)
 ctl[0] = tss[0] / 42.0
 atl[0] = tss[0] / 7.0
-
 for i in range(1, n_days):
     tsb[i] = ctl[i - 1] - atl[i - 1]
     ctl[i] = tss[i] / 42.0 + ctl[i - 1] * (1.0 - 1.0 / 42.0)
     atl[i] = tss[i] / 7.0 + atl[i - 1] * (1.0 - 1.0 / 7.0)
 
-# Plot — landscape 3200×1800 px
+events = [None] * n_days
+events[41], events[119], events[n_days - 21] = "Race 1", "Race 2", "Taper"
+
+df = pd.DataFrame({DATE: dates, TSS: tss, CTL: ctl, ATL: atl, TSB: tsb, EVENT: events})
+
+# Plot: reads only df and the constants above
 fig, ax1 = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax1.set_facecolor(PAGE_BG)
 
@@ -89,31 +102,32 @@ ax1.patch.set_visible(False)
 
 # TSB filled areas on secondary axis
 ax2.axhline(0, color=INK_SOFT, linewidth=0.8, alpha=0.5)
-ax2.fill_between(dates, tsb, 0, where=(tsb >= 0), color=COLOR_TSB_POS, alpha=0.28, interpolate=True)
-ax2.fill_between(dates, tsb, 0, where=(tsb < 0), color=COLOR_TSB_NEG, alpha=0.28, interpolate=True)
+ax2.fill_between(df[DATE], df[TSB], 0, where=(df[TSB] >= 0), color=COLOR_TSB_POS, alpha=0.28, interpolate=True)
+ax2.fill_between(df[DATE], df[TSB], 0, where=(df[TSB] < 0), color=COLOR_TSB_NEG, alpha=0.28, interpolate=True)
 
-# Daily TSS bars on primary axis (subordinate layer — raw input)
-ax1.bar(dates, tss, width=0.85, color=INK_MUTED, alpha=0.18, label="Daily TSS", zorder=2)
+# Daily TSS bars on primary axis (subordinate layer — raw input); slightly stronger on the dark page
+bar_alpha = 0.18 if THEME == "light" else 0.32
+ax1.bar(df[DATE], df[TSS], width=0.85, color=INK_MUTED, alpha=bar_alpha, label=TSS, zorder=2)
 
 # CTL and ATL smooth lines on primary axis
-ax1.plot(dates, ctl, color=COLOR_CTL, linewidth=2.5, label="Fitness (CTL)", zorder=4)
-ax1.plot(dates, atl, color=COLOR_ATL, linewidth=2.0, linestyle="--", label="Fatigue (ATL)", zorder=4)
+ax1.plot(df[DATE], df[CTL], color=COLOR_CTL, linewidth=2.5, label=CTL, zorder=4)
+ax1.plot(df[DATE], df[ATL], color=COLOR_ATL, linewidth=2.0, linestyle="--", label=ATL, zorder=4)
 
-# Event annotations — race blocks and taper onset
-taper_start_date = dates[n_days - 21]
-ax1.axvspan(taper_start_date, dates[-1], alpha=0.07, color=COLOR_TSB_POS, zorder=1)
+# Event annotations — races and taper onset from the Event column (the last event is the taper)
+marked = df.dropna(subset=[EVENT]).reset_index(drop=True)
+if len(marked) > 0:
+    taper_start_date = marked[DATE].iloc[-1]
+    ax1.axvspan(taper_start_date, df[DATE].iloc[-1], alpha=0.07, color=COLOR_TSB_POS, zorder=1)
 
-for event_date, label, ls in [
-    (dates[41], "Race 1", ":"),
-    (dates[119], "Race 2", ":"),
-    (taper_start_date, "Taper", "--"),
-]:
-    ax1.axvline(event_date, color=INK_MUTED, linewidth=0.7, linestyle=ls, alpha=0.7, zorder=5)
+for k, (event_date, label) in enumerate(zip(marked[DATE], marked[EVENT], strict=True)):
+    ax1.axvline(
+        event_date, color=INK_MUTED, linewidth=0.7, linestyle="--" if k == len(marked) - 1 else ":", alpha=0.7, zorder=5
+    )
     ax1.text(
         event_date,
         0.02,
         label,
-        fontsize=7,
+        fontsize=8,
         color=INK_MUTED,
         ha="center",
         va="bottom",
@@ -126,7 +140,7 @@ n = len(title)
 title_fs = max(8, round(12 * 67 / n)) if n > 67 else 12
 
 ax1.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=10)
-ax1.set_xlabel("Date", fontsize=10, color=INK)
+ax1.set_xlabel(DATE, fontsize=10, color=INK)
 ax1.set_ylabel("Training Load (TSS / CTL / ATL)", fontsize=10, color=INK)
 ax1.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax1.xaxis.set_major_formatter(mdates.DateFormatter("%b %Y"))
@@ -148,11 +162,16 @@ ax2.spines["right"].set_color(INK_SOFT)
 # Combined legend with patches for TSB fills
 tsb_pos_patch = Patch(color=COLOR_TSB_POS, alpha=0.5, label="Form > 0 (fresh)")
 tsb_neg_patch = Patch(color=COLOR_TSB_NEG, alpha=0.5, label="Form < 0 (fatigued)")
-h1, l1 = ax1.get_legend_handles_labels()
-all_handles = h1 + [tsb_pos_patch, tsb_neg_patch]
-all_labels = l1 + ["Form > 0 (fresh)", "Form < 0 (fatigued)"]
-
-leg = ax1.legend(all_handles, all_labels, fontsize=8, loc="upper left", ncol=2, framealpha=0.9, borderpad=0.7)
+handles, labels = ax1.get_legend_handles_labels()
+leg = ax1.legend(
+    handles + [tsb_pos_patch, tsb_neg_patch],
+    labels + ["Form > 0 (fresh)", "Form < 0 (fatigued)"],
+    fontsize=8,
+    loc="upper left",
+    ncol=2,
+    framealpha=0.9,
+    borderpad=0.7,
+)
 leg.get_frame().set_facecolor(ELEVATED_BG)
 leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
