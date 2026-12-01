@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 82/100 | Updated: 2026-06-17
@@ -21,29 +21,32 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — 8 hues, hybrid-v3 sort
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Logistic map data — x(n+1) = r * x(n) * (1 - x(n))
-np.random.seed(42)
-TRANSIENT = 200
-ITERATIONS = 100
-x0 = 0.1 + np.random.uniform(-0.01, 0.01)
-
-# Key bifurcation thresholds
+# Constants
+R_MIN = 2.5
+R_MAX = 4.0
 R_PERIOD2 = 3.0
 R_PERIOD4 = 3.449
 R_PERIOD8 = 3.544
 R_CHAOS = 3.57
 
+# Data: logistic map x(n+1) = r * x(n) * (1 - x(n)); replace the parameters to iterate another map
+np.random.seed(42)
+TRANSIENT = 200
+ITERATIONS = 100
+x0 = 0.1 + np.random.uniform(-0.01, 0.01)
+
 # Variable-density sampling: more points where structure is richer
-r_stable = np.linspace(2.5, R_PERIOD2, 250)
+r_stable = np.linspace(R_MIN, R_PERIOD2, 250)
 r_periodic = np.linspace(R_PERIOD2, R_CHAOS, 500)
-r_chaotic = np.linspace(R_CHAOS, 4.0, 700)
+r_chaotic = np.linspace(R_CHAOS, R_MAX, 700)
 r_values = np.concatenate([r_stable, r_periodic, r_chaotic])
 
+# Plot
 # Three dynamical regions mapped to first three Imprint palette positions
 regions = {
-    "Stable Fixed Point": (2.5, R_PERIOD2, IMPRINT_PALETTE[0]),
+    "Stable Fixed Point": (R_MIN, R_PERIOD2, IMPRINT_PALETTE[0]),
     "Period-Doubling Cascade": (R_PERIOD2, R_CHAOS, IMPRINT_PALETTE[1]),
-    "Chaotic Regime": (R_CHAOS, 4.0, IMPRINT_PALETTE[2]),
+    "Chaotic Regime": (R_CHAOS, R_MAX, IMPRINT_PALETTE[2]),
 }
 
 region_data = {name: [] for name in regions}
@@ -55,7 +58,7 @@ for r in r_values:
     for _ in range(ITERATIONS):
         x = r * x * (1.0 - x)
         for name, (lo, hi, _) in regions.items():
-            if lo <= r < hi or (name == "Chaotic Regime" and r == 4.0):
+            if lo <= r < hi or (name == "Chaotic Regime" and r == R_MAX):
                 region_data[name].append(
                     {"value": (round(float(r), 5), round(float(x), 5)), "label": f"r={r:.4f}, x={x:.4f}"}
                 )
@@ -82,10 +85,11 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     guide_stroke_dasharray="3, 8",
     colors=all_colors,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -116,12 +120,12 @@ chart = pygal.XY(
     margin_left=70,
     margin_right=50,
     margin_top=55,
-    xrange=(2.5, 4.0),
+    xrange=(R_MIN, R_MAX),
     range=(0.0, 1.0),
     print_values=False,
     print_zeroes=False,
     js=[],
-    x_labels=[2.5, R_PERIOD2, 3.2, R_PERIOD4, R_PERIOD8, 3.7, 3.8, 4.0],
+    x_labels=[R_MIN, R_PERIOD2, 3.2, R_PERIOD4, R_PERIOD8, 3.8, R_MAX],
     x_labels_major=[R_PERIOD2, R_PERIOD4, R_PERIOD8],
     y_labels=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
     truncate_legend=-1,
@@ -138,14 +142,14 @@ chart = pygal.XY(
 for name in regions:
     lo, hi, _ = regions[name]
     chart.add(
-        f"{name} (r≈{lo:.1f}–{hi:.2f})", region_data[name], stroke=False, show_dots=True, allow_interruptions=True
+        f"{name} (r≈{lo:.2f}–{hi:.2f})", region_data[name], stroke=False, show_dots=True, allow_interruptions=True
     )
 
 # Dashed vertical lines at key bifurcation thresholds — no secondary axis
 annotation_points = [
-    (R_PERIOD2, "r≈3.0: Period-2 onset"),
-    (R_PERIOD4, "r≈3.449: Period-4 onset"),
-    (R_PERIOD8, "r≈3.544: Period-8 onset"),
+    (R_PERIOD2, f"r≈{R_PERIOD2:g}: Period-2 onset"),
+    (R_PERIOD4, f"r≈{R_PERIOD4:g}: Period-4 onset"),
+    (R_PERIOD8, f"r≈{R_PERIOD8:g}: Period-8 onset"),
 ]
 
 annotation_data = []
