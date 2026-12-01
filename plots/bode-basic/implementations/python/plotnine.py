@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bode-basic: Bode Plot for Frequency Response
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -25,7 +25,6 @@ from plotnine import (  # noqa: E402
     geom_point,
     geom_segment,
     geom_text,
-    geom_vline,
     ggplot,
     labs,
     scale_x_log10,
@@ -54,10 +53,6 @@ MARGIN_BLUE = IMPRINT_PALETTE[2]  # phase margin
 # Constants
 REF_MAGNITUDE_DB = 0.0  # unity gain: the gain crossover and the gain-margin baseline
 REF_PHASE_DEG = -180.0  # the phase crossover and the phase-margin baseline
-MAGNITUDE_FLOOR_DB = -65.0  # display range that keeps both panels balanced
-MAGNITUDE_CEIL_DB = 25.0
-PHASE_FLOOR_DEG = -290.0
-PHASE_CEIL_DEG = 10.0
 
 # Columns: set these to your table's column names
 FREQUENCY_HZ = "Frequency (Hz)"  # role: frequency_hz
@@ -104,19 +99,9 @@ both_panels = pd.Categorical(panels, dtype=panel_cat)
 long_df = pd.concat(
     [
         pd.DataFrame(
-            {
-                FREQUENCY_HZ: freq,
-                VALUE: np.clip(magnitude, MAGNITUDE_FLOOR_DB, MAGNITUDE_CEIL_DB),
-                PANEL: pd.Categorical([MAGNITUDE_DB] * len(df), dtype=panel_cat),
-            }
+            {FREQUENCY_HZ: freq, VALUE: magnitude, PANEL: pd.Categorical([MAGNITUDE_DB] * len(df), dtype=panel_cat)}
         ),
-        pd.DataFrame(
-            {
-                FREQUENCY_HZ: freq,
-                VALUE: np.clip(phase, PHASE_FLOOR_DEG, PHASE_CEIL_DEG),
-                PANEL: pd.Categorical([PHASE_DEG] * len(df), dtype=panel_cat),
-            }
-        ),
+        pd.DataFrame({FREQUENCY_HZ: freq, VALUE: phase, PANEL: pd.Categorical([PHASE_DEG] * len(df), dtype=panel_cat)}),
     ],
     ignore_index=True,
 )
@@ -124,23 +109,9 @@ long_df = pd.concat(
 # Reference lines: 0 dB in the magnitude panel, -180° in the phase panel
 ref_lines = pd.DataFrame({PANEL: both_panels, VALUE: [REF_MAGNITUDE_DB, REF_PHASE_DEG]})
 
-# Margin segments, clipped to the display range
-gm_seg = pd.DataFrame(
-    {
-        FREQUENCY_HZ: [pc_freq],
-        VALUE: [max(mag_at_pc, MAGNITUDE_FLOOR_DB)],
-        VALUE_END: [REF_MAGNITUDE_DB],
-        PANEL: mag_panel,
-    }
-)
-pm_seg = pd.DataFrame(
-    {
-        FREQUENCY_HZ: [gc_freq],
-        VALUE: [REF_PHASE_DEG],
-        VALUE_END: [min(phase_at_gc, REF_MAGNITUDE_DB)],
-        PANEL: phase_panel,
-    }
-)
+# Margin segments
+gm_seg = pd.DataFrame({FREQUENCY_HZ: [pc_freq], VALUE: [mag_at_pc], VALUE_END: [REF_MAGNITUDE_DB], PANEL: mag_panel})
+pm_seg = pd.DataFrame({FREQUENCY_HZ: [gc_freq], VALUE: [REF_PHASE_DEG], VALUE_END: [phase_at_gc], PANEL: phase_panel})
 
 # Crossover markers: squares at the phase crossover, circles at the gain crossover
 pc_markers = pd.DataFrame({FREQUENCY_HZ: [pc_freq, pc_freq], VALUE: [mag_at_pc, REF_PHASE_DEG], PANEL: both_panels})
@@ -161,14 +132,6 @@ pm_label = pd.DataFrame(
     }
 )
 
-# Vertical crossover guides in both panels
-guides = pd.DataFrame(
-    {
-        FREQUENCY_HZ: [gc_freq, gc_freq, pc_freq, pc_freq],
-        PANEL: pd.Categorical([MAGNITUDE_DB, PHASE_DEG, MAGNITUDE_DB, PHASE_DEG], dtype=panel_cat),
-    }
-)
-
 # Decade ticks and minor grid lines from the frequency range
 f_lo, f_hi = np.nanmin(freq), np.nanmax(freq)
 decades = np.arange(np.ceil(np.log10(f_lo)), np.floor(np.log10(f_hi)) + 1)
@@ -184,18 +147,17 @@ plot = (
     ggplot(long_df, aes(x=FREQUENCY_HZ, y=VALUE))
     + geom_line(size=1.5, color=BRAND, alpha=0.92)
     + geom_hline(ref_lines, aes(yintercept=VALUE), linetype="dashed", color=INK_SOFT, size=0.6, alpha=0.65)
-    + geom_vline(guides, aes(xintercept=FREQUENCY_HZ), linetype="dotted", color=INK_MUTED, size=0.45, alpha=0.55)
     + geom_segment(
-        gm_seg, aes(x=FREQUENCY_HZ, xend=FREQUENCY_HZ, y=VALUE, yend=VALUE_END), color=MARGIN_RED, size=4.0, alpha=0.85
+        gm_seg, aes(x=FREQUENCY_HZ, xend=FREQUENCY_HZ, y=VALUE, yend=VALUE_END), color=MARGIN_RED, size=2.5, alpha=0.85
     )
     + geom_segment(
-        pm_seg, aes(x=FREQUENCY_HZ, xend=FREQUENCY_HZ, y=VALUE, yend=VALUE_END), color=MARGIN_BLUE, size=4.0, alpha=0.85
+        pm_seg, aes(x=FREQUENCY_HZ, xend=FREQUENCY_HZ, y=VALUE, yend=VALUE_END), color=MARGIN_BLUE, size=2.5, alpha=0.85
     )
     + geom_point(
-        pc_markers, aes(x=FREQUENCY_HZ, y=VALUE), color=MARGIN_RED, fill=MARGIN_RED, size=3.2, shape="s", stroke=2.0
+        pc_markers, aes(x=FREQUENCY_HZ, y=VALUE), color=MARGIN_RED, fill=MARGIN_RED, size=1.5, shape="s", stroke=0.6
     )
     + geom_point(
-        gc_markers, aes(x=FREQUENCY_HZ, y=VALUE), color=MARGIN_BLUE, fill=MARGIN_BLUE, size=3.2, shape="o", stroke=2.0
+        gc_markers, aes(x=FREQUENCY_HZ, y=VALUE), color=MARGIN_BLUE, fill=MARGIN_BLUE, size=1.5, shape="o", stroke=0.6
     )
     + geom_text(
         gm_label, aes(x=FREQUENCY_HZ, y=VALUE, label=LABEL), color=MARGIN_RED, size=7, fontweight="bold", ha="left"
