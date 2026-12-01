@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -152,12 +152,13 @@ cal_label_df = pd.DataFrame(
 )
 
 # ECG paper: major lines every 0.2 s / 0.5 mV, minor every 0.04 s / 0.1 mV
-x_minor = np.arange(0, t_end + 1e-9, MINOR_S).tolist()
-# coarser ruling by decades when the signal is far larger than a normal ECG, to keep the grid readable
+# coarser ruling by decades when the signal or the time span is far larger than a normal ECG, to keep the grid readable
 ruling = 10 ** max(0, np.ceil(np.log10(v_top / 1.6)))
+x_ruling = 10 ** max(0, np.ceil(np.log10(t_end / 2.5)))
+x_minor = np.arange(0, t_end + 1e-9, MINOR_S * x_ruling).tolist()
 y_major = np.arange(-v_top + MINOR_MV, v_top, MAJOR_MV * ruling).tolist()
 y_minor = np.arange(-v_top + MINOR_MV, v_top, MINOR_MV * ruling).tolist()
-x_labels = np.arange(0, t_end + 1e-9, 2.5 * MAJOR_S).tolist()
+x_labels = np.arange(0, t_end + 1e-9, 2.5 * MAJOR_S * x_ruling).tolist()
 
 plot = (
     ggplot(long_df, aes(x=TIME, y=VOLTAGE))
@@ -183,7 +184,7 @@ plot = (
         text=element_text(size=7, color=INK_SOFT),
         axis_title=element_text(size=10, color=INK),
         axis_text_x=element_text(size=8, color=INK_SOFT),
-        axis_text_y=element_text(size=7, color=INK_MUTED),
+        axis_text_y=element_text(size=8, color=INK_MUTED),
         plot_title=element_text(size=13, weight="bold", color=INK, margin={"b": 10}),
         panel_spacing_x=0.04,
         panel_spacing_y=0.05,
