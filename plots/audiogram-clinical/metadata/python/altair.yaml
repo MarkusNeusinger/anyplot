@@ -2,137 +2,138 @@ library: altair
 language: python
 specification_id: audiogram-clinical
 created: '2026-06-14T23:56:11Z'
-updated: '2026-06-15T00:17:59Z'
+updated: '2026-12-01T11:19:50Z'
 generated_by: claude-sonnet
-workflow_run: 27515855730
+workflow_run: 46634193134
 issue: 8655
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/audiogram-clinical/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 84
 review:
   strengths:
-  - Semantic Imprint color exception correctly applied — red for right ear (#AE3030),
-    blue for left ear (#4467A3) follows universally recognized audiology convention
-    using actual Imprint palette members
-  - Interactive legend selection with opacity condition is idiomatic Altair and adds
-    genuine clinical utility (focus on one ear at a time)
-  - Six severity bands at 15% opacity layer gracefully under data without obscuring
-    markers; italic muted labels are appropriately unobtrusive
-  - 'Perfect spec compliance: all clinical conventions met (inverted Y, log X, O/X
-    symbols, severity zones, per-ear connection, kHz tick labels)'
-  - Realistic noise-induced hearing loss pattern (4 kHz notch) tells a clear clinical
-    story with severity bands providing immediate interpretation context
+  - 'Semantic Imprint exception follows the clinical convention: right ear #AE3030
+    red circles, left ear #4467A3 blue, identical in both themes'
+  - Inverted y axis from -10 to 120 dB HL with gridlines every 10 dB and a log frequency
+    axis with octave ticks in kHz shorthand via labelExpr
+  - Six severity bands at 15% opacity read apart in both themes and leave the markers
+    and lines fully visible; italic muted labels sit in the low-frequency margin clear
+    of the data
+  - autosize fit fills the 2400x2400 canvas exactly, and the padded log domain keeps
+    the 125 Hz and 8 kHz markers whole
+  - Legend-bound selection_point with conditional opacity isolates one ear in the
+    HTML view
   weaknesses:
-  - Right and left ear markers at 125 Hz and 250 Hz are only 5 dB HL apart, causing
-    slight visual crowding at the low-frequency end where the data traces run close
-    together
-  - Severity band labels at fontSize=10 italic are at the low end of readability when
-    the chart is viewed at mobile scale (~400 px); consider fontSize=11 or regular
-    weight
-  - LM-02 could be strengthened with a more Altair-distinctive technique such as a
-    Vega-Lite calculate transform or a brush selection for frequency range highlighting
+  - 'SC-02 (both): the left ear is drawn with Vega-Lite''s ''cross'' shape, an upright
+    plus (+), not the diagonal X cross the Notes and C2 require → an X glyph (rotate
+    the cross 45 degrees with mark_point angle=45 on the left ear, or an SVG path
+    such as ''M-1,-1L1,1M-1,1L1,-1''). Likely cause: shape_scale_ears range [''circle'',
+    ''cross''].'
+  - 'SC-04, VQ-03 (both): the legend shows a hollow circle for ''Left Ear (X)'' as
+    well as for the right ear, so the left-ear legend glyph does not match its cross
+    markers → a legend whose symbols carry each ear''s shape. Likely cause: shape=alt.Shape(...,
+    legend=None) while only the color channel carries the legend; give the shape channel
+    the same legend (same title/config) so Vega-Lite merges them.'
+  - 'Suggestion: a dashed left-ear line, which the Notes allow, would separate the
+    two parallel traces further at the low frequencies.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "audiogram-clinical · python · altair · anyplot.ai" bold dark (#1A1A17), clearly readable. Y-axis label "Hearing Level (dB HL)" and X-axis label "Frequency (Hz)" dark, readable. Tick labels (125, 250, 500, 1k, 2k, 4k, 8k on X; -10 to 120 on Y) in secondary dark (#4A4A44), readable. Legend box uses elevated warm background (#FFFDF6) with soft border, labels clearly readable. Severity band italic labels in muted grey, readable.
-      Data: First series (right ear) = #AE3030 (Imprint position 5, semantic red for right ear clinical convention). Second series (left ear) = #4467A3 (Imprint position 3, blue). Six severity bands use Imprint palette at 15% opacity. Classic 4 kHz noise-induced notch clearly visible. Unfilled circle markers (right) and cross markers (left) at size=200, strokeWidth=2.5.
+      Background: warm off-white #FAF8F1, square 2400x2400, chart fills the canvas.
+      Chrome: bold dark title 'audiogram-clinical · python · altair · anyplot.ai'; axis titles 'Frequency (Hz)' and 'Hearing Level (dB HL)' dark; ticks 125, 250, 500, 1k, 2k, 4k, 8k and -10..120 every 10 dB in INK_SOFT; legend card top right (Right Ear (O), Left Ear (X)), both with circle symbols; italic grey band labels Normal..Profound at the left margin. All readable.
+      Data: right ear red #AE3030 hollow circles, left ear blue #4467A3 hollow upright plus markers, solid lines per ear, notch at 4 kHz (65/70 dB) with recovery at 8 kHz; six pale bands (green, lilac, blue-grey, ochre, red, cyan). Edge markers fully inside the view.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title text light (#F0EFE8), axis labels and tick labels in secondary light (#B8B7B0) — all clearly readable against dark surface. Legend box uses dark elevated background (#242420) with light border, labels light and readable. Severity band labels in muted light grey, readable. No dark-on-dark failures found.
-      Data: Data colors identical to light render — red circles (#AE3030) for right ear, blue crosses (#4467A3) for left ear — only chrome flipped. Severity band fills appear over dark base with same Imprint hues at same 0.15 opacity.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles light, ticks and legend labels light grey, legend card #242420 with light border, band labels muted light grey. No dark-on-dark text.
+      Data: same red and blue ear colors as the light render; bands are dark tints that can still be told apart; markers and lines clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set. Both themes readable. Severity band
-          labels at fontSize=10 italic are slightly small at mobile scale.
+        comment: All font sizes set explicitly (title 16, axis titles 12, ticks 10,
+          legend 11, band labels 10 italic); every element readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: Right and left ear markers are 5 dB HL apart at 125/250 Hz — slight
-          visual crowding on the compressed 130-dB Y-axis. Distinguishable by shape
-          (circle vs cross).
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Unfilled markers size=200 with strokeWidth=2.5 are well-adapted to
-          7 data points per ear. Lines at strokeWidth=2.5 clearly visible.
+        comment: No text collisions; the two ears run 5 dB apart and stay distinguishable
+          by shape and color (permitted by C6).
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: true
+        comment: Markers (size 200, stroke 2.5) and lines prominent for 7 points per
+          ear, all fully inside the view; but the legend glyph for the left ear is
+          a circle that does not match its cross markers (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red vs. blue with distinct shapes (circle vs. cross) provides double
-          redundant encoding. CVD-safe.
+        comment: Red vs blue plus circle vs cross gives redundant encoding; no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. 2400x2400 exact. Square format appropriate for
-          audiogram. Good margins. configure_view(stroke=None) removes outer border.
+        comment: Square 2400x2400 chart fills the canvas via autosize fit; balanced
+          margins, nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Frequency (Hz), Y: Hearing Level (dB HL) — both descriptive with
-          units.'
+        comment: Frequency (Hz) and Hearing Level (dB HL), as the spec asks.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: red (#AE3030 = Imprint pos 5) for right ear,
-          blue (#4467A3 = Imprint pos 3) for left ear — clinical domain convention.
-          Both Imprint palette members. Backgrounds #FAF8F1/#1A1A17. All chrome theme-correct.'
+        comment: 'Semantic exception: right ear #AE3030 red, left ear #4467A3 blue
+          (clinical convention, both Imprint); bands use Imprint positions at 15%
+          opacity; backgrounds #FAF8F1/#1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic Imprint colors, unfilled markers respecting
-          medical O/X standard, low-opacity severity bands, interactive legend selection.
-          Clearly above defaults.'
+        comment: 'Typographic hierarchy chosen beyond baseline: bold title, italic
+          muted band labels that recede behind the data, elevated legend card.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: configure_view(stroke=None) removes outer frame. Grid at 12% opacity
-          subtle. Severity bands at 15% opacity layer gracefully. Good refinement
-          without perfect spine control.
+        comment: Band labels placed in the low-frequency margin where the data stays
+          in Normal, so no label meets a line; view stroke removed and the x domain
+          padded so edge markers sit clear of the frame.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 4 kHz noise-induced notch pattern clearly visible. Severity bands
-          provide immediate clinical context. Interactive legend for ear-specific
-          focus. Good visual hierarchy.
+        passed: false
+        comment: Data displayed with the bands the Notes prescribe; no hierarchy chosen
+          beyond them.
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -140,29 +141,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct clinical audiogram: inverted Y-axis, logarithmic X-axis,
-          O/X symbols per ear convention.'
+        comment: 'Correct clinical audiogram: inverted y, log x, per-ear symbols and
+          lines.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All features present: inverted Y, log X, circle (O) right ear, cross
-          (X) left ear, connected per ear, six severity bands with labels, legend.'
+        comment: 'Inverted y with 10 dB grid, log x with octave ticks in kHz shorthand,
+          per-ear lines, six labeled bands, legend: present. Missed: the left ear
+          is drawn as an upright plus, not the X cross the Notes and C2 require (defect
+          line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Frequency on X (log 125-8000 Hz), threshold dB HL on Y (inverted
-          -10 to 120). Both ears correctly mapped.
+        comment: Frequency on log x (125-8000 padded), dB HL on reversed y -10..120;
+          marks at their values.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Title: audiogram-clinical · python · altair · anyplot.ai. Legend:
-          Right Ear (O) / Left Ear (X).'
+        comment: Title correct; legend labels Right Ear (O) / Left Ear (X) correct,
+          but the left-ear legend symbol is a circle, so the symbol-to-ear key is
+          wrong for the left ear (defect line).
     data_quality:
       score: 15
       max: 15
@@ -172,23 +176,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Bilateral data with 4 kHz sensorineural notch and 8 kHz partial recovery.
-          Spans Normal to Severe zones. Full audiogram feature coverage.
+        comment: Both ears, notch at 4 kHz with 8 kHz recovery, lines crossing Normal
+          to Severe bands.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Bilateral noise-induced hearing loss with 4 kHz notch — textbook
-          clinical presentation. Medically plausible values. Neutral clinical context.
+        comment: Bilateral noise-induced hearing loss, a textbook neutral clinical
+          case.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: dB HL range -10 to 120 is standard audiometric axis. Standard frequencies
-          125-8000 Hz. Threshold values 10-70 dB HL are clinically realistic for noise-induced
-          hearing loss.
+        comment: No Check values in the spec; checked band boundaries 25/40/55/70/90
+          dB and the -10..120 axis against the Notes; thresholds 10-70 dB HL plausible.
     code_quality:
       score: 10
       max: 10
@@ -198,55 +201,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → scales → layers → compose
-          → save. No functions or classes.'
+        comment: Flat top-to-bottom script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data is hard-coded deterministic arrays. No random elements.
+        comment: Hard-coded deterministic data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, pandas, PIL — all imported and used.
+        comment: os, altair, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: selection_point(bind=legend) is legitimate Altair interactive feature,
-          not fake interactivity. opacity condition is idiomatic. Well-structured.
+        comment: Appropriate complexity; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. PAD-only canvas block
-          correct. Current Altair 6 API.
+        comment: Saves plot-{THEME}.png and .html; mandated pad block; Altair 6 API.
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Excellent: layer composition with resolve_scale(color=independent),
-          selection_point bound to legend, condition() for opacity, log scale with
-          labelExpr, proper encoding types.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Interactive legend-bound selection with opacity fade, HTML export,
-          layered chart with independent scale resolution, custom labelExpr for kHz
-          formatting. One point off for not using a Vega-Lite transform or brush selection.
+        comment: 'Layered chart (bands, labels, lines, points) with resolve_scale(color=''independent''),
+          tidy melt into long form with detail per ear, log scale with labelExpr kHz
+          shorthand: idiomatic Vega-Lite grammar beyond the mandated baseline.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'Legend-bound selection_point driving alt.condition opacity to isolate
+          one ear in the HTML, plus .interactive() zoom/pan and tooltips: distinctive
+          Altair interaction grammar.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T11:15:56Z'
 impl_tags:
   dependencies:
   - pillow
@@ -255,7 +258,11 @@ impl_tags:
   - hover-tooltips
   - html-export
   - manual-ticks
-  patterns: []
+  - annotations
+  patterns:
+  - data-generation
+  - wide-to-long
   dataprep: []
   styling:
   - alpha-blending
+  - grid-styling
