@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-20
@@ -13,6 +13,7 @@ _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if not p or os.path.abspath(p) != _this_dir]
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -27,25 +28,39 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 # Imprint palette position 1 — patient overlay (primary data series)
 PATIENT_COLOR = "#009E73"
 
-# Data — WHO-style weight-for-age reference for boys (0–36 months)
-np.random.seed(42)
+# Constants
+MEDIAN_COL = "P50"  # the emphasized reference curve
+Z_SCORES = [-1.881, -1.282, -0.674, 0.0, 0.674, 1.282, 1.881]  # normal z-score of each percentile
+
+# Column constants
+AGE = "Age (months)"  # role: age_months
+MEASUREMENT = "Weight (kg)"  # role: measurement
+PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+PATIENT_AGE = "Patient age (months)"  # role: patient_age
+PATIENT_VALUE = "Patient weight (kg)"  # role: patient_value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
+# One row per month of age: reference percentile columns plus the patient's visits (NaN between visits)
 age_months = np.arange(0, 37, 1)
 
 # Synthetic reference curves approximating WHO weight-for-age boys (z-score multipliers)
 median = 3.3 + 0.7 * age_months - 0.008 * age_months**2 + 0.00005 * age_months**3
 sd = 0.5 + 0.03 * age_months
 
-percentile_3 = median - 1.881 * sd
-percentile_10 = median - 1.282 * sd
-percentile_25 = median - 0.674 * sd
-percentile_50 = median
-percentile_75 = median + 0.674 * sd
-percentile_90 = median + 1.282 * sd
-percentile_97 = median + 1.881 * sd
-
 # Individual patient — healthy boy tracked at well-child visits
 patient_ages = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
 patient_weights = np.array([3.5, 4.1, 4.8, 6.1, 7.2, 8.8, 10.3, 11.7, 13.0, 15.6, 17.7, 19.4])
+visit = np.isin(age_months, patient_ages)
+
+df = pd.DataFrame({AGE: age_months})
+for col, z in zip(PERCENTILES, Z_SCORES, strict=True):
+    df[col] = median + z * sd
+df[PATIENT_AGE] = np.where(visit, age_months, np.nan)
+df[PATIENT_VALUE] = np.nan
+df.loc[visit, PATIENT_VALUE] = patient_weights
+
+# Plot
+patient = df.dropna(subset=[PATIENT_VALUE])
 
 # Graduated blue fills — semantic exception: spec requires blue tones for boys' chart
 # Increased opacity vs previous for better band visibility
@@ -70,48 +85,28 @@ band_line_colors = [
 ]
 band_widths = [1.0, 1.0, 1.0, 2.5, 1.0, 1.0, 1.0]  # P50 thicker
 
-# Percentile data in bottom-to-top order for tonexty stacking
-percentile_stack = [
-    (percentile_3, "P3", None),
-    (percentile_10, "P10", band_fills[0]),
-    (percentile_25, "P25", band_fills[1]),
-    (percentile_50, "P50", band_fills[2]),
-    (percentile_75, "P75", band_fills[3]),
-    (percentile_90, "P90", band_fills[4]),
-    (percentile_97, "P97", band_fills[5]),
-]
-
 fig = go.Figure()
 
 # Percentile bands — idiomatic tonexty fill stacking
-for i, (pct_data, pct_label, fill_color) in enumerate(percentile_stack):
+fills = [None, *band_fills]  # the lowest curve has nothing below it to fill to
+for i, pct_label in enumerate(PERCENTILES):
+    pct_data = df[pct_label]
     fig.add_trace(
         go.Scatter(
-            x=age_months,
+            x=df[AGE],
             y=pct_data,
             mode="lines",
             line={"color": band_line_colors[i], "width": band_widths[i]},
-            fill="tonexty" if fill_color else None,
-            fillcolor=fill_color,
+            fill="tonexty" if fills[i] else None,
+            fillcolor=fills[i],
             showlegend=False,
             name=pct_label,
-            customdata=np.column_stack([np.full_like(age_months, float(pct_label[1:])), pct_data]),
-            hovertemplate=(
-                "<b>P%{customdata[0]:.0f}</b><br>Age: %{x} months<br>Weight: %{customdata[1]:.1f} kg<extra></extra>"
-            ),
+            hovertemplate=("<b>%{fullData.name}</b><br>Age: %{x} months<br>Weight: %{y:.1f} kg<extra></extra>"),
         )
     )
 
 # Right-margin percentile labels with anti-crowding spacing
-label_data = [
-    (percentile_3[-1], "P3"),
-    (percentile_10[-1], "P10"),
-    (percentile_25[-1], "P25"),
-    (percentile_50[-1], "P50"),
-    (percentile_75[-1], "P75"),
-    (percentile_90[-1], "P90"),
-    (percentile_97[-1], "P97"),
-]
+label_data = [(df[col].iloc[-1], col) for col in PERCENTILES]
 # Increased min_gap from 0.55 → 0.80 to fix crowding at lower percentiles
 min_gap = 0.80
 label_positions = [y for y, _ in label_data]
@@ -120,9 +115,9 @@ for i in range(1, len(label_positions)):
         label_positions[i] = label_positions[i - 1] + min_gap
 
 for (_, pct_label), y_pos in zip(label_data, label_positions, strict=False):
-    is_median = pct_label == "P50"
+    is_median = pct_label == MEDIAN_COL
     fig.add_annotation(
-        x=37.3,
+        x=df[AGE].max() + 1.3,
         y=y_pos,
         text=f"<b>{pct_label}</b>" if is_median else pct_label,
         showarrow=False,
@@ -137,14 +132,14 @@ for (_, pct_label), y_pos in zip(label_data, label_positions, strict=False):
 # Patient data — Imprint position 1 (green) for strong contrast against blue reference bands
 fig.add_trace(
     go.Scatter(
-        x=patient_ages,
-        y=patient_weights,
+        x=patient[PATIENT_AGE],
+        y=patient[PATIENT_VALUE],
         mode="lines+markers",
         line={"color": PATIENT_COLOR, "width": 3.0, "shape": "spline"},
         marker={"size": 10, "color": PATIENT_COLOR, "line": {"color": PAGE_BG, "width": 2}, "symbol": "circle"},
         name="Patient (Boy)",
         showlegend=True,
-        customdata=np.column_stack([patient_ages, patient_weights]),
+        customdata=np.column_stack([patient[PATIENT_AGE], patient[PATIENT_VALUE]]),
         hovertemplate=(
             "<b>Patient Visit</b><br>Age: %{customdata[0]:.0f} months<br>Weight: %{customdata[1]:.1f} kg<extra></extra>"
         ),
@@ -153,8 +148,8 @@ fig.add_trace(
 
 # Clinical annotation — percentile position at 36 months
 fig.add_annotation(
-    x=33,
-    y=patient_weights[-1] + 1.0,
+    x=patient[PATIENT_AGE].iloc[-1] - 3,
+    y=patient[PATIENT_VALUE].iloc[-1] + 1.0,
     text="<b>~25th percentile</b><br>at 36 months",
     showarrow=True,
     arrowhead=2,
@@ -190,9 +185,9 @@ fig.update_layout(
         "yanchor": "top",
     },
     xaxis={
-        "title": {"text": "Age (months)", "font": {"size": 12, "color": INK}, "standoff": 10},
+        "title": {"text": AGE, "font": {"size": 12, "color": INK}, "standoff": 10},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [-0.5, 40],
+        "range": [-0.5, df[AGE].max() + 4],
         "dtick": 3,
         "showgrid": True,
         "gridwidth": 1,
@@ -202,9 +197,9 @@ fig.update_layout(
         "tickcolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": "Weight (kg)", "font": {"size": 12, "color": INK}, "standoff": 10},
+        "title": {"text": MEASUREMENT, "font": {"size": 12, "color": INK}, "standoff": 10},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [0, 25],
+        "range": [0, df[PERCENTILES].to_numpy().max() * 1.07],
         "showgrid": True,
         "gridwidth": 1,
         "gridcolor": GRID,
