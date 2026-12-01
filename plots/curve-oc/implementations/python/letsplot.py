@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: letsplot 4.10.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-20
@@ -25,43 +25,46 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — canonical order, first 4 positions for the 4 OC curves
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — OC curves for acceptance sampling plans
-fraction_defective = np.linspace(0, 0.20, 200)
-plans = [(50, 1, "n=50, c=1"), (100, 2, "n=100, c=2"), (80, 1, "n=80, c=1"), (150, 3, "n=150, c=3")]
-aql = 0.02
-ltpd = 0.10
+# Constants
+AQL = 0.02  # acceptable quality level: the fraction defective a producer expects lots to have
+LTPD = 0.10  # lot tolerance percent defective: the fraction a consumer will not accept
 
-rows = []
-for n, c, label in plans:
-    pa = binom.cdf(c, n, fraction_defective)
-    for p, prob in zip(fraction_defective, pa):
-        rows.append({"fraction_defective": p, "probability_acceptance": prob, "plan": label})
+# Columns: set these to your table's column names
+FRACTION = "Fraction Defective (p)"  # role: fraction_defective
+PROB = "Probability of Acceptance P(a)"  # role: probability_acceptance
+PLAN = "Sampling Plan"  # role: sample_plan
 
-df = pd.DataFrame(rows)
+# Data: replace this block with your own table, for example df = pd.read_csv("oc_curves.csv")
+p_grid = np.union1d(np.linspace(0, 0.20, 200), [AQL, LTPD])
+plans = [(50, 1), (100, 2), (80, 1), (150, 3)]
+df = pd.concat(
+    [pd.DataFrame({FRACTION: p_grid, PROB: binom.cdf(c, n, p_grid), PLAN: f"n={n}, c={c}"}) for n, c in plans],
+    ignore_index=True,
+)
 
-# Risk points for primary plan (n=50, c=1)
-pa_aql = float(binom.cdf(1, 50, aql))
-pa_ltpd = float(binom.cdf(1, 50, ltpd))
-alpha_risk = 1 - pa_aql
-beta_risk = pa_ltpd
+# Plot: reads only df and the constants above
+x_max = df[FRACTION].max()
 
+# Risk points on the first plan's curve, read off the plotted values
+first = df[df[PLAN] == df[PLAN].iloc[0]].dropna().sort_values(FRACTION)
+pa_aql = float(np.interp(AQL, first[FRACTION], first[PROB]))
+pa_ltpd = float(np.interp(LTPD, first[FRACTION], first[PROB]))
 df_risk = pd.DataFrame(
-    {"x": [aql, ltpd], "y": [pa_aql, pa_ltpd], "label": [f"α = {alpha_risk:.3f}", f"β = {beta_risk:.3f}"]}
+    {"x": [AQL, LTPD], "y": [pa_aql, pa_ltpd], "label": [f"α = {1 - pa_aql:.3f}", f"β = {pa_ltpd:.3f}"]}
 )
 
 # Quality zone backgrounds — Imprint semantic colors (green/ochre/red) at low alpha
-zone_fills = ["#009E73", "#BD8233", "#AE3030"]
 zone_alpha = 0.08 if THEME == "light" else 0.14
-
+x_edges = [df[FRACTION].min(), AQL, LTPD, x_max]
 df_zones = pd.DataFrame(
     {
-        "xmin": [0.0, aql, ltpd],
-        "xmax": [aql, ltpd, 0.20],
-        "ymin": [0.0, 0.0, 0.0],
-        "ymax": [1.0, 1.0, 1.0],
-        "fill": zone_fills,
+        "xmin": x_edges[:-1],
+        "xmax": x_edges[1:],
+        "ymin": 0.0,
+        "ymax": 1.0,
+        "fill": ["#009E73", "#BD8233", "#AE3030"],
         "zone": ["Acceptable\nQuality", "Indifference\nZone", "Rejectable\nQuality"],
-        "lx": [0.01, 0.06, 0.15],
+        "lx": [(lo + hi) / 2 for lo, hi in zip(x_edges[:-1], x_edges[1:], strict=True)],
     }
 )
 
@@ -82,24 +85,19 @@ plot = (
     )
     + scale_fill_identity()
     # Zone labels
-    + geom_text(data=df_zones, mapping=aes(x="lx", label="zone"), y=0.5, size=8, color=INK_MUTED, fontface="italic")
+    + geom_text(data=df_zones, mapping=aes(x="lx", label="zone"), y=0.5, size=5, color=INK_MUTED, fontface="italic")
     # Vertical reference lines (geom_vline — idiomatic)
-    + geom_vline(xintercept=aql, linetype="dotted", color=INK_SOFT, size=0.7)
-    + geom_vline(xintercept=ltpd, linetype="dotted", color=INK_SOFT, size=0.7)
+    + geom_vline(xintercept=AQL, linetype="dotted", color=INK_SOFT, size=0.7)
+    + geom_vline(xintercept=LTPD, linetype="dotted", color=INK_SOFT, size=0.7)
     # Horizontal risk reference lines (geom_hline — idiomatic)
     + geom_hline(yintercept=pa_aql, linetype="dashed", color=INK_SOFT, size=0.5)
     + geom_hline(yintercept=pa_ltpd, linetype="dashed", color=INK_SOFT, size=0.5)
     # OC curves with formatted tooltips
     + geom_line(
         data=df,
-        mapping=aes(x="fraction_defective", y="probability_acceptance", color="plan"),
+        mapping=aes(x=FRACTION, y=PROB, color=PLAN),
         size=2.2,
-        tooltips=layer_tooltips()
-        .format("fraction_defective", ".3f")
-        .format("probability_acceptance", ".3f")
-        .line("@plan")
-        .line("p = @fraction_defective")
-        .line("P(accept) = @probability_acceptance"),
+        tooltips=layer_tooltips().line(f"@{{{PLAN}}}").line(f"p = @{{{FRACTION}}}").line(f"P(accept) = @{{{PROB}}}"),
     )
     # Risk point markers — Imprint semantic red for risk/error role
     + geom_point(data=df_risk, mapping=aes(x="x", y="y"), size=7, shape=21, fill="#AE3030", color=PAGE_BG, stroke=2.5)
@@ -107,7 +105,7 @@ plot = (
     + geom_text(
         data=df_risk.iloc[:1],
         mapping=aes(x="x", y="y", label="label"),
-        size=9,
+        size=6,
         color="#AE3030",
         fontface="bold",
         nudge_x=0.015,
@@ -117,7 +115,7 @@ plot = (
     + geom_text(
         data=df_risk.iloc[1:2],
         mapping=aes(x="x", y="y", label="label"),
-        size=9,
+        size=6,
         color="#AE3030",
         fontface="bold",
         nudge_x=0.025,
@@ -125,39 +123,41 @@ plot = (
     )
     # AQL label
     + geom_text(
-        data=pd.DataFrame({"x": [aql], "label": ["AQL"]}),
+        data=pd.DataFrame({"x": [AQL], "label": ["AQL"]}),
         mapping=aes(x="x", label="label"),
         y=0.08,
-        size=10,
+        size=6,
         color=INK,
         fontface="bold",
     )
     # LTPD label
     + geom_text(
-        data=pd.DataFrame({"x": [ltpd], "label": ["LTPD"]}),
+        data=pd.DataFrame({"x": [LTPD], "label": ["LTPD"]}),
         mapping=aes(x="x", label="label"),
         y=0.12,
-        size=10,
+        size=6,
         color=INK,
         fontface="bold",
     )
-    + scale_color_manual(values=IMPRINT_PALETTE[:4])
-    + scale_x_continuous(breaks=[0.0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20], limits=[0.0, 0.20])
+    + scale_color_manual(values=IMPRINT_PALETTE)
+    + scale_x_continuous(
+        breaks=np.round(np.arange(0, x_max + 0.01, 0.02), 2).tolist(), limits=[df[FRACTION].min(), x_max]
+    )
     + scale_y_continuous(limits=[0.0, 1.05], breaks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     + labs(
-        x="Fraction Defective (p)",
-        y="Probability of Acceptance P(a)",
+        x=FRACTION,
+        y=PROB,
         title=title,
-        subtitle="Comparing acceptance sampling plans — producer's & consumer's risk at AQL=0.02, LTPD=0.10",
-        color="Sampling Plan",
+        subtitle=f"Comparing acceptance sampling plans — producer's & consumer's risk at AQL={AQL}, LTPD={LTPD}",
+        color=PLAN,
     )
     + theme(
-        axis_title=element_text(size=20, color=INK),
-        axis_text=element_text(size=16, color=INK_SOFT),
+        axis_title=element_text(size=14, color=INK),
+        axis_text=element_text(size=12, color=INK_SOFT),
         plot_title=element_text(size=title_size, color=INK, face="bold"),
-        plot_subtitle=element_text(size=16, color=INK_SOFT, face="italic"),
-        legend_text=element_text(size=16, color=INK_SOFT),
-        legend_title=element_text(size=18, face="bold", color=INK),
+        plot_subtitle=element_text(size=13, color=INK_SOFT, face="italic"),
+        legend_text=element_text(size=12, color=INK_SOFT),
+        legend_title=element_text(size=14, face="bold", color=INK),
         panel_grid_major_x=element_blank(),
         panel_grid_minor_x=element_blank(),
         panel_grid_major_y=element_line(color=INK_SOFT, size=0.3),
