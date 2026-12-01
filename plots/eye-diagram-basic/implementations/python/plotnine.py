@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -68,7 +68,11 @@ all_trace = []
 
 for trace in range(n_traces):
     bits = np.random.randint(0, 2, n_bits)
-    signal = np.repeat(bits.astype(float), samples_per_ui)
+
+    # Jitter the bit-boundary transition times, then band-limit the shifted levels
+    edges = np.arange(n_bits) + np.random.normal(0, jitter_sigma, n_bits)
+    bit_index = np.clip(np.searchsorted(edges, t_full, side="right") - 1, 0, n_bits - 1)
+    signal = bits[bit_index].astype(float)
 
     # Smooth transitions with moving-average kernel
     kernel_len = samples_per_ui // 4
@@ -77,13 +81,8 @@ for trace in range(n_traces):
 
     signal += np.random.normal(0, noise_sigma, len(signal))
 
-    # Per-bit jitter + sub-sample dither to prevent bin aliasing
-    jittered_t = t_full.copy()
-    for b in range(n_bits):
-        start = b * samples_per_ui
-        end = (b + 1) * samples_per_ui
-        jittered_t[start:end] += np.random.normal(0, jitter_sigma)
-    jittered_t += np.random.uniform(-0.5 / samples_per_ui, 0.5 / samples_per_ui, len(jittered_t))
+    # Sub-sample dither to prevent bin aliasing
+    jittered_t = t_full + np.random.uniform(-0.5 / samples_per_ui, 0.5 / samples_per_ui, len(t_full))
 
     # Overlay 2-UI windows
     for b in range(n_bits - ui_window):
@@ -128,7 +127,7 @@ title_fs = max(8, round(12 * (67 / n if n > 67 else 1.0)))
 
 plot = (
     ggplot(df, aes(x=TIME, y=VOLTAGE))
-    + geom_bin2d(aes(fill=after_stat("count")), bins=(240, 150), alpha=0.9)
+    + geom_bin2d(aes(fill=after_stat("count")), bins=(240, 150))
     + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Trace\nDensity")
     + scale_x_continuous(expand=(0, 0), breaks=[0, 0.5, 1.0, 1.5, 2.0], name="Time (UI)")
     + scale_y_continuous(expand=(0, 0.02), breaks=[0, 0.5, 1.0], name="Voltage (V)")
@@ -148,7 +147,7 @@ plot = (
         y=0.65,
         label=f"Eye Height\n{eye_height_val:.2f} V",
         color=ANN_HEIGHT,
-        size=6,
+        size=8,
         ha="left",
         va="center",
     )
@@ -159,7 +158,7 @@ plot = (
         y=0.35,
         label=f"Eye Width\n{eye_width_val:.2f} UI",
         color=ANN_WIDTH,
-        size=6,
+        size=8,
         ha="right",
         va="center",
     )
