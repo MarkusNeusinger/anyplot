@@ -1,7 +1,7 @@
 """ anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
-Library: altair 6.2.1 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-17
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -19,263 +19,211 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — first series always #009E73
-BRANCH_POS = "#009E73"  # positive frequency branch
-BRANCH_NEG = "#C475FD"  # negative frequency branch
-CRITICAL_COLOR = "#AE3030"  # semantic red for critical point
-CROSS_COLOR = "#BD8233"  # ochre for phase crossover marker
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+CRITICAL_COLOR = IMPRINT_PALETTE[4]  # semantic red for the critical point
+CROSS_COLOR = IMPRINT_PALETTE[3]  # ochre for the phase crossover
 
-# Data — G(s) = 5 / ((s+1)(0.5s+1)(0.1s+1)), a stable third-order system
-omega = np.concatenate(
-    [np.logspace(-2, -0.5, 100), np.logspace(-0.5, 0.5, 250), np.logspace(0.5, 1.5, 200), np.logspace(1.5, 3, 100)]
-)
+# Constants
+CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist criterion encircles this point
+POS_BRANCH = "ω ≥ 0"
+NEG_BRANCH = "ω ≤ 0 (mirror)"
+ARROW_POSITIONS = (0.25, 0.7)  # share of the curve's arc length where a direction arrow sits
 
-K = 5.0
+# Columns: set these to your table's column names
+REAL = "Real"  # role: real
+IMAGINARY = "Imaginary"  # role: imaginary
+FREQUENCY = "Frequency (rad/s)"  # role: frequency
+BRANCH = "Branch"  # role: extra
+LABEL = "Label"  # role: extra
+ANGLE = "Angle"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("loop_response.csv")
+# Open-loop response G(s) = 5 / ((s+1)(0.5s+1)(0.1s+1)), a stable third-order system
+omega = np.logspace(-2, 3, 650)
 s = 1j * omega
-G = K / ((s + 1.0) * (0.5 * s + 1.0) * (0.1 * s + 1.0))
+G = 5.0 / ((s + 1.0) * (0.5 * s + 1.0) * (0.1 * s + 1.0))
+df = pd.DataFrame({REAL: G.real, IMAGINARY: G.imag, FREQUENCY: omega})
 
-real_part = G.real
-imag_part = G.imag
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+fx, fy, fb, fl, fa = (name.translate(ESCAPE) for name in (REAL, IMAGINARY, BRANCH, LABEL, ANGLE))
 
-# Positive frequency branch
-pos_df = pd.DataFrame(
-    {
-        "real": real_part,
-        "imaginary": imag_part,
-        "frequency": omega,
-        "branch": "ω ≥ 0 (positive)",
-        "idx": np.arange(len(omega)),
-    }
-)
+# Negative frequencies mirror the curve about the real axis
+positive = df.copy()
+positive[BRANCH] = POS_BRANCH
+mirror = df.copy()
+mirror[IMAGINARY] = -df[IMAGINARY]
+mirror[FREQUENCY] = -df[FREQUENCY]
+mirror[BRANCH] = NEG_BRANCH
+curves = pd.concat([positive, mirror], ignore_index=True)
+curves["order"] = np.arange(len(curves))
 
-# Negative frequency branch — mirror about the real axis
-neg_df = pd.DataFrame(
-    {
-        "real": real_part,
-        "imaginary": -imag_part,
-        "frequency": -omega[::-1],
-        "branch": "ω ≤ 0 (negative)",
-        "idx": np.arange(len(omega)),
-    }
-)
+# Square window with equal limits so that the unit circle is circular
+limit = 1.1 * max(df[REAL].abs().max(), df[IMAGINARY].abs().max(), 1.0)
+x_scale = alt.Scale(domain=[-limit, limit], nice=False)
+y_scale = alt.Scale(domain=[-limit, limit], nice=False)
 
-nyquist_df = pd.concat([pos_df, neg_df], ignore_index=True)
-
-# Unit circle for reference
 theta = np.linspace(0, 2 * np.pi, 200)
-unit_circle_df = pd.DataFrame({"ux": np.cos(theta), "uy": np.sin(theta), "idx": np.arange(len(theta))})
+unit_circle = pd.DataFrame({REAL: np.cos(theta), IMAGINARY: np.sin(theta), "order": np.arange(len(theta))})
+critical = pd.DataFrame({REAL: [CRITICAL_POINT[0]], IMAGINARY: [CRITICAL_POINT[1]]})
+critical[LABEL] = f"Critical point ({CRITICAL_POINT[0]:g}, {CRITICAL_POINT[1]:g})"
 
-# Critical point (-1, 0)
-critical_df = pd.DataFrame({"real": [-1.0], "imaginary": [0.0], "label": ["Critical Point (−1, 0)"]})
+# Gain crossover: |G| = 1; phase crossover: the imaginary part changes sign
+gain_idx = int(np.argmin(np.abs(np.hypot(df[REAL], df[IMAGINARY]) - 1.0)))
+sign_change = np.flatnonzero(np.diff(np.sign(df[IMAGINARY])))
+phase_idx = int(sign_change[0]) if len(sign_change) else gain_idx
+crossovers = df.iloc[[gain_idx, phase_idx]].copy()
+crossovers[LABEL] = [
+    f"ω ≈ {df[FREQUENCY].iloc[gain_idx]:.1f} (|G| = 1)",
+    f"ω ≈ {df[FREQUENCY].iloc[phase_idx]:.1f} (phase ×)",
+]
+gain_point, phase_point = crossovers.iloc[[0]], crossovers.iloc[[1]]
 
-# Gain crossover: |G(jω)| = 1
-magnitude = np.abs(G)
-gain_cross_idx = np.argmin(np.abs(magnitude - 1.0))
-gain_cross_omega = omega[gain_cross_idx]
+# Direction arrows: triangles turned along the curve towards increasing frequency
+steps = np.hypot(np.diff(df[REAL]), np.diff(df[IMAGINARY]))
+arc = np.concatenate([[0.0], np.cumsum(steps)]) / steps.sum()
+arrow_idx = [min(int(np.searchsorted(arc, share)), len(df) - 2) for share in ARROW_POSITIONS]
+dx = df[REAL].to_numpy()[np.array(arrow_idx) + 1] - df[REAL].to_numpy()[arrow_idx]
+dy = df[IMAGINARY].to_numpy()[np.array(arrow_idx) + 1] - df[IMAGINARY].to_numpy()[arrow_idx]
+heading = np.degrees(np.arctan2(dx, dy))  # clockwise from "up"
+arrows_pos = df.iloc[arrow_idx].copy()
+arrows_pos[BRANCH] = POS_BRANCH
+arrows_pos[ANGLE] = heading
+arrows_neg = df.iloc[arrow_idx].copy()
+arrows_neg[IMAGINARY] = -df[IMAGINARY].iloc[arrow_idx]
+arrows_neg[BRANCH] = NEG_BRANCH
+arrows_neg[ANGLE] = np.degrees(np.arctan2(-dx, dy))
+arrows = pd.concat([arrows_pos, arrows_neg], ignore_index=True)
 
-# Phase crossover: imaginary part crosses zero (skip near-DC region)
-sign_changes = np.where(np.diff(np.sign(imag_part[30:])))[0] + 30
-phase_cross_idx = sign_changes[0] if len(sign_changes) > 0 else None
-phase_cross_omega = omega[phase_cross_idx] if phase_cross_idx is not None else None
+branch_color = alt.Scale(domain=[POS_BRANCH, NEG_BRANCH], range=IMPRINT_PALETTE[:2])
+highlight = alt.selection_point(fields=[BRANCH], bind="legend")
 
-# Frequency markers — ω=2.0 omitted to avoid overlap with gain crossover at ≈2.0
-freq_annotations = []
-for w_mark, dy_sign in [(0.5, -1), (1.0, -1)]:
-    idx = np.argmin(np.abs(omega - w_mark))
-    freq_annotations.append(
-        {"real": real_part[idx], "imaginary": imag_part[idx], "label": f"ω = {w_mark}", "above": dy_sign < 0}
+unit_circle_layer = (
+    alt.Chart(unit_circle)
+    .mark_line(strokeWidth=1.5, strokeDash=[5, 4], color=INK_SOFT, opacity=0.5)
+    .encode(
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        order="order:Q",
     )
-# Gain crossover — placed below the curve point, clear of other labels
-freq_annotations.append(
-    {
-        "real": real_part[gain_cross_idx],
-        "imaginary": imag_part[gain_cross_idx],
-        "label": f"ω ≈ {gain_cross_omega:.1f} (|G|=1)",
-        "above": False,
-    }
 )
-freq_df = pd.DataFrame(freq_annotations)
 
-# Phase crossover annotation — separate layer for independent positioning
-phase_cross_layers = []
-if phase_cross_idx is not None:
-    pc_df = pd.DataFrame(
-        {
-            "real": [real_part[phase_cross_idx]],
-            "imaginary": [imag_part[phase_cross_idx]],
-            "label": [f"ω ≈ {phase_cross_omega:.1f} (phase ×)"],
-        }
-    )
-    pc_point = (
-        alt.Chart(pc_df)
-        .mark_point(shape="diamond", size=180, color=CROSS_COLOR, filled=True, opacity=0.85)
-        .encode(x=alt.X("real:Q"), y=alt.Y("imaginary:Q"), tooltip=[alt.Tooltip("label:N", title="Phase Crossover")])
-    )
-    # Label goes below-left of the diamond, away from the critical point label above
-    pc_text = (
-        alt.Chart(pc_df)
-        .mark_text(fontSize=10, color=CROSS_COLOR, fontWeight="bold", align="right", dx=-12, dy=22)
-        .encode(x=alt.X("real:Q"), y=alt.Y("imaginary:Q"), text="label:N")
-    )
-    phase_cross_layers = [pc_point, pc_text]
-
-# Direction arrows showing increasing frequency
-arrow_rows = []
-for target_w in [0.8, 3.0]:
-    idx = np.argmin(np.abs(omega - target_w))
-    im_val = imag_part[idx]
-    if abs(im_val) > 0.05:
-        shape = "down" if im_val < 0 else "up"
-        arrow_rows.append({"ax": real_part[idx], "ay": imag_part[idx], "branch": "ω ≥ 0 (positive)", "shape": shape})
-        arrow_rows.append(
-            {
-                "ax": real_part[idx],
-                "ay": -imag_part[idx],
-                "branch": "ω ≤ 0 (negative)",
-                "shape": "up" if shape == "down" else "down",
-            }
-        )
-arrow_df = pd.DataFrame(arrow_rows)
-
-# Axis — 1:1 aspect ratio: equal domain extent, square view
-# Data range: real ∈ [~-1.3, 5.0], imaginary ∈ [~-4.5, 4.5]
-# Use [-5.2, 5.2] on both axes; width=height so unit circle is circular
-PLOT_RANGE = 5.2
-x_scale = alt.Scale(domain=[-PLOT_RANGE, PLOT_RANGE], nice=False)
-y_scale = alt.Scale(domain=[-PLOT_RANGE, PLOT_RANGE], nice=False)
-
-branch_domain = ["ω ≥ 0 (positive)", "ω ≤ 0 (negative)"]
-branch_range = [BRANCH_POS, BRANCH_NEG]
-
-highlight = alt.selection_point(fields=["branch"], bind="legend")
-
-# Nyquist curve — two branches, interactive legend selection
-nyquist_layer = (
-    alt.Chart(nyquist_df)
+curve_layer = (
+    alt.Chart(curves)
     .mark_line(strokeWidth=2.5)
     .encode(
-        x=alt.X("real:Q", scale=x_scale, title="Real Part — Re[G(jω)]"),
-        y=alt.Y("imaginary:Q", scale=y_scale, title="Imaginary Part — Im[G(jω)]"),
+        x=alt.X(fx, type="quantitative", scale=x_scale, title=REAL),
+        y=alt.Y(fy, type="quantitative", scale=y_scale, title=IMAGINARY),
         color=alt.Color(
-            "branch:N",
-            scale=alt.Scale(domain=branch_domain, range=branch_range),
-            legend=alt.Legend(
-                title="Frequency Branch",
-                titleFontSize=10,
-                labelFontSize=10,
-                symbolSize=150,
-                symbolStrokeWidth=2.5,
-                orient="top-right",
-                offset=4,
-            ),
+            fb,
+            type="nominal",
+            title=BRANCH,
+            scale=branch_color,
+            legend=alt.Legend(symbolSize=150, symbolStrokeWidth=2.5, orient="top-right", offset=4, padding=8),
         ),
         opacity=alt.condition(highlight, alt.value(0.9), alt.value(0.2)),
-        order="idx:Q",
+        order="order:Q",
         tooltip=[
-            alt.Tooltip("branch:N", title="Branch"),
-            alt.Tooltip("real:Q", title="Re(G)", format=".3f"),
-            alt.Tooltip("imaginary:Q", title="Im(G)", format=".3f"),
-            alt.Tooltip("frequency:Q", title="ω (rad/s)", format=".3f"),
+            alt.Tooltip(fb, type="nominal", title=BRANCH),
+            alt.Tooltip(fx, type="quantitative", title=REAL, format=".3f"),
+            alt.Tooltip(fy, type="quantitative", title=IMAGINARY, format=".3f"),
+            alt.Tooltip(FREQUENCY.translate(ESCAPE), type="quantitative", title=FREQUENCY, format=".3f"),
         ],
     )
     .add_params(highlight)
 )
 
-# Unit circle reference
-unit_circle_layer = (
-    alt.Chart(unit_circle_df)
-    .mark_line(strokeWidth=1.5, strokeDash=[5, 4], color=INK_SOFT, opacity=0.5)
-    .encode(x=alt.X("ux:Q", scale=x_scale), y=alt.Y("uy:Q", scale=y_scale), order="idx:Q")
-)
-
-# Critical point ring (emphasis) + cross marker
 critical_ring = (
-    alt.Chart(critical_df)
+    alt.Chart(critical)
     .mark_point(shape="circle", size=650, strokeWidth=2, color=CRITICAL_COLOR, filled=False, opacity=0.3)
-    .encode(x=alt.X("real:Q", scale=x_scale), y=alt.Y("imaginary:Q", scale=y_scale))
+    .encode(x=alt.X(fx, type="quantitative", scale=x_scale), y=alt.Y(fy, type="quantitative", scale=y_scale))
 )
 critical_cross = (
-    alt.Chart(critical_df)
+    alt.Chart(critical)
     .mark_point(shape="cross", size=380, strokeWidth=3.5, color=CRITICAL_COLOR, filled=False)
     .encode(
-        x=alt.X("real:Q", scale=x_scale),
-        y=alt.Y("imaginary:Q", scale=y_scale),
-        tooltip=[alt.Tooltip("label:N", title="Critical Point")],
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        tooltip=[alt.Tooltip(fl, type="nominal", title="Critical point")],
     )
 )
-# Label to the upper-right; use INK for contrast on both light/dark themes
 critical_text = (
-    alt.Chart(critical_df)
-    .mark_text(fontSize=10, fontWeight="bold", color=INK, align="left", dx=16, dy=-22)
-    .encode(x=alt.X("real:Q", scale=x_scale), y=alt.Y("imaginary:Q", scale=y_scale), text="label:N")
-)
-
-# Frequency annotation points
-freq_points = (
-    alt.Chart(freq_df)
-    .mark_point(shape="circle", size=130, color=BRANCH_POS, filled=True, opacity=0.9)
+    alt.Chart(critical)
+    .mark_text(fontSize=10, fontWeight="bold", color=INK, align="right", dx=-24, dy=-26)
     .encode(
-        x=alt.X("real:Q", scale=x_scale),
-        y=alt.Y("imaginary:Q", scale=y_scale),
-        tooltip=[alt.Tooltip("label:N", title="Frequency")],
-    )
-)
-freq_above_df = freq_df[freq_df["above"]].copy()
-freq_below_df = freq_df[~freq_df["above"]].copy()
-freq_labels_above = (
-    alt.Chart(freq_above_df)
-    .mark_text(fontSize=10, color=INK_SOFT, fontWeight="bold", align="left", dx=10, dy=-14)
-    .encode(x=alt.X("real:Q", scale=x_scale), y=alt.Y("imaginary:Q", scale=y_scale), text="label:N")
-)
-freq_labels_below = (
-    alt.Chart(freq_below_df)
-    .mark_text(fontSize=10, color=INK_SOFT, fontWeight="bold", align="left", dx=10, dy=16)
-    .encode(x=alt.X("real:Q", scale=x_scale), y=alt.Y("imaginary:Q", scale=y_scale), text="label:N")
-)
-
-# Direction arrows
-arrow_up_df = arrow_df[arrow_df["shape"] == "up"].copy()
-arrow_down_df = arrow_df[arrow_df["shape"] == "down"].copy()
-arrow_up_layer = (
-    alt.Chart(arrow_up_df)
-    .mark_point(shape="triangle-up", size=180, filled=True, opacity=0.85)
-    .encode(
-        x=alt.X("ax:Q", scale=x_scale),
-        y=alt.Y("ay:Q", scale=y_scale),
-        color=alt.Color("branch:N", scale=alt.Scale(domain=branch_domain, range=branch_range), legend=None),
-    )
-)
-arrow_down_layer = (
-    alt.Chart(arrow_down_df)
-    .mark_point(shape="triangle-down", size=180, filled=True, opacity=0.85)
-    .encode(
-        x=alt.X("ax:Q", scale=x_scale),
-        y=alt.Y("ay:Q", scale=y_scale),
-        color=alt.Color("branch:N", scale=alt.Scale(domain=branch_domain, range=branch_range), legend=None),
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        text=alt.Text(fl, type="nominal"),
     )
 )
 
-# Compose all layers
-combined = (
-    unit_circle_layer
-    + nyquist_layer
-    + critical_ring
-    + critical_cross
-    + critical_text
-    + freq_points
-    + freq_labels_above
-    + freq_labels_below
-    + arrow_up_layer
-    + arrow_down_layer
+gain_layer = (
+    alt.Chart(gain_point)
+    .mark_point(shape="circle", size=130, color=IMPRINT_PALETTE[0], filled=True, opacity=0.9)
+    .encode(
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        tooltip=[alt.Tooltip(fl, type="nominal", title="Gain crossover")],
+    )
 )
-for layer in phase_cross_layers:
-    combined = combined + layer
+gain_text = (
+    alt.Chart(gain_point)
+    .mark_text(fontSize=10, color=INK_SOFT, fontWeight="bold", align="right", dx=-12, dy=24)
+    .encode(
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        text=alt.Text(fl, type="nominal"),
+    )
+)
+phase_layer = (
+    alt.Chart(phase_point)
+    .mark_point(shape="diamond", size=180, color=CROSS_COLOR, filled=True, opacity=0.85)
+    .encode(
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        tooltip=[alt.Tooltip(fl, type="nominal", title="Phase crossover")],
+    )
+)
+phase_text = (
+    alt.Chart(phase_point)
+    .mark_text(fontSize=10, color=CROSS_COLOR, fontWeight="bold", align="left", dx=10, dy=-62)
+    .encode(
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        text=alt.Text(fl, type="nominal"),
+    )
+)
 
-# Square view (width=height) enforces 1:1 aspect ratio so the unit circle is circular
+arrow_layer = (
+    alt.Chart(arrows)
+    .mark_point(shape="triangle-up", size=200, filled=True, opacity=0.9)
+    .encode(
+        x=alt.X(fx, type="quantitative", scale=x_scale),
+        y=alt.Y(fy, type="quantitative", scale=y_scale),
+        angle=alt.Angle(fa, type="quantitative", scale=None),
+        color=alt.Color(fb, type="nominal", scale=branch_color, legend=None),
+    )
+)
+
 chart = (
-    combined.properties(
-        width=460,
-        height=460,
+    alt.layer(
+        unit_circle_layer,
+        curve_layer,
+        critical_ring,
+        critical_cross,
+        critical_text,
+        gain_layer,
+        gain_text,
+        phase_layer,
+        phase_text,
+        arrow_layer,
+    )
+    .properties(
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding={"left": 10, "top": 10, "bottom": 10, "right": 50},
         background=PAGE_BG,
         title=alt.Title(
             "nyquist-basic · python · altair · anyplot.ai",
@@ -314,19 +262,15 @@ chart = (
     .interactive()
 )
 
+# Save
 TW, TH = 2400, 2400
-
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
+img = Image.open(f"plot-{THEME}.png").convert("RGB")
+if img.size != (TW, TH):
+    scale = min(1.0, TW / img.width, TH / img.height)
+    img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGB", (TW, TH), PAGE_BG)
+    canvas.paste(img, ((TW - img.width) // 2, (TH - img.height) // 2))
+    canvas.save(f"plot-{THEME}.png")
