@@ -323,8 +323,26 @@ the case for most specs; existing specs get their sources in later passes. The r
 - `isbn` is an ISBN-10 or ISBN-13, quoted, with or without hyphens, and its check digit must fit.
 - A key that is present has a value; leave a key out instead of writing `null`.
 
-Cite a work the way it cites itself, and name no person in the entry unless the author
-asks for it. A person, as opposed to a published work, is named only with their consent.
+How to choose and write an entry:
+
+- **Choose few.** Name the work that gave the idea, and the original source that the
+  values come from. Lecture notes, encyclopedias, and tutorials that only confirm a value
+  are no sources. When you drop one, first move any fact a generator needs from it into
+  the spec's Notes.
+- **Cite a work the way it cites itself.** A paper or a book takes the form
+  `Authors, Title, Journal Volume, Page (Year)`: its authors are part of the citation. A
+  project, a tool, or a post takes its own title and names no person. A person, as opposed
+  to a published work, is named only when they ask for it or consent.
+- **Let `url` point to the work's own page.** When a paper has no page but its DOI, set
+  `url` to `https://doi.org/<doi>`. The site then shows two links to the same address,
+  which is fine.
+- **For software, take the concept DOI,** the one that resolves to the newest release, and
+  follow the README when a `CITATION.cff` lags behind it. Take a version DOI only when the
+  spec's values come from that one release.
+- **Check each address before you write it,** and read the abstract: a paper in parts may
+  hold the values in one part and the diagram in another.
+
+`line-tanabe-sugano` is the worked example.
 
 `core/spec_sources.py` holds the check. `tests/unit/core/test_spec_sources.py` runs it
 over every `specification.yaml`, and the Postgres sync skips a block that fails it with
