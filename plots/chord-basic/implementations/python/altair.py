@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: altair 6.2.1 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-17
+Quality: 84/100 | Updated: 2026-06-17
 """
 
 import os
