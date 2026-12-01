@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -59,15 +59,19 @@ mirror[BRANCH] = NEG_BRANCH
 curves = pd.concat([positive, mirror], ignore_index=True)
 curves["order"] = np.arange(len(curves))
 
-# Square window with equal limits so that the unit circle is circular
-limit = 1.1 * max(df[REAL].abs().max(), df[IMAGINARY].abs().max(), 1.0)
-x_scale = alt.Scale(domain=[-limit, limit], nice=False)
-y_scale = alt.Scale(domain=[-limit, limit], nice=False)
+# Square window with equal spans, fitted to the data, so that the unit circle is circular
+re_lo = min(df[REAL].min(), CRITICAL_POINT[0], -1.0)
+re_hi = max(df[REAL].max(), 1.0)
+im_max = max(df[IMAGINARY].abs().max(), 1.0)
+half_span = 1.1 * max(re_hi - re_lo, 2 * im_max) / 2
+re_mid = (re_lo + re_hi) / 2
+x_scale = alt.Scale(domain=[re_mid - half_span, re_mid + half_span], nice=False)
+y_scale = alt.Scale(domain=[-half_span, half_span], nice=False)
 
 theta = np.linspace(0, 2 * np.pi, 200)
 unit_circle = pd.DataFrame({REAL: np.cos(theta), IMAGINARY: np.sin(theta), "order": np.arange(len(theta))})
 critical = pd.DataFrame({REAL: [CRITICAL_POINT[0]], IMAGINARY: [CRITICAL_POINT[1]]})
-critical[LABEL] = f"Critical point ({CRITICAL_POINT[0]:g}, {CRITICAL_POINT[1]:g})"
+critical[LABEL] = [["Critical point", f"({CRITICAL_POINT[0]:g}, {CRITICAL_POINT[1]:g})"]]
 
 # Gain crossover: |G| = 1; phase crossover: the imaginary part changes sign
 gain_idx = int(np.argmin(np.abs(np.hypot(df[REAL], df[IMAGINARY]) - 1.0)))
@@ -75,8 +79,8 @@ sign_change = np.flatnonzero(np.diff(np.sign(df[IMAGINARY])))
 phase_idx = int(sign_change[0]) if len(sign_change) else gain_idx
 crossovers = df.iloc[[gain_idx, phase_idx]].copy()
 crossovers[LABEL] = [
-    f"ω ≈ {df[FREQUENCY].iloc[gain_idx]:.1f} (|G| = 1)",
-    f"ω ≈ {df[FREQUENCY].iloc[phase_idx]:.1f} (phase ×)",
+    [f"ω ≈ {df[FREQUENCY].iloc[gain_idx]:.1f} (|G| = 1)"],
+    [f"ω ≈ {df[FREQUENCY].iloc[phase_idx]:.1f}", "(phase ×)"],
 ]
 gain_point, phase_point = crossovers.iloc[[0]], crossovers.iloc[[1]]
 
@@ -122,7 +126,13 @@ curve_layer = (
             scale=branch_color,
             legend=alt.Legend(symbolSize=150, symbolStrokeWidth=2.5, orient="top-right", offset=4, padding=8),
         ),
-        opacity=alt.condition(highlight, alt.value(0.9), alt.value(0.2)),
+        opacity=alt.condition(
+            highlight,
+            alt.Opacity(
+                fb, type="nominal", scale=alt.Scale(domain=[POS_BRANCH, NEG_BRANCH], range=[0.9, 0.35]), legend=None
+            ),
+            alt.value(0.2),
+        ),
         order="order:Q",
         tooltip=[
             alt.Tooltip(fb, type="nominal", title=BRANCH),
@@ -150,11 +160,11 @@ critical_cross = (
 )
 critical_text = (
     alt.Chart(critical)
-    .mark_text(fontSize=10, fontWeight="bold", color=INK, align="right", dx=-24, dy=-26)
+    .mark_text(fontSize=10, fontWeight="bold", color=INK, align="left", dx=-28, dy=-42)
     .encode(
         x=alt.X(fx, type="quantitative", scale=x_scale),
         y=alt.Y(fy, type="quantitative", scale=y_scale),
-        text=alt.Text(fl, type="nominal"),
+        text=alt.Text(fl),
     )
 )
 
@@ -169,11 +179,11 @@ gain_layer = (
 )
 gain_text = (
     alt.Chart(gain_point)
-    .mark_text(fontSize=10, color=INK_SOFT, fontWeight="bold", align="right", dx=-12, dy=24)
+    .mark_text(fontSize=10, color=INK_SOFT, fontWeight="bold", align="left", dx=18, dy=0)
     .encode(
         x=alt.X(fx, type="quantitative", scale=x_scale),
         y=alt.Y(fy, type="quantitative", scale=y_scale),
-        text=alt.Text(fl, type="nominal"),
+        text=alt.Text(fl),
     )
 )
 phase_layer = (
@@ -187,11 +197,11 @@ phase_layer = (
 )
 phase_text = (
     alt.Chart(phase_point)
-    .mark_text(fontSize=10, color=CROSS_COLOR, fontWeight="bold", align="left", dx=10, dy=-62)
+    .mark_text(fontSize=10, color=CROSS_COLOR, fontWeight="bold", align="left", dx=14, dy=-34)
     .encode(
         x=alt.X(fx, type="quantitative", scale=x_scale),
         y=alt.Y(fy, type="quantitative", scale=y_scale),
-        text=alt.Text(fl, type="nominal"),
+        text=alt.Text(fl),
     )
 )
 
@@ -203,6 +213,9 @@ arrow_layer = (
         y=alt.Y(fy, type="quantitative", scale=y_scale),
         angle=alt.Angle(fa, type="quantitative", scale=None),
         color=alt.Color(fb, type="nominal", scale=branch_color, legend=None),
+        opacity=alt.Opacity(
+            fb, type="nominal", scale=alt.Scale(domain=[POS_BRANCH, NEG_BRANCH], range=[0.9, 0.35]), legend=None
+        ),
     )
 )
 
