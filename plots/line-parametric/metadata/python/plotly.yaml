@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:37:12Z'
-updated: '2026-12-01T22:57:42Z'
+updated: '2026-12-01T23:06:17Z'
 generated_by: claude-sonnet
-workflow_run: 46763479385
+workflow_run: 46765278943
 issue: 4424
 language_version: 3.14.10
 library_version: 7.1.0
@@ -17,42 +17,38 @@ review:
   strengths:
   - Both required curves in equal-aspect panels (scaleanchor/scaleratio=1), each titled
     by name and formula, 2000 points per curve for smooth loops and crossings
-  - Start circle and end square take the two ends of the gradient, and their annotation
+  - Gradient, colorbar and start/end markers use the theme's marks stops of imprint_seq,
+    sampled with plotly.colors.sample_colorscale, so the direction reads in both themes
+  - Start circle and end square take the two ends of the ramp, and their annotation
     cards use the same colors as borders with INK text, readable in both themes
   - Hover-only marker trace with hovertemplate and customdata shows t, x and y in
-    the HTML and also carries the single shared colorbar 'Curve progress (t)'
-  - Tidy df with column constants and a groupby loop drives subplots, annotations
-    and axis titles, so the file adapts to other curves
+    the HTML and carries the single shared colorbar 'Curve progress (t)'
   - Theme tokens (INK, INK_SOFT, GRID, ELEVATED_BG) threaded through every chrome
     element including the updatemenus button and colorbar card
   weaknesses:
-  - 'VQ-07 (both): the curve gradient and the colorbar use the earlier two-stop ramp
-    #009E73 → #4467A3, identical in both themes → the marks stops of imprint_seq for
-    each theme (light [[0, #009E73], [0.687, #024582], [1, #351E45]], dark [[0, #6F7E20],
-    [0.21, #009E73], [1, #CDD9FF]]), with the 100 segment colors sampled from that
-    scale (plotly.colors.sample_colorscale) and the start/end markers taking its two
-    ends. Likely cause: imprint_seq = [[0.0, START_COLOR], [1.0, END_COLOR]] and the
-    hand-interpolated seg_rgb between the same two hexes.'
   - 'Suggestion: the Reset View button repeats the modebar''s autoscale and occupies
     the bottom strip of the static PNG; leaving it out would give both panels more
     height.'
   - 'Suggestion: per-panel t values on the colorbar (0, 2π / 4π) would tell the reader
     the t range the shared Start/Midpoint/End bar stands for.'
+  - 'Suggestion: on the Lissajous panel both leader lines run along the curve''s first
+    and last segments out of (0, 0); angling them off the curve would keep those segments
+    visible.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title 'line-parametric · python · plotly · anyplot.ai' centered in dark ink; subplot titles 'Lissajous Figure' / 'Archimedean Spiral' bold with italic formulas beneath; axis titles x(t)/y(t), ticks in INK_SOFT; subtle grid, darker zero lines; colorbar card on the right titled 'Curve progress (t)' with Start/Midpoint/End; 'Reset View' button at bottom center with dark text on the elevated fill. All readable.
-      Data: two curves with a green #009E73 → blue #4467A3 gradient along t; start green circle and end blue square; annotation cards 't = 0', 't = 2π', 't = 4π' with dark text and green/blue borders; spiral labels on opposite sides, no collisions.
+      Chrome: title 'line-parametric · python · plotly · anyplot.ai' centered in dark ink; subplot titles 'Lissajous Figure' / 'Archimedean Spiral' bold with italic formulas beneath; axis titles x(t)/y(t), ticks in INK_SOFT; subtle grid, darker zero lines; colorbar card titled 'Curve progress (t)' with Start/Midpoint/End; 'Reset View' button at bottom center. All readable.
+      Data: two curves with a gradient brand green #009E73 → deep blue #024582 → dark violet #351E45 along t; green start circle and dark-violet end square; cards 't = 0', 't = 2π', 't = 4π' with dark text and matching borders.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
-      Chrome: title, subplot titles, axis titles in light ink; ticks light grey; grid subtle; colorbar card dark elevated with light tick text; 'Reset View' button on a dark elevated fill with light text. No dark-on-dark text.
-      Data: gradient, markers and borders identical to the light render (the ramp does not take dark-theme stops); annotation text in light INK, readable.
+      Chrome: title, subplot titles, axis titles in light ink; ticks light grey; subtle grid; colorbar card on a dark elevated fill with light text; Reset View button light text on dark fill. No dark-on-dark text.
+      Data: the continuous ramp takes the dark marks stops olive #6F7E20 → #009E73 → pale blue #CDD9FF, so the late, outer parts of the curves are the brightest; start olive circle, pale-blue end square; card text in light INK, readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -60,32 +56,31 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set (title 16, subplot titles/axis titles/colorbar title
-          12, ticks 10, annotations 11); every text element readable in both themes,
-          annotation text now in INK on ELEVATED_BG boxes, Reset View button readable
-          in dark
+        comment: All sizes set (title 16, subplot/axis/colorbar titles 12, ticks 10,
+          annotations 11); every text element readable in both themes, annotation
+          text in INK on ELEVATED_BG cards
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No text collisions: the spiral''s t = 0 and t = 4π boxes sit on
-          opposite sides; coinciding Lissajous start/end markers are permitted by
-          the spec (C6)'
+        comment: No text collisions; the spiral's t = 0 and t = 4π cards sit on opposite
+          sides; coinciding Lissajous start/end markers are permitted by the spec
+          (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Width-3 gradient lines over 2000 points, size-14 start circle and
-          end square with page-colored outline, visible in both themes
+        comment: Width-3 gradient lines over 2000 points per curve, size-14 start
+          circle and end square with page-colored outline, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp plus circle/square shape for start/end; no red-green
-          signal
+        comment: Sequential lightness ramp plus circle/square shape for start/end;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -98,18 +93,18 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Mandated title; axis titles x(t)/y(t) are the natural names for parametric
-          coordinates; colorbar 'Curve progress (t)'
+        comment: Mandated title; x(t)/y(t) are the natural names for parametric coordinates;
+          colorbar titled 'Curve progress (t)'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Backgrounds and chrome theme-correct in both renders, but the gradient
-          is the earlier two-stop ramp #009E73 → #4467A3, the same in both themes,
-          not the marks stops of imprint_seq (defect line)'
+        passed: true
+        comment: 'Backgrounds and chrome theme-correct; gradient, colorbar and start/end
+          markers use the marks stops of imprint_seq per theme (light #009E73→#024582→#351E45,
+          dark #6F7E20→#009E73→#CDD9FF)'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -117,24 +112,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: bold curve name over italic formula as subplot titles,
-          annotation cards on ELEVATED_BG whose borders take the start/end colors,
+        comment: 'Above baseline: bold curve name over italic formula as subplot titles;
+          annotation cards on ELEVATED_BG whose borders take the start/end colors;
           colorbar on an elevated card'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Label placement chosen per panel (start/end leaders pointed into
-          empty space on each panel), zero lines in INK_SOFT as the reference cross,
-          colorbar with Start/Midpoint/End ticks
+        comment: Leader directions chosen per panel so the start/end cards land in
+          empty space; zero lines in INK_SOFT as a reference cross; colorbar ticks
+          named Start/Midpoint/End
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Start circle and end square take the two ends of the gradient so
-          marker, label border and colorbar read as one direction key
+        comment: Start circle and end square take the two ends of the gradient, so
+          marker, card border and colorbar read as one direction key
     spec_compliance:
       score: 15
       max: 15
@@ -151,15 +146,15 @@ review:
         max: 4
         passed: true
         comment: Equal aspect (scaleanchor/scaleratio=1) on both panels, gradient
-          in increasing t with a colorbar naming t, Lissajous + spiral both labeled,
-          start/end marked and labeled on the true first/last points, 2000 points
-          per curve (C1–C5 met)
+          in increasing t with colorbar naming t, Lissajous + spiral both labeled,
+          start/end marked on the true first/last points, 2000 points per curve (C1–C5
+          met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x(t) on x, y(t) on y; autorange covers every point, marks at their
+        comment: x(t) on x, y(t) on y; autorange covers every point; marks at their
           values
       - id: SC-04
         name: Title & Legend
@@ -178,7 +173,7 @@ review:
         max: 6
         passed: true
         comment: Closed self-intersecting Lissajous and open expanding spiral show
-          loops, crossings, and both start/end cases
+          loops, crossings and both start/end cases
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,8 +185,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: Lissajous spans ±1 on both axes; spiral end at t = 4π lands
-          at x ≈ 12.57, y = 0 on the axis; ranges [0, 2π] and [0, 4π] as labeled'
+        comment: 'Checked: Lissajous spans ±1 on both axes with start and end at (0,
+          0); spiral ends at t = 4π at x ≈ 12.57, y = 0 on the axis; t ranges [0,
+          2π] and [0, 4π] as labeled'
     code_quality:
       score: 10
       max: 10
@@ -214,14 +210,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, plotly.graph_objects, make_subplots all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; the per-segment loop is the way to vary a
-          Scatter line's color
+        comment: Segment colors from plotly.colors.sample_colorscale; the per-segment
+          loop is the way to vary a Scatter line's color
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,21 +233,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: make_subplots, groupby over df, scaleanchor/scaleratio per subplot,
-          xref/yref annotations with arrows; gradient via 100 segment traces is a
-          workaround rather than a native call
+        comment: make_subplots driven by a df groupby, scaleanchor/scaleratio per
+          subplot, xref/yref annotations with arrows; the per-segment trace loop is
+          the way to vary a Scatter line's color
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
         comment: hovertemplate with customdata t on a hover-only marker trace that
-          also carries the shared colorbar, updatemenus relayout button for resetting
-          zoom
+          also carries the single shared colorbar; updatemenus relayout button
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T22:53:12Z'
+  rendered_at: '2026-12-01T23:03:05Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -259,14 +254,10 @@ impl_tags:
   - colorbar
   - annotations
   - hover-tooltips
-  - html-export
+  - gradient-line
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
-  - custom-colormap
-  - gradient-fill
-  - edge-highlighting
-  - grid-styling
+  - publication-ready

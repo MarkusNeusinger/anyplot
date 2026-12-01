@@ -1,20 +1,16 @@
 """ anyplot.ai
 line-parametric: Parametric Curve Plot
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-20
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
-import sys
-
-
-# Prevent bokeh.py from shadowing the bokeh package (script dir added to sys.path[0])
-_here = os.path.dirname(os.path.abspath(__file__))
-sys.path = [p for p in sys.path if os.path.abspath(p) != _here]
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import gridplot
 from bokeh.models import BasicTicker, ColorBar, ColumnDataSource, LinearColorMapper
@@ -30,208 +26,182 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
+# Imprint palette (curves are told apart by panel; the ramp below colors the parameter t)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Imprint sequential colormap — green (#009E73) → blue (#4467A3)
-def _lerp_hex(c0, c1, t):
-    r0, g0, b0 = (int(c0[i : i + 2], 16) for i in (1, 3, 5))
-    r1, g1, b1 = (int(c1[i : i + 2], 16) for i in (1, 3, 5))
-    return "#{:02X}{:02X}{:02X}".format(
-        int(round(r0 + (r1 - r0) * t)), int(round(g0 + (g1 - g0) * t)), int(round(b0 + (b1 - b0) * t))
+# Imprint sequential ramp for marks (lines on the page), as (position, hex) stops, low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+# Constants
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
 
 
-IMPRINT_SEQ256 = [_lerp_hex("#009E73", "#4467A3", i / 255.0) for i in range(256)]
+SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
-# Data — 1000 points for smooth curves
+# Columns: set these to your table's column names
+CURVE = "Curve"  # role: extra
+FORMULA = "Parametrization"  # role: extra
+T = "t (rad)"  # role: t
+X = "x(t)"  # role: x
+Y = "y(t)"  # role: y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("curves.csv")
 n_points = 1000
-n_seg = n_points - 1
-
-# Lissajous figure: x = sin(3t), y = sin(2t), t ∈ [0, 2π]
 t_liss = np.linspace(0, 2 * np.pi, n_points)
-x_liss = np.sin(3 * t_liss)
-y_liss = np.sin(2 * t_liss)
-
-# Archimedean spiral: x = t·cos(t), y = t·sin(t), t ∈ [0, 4π]
 t_spiral = np.linspace(0, 4 * np.pi, n_points)
-x_spiral = t_spiral * np.cos(t_spiral)
-y_spiral = t_spiral * np.sin(t_spiral)
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                CURVE: "Lissajous figure",
+                FORMULA: "x = sin 3t,  y = sin 2t",
+                T: t_liss,
+                X: np.sin(3 * t_liss),
+                Y: np.sin(2 * t_liss),
+            }
+        ),
+        pd.DataFrame(
+            {
+                CURVE: "Archimedean spiral",
+                FORMULA: "x = t cos t,  y = t sin t",
+                T: t_spiral,
+                X: t_spiral * np.cos(t_spiral),
+                Y: t_spiral * np.sin(t_spiral),
+            }
+        ),
+    ],
+    ignore_index=True,
+)
 
+# Plot: reads only df and the constants above
+curves = list(df[CURVE].unique())
+panel_w = 3200 // len(curves)
+panel_h = 1800
+panels = []
+for name in curves:
+    rows = df[df[CURVE] == name]
+    t, x, y = rows[T].to_numpy(), rows[X].to_numpy(), rows[Y].to_numpy()
+    t_lo, t_hi = np.nanmin(t), np.nanmax(t)
 
-def make_segment_source(x, y):
-    n = len(x) - 1
-    return ColumnDataSource(
-        data={
-            "xs": [[x[i], x[i + 1]] for i in range(n)],
-            "ys": [[y[i], y[i + 1]] for i in range(n)],
-            "color": [IMPRINT_SEQ256[int(i / (n - 1) * 255)] for i in range(n)],
+    # One two-point segment per step, colored by the parameter t at its start
+    frac = np.nan_to_num((t[:-1] - t_lo) / (t_hi - t_lo))
+    segments = ColumnDataSource(
+        {
+            "xs": np.column_stack([x[:-1], x[1:]]).tolist(),
+            "ys": np.column_stack([y[:-1], y[1:]]).tolist(),
+            "color": [SEQ256[int(f * 255)] for f in frac],
         }
     )
+    ends = ColumnDataSource({"x": [x[0], x[-1]], "y": [y[0], y[-1]]})
 
+    p = figure(
+        width=panel_w,
+        height=panel_h,
+        title=f"{name} · line-parametric · python · bokeh · anyplot.ai",
+        x_axis_label=X,
+        y_axis_label=Y,
+        toolbar_location=None,
+        match_aspect=True,
+        min_border_bottom=170,
+        min_border_left=190,
+        min_border_top=120,
+        min_border_right=60,
+    )
+    p.multi_line(xs="xs", ys="ys", source=segments, line_color="color", line_width=9)
+    p.scatter(
+        x=x[0],
+        y=y[0],
+        size=34,
+        fill_color=SEQ256[0],
+        line_color=PAGE_BG,
+        line_width=4,
+        legend_label=f"Start  {T.split(' ')[0]} = {t_lo:.2f}",
+    )
+    p.scatter(
+        x=x[-1],
+        y=y[-1],
+        size=34,
+        marker="square",
+        fill_color=SEQ256[-1],
+        line_color=PAGE_BG,
+        line_width=4,
+        legend_label=f"End  {T.split(' ')[0]} = {t_hi:.2f}",
+    )
 
-seg_liss = make_segment_source(x_liss, y_liss)
-seg_spiral = make_segment_source(x_spiral, y_spiral)
+    p.add_layout(
+        ColorBar(
+            color_mapper=LinearColorMapper(palette=SEQ256, low=t_lo, high=t_hi),
+            ticker=BasicTicker(desired_num_ticks=5),
+            title=T,
+            title_text_font_size="30pt",
+            title_text_color=INK,
+            major_label_text_font_size="26pt",
+            major_label_text_color=INK_SOFT,
+            label_standoff=14,
+            width=44,
+            padding=60,
+            title_standoff=24,
+            background_fill_color=PAGE_BG,
+            border_line_color=INK_SOFT,
+            margin=40,
+        ),
+        "right",
+    )
 
-# Two panels side-by-side → 1600 + 1600 = 3200 px wide × 1800 px tall
-PANEL_W = 1600
-PANEL_H = 1800
-
-p1 = figure(
-    width=PANEL_W,
-    height=PANEL_H,
-    title="line-parametric · python · bokeh · anyplot.ai",
-    x_axis_label="x(t) = sin(3t)",
-    y_axis_label="y(t) = sin(2t)",
-    toolbar_location=None,
-    match_aspect=True,
-    min_border_bottom=160,
-    min_border_left=180,
-    min_border_top=110,
-    min_border_right=220,
-)
-
-p1.multi_line(xs="xs", ys="ys", source=seg_liss, line_color="color", line_width=9)
-p1.scatter(
-    x=[x_liss[0]],
-    y=[y_liss[0]],
-    size=30,
-    fill_color="#009E73",
-    line_color=PAGE_BG,
-    line_width=4,
-    legend_label="Start  t = 0",
-)
-p1.scatter(
-    x=[x_liss[-1]],
-    y=[y_liss[-1]],
-    size=30,
-    marker="square",
-    fill_color="#4467A3",
-    line_color=PAGE_BG,
-    line_width=4,
-    legend_label="End  t = 2π",
-)
-
-liss_cbar = ColorBar(
-    color_mapper=LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=round(2 * np.pi, 2)),
-    ticker=BasicTicker(desired_num_ticks=5),
-    title="t (rad)",
-    title_text_font_size="28pt",
-    title_text_color=INK,
-    major_label_text_font_size="24pt",
-    major_label_text_color=INK_SOFT,
-    label_standoff=14,
-    width=44,
-    padding=24,
-    background_fill_color=PAGE_BG,
-    border_line_color=INK_SOFT,
-)
-p1.add_layout(liss_cbar, "right")
-
-p2 = figure(
-    width=PANEL_W,
-    height=PANEL_H,
-    title="Archimedean Spiral · line-parametric · python · bokeh · anyplot.ai",
-    x_axis_label="x(t) = t·cos(t)",
-    y_axis_label="y(t) = t·sin(t)",
-    toolbar_location=None,
-    match_aspect=True,
-    min_border_bottom=160,
-    min_border_left=180,
-    min_border_top=110,
-    min_border_right=220,
-)
-
-p2.multi_line(xs="xs", ys="ys", source=seg_spiral, line_color="color", line_width=9)
-p2.scatter(
-    x=[x_spiral[0]],
-    y=[y_spiral[0]],
-    size=30,
-    fill_color="#009E73",
-    line_color=PAGE_BG,
-    line_width=4,
-    legend_label="Start  t = 0",
-)
-p2.scatter(
-    x=[x_spiral[-1]],
-    y=[y_spiral[-1]],
-    size=30,
-    marker="square",
-    fill_color="#4467A3",
-    line_color=PAGE_BG,
-    line_width=4,
-    legend_label="End  t = 4π",
-)
-
-spiral_cbar = ColorBar(
-    color_mapper=LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=round(4 * np.pi, 2)),
-    ticker=BasicTicker(desired_num_ticks=5),
-    title="t (rad)",
-    title_text_font_size="28pt",
-    title_text_color=INK,
-    major_label_text_font_size="24pt",
-    major_label_text_color=INK_SOFT,
-    label_standoff=14,
-    width=44,
-    padding=24,
-    background_fill_color=PAGE_BG,
-    border_line_color=INK_SOFT,
-)
-p2.add_layout(spiral_cbar, "right")
-
-# Theme-adaptive chrome for both panels
-for p in [p1, p2]:
+    # Theme-adaptive chrome
     p.background_fill_color = PAGE_BG
     p.border_fill_color = PAGE_BG
-    p.outline_line_color = None  # L-shaped frame: axes provide the bottom+left boundary
-
+    p.outline_line_color = None
     p.title.text_color = INK
     p.title.text_font_size = "36pt"
     p.title.text_font_style = "normal"
-
-    p.xaxis.axis_label_text_color = INK
-    p.yaxis.axis_label_text_color = INK
-    p.xaxis.axis_label_text_font_size = "32pt"
-    p.yaxis.axis_label_text_font_size = "32pt"
-    p.xaxis.axis_label_text_font_style = "italic"
-    p.yaxis.axis_label_text_font_style = "italic"
-    p.xaxis.major_label_text_color = INK_SOFT
-    p.yaxis.major_label_text_color = INK_SOFT
-    p.xaxis.major_label_text_font_size = "26pt"
-    p.yaxis.major_label_text_font_size = "26pt"
-    p.xaxis.axis_line_color = INK_SOFT
-    p.yaxis.axis_line_color = INK_SOFT
-    p.xaxis.major_tick_line_color = INK_SOFT
-    p.yaxis.major_tick_line_color = INK_SOFT
+    p.axis.axis_label_text_color = INK
+    p.axis.axis_label_text_font_size = "34pt"
+    p.axis.axis_label_text_font_style = "italic"
+    p.axis.major_label_text_color = INK_SOFT
+    p.axis.major_label_text_font_size = "28pt"
+    p.axis.axis_line_color = INK_SOFT
+    p.axis.major_tick_line_color = INK_SOFT
     p.axis.minor_tick_line_color = None
+    p.grid.grid_line_color = INK
+    p.grid.grid_line_alpha = 0.12
 
-    p.xgrid.grid_line_color = INK
-    p.ygrid.grid_line_color = INK
-    p.xgrid.grid_line_alpha = 0.12
-    p.ygrid.grid_line_alpha = 0.12
-
+    p.legend.title = rows[FORMULA].iloc[0]
+    p.legend.title_text_font_size = "26pt"
+    p.legend.title_text_color = INK
+    p.legend.title_text_font_style = "italic"
     p.legend.background_fill_color = ELEVATED_BG
     p.legend.border_line_color = INK_SOFT
     p.legend.label_text_color = INK_SOFT
-    p.legend.label_text_font_size = "26pt"
-    p.legend.glyph_width = 36
-    p.legend.glyph_height = 36
+    p.legend.label_text_font_size = "28pt"
+    p.legend.glyph_width = 40
+    p.legend.glyph_height = 40
+    p.legend.label_standoff = 16
+    p.legend.spacing = 12
+    p.legend.padding = 20
     p.legend.location = "top_right"
-    p.legend.padding = 14
-    p.legend.spacing = 8
+    panels.append(p)
 
-# Layout
-grid = gridplot([[p1, p2]], merge_tools=False, toolbar_location=None)
+grid = gridplot([panels], merge_tools=False, toolbar_location=None)
 
 # Save interactive HTML
 html_path = Path(f"plot-{THEME}.html")
 output_file(str(html_path))
 save(grid)
 
-# Strip default body margin so the plot fills the Selenium viewport exactly
-html = html_path.read_text()
-html = html.replace("<body>", f'<body style="margin:0;padding:0;overflow:hidden;background:{PAGE_BG};">', 1)
-html_path.write_text(html)
-
-# Screenshot with headless Chrome (Selenium) at canvas dimensions
+# Screenshot with headless Chrome at the canvas size
 W, H = 3200, 1800
 opts = Options()
 for arg in (
@@ -245,11 +215,15 @@ for arg in (
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
-# Compensate for any browser chrome that reduces the actual viewport
-actual_h = driver.execute_script("return window.innerHeight")
-if actual_h < H:
-    driver.set_window_size(W, H + (H - actual_h))
 driver.get(f"file://{html_path.resolve()}")
+# Pin the viewport exactly (headless Chrome reserves a phantom title-bar height)
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme color so no light line shows along the canvas edge
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
