@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -157,7 +157,7 @@ fig.update_layout(
         "text": "curve-oc · python · plotly · anyplot.ai",
         "font": {"size": 16, "color": INK, "family": "Arial, Helvetica, sans-serif"},
         "x": 0.5,
-        "y": 0.97,
+        "y": 0.98,
         "xanchor": "center",
     },
     xaxis={
@@ -181,7 +181,7 @@ fig.update_layout(
         "showgrid": True,
         "gridcolor": GRID,
         "gridwidth": 0.5,
-        "range": [-0.02, 1.12],
+        "range": [-0.02, 1.06],
         "zeroline": False,
         "showline": True,
         "linewidth": 1,
@@ -205,7 +205,7 @@ fig.update_layout(
     hovermode="x unified",
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 50, "b": 60},
     width=800,
     height=450,
 )
