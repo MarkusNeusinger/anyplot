@@ -1,7 +1,7 @@
 """anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
