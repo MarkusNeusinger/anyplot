@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -31,12 +31,10 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "#CFCDC4" if THEME == "light" else "#3A3934"  # subtle solid graticule
 
-# Imprint sequential cmap (single-polarity): brand green -> blue.
-# Magnitude is continuous, so tiers sample this ramp; brightest tier == #009E73.
-SEQ_LO = "#009E73"
-SEQ_HI = "#4467A3"
-seq_lo = tuple(int(SEQ_LO[i : i + 2], 16) for i in (1, 3, 5))
-seq_hi = tuple(int(SEQ_HI[i : i + 2], 16) for i in (1, 3, 5))
+# Imprint imprint_seq (marks stops, light theme): magnitude is continuous, so tiers
+# sample this ramp; brightest tier == #009E73.
+# Light theme: dark-on-light stars sampled from the marks stops; dark theme: pale stars.
+SEQ_STOPS = [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
 OCHRE = "#BD8233"  # Imprint position 4 — ecliptic = the Sun's warm path
 
 # Azimuthal-equidistant projection from the North Celestial Pole. This gives the
@@ -51,13 +49,13 @@ def project(ra_h, dec_deg):
     """RA (hours) + Dec (degrees) -> planar (x, y) on the equidistant disk."""
     r = 90.0 - dec_deg
     az = math.radians(ra_h * 15.0)
-    return r * math.sin(az), r * math.cos(az)
+    return -r * math.sin(az), r * math.cos(az)
 
 
 def project_polar(r, ra_h):
     """Radius + RA -> planar (x, y) (for graticule/label placement)."""
     az = math.radians(ra_h * 15.0)
-    return r * math.sin(az), r * math.cos(az)
+    return -r * math.sin(az), r * math.cos(az)
 
 
 # Magnitude tiers: (legend label, mag_lo, mag_hi, dot radius). Brighter = larger.
@@ -69,10 +67,22 @@ tiers = [
     ("★ Mag 2–3", 2.0, 3.0, 13),
     ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
 ]
-tier_colors = []
-for j in range(len(tiers)):
-    r, g, b = (round(seq_lo[k] + (seq_hi[k] - seq_lo[k]) * (j / (len(tiers) - 1))) for k in range(3))
-    tier_colors.append(f"#{r:02X}{g:02X}{b:02X}")
+
+
+def seq_color(t):
+    """Interpolate the imprint_seq marks stops at position t in [0, 1]."""
+    for (p0, c0), (p1, c1) in zip(SEQ_STOPS, SEQ_STOPS[1:], strict=False):
+        if t <= p1:
+            f = (t - p0) / (p1 - p0)
+            rgb = [
+                round(int(c0[k : k + 2], 16) + (int(c1[k : k + 2], 16) - int(c0[k : k + 2], 16)) * f) for k in (1, 3, 5)
+            ]
+            return f"#{rgb[0]:02X}{rgb[1]:02X}{rgb[2]:02X}"
+    return SEQ_STOPS[-1][1]
+
+
+# Dark sky: pale stars, magnitude carried by size. Light atlas: dark ramp.
+tier_colors = [seq_color(0.8 * j / (len(tiers) - 1)) if THEME == "light" else INK for j in range(len(tiers))]
 
 # Columns: set these to your table's column names
 STAR = "Star"  # role: star_id
@@ -268,7 +278,8 @@ bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
 bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
 rows += [
-    (f"HD {10000 + i}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None) for i in range(n_bg)
+    (f"Field star {i + 1}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None)
+    for i in range(n_bg)
 ]
 df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST])
 
@@ -288,15 +299,11 @@ for i in unique_rows:
             tier_data[tname].append({"value": xy[i], "label": tooltip})
             break
 
-# Anchor each constellation label on its brightest star (pushed slightly radially
-# outward). Anchoring on the brightest star instead of the centroid keeps labels
-# next to a recognizable anchor and stops large pole-region constellations from
-# piling their labels at the chart centre.
+# Constellation names sit at the mean projected position of each figure's stars.
 centroids = {}
 for cname, members in df[in_constellation].groupby(CONST, sort=False):
-    bx, by = xy[members[MAG].idxmin()]
-    norm = math.hypot(bx, by) or 1.0
-    centroids[cname] = (bx + bx / norm * 6.0, by + by / norm * 6.0)
+    pts = np.array([xy[i] for i in members.index.intersection(unique_rows)])
+    centroids[cname] = tuple(pts.mean(axis=0))
 
 # Coordinate graticule (solid, subtle): Dec parallels as concentric circles and
 # RA meridians as radial spokes — drawn ourselves so the native dashed guides
@@ -459,7 +466,7 @@ if len(ref_circles) >= 2 and len(bright_stars_data) >= 2:
         sx, sy = to_svg(lx, ly)
         add_text(coord_group, sx, sy + 12, f"{ra_h}h", 38, INK_MUTED)
     for dec in (60, 30, 0, -30):
-        lx, ly = project_polar(90.0 - dec, 10.5)
+        lx, ly = project_polar(90.0 - dec, 9.0)
         sx, sy = to_svg(lx, ly)
         add_text(coord_group, sx + 6, sy, f"{dec:+d}°", 38, INK_MUTED, anchor="start")
 
