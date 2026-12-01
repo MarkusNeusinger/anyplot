@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 88/100 | Created: 2026-06-15
@@ -22,6 +22,7 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
+    scale_color_manual,
     scale_fill_manual,
     scale_x_continuous,
     scale_y_continuous,
@@ -44,57 +45,63 @@ RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BID_COLOR = "#009E73"  # Imprint position 1 — green for bids
 ASK_COLOR = "#AE3030"  # Imprint position 5 — red for asks (semantic: loss/sell)
 
-# Theme-adaptive fill alpha: higher in dark mode keeps ask area legible on near-black bg
-FILL_ALPHA = 0.30 if THEME == "light" else 0.42
+# Constants
+FILL_ALPHA = 0.30 if THEME == "light" else 0.42  # higher in dark mode keeps the ask area legible on near-black
 
-# Data — synthetic BTC/USD order book snapshot, mid price ~60,000
+# Columns: set these to your table's column names
+PRICE = "Price (USD)"  # role: price
+QUANTITY = "Quantity (BTC)"  # role: quantity
+SIDE = "Side"  # role: side
+CUMULATIVE = "Cumulative Volume (BTC)"  # derived below from quantity, per side, outward from the mid price
+
+# Data: replace this block with your own table, for example df = pd.read_csv("order_book.csv")
 np.random.seed(42)
+mid_price = 60_000.0
+spread = 10.0  # $10 bid-ask spread
+n_levels = 50  # price levels per side
+tick = 10.0  # price increment per level
 
-MID_PRICE = 60_000.0
-SPREAD = 10.0  # $10 bid-ask spread
-N_LEVELS = 50  # price levels per side
-TICK = 10.0  # price increment per level
-
-best_bid = MID_PRICE - SPREAD / 2
-bid_prices = best_bid - np.arange(N_LEVELS) * TICK
-
-best_ask = MID_PRICE + SPREAD / 2
-ask_prices = best_ask + np.arange(N_LEVELS) * TICK
-
+levels = np.arange(n_levels)
 # Quantities grow away from mid price; add liquidity walls for realism
-bid_quantities = np.random.exponential(scale=1.5, size=N_LEVELS) + 0.3 * np.arange(N_LEVELS) / N_LEVELS * 10
-ask_quantities = np.random.exponential(scale=1.5, size=N_LEVELS) + 0.3 * np.arange(N_LEVELS) / N_LEVELS * 10
+bid_quantities = np.random.exponential(scale=1.5, size=n_levels) + 0.3 * levels / n_levels * 10
+ask_quantities = np.random.exponential(scale=1.5, size=n_levels) + 0.3 * levels / n_levels * 10
 bid_quantities[12] += 18.0
 ask_quantities[8] += 14.0
 
-bid_cumulative = np.cumsum(bid_quantities)
-ask_cumulative = np.cumsum(ask_quantities)
+df = pd.DataFrame(
+    {
+        PRICE: np.concatenate([mid_price - spread / 2 - levels * tick, mid_price + spread / 2 + levels * tick]),
+        QUANTITY: np.concatenate([bid_quantities, ask_quantities]),
+        SIDE: ["bid"] * n_levels + ["ask"] * n_levels,
+    }
+)
 
-# Build staircase (x ascending) by interleaving each price with the next price
-# at the same y, creating horizontal steps before y jumps at the next level.
-# Pattern: (p[i], c[i]), (p[i+1], c[i]), (p[i+1], c[i+1]), ...
+# Plot: reads only df and the constants above
+# The lower-priced side is the bid book, the higher-priced side the ask book
+sides = df.groupby(SIDE)[PRICE].mean().sort_values().index.tolist()
+labels = [f"{side.capitalize()}s" for side in sides]
+side_colors = {labels[0]: BID_COLOR, labels[-1]: ASK_COLOR}
+best_bid = df.loc[df[SIDE] == sides[0], PRICE].max()
+best_ask = df.loc[df[SIDE] == sides[-1], PRICE].min()
+mid = (best_bid + best_ask) / 2
+spread_usd = best_ask - best_bid
 
-# Asks: prices already ascending (60005 → 60495)
-ask_x = np.empty(2 * N_LEVELS - 1)
-ask_x[0::2] = ask_prices
-ask_x[1::2] = ask_prices[1:]
-ask_y = np.empty(2 * N_LEVELS - 1)
-ask_y[0::2] = ask_cumulative
-ask_y[1::2] = ask_cumulative[:-1]
-
-# Bids: prices are descending (59995 → 59505) — reverse to ascending first
-bid_prices_asc = bid_prices[::-1]
-bid_cums_asc = bid_cumulative[::-1]
-bid_x = np.empty(2 * N_LEVELS - 1)
-bid_x[0::2] = bid_prices_asc
-bid_x[1::2] = bid_prices_asc[1:]
-bid_y = np.empty(2 * N_LEVELS - 1)
-bid_y[0::2] = bid_cums_asc
-bid_y[1::2] = bid_cums_asc[:-1]
-
-# "side" column maps fill aesthetic to legend entries
-bid_df = pd.DataFrame({"price": bid_x, "cum_qty": bid_y, "side": "Bids"})
-ask_df = pd.DataFrame({"price": ask_x, "cum_qty": ask_y, "side": "Asks"})
+# Cumulative quantity per side, accumulating from the best price outward, then a staircase
+# (x ascending): each price is repeated at the previous level's height before y jumps.
+steps = []
+for i, side in enumerate(sides):
+    is_bid = i == 0
+    book = df[df[SIDE] == side].sort_values(PRICE, ascending=not is_bid)
+    cum = book[QUANTITY].cumsum().to_numpy()
+    prices = book[PRICE].to_numpy()
+    if is_bid:  # reverse to ascending price for the area
+        prices, cum = prices[::-1], cum[::-1]
+    x = np.empty(2 * len(prices) - 1)
+    y = np.empty(2 * len(prices) - 1)
+    x[0::2], x[1::2] = prices, prices[1:]
+    y[0::2], y[1::2] = cum, cum[:-1]
+    steps.append(pd.DataFrame({PRICE: x, CUMULATIVE: y, SIDE: labels[i]}))
+bid_steps, ask_steps = steps[0], steps[-1]
 
 # Title font scaling
 title = "depth-order-book · python · letsplot · anyplot.ai"
@@ -103,16 +110,16 @@ n_chars = len(title)
 title_size = round(default_title_size * 67 / n_chars) if n_chars > 67 else default_title_size
 title_size = max(title_size, 11)
 
-mid_label = "BTC/USD — Mid: $60,000  |  Spread: $10"
+mid_label = f"BTC/USD — Mid: ${mid:,.0f}  |  Spread: ${spread_usd:,.0f}"
 
 # Interactive tooltips for HTML export — letsplot-specific feature
-bid_tooltip = layer_tooltips().line("Bids").line("Price|@{price}").line("Cum. Vol.|@{cum_qty} BTC")
-ask_tooltip = layer_tooltips().line("Asks").line("Price|@{price}").line("Cum. Vol.|@{cum_qty} BTC")
+bid_tooltip = layer_tooltips().line(labels[0]).line(f"Price|@{{{PRICE}}}").line(f"Cum. Vol.|@{{{CUMULATIVE}}} BTC")
+ask_tooltip = layer_tooltips().line(labels[-1]).line(f"Price|@{{{PRICE}}}").line(f"Cum. Vol.|@{{{CUMULATIVE}}} BTC")
 
 # anyplot theme — panel_border=blank + axis_line gives L-shaped frame (top/right removed)
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_border=element_blank(),
     panel_grid_major=element_line(color=RULE, size=0.3),
     panel_grid_major_x=element_blank(),
@@ -131,25 +138,24 @@ anyplot_theme = theme(
 plot = (
     ggplot()
     + geom_area(
-        mapping=aes(x="price", y="cum_qty", fill="side"),
-        data=bid_df,
-        color=BID_COLOR,
+        mapping=aes(x=PRICE, y=CUMULATIVE, fill=SIDE, color=SIDE),
+        data=bid_steps,
         alpha=FILL_ALPHA,
         size=0.8,
         tooltips=bid_tooltip,
     )
     + geom_area(
-        mapping=aes(x="price", y="cum_qty", fill="side"),
-        data=ask_df,
-        color=ASK_COLOR,
+        mapping=aes(x=PRICE, y=CUMULATIVE, fill=SIDE, color=SIDE),
+        data=ask_steps,
         alpha=FILL_ALPHA,
         size=0.8,
         tooltips=ask_tooltip,
     )
-    + geom_vline(xintercept=MID_PRICE, color=INK_MUTED, size=0.6, linetype="dashed")
-    + scale_fill_manual(values={"Bids": BID_COLOR, "Asks": ASK_COLOR}, breaks=["Bids", "Asks"])
-    + scale_x_continuous(name="Price (USD)")
-    + scale_y_continuous(name="Cumulative Volume (BTC)", limits=[0, None])
+    + geom_vline(xintercept=mid, color=INK_MUTED, size=0.6, linetype="dashed")
+    + scale_color_manual(values=side_colors, breaks=labels)
+    + scale_fill_manual(values=side_colors, breaks=labels)
+    + scale_x_continuous(name=PRICE)
+    + scale_y_continuous(name=CUMULATIVE, limits=[0, None])
     + labs(title=title, subtitle=mid_label)
     + anyplot_theme
     + ggsize(800, 450)
