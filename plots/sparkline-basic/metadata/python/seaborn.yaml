@@ -2,131 +2,128 @@ library: seaborn
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:45:18Z'
-updated: '2026-06-16T19:48:49Z'
-generated_by: claude-opus
-workflow_run: 27642863463
+updated: '2026-12-01T13:02:05Z'
+generated_by: claude-sonnet
+workflow_run: 46651104120
 issue: 1011
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 87
 review:
   strengths:
-  - Refactored to idiomatic seaborn small-multiples via sns.relplot(col='metric',
-    col_wrap=2, kind='line') with facet_kws despine — directly addressing the Attempt-1
-    Library-Mastery feedback that flagged the prior manual subplots loop.
-  - 'True minimalist sparklines: no axes, ticks, spines or gridlines; brand-green
-    (#009E73) trace with subtle 0.12-alpha area fill and edge-stroked focal dots (min
-    in semantic red #AE3030, max + current in brand green).'
-  - Perfect theme adaptation — data colors (green trace, red/green dots, fill) are
-    pixel-identical between light and dark; only chrome (PAGE_BG, INK, INK_SOFT) flips.
-    No dark-on-dark or light-on-light text in either render.
-  - Direction is double-encoded with unicode ▲/▼ arrows plus color, so the trend signal
-    is CVD-safe and not color-alone.
-  - Exact 3200×1800 canvas (figsize 8×4.5 @ dpi 400), title in mandated '{spec-id}
-    · python · seaborn · anyplot.ai' format, deterministic data via np.random.default_rng(42).
-  - Neutral, realistic SaaS KPI dashboard context (Revenue, Active Users, Conversion,
-    Avg Session, Churn, NPS) with bold current-value labels and percent deltas vs.
-    start.
+  - 'Idiomatic seaborn small multiples: sns.relplot(kind=''line'', col=METRIC, col_wrap=2,
+    facet_kws={''sharey'': False, ''despine'': True}) builds six independently scaled
+    sparklines from one long-form DataFrame.'
+  - 'True sparkline minimalism: no ticks, spines, gridlines or axis labels, and text
+    limited to the series name and its last value, as the Notes allow.'
+  - 'Min (matte red #AE3030), max (Imprint lavender #C475FD) and last (theme ink)
+    dots sit exactly on the line and stand out from the green trace, each ringed in
+    the page color.'
+  - 'Clean theme adaptation: line, fill and categorical dot colors identical in both
+    renders; only PAGE_BG/INK/INK_SOFT chrome (and the ink last-value dot) flips,
+    all text readable on #FAF8F1 and #1A1A17.'
+  - 'Adaptable structure: column constants with role comments, a single Data block
+    binding df, deterministic np.random.default_rng(42).'
   weaknesses:
-  - 'VQ-01 (minor): with six facets in a 2×3 grid, the per-facet metric label (9pt)
-    and delta (8.5pt) become small when the full figure is scaled to ~400 px mobile
-    width — inherent to small-multiples sparklines, but the delta text sits near the
-    mobile-legibility floor.'
-  - 'DE-03 (minor): all six KPIs receive equal visual weight; no single hero metric
-    is emphasised, so the layout informs evenly rather than guiding the eye to one
-    focal story.'
-  - 'LM (minor): relplot builds the grid idiomatically, but the sparkline detailing
-    (fill_between, scatter dots, value/delta text) is necessarily raw matplotlib inside
-    the g.axes.flat loop — acceptable for sparklines, but not pure high-level seaborn.'
+  - 'Suggestion: an optional first-point dot would complete the first/last reference
+    pair the Notes allow.'
+  - 'Suggestion: trimming the y padding (0.35/0.45 of the span) would let each line
+    use more of its small frame''s height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), not pure white. Confirmed.
-      Chrome: centered grey (INK_SOFT) suptitle "sparkline-basic · python · seaborn · anyplot.ai" reads clearly. Six bold dark metric labels (Revenue, Active Users, Conversion, Avg Session, Churn, NPS) top-left of each cell; bold dark current values ($125.1K, 47.8K, 3.0%, 178.6s, 2.5%, 49.6) top-right; green/red delta arrows below. No axes, ticks, spines or gridlines. All text crisp and readable.
-      Data: brand-green (#009E73) trace with faint green area fill; matte-red (#AE3030) dot at minimum, green dot at maximum, larger green dot at current value. First/only series is #009E73. Confirmed.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: centered INK_SOFT title "sparkline-basic · python · seaborn · anyplot.ai"; six bold dark metric names top-left of each cell (Revenue, Active Users, Conversion, Avg Session, Churn, NPS) in a 2x3 grid; bold dark last values top-right ($125.1K, 47.8K, 3.0%, 178.6s, 2.5%, 49.6). No axes, ticks, spines or gridlines. All text readable.
+      Data: one #009E73 line per cell (40 points) with a faint green fill down to the series minimum; matte red #AE3030 dot on the minimum, lavender #C475FD dot on the maximum, larger near-black ink dot on the last point, each ringed in the page color. First (only) series color is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), not pure black. Confirmed.
-      Chrome: identical 2×3 layout; suptitle, metric labels and values render in light ink (INK/INK_SOFT) and remain fully readable. No dark-on-dark text. Delta arrows keep green/red.
-      Data: green traces, red/green highlight dots and area fill are identical to the light render — only chrome flipped. Brand green stays clearly visible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: identical layout; title in light grey, metric names and values in light ink, all readable; no dark-on-dark text.
+      Data: line, fill, red min and lavender max dots identical in color to the light render; the last-value dot flips to the light ink (theme-adaptive neutral) and stays clearly visible; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes (9/10/8.5/12pt), readable in both themes; 8.5pt
-          delta near mobile floor across six facets
+        comment: Explicit sizes (12 pt title, 10 pt values, 9 pt panel names) at or
+          above the style-guide references; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Value/delta text top-right, trace below; no collisions
+        comment: Value labels sit above and right of the line ends; no text collides
+          with text or marks
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Sparse data, prominent edge-stroked dots + 2.2px lines
+        comment: 40-point lines at 2.2 lw, dots ringed in the page color and clearly
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Direction double-encoded with arrows, not color alone
+        comment: Min and max dots differ in hue, lightness and position; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800, gate passed, nothing clipped
+        comment: 3200x1800 canvas (gate passed), balanced 2x3 grid, nothing clipped
+          or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally omitted per sparkline spec; title correct
+        comment: 'N/A: the spec removes axes; panel names are reader text and the
+          title is correct'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first, semantic red for low, backgrounds correct both
-          themes
+        comment: 'Line #009E73, min in the semantic matte red, max in Imprint position
+          2 #C475FD, last point in the theme ink; backgrounds correct in both themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Polished KPI-dashboard treatment with delta indicators and focal
-          dots
+        comment: Deliberate name/value hierarchy per cell (bold 9 pt name top-left,
+          bold 10 pt value top-right) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: All spines/ticks removed, generous whitespace, subtle 0.12-alpha
-          fill
+        comment: Page-colored rings on the dots and a fill anchored at each series
+          minimum; measured whitespace between cells
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: false
-        comment: Focal dots + arrows guide the eye, but no single hero KPI emphasised
+        passed: true
+        comment: The larger ink-colored last-value dot makes the current state the
+          focal point of each cell
     spec_compliance:
       score: 15
       max: 15
@@ -136,26 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: True sparklines (small-multiples interpretation per Applications)
+        comment: Correct sparklines; no unasked elements (only name, last value, min/max/last
+          dots and fill, all allowed)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Minimalism, compact aspect, min/max + last highlights, area fill
-          all present
+        comment: 'C1-C4 shown: thin line, own-range scaling, min/max/last dots on
+          the line and colored distinctly from it, no forbidden chrome'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 40 sequential points per series, within 10-100
+        comment: Values in sequence, each panel fitted to its own range, dots exactly
+          on the line at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in mandated format; no legend needed
+        comment: Mandated title; one series per panel, legend N/A
     data_quality:
       score: 15
       max: 15
@@ -165,19 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows trend, area, min/max/current focal points
+        comment: Rising, falling and volatile trends across six panels; min/max/last
+          dots, fill, name and last value
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Neutral, plausible SaaS KPIs
+        comment: Neutral SaaS KPI dashboard (Revenue, Active Users, Conversion, Avg
+          Session, Churn, NPS) with plausible units
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible values per metric domain
+        comment: Plausible magnitudes per metric ($125K revenue, 3.0% conversion,
+          178.6 s sessions); the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -187,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat loop
+        comment: Flat Imports, Data, Plot, Save; one loop over the facets, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -199,21 +201,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np, pd, sns all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear metadata-driven loop, no fake UI
+        comment: No fake UI, no hand-written algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, current relplot API
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png; current relplot API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -221,27 +223,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: relplot figure-level faceting, facet_kws despine, set_titles/set_axis_labels;
-          detailing is raw mpl
+        comment: Figure-level sns.relplot(kind='line', col=, col_wrap=2) with facet_kws
+          sharey=False/despine and set_titles/set_axis_labels
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: relplot(col=..., col_wrap=2) small-multiples — the idiomatic seaborn
-          faceting tool
+        comment: FacetGrid small multiples from one long-form DataFrame, each facet
+          independently scaled
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T12:58:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - annotations
-  - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - cumulative-sum
+  - time-series
   styling:
   - minimal-chrome
   - alpha-blending
