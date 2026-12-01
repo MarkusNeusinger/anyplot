@@ -9,7 +9,7 @@
   "thresholds": [5.0, 10.0, 15.0],
   "anchorsOutsidePool": ["amber", "neutral"],
   "neutralTheme": "light",
-  "note": "Pairwise \u0394E in CAM02-UCS among the 8 categorical imprint hues plus the amber and neutral anchors. <5 indistinguishable, <10 weak, <15 acceptable, >=15 comfortable (Petroff 2021). The neutral row/column uses the light-theme ink #1A1A17.",
+  "note": "Pairwise \u0394E in CAM02-UCS among the 8 categorical imprint hues plus the amber and neutral anchors. <5 indistinguishable, <10 weak, <15 acceptable, >=15 comfortable (anyplot's own scale, inspired by Petroff 2021). The neutral row/column uses the light-theme ink #1A1A17.",
   "labels": [
     "green",
     "lavender",

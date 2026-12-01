@@ -18,7 +18,7 @@ import {
 
 describe('paletteHelpers', () => {
   describe('thresholds and comparison palettes', () => {
-    it('exports the Petroff 2021 ΔE thresholds in ascending order', () => {
+    it('exports the ΔE thresholds in ascending order', () => {
       expect([DE_T_BAD, DE_T_WARN, DE_T_OK]).toEqual([5, 10, 15]);
     });
 

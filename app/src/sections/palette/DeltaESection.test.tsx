@@ -4,7 +4,7 @@ import { DeltaESection } from 'src/sections/palette/DeltaESection';
 import { render, screen, within } from 'src/test-utils';
 
 describe('DeltaESection', () => {
-  it('renders both normal-vision and worst-CVD ΔE matrices alongside the Petroff 2021 legend', () => {
+  it('renders both normal-vision and worst-CVD ΔE matrices alongside the legend', () => {
     render(<DeltaESection />);
 
     expect(screen.getByRole('heading', { name: /ΔE colour distance/i })).toBeInTheDocument();
@@ -24,6 +24,13 @@ describe('DeltaESection', () => {
     expect(screen.getByText('<10 weak')).toBeInTheDocument();
     expect(screen.getByText('<15 acceptable')).toBeInTheDocument();
     expect(screen.getByText('≥15 comfortable')).toBeInTheDocument();
-    expect(screen.getByText(/thresholds: Petroff 2021/i)).toBeInTheDocument();
+    // The paper gave the idea and holds no 5/10/15 scale, so the page doesn't credit it with one.
+    expect(screen.getByText(/^thresholds:/)).toHaveTextContent(
+      'thresholds: our own, inspired by Petroff 2021 · amber'
+    );
+    expect(screen.getByRole('link', { name: 'Petroff 2021' })).toHaveAttribute(
+      'href',
+      'https://arxiv.org/abs/2107.02270'
+    );
   });
 });
