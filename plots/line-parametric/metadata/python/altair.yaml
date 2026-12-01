@@ -2,132 +2,141 @@ library: altair
 language: python
 specification_id: line-parametric
 created: '2026-03-20T10:38:12Z'
-updated: '2026-06-20T23:28:42Z'
+updated: '2026-12-01T23:08:51Z'
 generated_by: claude-sonnet
-workflow_run: 27886041160
+workflow_run: 46765279209
 issue: 4424
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 85
 review:
   strengths:
-  - Creative 100-segment gradient workaround for Vega-Lite path gradient limitation
-    with smooth rendering
-  - Both themes render correctly with full chrome token adaptation — no dark-on-dark
-    or light-on-light failures
-  - Invisible dummy chart for gradient legend binding is an elegant Altair-specific
-    pattern
-  - Start/end markers use semantically appropriate Imprint palette colors (ochre=start,
-    matte red=end)
-  - Two contrasting curve types (closed Lissajous + open spiral) with equation annotations
-    in panel titles
+  - Equal aspect ratio from one data-derived square domain shared by both axes and
+    both panels on 330x330 views, so the spiral's turns are round
+  - Segment-colored mark_line layers with alt.Order render a smooth green-to-blue
+    traversal gradient despite Vega-Lite lines taking a single color
+  - Invisible zero-size layer binds a Parameter t gradient legend to the segmented
+    curve, an Altair-native workaround
+  - Start (ochre circle) and end (red triangle) markers sit on the true first and
+    last sample, with t = 0 / t = 6π labels whose offsets adapt to closed and open
+    curves
+  - 'Full theme-token chrome: both renders readable, no dark-on-dark or light-on-light
+    text'
   weaknesses:
-  - Panel aspect ratio is not 1:1 — width=270 vs height=300 produces ~11% vertical
-    elongation; set width=300 to match height=300 for equal aspect ratio as required
-    by spec
-  - Helper function build_gradient_segments technically violates no-functions KISS
-    rule; could be inlined as a list comprehension
-  - Only two curve types shown; spec mentions cardioids/cycloids/epicycloids as potential
-    additional examples
-  - Start/end annotation labels at (0,0) on Lissajous panel are tightly stacked —
-    increase dy offsets to ±25 for better readability at smaller sizes
+  - 'VQ-07 (both): the t gradient runs #009E73 -> #4467A3, a two-stop ramp of categorical
+    colors, identical in both themes → the imprint_seq marks ramp with the theme''s
+    stops (light #009E73 @0, #024582 @0.687, #351E45 @1; dark #6F7E20 @0, #009E73
+    @0.21, #CDD9FF @1) for both the segment colors and the legend scale. Likely cause:
+    GRADIENT_FROM/GRADIENT_TO taken from IMPRINT_PALETTE[0] and [2], and color_scale
+    range=[GRADIENT_FROM, GRADIENT_TO].'
+  - 'DQ-03 (both): the spiral panel is titled x = t·cos(t), y = t·sin(t) but its data
+    is divided by 6π, so the axes read ±1 instead of about ±18.8 → plot the formula''s
+    own values on the spiral''s own domain (the spec permits panels with different
+    axis ranges), or state the scaling in the panel title. Likely cause: the / (6
+    * np.pi) in the spiral''s data columns.'
+  - 'Suggestion: the gradient legend sits between the panels beside the Lissajous
+    only; placing it at the right edge or under the subtitle would show it keys both
+    curves.'
+  - 'Suggestion: the legend title ''Parameter t'' fills its frame edge to edge; a
+    little legend padding would let it breathe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "line-parametric · python · altair · anyplot.ai" at fontSize=16, dark ink color #1A1A17. Subtitle in muted ink. Panel titles "Lissajous · x = sin(3t), y = sin(2t)" and "Archimedean Spiral · x = t·cos(t), y = t·sin(t)" in INK_SOFT (#4A4A44). Axis labels x(t)/y(t) at fontSize=12, tick labels at fontSize=10 — all clearly readable. Gradient legend "Parameter t" with light text labels.
-      Data: Green-to-blue gradient from #009E73 (brand green, t=0) to #4467A3 (Imprint blue, t=end). 100-segment layered lines render smoothly. Ochre (#BD8233) circle marks start, red triangle (#AE3030) marks end. Two panels: left Lissajous (closed self-intersecting curve), right Archimedean Spiral (open outward spiral). Grid at 10% opacity, very subtle.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light issues
+      Background: warm off-white #FAF8F1
+      Chrome: title 'line-parametric · python · altair · anyplot.ai', muted subtitle, panel titles with the equations, x(t)/y(t) axis titles and ticks in dark ink; 'Parameter t' gradient legend on the elevated shade; all readable
+      Data: Lissajous (left) and three-turn Archimedean spiral (right), 3 px lines graded from #009E73 (t=0) to #4467A3 (end); ochre start circle and red end triangle with t labels; square 330x330 panels on a shared ±1.2 domain
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and axis labels flip to light text (#F0EFE8 / #B8B7B0) — clearly readable against dark background. Legend background #242420 with light label text. Tick labels render as light-on-dark correctly. No dark-on-dark failures detected.
-      Data: Colors identical to light render — same green-to-blue gradient, same ochre start and red end markers. Imprint categorical positions 1, 3, 4, 5 used consistently across both themes. Brand green #009E73 distinctly visible.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark issues
+      Background: warm near-black #1A1A17
+      Chrome: title, subtitle, panel titles, axis titles and ticks in light ink, legend on #242420; no dark-on-dark
+      Data: gradient and marker colors identical to the light render (the gradient does not switch to the dark ramp stops)
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes. Annotation labels at (0,0) on Lissajous
-          are small (10px) and tightly spaced but readable.
+        comment: Title 16, panel titles 12, axis titles 12, ticks 10, marker labels
+          11 bold, all explicitly set and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No overlap detected. Lissajous start/end labels both at origin (0,0)
-          with dy offsets ±18 — tight but non-overlapping.
+        comment: No text collides with text or data; the coinciding Lissajous start/end
+          markers are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 100-segment gradient lines at strokeWidth=3 clearly visible. Size-160
-          start/end markers prominent and shape-distinct.
+        comment: 3 px gradient lines over 1200 samples per curve, size-160 start circle
+          and end triangle with a page-colored outline, visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green→blue Imprint sequential gradient CVD-safe. Ochre and matte-red
-          markers semantically distinct.
+        comment: Green-to-blue gradient plus ochre/red markers that also differ by
+          shape; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas correct 3200×1800. Minor: panel width=270, height=300 gives
-          ~11% vertical stretch — not 1:1 aspect ratio.'
+        comment: Two square panels and the legend fill the 3200x1800 canvas with balanced
+          margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'x(t) and y(t) correct parametric labels. Title format matches exactly:
-          line-parametric · python · altair · anyplot.ai'
+        comment: x(t), y(t), Parameter t and equation panel titles
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Gradient #009E73→#4467A3 (Imprint seq). Start #BD8233 (ochre), end
-          #AE3030 (matte red). Backgrounds #FAF8F1/#1A1A17. Full chrome adaptation.'
+        passed: false
+        comment: 'Backgrounds and chrome correct in both themes, but the t gradient
+          is a custom #009E73->#4467A3 two-stop ramp, not the imprint_seq marks ramp,
+          and it does not switch to the dark stops (defect line)'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Above default (4). 100-segment gradient workaround, distinct marker
-          shapes/colors, equation panel titles, single-panel legend placement.
+        comment: 'Above default: subtitle that explains the encoding, equation panel
+          titles, start/end markers distinguished by both hue and shape with a page-colored
+          halo'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). View border removed (strokeWidth=0), 10% grid
-          opacity, marker stroke for definition, domain/ticks disabled.
+        comment: 'Above default: domain and ticks removed, view frame dropped, grid
+          at 10 % opacity, label offsets chosen per curve (closed vs open)'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). Gradient traversal story, two contrasting curve
-          types, explanatory subtitle, ochre/red semantic anchors.
+        comment: 'Above default: the subtitle and the t = 0 / t = Nπ labels lead the
+          reader along the traversal'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,92 +144,91 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct parametric curve plot with line marks and gradient color
-          encoding of parameter t.
+        comment: Parametric line plot with color by t
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'All features present: gradient, two curve types, start/end labels.
-          Deduction: aspect ratio not enforced (width=270 ≠ height=300) causing ~11%
-          vertical distortion.'
+        comment: 'All Notes and A-good-version bullets met: equal aspect (shared square
+          domain on 330x330 panels), gradient with t, two labelled curves, start/end
+          markers on the true first and last sample, smooth 1200-sample curves'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x→x(t), y→y(t), color→parameter t. All data displayed.
+        comment: x(t) to x, y(t) to y, color to t, marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact. Parameter t legend with gradient bar in left
-          panel.
+        comment: Title format exact; gradient legend titled Parameter t; panels labelled
+          with their curve
     data_quality:
       score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Closed self-intersecting Lissajous + open Archimedean spiral. Could
-          add a third type (cardioid) to better cover spec examples.
+        comment: A closed self-crossing Lissajous and an open three-turn spiral show
+          loops, crossings, open and closed curves
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic physics/math curves from signal analysis and geometry. Neutral
-          educational context.
+        comment: Classical mathematical curves the spec names; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Lissajous [-1,1], spiral normalised to [-1,1] by dividing by 6π.
-          1200 points per curve within 200-2000 range.
+        passed: false
+        comment: Lissajous matches sin(3t), sin(2t) on [-1, 1]; the spiral is divided
+          by 6π, so its axes read ±1 where the titled formula t·cos(t) reaches ±18.8
+          (defect line); 1200 samples per curve within 200-2000
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper function build_gradient_segments violates no-functions rule,
-          though justified for the 100-segment gradient complexity used twice.
+        comment: 'Top to bottom: constants, data, a loop over panels with the drawing
+          written out, save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — pure mathematical curves, no random elements.
+        comment: Deterministic curves, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: sys (path fix), os, altair, numpy, pandas, PIL.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI. Well-named variables. Gradient workaround documented
-          with comments explaining the Vega-Lite v6.4 limitation.
+        comment: Segment-gradient loop is the needed workaround (Vega-Lite lines take
+          one color); nothing a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,30 +236,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct alt.layer(), alt.hconcat(), resolve_scale(color='independent'),
-          alt.Title with subtitle, alt.Color with Scale(range=[]). Property chaining
-          throughout.
+        comment: 'Above default: layered charts per panel, hconcat with resolve_scale(color=''independent''),
+          alt.Order to keep t order, alt.Title with subtitle, configure_* for theme
+          chrome'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: N-segment layering for path gradient, invisible dummy chart (opacity=0,
-          size=0) for legend binding, resolve_scale per panel — non-obvious Altair-specific
-          patterns.
+        comment: 'Above default: invisible zero-size layer binding a gradient legend
+          to the segmented line; per-panel independent color scales'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T23:05:04Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - html-export
+  - subplots
+  - colorbar
   - annotations
   - custom-legend
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - custom-colormap
-  - edge-highlighting
+  - gradient-fill
+  - publication-ready
