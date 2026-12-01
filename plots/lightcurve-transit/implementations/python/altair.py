@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
