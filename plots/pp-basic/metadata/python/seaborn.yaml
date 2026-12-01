@@ -2,134 +2,122 @@ library: seaborn
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:17:56Z'
-updated: '2026-06-16T19:40:40Z'
-generated_by: claude-opus
-workflow_run: 27642364847
+updated: '2026-12-01T12:51:52Z'
+generated_by: claude-sonnet
+workflow_run: 46649495962
 issue: 4587
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 82
 review:
   strengths:
-  - 'Correct P-P plot: empirical CDF (i/(n+1) plotting position) vs fitted-normal
-    theoretical CDF, both axes 0-1, dashed 45-degree reference line, enforced square
-    aspect (ax.set_aspect(''equal'')) — preserves the diagonal''s visual meaning exactly
-    as the spec requires.'
-  - 'Deviation encoding adds genuine storytelling: points are coloured by absolute
-    deviation from the normal fit via the imprint_seq sequential colormap (correct
-    choice for single-polarity magnitude), with a matching colorbar — the elevated-deviation
-    blue cluster around the 0.5-0.6 S-curve bend is an immediate focal point.'
-  - 'Clean theme adaptation: light render on #FAF8F1, dark render on #1A1A17, data
-    colours identical across both, only chrome flips. All title/axis/tick/colorbar
-    text fully readable in both themes.'
-  - Neutral, plausible domain (steel-bolt tensile strength QC) with a deliberately
-    skewed hardened-bolt tail that makes the P-P deviation meaningful and pedagogically
-    clear.
-  - KISS, reproducible (np.random.seed(42)), clean imports, idiomatic seaborn (sns.set_theme
-    rc tokens, sns.scatterplot hue mapping, sns.despine), exact 2400x2400 canvas with
-    default bbox_inches.
+  - 'Correct P-P construction: sorted data, i/(n+1) plotting position, theoretical
+    CDF from scipy''s fitted normal, every point at its computed value'
+  - Square equal-aspect plot area with both axes 0-1 and a dashed corner-to-corner
+    diagonal that stays visible in both themes
+  - 'Clean theme threading: all chrome from INK/INK_SOFT/PAGE_BG tokens, readable
+    in both renders, single series in brand green #009E73'
+  - 'Adaptable structure: column-role constants above a replaceable Data block, flat
+    top-to-bottom script'
+  - Neutral, plausible steel-bolt tensile-strength QC scenario whose skewed tail produces
+    the visible mid-range departure
   weaknesses:
-  - 'DE-02 (Visual Refinement): grid is drawn on both axes via ax.grid(True); for
-    a P-P plot a slightly lighter/subtler grid would keep the diagonal and points
-    more dominant. Minor — grid.alpha=0.15 already keeps it restrained.'
-  - 'LM-02 (Distinctive Features): seaborn usage is fairly thin — scatterplot with
-    hue is the only seaborn-specific call and the colorbar is built manually in matplotlib
-    (legend=False on the scatter). A seaborn-idiomatic touch (e.g. jointplot marginals
-    to show the CDF distributions, or sns.relplot at square aspect) would lean harder
-    into the library''s strengths.'
-  - 'DE-03: the diagonal reference line at alpha=0.7 dashed INK_SOFT reads slightly
-    faintly in the dark render where it competes with the deviation colours near centre;
-    nudging its contrast would sharpen the ''perfect fit'' baseline. Cosmetic only.'
+  - 'Suggestion: the Notes allow a pointwise confidence envelope around the diagonal,
+    drawn fainter than the points.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), confirmed — not pure white, not dark.
-      Chrome: title "pp-basic · python · seaborn · anyplot.ai" in dark ink, centered, ~55% width, fully visible and not clipped. Axis labels "Theoretical cumulative probability (normal)" (x) and "Empirical cumulative probability" (y) in dark ink, readable. Tick labels 0.0-1.0 on both axes in soft ink, readable. Colorbar on the right labelled "Absolute deviation from normal fit" with ticks 0.01-0.05, vertical label fully visible (not clipped at right edge). Subtle grid visible but restrained.
-      Data: P-P scatter (200 points) running tightly along the dashed 45-degree reference line, coloured by deviation via imprint_seq — most points brand green (#009E73, low deviation), a small cluster near the 0.5-0.6 bend shifts toward blue (#4467A3) where the S-shaped departure occurs. First/dominant series colour is the brand green. Reference line is a grey dashed diagonal.
-      Legibility verdict: PASS — all text dark-on-light and clearly readable.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'pp-basic · python · seaborn · anyplot.ai' in dark ink centered above the axes (~55% of width); axis titles 'Theoretical cumulative probability (normal)' and 'Empirical cumulative probability' in dark ink; ticks 0.0-1.0 in soft ink; subtle grid; top/right spines removed. All readable.
+      Data: 200 brand-green #009E73 points with thin page-colored edges along a grey dashed 45-degree diagonal running corner to corner of the square plot area; points rise above the diagonal around 0.3-0.65 and dip below near 0.8, both ends close in on the corners.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), confirmed — not pure black, not light.
-      Chrome: title, both axis labels, all tick labels, and the colorbar label render in light ink (#F0EFE8 / #B8B7B0) and are clearly readable. No dark-on-dark failures — every text element is light against the near-black surface. Grid subtle but visible. Colorbar outline and ticks visible.
-      Data: identical to the light render — green-to-blue imprint_seq scatter along the diagonal, same blue cluster at the centre bend, same grey dashed reference line. Only chrome (background + text) flipped; data colours unchanged.
-      Legibility verdict: PASS — all text readable; brand green visible on the dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, ticks in soft light ink; no dark-on-dark text; grid subtle but visible; dashed diagonal in light grey visible.
+      Data: identical point positions and the identical brand green #009E73 as the light render; edges now page-dark. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized (title 12, labels 10, ticks 8) and readable
-          in both themes; minor headroom only
+        comment: 'Title 12 pt, axis titles 10 pt, ticks 8 pt, all set explicitly;
+          dark ink on #FAF8F1 and light ink on #1A1A17, readable in both renders'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data/colorbar collisions in either render
+        comment: No text collisions; points overlap only along the dense diagonal
+          without hiding information
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: s=45 with alpha=0.8 + edgecolor suits 200 points; markers crisp
+        comment: '200 points at s=45, alpha 0.8, page-colored edge: crisp and distinguishable;
+          dashed diagonal visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: green-blue sequential is CVD-safe; deviation also positional
+        comment: Single green series on a grey dashed line; position carries the data,
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square, equal aspect, nothing cut off
+        comment: Square 2400x2400 canvas; the equal-aspect plot area fills it with
+          balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels; probabilities are unitless so no units needed
+        comment: Descriptive axis titles naming the theoretical distribution; probabilities
+          are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq for single-polarity deviation; backgrounds #FAF8F1/#1A1A17;
-          both renders theme-correct'
+        comment: 'Single series in brand green #009E73; backgrounds #FAF8F1 / #1A1A17;
+          chrome from theme tokens in both renders'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Deviation colour encoding + colorbar shows intentional design beyond
-          defaults
+        passed: false
+        comment: Style-guide baseline (theme tokens, explicit sizes, medium-weight
+          title); nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: despine, subtle grid (alpha 0.15), generous whitespace; grid on both
-          axes slightly busy
+        passed: false
+        comment: Despined with a subtle grid per the style guide; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Deviation cluster at the S-bend creates a clear focal point; reference
-          line guides the eye
+        passed: false
+        comment: Data displayed against the diagonal; no hierarchy chosen beyond the
+          Notes
     spec_compliance:
       score: 15
       max: 15
@@ -139,50 +127,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine P-P plot (cumulative probs on both axes)
+        comment: 'Correct P-P plot: one sample against a fitted normal, one color,
+          diagonal only; no unasked additions'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 45-deg line, 0-1 axes, square aspect, i/(n+1) ECDF, fitted-normal
-          CDF all present
+        comment: 'All Notes met: axes 0-1, 45-degree line corner to corner, square
+          aspect, i/(n+1) plotting position, fitted-normal CDF; C1-C4 all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=theoretical, y=empirical, correct
+        comment: x = theoretical CDF, y = empirical CDF; every mark at its computed
+          value; both axes 0-1 with small padding, readable 0.2 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact format; colorbar serves as the legend for the deviation
-          encoding
+        comment: Title in the exact format; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows good-fit body + visible tail deviation; covers the P-P plot's
-          diagnostic purpose
+        comment: 200 points showing a well-fitting body and visible mid-range departures
+          from the skewed tail (permitted by C5)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Steel-bolt tensile-strength QC — plausible and neutral
+        comment: 'Steel-bolt tensile-strength QC with an over-hardened tail: plausible
+          and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cumulative probabilities 0-1; sensible underlying MPa values
+        comment: Probabilities 0-1, tensile strengths around 520 MPa realistic; spec
+          carries no Check values
     code_quality:
       score: 10
       max: 10
@@ -192,7 +183,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: 'Flat top-to-bottom script: imports, tokens, columns, data, plot,
+          save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -210,42 +202,43 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clear, well-commented, no fake UI
+        comment: stats.norm.fit / stats.norm.cdf used instead of hand-rolled math;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, default bbox_inches, current API
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png with default bbox; current API
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: sns.set_theme rc tokens, sns.scatterplot hue mapping, sns.despine
-          — idiomatic
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: hue continuous mapping is seaborn-ish but colorbar built manually;
-          thin seaborn surface
+        passed: false
+        comment: 'sns.set_theme with rc tokens, sns.scatterplot from a DataFrame,
+          sns.despine: idiomatic, default level'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond the mandated baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T12:48:59Z'
 impl_tags:
   dependencies:
   - scipy
-  techniques:
-  - colorbar
+  techniques: []
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep: []
+  dataprep:
+  - cdf
   styling:
-  - custom-colormap
   - alpha-blending
-  - edge-highlighting
+  - grid-styling
