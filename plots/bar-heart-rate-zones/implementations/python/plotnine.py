@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 88/100 | Created: 2026-06-14
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -32,34 +32,62 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 GRID = "#1A1A171E" if THEME == "light" else "#F0EFE81E"
 
-# Heart rate zone colors — semantic exception to Imprint canonical order:
+# Imprint palette (fallback for any zone beyond five)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+# Heart rate zone colors — semantic exception to the Imprint canonical order:
 # Z1–Z5 carry strong fitness conventions (grey/blue/green/orange/red),
 # mapped to the nearest Imprint palette members.
 # Z1 uses fixed #6B6A63 (not theme-adaptive INK_MUTED) so data colors
 # stay identical across light and dark renders.
 ZONE_COLORS = ["#6B6A63", "#4467A3", "#009E73", "#BD8233", "#AE3030"]
 
-# Data — 75-minute endurance run with threshold intervals
-zones = ["Z1\nRecovery", "Z2\nEndurance", "Z3\nAerobic", "Z4\nThreshold", "Z5\nMaximum"]
-minutes = [12.0, 38.0, 14.0, 9.0, 2.0]
+# Columns: set these to your table's column names
+ZONE = "Zone"  # role: zone
+MINUTES = "Duration (minutes)"  # role: minutes
+HR_LOW = "HR low (bpm)"  # role: hr_low
+HR_HIGH = "HR high (bpm)"  # role: hr_high
 
-df = pd.DataFrame({"zone": zones, "minutes": minutes})
-df["zone"] = pd.Categorical(df["zone"], categories=zones, ordered=True)
-df["duration_label"] = df["minutes"].apply(lambda m: f"{int(m)} min")
-# Z2 (Endurance) dominates at 51% — map emphasis aesthetic to guide reader focus
-df["emphasis"] = ["secondary", "primary", "secondary", "secondary", "secondary"]
+# Data: replace this block with your own table, for example df = pd.read_csv("zones.csv")
+# 75-minute endurance run with threshold intervals
+df = pd.DataFrame(
+    {
+        ZONE: ["Z1\nRecovery", "Z2\nEndurance", "Z3\nAerobic", "Z4\nThreshold", "Z5\nMaximum"],
+        MINUTES: [12.0, 38.0, 14.0, 9.0, 2.0],
+        HR_LOW: [None, 120, 140, 155, 170],
+        HR_HIGH: [119, 139, 154, 169, None],
+    }
+)
+
+# Plot: reads only df and the constants above
+zones = df[ZONE].dropna().tolist()
+df[ZONE] = pd.Categorical(df[ZONE], categories=zones, ordered=True)
+df["duration_label"] = df[MINUTES].apply(lambda m: f"{m:.0f} min")
+# The dominant zone gets full opacity to guide reader focus
+df["emphasis"] = ["primary" if m == df[MINUTES].max() else "secondary" for m in df[MINUTES]]
+
+
+def hr_bounds(code, low, high):
+    if pd.isna(low):
+        return f"{code} < {int(high) + 1}"
+    if pd.isna(high):
+        return f"{code}: ≥ {int(low)}"
+    return f"{code}: {int(low)}–{int(high)}"
+
 
 title = "bar-heart-rate-zones · python · plotnine · anyplot.ai"
-caption = "HR bounds: Z1 < 120 | Z2: 120–139 | Z3: 140–154 | Z4: 155–169 | Z5: ≥ 170 bpm"
+bounds = [hr_bounds(z.split("\n")[0], lo, hi) for z, lo, hi in zip(zones, df[HR_LOW], df[HR_HIGH], strict=True)]
+caption = "HR bounds: " + " | ".join(bounds) + " bpm"
 
 plot = (
-    ggplot(df, aes(x="zone", y="minutes"))
-    + geom_bar(aes(fill="zone", alpha="emphasis"), stat="identity", width=0.65, show_legend=False)
-    + geom_text(aes(label="duration_label"), va="bottom", nudge_y=0.8, size=4.0, color=INK)
-    + scale_fill_manual(values=dict(zip(zones, ZONE_COLORS, strict=True)))
+    ggplot(df, aes(x=ZONE, y=MINUTES))
+    + geom_bar(aes(fill=ZONE, alpha="emphasis"), stat="identity", width=0.65, show_legend=False)
+    + geom_text(aes(label="duration_label"), va="bottom", nudge_y=0.8, size=6, color=INK)
+    + scale_fill_manual(values=dict(zip(zones, ZONE_COLORS + IMPRINT_PALETTE, strict=False)))
     + scale_alpha_manual(values={"primary": 1.0, "secondary": 0.7})
-    + scale_y_continuous(limits=(0, 45), expand=(0, 0), breaks=[0, 10, 20, 30, 40])
-    + labs(title=title, caption=caption, x=None, y="Duration (minutes)")
+    + scale_y_continuous(limits=(0, df[MINUTES].max() * 1.18), expand=(0, 0))
+    + labs(title=title, caption=caption, x=None, y=MINUTES)
     + theme(
         figure_size=(8, 4.5),
         text=element_text(size=7),
