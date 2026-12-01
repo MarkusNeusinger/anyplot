@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -319,13 +319,13 @@ cbar_ax = fig.add_axes([0.22, 0.095, 0.56, 0.03])
 sm = plt.cm.ScalarMappable(cmap=imprint_seq, norm=norm)
 sm.set_array([])
 cbar = fig.colorbar(sm, cax=cbar_ax, orientation="horizontal")
-cbar.set_label(VALUE, fontsize=5.5, color=INK, labelpad=3)
+cbar.set_label(VALUE, fontsize=8, color=INK, labelpad=3)
 round_ticks = MaxNLocator(6).tick_values(vmin, vmax)
 round_ticks = round_ticks[(round_ticks > vmin) & (round_ticks < vmax)]
 ticks = np.unique(np.round(np.concatenate([[vmin], round_ticks, [vmax]]), 2))
 cbar.set_ticks(ticks)
 cbar.set_ticklabels([f"{t:.2f}" for t in ticks])
-cbar.ax.tick_params(labelsize=4.5, colors=INK_SOFT, length=2, width=0.5)
+cbar.ax.tick_params(labelsize=6.5, colors=INK_SOFT, length=2, width=0.5)
 cbar.outline.set_edgecolor(INK_SOFT)
 cbar.outline.set_linewidth(0.4)
 
