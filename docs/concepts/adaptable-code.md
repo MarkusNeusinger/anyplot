@@ -82,11 +82,12 @@ A Python implementation has six zones, top to bottom:
 5. **Plot code.** Everything derived goes below the block: pivots, statistics, fits, sorting, positions, widths, limits. It reads only `df`, the column constants, `# Constants`, the theme tokens, and `IMPRINT`. Every other short helper (CQ-01 allows them since 2026-11-26) sits here, directly above its first use; a helper only the Data block calls sits inside the block (`prompts/adaptable-code.md`, "Short helpers").
 6. **Output.** `plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)` or the library's equivalent, without `bbox_inches="tight"`.
 
-Four rules govern the plot code:
+Five rules govern the plot code:
 
 - **Colors are looked up per category:** `IMPRINT[i]`, `dict(zip(groups, IMPRINT))`, or the library's color cycle. Never `zip(groups, IMPRINT, strict=True)` and never a literal slice sized to the sample; seaborn takes `IMPRINT[:n]` with `n` counted from `df`, because it warns when the palette outnumbers the hue levels. A ninth group fails loudly, matching the style guide's "9+: out of palette, use small multiples" (`prompts/default-style-guide.md`, l.106).
 - **Statistics are computed f-strings:** `f"r = {df[HOURS].corr(df[SCORE]):.2f}"`, never `"r = 0.87"`.
 - **Callout targets come from a rule over `df`:** `idxmax`, the latest row, the smallest gap between the two leading groups, or the first crossing of a `# Constants` threshold. The text claims only what the rule guarantees, and a conditional claim (a near-tie, a record) is drawn only when `df` meets it.
+- **Every row of `df` is drawn** (since 2026-12-01): no fixed thinning step, no window of rows, no random pick, no cap on the marks, and no cut of the rows before an indicator's lookback is full. `prompts/adaptable-code.md` names the exceptions. The chat's adapter already had the rule (`agents/anyplot/prompts/adapter.md`, "The data contract"), but it changes as little as it can and keeps a step the file brings. In the chat test of 2026-12-01 (40 runs on ten regenerated Python files, two judges), 12 pictures were not fully right for both judges, and five of them had lost rows this way: the first 52 days of an Ichimoku chart, and 14 of every 15 hours of a load duration curve.
 - **Restraint is unchanged.** Whether a callout exists at all is still decided by "Annotation restraint" (`prompts/plot-generator.md`, l.529) and the `-basic` variant-creep rule (`prompts/quality-criteria.md`, SC-01, l.341). The convention only decides where the choice of target lives; DE-03 is scored on the render as before.
 
 ### Example: bar-grouped in matplotlib
