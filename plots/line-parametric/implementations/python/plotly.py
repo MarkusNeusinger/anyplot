@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -9,6 +9,7 @@ import os
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.colors import sample_colorscale
 from plotly.subplots import make_subplots
 
 
@@ -19,9 +20,13 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Palette: Imprint position 1 starts the progress gradient, position 3 ends it
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-START_COLOR, END_COLOR = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]
+# Imprint sequential ramp for marks (colored lines and points on the page), per theme
+SEQ_MARKS = (
+    [[0.0, "#009E73"], [0.687, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#6F7E20"], [0.21, "#009E73"], [1.0, "#CDD9FF"]]
+)
+START_COLOR, END_COLOR = SEQ_MARKS[0][1], SEQ_MARKS[-1][1]
 
 # Columns: set these to your table's column names
 CURVE = "Curve"  # role: extra
@@ -48,15 +53,9 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 curves = [(name, rows) for name, rows in df.groupby(CURVE, sort=False)]
 
-# Imprint sequential colorscale: brand green to blue (single-polarity continuous t)
-imprint_seq = [[0.0, START_COLOR], [1.0, END_COLOR]]
-
-# 100 segment colors interpolated along the Imprint scale
+# 100 segment colors sampled along the Imprint marks ramp
 n_seg = 100
-c0 = np.array([int(START_COLOR[i : i + 2], 16) for i in (1, 3, 5)])
-c1 = np.array([int(END_COLOR[i : i + 2], 16) for i in (1, 3, 5)])
-seg_rgb = (c0 + np.linspace(0, 1, n_seg)[:, None] * (c1 - c0)).astype(int)
-seg_colors = [f"rgb({r},{g},{b})" for r, g, b in seg_rgb]
+seg_colors = sample_colorscale(SEQ_MARKS, np.linspace(0, 1, n_seg).tolist())
 
 fig = make_subplots(
     rows=1,
@@ -77,7 +76,7 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
     suffix = "" if col_idx == 1 else str(col_idx)
     xref, yref = f"x{suffix}", f"y{suffix}"
 
-    # Gradient line segments using Imprint colors
+    # Gradient line segments sampled from the Imprint ramp
     for i, color in enumerate(seg_colors):
         s = i * seg_size
         e = min(s + seg_size + 1, n_rows)
@@ -99,7 +98,7 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
                 size=0.1,
                 opacity=0,
                 color=tt / t_max,
-                colorscale=imprint_seq,
+                colorscale=SEQ_MARKS,
                 showscale=(col_idx == len(curves)),
                 colorbar=dict(
                     title=dict(text="Curve progress (t)", font=dict(size=12, color=INK), side="right"),
@@ -121,7 +120,7 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
         col=col_idx,
     )
 
-    # Start marker (Imprint green, the start of the gradient)
+    # Start marker (the start of the gradient)
     fig.add_trace(
         go.Scatter(
             x=[xx[0]],
@@ -153,7 +152,7 @@ for col_idx, (_, rows) in enumerate(curves, start=1):
         yref=yref,
     )
 
-    # End marker (Imprint blue, the end of the gradient)
+    # End marker (the end of the gradient)
     fig.add_trace(
         go.Scatter(
             x=[xx[-1]],
