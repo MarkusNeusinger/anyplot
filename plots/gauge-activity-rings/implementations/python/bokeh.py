@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 gauge-activity-rings: Activity Rings Progress Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -58,7 +58,7 @@ RING_WIDTH = 0.75 * RING_PITCH
 outer_radii = [0.80 - i * RING_PITCH for i in range(len(df))]
 inner_radii = [r - RING_WIDTH for r in outer_radii]
 mid_radii = [(o + i) / 2 for o, i in zip(outer_radii, inner_radii, strict=True)]
-CAP_R = 0.28 * RING_WIDTH  # radius of rounded end-cap circles, kept below the ring gap (0.06) to avoid bleed
+CAP_R = RING_WIDTH / 2  # end-cap circle spans the full ring width, giving true rounded ends
 
 title = "gauge-activity-rings · python · bokeh · anyplot.ai"
 W, H = 2400, 2400
@@ -156,10 +156,10 @@ p.text(
 )
 p.text(
     x=[CX],
-    y=[CY - 0.055],
-    text=["avg complete"],
+    y=[CY - 0.07],
+    text=["of goal"],
     text_color=INK_MUTED,
-    text_font_size="21pt",
+    text_font_size="32pt",
     text_align="center",
     text_baseline="middle",
 )
