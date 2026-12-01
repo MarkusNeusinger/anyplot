@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: altair 6.2.1 | Python 3.13.14
 Quality: 88/100 | Updated: 2026-06-20
@@ -12,153 +12,157 @@ import pandas as pd
 from PIL import Image
 
 
-# Theme tokens (Imprint palette — see prompts/default-style-guide.md)
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette
-PATIENT_COLOR = "#009E73"  # pos 1 — patient trajectory (first active series)
-BAND_COLOR = "#4467A3"  # pos 3 (blue) — reference bands, boys by clinical convention
+# Imprint palette: position 1 for the patient, position 3 (blue, boys by clinical convention) for the bands
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+PATIENT_COLOR = IMPRINT_PALETTE[0]
+BAND_COLOR = IMPRINT_PALETTE[2]
 
-# Data — WHO-style weight-for-age reference for boys, 0–36 months
-np.random.seed(42)
-age_months = np.arange(0, 37, 1)
+# Constants
+FONT = "Helvetica Neue, Arial, sans-serif"
+BAND_OPACITY = [0.36, 0.22, 0.14, 0.22, 0.36]  # darker near the extremes, lighter near the median
+Z_SCORES = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]  # standard-normal z of P3 ... P97
 
-median = 3.3 + 7.5 * (1 - np.exp(-0.08 * age_months)) + 0.12 * age_months
-sd_base = 0.35 + 0.03 * age_months
+# Columns: set these to your table's column names
+AGE = "Age (months)"  # role: age_months
+MEASUREMENT = "Weight (kg)"  # role: measurement
+PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+PATIENT_AGE = "Patient age (months)"  # role: patient_age
+PATIENT_VALUE = "Patient weight (kg)"  # role: patient_value
 
-percentile_names = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]
-z_scores = [-1.88, -1.28, -0.67, 0.0, 0.67, 1.28, 1.88]
+# Data: WHO-style weight-for-age reference for boys, one row per month, plus one patient's well-child visits.
+# Replace this block with your own table, for example df = pd.read_csv("growth.csv")
+age = np.arange(0, 37)
+median = 3.3 + 7.5 * (1 - np.exp(-0.08 * age)) + 0.12 * age
+spread = 0.35 + 0.03 * age
+visits = {0: 3.5, 1: 4.6, 2: 5.7, 4: 7.2, 6: 8.3, 9: 9.5, 12: 10.4, 15: 11.2, 18: 12.0, 24: 13.1, 30: 14.3, 36: 15.6}
 
-ref_df = pd.DataFrame({"age_months": age_months})
-for name, z in zip(percentile_names, z_scores, strict=True):
-    ref_df[name] = median + z * sd_base
+df = pd.DataFrame({AGE: age})
+for name, z in zip(PERCENTILES, Z_SCORES, strict=True):
+    df[name] = median + z * spread
+df[PATIENT_AGE] = df[AGE].where(df[AGE].isin(visits))
+df[PATIENT_VALUE] = df[AGE].map(visits)
 
-# Individual patient: healthy boy tracked at well-child visits
-patient_ages = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
-patient_weights = np.array([3.5, 4.6, 5.7, 7.2, 8.3, 9.5, 10.4, 11.2, 12.0, 13.1, 14.3, 15.6])
-patient_df = pd.DataFrame({"age_months": patient_ages, "weight": patient_weights})
+# Plot
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+age_max = df[AGE].max()
+mid = PERCENTILES[len(PERCENTILES) // 2]
+y_low = min(df[PERCENTILES[0]].min(), df[PATIENT_VALUE].min()) - 0.5
+y_high = max(df[PERCENTILES[-1]].max(), df[PATIENT_VALUE].max()) + 0.5
 
-# Title — 53 chars < 67 baseline, default fontSize is fine
-title_str = "line-growth-percentile · python · altair · anyplot.ai"
-title_fontsize = 16
+x_enc = alt.X(
+    AGE.translate(ESCAPE),
+    type="quantitative",
+    title=AGE,
+    scale=alt.Scale(domain=[df[AGE].min(), age_max * 1.14], nice=False),
+    axis=alt.Axis(values=np.arange(df[AGE].min(), age_max + 1, 6).tolist(), grid=False),
+)
 
-# Percentile band layers — graduated opacity (darker near extremes, lighter near median)
-band_defs = [
-    ("P3", "P10", 0.36),
-    ("P10", "P25", 0.22),
-    ("P25", "P75", 0.14),
-    ("P75", "P90", 0.22),
-    ("P90", "P97", 0.36),
+
+def y_enc(field):
+    return alt.Y(
+        field.translate(ESCAPE), type="quantitative", title=MEASUREMENT, scale=alt.Scale(domain=[y_low, y_high])
+    )
+
+
+# Graduated bands between adjacent percentile curves (P25-P75 is one band around the median)
+band_edges = [(0, 1), (1, 2), (2, 4), (4, 5), (5, 6)]
+band_layers = [
+    alt.Chart(df)
+    .mark_area(opacity=opacity, color=BAND_COLOR)
+    .encode(x=x_enc, y=y_enc(PERCENTILES[lo]), y2=alt.Y2(PERCENTILES[hi].translate(ESCAPE)))
+    for (lo, hi), opacity in zip(band_edges, BAND_OPACITY, strict=True)
 ]
 
-band_layers = []
-for lower, upper, opacity in band_defs:
-    band = (
-        alt.Chart(ref_df)
-        .mark_area(opacity=opacity, color=BAND_COLOR)
-        .encode(x=alt.X("age_months:Q"), y=alt.Y(f"{lower}:Q"), y2=alt.Y2(f"{upper}:Q"))
-    )
-    band_layers.append(band)
-
-# Percentile reference lines via idiomatic transform_fold
-line_base = alt.Chart(ref_df).transform_fold(fold=percentile_names, as_=["percentile", "weight"])
-
-p50_line = (
-    line_base.transform_filter(alt.datum.percentile == "P50")
-    .mark_line(strokeWidth=2.5, opacity=1.0)
-    .encode(x=alt.X("age_months:Q"), y=alt.Y("weight:Q"), color=alt.value(BAND_COLOR))
-)
-
+# Percentile curves via transform_fold; the median is drawn thicker
+lines = alt.Chart(df).transform_fold(fold=PERCENTILES, as_=["percentile", MEASUREMENT])
 other_lines = (
-    line_base.transform_filter(alt.datum.percentile != "P50")
+    lines.transform_filter(alt.datum.percentile != mid)
     .mark_line(strokeWidth=0.8, opacity=0.55)
-    .encode(x=alt.X("age_months:Q"), y=alt.Y("weight:Q"), color=alt.value(BAND_COLOR), detail="percentile:N")
+    .encode(x=x_enc, y=y_enc(MEASUREMENT), detail="percentile:N", color=alt.value(BAND_COLOR))
+)
+median_line = (
+    lines.transform_filter(alt.datum.percentile == mid)
+    .mark_line(strokeWidth=2.5)
+    .encode(x=x_enc, y=y_enc(MEASUREMENT), color=alt.value(BAND_COLOR))
 )
 
-# Right-margin percentile labels with nudging to reduce crowding
-label_values = {p: ref_df[p].iloc[-1] for p in percentile_names}
-nudge = {"P3": -0.1, "P10": 0.15, "P25": -0.2, "P50": 0.05, "P75": 0.25, "P90": -0.05, "P97": 0.05}
-label_df = pd.DataFrame(
-    {
-        "age_months": [37.3] * 7,
-        "value": [label_values[p] + nudge[p] for p in percentile_names],
-        "label": percentile_names,
-    }
-)
-
+# Right-margin labels, each at the end of its own curve
+label_df = pd.DataFrame({AGE: age_max, MEASUREMENT: [df[p].iloc[-1] for p in PERCENTILES], "label": PERCENTILES})
 percentile_text = (
     alt.Chart(label_df)
-    .mark_text(align="left", dx=2, fontSize=10, fontWeight="bold", font="Helvetica Neue, Arial, sans-serif")
-    .encode(x=alt.X("age_months:Q"), y=alt.Y("value:Q"), text="label:N", color=alt.value(INK_SOFT))
+    .mark_text(align="left", baseline="middle", dx=8, fontSize=11, fontWeight="bold", font=FONT)
+    .encode(x=x_enc, y=y_enc(MEASUREMENT), text="label:N", color=alt.value(INK_SOFT))
 )
 
-# Patient trajectory with interactive hover (distinctive Altair feature)
-nearest = alt.selection_point(nearest=True, on="pointerover", fields=["age_months"], empty=False)
+# Patient trajectory with hover (Altair selection)
+visited = alt.FieldValidPredicate(PATIENT_VALUE.translate(ESCAPE), valid=True)
+nearest = alt.selection_point(nearest=True, on="pointerover", fields=[PATIENT_AGE], empty=False)
+patient_x = alt.X(PATIENT_AGE.translate(ESCAPE), type="quantitative", title=AGE)
+patient_y = alt.Y(PATIENT_VALUE.translate(ESCAPE), type="quantitative", title=MEASUREMENT)
 
 patient_line = (
-    alt.Chart(patient_df)
+    alt.Chart(df)
+    .transform_filter(visited)
     .mark_line(strokeWidth=2.5, interpolate="monotone")
-    .encode(x=alt.X("age_months:Q"), y=alt.Y("weight:Q"), color=alt.value(PATIENT_COLOR))
+    .encode(x=patient_x, y=patient_y, color=alt.value(PATIENT_COLOR))
 )
-
 patient_points = (
-    alt.Chart(patient_df)
+    alt.Chart(df)
+    .transform_filter(visited)
     .mark_circle(stroke=PAGE_BG, strokeWidth=1.5)
     .encode(
-        x=alt.X("age_months:Q"),
-        y=alt.Y("weight:Q"),
+        x=patient_x,
+        y=patient_y,
         color=alt.value(PATIENT_COLOR),
         size=alt.condition(nearest, alt.value(160), alt.value(80)),
         tooltip=[
-            alt.Tooltip("age_months:Q", title="Age (months)"),
-            alt.Tooltip("weight:Q", title="Weight (kg)", format=".1f"),
+            alt.Tooltip(PATIENT_AGE.translate(ESCAPE), type="quantitative", title=AGE),
+            alt.Tooltip(PATIENT_VALUE.translate(ESCAPE), type="quantitative", title=MEASUREMENT, format=".1f"),
         ],
     )
     .add_params(nearest)
 )
 
-patient_label_df = pd.DataFrame({"age_months": [26], "weight": [13.5], "label": ["Patient A"]})
-patient_label = (
-    alt.Chart(patient_label_df)
-    .mark_text(align="left", dx=4, dy=-14, fontSize=9, fontWeight="bold", font="Helvetica Neue, Arial, sans-serif")
-    .encode(x=alt.X("age_months:Q"), y=alt.Y("weight:Q"), text="label:N", color=alt.value(PATIENT_COLOR))
-)
-
-# Storytelling callout: patient's approximate percentile at final visit
-callout_df = pd.DataFrame({"age_months": [36], "weight": [15.6], "label": ["≈ P75"]})
+# Callout at the latest visit: the percentile curve nearest to the patient's last weight
+last = df.dropna(subset=[PATIENT_VALUE]).iloc[-1]
+closest = (df.loc[df[AGE] == last[AGE], PERCENTILES] - last[PATIENT_VALUE]).abs().idxmin(axis=1).iloc[0]
+callout_df = pd.DataFrame({PATIENT_AGE: [last[PATIENT_AGE]], PATIENT_VALUE: [last[PATIENT_VALUE]]})
+callout_df["label"] = f"Patient A · ≈ {closest}"
 callout = (
     alt.Chart(callout_df)
-    .mark_text(align="right", dx=-6, dy=-12, fontSize=9, fontStyle="italic", font="Helvetica Neue, Arial, sans-serif")
-    .encode(x=alt.X("age_months:Q"), y=alt.Y("weight:Q"), text="label:N", color=alt.value(PATIENT_COLOR))
+    .mark_text(align="right", dx=-8, dy=-14, fontSize=11, fontWeight="bold", font=FONT)
+    .encode(x=patient_x, y=patient_y, text="label:N", color=alt.value(PATIENT_COLOR))
 )
 
-# Compose all layers
 chart = (
-    alt.layer(
-        *band_layers, other_lines, p50_line, percentile_text, patient_line, patient_points, patient_label, callout
-    )
+    alt.layer(*band_layers, other_lines, median_line, percentile_text, patient_line, patient_points, callout)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
-            title_str,
-            fontSize=title_fontsize,
+            "line-growth-percentile · python · altair · anyplot.ai",
+            fontSize=16,
             color=INK,
-            font="Helvetica Neue, Arial, sans-serif",
-            subtitle=["Boys Weight-for-Age (0–36 months) · WHO Reference Standard"],
-            subtitleFontSize=10,
+            font=FONT,
+            subtitle=f"Boys weight-for-age ({df[AGE].min()}–{age_max} months) · WHO-style reference percentiles",
+            subtitleFontSize=11,
             subtitleColor=INK_MUTED,
-            subtitleFont="Helvetica Neue, Arial, sans-serif",
+            subtitleFont=FONT,
             anchor="start",
             offset=8,
         ),
     )
-    .configure_view(continuousWidth=620, continuousHeight=320, fill=PAGE_BG, strokeWidth=0)
+    .configure_view(fill=PAGE_BG, strokeWidth=0)
     .configure_axis(
         labelFontSize=10,
         titleFontSize=12,
@@ -169,34 +173,22 @@ chart = (
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
         titlePadding=8,
-        labelFont="Helvetica Neue, Arial, sans-serif",
-        titleFont="Helvetica Neue, Arial, sans-serif",
+        labelFont=FONT,
+        titleFont=FONT,
     )
-    .configure_axisX(grid=False, tickCount=12)
     .configure_axisY(grid=True, tickCount=8)
-    .resolve_scale(y="shared")
-    .encode(
-        x=alt.X("age_months:Q", title="Age (months)", scale=alt.Scale(domain=[0, 41])),
-        y=alt.Y(title="Weight (kg)", scale=alt.Scale(domain=[0, 19])),
-    )
 )
 
-# Save PNG and pad to exact canvas target (3200 × 1800 landscape)
-TW, TH = 3200, 1800
-
+# Save PNG (fit puts the whole chart on 3200 x 1800) and interactive HTML
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
+TW, TH = 3200, 1800
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
-# Save interactive HTML
 chart.save(f"plot-{THEME}.html")
