@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -33,8 +33,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 # Semantic exception: conventional heart rate zone colors map to Imprint roles
-# Z1→grey (Imprint muted), Z2→blue, Z3→green (brand), Z4→amber (warning anchor), Z5→red
-ZONE_COLORS = [INK_MUTED, "#4467A3", "#009E73", "#DDCC77", "#AE3030"]
+# Z1→grey (Imprint muted), Z2→blue, Z3→green (brand), Z4→orange (nearest Imprint hue, ochre), Z5→red
+ZONE_COLORS = [INK_MUTED, "#4467A3", "#009E73", "#BD8233", "#AE3030"]
 
 # Columns: set these to your table's column names
 ZONE = "Heart rate zone"  # role: zone
