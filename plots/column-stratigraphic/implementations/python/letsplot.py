@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -67,28 +67,28 @@ df = pd.DataFrame(
             "Sandstone",
         ],
         FORMATION: [
-            "Basal Sand Fm",
-            "Dark Shale Mbr",
-            "Reef Limestone Fm",
-            "Gray Silt Mbr",
-            "Channel Sand Fm",
-            "Gravel Bed Fm",
-            "Marine Shale Fm",
-            "Platform Carb Fm",
-            "Tidal Flat Mbr",
-            "Upper Sand Fm",
+            "Redstone Fm",
+            "Hollow Creek Fm",
+            "Marlow Fm",
+            "Ashby Fm",
+            "Kestrel Fm",
+            "Brandon Fm",
+            "Pine Fork Fm",
+            "Alder Fm",
+            "Tern Fm",
+            "Dunmore Fm",
         ],
         AGE: [
-            "Triassic",
-            "Triassic",
-            "Jurassic",
-            "Jurassic",
-            "Jurassic",
-            "Cretaceous",
-            "Cretaceous",
-            "Cretaceous",
             "Paleogene",
             "Paleogene",
+            "Cretaceous",
+            "Cretaceous",
+            "Cretaceous",
+            "Jurassic",
+            "Jurassic",
+            "Jurassic",
+            "Triassic",
+            "Triassic",
         ],
         UNCONFORMITY: [False, False, False, False, False, True, False, False, False, False],
     }
@@ -292,7 +292,7 @@ plot = (
     + scale_y_reverse()
     + labs(
         title="column-stratigraphic · python · letsplot · anyplot.ai",
-        subtitle="Synthetic Mesozoic–Cenozoic sedimentary section · Triassic to Paleogene",
+        subtitle="Synthetic Mesozoic–Cenozoic sedimentary section · Paleogene over Triassic, youngest at the top",
         y="Depth (m)",
         x="",
     )
@@ -313,7 +313,7 @@ plot = (
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         panel_grid_major_x=element_blank(),
         panel_grid_minor_x=element_blank(),
-        panel_grid_major_y=element_line(size=0.3, color=INK_SOFT),
+        panel_grid_major_y=element_blank(),
         panel_grid_minor_y=element_blank(),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_background=element_rect(color=PAGE_BG, fill=PAGE_BG),
