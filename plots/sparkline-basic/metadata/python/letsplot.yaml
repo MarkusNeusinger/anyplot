@@ -2,129 +2,132 @@ library: letsplot
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:45:29Z'
-updated: '2026-06-16T19:44:17Z'
-generated_by: claude-opus
-workflow_run: 27642428625
+updated: '2026-12-01T19:32:05Z'
+generated_by: claude-sonnet
+workflow_run: 46725651824
 issue: 1011
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/letsplot/plot-dark.html
-quality_score: 93
+quality_score: 84
 review:
   strengths:
-  - Small-multiples KPI dashboard is one of the spec's named applications, executed
-    cleanly with theme_void for pure sparkline chrome (no axes, ticks, or gridlines).
-  - 'Palette compliance is exact: brand green #009E73 line, semantic dots (matte red
-    #AE3030 = minimum, blue #4467A3 = maximum, green = latest), warm theme-adaptive
-    backgrounds — identical data colors across light and dark.'
-  - Distinct synthetic trend shape per metric (revenue, users, conversion, churn,
-    session, NPS) so each sparkline tells its own story; realistic and neutral KPI
-    context.
-  - 'All optional spec features present: min/max highlight dots, last-point reference
-    dot, subtle area fill anchored to each panel floor (alpha 0.10), and a thin 1.3
-    line for clarity at small size.'
-  - A single mapped geom_point layer drives a real legend key (minimum/maximum/latest),
-    an idiomatic lets-plot way to label the dots without a manual legend.
-  - 'Clean KISS code: seeded (np.random.seed(42)), no functions/classes, all imports
-    used, saves plot-{THEME}.png + .html.'
+  - 'theme_void with free_y facets gives true sparkline chrome: no axes, ticks or
+    gridlines, and each line spans its own panel height (C2).'
+  - Imprint-compliant semantic dots (red minimum, blue maximum, green latest) sit
+    exactly on the line and are keyed by a single mapped geom_point layer, the idiomatic
+    lets-plot legend.
+  - 'Clear typographic hierarchy: centred ink title over left-aligned soft-ink strip
+    titles with units, strip frames removed.'
+  - Six distinct, plausible KPI trend shapes; seeded and reproducible.
+  - Clean, flat code; the dot frame is derived from df with idxmin/idxmax, and the
+    file saves PNG plus interactive HTML.
   weaknesses:
-  - 'Facet order is not honored: the code builds an ordered Categorical (Monthly Revenue
-    first) but facet_wrap renders the panels alphabetically (Active Users, Avg Session,
-    Churn Rate, ...). Cosmetic only, but the intended ordering is silently dropped
-    — consider a numeric prefix or accept alphabetical.'
-  - Six-panel small multiples gets tight at ~400 px mobile width; strip labels (13pt)
-    and the bottom legend (12pt) are borderline-small when the full canvas is scaled
-    down. Still readable, but the least-legible aspect.
-  - Design is restrained-but-conventional small multiples; storytelling relies on
-    the dots rather than any cross-panel emphasis or focal hierarchy.
+  - 'SC-02 (both): each sparkline panel is about 1.6:1 (roughly 545x340 px of the
+    2000-px view), not the wide-and-short 4:1 to 8:1 plot area the Notes and C1 ask
+    for → panels at least 4:1, for example ncol=2 with three rows or a single column
+    of six on the landscape canvas. Likely cause: facet_wrap(ncol=3) on a 3200x1800
+    canvas makes two rows of near-square panels.'
+  - 'Suggestion: facet_wrap renders the panels alphabetically although the data frame
+    carries an ordered Categorical; facet_wrap(..., order=0) would keep the intended
+    dashboard order with Monthly Revenue first.'
+  - 'Suggestion: the Notes allow the series name and its last value beside the line;
+    a last-value label next to each green dot would make the dashboard cells read
+    like real KPI tiles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) across plot and all six facet panels — not pure white.
-      Chrome: centered title "sparkline-basic · python · letsplot · anyplot.ai" in dark ink, fully readable. Per-panel strip titles (Active Users (K), Avg Session (min), Churn Rate (%), Conversion Rate (%), Monthly Revenue ($K), NPS Score) in soft grey, readable. Bottom legend "minimum / maximum / latest" with colored swatches, readable. No axes/ticks/gridlines (sparkline by design).
-      Data: each panel a thin brand-green (#009E73) line with a faint green area fill; dots = red minimum (#AE3030), blue maximum (#4467A3), green latest (#009E73). First/only line series is #009E73. PASS.
+      Background: warm off-white #FAF8F1 across plot and all six panels, not pure white.
+      Chrome: centred dark-ink title 'sparkline-basic · python · letsplot · anyplot.ai'; left-aligned soft-grey strip titles (Active Users (K), Avg Session (min), Churn Rate (%), Conversion Rate (%), Monthly Revenue ($K), NPS Score); bottom legend minimum/maximum/latest; no axes, ticks or gridlines. All readable.
+      Data: six 45-point brand-green #009E73 lines over a faint green fill anchored to each panel's minimum; red #AE3030 minimum, blue #4467A3 maximum and green latest dots on the line. Panels are 3x2, each about 1.6:1.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) across plot and panels — not pure black.
-      Chrome: title in light ink (#F0EFE8) readable; strip titles in light-grey (#B8B7B0) readable, no dark-on-dark; legend text light-grey readable. No dark-on-dark failures.
-      Data: identical colors to light render — green lines, faint green fill, red/blue/green dots. Only chrome (bg, text) flipped. PASS.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, strip titles and legend in light grey; no dark-on-dark text.
+      Data: identical line, fill and dot colors to the light render; only chrome flipped. Green reads well on the dark surface.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 16pt, strip 13pt, legend 12pt readable in both themes; tight
-          at 400px mobile across 6 panels
+        comment: Title 16 pt, strip titles 13 pt, legend 12 pt, all readable in both
+          themes at full size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; legend clear of panels
+        comment: No text collides with text or data; legend sits clear of the panels
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Thin 1.3 line + size 4.2 dots appropriate for sparse data
+        comment: 45-point lines at size 1.3 and dots at 4.2 are clearly visible; legend
+          glyphs match the dots in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red/blue CVD-safe, semantic encoding
+        comment: Green line with red/blue dots that differ in lightness as well as
+          hue; the min/max dots are also told apart by position on the line
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3x2 grid, 3200x1800 exact, nothing cut off
+        comment: 3x2 grid fills the 3200x1800 canvas evenly; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No axes by design; strip titles carry units ($K, %, min)
+        comment: N/A for axes (sparklines have none); strip titles are reader text
+          with units ($K, %, min)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green line, Imprint semantic dots, correct theme backgrounds,
-          both renders correct
+        comment: 'Line #009E73, Imprint red/blue for min/max, #FAF8F1 / #1A1A17 backgrounds,
+          data colors identical in both themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Polished small multiples with subtle area fill and semantic dots
+        passed: false
+        comment: Left-aligned soft-ink strip titles under a centred ink title give
+          a clear type hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: theme_void, no strip background, generous margins, alpha 0.10 fill
+        passed: false
+        comment: Strip frame dropped, tuned 0.10-alpha floor-anchored fill and generous
+          margins
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Dots create focal points; distinct trend shapes per metric
+        passed: false
+        comment: The min/max/latest dots are the Notes' optional features; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,25 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct minimalist sparklines, no chrome
+        comment: Correct sparklines; no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Min/max dots, last-point dot, area fill, thin line all present
+        passed: false
+        comment: Each panel is about 1.6:1, not the wide-and-short 4:1 to 8:1 the
+          Notes and C1 ask for (defect line); thin line, no axes, optional dots and
+          fill present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: day->x, value->y, free_y per panel
+        comment: Day on x, value on y, free_y per panel so each line spans its own
+          range (C2); dots sit exactly on the line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend labels match
+        comment: Exact mandated title; legend keys minimum/maximum/latest dot colors
     data_quality:
       score: 15
       max: 15
@@ -160,19 +166,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trends + extremes + endpoints, full sparkline feature set
+        comment: Rising, falling, V-shaped and volatile trends across six panels;
+          extremes and latest points shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral KPI metrics
+        comment: Plausible, neutral product KPIs
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 45 days, sensible per-metric ranges
+        comment: 'Conversion ~2-4 %, churn ~4-5.5 %, NPS ~30-55, 45 days: sensible;
+          no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -182,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes, one prep loop
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -200,42 +208,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Well-commented, no fake UI
+        comment: idxmin/idxmax with pd.concat keys build the dot frame compactly;
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html
-    library_features:
-      score: 9
+        comment: Saves plot-{THEME}.png and .html with current API
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Grammar of graphics, facet_wrap, layered geoms, theme_void
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: free_y facets, ggsize, HTML export, mapped legend via point layer
+        passed: false
+        comment: facet_wrap(scales='free_y') gives each sparkline its own range; one
+          mapped geom_point layer drives a real legend key; theme_void for chrome
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing beyond what the library prompt mandates (ggsize, HTML export)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:28:40Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - layer-composition
-  - custom-legend
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep:
   - cumulative-sum
+  - time-series
   styling:
   - minimal-chrome
   - alpha-blending
