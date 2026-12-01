@@ -2,129 +2,121 @@ library: plotly
 language: python
 specification_id: line-cycle-seasonal
 created: '2026-06-15T03:39:16Z'
-updated: '2026-06-15T03:55:16Z'
+updated: '2026-12-01T11:59:02Z'
 generated_by: claude-sonnet
-workflow_run: 27522320030
+workflow_run: 46640592849
 issue: 8658
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 85
 review:
   strengths:
-  - Correct and complete cycle/seasonal subseries plot structure with proper chronological
-    grouping and prominent mean reference lines
-  - Excellent theme adaptation — all chrome tokens (background, text, grid, legend
-    box) flip correctly between light and dark with no legibility issues
-  - 'Clear visual hierarchy: thick blue mean lines vs. thin semi-transparent green
-    data lines immediately guide the viewer to the seasonal signal'
-  - Custom x-axis tick centering within each monthly group is technically clean and
-    visually correct
-  - Interactive hover with customdata surfaces the year for each data point, a Plotly-specific
-    enhancement
+  - 'Complete cycle plot in one shared panel: twelve month groups in calendar order,
+    thin chronological subseries, a mean line spanning each group, gaps plus dotted
+    dividers'
+  - Mean lines in Imprint position 2 lavender at 4.5 px read clearly against the thin
+    green subseries in both themes
+  - Theme tokens threaded through every chrome element; both renders fully legible
+  - One legend entry per role via showlegend on the first trace only; hovertemplate
+    with customdata shows year and value in the HTML
   weaknesses:
-  - 'Imprint palette canonical order violated: mean reference lines use position 3
-    (#4467A3 blue) instead of position 2 (#C475FD lavender) — no semantic exception
-    justifies skipping lavender for this abstract Annual values vs Monthly mean distinction'
+  - 'Suggestion: lightly tinting the space between groups instead of dotted dividers
+    would separate the months with less visual noise.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "line-cycle-seasonal · python · plotly · anyplot.ai" in dark ink, clearly readable. X-axis label "Month" and Y-axis label "Temperature (°C)" in dark INK color (12px). Month tick labels and y-axis tick values in INK_SOFT (10px), all readable. Legend box uses elevated background (#FFFDF6) with INK_SOFT text.
-      Data: 12 monthly groups Jan–Dec. Annual subseries lines in brand green #009E73 (thin, opacity 0.7, small markers). Monthly mean reference lines in #4467A3 blue (thick, width=4.5). Subtle dashed vertical dividers between groups in INK_SOFT. Y-axis grid in GRID color (rgba with 15% opacity).
-      Legibility verdict: PASS — all text clearly readable against warm off-white background.
+      Background: warm off-white #FAF8F1
+      Chrome: title 'line-cycle-seasonal · python · plotly · anyplot.ai' top left in dark ink; axis titles 'Month' and 'Temperature (°C)' and tick labels (Jan-Dec, -5..25) in dark gray; subtle horizontal grid; dotted dark-gray dividers between months; legend box on the elevated surface upper left
+      Data: twelve green #009E73 subseries (20 years each, 5 px markers) and thick lavender #C475FD mean lines spanning each group; seasonal arc from about -3 °C in Jan to 24 °C in Jul
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title, axis labels, tick labels, and legend text all rendered in light colors (INK = #F0EFE8 for primary, INK_SOFT = #B8B7B0 for secondary). Legend box uses dark elevated surface (#242420). No dark-on-dark failures observed.
-      Data: Colors are identical to the light render — brand green #009E73 for subseries lines, blue #4467A3 for mean reference lines. Imprint palette data colors unchanged across themes.
-      Legibility verdict: PASS — all text clearly readable against dark background; no dark-on-dark failures.
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and ticks in light ink; grid subtle; dividers light gray dotted; legend box on dark elevated surface with light text; no dark-on-dark text
+      Data: same green and lavender as the light render; green brand color clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set. Title 16px, axis labels 12px, tick
-          labels 10px, legend 10px. Both themes fully readable. Minor: title ~45%
-          of plot width, slightly below 50-70% guideline but within acceptable range.'
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks and legend
+          10 at scale 4); every label readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps data or other text elements in either theme.
+        comment: No text collides with text or data; the legend sits in the empty
+          upper-left corner above the January group
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Annual subseries lines (width=1.5, opacity=0.7) and mean reference
-          lines (width=4.5) clearly differentiated. Line-width redundancy ensures
-          distinguishability.
+        comment: 240 points as 5 px markers on 1.5 px lines; mean lines at 4.5 px
+          stand out; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and blue (#4467A3) CVD-safe. Line-width redundancy
-          (thin vs thick) provides additional differentiation.
+        comment: Green subseries vs lavender mean lines, separated also by line width;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Margins l=80, r=40, t=80, b=60 appropriate.
-          No overflow or clipping.
+        comment: 3200x1800 canvas; plot fills the canvas with balanced margins, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis label includes units 'Temperature (°C)'; x-axis 'Month'; title
-          correctly formatted.
+        comment: '''Month'' and ''Temperature (°C)'' with unit'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Background colors correct. First series #009E73 correct. Chrome
-          tokens correct in both themes. Violation: mean reference lines use position
-          3 (#4467A3) instead of canonical position 2 (#C475FD) — no semantic exception
-          applies.'
+        passed: true
+        comment: 'First series #009E73, mean lines #C475FD (position 2, canonical
+          order); backgrounds and chrome correct in both themes'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above well-configured default: intentional two-role color scheme,
-          consistent theme-adaptive tokens, transparency layering. Not yet at clearly-above-defaults
-          tier.'
+        comment: 'The style-guide baseline: theme tokens, Imprint colors, explicit
+          sizes; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis grid only, no box frame (same plot/paper bg), subtle dashed
-          dividers, transparency on data lines. Good refinement above defaults.
+        comment: 'Grid density chosen for this chart: horizontal grid only, the vertical
+          grid dropped in favour of the dotted group dividers; zero line softened
+          to the grid color'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: thick blue means dominate over thin green
-          data lines. Seasonal temperature pattern immediately visible. Within-group
-          warming trends visible.'
+        comment: Data displayed as the Notes prescribe; no hierarchy chosen beyond
+          them
     spec_compliance:
       score: 15
       max: 15
@@ -134,28 +126,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle/seasonal subseries plot.
+        comment: Cycle plot in one shared panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features: seasonal grouping, chronological subseries,
-          mean reference lines, shared y-axis, vertical dividers, calendar ordering.'
+        comment: 'C1 calendar order with chronological thin subseries, C2 mean line
+          spanning each group, C3 one shared y axis in one panel, C4 gaps plus dotted
+          dividers with no line across groups, C5 mean lines in one style distinct
+          from the subseries: all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Months as groups on x-axis, temperature on y-axis, years ordered
-          within each group.
+        comment: Marks at their data values; y axis fitted to the data with readable
+          5 °C ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-cycle-seasonal · python · plotly · anyplot.ai' correct.
-          Legend labels 'Annual values' and 'Monthly mean' accurate.
+        comment: Mandated title format; legend 'Annual values' / 'Monthly mean' keys
+          both mark types
     data_quality:
       score: 15
       max: 15
@@ -165,22 +159,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: seasonal levels, within-season variation, mean
-          comparison, subtle warming trend.'
+        comment: Seasonal mean differences and within-month warming slopes both visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly average temperature for northern-hemisphere city 2000-2019.
-          Real-world, neutral domain.
+        comment: Monthly mean temperatures of a mid-latitude city 2000-2019; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range -5 to ~27°C plausible for mid-latitude city. Warming
-          rate 0.05°C/year realistic.
+        comment: -5 to 26 °C annual range and 0.05 °C/yr warming are plausible; the
+          spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -190,34 +182,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean procedural structure: imports → tokens → data → loop → layout
-          → save.'
+        comment: Imports, tokens, data, loop, layout, save, top to bottom; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Loop over months clean, shapes via list comprehension, no over-engineering.
+        comment: Appropriate complexity; dividers via one list comprehension
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Correct write_image and write_html with proper THEME filenames.
+        comment: plot-{THEME}.png and .html via write_image/write_html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -225,20 +216,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Good use of go.Figure(), shapes, custom tickvals/ticktext, hovertemplate
-          with customdata.
+        comment: go.Scatter traces per group with showlegend on the first only, so
+          one legend entry stands for the twelve traces; tickvals/ticktext for group-centred
+          labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Plotly-specific: shapes for vertical dividers, customdata on hover,
-          interactive HTML output, custom tick centering.'
+        comment: hovertemplate with customdata surfaces the year of each point and
+          the month mean in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T11:56:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
@@ -246,4 +242,4 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
-  - alpha-blending
+  - grid-styling
