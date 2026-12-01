@@ -2,12 +2,12 @@ library: plotnine
 language: python
 specification_id: line-growth-percentile
 created: '2026-03-19T19:52:08Z'
-updated: '2026-06-20T09:53:38Z'
+updated: '2026-12-01T21:52:08Z'
 generated_by: claude-sonnet
-workflow_run: 27866754930
+workflow_run: 46749920864
 issue: 4555
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-growth-percentile/python/plotnine/plot-dark.png
 preview_html_light: null
@@ -15,120 +15,113 @@ preview_html_dark: null
 quality_score: 87
 review:
   strengths:
-  - Graduated alpha bands (darker extremes, lighter near median) elegantly implement
-    the spec requirement
-  - Semantic blue (#4467A3 Imprint position 3) for boys with explicit palette justification
-    in code comments
-  - Perfect theme adaptation in both renders — INK/INK_SOFT/PAGE_BG tokens applied
-    to all chrome elements
-  - 'Idiomatic plotnine grammar: geom_ribbon + scale_fill_manual + scale_alpha_manual
-    + pd.Categorical ordering'
-  - Clean multi-layer composition — reference bands → boundary lines → emphasized
-    median → patient overlay with open-circle markers (fill=PAGE_BG)
+  - Reference curves follow WHO weight-for-age closely (median 3.3 → 9.6 → 14.3 kg
+    at 0/12/36 months), with steep early growth that flattens
+  - Graduated band intensity driven by scale_alpha_manual from a single Imprint blue,
+    darker at the extremes and lighter at the median
+  - Thick P50 line and hollow page-filled green patient markers give a clear hierarchy
+    in both themes
+  - Right-margin percentile labels P3–P97 beside each curve end, with the x range
+    extended to hold them
+  - Theme tokens threaded through all chrome; both renders fully legible
   weaknesses:
-  - 'Patient trajectory falls below P3 reference line from ~age 18 months onwards:
-    polynomial approximation overestimates median for 18-36 months (formula gives
-    P50≈20.5 kg at 36 months vs WHO P50≈14.3 kg), causing the patient at 15.6 kg to
-    appear well below P3=18.4 kg — contradicts the code comment describing a healthy
-    boy at the 65th percentile'
-  - Patient also exceeds P97 at ages 2-6 months (patient=5.8 kg at age 2 vs P97≈5.5
-    kg) — polynomial approximation is inaccurate in both directions
-  - Right-margin percentile labels (geom_text size=3.8mm) are tight and small — consider
-    size=4.5 and nudge_x=1.2 for better readability
-  - No descriptive title prefix — chart would benefit from Pediatric Weight-for-Age
-    Growth Chart · line-growth-percentile · ... for context
+  - 'CQ-04 (code): the ribbons map fill=''band'' and then scale_fill_manual(values=dict.fromkeys(band_names,
+    BOYS_BLUE)) gives every band the same color (lines 103–104) → a constant fill=BOYS_BLUE
+    on geom_ribbon and no fill scale. Likely cause: the fill mapping copied from a
+    multi-color band layout.'
+  - 'Suggestion: a descriptive title prefix such as ''Weight-for-Age, Boys 0–36 Months
+    · '' would give clinical context.'
+  - 'Suggestion: the inner bands (P25–P75) sit very close to the page tone in the
+    dark render; a slightly higher minimum alpha would make the median band step stronger.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, no pure white.
-      Chrome: Title "line-growth-percentile · python · plotnine · anyplot.ai" in dark ink, clearly readable. X-axis "Age (months)" and Y-axis "Weight (kg)" in dark ink, readable. Tick labels (0,3,6...36 and 2,4,6...18) in softer INK_SOFT, readable.
-      Data: Five blue (#4467A3) graduated-alpha bands spanning P3–P97. Thin low-alpha boundary lines trace P3/P10/P25/P75/P90/P97 edges. Bold thick median line (P50) prominent in blue. Small right-margin labels (P97...P3) stacked at x=36.5, readable though compact. Patient trajectory in brand green #009E73 — open-circle markers with PAGE_BG fill and green stroke, connected by a green line. "Patient" label in green at the right end of the patient line. From ~age 18 months, the patient line visually falls BELOW the bottom edge of the reference bands (P3 bottom), indicating the polynomial reference formula significantly overestimates growth for ages 18-36 months.
-      Legibility verdict: PASS (all chrome elements readable). Data accuracy note: patient falls outside reference range in second half of chart.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'line-growth-percentile · python · plotnine · anyplot.ai' in dark ink at ~55% width; 'Age (months)' and 'Weight (kg)' axis titles; ticks 0–36 by 3 and 5/10/15 in ink-soft; subtle horizontal grid only. All readable.
+      Data: six blue (#4467A3) bands between P3..P97, darker at the extremes and lighter around the median, thin edge lines, thick blue P50. Labels P3..P97 on the right margin beside each curve end. Patient in #009E73: line plus hollow page-filled markers at 12 visits, tracking around P75, with a 'Patient' tag above its last point.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, no pure black.
-      Chrome: Title, axis labels, and tick labels all render in light INK/INK_SOFT tokens — clearly readable against the dark background. No dark-on-dark failures detected. Grid lines subtle.
-      Data: Blue bands appear in richer/deeper tones on the dark surface. Patient green #009E73 is vibrant and clearly distinguishable. Data colors are IDENTICAL to the light render — only background and text chrome flipped. The same patient-below-P3 issue applies structurally.
-      Legibility verdict: PASS (all elements readable; theme adaptation correct).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink; percentile labels light grey; no dark-on-dark text. Grid subtle.
+      Data: same blue and green as the light render; bands read as deeper navy steps on the dark page, still distinguishable; patient markers filled with the dark page color. Patient green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title=12pt, axis=10pt, ticks=8pt, labels=3.8mm).
-          Readable at desktop. Right-margin percentile labels small but legible.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, percentile labels size
+          5.5; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Right-margin percentile labels (P97...P3) tightly stacked at age
-          36 — readable but compact.
+        comment: No text collisions; P75 label sits clear of the patient's last marker;
+          Patient label on a page-colored box
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Patient markers (size=4) appropriate for 12 sparse data points. Lines
-          and bands clearly visible in both themes.
+        comment: 12 sparse patient markers at size 4 with page fill and green stroke;
+          thin edge lines, thick median; all visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green patient (#009E73) on blue bands (#4467A3) — CVD-safe, clearly
-          distinguishable.
+        comment: Green patient against blue bands is CVD-safe; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions. Title fits at ~65% width. Nothing
-          cut off.
+        comment: Canvas gate passed; drawing fills the landscape canvas, x limit extended
+          by 3 months for the right-margin labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct. Age (months) and Weight (kg) with units.
+        comment: Age (months), Weight (kg) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Patient uses #009E73 (Imprint position 1). Blue #4467A3 (Imprint
-          position 3) for boys reference bands — semantic exception correct. Theme
-          chrome correct in both renders.'
+        comment: 'Patient #009E73 (Imprint 1), boys blue #4467A3 (Imprint 3) under
+          the gender-color convention; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: graduated alpha bands, emphasized median,
-          semantic blue for boys, open-circle patient markers with PAGE_BG fill —
-          thoughtful design hierarchy.'
+        comment: Graduated alpha bands from one Imprint blue, hollow page-filled patient
+          markers, typographic hierarchy ink vs ink-soft
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: X-grid removed, Y-grid subtle (alpha=0.15), legend suppressed, panel
-          border removed. Good refinement above defaults.
+        comment: Direct labelling instead of a legend, x grid removed in favour of
+          sparse y grid, extended x range for margin labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Green patient pops against blue bands. Bold P50 guides eye. Patient
-          annotation at line end. Visual hierarchy guides the reader.
+        comment: End-of-line 'Patient' label on a page box makes the trajectory the
+          focal point against the receding bands
     spec_compliance:
       score: 15
       max: 15
@@ -138,31 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: percentile band chart with individual patient overlay.'
+        comment: Percentile band growth chart with patient overlay
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features: graduated bands, emphasized P50, blue for
-          boys, right-margin labels, connected patient markers, contrasting patient
-          color.'
+        comment: 'Graduated bands, thick P50, blue for boys, P3–P97 labels on the
+          right margin, connected contrasting patient markers, age in months: all
+          present (C1–C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=age_months, Y=weight_kg. All percentile curves shown.
+        comment: Age on x, weight on y; marks at their data values (nudge only on
+          text labels); automatic y limits fit the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format correct: line-growth-percentile · python · plotnine
-          · anyplot.ai. Legend suppressed; right-margin labels + Patient annotation
-          used instead.'
+        comment: Title format correct; legend hidden, every encoding directly labelled
+          (percentiles and Patient)
     data_quality:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,28 +163,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 7 percentile curves, 5 graduated alpha bands, emphasized median,
-          patient overlay with markers and annotation.
+        comment: Seven curves, six bands, median, 12 irregular visits, steep early
+          growth that flattens
       - id: DQ-02
         name: Realistic Context
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Pediatric growth chart context is realistic. But the polynomial formula
-          overestimates the reference median for ages 18-36 months (~43% too high
-          at 36 months vs WHO P50), causing the patient to visually fall below P3
-          in the second half — contradicting the stated 65th percentile clinical scenario.
+        passed: true
+        comment: WHO-style weight-for-age for boys 0–36 months with a patient at well-child
+          visits
       - id: DQ-03
         name: Appropriate Scale
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'Patient weight values individually plausible. However, relational
-          accuracy fails: patient exceeds P97 at ages 2-6 months and falls below P3
-          from ages 18-36 months due to inaccurate polynomial approximation of WHO
-          growth standards.'
+        passed: true
+        comment: 'Checked median vs WHO: 3.26 kg at birth, ~9.6 kg at 12 mo, ~14.3
+          kg at 36 mo; P3 ~11.5 and P97 ~17.8 kg at 36 mo match WHO; patient tracks
+          ~P75'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -199,62 +189,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → bands → plot → save. No functions
-          or classes.'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: Fully deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. sys.path manipulation necessary to prevent self-import
-          (file named plotnine.py).
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: band_specs list elegantly parameterizes bands. pd.Categorical for
-          ordering. No over-engineering.
+        comment: Redundant fill mapping with a one-color manual scale (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, verbose=False.
+        comment: Saves plot-{THEME}.png at 3200x1800, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert grammar of graphics: geom_ribbon, scale_fill_manual, scale_alpha_manual,
-          pd.Categorical, proper aes() throughout, layer composition via + operator.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: geom_ribbon for percentile bands (ggplot2-distinctive), scale_alpha_manual
-          for graduated transparency, pd.Categorical for rendering order — features
-          unique to plotnine/ggplot2 grammar.
+        comment: Layered grammar with per-layer data frames, geom_ribbon with mapped
+          alpha, melt to long format with group aesthetic
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: scale_alpha_manual drives the graduated band intensity through the
+          grammar; geom_label with label_size=0 for a frameless page-colored tag
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T21:48:30Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - annotations
+  - manual-ticks
   patterns:
   - data-generation
+  - wide-to-long
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - minimal-chrome
