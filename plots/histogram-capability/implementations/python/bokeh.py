@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-20
@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, Span
 from bokeh.plotting import figure
@@ -38,45 +39,57 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution anchor
 
-# Data — machined shaft diameter (mm)
-# Barely-capable process (Cp ~1.10, Cpk ~1.05) with sigma wide enough that
-# the distribution fills the spec window and tails approach both LSL and USL.
+# Columns: set these to your table's column names
+MEASUREMENT = "Shaft Diameter (mm)"  # role: measurement
+LSL = "LSL (mm)"  # role: lsl
+USL = "USL (mm)"  # role: usl
+TARGET = "Target (mm)"  # role: target
+
+# Data: replace this block with your own table, for example df = pd.read_csv("shafts.csv")
+# Machined shaft diameter (mm): a barely-capable process whose tails approach both limits.
 np.random.seed(42)
-lsl = 9.950
-usl = 10.050
-target = 10.000
 measurements = np.random.normal(loc=10.002, scale=0.0152, size=200)
+df = pd.DataFrame({MEASUREMENT: measurements, LSL: 9.950, USL: 10.050, TARGET: 10.000})
+
+# Plot
+lsl = df[LSL].iloc[0]
+usl = df[USL].iloc[0]
+target = df[TARGET].iloc[0]
+values = df[MEASUREMENT].dropna()
 
 # Statistics
-mean_val = np.mean(measurements)
-sigma = np.std(measurements, ddof=1)
+mean_val = values.mean()
+sigma = values.std(ddof=1)
 cp = (usl - lsl) / (6 * sigma)
 cpk = min((usl - mean_val) / (3 * sigma), (mean_val - lsl) / (3 * sigma))
 
+# Axis range: spans both limits and all data, with a small margin
+spec_min = min(lsl, values.min())
+spec_max = max(usl, values.max())
+edge_margin = (spec_max - spec_min) * 0.06
+x_start = spec_min - edge_margin
+x_end = spec_max + edge_margin
+
 # Histogram bins
-counts, edges = np.histogram(measurements, bins=25)
-left_edges = edges[:-1]
-right_edges = edges[1:]
+counts, edges = np.histogram(values, bins=25)
+bin_width = edges[1] - edges[0]
 max_count = counts.max()
 
 source = ColumnDataSource(
     data={
-        "left": left_edges,
-        "right": right_edges,
+        "left": edges[:-1],
+        "right": edges[1:],
         "top": counts,
-        "bottom": [0] * len(counts),
+        "bottom": np.zeros(len(counts)),
         "count": counts,
-        "bin_start": [f"{e:.4f}" for e in left_edges],
-        "bin_end": [f"{e:.4f}" for e in right_edges],
+        "bin_start": [f"{e:.4f}" for e in edges[:-1]],
+        "bin_end": [f"{e:.4f}" for e in edges[1:]],
     }
 )
 
-# Normal distribution curve
-x_min = min(lsl - 2.0, measurements.min() - 0.5)
-x_max = max(usl + 2.0, measurements.max() + 0.5)
-x_curve = np.linspace(x_min, x_max, 300)
-bin_width = edges[1] - edges[0]
-y_curve = stats.norm.pdf(x_curve, mean_val, sigma) * len(measurements) * bin_width
+# Normal curve fitted to the sample, scaled to the bars
+x_curve = np.linspace(x_start, x_end, 400)
+y_curve = stats.norm.pdf(x_curve, mean_val, sigma) * len(values) * bin_width
 curve_source = ColumnDataSource(data={"x": x_curve, "y": y_curve})
 
 # Create figure — canonical 3200×1800 landscape canvas
@@ -84,7 +97,7 @@ p = figure(
     width=3200,
     height=1800,
     title="histogram-capability · python · bokeh · anyplot.ai",
-    x_axis_label="Shaft Diameter (mm)",
+    x_axis_label=MEASUREMENT,
     y_axis_label="Frequency",
     toolbar_location=None,
     min_border_bottom=160,
@@ -169,9 +182,14 @@ legend = Legend(
 p.add_layout(legend, "center")
 
 # Capability indices annotation
-cap_text = f"Cp = {cp:.2f}  |  Cpk = {cpk:.2f}  |  N = {len(measurements)}"
+cap_text = f"Cp = {cp:.2f}  |  Cpk = {cpk:.2f}  |  N = {len(values)}"
 cap_label = Label(
-    x=lsl + 0.001, y=max_count * 1.13, text=cap_text, text_font_size="30pt", text_color=INK, text_font_style="bold"
+    x=lsl + 0.01 * (usl - lsl),
+    y=max_count * 1.13,
+    text=cap_text,
+    text_font_size="34pt",
+    text_color=INK,
+    text_font_style="bold",
 )
 p.add_layout(cap_label)
 
@@ -197,7 +215,7 @@ p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_width = 1
 
 # Chrome — theme-adaptive
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.xaxis.axis_line_width = 2
@@ -209,14 +227,9 @@ p.yaxis.minor_tick_line_color = None
 p.xaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
 
-# Axis ranges — tightened to avoid empty space at edges
-data_min = measurements.min()
-data_max = measurements.max()
-spec_min = min(lsl, data_min)
-spec_max = max(usl, data_max)
-edge_margin = (spec_max - spec_min) * 0.06
-p.x_range.start = spec_min - edge_margin
-p.x_range.end = spec_max + edge_margin
+# Axis ranges
+p.x_range.start = x_start
+p.x_range.end = x_end
 p.y_range.start = 0
 p.y_range.end = max_count * 1.30
 
@@ -224,14 +237,7 @@ p.y_range.end = max_count * 1.30
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot via headless Chrome — Selenium 4 auto-resolves chromedriver.
-# Use CDP captureScreenshot with captureBeyondViewport=True so the full
-# 3200×1800 Bokeh canvas is captured even when Chrome's inner viewport is
-# smaller than the outer window-size (headless Chrome reserves ~143px for
-# virtual browser chrome that shrinks innerHeight below the window height).
-import base64
-
-
+# Screenshot via headless Chrome; the viewport is pinned through CDP so the PNG is exactly W x H.
 W, H = 3200, 1800
 opts = Options()
 for arg in (
@@ -246,11 +252,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(3)
-result = driver.execute_cdp_cmd(
-    "Page.captureScreenshot",
-    {"format": "png", "clip": {"x": 0, "y": 0, "width": W, "height": H, "scale": 1}, "captureBeyondViewport": True},
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-with open(f"plot-{THEME}.png", "wb") as f:
-    f.write(base64.b64decode(result["data"]))
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line.
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(3)
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
