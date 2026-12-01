@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-retention-cohort: User Retention Curve by Cohort
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -96,12 +96,12 @@ for i, (cohort, rows_c) in enumerate(groups):
 ax.axhline(y=TARGET, color=INK_MUTED, linestyle="--", linewidth=1.2, alpha=0.7, zorder=1)
 ax.annotate(
     "20% retention target",
-    xy=(df[WEEK].max(), TARGET),
-    xytext=(df[WEEK].max() - 1.8, TARGET + 5),
+    xy=(df[WEEK].min(), TARGET),
+    xytext=(df[WEEK].min() + 0.1, TARGET - 2.5),
     fontsize=8,
     color=INK_MUTED,
     fontstyle="italic",
-    arrowprops={"arrowstyle": "-", "color": INK_MUTED, "lw": 0.8},
+    va="top",
 )
 
 # Y-axis percentage formatter
