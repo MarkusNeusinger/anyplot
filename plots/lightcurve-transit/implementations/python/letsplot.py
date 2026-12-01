@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 lightcurve-transit: Astronomical Light Curve
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: pending | Updated: 2026-06-20
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
