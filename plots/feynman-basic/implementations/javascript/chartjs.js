@@ -7,14 +7,15 @@ const t = window.ANYPLOT_TOKENS;
 
 // Imprint palette: fermion=green, photon=lavender, gluon=blue, scalar boson=ochre
 const FERMION_COLOR = t.palette[0]; // #009E73
-const PHOTON_COLOR  = t.palette[1]; // #C475FD
-const GLUON_COLOR   = t.palette[2]; // #4467A3
-const BOSON_COLOR   = t.palette[3]; // #BD8233
+const PHOTON_COLOR = t.palette[1]; // #C475FD
+const GLUON_COLOR = t.palette[2]; // #4467A3
+const BOSON_COLOR = t.palette[3]; // #BD8233
 
 // One process, gg -> H -> gamma gamma, showing all four line types:
 // gluons (curly) enter a top-quark loop, a Higgs (dashed) links it to a second
 // top-quark loop, and photons (wavy) leave. Quark loops run in one direction.
 
+// Data
 const vertices = [
   { x: 2.6, y: 5.0 }, // A: g + t t̄ (top-left corner of loop 1)
   { x: 2.6, y: 2.0 }, // B: g + t t̄ (bottom-left corner of loop 1)
@@ -24,183 +25,126 @@ const vertices = [
   { x: 7.4, y: 2.0 }, // F: t t̄ + γ
 ];
 
-const lines = [
+const propagators = [
   // incoming gluons
-  { from: [0.8, 6.1], to: [2.6, 5.0], type: "gluon",   color: GLUON_COLOR,   arrowDir: "none",    label: "g", labelAt: [0.55, 6.25] },
-  { from: [0.8, 0.9], to: [2.6, 2.0], type: "gluon",   color: GLUON_COLOR,   arrowDir: "none",    label: "g", labelAt: [0.55, 0.75] },
+  { from: [0.8, 6.1], to: [2.6, 5.0], type: "gluon", label: "g", labelAt: [0.55, 6.25] },
+  { from: [0.8, 0.9], to: [2.6, 2.0], type: "gluon", label: "g", labelAt: [0.55, 0.75] },
   // top-quark loop 1 (counter-clockwise)
-  { from: [2.6, 5.0], to: [2.6, 2.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [2.4, 3.5] },
-  { from: [2.6, 2.0], to: [4.4, 3.5], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [3.75, 2.6] },
-  { from: [4.4, 3.5], to: [2.6, 5.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [3.75, 4.4] },
+  { from: [2.6, 5.0], to: [2.6, 2.0], type: "fermion", label: "t", labelAt: [2.35, 3.5] },
+  { from: [2.6, 2.0], to: [4.4, 3.5], type: "fermion", label: "t", labelAt: [3.75, 2.55] },
+  { from: [4.4, 3.5], to: [2.6, 5.0], type: "fermion", label: "t", labelAt: [3.75, 4.45] },
   // Higgs
-  { from: [4.4, 3.5], to: [5.6, 3.5], type: "boson",   color: BOSON_COLOR,   arrowDir: "none",    label: "H", labelAt: [5.0, 3.85] },
+  { from: [4.4, 3.5], to: [5.6, 3.5], type: "boson", label: "H", labelAt: [5.0, 3.85] },
   // top-quark loop 2 (counter-clockwise)
-  { from: [5.6, 3.5], to: [7.4, 2.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [6.25, 2.6] },
-  { from: [7.4, 2.0], to: [7.4, 5.0], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [7.6, 3.5] },
-  { from: [7.4, 5.0], to: [5.6, 3.5], type: "fermion", color: FERMION_COLOR, arrowDir: "forward", label: "t", labelAt: [6.25, 4.4] },
+  { from: [5.6, 3.5], to: [7.4, 2.0], type: "fermion", label: "t", labelAt: [6.25, 2.55] },
+  { from: [7.4, 2.0], to: [7.4, 5.0], type: "fermion", label: "t", labelAt: [7.65, 3.5] },
+  { from: [7.4, 5.0], to: [5.6, 3.5], type: "fermion", label: "t", labelAt: [6.25, 4.45] },
   // outgoing photons
-  { from: [7.4, 5.0], to: [9.4, 6.1], type: "photon",  color: PHOTON_COLOR,  arrowDir: "none",    label: "γ", labelAt: [9.6, 6.25] },
-  { from: [7.4, 2.0], to: [9.4, 0.9], type: "photon",  color: PHOTON_COLOR,  arrowDir: "none",    label: "γ", labelAt: [9.6, 0.75] },
+  { from: [7.4, 5.0], to: [9.4, 6.1], type: "photon", label: "γ", labelAt: [9.65, 6.25] },
+  { from: [7.4, 2.0], to: [9.4, 0.9], type: "photon", label: "γ", labelAt: [9.65, 0.75] },
 ];
 
-function toPx(chart, dx, dy) {
-  return [chart.scales.x.getPixelForValue(dx), chart.scales.y.getPixelForValue(dy)];
-}
+const colorOf = { fermion: FERMION_COLOR, photon: PHOTON_COLOR, gluon: GLUON_COLOR, boson: BOSON_COLOR };
+const X_MAX = 10;
+const Y_MAX = 6.6;
 
-function arrowHead(ctx, mx, my, ax, ay, bx, by, color, sz) {
-  const angle = Math.atan2(by - ay, bx - ax);
-  ctx.save();
-  ctx.translate(mx, my);
-  ctx.rotate(angle);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(-sz, -sz * 0.38);
-  ctx.lineTo(-sz,  sz * 0.38);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.restore();
-}
+// Unit scale: both axes share one pixels-per-unit value, so waves and loops keep their shape
+const SIZE = window.ANYPLOT_SIZE;
+const TOP_PAD = 100; // chart title block
+const BOTTOM_PAD = 70; // "time" axis title block
+const unit = (SIZE.height - TOP_PAD - BOTTOM_PAD) / Y_MAX;
+const sidePad = (SIZE.width - unit * X_MAX) / 2;
 
-function fermionLine(ctx, x1, y1, x2, y2, color, lw, arrowDir) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.setLineDash([]);
-  ctx.stroke();
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2;
-  if (arrowDir === "forward")  arrowHead(ctx, mx, my, x1, y1, x2, y2, color, 13);
-  if (arrowDir === "backward") arrowHead(ctx, mx, my, x2, y2, x1, y1, color, 13);
-  ctx.restore();
-}
-
-function photonLine(ctx, x1, y1, x2, y2, color, lw) {
-  const dx = x2 - x1, dy = y2 - y1;
-  const length = Math.sqrt(dx * dx + dy * dy);
-  const angle  = Math.atan2(dy, dx);
-  const amp = 10;
-  const wl = length / Math.max(1, Math.round(length / 24));
-  const steps = Math.ceil(length * 1.2);
-  ctx.save();
-  ctx.translate(x1, y1);
-  ctx.rotate(angle);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  for (let i = 1; i <= steps; i++) {
-    const xp = (i / steps) * length;
-    ctx.lineTo(xp, amp * Math.sin(2 * Math.PI * xp / wl));
+// Path points for one propagator, sampled in data units, ending with a null gap
+function lineSegment({ from, to, type }) {
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const at = (s, p) => ({ x: from[0] + ux * s - uy * p, y: from[1] + uy * s + ux * p });
+  const pts = [];
+  if (type === "photon") {
+    const cycles = Math.round(len / 0.32);
+    for (let i = 0; i <= cycles * 24; i++) pts.push(at((i / (cycles * 24)) * len, 0.085 * Math.sin((i / 24) * 2 * Math.PI)));
+  } else if (type === "gluon") {
+    const loops = Math.round(len / 0.26), v = len / (2 * Math.PI * loops);
+    for (let i = 0; i <= loops * 36; i++) {
+      const th = (i / 36) * 2 * Math.PI;
+      pts.push(at(v * th - 1.75 * v * Math.sin(th), 2.4 * v * (Math.cos(th) - 1)));
+    }
+  } else {
+    pts.push(at(0, 0), at(len, 0));
   }
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.setLineDash([]);
-  ctx.stroke();
-  ctx.restore();
+  return [...pts, { x: null, y: null }];
 }
 
-// Gluon: curly/looped line — series of semicircular arcs below the line axis
-function gluonLine(ctx, x1, y1, x2, y2, color, lw) {
-  const dx = x2 - x1, dy = y2 - y1;
-  const length = Math.sqrt(dx * dx + dy * dy);
-  const angle = Math.atan2(dy, dx);
-  const loopR = 11;
-  const nLoops = Math.max(4, Math.round(length / (2.2 * loopR)));
-  const step = length / nLoops;
-  const r = step / 2;
+const styled = (type, extra = {}) => ({
+  type: "scatter",
+  showLine: true,
+  pointRadius: 0,
+  borderColor: colorOf[type],
+  borderWidth: 3.5,
+  tension: 0,
+  borderJoin: "round",
+  data: propagators.filter((p) => p.type === type).flatMap(lineSegment),
+  order: 3,
+  ...extra,
+});
 
-  ctx.save();
-  ctx.translate(x1, y1);
-  ctx.rotate(angle);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  for (let i = 0; i < nLoops; i++) {
-    const cx = (i + 0.5) * step;
-    // anticlockwise=true in canvas → loops droop below the line axis
-    ctx.arc(cx, 0, r, Math.PI, 0, true);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
+// Arrowheads: one triangle marker on each fermion midpoint, rotated along its line
+const fermions = propagators.filter((p) => p.type === "fermion");
+const arrows = {
+  type: "scatter",
+  data: fermions.map((p) => ({ x: (p.from[0] + p.to[0]) / 2, y: (p.from[1] + p.to[1]) / 2 })),
+  pointStyle: "triangle",
+  pointRadius: 11,
+  pointRotation: fermions.map((p) => (Math.atan2(p.to[0] - p.from[0], p.to[1] - p.from[1]) * 180) / Math.PI),
+  backgroundColor: FERMION_COLOR,
+  borderWidth: 0,
+  order: 2,
+};
 
-// Scalar boson: dashed straight line
-function bosonLine(ctx, x1, y1, x2, y2, color, lw) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lw;
-  ctx.setLineDash([10, 7]);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-}
+// Time direction: dashed arrow left to right along the bottom
+const TIME_Y = 0.2;
+const timeArrow = {
+  type: "scatter",
+  showLine: true,
+  data: [{ x: 1.5, y: TIME_Y }, { x: 8.5, y: TIME_Y }],
+  borderColor: t.inkSoft,
+  borderWidth: 1.5,
+  borderDash: [5, 5],
+  pointStyle: "triangle",
+  pointRadius: [0, 8],
+  pointRotation: 90,
+  backgroundColor: t.inkSoft,
+  order: 3,
+};
 
-const feynmanPlugin = {
-  id: "feynman",
+const vertexDots = {
+  type: "scatter",
+  data: vertices,
+  pointRadius: 6,
+  backgroundColor: t.ink,
+  borderWidth: 0,
+  order: 1,
+};
+
+// Particle symbols beside their own lines (Chart.js core has no data-label feature)
+const labelPlugin = {
+  id: "particleLabels",
   beforeDraw(chart) {
-    const { ctx } = chart;
-    ctx.fillStyle = t.pageBg;
-    ctx.fillRect(0, 0, chart.width, chart.height);
+    chart.ctx.fillStyle = t.pageBg;
+    chart.ctx.fillRect(0, 0, chart.width, chart.height);
   },
-  afterDraw(chart) {
-    const { ctx } = chart;
+  afterDatasetsDraw(chart) {
+    const { ctx, scales } = chart;
     ctx.save();
-
-    const lw = 3.5;
-
-    // Draw propagators
-    lines.forEach(line => {
-      const [x1, y1] = toPx(chart, line.from[0], line.from[1]);
-      const [x2, y2] = toPx(chart, line.to[0],   line.to[1]);
-      if      (line.type === "fermion") fermionLine(ctx, x1, y1, x2, y2, line.color, lw, line.arrowDir);
-      else if (line.type === "photon")  photonLine( ctx, x1, y1, x2, y2, line.color, lw);
-      else if (line.type === "gluon")   gluonLine(  ctx, x1, y1, x2, y2, line.color, lw);
-      else if (line.type === "boson")   bosonLine(  ctx, x1, y1, x2, y2, line.color, lw);
-    });
-
-    // Vertex dots
-    vertices.forEach(v => {
-      const [px, py] = toPx(chart, v.x, v.y);
-      ctx.beginPath();
-      ctx.arc(px, py, 6, 0, 2 * Math.PI);
-      ctx.fillStyle = t.ink;
-      ctx.fill();
-    });
-
-    // Particle labels
     ctx.font = "bold 20px 'Helvetica Neue', Helvetica, Arial, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    lines.forEach(line => {
-      const [lx, ly] = toPx(chart, line.labelAt[0], line.labelAt[1]);
-      ctx.fillStyle = line.color;
-      ctx.fillText(line.label, lx, ly);
+    propagators.forEach((p) => {
+      ctx.fillStyle = colorOf[p.type];
+      ctx.fillText(p.label, scales.x.getPixelForValue(p.labelAt[0]), scales.y.getPixelForValue(p.labelAt[1]));
     });
-
-    // Time direction indicator
-    const [tx1, ty] = toPx(chart, 1.5, 0.4);
-    const [tx2]     = toPx(chart, 8.5, 0.4);
-    ctx.beginPath();
-    ctx.moveTo(tx1, ty);
-    ctx.lineTo(tx2 - 6, ty);
-    ctx.strokeStyle = t.inkSoft;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([5, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    arrowHead(ctx, tx2, ty, tx1, ty, tx2, ty, t.inkSoft, 8);
-    ctx.font = "italic 18px 'Helvetica Neue', Helvetica, Arial, sans-serif";
-    ctx.fillStyle = t.inkSoft;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    ctx.fillText("time", (tx1 + tx2) / 2, ty + 8);
-
     ctx.restore();
   },
 };
@@ -209,19 +153,14 @@ const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
 
 new Chart(canvas, {
-  type: "scatter",
   data: {
-    datasets: [{
-      data: [{ x: 0, y: 0 }, { x: 10, y: 7 }],
-      pointRadius: 0,
-      borderWidth: 0,
-      backgroundColor: "transparent",
-    }],
+    datasets: [styled("fermion"), styled("photon"), styled("gluon"), styled("boson", { borderDash: [10, 7] }), arrows, timeArrow, vertexDots],
   },
   options: {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
+    events: [],
     plugins: {
       title: {
         display: true,
@@ -233,12 +172,17 @@ new Chart(canvas, {
       legend: { display: false },
     },
     scales: {
-      x: { min: 0, max: 10, display: false },
-      y: { min: 0, max: 7,  display: false },
+      x: {
+        min: 0,
+        max: X_MAX,
+        grid: { display: false },
+        border: { display: false },
+        ticks: { display: false },
+        title: { display: true, text: "time", color: t.inkSoft, font: { size: 18, style: "italic" }, padding: { top: 6 } },
+      },
+      y: { min: 0, max: Y_MAX, display: false },
     },
-    layout: {
-      padding: { left: 60, right: 60, top: 10, bottom: 30 },
-    },
+    layout: { padding: { left: sidePad, right: sidePad, top: 0, bottom: 10 } },
   },
-  plugins: [feynmanPlugin],
+  plugins: [labelPlugin],
 });
