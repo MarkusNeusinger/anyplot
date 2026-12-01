@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 87/100 | Created: 2026-06-13
@@ -16,6 +16,7 @@ if sys.path and sys.path[0] in ("", os.path.dirname(os.path.abspath(__file__))):
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+import pandas as pd
 import seaborn as sns
 
 
@@ -50,69 +51,99 @@ sns.set_theme(
 )
 sns.set_context("notebook", font_scale=0.85)
 
-# Data — well-trained cyclist: CP ≈ 280 W, W′ ≈ 21 kJ
+# Constants
+DURATION_TICKS = {1: "1 s", 5: "5 s", 30: "30 s", 60: "1 min", 300: "5 min", 1200: "20 min", 3600: "1 h", 18000: "5 h"}
+REFERENCE_DURATIONS = {5: "5 s sprint", 60: "1 min", 300: "5 min", 1200: "20 min"}  # the spec's reference efforts
+MODEL_FIT_FROM_S = 30  # the CP model holds from about 30 s upward
+
+# Columns: set these to your table's column names
+DURATION = "Duration"  # role: duration_s
+POWER = "Power (W)"  # role: power_w
+MODEL_POWER = "CP model power (W)"  # role: model_power_w
+
+# Data: replace this block with your own table, for example df = pd.read_csv("mmp.csv")
+# Well-trained cyclist: CP ~ 280 W, W' ~ 21 kJ, neuromuscular peak capped at 1100 W
 np.random.seed(42)
-CP = 280  # critical power (W) — aerobic asymptote
-W_PRIME = 21000  # anaerobic work capacity (J)
-NM_CAP = 1100  # neuromuscular peak power cap (W) at very short efforts
+cp_true, w_prime_true, peak_cap = 280, 21000, 1100
+durations = np.logspace(0, np.log10(18000), 50)
+power = np.minimum(cp_true + w_prime_true / durations, peak_cap) + np.random.normal(0, 9, size=len(durations))
+for i in range(1, len(power)):
+    power[i] = min(power[i], power[i - 1])  # a mean-maximal curve never rises
+model_power = np.where(durations >= MODEL_FIT_FROM_S, cp_true + w_prime_true / durations, np.nan)
+df = pd.DataFrame({DURATION: durations, POWER: power, MODEL_POWER: model_power})
 
-# Empirical MMP: CP model with neuromuscular cap + realistic scatter
-emp_durations = np.logspace(0, np.log10(18000), 50)
-emp_base = np.minimum(CP + W_PRIME / emp_durations, NM_CAP)
-emp_power = emp_base + np.random.normal(0, 9, size=len(emp_durations))
-for i in range(1, len(emp_power)):
-    if emp_power[i] > emp_power[i - 1]:
-        emp_power[i] = emp_power[i - 1]
+# Plot: reads only df and the constants above
+# Critical power and W' recovered from the model column: P = CP + W' / t is linear in 1 / t
+fitted = df.dropna(subset=[DURATION, MODEL_POWER])
+has_model = len(fitted) > 1
+if has_model:
+    w_prime, cp = np.polyfit(1 / fitted[DURATION], fitted[MODEL_POWER], 1)
 
-# CP model line: smooth curve from 30 s to 5 h (valid fitting range)
-mod_durations = np.logspace(np.log10(30), np.log10(18000), 250)
-mod_power = CP + W_PRIME / mod_durations
-
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Empirical MMP curve (primary series — Imprint brand green)
+# Empirical MMP curve (primary series, Imprint brand green)
 sns.lineplot(
-    x=emp_durations, y=emp_power, ax=ax, errorbar=None, color=BRAND, linewidth=2.5, label="Mean-maximal power (MMP)"
+    data=df, x=DURATION, y=POWER, ax=ax, errorbar=None, color=BRAND, linewidth=2.5, label="Mean-maximal power (MMP)"
 )
 
-# CP model overlay — dashed, Imprint blue
-ax.plot(
-    mod_durations,
-    mod_power,
-    color=MODEL_COLOR,
-    linewidth=1.8,
-    linestyle="--",
-    label=f"CP model  (CP = {CP} W, W′ = {W_PRIME // 1000} kJ)",
-    zorder=3,
-)
+if has_model:
+    # CP model overlay: dashed, Imprint position 2
+    sns.lineplot(
+        data=fitted,
+        x=DURATION,
+        y=MODEL_POWER,
+        ax=ax,
+        errorbar=None,
+        color=MODEL_COLOR,
+        linewidth=1.8,
+        linestyle="--",
+        label=f"CP model  (CP = {cp:.0f} W, W\u2032 = {w_prime / 1000:.0f} kJ)",
+        zorder=3,
+    )
 
-# CP asymptote reference line
-ax.axhline(CP, color=INK_MUTED, linewidth=1.0, linestyle=":", alpha=0.75, zorder=2)
-ax.text(16500, CP + 8, f"CP = {CP} W", color=INK_MUTED, fontsize=7.5, ha="right", va="bottom")
+    # CP asymptote reference line, labelled just below it (x in axes fraction)
+    ax.axhline(cp, color=INK_MUTED, linewidth=1.0, linestyle=":", alpha=0.75, zorder=2)
+    ax.text(
+        0.65,
+        cp,
+        f"CP = {cp:.0f} W",
+        color=INK_MUTED,
+        fontsize=7.5,
+        ha="center",
+        va="top",
+        transform=ax.get_yaxis_transform(),
+    )
 
-# Reference duration markers (spec: 5 s, 1 min, 5 min, 20 min)
-ref_markers = {5: "5 s sprint", 60: "1 min", 300: "5 min", 1200: "20 min"}
-for t, label in ref_markers.items():
+# Reference duration markers, labelled along the top edge (y in axes fraction)
+for t, label in REFERENCE_DURATIONS.items():
     ax.axvline(t, color=INK_SOFT, linewidth=0.9, linestyle="--", alpha=0.5, zorder=1)
-    ax.text(t, 1210, label, color=INK_SOFT, fontsize=8, ha="center", va="bottom")
+    ax.text(
+        t,
+        0.985,
+        label,
+        color=INK_SOFT,
+        fontsize=8,
+        ha="center",
+        va="top",
+        transform=ax.get_xaxis_transform(),
+        bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    )
 
-# X-axis — log scale with human-readable duration labels
+# X-axis: log scale with human-readable duration labels
 ax.set_xscale("log")
-xtick_pos = [1, 5, 30, 60, 300, 1200, 3600, 18000]
-xtick_lbl = ["1 s", "5 s", "30 s", "1 min", "5 min", "20 min", "1 h", "5 h"]
-ax.set_xticks(xtick_pos)
-ax.set_xticklabels(xtick_lbl)
+shown = [t for t in DURATION_TICKS if df[DURATION].min() <= t <= df[DURATION].max()]
+ax.set_xticks(shown)
+ax.set_xticklabels([DURATION_TICKS[t] for t in shown])
 ax.xaxis.set_minor_locator(ticker.NullLocator())
-ax.set_xlim(0.8, 22000)
-ax.set_ylim(220, 1300)
+ax.set_xlim(df[DURATION].min() * 0.8, df[DURATION].max() * 1.2)
+ax.set_ylim(df[POWER].min() * 0.8, df[POWER].max() * 1.22)
 
 # Style
 title = "curve-power-duration · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=12)
-ax.set_xlabel("Duration", fontsize=10, color=INK)
-ax.set_ylabel("Power (W)", fontsize=10, color=INK)
+ax.set_xlabel(DURATION, fontsize=10, color=INK)
+ax.set_ylabel(POWER, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 
 sns.despine(ax=ax)
