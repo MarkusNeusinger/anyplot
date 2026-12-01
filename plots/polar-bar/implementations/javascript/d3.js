@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
-// Library: d3 7.9.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-05
+// Library: d3 7.9.2 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-01
 
 //# anyplot-orientation: square
 
