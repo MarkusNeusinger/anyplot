@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-17
@@ -18,11 +18,10 @@ import xml.etree.ElementTree as ET
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
-
-np.random.seed(42)
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -61,9 +60,32 @@ def project_polar(r, ra_h):
     return r * math.sin(az), r * math.cos(az)
 
 
-# Constellation data: stars as (name, RA_hours, Dec_degrees, apparent_magnitude).
-# Real catalog coordinates/magnitudes. Path order traces stick-figure lines
-# without lifting pen (nodes may repeat where the asterism branches).
+# Magnitude tiers: (legend label, mag_lo, mag_hi, dot radius). Brighter = larger.
+# Colors sampled from the Imprint sequential ramp; brightest == #009E73.
+bright_size = 28
+tiers = [
+    ("★ Mag < 1 (brightest)", -2.0, 1.0, bright_size),
+    ("★ Mag 1–2", 1.0, 2.0, 20),
+    ("★ Mag 2–3", 2.0, 3.0, 13),
+    ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
+]
+tier_colors = []
+for j in range(len(tiers)):
+    r, g, b = (round(seq_lo[k] + (seq_hi[k] - seq_lo[k]) * (j / (len(tiers) - 1))) for k in range(3))
+    tier_colors.append(f"#{r:02X}{g:02X}{b:02X}")
+
+# Columns: set these to your table's column names
+STAR = "Star"  # role: star_id
+RA = "Right ascension (h)"  # role: ra
+DEC = "Declination (°)"  # role: dec
+MAG = "Apparent magnitude"  # role: magnitude
+CONST = "Constellation"  # role: constellation
+
+# Data: replace this block with your own table, one row per star. Rows of one
+# constellation are listed in stick-figure path order (a star may repeat where
+# the figure branches); stars outside any constellation have no constellation.
+# Real catalog coordinates/magnitudes.
+np.random.seed(42)
 constellations = {
     "Orion": [
         ("Betelgeuse", 5.92, 7.41, 0.42),
@@ -237,16 +259,7 @@ constellations = {
     "Canis Minor": [("Procyon", 7.66, 5.22, 0.34), ("Gomeisa", 7.45, 8.29, 2.89)],
 }
 
-# Collect unique constellation stars for the scatter, carrying projected coords.
-seen_stars = set()
-all_stars = []  # (name, ra, dec, px, py, mag, cname)
-for cname, star_list in constellations.items():
-    for name, ra, dec, mag in star_list:
-        key = (name, ra, dec)
-        if key not in seen_stars:
-            seen_stars.add(key)
-            px, py = project(ra, dec)
-            all_stars.append((name, ra, dec, px, py, mag, cname))
+rows = [(name, ra, dec, mag, cname) for cname, star_list in constellations.items() for name, ra, dec, mag in star_list]
 
 # Background field stars sampled uniformly across the projected disk so the sky
 # fills evenly (area-uniform on the equidistant plane). r = R_MAX * sqrt(U).
@@ -254,49 +267,36 @@ n_bg = 160
 bg_r = R_MAX * np.sqrt(np.random.uniform(0.0, 1.0, n_bg))
 bg_az = np.random.uniform(0.0, 2 * math.pi, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
-for i in range(n_bg):
-    px = bg_r[i] * math.sin(bg_az[i])
-    py = bg_r[i] * math.cos(bg_az[i])
-    dec = 90.0 - bg_r[i]
-    ra = (math.degrees(bg_az[i]) / 15.0) % 24.0
-    all_stars.append((f"HD {10000 + i}", ra, dec, px, py, bg_mag[i], None))
+rows += [
+    (f"HD {10000 + i}", (math.degrees(bg_az[i]) / 15.0) % 24.0, 90.0 - bg_r[i], bg_mag[i], None) for i in range(n_bg)
+]
+df = pd.DataFrame(rows, columns=[STAR, RA, DEC, MAG, CONST])
+
+# Plot: reads only df and the constants above
+xy = [project(ra, dec) for ra, dec in zip(df[RA], df[DEC], strict=True)]
+in_constellation = df[CONST].notna()
+unique_rows = df.index[~df.duplicated(subset=[STAR, RA, DEC])]
+
+tier_data = {t[0]: [] for t in tiers}
+for i in unique_rows:
+    star, ra, dec, mag, cname = df.loc[i, [STAR, RA, DEC, MAG, CONST]]
+    tooltip = f"{star} (mag {mag:.1f}, RA {ra:.1f}h, Dec {dec:+.0f}°)"
+    if pd.notna(cname):
+        tooltip += f" — {cname}"
+    for tname, lo_m, hi_m, _ in tiers:
+        if lo_m <= mag < hi_m:
+            tier_data[tname].append({"value": xy[i], "label": tooltip})
+            break
 
 # Anchor each constellation label on its brightest star (pushed slightly radially
 # outward). Anchoring on the brightest star instead of the centroid keeps labels
 # next to a recognizable anchor and stops large pole-region constellations from
 # piling their labels at the chart centre.
 centroids = {}
-for cname, star_list in constellations.items():
-    name, ra, dec, _mag = min(star_list, key=lambda s: s[3])
-    bx, by = project(ra, dec)
+for cname, members in df[in_constellation].groupby(CONST, sort=False):
+    bx, by = xy[members[MAG].idxmin()]
     norm = math.hypot(bx, by) or 1.0
     centroids[cname] = (bx + bx / norm * 6.0, by + by / norm * 6.0)
-
-# Magnitude tiers: (legend label, mag_lo, mag_hi, dot radius). Brighter = larger.
-# Colors sampled from the Imprint sequential ramp; brightest == #009E73.
-bright_size = 28
-tiers = [
-    ("★ Mag < 1 (brightest)", -2.0, 1.0, bright_size),
-    ("★ Mag 1–2", 1.0, 2.0, 20),
-    ("★ Mag 2–3", 2.0, 3.0, 13),
-    ("★ Mag 3–5.5 (faintest)", 3.0, 6.5, 7),
-]
-tier_colors = [
-    "#{:02X}{:02X}{:02X}".format(
-        *(round(seq_lo[k] + (seq_hi[k] - seq_lo[k]) * (j / (len(tiers) - 1))) for k in range(3))
-    )
-    for j in range(len(tiers))
-]
-
-tier_data = {t[0]: [] for t in tiers}
-for name, ra, dec, px, py, mag, cname in all_stars:
-    tooltip = f"{name} (mag {mag:.1f}, RA {ra:.1f}h, Dec {dec:+.0f}°)"
-    if cname:
-        tooltip += f" — {cname}"
-    for tname, lo_m, hi_m, _ in tiers:
-        if lo_m <= mag < hi_m:
-            tier_data[tname].append({"value": (px, py), "label": tooltip})
-            break
 
 # Coordinate graticule (solid, subtle): Dec parallels as concentric circles and
 # RA meridians as radial spokes — drawn ourselves so the native dashed guides
@@ -315,10 +315,9 @@ for ra_h in range(0, 24, 2):
 # Constellation stick-figure lines as ONE series: a None break between each
 # constellation collapses 23 redundant legend entries into a single subtle layer.
 const_line_points = []
-for cname, star_list in constellations.items():
-    for name, ra, dec, _mag in star_list:
-        px, py = project(ra, dec)
-        const_line_points.append({"value": (px, py), "label": f"{name} — {cname}"})
+for cname, members in df[in_constellation].groupby(CONST, sort=False):
+    for i in members.index:
+        const_line_points.append({"value": xy[i], "label": f"{df.at[i, STAR]} — {cname}"})
     const_line_points.append(None)
 
 # Ecliptic (the Sun's path) as a proper great circle in equatorial coordinates,
@@ -348,7 +347,7 @@ custom_style = Style(
     opacity_hover=1.0,
     title_font_size=56,
     label_font_size=44,
-    major_label_font_size=40,
+    major_label_font_size=44,
     legend_font_size=40,
     value_font_size=34,
     tooltip_font_size=34,
@@ -379,8 +378,8 @@ chart = pygal.XY(
     show_y_guides=False,
     show_x_labels=False,
     show_y_labels=False,
-    xrange=(-154, 154),
-    range=(-139, 139),
+    xrange=(-(R_MAX + 34), R_MAX + 34),
+    range=(-(R_MAX + 19), R_MAX + 19),
     margin_top=20,
     margin_bottom=120,
     margin_left=20,
@@ -413,7 +412,7 @@ ns = {"svg": "http://www.w3.org/2000/svg"}
 
 # Use two brightest-star circles (r == bright_size) to build a linear data->pixel
 # map; pygal renders dots in add order, so circle order matches all_stars order.
-bright_stars_data = [(px, py) for _, _, _, px, py, mag, _ in all_stars if mag < 1.0]
+bright_stars_data = [xy[i] for i in unique_rows if df.at[i, MAG] < 1.0]
 circles = tree.findall(".//svg:circle", ns)
 ref_circles = [(float(c.get("cx")), float(c.get("cy"))) for c in circles if c.get("r") == str(bright_size)]
 
