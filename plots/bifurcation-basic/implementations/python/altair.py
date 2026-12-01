@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -14,17 +14,13 @@ from PIL import Image
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions, canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-# Semantic mapping: stable -> green, period-doubling -> amber (caution anchor), chaos -> red
-STABLE_COLOR = IMPRINT_PALETTE[0]
-PERIOD_COLOR = "#DDCC77"
-CHAOS_COLOR = IMPRINT_PALETTE[4]
+POINT_COLOR = IMPRINT_PALETTE[0]
 
 # Constants: period-doubling points of the logistic map and the y position of their labels
 PERIOD_POINTS = [(2, 3.0, 0.02), (4, 3.449, 0.02), (8, 3.544, 0.02)]
@@ -49,12 +45,7 @@ df = pd.DataFrame({PARAMETER: np.tile(r_grid, 100), STATE: np.concatenate(states
 # Plot
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 P, S = PARAMETER.translate(ESCAPE), STATE.translate(ESCAPE)
-REGIME = "Regime"
 r_min, r_max = float(df[PARAMETER].min()), float(df[PARAMETER].max())
-first_split, last_split = PERIOD_POINTS[0][1], CHAOS_ONSET[0]
-df[REGIME] = np.select(
-    [df[PARAMETER] < first_split, df[PARAMETER] < last_split], ["Stable", "Period-doubling"], default="Chaotic"
-)
 
 # Labels at the bifurcation points
 bifurcation_points = pd.DataFrame(
@@ -68,14 +59,10 @@ bifurcation_points = pd.DataFrame(
 # Selection for interactive crosshair on nearest point
 nearest = alt.selection_point(nearest=True, on="pointerover", fields=[PARAMETER], empty=False)
 
-region_color = alt.Scale(
-    domain=["Stable", "Period-doubling", "Chaotic"], range=[STABLE_COLOR, PERIOD_COLOR, CHAOS_COLOR]
-)
-
 # Base scatter layer — density-adapted size and opacity for 200K points
 points = (
     alt.Chart(df)
-    .mark_circle(size=1.5, opacity=0.18)
+    .mark_circle(size=1.5, opacity=0.18, color=POINT_COLOR)
     .encode(
         x=alt.X(
             P,
@@ -91,31 +78,9 @@ points = (
             scale=alt.Scale(domain=[0, 1.0], nice=False),
             axis=alt.Axis(tickCount=6, titleColor=INK, labelColor=INK_SOFT, domain=False),
         ),
-        color=alt.Color(
-            REGIME,
-            type="nominal",
-            scale=region_color,
-            legend=alt.Legend(
-                title="Regime",
-                titleFontSize=10,
-                labelFontSize=10,
-                orient="none",
-                legendX=75,
-                legendY=45,
-                symbolOpacity=1,
-                symbolSize=120,
-                fillColor=ELEVATED_BG,
-                strokeColor=INK_SOFT,
-                padding=8,
-                cornerRadius=4,
-                labelColor=INK_SOFT,
-                titleColor=INK,
-            ),
-        ),
         tooltip=[
             alt.Tooltip(P, type="quantitative", title=PARAMETER, format=".4f"),
             alt.Tooltip(S, type="quantitative", title=STATE, format=".4f"),
-            alt.Tooltip(REGIME, type="nominal"),
         ],
     )
 )
@@ -190,14 +155,6 @@ chart = (
         tickColor=INK_SOFT,
     )
     .configure_title(color=INK)
-    .configure_legend(
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        labelColor=INK_SOFT,
-        titleColor=INK,
-        labelFontSize=10,
-        titleFontSize=10,
-    )
 )
 
 # Save PNG, then centre on the exact canvas if vl-convert is off by a few pixels
