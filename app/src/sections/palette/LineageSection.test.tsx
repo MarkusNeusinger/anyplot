@@ -20,7 +20,10 @@ describe('LineageSection', () => {
     const okabeLink = screen.getByRole('link', { name: 'jfly.uni-koeln.de' });
     expect(okabeLink).toHaveAttribute('href', 'https://jfly.uni-koeln.de/color/');
 
-    const draculaLink = screen.getByRole('link', { name: 'dracula-palette' });
-    expect(draculaLink).toHaveAttribute('href', 'https://anselmoo.github.io/dracula-palette/');
+    const creditLink = screen.getByRole('link', { name: 'Anselm Hahn' });
+    expect(creditLink).toHaveAttribute('href', 'https://github.com/Anselmoo');
+    expect(screen.getByText(/colour-harmony and chroma input from/)).toHaveTextContent(
+      'colour-harmony and chroma input from Anselm Hahn. perceptual distances in CAM02-UCS'
+    );
   });
 });

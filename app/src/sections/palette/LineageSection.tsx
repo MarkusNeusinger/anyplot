@@ -127,10 +127,10 @@ export function LineageSection() {
             lineHeight: 1.7,
           }}
         >
-          colour-harmony and chroma input from Anselm Hahn, whose eye for colour shows in his{' '}
+          colour-harmony and chroma input from{' '}
           <Box
             component="a"
-            href="https://anselmoo.github.io/dracula-palette/"
+            href="https://github.com/Anselmoo"
             target="_blank"
             rel="noopener noreferrer"
             sx={{
@@ -140,9 +140,9 @@ export function LineageSection() {
               '&:hover': { color: colors.primary, textDecorationColor: colors.primary },
             }}
           >
-            dracula-palette
-          </Box>{' '}
-          generator. perceptual distances in CAM02-UCS (Petroff 2021); CVD via Machado et al. 2009.
+            Anselm Hahn
+          </Box>
+          . perceptual distances in CAM02-UCS (Petroff 2021); CVD via Machado et al. 2009.
         </Box>
       </Box>
     </Box>
