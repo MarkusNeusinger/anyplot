@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 audiogram-clinical: Clinical Audiogram
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: pending | Created: 2026-06-15
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 82/100 | Updated: 2026-12-01
 """
 
 import sys
