@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-load-duration: Load Duration Curve for Energy Systems
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-10
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 78/100 | Updated: 2026-11-30
 """
 
 import os
@@ -44,73 +44,65 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Peak (urgent demand): position 5 — #AE3030 (matte red, semantic for critical)
 REGION_COLORS = {"Base Load": "#009E73", "Intermediate": "#BD8233", "Peak": "#AE3030"}
 
-# ── Data ──────────────────────────────────────────────────────────────────────
+# ── Constants ─────────────────────────────────────────────────────────────────
+BASE_CAPACITY = 500  # MW, boundary between base and intermediate generation
+INTER_CAPACITY = 800  # MW, boundary between intermediate and peak generation
+
+# ── Columns ───────────────────────────────────────────────────────────────────
+HOUR = "Hours"  # role: hour
+LOAD = "Load (MW)"  # role: load_mw
+
+# Data: replace this block with your own table, for example df = pd.read_csv("load.csv")
 np.random.seed(42)
-HOURS_IN_YEAR = 8760
-BASE_LOAD = 400
-PEAK_LOAD = 1200
+n_hours = 8760
+base_load, peak_load = 400, 1200
+idx = np.arange(n_hours)
+hour_of_day = idx % 24
+day_of_year = idx // 24
+seasonal = 80 * np.sin(2 * np.pi * (day_of_year - 30) / 365)
+daily = np.where(hour_of_day >= 6, 120 * np.sin(np.pi * (hour_of_day - 6) / 18), -60)
+raw_load = 700 + seasonal + daily + np.random.normal(0, 30, n_hours)
+# Scale to the declared range, then rank from the highest load to the lowest
+raw_load = base_load + (raw_load - raw_load.min()) / (raw_load.max() - raw_load.min()) * (peak_load - base_load)
+df = pd.DataFrame({HOUR: idx, LOAD: np.sort(raw_load)[::-1]})
 
-raw_load = np.zeros(HOURS_IN_YEAR)
-for i in range(HOURS_IN_YEAR):
-    hour_of_day = i % 24
-    day_of_year = i // 24
-    seasonal = 80 * np.sin(2 * np.pi * (day_of_year - 30) / 365)
-    daily = 120 * np.sin(np.pi * (hour_of_day - 6) / 18) if 6 <= hour_of_day <= 24 else -60
-    noise = np.random.normal(0, 30)
-    raw_load[i] = 700 + seasonal + daily + noise
+# Plot: reads only df and the constants above
+load = df[LOAD].to_numpy()
+hours = df[HOUR].to_numpy()
+n_hours = len(df)
+load_max = df[LOAD].max()
+total_energy_gwh = np.trapezoid(load) / 1000
+peak_hours = int((load > INTER_CAPACITY).sum())
 
-# Scale to the declared range so peak reaches exactly 1200 MW
-raw_load = BASE_LOAD + (raw_load - raw_load.min()) / (raw_load.max() - raw_load.min()) * (PEAK_LOAD - BASE_LOAD)
-load_sorted = np.sort(raw_load)[::-1]
-
-BASE_CAPACITY = 500
-INTER_CAPACITY = 800
-
-total_energy_gwh = np.trapezoid(load_sorted) / 1000
-peak_hours = int((load_sorted > INTER_CAPACITY).sum())
-
-hours = np.arange(HOURS_IN_YEAR)
-
+REGIONS = ["Base Load", "Intermediate", "Peak"]
+bounds = [(0.0, BASE_CAPACITY), (float(BASE_CAPACITY), INTER_CAPACITY), (float(INTER_CAPACITY), np.inf)]
 df_regions = pd.concat(
     [
         pd.DataFrame(
-            {"hour": hours, "ymin": 0.0, "ymax": np.minimum(load_sorted, BASE_CAPACITY), "region": "Base Load"}
-        ),
-        pd.DataFrame(
             {
                 "hour": hours,
-                "ymin": float(BASE_CAPACITY),
-                "ymax": np.clip(load_sorted, BASE_CAPACITY, INTER_CAPACITY),
-                "region": "Intermediate",
+                "ymin": lo,
+                "ymax": np.clip(load, lo, hi) if hi < np.inf else np.maximum(load, lo),
+                "region": name,
             }
-        ),
-        pd.DataFrame(
-            {
-                "hour": hours,
-                "ymin": float(INTER_CAPACITY),
-                "ymax": np.where(load_sorted > INTER_CAPACITY, load_sorted, float(INTER_CAPACITY)),
-                "region": "Peak",
-            }
-        ),
+        )
+        for name, (lo, hi) in zip(REGIONS, bounds, strict=True)
     ],
     ignore_index=True,
 )
-df_regions["region"] = pd.Categorical(
-    df_regions["region"], categories=["Peak", "Intermediate", "Base Load"], ordered=True
-)
-
-df_line = pd.DataFrame({"hour": hours, "load_mw": load_sorted})
+df_regions["region"] = pd.Categorical(df_regions["region"], categories=REGIONS[::-1], ordered=True)
 
 df_segments = pd.DataFrame(
     {
         "x": [0, 0],
-        "xend": [HOURS_IN_YEAR, HOURS_IN_YEAR],
+        "xend": [n_hours, n_hours],
         "y": [BASE_CAPACITY, INTER_CAPACITY],
         "yend": [BASE_CAPACITY, INTER_CAPACITY],
     }
 )
+x_breaks = list(range(0, n_hours, 2000))
+y_breaks = list(range(0, int(load_max) + 1, 200))
 
-# ── Plot ──────────────────────────────────────────────────────────────────────
 plot = (
     ggplot()
     + geom_ribbon(data=df_regions, mapping=aes(x="hour", ymin="ymin", ymax="ymax", fill="region"), alpha=0.5)
@@ -122,10 +114,10 @@ plot = (
         size=0.5,
         alpha=0.8,
     )
-    + geom_line(data=df_line, mapping=aes(x="hour", y="load_mw"), color=INK, size=1.0)
+    + geom_line(data=df, mapping=aes(x=HOUR, y=LOAD), color=INK, size=1.0)
     + annotate(
         "label",
-        x=HOURS_IN_YEAR * 0.82,
+        x=n_hours * 0.82,
         y=BASE_CAPACITY,
         label=f"Base Capacity — {BASE_CAPACITY} MW",
         size=3.0,
@@ -138,7 +130,7 @@ plot = (
     )
     + annotate(
         "label",
-        x=HOURS_IN_YEAR * 0.82,
+        x=n_hours * 0.82,
         y=INTER_CAPACITY,
         label=f"Intermediate Capacity — {INTER_CAPACITY} MW",
         size=3.0,
@@ -156,36 +148,36 @@ plot = (
         label="Peak",
         size=3.5,
         ha="center",
-        color="#AE3030",
+        color=REGION_COLORS["Peak"],
         fontweight="bold",
         fontstyle="italic",
     )
     + annotate(
         "text",
-        x=HOURS_IN_YEAR * 0.35,
+        x=n_hours * 0.35,
         y=(BASE_CAPACITY + INTER_CAPACITY) / 2,
         label="Intermediate",
         size=3.5,
         ha="center",
-        color="#BD8233",
+        color=REGION_COLORS["Intermediate"],
         fontweight="bold",
         fontstyle="italic",
     )
     + annotate(
         "text",
-        x=HOURS_IN_YEAR * 0.55,
+        x=n_hours * 0.55,
         y=BASE_CAPACITY * 0.45,
         label="Base Load",
         size=3.5,
         ha="center",
-        color="#009E73",
+        color=REGION_COLORS["Base Load"],
         fontweight="bold",
         fontstyle="italic",
     )
     + annotate(
         "label",
-        x=HOURS_IN_YEAR * 0.72,
-        y=PEAK_LOAD - 60,
+        x=n_hours * 0.72,
+        y=load_max - 60,
         label=f"Total Energy: {total_energy_gwh:,.0f} GWh",
         size=3.0,
         ha="center",
@@ -198,12 +190,10 @@ plot = (
     + scale_fill_manual(
         values=REGION_COLORS, guide=guide_legend(title="Load Region", override_aes={"alpha": 0.7}, nrow=1)
     )
-    + scale_x_continuous(
-        breaks=[0, 2000, 4000, 6000, 8000], labels=["0", "2,000", "4,000", "6,000", "8,000"], expand=(0.02, 0)
-    )
-    + scale_y_continuous(breaks=[0, 200, 400, 600, 800, 1000, 1200], expand=(0.02, 0))
-    + coord_cartesian(ylim=(0, PEAK_LOAD + 100))
-    + labs(x="Hours", y="Load (MW)", title="line-load-duration · python · plotnine · anyplot.ai")
+    + scale_x_continuous(breaks=x_breaks, labels=[f"{b:,}" for b in x_breaks], expand=(0.02, 0))
+    + scale_y_continuous(breaks=y_breaks, expand=(0.02, 0))
+    + coord_cartesian(ylim=(0, load_max + 100))
+    + labs(x=HOUR, y=LOAD, title="line-load-duration · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),

@@ -1,7 +1,7 @@
 // anyplot.ai
 // heatmap-basic: Basic Heatmap
-// Library: echarts 5.5.1 | JavaScript 22.22.3
-// Quality: 90/100 | Created: 2026-06-02
+// Library: echarts 6.1.0 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-01
 //# anyplot-orientation: square
 
 const t = window.ANYPLOT_TOKENS;
@@ -38,6 +38,18 @@ for (let i = 0; i < features.length; i++) {
   }
 }
 
+// Imprint diverging ramp (fields stops, midpoint on 0), sampled at 256 even steps
+// because visualMap takes evenly spaced colors only.
+const rampAt = (stops, v) => {
+  const x = Math.min(1, Math.max(0, v));
+  const i = Math.max(1, stops.findIndex(([p]) => p >= x));
+  const [[p0, c0], [p1, c1]] = [stops[i - 1], stops[i]];
+  const f = (x - p0) / (p1 - p0);
+  const ch = (c, k) => parseInt(c.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return "#" + [0, 1, 2].map((k) => Math.round(ch(c0, k) + (ch(c1, k) - ch(c0, k)) * f).toString(16).padStart(2, "0")).join("");
+};
+const divRamp = Array.from({ length: 256 }, (_, k) => rampAt(t.divFields, k / 255));
+
 // --- Init -------------------------------------------------------------------
 const chart = echarts.init(document.getElementById("container"));
 
@@ -53,8 +65,12 @@ chart.setOption({
     top: 28,
     textStyle: { color: t.ink, fontSize: 26, fontWeight: "normal" },
   },
-  grid: { left: 150, right: 180, top: 110, bottom: 140, containLabel: false },
-  xAxis: {
+  grid: [
+    { left: 150, right: 180, top: 110, bottom: 140, containLabel: false },
+    // Slot beside the color bar that carries its tick labels and title.
+    { left: 1118, width: 22, top: 340, height: 520, containLabel: false },
+  ],
+  xAxis: [{
     type: "category",
     data: features,
     axisLabel: { color: t.inkSoft, fontSize: 16, rotate: 35, margin: 14 },
@@ -62,8 +78,8 @@ chart.setOption({
     axisTick: { show: false },
     splitArea: { show: false },
     splitLine: { show: false },
-  },
-  yAxis: {
+  }, { type: "value", gridIndex: 1, show: false }],
+  yAxis: [{
     type: "category",
     data: features,
     inverse: true,
@@ -72,21 +88,34 @@ chart.setOption({
     axisTick: { show: false },
     splitArea: { show: false },
     splitLine: { show: false },
-  },
+  }, {
+    type: "value",
+    gridIndex: 1,
+    position: "right",
+    min: -1,
+    max: 1,
+    interval: 0.5,
+    name: "Correlation (r)",
+    nameLocation: "end",
+    nameGap: 18,
+    nameTextStyle: { color: t.ink, fontSize: 16, align: "center" },
+    axisLabel: { color: t.inkSoft, fontSize: 14, margin: 12, formatter: (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) },
+    axisLine: { show: false },
+    axisTick: { show: true, length: 6, lineStyle: { color: t.inkSoft } },
+    splitLine: { show: false },
+  }],
   visualMap: {
     min: -1,
     max: 1,
     precision: 1,
-    calculable: true,
+    calculable: false,
     orient: "vertical",
-    right: 40,
-    top: "center",
+    left: 1118,
+    top: 340,
+    padding: 0,
     itemHeight: 520,
     itemWidth: 22,
-    text: ["+1", "−1"],
-    textStyle: { color: t.inkSoft, fontSize: 14 },
-    inRange: { color: t.div },
-    handleStyle: { color: t.inkSoft },
+    inRange: { color: divRamp },
   },
   series: [{
     name: "Correlation",

@@ -2,106 +2,108 @@ library: altair
 language: python
 specification_id: acf-pacf
 created: '2026-03-14T22:22:53Z'
-updated: '2026-06-10T01:59:01Z'
+updated: '2026-11-30T23:09:48Z'
 generated_by: claude-sonnet
-workflow_run: 27247274735
+workflow_run: 46532971062
 issue: 4663
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/altair/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Semantic Imprint color mapping (brand green=Significant, amber=Seasonal, muted=Non-significant)
-    — intentional and correct
-  - 'Fully idiomatic Altair: vconcat, layer composition (+), add_params hover selection,
-    alt.condition opacity fade'
-  - Both themes render correctly with proper PAGE_BG, INK, INK_SOFT token threading
-    throughout all chart elements
-  - 'Perfect spec compliance: lag-0 ACF, PACF starts at lag-1, 95% CI band and dashed
-    rules, 35 lags, shared x-axis'
-  - Excellent code quality — KISS flat structure, seed(42), all imports used, both
-    PNG and HTML saved with PAD-only canvas handling
+  - Stems drawn from the zero baseline with alt.Y2(datum=0), each ending at its statsmodels
+    acf/pacf value
+  - 'Semantic color assignment: brand green for significant lags, amber anchor for
+    the 12-month seasonal lags, theme-adaptive muted grey for non-significant ones'
+  - Subtitle names the seasonal period and the dashed red lines as 95 % bounds with
+    their computed value (±0.14)
+  - 'Idiomatic Altair: layered charts, vconcat for the stacked panels, configure_*
+    chrome threaded from theme tokens in both renders'
+  - HTML output uses a nearest-point selection_point with an alt.condition opacity
+    fade and tooltips per lag
+  - Flat top-to-bottom code with one short helper and a loop over the two panels
   weaknesses:
-  - Title fontsize=16 renders the short 38-char spec title at roughly 45-50% plot
-    width — slightly below the 50-70% guideline; a fontsize of 18 would make better
-    use of the canvas without overflowing
-  - DE-01/DE-02 above default but not exceptional — interactive hover-fade is a nice
-    touch; further visual polish (e.g. softer CI band fill at opacity=0.05, slightly
-    thicker significant stems vs non-significant) would push design excellence higher
+  - 'VQ-02 (both): the PACF dots at lags 2 and 3 (about -0.48) sit on the bottom axis
+    line at -0.5, half of each dot below the domain → let the y domain extend a little
+    below the smallest value (about -0.55, -0.05). Likely cause: the automatic nice
+    domain of the PACF y scale with no padding for the size-80 dots.'
+  - 'VQ-04 (light): the amber #DDCC77 seasonal stems and dots have about 1.5:1 contrast
+    on the #FAF8F1 page, and the PACF lag 12/24 dots read pale on the light CI band
+    → a darker outline (stroke from INK_SOFT) on the amber dots or stems that keep
+    3:1. Likely cause: SEASONAL_COLOR drawn without a stroke on the light page.'
+  - 'Suggestion: drop the x-axis title of the top panel so the two panels read as
+    one shared lag axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "acf-pacf · python · altair · anyplot.ai" in bold dark ink, fully readable. Subtitle "Seasonal period ≈ 12 months · Amber stems mark seasonal lags" in smaller INK_SOFT text, readable. X-axis label "Lag (months)" and Y-axis labels "ACF"/"PACF" in dark ink, clearly visible. Tick labels (numeric) in INK_SOFT, readable at rendered size.
-      Data: Brand green #009E73 for Significant lags (strong stems and dots), amber #DDCC77 for Seasonal (12-month) lags (notably visible at lags 12 and 24), dark gray (INK_MUTED) for Non-significant lags. Red dashed CI lines (±1.96/sqrt(n)) with pink CI band fill at low opacity. Subtle gray zero baseline. Two stacked panels: ACF (top, includes lag-0 at 1.0) and PACF (bottom, starts at lag-1). Legend box with elevated off-white fill, three categories clearly labeled.
-      Legibility verdict: PASS — all text readable, no light-on-light issues, no overflow or clipping.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title "acf-pacf · python · altair · anyplot.ai" with an INK_SOFT subtitle "Seasonal period ≈ 12 months · Amber stems mark seasonal lags · Dashed red lines: 95 % confidence bounds (±1.96/√N = ±0.14)"; y titles "ACF" and "PACF", x titles "Lag (months)" under each panel, ticks 0–34 and −0.5/0/0.5/1.0, all readable. Subtle dashed y grid. Legend "Lag type" (Significant / Seasonal (12-month) / Non-significant) in a padded elevated box to the right, text clear of the frame.
+      Data: ACF (top, lags 0–35) oscillates with period 12, lag 0 at 1.0; PACF (bottom, lags 1–35) large at lags 1–4, moderate to lag 11, then inside the bounds. Stems from zero to each dot. Significant lags #009E73, seasonal lags 12/24 amber #DDCC77 (pale on this page), non-significant dark muted grey. Red dashed bounds at ±0.14 with a faint red band. PACF dots at lags 2 and 3 sit on the bottom axis line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and subtitle rendered in F0EFE8 (INK) and B8B7B0 (INK_SOFT) light tokens — fully readable against dark background. X-axis "Lag (months)" and Y-axis "ACF"/"PACF" labels in light ink, clearly visible. Tick labels light-colored and readable. Legend box with elevated dark fill (#242420) and light label text — readable, no dark-on-dark issues.
-      Data: Data colors identical to light render — green Significant stems, amber Seasonal stems, light-gray (INK_MUTED dark=#A8A79F) Non-significant stems. CI lines red dashed, CI band pinkish. Only chrome (background, text, grid, legend frame) flipped to dark-theme tokens; palette data colors unchanged.
-      Legibility verdict: PASS — all text uses correct light theme tokens, no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles and ticks in light tokens, all readable; no dark-on-dark text. Legend box in the elevated dark fill with light text, padded.
+      Data: green and amber identical to the light render; non-significant lags in the light muted grey of the dark theme; red dashed bounds visible, slightly darker against the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title=16, axis=12, tick/legend=10). All
-          text readable in both themes. Title at ~45-50% plot width slightly below
-          50-70% guideline but acceptable.
+        comment: Title 16, subtitle 10, axis titles 12, ticks and legend 10, all set
+          explicitly at the altair reference; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlapping elements in either render. 35 stems well-spaced across
-          x-axis.
+        comment: Legend text now clear of its frame; the PACF dots at lags 2 and 3
+          (about -0.48) sit on the bottom axis line at -0.5 (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stems (strokeWidth=3) and circles (size=80) clearly visible. Appropriate
-          size for 35 lags.
+        comment: 36 + 35 stems at strokeWidth 3 with size-80 dots, right for sparse
+          data; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Imprint palette, CVD-safe. Three categories distinguishable without
-          relying solely on red-green distinction.
+        comment: 'Amber #DDCC77 seasonal stems have about 1.5:1 contrast on the light
+          page and read pale (defect line)'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Two-panel layout well-proportioned. No overflow
-          or clipping. PAD-only canvas handling to exact 3200x1800.
+        comment: Canvas gate passed; two panels plus legend fill the canvas, nothing
+          cut off, balanced axis labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Lag (months)', Y-axes 'ACF' and 'PACF' — descriptive and
-          appropriate.
+        comment: '''Lag (months)'' with unit, ''ACF'' and ''PACF'' as the Notes ask'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First categorical series = #009E73 (brand green). Imprint palette
-          + semantic anchors used correctly. Backgrounds #FAF8F1 / #1A1A17. Both renders
-          theme-correct.'
+        comment: 'Main class #009E73, amber anchor and theme-adaptive muted grey,
+          #AE3030 bounds; backgrounds #FAF8F1 / #1A1A17, chrome correct in both'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -109,25 +111,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Intentional semantic color mapping (significant/seasonal/non-significant),
-          CI band, hover interaction, informative subtitle. Above default but not
-          at maximum polish.
+        comment: Explanatory subtitle that names the period and the bounds, and a
+          three-class semantic color assignment chosen for this chart
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: strokeWidth=0 removes chart border, subtle dashed y-axis grid at
-          opacity=0.12, legend with elevated background and stroke color. Genuine
-          refinement above default.
+        comment: Faint CI band behind the dashed bounds, low-contrast zero rule, y-only
+          dashed grid at 0.12 opacity, padded legend
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Subtitle actively guides interpretation ('Seasonal period ≈ 12 months').
-          3-category color coding creates visual hierarchy. CI band provides immediate
-          significance context.
+        comment: 'Significant lags in green against muted non-significant ones, seasonal
+          lags 12/24 picked out in amber: the 12-month structure and the PACF cut-off
+          read at a glance'
     spec_compliance:
       score: 15
       max: 15
@@ -137,28 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ACF/PACF stem plot with vertical lines and dots.
+        comment: Stacked ACF/PACF stem plots
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: stems from zero, 95% CI (dashed rules + band), lag-0
-          in ACF, PACF from lag-1, 30-40 lags (35), shared x-axis via vconcat.'
+        comment: C1 ACF top / PACF bottom on aligned lag axes; C2 stems from zero
+          to each value; C3 dashed bounds at the same distance above and below zero
+          across all lags; C4 ACF from lag 0 = 1.0, PACF from lag 1; 35 lags
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lag on x-axis, correlation value on y-axis. All 35 lags visible for
-          ACF (0-35) and PACF (1-35).
+        comment: Lag on x, correlation on y, every stem ends at its statsmodels value;
+          y axes include the negative side
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'acf-pacf · python · altair · anyplot.ai'. Legend labels
-          match category assignments.
+        comment: Title format correct; legend keys the three lag classes; subtitle
+          names the dashed red lines as 95 % bounds
     data_quality:
       score: 15
       max: 15
@@ -168,22 +169,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all ACF/PACF aspects: significant/non-significant discrimination,
-          seasonal pattern detection, CI bounds, correct lag inclusion rules.'
+        comment: Oscillating ACF with seasonal peaks, PACF cut-off, significant and
+          non-significant lags on both panels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Airline-style monthly passenger series with trend and 12-month seasonality
-          — classic, neutral, real-world time series context.
+        comment: Monthly passenger series with trend and 12-month seasonality, the
+          spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: n=200 observations appropriate for reliable ACF/PACF, 35 lags within
-          recommended 30-40 range, correlation values in [-1,1].
+        comment: 'Checked: bound 1.96/sqrt(200) = 0.139, read about 0.14 on both panels
+          and in the subtitle; ACF lag 0 = 1.0; values computed by acf/pacf (lines
+          53-54)'
     code_quality:
       score: 10
       max: 10
@@ -193,62 +195,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Flat inline script throughout.
+        comment: Top to bottom; one short helper lag_table (lines 59-64) above its
+          use; panels built in a top-level loop
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) present.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (altair, numpy, pandas, PIL.Image, statsmodels.tsa.stattools.acf/pacf)
-          are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a dual-panel interactive Altair chart.
-          No fake UI. sys.path manipulation is a legitimate local-module collision
-          fix.
+        comment: statsmodels acf/pacf compute the values; no duplicated panel code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (with PAD-only canvas handling to 3200x1800)
-          and plot-{THEME}.html.
+        comment: plot-{THEME}.png and .html, current Altair 6 API, canvas block applied
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper encoding types (Q/N), configure_view/configure_axis/configure_legend,
-          alt.Scale with domain/range, alt.Title with subtitle, vconcat for layout.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: add_params hover selection with alt.selection_point, alt.condition
-          opacity fade, layer composition (+), vconcat dual-panel, HTML export alongside
-          PNG. All are distinctively Altair.
+        comment: Layered charts with +, vconcat for the stacked panels, alt.Y2(datum=0)
+          for the stem baseline, configure_* chrome
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Vega-Lite selection_point(nearest, pointerover) with alt.condition
+          opacity fade per panel in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T23:05:57Z'
 impl_tags:
   dependencies:
   - statsmodels
   - pillow
   techniques:
-  - subplots
   - layer-composition
+  - subplots
   - hover-tooltips
   - html-export
   patterns:
@@ -257,3 +258,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - grid-styling

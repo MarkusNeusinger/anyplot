@@ -12,101 +12,112 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-load
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-load-duration/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - Excellent Bokeh API mastery — ColumnDataSource, varea, Span, HoverTool, NumeralTickFormatter,
-    and external legend panel all used idiomatically
-  - 'Semantic palette assignment from the Imprint palette (amber #DDCC77 for peak/warning,
-    green #009E73 for base/steady) is well-justified and correctly applied'
-  - 'Full spec compliance — all required features present: monotonically decreasing
-    curve, three shaded fills, dashed capacity reference lines at 1200/900/500 MW,
-    region labels within fills, and total energy annotation'
-  - Theme-adaptive chrome covers all text, grid, legend, and background elements —
-    both renders pass readability checks with no dark-on-dark or light-on-light issues
-  - Clean, reproducible code (np.random.seed(42)) with correct Selenium/CDP screenshot
-    approach that avoids the known export_png snap-shim failure
+  - 'Idiomatic bokeh: one ColumnDataSource per region with p.varea fills, Span models
+    for the capacity tiers, Label annotations and an explicit side-panel Legend'
+  - 'Semantic color roles: green for always-on base load, Imprint blue for intermediate,
+    the amber caution anchor for scarce peak hours, with each tier line color-matched
+    to its region'
+  - HoverTool in vline mode over extra CDS columns (region, cumulative GWh, % of year)
+    gives a rich HTML inspection view
+  - Load axis from zero and a full-year duration axis make the area read as energy;
+    total energy 6,132 GWh is computed from the data with np.trapezoid
+  - 'Theme-adaptive chrome throughout: the curve switches between dark and light ink,
+    grid at 15%, legend on the elevated surface'
   weaknesses:
-  - 'Title is missing the language component — actual: "line-load-duration · bokeh
-    · anyplot.ai", required: "line-load-duration · python · bokeh · anyplot.ai" (SC-04
-    deduction)'
-  - Legend right panel has very tight margin to the right canvas edge (min_border_right=50px)
-    — the "Intermediate Load" label nearly reaches the right boundary; increase min_border_right
-    to ~120px or reduce legend font size
-  - Plot outline box (all 4 sides visible due to outline_line_color=INK_SOFT) — the
-    style guide prefers an L-shaped frame; set p.outline_line_color=None and rely
-    on individual xaxis/yaxis axis_line_color for the bottom+left frame only
+  - 'VQ-01 (light): the amber #DDCC77 ''Peak Capacity: 1,200 MW'' label and the ''Peak
+    Load'' region label read at about 1.5:1 against #FAF8F1 and the pale amber fill
+    → text at 3:1 or more, e.g. the peak labels in INK or a darker tone while the
+    fill keeps amber. Likely cause: text_color=COLOR_PEAK on both Labels.'
+  - 'VQ-02, SC-02 (both): the descending curve crosses the first letters of ''Intermediate
+    Capacity: 900 MW'' near hour 300 (C4: tier labels clear of the curve) → place
+    the label where the curve is below 900 MW, e.g. to the right of peak_end. Likely
+    cause: label_x = n_hours * 0.0342 sits inside the peak region where the curve
+    is still above 900 MW.'
+  - 'VQ-03 (dark): the Intermediate Load fill and its legend swatch (#4467A3 at alpha
+    0.22) are barely distinguishable from the #1A1A17 page → raise the intermediate
+    fill alpha (about 0.35) so the region and its key read in the dark render. Likely
+    cause: fill_alpha=0.22 on r_inter.'
+  - 'DE-02 (both): a full four-sided outline box frames the plot where the style guide
+    asks for an L-shaped frame → p.outline_line_color = None, keeping the left and
+    bottom axis lines. Likely cause: p.outline_line_color = INK_SOFT.'
+  - 'SC-04 (both): title ''line-load-duration · bokeh · anyplot.ai'' lacks the language
+    segment → ''line-load-duration · python · bokeh · anyplot.ai''. Likely cause:
+    the title string.'
+  - 'Suggestion: the right legend panel sits about 10 px from the canvas edge; a little
+    more right border would give it breathing room.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface, not pure white.
-      Chrome: Title "line-load-duration · bokeh · anyplot.ai" in dark INK (#1A1A17), ~45-50% of plot width, fully readable. X-axis label "Hours of the Year" and Y-axis label "Power Demand (MW)" in dark INK at 42pt — both descriptive, balanced. Tick labels in INK_SOFT, fully readable. Grid: y-axis only, very subtle (15% alpha). Dashed capacity reference lines at 1200 MW (amber), 900 MW (blue), 500 MW (green) — all readable with capacity labels at left.
-      Data: Three shaded fill regions — Peak Load (amber #DDCC77, leftmost ~0-500 hrs, alpha=0.30), Intermediate Load (blue #4467A3, middle ~500-7000 hrs, alpha=0.22), Base Load (green #009E73, rightmost ~7000-8760 hrs, alpha=0.28). Main curve line in dark INK (#1A1A17) at 4pt — clearly visible. Region labels positioned within fills. "Total Energy: 6,132 GWh/year" and "Load Factor: 58.3%" annotations centered in upper area. Legend on right panel shows colored swatches for all three regions.
-      Legibility verdict: PASS — all text clearly readable against warm cream background. Minor concern: legend right panel extends very close to the right canvas edge (min_border_right=50px tight).
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'line-load-duration · bokeh · anyplot.ai' (no language segment) in dark ink; axis titles and comma-formatted ticks readable; y-only subtle grid; a full four-sided outline box around the plot. Amber 'Peak Capacity: 1,200 MW' and 'Peak Load' text is pale (~1.5:1).
+      Data: black ranked curve ~1,056 to 400 MW over 8,760 hours; amber peak, blue intermediate and green base fills; dashed tier lines at 1,200/900/500 MW with left-aligned labels; total energy 6,132 GWh/year and load factor 58.3% centered top; legend panel at right. The curve crosses the start of the 900 MW label; region labels sit clear of all lines.
+      Legibility verdict: PASS (amber peak text low contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black.
-      Chrome: Title visible in light INK (#F0EFE8), axis labels and tick labels in INK_SOFT (#B8B7B0) — all readable against dark background. Grid lines subtle (15% alpha). Dashed capacity lines in the same palette colors as light render. All chrome tokens adapt correctly.
-      Data: Fill colors are identical to light render — amber for Peak Load, blue for Intermediate Load, green for Base Load. Shaded fills slightly more visible against dark background. Main curve line is now drawn in light INK (#F0EFE8) — clearly visible against the dark surface. Color identity between light and dark renders confirmed: no palette deviation.
-      Legibility verdict: PASS — no dark-on-dark text issues; all labels readable in light text against near-black background. Legend right panel has same tight-margin issue as light render.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks in light ink, readable; no dark-on-dark text; four-sided box in soft ink.
+      Data: fill hues identical to light; curve in light ink; intermediate fill and its legend swatch barely separate from the page.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set: title 50pt, axis labels 42pt, tick
-          labels 34pt, region labels 28pt, capacity labels 22pt, annotations 26pt/22pt,
-          legend 28pt. Well-proportioned and readable at full size in both themes.'
+        passed: false
+        comment: 'All sizes set and readable in dark; in light the amber #DDCC77 ''Peak
+          Capacity'' and ''Peak Load'' text sits at ~1.5:1 on the page and pale fill
+          (defect line).'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping text. Capacity labels, region labels, and annotations
-          are all at distinct positions with no collisions.
+        passed: false
+        comment: 'The curve crosses the start of ''Intermediate Capacity: 900 MW''
+          (defect line); region labels clear of all lines.'
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Line at 4pt is clearly visible. Fill alphas (0.22-0.30) are appropriate
-          for overlapping region visualization. 8760-point line plot is well-suited.
+        passed: false
+        comment: Curve and fills clear; the Intermediate Load legend swatch and fill
+          at alpha 0.22 nearly vanish on the dark page (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette amber/blue/green combination is CVD-safe. Good contrast
-          between curve line and filled regions.
+        comment: Amber, blue and green fills differ in lightness as well as hue; the
+          curve is neutral ink; no red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Good layout overall with plot filling ~80% of canvas. Deducted 1pt:
-          legend right panel has tight margin (min_border_right=50px), ''Intermediate
-          Load'' text very close to right canvas edge.'
+        comment: Plot area and right legend panel use the landscape canvas well; nothing
+          cut off; title, axis labels and ticks balanced.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Hours of the Year'' descriptive. Y: ''Power Demand (MW)'' with
-          units.'
+        comment: '''Hours of the Year'' and ''Power Demand (MW)'', descriptive with
+          unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Valid semantic exception: amber (#DDCC77) for Peak/warning, blue
-          (#4467A3) for Intermediate, green (#009E73) for Base. Backgrounds correct
-          (#FAF8F1 light, #1A1A17 dark). Chrome adapts correctly in both renders.'
+        comment: 'Base on #009E73, intermediate on Imprint blue #4467A3, peak on the
+          amber caution anchor (a fitting semantic role for scarce peak hours); backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly, fills identical across themes.'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,28 +125,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above well-configured default: semantic palette assignment, intentional
-          fill alphas per region, curve in neutral INK for structural reference, capacity
-          dashed reference lines. Approaching strong design.'
+        comment: 'Beyond baseline: semantic color roles per load tier, the curve in
+          neutral ink as the structural line over tinted fills, a clear type hierarchy
+          (bold total-energy headline, muted italic load factor).'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
         passed: true
-        comment: Y-axis only grid at 15% opacity, minor ticks removed, legend styled
-          with ELEVATED_BG/INK_SOFT border. However, outline_line_color=INK_SOFT renders
-          a full 4-sided box instead of the preferred L-shaped frame.
+        comment: Y-only subtle grid and left-aligned tier labels, but a full four-sided
+          outline box where the style guide asks for an L-shaped frame (defect line).
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good visual hierarchy: semantic fills immediately communicate load
-          regime distribution, capacity reference lines anchor region boundaries,
-          total energy annotation gives key aggregate metric. Viewer sees the story
-          of load distribution at a glance.'
+        comment: Load factor annotation chosen by the implementation adds a second
+          planning metric beside the required total energy; capacity tiers color-matched
+          to their regions tie lines and fills together.
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -143,31 +152,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct load duration curve: monotonically decreasing line over
-          8760 hours with three shaded regions.'
+        comment: 'Correct load duration curve: descending ranked load over 8,760 hours
+          with filled area.'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features: monotonically decreasing curve, shaded region
-          fills (peak/intermediate/base), dashed horizontal lines at all three capacity
-          tiers, region labels on plot, total energy annotation.'
+        passed: false
+        comment: 'All Notes features present; C4 missed in part: the 900 MW tier label
+          is not clear of the curve (defect line).'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: hour rank 0-8759. Y: load_mw sorted descending. Correct assignment.'
+        comment: x = hour rank 0-8759, y = sorted load; y axis starts at 0 and the
+          x range spans the whole year, so the area reads as energy.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 1
         max: 3
         passed: false
-        comment: 'Title is ''line-load-duration · bokeh · anyplot.ai'' — missing ''python''
-          language component. Required: ''line-load-duration · python · bokeh · anyplot.ai''.
-          Legend labels (''Peak Load'', ''Intermediate Load'', ''Base Load'') are
-          correct.'
+        comment: Title 'line-load-duration · bokeh · anyplot.ai' lacks the language
+          segment (defect line); legend entries match.
     data_quality:
       score: 15
       max: 15
@@ -177,25 +184,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: full 8760-hour duration curve, three distinct
-          load regions, realistic seasonal+daily+noise variation producing natural
-          curve shape.'
+        comment: Steep left spike, long gentle middle, drop at the right; all three
+          regions present with realistic widths.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real-world scenario: synthetic annual hourly load profile for a
-          mid-sized utility with seasonal and daily patterns. Power system planning
-          context is neutral and appropriate.'
+        comment: 'Synthetic hourly load of a mid-sized utility with seasonal and daily
+          components: plausible and neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Peak 1200 MW / base 400 MW plausible for mid-sized utility. Total
-          energy 6,132 GWh/year is arithmetically consistent (avg ~700 MW × 8760h
-          ≈ 6,132 GWh). Load factor 58.3% is realistic.
+        comment: 'Checked: peak ~1,056 MW and base floor 400 MW match the spec''s
+          example; total energy 6,132 GWh computed with np.trapezoid from the data
+          (mean ~700 MW x 8,760 h); load factor 58.3% follows from it.'
     code_quality:
       score: 10
       max: 10
@@ -205,59 +210,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Clear Imports → Data → Plot → Save structure. No functions or classes.
-          sys.path manipulation is necessary to prevent script self-shadowing.
+        comment: Imports, constants, data, plot, save top to bottom; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os/sys/time/Path for file ops and path manipulation;
-          numpy for data; bokeh models all used; selenium for screenshot.'
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Bokeh code. HoverTool is a native interactive feature, not
-          fake interactivity. Appropriate complexity for the visualization.
+        comment: Appropriate complexity; region splits via np.searchsorted, area via
+          np.trapezoid.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html (output_file+save) and plot-{THEME}.png (Selenium
-          screenshot). Uses np.trapezoid (current API, not deprecated np.trapz).
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png via Selenium per the
+          library prompt; current API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Expert use of ColumnDataSource for all data, p.varea() for area fills,
-          Span for reference lines, Label for annotations, explicit Legend with items,
-          HoverTool with vline mode, NumeralTickFormatter for comma-separated numbers,
-          external right-panel legend layout.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Multiple Bokeh-distinctive features: HoverTool with mode=''vline''
-          and line_policy=''nearest'' (Bokeh-native interactivity), Span model for
-          horizontal reference lines, varea() fill API, NumeralTickFormatter, add_layout
-          with ''right'' panel positioning, ColumnDataSource with hover tooltip data
-          columns.'
+        comment: 'Idiomatic bokeh: ColumnDataSource per region, p.varea for fills,
+          Span for tiers, Label annotations, an explicit Legend added as a side panel,
+          NumeralTickFormatter.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: HoverTool in vline mode with nearest line policy over extra CDS columns
+          (region, cumulative GWh, % of year) - native interactivity beyond what the
+          prompt mandates.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15618
+    code: regression
+    note: '#15618 was kept because the review found it worse than the live version
+      here: The ''Intermediate Load'' region label moved up onto the 500 MW base-capacity
+      dashed line, which now runs through its top line of text (center of the intermediate
+      region at ~480 MW, both renders). Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - selenium

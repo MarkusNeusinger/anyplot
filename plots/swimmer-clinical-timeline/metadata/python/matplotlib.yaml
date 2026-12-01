@@ -2,141 +2,127 @@ library: matplotlib
 language: python
 specification_id: swimmer-clinical-timeline
 created: '2026-03-13T22:04:29Z'
-updated: '2026-06-08T06:06:48Z'
+updated: '2026-11-30T22:09:45Z'
 generated_by: claude-sonnet
-workflow_run: 27118640089
+workflow_run: 46523195171
 issue: 4670
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/swimmer-clinical-timeline/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - Rounded horizontal bars via FancyBboxPatch with BoxStyle.Round add clear visual
-    sophistication — this is a design choice absent from any library default swimmer
-    plot
-  - matplotlib.patheffects.withStroke on event markers creates crisp contrast against
-    bar backgrounds regardless of which arm color lies beneath
-  - 'Duration-sorted layout combined with treatment-arm color coding delivers immediate
-    visual hierarchy: the viewer grasps cohort structure within seconds'
-  - 'Correct semantic Imprint palette choices: brand green for first categorical series
-    (Arm A), matte red (#AE3030) for Progressive Disease (clinical bad outcome), amber
-    (#DDCC77) for Adverse Event (warning anchor)'
-  - 'Complete and correct theme-adaptive chrome: all text, grid, spines, and legend
-    frame colors properly flip between light and dark — no dark-on-dark failures in
-    the dark render'
-  - Mixed legend handles (mpatches.Patch + plt.Line2D) cleanly encode both bar-type
-    groups and event-type markers in one legend frame
+  - patheffects.withStroke halos in the page color keep every event marker legible
+    against both arm colors and against neighbouring markers
+  - Rounded FancyBboxPatch bars sorted by duration with the longest at the top, arm
+    color coding and arm-colored ongoing arrows read at a glance
+  - Legend glyphs sized from each event marker's own area, so every legend symbol
+    matches the marks it explains
+  - 'Theme tokens threaded through every chrome element: both renders readable, data
+    colors identical'
+  - Data block ends in one tidy event-level df read through column constants; arm
+    colors and event styles derive from df, with a fallback style for unknown event
+    types
   weaknesses:
-  - Y-axis patient ID tick labels at fontsize=7 are slightly small for 25 tightly-packed
-    rows — at mobile viewport (~400 px) these 7pt monospace labels become very hard
-    to read; consider fontsize=8 with minor row height reduction or fig height increase
-  - X-tick (labelsize=8) and Y-tick (labelsize=7) label sizes have a minor imbalance
-    — prefer both at 8pt for visual consistency
-  - 'Data storytelling is functional but lacks a focal insight: the arm comparison
-    is visible by color but no visual emphasis (e.g., subtle background band separating
-    arms, or a note calling out the longer median duration in one arm) guides the
-    viewer toward the key clinical takeaway'
-  - Data cutoff annotation text at fontsize=7 with rotation=90 is very faint and small
-    — marginal readability contribution; either increase to 8pt or remove it as a
-    label (the dashed line alone communicates the cutoff)
+  - 'Suggestion: draw the events with one ax.scatter call per event type instead of
+    one per point.'
+  - 'Suggestion: give the Ongoing legend glyph the arrow shape of the plotted -|>
+    marks so it reads as the same symbol.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "swimmer-clinical-timeline · python · matplotlib · anyplot.ai" in dark ink, clearly readable. X-axis label "Time on Study (weeks)" and Y-axis label "Patient" at 10pt in dark ink, both readable. Y-axis patient ID tick labels in monospace at fontsize=7 are small but legible at full resolution. X-axis numeric ticks at fontsize=8, readable. Legend in lower-right with elevated off-white frame, all label text readable.
-      Data: 25 horizontal bars — Arm A in brand green (#009E73), Arm B in lavender (#C475FD). Event markers: orange triangles (Partial Response, #BD8233), blue stars (Complete Response, #4467A3), red diamonds (Progressive Disease, #AE3030), yellow X marks (Adverse Event, #DDCC77/amber). Ongoing arrows in muted tone. Dashed data cutoff line at far right with small rotated italic annotation. Bars sorted by duration (shortest at bottom).
-      Legibility verdict: PASS — all text readable against light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'swimmer-clinical-timeline · python · matplotlib · anyplot.ai', x label 'Time on Study (weeks)', y label 'Patient', 25 monospace patient-ID ticks and x ticks 0-40 in dark ink, legend on an elevated frame lower right; all readable.
+      Data: 25 rounded horizontal bars sorted by duration (PT-012 longest at top, PT-011 shortest at bottom), Arm A in #009E73, Arm B in lavender #C475FD; ochre triangles (partial response), blue stars (complete response), red diamonds (progressive disease), amber X (adverse event) with page-colored halos; arm-colored arrows on six ongoing bars; dashed data-cutoff line with a rotated italic note. Legend glyphs now match the plotted marks, including a full-size Complete Response star.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light near-white, clearly readable against dark background. Axis labels and tick labels in lighter grey tones (INK and INK_SOFT dark-mode values), all readable. Legend with dark elevated frame (#242420), text in light grey. No dark-on-dark failures observed — all chrome elements correctly adapted to dark surface.
-      Data: Bar colors are IDENTICAL to light render — Arm A green and Arm B lavender unchanged. All event marker colors (orange triangles, blue stars, red diamonds, amber X marks) identical. Only chrome flips, data colors remain constant. Grid lines subtle.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and ticks in light ink; legend frame #242420 with light text; no dark-on-dark text.
+      Data: bar and marker colors identical to the light render; marker halos in the dark page color; brand green clearly visible; legend star full size.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; minor: y-tick at 7pt vs x-tick at
-          8pt slight imbalance, patient IDs tight at 25 rows'
+        comment: All sizes explicit and at the matplotlib prompt's references (title
+          12, axis titles 10, ticks/legend/cutoff note 8); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No actual text overlap; minor marker proximity on rows with multiple
-          closely-timed events
+        comment: No text collisions; the rotated cutoff note sits clear of every bar;
+          marker proximity on PT-019/PT-025 is permitted by C6
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars fully visible at alpha=0.82; event markers well-sized (s=100-220);
-          ongoing arrows clear
+        comment: Bars, halo-stroked markers and ongoing arrows clearly visible in
+          both themes; legend glyphs sized from each marker's area (sqrt(s)*0.8),
+          so the Complete Response star matches the plotted stars
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; event markers use both color AND shape
-          redundancy
+        comment: Event types carry shape and color redundantly; green vs lavender
+          arms are CVD-distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; subplots_adjust controls precise margins; no
-          bbox_inches='tight' drift; no clipping
+        comment: Plot fills the 3200x1800 canvas; legend sits in the empty lower-right
+          corner beneath the short bars; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-axis 'Time on Study (weeks)' has units; title in correct anyplot
-          format
+        comment: '''Time on Study (weeks)'' with unit; ''Patient'' on y'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (Arm A); Arm B #C475FD (pos 2); event markers
-          use semantic Imprint positions + amber anchor correctly; bg #FAF8F1/#1A1A17;
-          chrome flips correctly'
+        comment: 'Arm A #009E73, Arm B #C475FD (positions 1-2); progression on matte
+          red, adverse event on the amber warning anchor; backgrounds #FAF8F1/#1A1A17,
+          chrome flips'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design clearly above defaults: rounded bars via FancyBboxPatch,
-          patheffects.withStroke glow on event markers, monospace patient IDs, mixed
-          legend handle types'
+        comment: 'Beyond baseline: rounded bar ends via FancyBboxPatch, monospace
+          patient IDs aligned as a column, page-colored halo around every event marker'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Top/right spines removed; subtle x-axis grid (alpha=0.12); elevated
-          legend frame; precise subplots_adjust margins
+        comment: Halo strokes separate markers from bars and from each other, elevated
+          legend frame, x-only grid at alpha 0.12 chosen for a horizontal-bar chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Good visual hierarchy: duration sort shows treatment length distribution
-          at a glance, arm color enables immediate group comparison; no single focal
-          insight emphasized'
+        passed: false
+        comment: Sorting and arm color are what the Notes ask for; no hierarchy chosen
+          beyond that
     spec_compliance:
       score: 15
       max: 15
@@ -146,28 +132,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct swimmer plot with horizontal patient timeline bars
+        comment: 'Correct swimmer plot: one horizontal bar per patient from time zero'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Sorted bars, distinct event markers (triangle/star/diamond/X), ongoing
-          arrows, legend, time axis, patient IDs on Y, arm color coding — all present
+        comment: Sorted bars (longest at top), distinct markers per event type, ongoing
+          arrows, legend for arms/events/ongoing, time axis with unit, patient IDs
+          on y, arm color coding — all Notes and C1-C5 met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time (weeks), Y=patient, bars=duration, colors=arm, markers=events
-          — all correct
+        comment: Bars from 0 to duration, markers at their event times, no displacement;
+          x axis starts at 0 with ticks every 10 weeks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend covers Arm A, Arm B, all 4
-          event types, and Ongoing
+        comment: Title in the mandated format; legend covers both arms, all four event
+          types and Ongoing
     data_quality:
       score: 15
       max: 15
@@ -177,22 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all swimmer plot aspects: two treatment arms, 4 event types,
-          ongoing status, data cutoff, variable durations'
+        comment: Two arms, four event types, ongoing patients, patients with zero
+          to four events, wide duration range
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Phase II oncology trial with clinically meaningful events;
-          neutral subject matter; realistic patient IDs
+        comment: Simulated Phase II oncology trial, PT-### IDs, Arm A/Arm B — the
+          spec's own example, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 25 patients appropriate cohort size; 4-48 week durations realistic
-          for oncology Phase II; event timing relative to duration plausible
+        comment: 'Checked: 25 patients, 4-48 weeks on study, responses before progression,
+          progression only on non-ongoing patients (lines 56-67); no Check values
+          in the spec'
     code_quality:
       score: 10
       max: 10
@@ -202,36 +190,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → data generation → plot → save; no functions
-          or classes'
+        comment: Imports -> constants -> Data -> Plot -> Save at the top level; only
+          a sort-key lambda
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, matplotlib.patches, matplotlib.patheffects,
-          matplotlib.pyplot, numpy'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for chart type; clean iteration patterns;
-          no over-engineering; no fake interactive elements
+        comment: Appropriate complexity, no fake functionality
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; current matplotlib API used throughout
+        comment: Saves plot-{THEME}.png, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -239,30 +225,34 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Consistent ax.* method usage; FancyBboxPatch for customized bars;
-          annotate for arrows; ax.legend with handles parameter; subplots_adjust for
-          layout
+        comment: ax.* API, patches, annotate arrows, handles-based legend; one scatter
+          call per event point rather than per event type keeps it near the default
+          (+1 for the handle-driven legend and add_patch idioms)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: matplotlib.patheffects.withStroke for marker glow; FancyBboxPatch
-          with BoxStyle.Round for rounded bars; mixed mpatches.Patch + Line2D legend
-          handles — all distinctively matplotlib
+        comment: matplotlib.patheffects.withStroke halos and FancyBboxPatch rounded
+          bars are distinctively matplotlib
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T22:06:29Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - annotations
   - custom-legend
+  - annotations
+  - patches
   - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
+  - explicit-figure
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
   - edge-highlighting
   - grid-styling

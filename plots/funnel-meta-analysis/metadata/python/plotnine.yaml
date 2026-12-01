@@ -2,130 +2,126 @@ library: plotnine
 language: python
 specification_id: funnel-meta-analysis
 created: '2026-03-15T16:43:55Z'
-updated: '2026-06-10T04:09:20Z'
+updated: '2026-11-30T23:44:46Z'
 generated_by: claude-sonnet
-workflow_run: 27251557679
+workflow_run: 46538542452
 issue: 4590
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/funnel-meta-analysis/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 88
 review:
   strengths:
-  - 'Full spec compliance: all funnel-plot elements (inverted axis, pseudo-CI bounds,
-    pooled effect line, null reference, weight-sized points) are implemented correctly'
-  - 'Semantic Imprint palette usage: green for inside-funnel, matte-red for bias indicators
-    — semantically motivated and visually intuitive'
-  - Clear publication-bias narrative through targeted annotations and asymmetric data
-    design
-  - Theme-adaptive chrome correct in both renders; no dark-on-dark failures
-  - Inverse-variance weight sizing makes important studies visually prominent
-  - Code is clean, reproducible, and idiomatic plotnine throughout
+  - 'All funnel elements from the spec: inverted SE axis, straight pseudo 95% limits
+    computed from the pooled effect, solid pooled-effect line and a distinct dashed
+    null line'
+  - Inverse-variance weights drive marker size, so the precise studies at the top
+    dominate as they should
+  - Redundant color + shape encoding for studies outside the limits, merged into one
+    legend with guide_legend(override_aes)
+  - Reference lines labelled directly at their top ends; funnel window symmetric about
+    the pooled effect via coord_cartesian
+  - Theme-adaptive chrome and a theme-adjusted funnel fill alpha keep both renders
+    readable
   weaknesses:
-  - Funnel polygon fill (#009E73 @ 8% alpha) becomes nearly invisible on the dark
-    background (#1A1A17); consider using a theme-adaptive alpha value (e.g. 0.12 in
-    dark mode) or INK_MUTED color so the region is perceptible on both surfaces
-  - '"Pooled effect = 0.25" annotation at y=0.01 sits tight against the apex of the
-    funnel and the largest data point, creating minor visual crowding — shifting to
-    y=0.03 or slightly offset from the pooled effect line would add breathing room'
+  - 'Suggestion: put the legend keys on the legend''s own fill (legend_key=element_rect(fill=ELEVATED_BG,
+    color=''none'')) so they do not show as page-shade tiles.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct light surface
-      Chrome: Title "funnel-meta-analysis · python · plotnine · anyplot.ai" in bold dark text, clearly readable. Axis labels "Log Odds Ratio" (X) and "Standard Error" (Y) in dark text at 10pt, readable. Tick labels at 8pt in gray (#4A4A44), readable. Legend text at 8pt with elevated-bg box (#FFFDF6), readable. Three annotations: "Null" (INK_MUTED gray), "Pooled effect = 0.25" (brand green), "Asymmetry suggests publication bias" (italic, matte-red) — all readable.
-      Data: Inside-funnel studies in brand green (#009E73) circles sized by inverse-variance weight; outside-funnel outliers in matte-red (#AE3030) triangles. Funnel polygon fill in light green tint (8% alpha). Dashed funnel boundary lines in medium gray. Solid teal pooled-effect vline, dotted gray null vline.
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: bold dark title "funnel-meta-analysis · python · plotnine · anyplot.ai"; axis titles "Log Odds Ratio" and "Standard Error" in dark ink; tick labels -0.5/0.0/0.5/1.0 and 0.0/0.2/0.4 in INK_SOFT gray; faint horizontal grid only; L-shaped axis lines. Green "Pooled effect = 0.25" right of the pooled line at the apex, muted "Null" left of the null line, italic red "Asymmetry suggests publication bias" in the empty right half. Framed legend (Inside funnel circle / Outside funnel triangle) in the empty upper-left corner, clear of the funnel limits and points. All text readable.
+      Data: 14 green #009E73 circles sized by inverse-variance weight, one matte-red #AE3030 triangle just outside the left limit near SE 0.125; light green funnel fill; dark-gray dashed pseudo 95% limits meeting at SE 0 on the solid green pooled line at 0.25; dark-gray dashed null line at 0. Lower-left corner empty, two imprecise studies far right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title, axis labels, tick labels, and legend text all render in light warm tones (#F0EFE8 / #B8B7B0) against the dark background — no dark-on-dark failures detected. All text is readable. Annotations: green pooled-effect label, red asymmetry label, and gray Null label all visible.
-      Data: Data colors identical to light render — same green circles (#009E73) and red triangles (#AE3030). Funnel polygon fill becomes nearly invisible at 8% alpha on the dark background; funnel boundary dashed lines remain clearly visible preserving the funnel shape. Grid lines are subtle light-tinted lines at 12% alpha.
-      Legibility verdict: PASS (minor note: funnel fill region visually absent in dark mode due to low alpha on dark surface — dashed boundaries still show the funnel shape)
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks in light gray, subtle grid, legend box on #242420 with light frame and light text. No dark-on-dark text anywhere.
+      Data: same green circles and red triangle as the light render (categorical colors identical); funnel fill slightly stronger (alpha 0.12) and perceptible; funnel limits and null line in light gray dashes; pooled line green.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (12pt title, 10pt axis labels, 8pt
-          ticks/legend). Proportions good. Slight crowding of Pooled-effect annotation
-          at funnel apex.
+        comment: Sizes set explicitly (12 pt title, 10 pt axis titles, 8 pt ticks
+          and legend, 10-11 pt annotations); all text reads in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Mostly clean. Minor crowding between 'Pooled effect' annotation at
-          y=0.01 and the apex data point; no true overlap.
+        comment: Pooled-effect, Null and asymmetry labels and the upper-left legend
+          sit clear of lines and points; nothing collides
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 study points sized by weight (2.5-8 range) at alpha=0.85. All
-          clearly visible and well-differentiated.
+        comment: 15 points sized 2.5-8 by inverse-variance weight at alpha 0.85, all
+          visible; legend circle and triangle glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant encoding (color + shape) for inside/outside funnel. CVD-safe
-          Imprint colors. Not relying on hue alone.
+        comment: Inside/outside encoded by color and shape (circle vs triangle), not
+          hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Well-balanced layout; legend in sparse
-          bottom-left; annotations in upper region.
+        comment: Canvas gate passed (3200x1800); x window symmetric about the pooled
+          effect so the funnel fills the panel; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Log Odds Ratio'' and ''Standard Error'' are descriptive and domain-appropriate.'
+        comment: '''Log Odds Ratio'' and ''Standard Error'' are descriptive reader
+          text for the domain'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; outlier series uses semantic matte-red #AE3030
-          (appropriate for bias/error); backgrounds #FAF8F1/#1A1A17; all chrome theme-adaptive
-          in both renders.'
+        comment: 'First series #009E73; ''Outside funnel'' in matte red #AE3030 as
+          a semantic outlier/bad category; backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: semantic Imprint coloring, weight-proportioned markers,
-          funnel polygon fill, targeted narrative annotations. Clearly above defaults;
-          not quite publication-grade.'
+        comment: Semantic color carried into the annotation typography (green pooled
+          label, muted Null label, red italic finding) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis-only horizontal grid at 12% alpha; no minor grids; custom
-          legend box; L-frame axis lines. Funnel fill invisible on dark render is
-          a minor gap.
+        comment: Reference lines labelled directly at their top ends instead of in
+          the legend; tinted funnel interior with a theme-adjusted alpha (0.08 light
+          / 0.12 dark)
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Clear publication-bias narrative: asymmetric scatter by design,
-          red triangles anchor the problem, italic annotation points to insight. Visual
-          hierarchy via color + size.'
+        comment: 'Focal point chosen by the implementation: the red outlier triangle
+          and the empty lower-left corner contrasted with the bias callout in the
+          empty right half'
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct funnel plot: inverted SE axis, study points, diagonal pseudo-CI
-          bounds, pooled effect line.'
+        comment: Correct funnel plot
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: inverted Y-axis, pooled effect vline, null reference
-          vline, pseudo 95% CI funnel boundary lines, weight-sized points.'
+        comment: 'Inverted SE axis, solid pooled-effect line, straight pseudo 95%
+          limits at pooled +/- 1.96 SE, dashed null line distinct from the pooled
+          line, weight-sized points: C1-C4 all shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Log Odds Ratio (effect size), Y=Standard Error (inverted), size=inverse-variance
-          weight.
+        comment: x = effect size, y = SE reversed; points at their values, no displacement;
+          funnel computed from the pooled effect
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'funnel-meta-analysis · python · plotnine · anyplot.ai'.
-          Legend correctly labels Inside/Outside funnel.
+        comment: Mandated title; legend 'Inside funnel / Outside funnel' merges color
+          and shape; reference lines directly labelled
     data_quality:
       score: 15
       max: 15
@@ -167,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three precision bands, both funnel regions, weight-sized markers,
-          visible asymmetry pattern.
+        comment: Three precision bands, a study outside the limits, visible asymmetry,
+          pooled effect away from the null
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 15 RCTs comparing drug vs placebo with log odds ratios — realistic
-          Cochrane-style meta-analysis.
+        comment: 15 drug-vs-placebo RCTs on the log odds ratio scale, as the spec's
+          example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Log ORs -0.55 to 0.78, SE 0.05 to 0.50, pooled ~0.25. Plausible clinical
-          trial meta-analysis values.
+        comment: Log ORs about -0.25 to 0.78, SE 0.05-0.50, pooled 0.25 computed by
+          inverse-variance weighting (np.average); no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -192,61 +188,63 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → plot → save. No functions or classes.
+        comment: Imports -> tokens -> data -> derived -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random calls.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All plotnine imports used; os/sys used for naming-conflict workaround.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured. sys.path manipulation is necessary for plotnine.py
-          filename conflict.
+        comment: Weights, pooled effect, funnel region and limits derived once from
+          df; np.average for the pooled estimate
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using plot.save() with correct dpi/width/height.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in), current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert grammar-of-graphics: proper aes() per geom, scale_y_reverse(),
-          scale_color_manual + scale_shape_manual for redundant encoding, guides(override_aes)
-          for legend customization.'
+        comment: Layered geoms with per-layer data frames, scale_y_reverse, coord_cartesian
+          for the symmetric window, named-column aes on a tidy df
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: geom_polygon for funnel fill, 5-layer geom composition, guide_legend(override_aes)
-          — grammar-of-graphics idioms. Partially distinctive (shared with ggplot2).
+        passed: false
+        comment: guides(color=guide_legend(override_aes=...), shape=False) merges
+          the color and shape scales into one key
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T23:41:45Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
-  - custom-legend
   patterns:
   - data-generation
   dataprep:
   - normalization
   styling:
   - alpha-blending
+  - publication-ready

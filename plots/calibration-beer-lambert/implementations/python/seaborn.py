@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 calibration-beer-lambert: Beer-Lambert Calibration Curve
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-11-30
+Quality: pending | Updated: 2026-11-30
 """
 
 import os
@@ -94,8 +94,8 @@ sns.regplot(
     ci=95,
     color=BRAND,
     scatter_kws={"s": 80, "edgecolor": "white", "linewidths": 0.7, "zorder": 5},
-    line_kws={"linewidth": 2.0, "zorder": 4},
-    label="Linear Fit (95% CI)",
+    line_kws={"linewidth": 2.0, "zorder": 4, "label": "Linear Fit (95% CI)"},
+    label="Calibration Standards",
 )
 
 # Rug ticks showing calibration standard positions along concentration axis

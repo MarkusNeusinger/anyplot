@@ -2,130 +2,120 @@ library: matplotlib
 language: python
 specification_id: acf-pacf
 created: '2026-03-14T22:17:36Z'
-updated: '2026-06-10T01:43:44Z'
+updated: '2026-11-30T22:55:36Z'
 generated_by: claude-sonnet
-workflow_run: 27246993179
+workflow_run: 46530911343
 issue: 4663
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/acf-pacf/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 89
 review:
   strengths:
-  - LineCollection used for efficient multi-segment stem rendering — genuinely idiomatic
-    matplotlib for this pattern
-  - Significance encoding through both color (#009E73 vs INK_MUTED) and marker size
-    creates clear visual hierarchy
-  - Arrow annotation for the 12-month seasonal cycle adds real insight beyond decorative
-    elements
-  - 'Full theme-adaptive chrome: title, axis labels, tick params, legend frame, spines,
-    and annotation all use the correct INK/INK_SOFT/ELEVATED_BG tokens — both renders
-    are clean'
-  - Confidence band using fill_between with low alpha adds polish without visual noise
-  - PACF correctly starts from lag 1; ACF includes lag 0 at exactly 1.0 — spec-compliant
-    detail
-  - savefig uses no bbox_inches='tight' — correct 3200×1800 canvas preserved
-  - statsmodels acf/pacf with alpha=0.05 is the right statistical approach
+  - Stems drawn as one LineCollection with per-segment colors, so significant lags
+    read green and the rest muted gray in both themes
+  - Confidence bounds at 1.96/sqrt(N) as dashed lines over a faint fill_between band,
+    symmetric and visible in both renders
+  - ACF starts at lag 0 (1.00) and PACF at lag 1 on a shared lag axis, as the spec
+    asks
+  - 'Complete theme-token chrome: title, labels, ticks, spines, legend frame and text
+    all readable on #FAF8F1 and #1A1A17'
+  - Data block is a df with a named value column and constants (N_LAGS, SEASON), so
+    the plot adapts to a user's series
   weaknesses:
-  - Annotation text for '12-month seasonal cycle' is at fontsize=8 — borderline readable
-    at thumbnail sizes; consider bumping to 9pt
-  - PACF subplot has no legend of its own and no contextual annotation, leaving the
-    bottom panel slightly bare compared to the annotated ACF panel — a brief text
-    note or second annotation would improve symmetry
-  - Annotation xytext placement (20, acf_values[12]+0.20) is hardcoded and could overlap
-    the legend in edge cases where acf_values[12] is high; a relative offset would
-    be more robust
+  - 'Suggestion: the single legend in the ACF panel also keys the PACF colors; a note
+    that it covers both panels would help readers scanning the bottom panel.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "acf-pacf · python · matplotlib · anyplot.ai" in dark ink at 12pt — clearly readable. Y-axis labels "ACF" and "PACF" at 10pt readable. X-axis "Lag" at 10pt readable. Tick labels at 8pt readable. Legend text in INK_SOFT readable. Annotation "12-month seasonal cycle" in brand green at 8pt — small but readable.
-      Data: Significant lag stems and dots in brand green (#009E73); insignificant in muted gray. Dashed confidence bound lines in INK_SOFT with subtle fill_between band. Arrow annotation pointing to lag 12 in ACF panel. PACF panel shows strong AR(1) signature with cutoff after lag 1-2.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures
+      Background: warm off-white #FAF8F1 on figure and both axes.
+      Chrome: title 'acf-pacf · python · matplotlib · anyplot.ai' in dark ink at top center; y labels ACF / PACF and x label Lag in dark ink; dark-gray ticks; subtle horizontal grid; elevated legend frame (Significant / Insignificant) top right of the ACF panel; green annotation '12-month seasonal cycle' with a curved arrow to lag 12.
+      Data: ACF panel with 37 stems (lags 0-36) ending in dots, oscillating with peaks at 0, 12, 24, 36; almost all green #009E73, lags 30-31 gray. PACF panel lags 1-36: large 0.91 spike at lag 1, mixed positive/negative short stems, significant ones green. Dashed bounds at about +/-0.14 over a faint shaded band in both panels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in light cream (#F0EFE8 equivalent) — clearly readable against dark bg. Y-axis labels, X-axis label, tick labels all rendered in light gray (INK_SOFT dark token) — all readable. Legend text in light gray. Annotation text in brand green — still readable. Legend frame uses ELEVATED_BG (#242420) — subtle elevation.
-      Data: Data colors identical to light render — brand green (#009E73) for significant, muted gray for insignificant. Confidence band subtle but visible. No dark-on-dark failure detected.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis labels in light cream, ticks light gray, grid subtle, legend frame elevated dark with light text; no dark-on-dark text.
+      Data: identical categorical colors to the light render (#009E73 significant); the insignificant class uses the dark-theme muted gray token; dashed bounds light gray and visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; annotation
-          at 8pt is borderline small
+        comment: All text explicitly sized (title 12, labels 10, ticks/legend 8, annotation
+          9 pt) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlaps in either render
+        comment: No text collides with text or data; annotation sits clear of the
+          stems and the legend
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Stems at linewidth=2.5 and dots at s=48/34 clearly visible for 37-lag
-          dataset
+        comment: 37 stems with end dots sized for sparse data; legend dots match the
+          marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/gray distinction reinforced by size difference; CVD-safe
+        comment: Green vs muted gray, reinforced by dot size; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas correct, two-panel layout well-proportioned, no
-          overflow
+        comment: 3200x1800, two balanced panels filling the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correct format; ACF/PACF/Lag axis labels appropriate and descriptive
+        comment: Lag / ACF / PACF as the spec asks; correlations are unitless
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for significant lags; INK_MUTED for insignificant;
-          PAGE_BG #FAF8F1/#1A1A17 correct'
+        comment: '#009E73 first series, INK_MUTED for the secondary class, #FAF8F1
+          / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Intentional design: significance color+size hierarchy, arrow annotation
-          for genuine insight, custom legend — above default 4'
+        comment: Significance hierarchy by color and dot size, medium-weight labels,
+          elevated legend frame
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Top/right spines removed, subtle y-grid, confidence band fill polish,
-          consistent cross-subplot styling — above default 2
+        comment: Shaded confidence band behind the dashed bounds, tight x-limits,
+          consistent styling across both panels
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Seasonal cycle annotation adds genuine insight; significance encoding
-          guides ARIMA interpretation — above default 2
+        comment: Significant lags highlighted against muted ones and the 12-month
+          seasonal peak called out as the focal point
     spec_compliance:
       score: 15
       max: 15
@@ -135,28 +125,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct ACF/PACF stem plots in two vertically stacked subplots
+        comment: Vertically stacked ACF/PACF stem plots
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: ACF top/PACF bottom, stem lines, dashed CI, lag
-          0 in ACF, PACF from lag 1, 36 lags'
+        comment: 'C1-C4 all met: shared lag axis, stems not bars, dashed +/-1.96/sqrt(N)
+          bounds, ACF from lag 0, PACF from lag 1, 36 lags'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=lag number, Y=correlation value, shared x-axis, full data range
-          shown
+        comment: Stems at their lag ending at the computed value; y axes leave room
+          for negatives
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'acf-pacf · python · matplotlib · anyplot.ai' correct; Significant/Insignificant
-          legend appropriate
+        comment: Mandated title; Significant/Insignificant legend keys the two colors
     data_quality:
       score: 15
       max: 15
@@ -166,22 +155,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both ACF and PACF, confidence interval, significance classification,
-          lag 0 treatment, seasonal pattern visible
+        comment: Slow oscillating ACF decay, seasonal spikes at 12/24/36, PACF cut-off
+          after the first lags
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Airline-style monthly passengers with trend+seasonality — realistic,
-          neutral, spec-consistent example
+        comment: Monthly passenger counts with trend and seasonality, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: '200 observations (spec: 100-500), 36 lags (spec: 30-40), correlation
-          values -0.3 to 1.0 sensible'
+        comment: N=200, bound 1.96/sqrt(200)=0.139 read as about 0.14 on both axes;
+          ACF lag 0 = 1.00
     code_quality:
       score: 10
       max: 10
@@ -191,63 +179,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clean top-level procedural code
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) — fully deterministic
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, matplotlib.pyplot, numpy, LineCollection, Line2D,
-          statsmodels) are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; parallel ACF/PACF construction; no fake interactivity
+        comment: statsmodels acf/pacf compute the correlations; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with no bbox_inches='tight'; current matplotlib
-          API
+        comment: plot-{THEME}.png, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Axes methods throughout; LineCollection for batch segments; fig.suptitle;
-          subplots_adjust; sharex=True
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: LineCollection, fill_between, custom Line2D legend handles, sharex
-          — genuinely distinctive matplotlib features
+        comment: Axes API throughout, sharex subplots, LineCollection for the stems
+          in one artist
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: LineCollection per-segment colors, fill_between band, custom Line2D
+          legend handles
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T22:52:27Z'
 impl_tags:
   dependencies:
   - statsmodels
   techniques:
   - subplots
-  - annotations
   - custom-legend
+  - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
-  dataprep: []
+  dataprep:
+  - time-series
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready
+  - grid-styling

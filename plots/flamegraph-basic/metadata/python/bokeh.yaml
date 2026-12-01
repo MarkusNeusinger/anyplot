@@ -12,173 +12,124 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/bokeh/plot-dark.html
-quality_score: 85
+quality_score: 75
 review:
   strengths:
-  - 'Theme adaptation is solid in both renders: warm off-white #FAF8F1 chrome in light,
-    warm near-black #1A1A17 in dark, with identical data colors and only chrome flipping
-    as required.'
-  - 'Imprint palette positions used semantically by top-level branch (brand-green
-    #009E73 for the main root, ochre #BD8233 for handle_request, lavender #C475FD
-    for log_metrics, matte-red #AE3030 for gc_collect) — far more informative than
-    the conventional random flame-graph coloring while staying on canonical positions.'
-  - 'Hot-path emphasis: handle_request → process_query → execute → fetch_rows chain
-    gets an INK 4 px outline, drawing the reader''s eye to the bottleneck — genuine
-    data storytelling beyond a plain flame graph.'
-  - Bokeh's distinctive HoverTool surfaces full call-stack tooltips (function, samples,
-    CPU %, stack path), exercising a library-unique interactive feature.
-  - Canvas dimensions are exact 3200x1800 (gate passed). Selenium CDP setDeviceMetricsOverride
-    + a Pillow normalisation pin defends against the May 2026 bokeh shrink-to-1661
-    failure mode mentioned in prompts/library/bokeh.md.
-  - '55-row simulated CPU profile (web-server: parse_headers → authenticate → process_query
-    → send_response, plus gc_collect and log_metrics) is realistic, neutral, and exercises
-    6 stack depths.'
-  - In-bar labels include both function name AND percentage for wide bars (>12% width),
-    name-only for medium bars (>5%), HoverTool fallback for narrower bars — clean
-    width-aware rule that prevents collisions.
+  - Single vectorised p.rect glyph over a ColumnDataSource draws all frames with widths
+    proportional to samples
+  - Most frames that fit carry their function name, so the stack can be read without
+    hovering
+  - HoverTool with follow_mouse shows function, samples, CPU % and full call stack
+    in the HTML
+  - Depth-parity alpha banding separates adjacent rows quietly
   weaknesses:
-  - 'Spec asks for a warm palette (yellows / oranges / reds) following Brendan Gregg''s
-    flame-graph aesthetic; the implementation deviates by using brand-green for the
-    main root and lavender for log_metrics. The Imprint mandate justifies keeping
-    canonical positions, but the result loses the ''warm wash'' the spec calls for.
-    Consider keeping #009E73 only for the root frame and remapping log_metrics to
-    ochre or amber so the canopy reads as warm yellows/oranges/reds with green as
-    a single anchor.'
-  - Adjacent sibling bars are separated by 1.5 px PAGE_BG-colored strokes. The spec
-    asks for 'minimal or no gaps between siblings at the same stack depth'; in both
-    renders the result is visible separator lines between every frame, which slightly
-    fights the dense-tile aesthetic of a flame graph. Either drop line_width to 0.5
-    (or use the same fill color for the stroke) so adjacent frames feel directly adjacent.
-  - 'In light render, the in-bar labels on the matte-red gc_collect frames (e.g. gc_collect,
-    mark_phase, sweep_phase, trace_refs) sit at a lower contrast than on the ochre
-    handle_request frames — INK on #AE3030 is readable but lacks the snap of INK on
-    #BD8233. A small fontweight bump or switching label_color to PAGE_BG specifically
-    on the red frames would even out legibility across branches.'
-  - Label fontsize ramp (14/18/22pt) keeps mid-width labels at 18pt, which on a 3200-px
-    canvas is visibly smaller than the 50pt title; the gap between title and the largest
-    in-bar label (22pt) feels wide. Bumping the upper bin to 26-28pt would give the
-    dominant frames (process_query, handle_request, execute) more visual weight to
-    match their data weight.
+  - 'VQ-02, SC-02 (both): the verify_signature label runs past its bar and collides
+    with base64_decode → keep each label inside its own bar (skip or shorten when
+    the text is wider than the frame). Likely cause: the fixed `r["width"] <= 5` threshold
+    in the label loop (line 208) without a text-width check.'
+  - 'SC-02 (both): log_metrics is drawn in lavender #C475FD and the root main in green
+    #009E73, outside the warm yellows/oranges/reds the spec asks for → warm Imprint
+    hues (ochre, amber, red). Likely cause: BRANCH_COLOR (lines 28–33).'
+  - 'VQ-01 (dark): in-bar labels are light ink #F0EFE8 on ochre #BD8233 and lavender
+    fills, low contrast and faint at 14–18 pt → choose label color by fill (dark ink
+    on ochre/amber). Likely cause: text_color=INK for every label (line 225).'
+  - 'VQ-01 (both): in-bar labels at 14 pt and 18 pt read small beside the 34 pt tick
+    reference → at least 20–22 pt for the smallest tier (+6 to +8 pt). Likely cause:
+    the 22/18/14 pt ladder (lines 210–215).'
+  - 'CQ-04 (code): lines 270–277 re-open the saved PNG with a late PIL import and
+    pad it, a pass that CDP''s setDeviceMetricsOverride already makes redundant, and
+    line 118 says sibling order is alphabetical while line 145 sorts reverse=True
+    → remove the PIL block and correct the comment. Likely cause: leftovers from an
+    earlier canvas fix.'
+  - 'Suggestion: a bokeh LabelSet on a filtered ColumnDataSource would replace the
+    per-frame Label loop.'
   image_description: |-
-    Light render (plot-light.png, 3200x1800):
-      Background: Warm off-white (#FAF8F1) covers the full canvas including the
-        border/title area — correctly theme-tokenised, no pure white.
-      Chrome: Bold dark title "flamegraph-basic · python · bokeh · anyplot.ai"
-        centered at top, takes ~55% of canvas width, fully visible (no clipping at
-        top edge). Axes are hidden by design (flame-graph convention). No grid,
-        no spines, no outline — clean.
-      Data: Seven stack-depth rows from depth 0 (root) to depth 6. Root frame
-        (main, 100%) is brand-green #009E73 spanning the full width at the bottom.
-        Depth 1 splits into log_metrics (lavender #C475FD, far left), handle_request
-        (ochre #BD8233, dominant ~85% middle), and gc_collect (matte-red #AE3030,
-        right). Children inherit branch color. The handle_request → process_query →
-        execute → fetch_rows hot path carries a thicker INK outline. In-bar labels
-        (function name + percentage on wide bars, name-only on medium bars) are
-        rendered in INK (#1A1A17). On ochre frames the contrast is comfortable;
-        on the matte-red gc_collect frames it is acceptable but lower-contrast.
-      Legibility verdict: PASS
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1, no axes, no grid.
+      Chrome: bold near-black title "flamegraph-basic · python · bokeh · anyplot.ai" centred at the top, readable.
+      Data: bottom-up flame graph over 7 depth rows. Root main (100.0%) in brand green #009E73; handle_request tower in ochre #BD8233 with alternating alpha per depth; gc_collect tower in matte red #AE3030 at the right; log_metrics tower in lavender #C475FD at the left. Hairline page-colored separators. Most frames that fit carry a dark-ink name at 14/18/22 pt (process_query (40.0%), execute (24.0%), btree_search, decode_row, tokenize, optimize, load_user, sweep_phase, trace_refs…); verify_signature runs past its bar into base64_decode.
+      Legibility verdict: PASS (labels small; one label spill)
 
-    Dark render (plot-dark.png, 3200x1800):
-      Background: Warm near-black (#1A1A17) covers the full canvas — correctly
-        theme-tokenised, no pure black.
-      Chrome: Bold light-cream title in #F0EFE8 reads crisply against the dark
-        background, fully visible at top. Axes hidden, no grid, no spines.
-      Data: All bar colors are IDENTICAL to the light render (brand-green root,
-        ochre handle_request, lavender log_metrics, matte-red gc_collect) — only
-        chrome flipped, as required. In-bar labels are now light cream (#F0EFE8)
-        and remain readable on every branch color. No dark-on-dark failure: title,
-        bar labels, and percentages are all light text on the saturated bar fills.
-        Hot-path INK outline is the same dark INK color, which on the dark page
-        background becomes slightly less prominent than in the light render, but
-        still distinguishes the hot frames against their ochre fill.
-      Legibility verdict: PASS
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17 with a faint plot frame.
+      Chrome: light title, readable; no dark-on-dark text.
+      Data: same layout and same categorical fills as light. In-bar labels switch to light ink #F0EFE8, which sits on the ochre and lavender fills at low contrast and reads faint at 14–18 pt; the same verify_signature / base64_decode collision.
+      Legibility verdict: PASS (faint light-on-ochre labels; one label spill)
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Title large and crisp in both themes. In-bar labels readable across
-          all branches but contrast on matte-red gc_collect frames is lower than on
-          ochre handle_request; mid-bin 18pt feels small next to 50pt title.
+        passed: false
+        comment: Sizes set explicitly, but in-bar labels at 14/18/22 pt read small
+          beside the 34 pt reference, and in the dark render light ink on ochre is
+          faint (defect lines)
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: false
+        comment: verify_signature label collides with base64_decode (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Width-aware label rule (skip <5%, name-only 5-12%, name+pct >12%)
-          prevents collisions. No overlap between labels, no overlap with title.
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Narrow log_metrics children at left and gc_collect children at right
-          are visible but small; bar fills are saturated enough that even unlabeled
-          frames are distinguishable.
+        comment: All frames visible; separators and depth banding keep them apart
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. No red-green sole signal — branches
-          are distinguished by hue family and spatial position.
+        comment: Branch hues differ in luminance and hue
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 (canvas gate passed). Title ~55% of width, no overflow,
-          nothing clipped. min_border reservations work.
+        comment: Stack fills the canvas under the title
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format exactly. No axis labels needed (flame-graph
-          convention hides axes).
+        comment: 'N/A: axes hidden, allowed by the spec'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 brand green. All four branch colors are canonical
-          Imprint positions. Backgrounds correct (#FAF8F1 / #1A1A17). Both renders
-          theme-correct.'
+        comment: Imprint positions only, identical across themes, correct backgrounds
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Semantic branch coloring, hot-path INK outline, parity-based alpha
-          banding for subtle rhythm. Solid intentional choices but not exceptionally
-          polished — separator strokes and label fontsize ramp leave room to improve.
+        comment: Style-guide baseline; the lavender branch breaks the warm harmony
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Axes hidden, no grid, no figure outline — clean. PAGE_BG-colored
-          separators between sibling bars are a refinement but produce visible gaps
-          that the spec asks to avoid.
+        comment: Depth-parity alpha banding gives adjacent rows a quiet separation
+          cue
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Hot-path INK outline draws the eye to the bottleneck chain; percentages
-          inside dominant frames anchor the reading. Could go further with a focal-frame
-          emphasis or annotation.
+        comment: Inline percentages on wide frames make the process_query → fetch_rows
+          weight readable; branch hues separate code areas
     spec_compliance:
-      score: 14
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -186,31 +137,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct flame graph — stack-depth rows, width proportional to samples,
-          root at bottom, layered bottom-to-top.
+        comment: Bottom-up flame graph; no visible addition in the renders
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 1
         max: 4
-        passed: true
-        comment: Hierarchy, proportional widths, in-bar labels, alphabetical sibling
-          order all present. Warm-palette aesthetic from the spec only partially honored
-          — green and lavender break the yellows/oranges/reds wash, though the choice
-          is defensible against the Imprint mandate.
+        passed: false
+        comment: 'C3: lavender branch and green root outside the warm palette; C4:
+          a label spills past its bar (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Stack depth → y, sample share → bar width, function name → in-bar
-          label. All 55 stack frames represented.
+        comment: Widths proportional, callees within callers
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'flamegraph-basic · python · bokeh · anyplot.ai'.
-          No legend needed (branch colors are intrinsic to flame graph).
+        comment: Correct title; no legend needed
     data_quality:
       score: 15
       max: 15
@@ -220,26 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: '55 stack frames across 7 depth levels exercise every facet of a
-          flame graph: deep nesting (decode_jwt → base64_decode), broad branching
-          (handle_request fans into 4 children), narrow tails (log_metrics chain),
-          and a bottleneck path (process_query::execute::fetch_rows).'
+        comment: 55 frames, 7 depths, varied widths and tower heights
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated web-server CPU profile — handle_request, authenticate,
-          process_query, gc_collect, log_metrics. Plausible, neutral, no controversy.
+        comment: Web-server CPU profile
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10,000 total samples, sample counts decrease sensibly from root to
-          leaves, percentages add up to 100% at each depth.
+        comment: 'Checked: children never exceed their parent; 40.0 % / 85.0 % labels
+          match the counts'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -247,55 +189,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions, no classes. Iterative DFS with a work_stack.
+        comment: Top-level code, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Stack data is hardcoded — fully deterministic, no RNG needed.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. PIL imported late for the size-pin step which is
-          appropriate.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Iterative DFS with x_start/x_end intervals is the natural flame-graph
-          layout. No fake UI.
+        passed: false
+        comment: Trailing PIL re-pad pass and a contradicting order comment (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. No bare plot.png.
+        comment: plot-{THEME}.html + .png
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource for vectorised glyph properties, p.rect for batch
-          rendering, HoverTool, Label models for in-bar text. Idiomatic high-level
-          bokeh.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'Bokeh-unique features used: HoverTool with point_policy=''follow_mouse'',
-          interactive HTML output, per-glyph data-driven line_color and fill_alpha.
-          Could push further with linked tap callbacks or zoom tools for true exploratory
-          interaction.'
+        comment: ColumnDataSource with one vectorised p.rect; labels one Label per
+          frame
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: HoverTool with follow_mouse and full call stack; per-glyph data-driven
+          fill_alpha
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15569
+    code: regression
+    note: '#15569 was kept because the review found it worse than the live version
+      here: Fewer frames carry their names: optimize, tokenize, format_result, serialize_json,
+      load_user, check_expiry, decode_utf8, btree_search, decode_row, compare_values,
+      sweep_phase, trace_refs and log_metri. Keep these as the live version has them.'
 impl_tags:
   dependencies:
   - selenium

@@ -1,7 +1,7 @@
 // anyplot.ai
 // area-basic: Basic Area Chart
-// Library: chartjs 4.4.7 | JavaScript 22.22.3
-// Quality: 92/100 | Created: 2026-06-02
+// Library: chartjs 4.6.1 | JavaScript 22.23.5
+// Quality: 84/100 | Updated: 2026-12-01
 
 //# anyplot-orientation: landscape
 const t = window.ANYPLOT_TOKENS;
@@ -48,55 +48,6 @@ const areaGradient = (ctx) => {
   return g;
 };
 
-// --- Peak annotation: highlight Sep 28 with a leader line + label -----------
-const peakIdx = visitors.indexOf(Math.max(...visitors));
-const peakLabel = `Peak: ${visitors[peakIdx].toLocaleString("en-US")} on ${labels[peakIdx]}`;
-const peakAnnotation = {
-  id: "peakAnnotation",
-  afterDatasetsDraw(chart) {
-    const { ctx, scales } = chart;
-    const x = scales.x.getPixelForValue(peakIdx);
-    const y = scales.y.getPixelForValue(visitors[peakIdx]);
-    const leaderEnd = y - 70;
-    ctx.save();
-    // Leader line
-    ctx.strokeStyle = t.inkSoft;
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.moveTo(x, y - 6);
-    ctx.lineTo(x, leaderEnd);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // Peak dot
-    ctx.fillStyle = BRAND;
-    ctx.beginPath();
-    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    // Label
-    ctx.font = "500 16px system-ui, -apple-system, sans-serif";
-    ctx.fillStyle = t.ink;
-    ctx.textBaseline = "bottom";
-    const textWidth = ctx.measureText(peakLabel).width;
-    const padX = 10, padY = 6;
-    const boxLeft = Math.min(x - textWidth / 2, scales.x.right - textWidth - padX);
-    const labelX = Math.max(boxLeft, scales.x.left + padX);
-    // Subtle pill background for legibility over the gradient
-    ctx.fillStyle = t.elevatedBg;
-    ctx.strokeStyle = t.grid;
-    ctx.lineWidth = 1;
-    const boxY = leaderEnd - 24;
-    ctx.beginPath();
-    ctx.rect(labelX - padX / 2, boxY, textWidth + padX, 24);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = t.ink;
-    ctx.textBaseline = "middle";
-    ctx.fillText(peakLabel, labelX, boxY + 12);
-    ctx.restore();
-  },
-};
-
 // --- Mount ------------------------------------------------------------------
 const canvas = document.createElement("canvas");
 document.getElementById("container").appendChild(canvas);
@@ -119,7 +70,7 @@ new Chart(canvas, {
         pointHoverBackgroundColor: BRAND,
         pointHoverBorderColor: t.pageBg,
         pointHoverBorderWidth: 2,
-        tension: 0.3,
+        tension: 0,
       },
     ],
   },
@@ -133,7 +84,7 @@ new Chart(canvas, {
         display: true,
         text: "area-basic · javascript · chartjs · anyplot.ai",
         color: t.ink,
-        font: { size: 24, weight: "500" },
+        font: { size: 22, weight: "500" },
         padding: { top: 8, bottom: 28 },
       },
       legend: { display: false },
@@ -189,5 +140,4 @@ new Chart(canvas, {
     },
     interaction: { mode: "index", intersect: false },
   },
-  plugins: [peakAnnotation],
 });
