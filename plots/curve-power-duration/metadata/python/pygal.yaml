@@ -2,53 +2,54 @@ library: pygal
 language: python
 specification_id: curve-power-duration
 created: '2026-06-13T22:05:10Z'
-updated: '2026-06-13T22:26:45Z'
+updated: '2026-12-01T10:24:51Z'
 generated_by: claude-sonnet
-workflow_run: 27480217007
+workflow_run: 46625069184
 issue: 8647
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/pygal/plot-dark.html
-quality_score: 86
+quality_score: 84
 review:
   strengths:
-  - 'Excellent palette compliance: correct Imprint ordering across all four series,
-    both renders fully theme-adaptive'
-  - Creative use of allow_interruptions=True to implement reference markers — solves
-    a real pygal constraint elegantly
-  - Physiology-informed synthetic data using PCHIP monotone interpolation produces
-    a convincingly realistic curve
-  - Clean four-layer visual hierarchy (empirical curve → model → asymptote → reference
-    markers) effectively communicates the cycling analytics story
-  - 'Perfect code quality: KISS structure, deterministic, clean imports, no over-engineering'
+  - 'True logarithmic time axis: pygal.XY takes (log10 duration, power) tuples and
+    x_labels dicts place human-readable ticks (1s, 5s, 30s, 1min, 5min, 20min, 1h,
+    5h) at their exact log positions, so every point sits at its real duration'
+  - 'Reference durations drawn as dashed vertical markers with direct labels at their
+    top through pygal value dicts ({''value'': ..., ''label'': ...}) and print_labels=True'
+  - CP model and CP asymptote as distinct dashed lines through per-series stroke_style;
+    the model visibly levels off onto the 280 W asymptote at long durations
+  - 'Theme tokens threaded through Style including guide_stroke_color, so grid, text
+    and axes read correctly on both #FAF8F1 and #1A1A17'
+  - Physiology-informed data via PCHIP monotone interpolation in a tidy df with column
+    constants; deterministic and never rising
   weaknesses:
-  - CP asymptote dotted line (dasharray='5, 12', 12px gap) is too sparse — nearly
-    invisible on the dark render at the bottom of the y-range; widen the dash (e.g.
-    dasharray='8, 6') and consider increasing stroke width to 4 for the asymptote
-  - Reference duration annotation uses only legend text rather than positional labels
-    at the x-position — spec asks for markers + labels at those specific durations;
-    consider adding text annotations near the amber dots showing the duration value
-    (5s, 1min, 5min, 20min)
-  - Pygal's default four-sided box border limits visual refinement; consider whether
-    pygal exposes any border/frame controls to remove top and right spines
+  - 'Suggestion: the four reference-marker legend entries repeat the direct labels
+    with four identical ochre swatches; leaving them out of the legend would shorten
+    it from three rows to one.'
+  - 'Suggestion: the reference markers end in a dot at the bottom (y_lo) as well as
+    the top; drawing the bottom point without a dot would keep the baseline free of
+    marks that read like data.'
+  - 'Suggestion: a direct label beside the CP asymptote would save the reader the
+    trip to the legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "curve-power-duration · python · pygal · anyplot.ai" in dark ink — fully readable. X-axis label "Duration" and Y-axis label "Power (W)" in dark ink — readable. Major tick labels (1s, 5s, 30s, 1min, 5min, 20min, 1h, 5h) on x-axis; numeric W values on y-axis — both readable. Legend at bottom with four entries in dark text — readable.
-      Data: Green (#009E73) empirical curve with dot markers descending from ~1100 W at 1s to ~274 W at 5h. Lavender (#C475FD) dashed CP model line starting at 30s. Blue (#4467A3) dotted CP asymptote near 280 W. Amber (#BD8233) isolated dots at top of chart marking 5s, 1min, 5min, 20min positions. First series is brand green #009E73 — correct.
-      Legibility verdict: PASS — all text and data elements readable against light background.
+      Background: warm off-white #FAF8F1 across page and plot area.
+      Chrome: title "curve-power-duration · python · pygal · anyplot.ai" in dark ink, centred, about 62 % of the width; y title "Power (W)", x title "Effort duration (log scale)"; y ticks 200–1200 step 200 and x ticks 1s, 5s, 30s, 1min, 5min, 20min, 1h, 5h, all dark and readable; subtle dotted y guides in INK_MUTED; legend at the bottom in three columns (7 entries).
+      Data: brand green #009E73 mean-maximal curve with ~45 dots falling from 1100 W at 1 s to ~274 W at 5 h, never rising; lavender #C475FD dashed CP model from 30 s (~947 W) crossing the curve near 1 min and levelling onto the curve and the 280 W line past 1 h; blue #4467A3 dashed horizontal CP line at 280 W; four ochre #BD8233 dashed vertical markers at 5 s, 1 min, 5 min, 20 min with labels "5 s sprint", "1 min", "5 min", "20 min (FTP)" at their top.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in light (#F0EFE8) ink — fully readable. Axis labels "Duration" and "Power (W)" in light text — readable. Tick labels in light muted tone — readable. Legend text in light colors — readable. No dark-on-dark failures detected.
-      Data: Data colors are identical to the light render — green empirical curve, lavender dashed CP model, blue dotted CP asymptote, amber reference markers all retain exact hues. The blue (#4467A3) CP asymptote dotted line near 280 W is somewhat harder to distinguish on the dark background due to the sparse dasharray (5px dash, 12px gap), but still present.
-      Legibility verdict: PASS — all text elements readable against dark background; minor concern with the blue asymptote line visibility at small viewing sizes.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, tick labels, reference labels and legend text in light ink #F0EFE8, all readable; y guides in the dark muted tone, subtle but visible; no dark-on-dark text.
+      Data: identical categorical colors to the light render (green curve, lavender dashed model, blue dashed CP line, ochre reference markers); the blue CP line is lower in contrast but clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,54 +57,49 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=66, labels=56, major_labels=44,
-          legend=44). Well-proportioned in both renders. No overflow.
+        comment: All sizes explicit (title 66, ticks/legend 44); readable in both
+          themes, x and y ticks the same size
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements. Major-label-only x-axis prevents crowding.
-          Legend at bottom does not interfere with data.
+        comment: No text collisions; reference labels sit right of their markers clear
+          of the curve; 30s and 1min ticks separated
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Green curve and reference markers very visible. CP asymptote dotted
-          line (dasharray=5,12) is too sparse — barely visible on dark render at 280W
-          level.
+        comment: Dots at 7 px suit ~45 points; dashed model, CP and marker lines visible
+          in both themes; legend swatches visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette. Redundant encoding via solid/dashed/dotted
-          line styles ensures distinguishability without relying on hue alone.
+        comment: Imprint palette plus solid vs dashed line styles; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Plot fills canvas well. Legend placement
-          balanced at bottom. No content cut off.
+        comment: Canvas gate passed; plot uses the canvas well, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Power (W)'' with units. X-axis: ''Duration'' with units
-          in tick labels. Title format correct.'
+        comment: '''Power (W)'' and ''Effort duration (log scale)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 brand green. Series 2-4 follow Imprint canonical
-          order (lavender, blue, ochre). Backgrounds #FAF8F1 light / #1A1A17 dark.
-          Both renders fully theme-adaptive.'
+        comment: 'First series #009E73, then lavender, blue, ochre in Imprint order;
+          backgrounds and themed guides correct in both renders'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
@@ -111,27 +107,23 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Well-configured pygal chart with correct palette and intentional
-          line-style differentiation. Characteristic pygal SVG template appearance
-          is present — does not transcend library defaults significantly.
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Y-only grid reduces clutter. Major-label-only x-axis. Pygal's default
-          full box frame is visible (four-sided border) — limits refinement options.
+        passed: false
+        comment: x guides off, themed y guides — the grid rules met, nothing beyond;
+          legend repeats the direct labels
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: green empirical curve draws eye first, lavender
-          CP model provides analytical overlay, blue asymptote marks aerobic ceiling,
-          amber dots highlight key physiological reference points. Effective four-layer
-          storytelling for cycling analytics context.'
+        passed: false
+        comment: Reference markers and labels are what the Notes prescribe; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,32 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct chart type: monotonically decreasing power-duration curve
-          with CP model overlay.'
+        comment: Mean-maximal power duration curve with CP model overlay
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Log-spaced categorical positions simulate log x-axis (acceptable
-          pygal workaround). Empirical curve, CP model, CP asymptote all present.
-          Reference duration markers via amber dots at y_max with legend label — creative
-          but not 'vertical markers with labels' as spec states.
+        comment: C1 log axis with human-readable ticks, C2 primary curve, C3 dashed
+          model, C4 vertical markers with labels at 5 s/1 min/5 min/20 min, C5 CP
+          asymptote labelled in the legend — all present
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: log-spaced duration 1s-5h. Y: power in W. CP model starts at
-          30s. Monotonically decreasing.'
+        comment: Points at log10(duration) positions; y range 160–1250 shows all data;
+          ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format correct. Legend entries descriptive: Mean-Maximal Power,
-          CP Model (P = CP + W''/t), Critical Power: CP = 280 W, Reference Durations
-          (5 s · 1 min · 5 min · 20 min).'
+        comment: Title format correct; legend entries readable text matching the series
     data_quality:
       score: 15
       max: 15
@@ -174,23 +162,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: empirical curve, model fit, CP asymptote, reference
-          duration anchors. Full range 1s-5h. Monotone non-increasing behavior demonstrated.'
+        comment: Steep sprint fall, long flat tail, model diverging at the short end
+          and converging on CP
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Well-trained road cyclist scenario. Sports science framing. Neutral
-          domain.
+        comment: Well-trained cyclist, neutral sports-science context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CP=280W and W'=20000J are textbook-plausible for trained amateur/semi-pro
-          cyclist. 1s peak at ~1100W realistic. PCHIP from physiology-informed reference
-          points produces realistic curve.
+        comment: 'Checked: 1100 W at 1 s, CP 280 W, model at 30 s = 280 + 20000/30
+          ≈ 947 W read off the render; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -200,37 +186,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → theme tokens → model constants → data generation
-          → chart setup → save. No functions or classes.'
+        comment: Imports → constants → Data (ends in df) → Plot → Save at top level;
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: fixed reference points + PCHIP interpolation.
-          No randomness.'
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. sys/os necessary. noqa comments justified by path-fix
-          workaround.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and Pythonic. sys.path.pop(0) workaround clearly documented.
-          No over-engineering, no fake UI.
+        comment: PchipInterpolator from SciPy; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. No deprecated API calls.
+        comment: plot-{THEME}.png and .html, current pygal 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -238,26 +221,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Good idiomatic usage: Style object for theme tokens, x_labels_major
-          + show_minor_x_labels=False, stroke_style with SVG dasharray, dots_size
-          control, allow_interruptions=True for reference markers.'
+        comment: pygal.XY with (x, y) tuples for a true log position and x_labels
+          value/label dicts for readable ticks, beyond the mandated setup
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Creative use of allow_interruptions=True with isolated None-bounded
-          values to simulate reference-duration point markers — distinctly pygal approach.
-          SVG stroke dasharray via stroke_style. Interactive HTML output alongside
-          PNG.
+        passed: false
+        comment: Per-point value dicts with 'label' rendered through print_labels
+          for the marker captions; per-series stroke_style dasharray
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T10:20:51Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
+  - annotations
+  - reference-lines
+  - custom-legend
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - interpolation
-  styling: []
+  styling:
+  - minimal-chrome
