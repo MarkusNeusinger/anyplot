@@ -12,130 +12,102 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - Perfect spec compliance — all cycle plot features implemented correctly (12 seasonal
-    groups, within-group chronological subseries, horizontal mean reference lines,
-    shared y-axis, subtle vertical separators)
-  - Full theme adaptation with all chrome tokens correctly applied in both light and
-    dark renders — no dark-on-dark or light-on-light failures
-  - Realistic monthly temperature data with embedded warming trend (0.02–0.05°C/yr)
-    creates a genuine data story; seasonal pattern is unmistakable
-  - Clean, reproducible code with np.random.seed(42), proper canvas management via
-    subplots_adjust, and no bbox_inches='tight' drift
-  - Custom legend handles built with Line2D give precise control over legend appearance
-    and correctly distinguish subseries lines from mean reference lines
-  - Warming trend annotation with styled callout box adds narrative context and demonstrates
-    intentional data storytelling
+  - 'All five ''A good version shows'' properties met: calendar-ordered months, thin
+    chronological subseries, full-width mean lines, one shared y axis in a single
+    panel, light dividers with no joining line'
+  - Mean lines in INK contrast clearly with the green subseries in both themes
+  - Every chrome element threaded through the theme tokens; both renders fully legible
   weaknesses:
-  - Annotation text at fontsize=7 is small — at mobile scale (~400px wide) it would
-    be unreadable; increase to fontsize=8 minimum for tertiary text
-  - Scatter marker size s=16 is quite small for 300 data points across 12 groups;
-    individual yearly observation markers are hard to distinguish — consider s=20–25
-  - Annotation is positioned at axes coordinates (0.97, 0.88), placing it over or
-    adjacent to the December data group — consider positioning near the Jan group
-    or using a clearer visual link to the annotated season
-  - 'LM-02: Implementation lacks distinctive matplotlib features (e.g., ConnectionPatch
-    for annotation arrows, FancyArrowPatch, inset_axes); library is used competently
-    but not distinctively'
+  - 'Suggestion: slightly larger subseries markers would make the individual years
+    easier to pick out.'
+  - 'Suggestion: a focal point of its own, such as marking the month with the steepest
+    within-season trend, would guide the reader beyond the spec''s mean lines.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct surface color, not pure white
-      Chrome: Title "line-cycle-seasonal · python · matplotlib · anyplot.ai" clearly visible in near-black text, centered above plot. Y-axis label "Avg. Temperature (°C)" readable in dark ink (fontsize=10). X-axis month tick labels (Jan–Dec) visible in INK_SOFT at fontsize=8. Y-axis tick labels (-2 to 26) readable at fontsize=8. Legend in upper-left clearly shows two entries with proper styling.
-      Data: Brand green (#009E73) subseries lines and scatter dots for 25 yearly observations per month group. Black horizontal reference lines mark each month's mean — the key visual comparison element. Subtle light-gray vertical separators between month groups. A small annotation box near the upper-right area (Dec region) shows "+1.2°C Jan trend / 2000 → 2024" in italic INK_SOFT on ELEVATED_BG.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: mandated title in near-black, y-axis title 'Avg. Temperature (°C)', month ticks Jan–Dec and y ticks in INK_SOFT, subtle y grid and faint vertical dividers, legend upper left on an elevated frame. All readable.
+      Data: 12 month groups of 25 brand-green (#009E73) connected points (small s=16 markers, alpha 0.75) with a thick near-black mean bar spanning each group. No overlap.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct surface color, not pure black
-      Chrome: Title visible in near-white text (#F0EFE8) — clear against dark background. Y-axis label readable in light INK. Month tick labels and y-axis tick labels are visible in INK_SOFT (#B8B7B0 in dark mode). Legend frame uses ELEVATED_BG (#242420) with proper text coloring. No dark-on-dark failures observed.
-      Data: Brand green (#009E73) data colors are identical to the light render — only chrome flipped. Mean reference lines render white (#F0EFE8) in dark mode, creating strong contrast against the dark background. Annotation box uses ELEVATED_BG (#242420) with INK_MUTED border, readable.
-      Legibility verdict: PASS — all text readable against dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: near-white title and y title, light-grey ticks, subtle grid and dividers, dark elevated legend frame with light text. No dark-on-dark text.
+      Data: identical green subseries; mean bars flip to near-white and stay prominent.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels, legend all properly sized and readable
-          in both themes. Annotation at fontsize=7 is quite small for a 3200px canvas
-          and would be unreadable at mobile scale.
+        comment: Explicit sizes; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions detected in either render.
-          Annotation box has background that overlays data.
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Brand green lines and mean reference lines clearly visible. Scatter
-          markers at s=16 are small for 300 total points; connected lines compensate
-          but individual markers are harder to spot.
+        comment: Small s=16 markers but the connecting lines carry each subseries;
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Only two visual elements — brand green data and INK-colored mean
-          lines. CVD-safe; no red-green as sole signal.
+        comment: Green subseries vs neutral ink mean lines; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Good proportions, generous whitespace. subplots_adjust
-          used correctly, no clipping or overflow.
+        comment: Canvas gate passed; plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title in correct format. Y-axis label 'Avg. Temperature (°C)' descriptive
-          with units. Month names serve as self-labeling x-axis.
+        comment: Y title with unit; month names label the x axis
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First (and only) series uses #009E73 brand green. Mean lines use
-          INK (neutral semantic anchor, theme-adaptive). Plot backgrounds #FAF8F1
-          / #1A1A17. Both renders theme-correct.'
+        comment: 'Single series in #009E73; theme-correct backgrounds and chrome'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Clean professional design with intentional choices: subtle month
-          separators, annotation callout, proper token hierarchy. Above default 4
-          but not exceptional.'
+        comment: Style-guide baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, x-axis tick marks removed, y-only grid
-          at alpha=0.15, legend and annotation styled with ELEVATED_BG. Multiple refinements
-          clearly applied.
+        comment: X tick marks removed, labels centred per group, padded x limits,
+          faint dividers
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Mean reference lines enable clear seasonal comparison. Warming trend
-          annotation adds explicit narrative. The U-shaped seasonal pattern is unmistakable.
-          Above default 2 due to annotation and intentional data selection.
+        passed: false
+        comment: No focal point beyond the spec's mean lines in the render
     spec_compliance:
       score: 15
       max: 15
@@ -145,30 +117,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct cycle/seasonal subseries plot — 12 month groups, within-group
-          chronological lines, horizontal mean reference lines, shared y-axis.
+        comment: Cycle plot in a single shared panel
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec requirements met: seasonal groups left-to-right, subseries
-          chronological lines, horizontal mean lines, shared y-axis, subtle group
-          separators.'
+        comment: 'C1–C5 all met: calendar order, chronological thin lines, full-width
+          mean lines, shared y axis, light dividers with gaps'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Seasonal groups on x-axis, temperature values on y-axis, years ordering
-          the within-group subseries. All axes show full data range.
+        comment: Marks at their values; y axis automatic around the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-cycle-seasonal · python · matplotlib · anyplot.ai' correct.
-          Legend labels 'Yearly observations (2000–2024)' and 'Monthly mean' are accurate.
+        comment: Mandated title; legend names subseries and mean lines in reader text
     data_quality:
       score: 15
       max: 15
@@ -178,25 +146,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all cycle plot aspects: seasonal variation (mean height differences),
-          within-group trend (upward slopes showing warming), and the interplay between
-          them.'
+        comment: Seasonal mean differences and within-month upward slopes both visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Average monthly temperature for a mid-latitude city, 2000–2024. Realistic
-          values (-2°C Jan to 24°C Jul), realistic warming trend (0.02–0.05°C/yr).
-          Neutral topic.
+        comment: Mid-latitude monthly temperatures 2000–2024 with a modest warming
+          trend; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12 seasonal groups (within spec 4–12), 25 years (~5–30 per group),
-          300 total points (within spec 30–300). Temperature range appropriate for
-          mid-latitude Northern Hemisphere.
+        comment: −3 to 26 °C plausible; 12 × 25 = 300 points within the spec range
     code_quality:
       score: 10
       max: 10
@@ -206,36 +169,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'No functions or classes. Clean linear script: tokens → data → layout
-          → plotting loop → axes styling → output.'
+        comment: 'Flat script: tokens, constants, Data, Plot, Save'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at the top.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 4 imports used: os, matplotlib.pyplot, numpy, matplotlib.lines.Line2D.'
+        comment: os, plt, np, Line2D all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Logical organization. No fake UI or AR-08
-          violations.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Uses subplots_adjust.
-          Uses ax. methods throughout. No deprecated APIs.
+        comment: plot-{THEME}.png, no bbox_inches='tight', current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -243,18 +203,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Proper ax. method usage throughout. ax.hlines for reference lines,
-          ax.axvline for separators, proper tick_params, spine management. Custom
-          Line2D legend handles are idiomatic.
+        comment: Axes API, ax.hlines, custom Line2D legend handles
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: ax.hlines and ax.transAxes annotation are matplotlib-specific, but
-          no truly distinctive features (ConnectionPatch, FancyArrowPatch, inset_axes,
-          etc.) that showcase library depth.
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15760
+    code: no_visible_improvement
+    note: '#15760 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
