@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -44,9 +44,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BID_COLOR = IMPRINT_PALETTE[0]  # first series; green for bid/buy pressure
 ASK_COLOR = IMPRINT_PALETTE[4]  # semantic anchor for loss/sell pressure
-
-# Constants
-N_NEAR = 12  # levels per side counted as the near-mid liquidity zone, drawn with a higher alpha
 
 # Columns: set these to your table's column names
 PRICE = "Price (USD)"  # role: price
@@ -105,8 +102,6 @@ def to_steps(side_df, label):
 
 bid_steps = to_steps(bids, "Bids")
 ask_steps = to_steps(asks, "Asks")
-bid_near = bid_steps.iloc[: 2 * N_NEAR - 1].iloc[::-1]
-ask_near = ask_steps.iloc[: 2 * N_NEAR - 1]
 # Bid steps run from the best bid downward; plotnine sorts lines by x, so hand them over in ascending price order
 bid_steps = bid_steps.iloc[::-1]
 
@@ -134,12 +129,9 @@ title_size = max(8, round(12 * (67 / len(title) if len(title) > 67 else 1.0)))
 
 plot = (
     ggplot(aes(x=PRICE))
-    # Full depth fills — base alpha
-    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=bid_steps, fill=BID_COLOR, alpha=0.25)
-    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=ask_steps, fill=ASK_COLOR, alpha=0.25)
-    # Near-mid-price zone — elevated alpha for visual hierarchy
-    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=bid_near, fill=BID_COLOR, alpha=0.35)
-    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=ask_near, fill=ASK_COLOR, alpha=0.35)
+    # Depth fills
+    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=bid_steps, fill=BID_COLOR, alpha=0.3)
+    + geom_ribbon(aes(ymin=FLOOR, ymax=CUMULATIVE), data=ask_steps, fill=ASK_COLOR, alpha=0.3)
     # Outline strokes
     + geom_line(aes(y=CUMULATIVE), data=bid_steps, color=BID_COLOR, size=0.9)
     + geom_line(aes(y=CUMULATIVE), data=ask_steps, color=ASK_COLOR, size=0.9)
