@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: bode-basic
 created: '2026-03-21T20:51:08Z'
-updated: '2026-12-01T15:17:27Z'
+updated: '2026-12-01T15:26:03Z'
 generated_by: claude-sonnet
-workflow_run: 46675299839
+workflow_run: 46677568790
 issue: 4411
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basi
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - Idiomatic seaborn FacetGrid(row=...) with map_dataframe(sns.lineplot) over a melted
@@ -27,21 +27,14 @@ review:
   - Data block isolated behind column constants, so a user table drops in without
     touching the plot code
   weaknesses:
-  - 'SC-01 (both): dotted full-height vertical lines at the gain and phase crossover
-    frequencies run through both panels — further reference lines the basic variant
-    excludes (C5) → remove them; the margin brackets already mark the crossovers.
-    Likely cause: the ax.axvline loop over [ax_mag, ax_phase] (lines 126-128).'
-  - 'VQ-02 (both): the GM annotation box is placed on the 0 dB reference line and
-    hides it from about 90 to 250 Hz → place the box clear of the 0 dB line (e.g.
-    a larger y offset above it). Likely cause: xytext=(phase_cross_freq * 6, gm_mid_y
-    + 14) puts the box centre at about +5 dB.'
-  - 'Suggestion: an asymmetric annotation offset per panel (GM above the 0 dB line,
-    PM below the -180° line) would make the two margin callouts mirror each other.'
+  - 'Suggestion: placing the GM and PM callouts on the same side of their brackets
+    (both to the right and both toward the open area) would make the two margin labels
+    read as a matched pair.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct (not pure white).
-      Chrome: title 'bode-basic · python · seaborn · anyplot.ai' in dark ink, centred, ~55 % of the width; y-axis titles 'Magnitude (dB)' and 'Phase (°)', x-axis title 'Frequency (Hz)' fully on the canvas; tick labels (10^-1 … 10^3 decades, 0/-50/-100 dB, -90 … -270° every 45°) in INK_SOFT, readable; subtle grid; despined axes with seaborn offset.
-      Data: #009E73 response line in both panels; dashed grey 0 dB and -180° reference lines across the range; blue #4467A3 GM bracket with dot ends at ~16 Hz and boxed bold 'GM 18.7 dB' (the box sits on the 0 dB line); ochre #BD8233 PM bracket at ~4.6 Hz and boxed 'PM 41.8°'; faint dotted full-height crossover lines through both panels.
+      Chrome: title 'bode-basic · python · seaborn · anyplot.ai' in dark ink, centred, ~45 % of the width; y-axis titles 'Magnitude (dB)' and 'Phase (°)', x-axis title 'Frequency (Hz)' fully on canvas; tick labels (10^-1 … 10^3 decades, 0/-50/-100 dB, -90 … -270° every 45°) in INK_SOFT, readable; subtle grid; despined axes with seaborn offset.
+      Data: #009E73 response line in both panels; dashed grey 0 dB and -180° reference lines across the full range; blue #4467A3 GM bracket with dot ends at ~16 Hz and boxed bold 'GM 18.7 dB' below the 0 dB line in empty space; ochre #BD8233 PM bracket at ~4.6 Hz with boxed 'PM 41.8°' above the curve. No extra crossover lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -51,7 +44,7 @@ review:
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -59,22 +52,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes set explicitly (title 12, labels 10, ticks 8, annotations
+        comment: Font sizes set explicitly (title 12, axis titles 10, ticks 8, annotations
           9 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The GM annotation box sits on the 0 dB reference line and covers
-          it from about 90 to 250 Hz (defect line)
+        comment: No text collides with text or data; the GM box now sits below the
+          0 dB line in empty space, the PM box above the phase curve
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 2.5 px response line on 600 points, 7 pt margin markers and dashed
-          reference lines all clearly visible in both themes
+        comment: 2.5 px response line on 600 points, 7 pt margin end markers and dashed
+          reference lines clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -87,20 +80,20 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Panels fill the 3200x1800 canvas with balanced margins; x-axis title
-          fully on canvas
+        comment: Both panels fill the 3200x1800 canvas with balanced margins; x-axis
+          title and decade ticks fully on canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Magnitude (dB), Phase (°), Frequency (Hz) — descriptive with units
+        comment: 'Magnitude (dB), Phase (°), Frequency (Hz): descriptive with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Response line #009E73; GM #4467A3 and PM #BD8233 from Imprint; backgrounds
+        comment: 'Response line #009E73, GM #4467A3 and PM #BD8233 from Imprint; backgrounds
           #FAF8F1 / #1A1A17; chrome theme-correct in both renders'
     design_excellence:
       score: 11
@@ -112,36 +105,33 @@ review:
         max: 8
         passed: true
         comment: Semantic color pairing (GM blue, PM ochre) carried through bracket,
-          end markers, arrow and boxed bold label on an elevated-surface fill; clear
-          type hierarchy title 12 / labels 10 / ticks 8
+          end dots, arrow and bold boxed value on the elevated surface; clear type
+          hierarchy 12 / 10 / 9 / 8
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: sns.despine(offset=8) detaches the spines; the x grid is deliberately
-          lighter (alpha 0.12, 0.5 px) than the y grid, and the phase axis is ticked
-          every 45°
+        comment: sns.despine(offset=8) detaches the spines; x grid deliberately lighter
+          (alpha 0.12, 0.5 px) than the y grid; phase ticked every 45°
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
         comment: 'The two margins are the focal point: colored brackets with dot ends
-          and bold boxed values draw the eye to stability. The full-height crossover
-          lines are an excluded addition and earn nothing'
+          and bold boxed values draw the eye to stability'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Correct dual-panel Bode plot, but dotted full-height crossover lines
-          in both panels are further reference lines the basic variant excludes (C5)
-          (defect line)
+        comment: Correct dual-panel Bode plot of one system; only the reference lines,
+          margin markings and grid the Notes ask for
       - id: SC-02
         name: Required Features
         score: 4
@@ -179,8 +169,8 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Type-1 open-loop control loop with poles at 5 Hz and 50 Hz — realistic,
-          neutral engineering context
+        comment: 'Type-1 open-loop control loop with poles at 5 Hz and 50 Hz: realistic,
+          neutral engineering context'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
@@ -223,8 +213,7 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, default bbox_inches, current seaborn 0.13
-          API
+        comment: Saves plot-{THEME}.png with default bbox; current seaborn 0.13 API
     library_mastery:
       score: 6
       max: 10
@@ -234,8 +223,9 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: FacetGrid(row=...) with map_dataframe(sns.lineplot) over a long-form
-          table, sns.set_theme rc tokens, sns.despine — idiomatic figure-level seaborn
+        comment: 'FacetGrid(row=...) with map_dataframe(sns.lineplot) over a melted
+          long-form table, sns.set_theme rc tokens, sns.despine: idiomatic figure-level
+          seaborn'
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -246,13 +236,12 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T15:13:41Z'
+  rendered_at: '2026-12-01T15:22:49Z'
 impl_tags:
   dependencies: []
   techniques:
-  - faceting
   - annotations
-  - subplots
+  - faceting
   patterns:
   - data-generation
   - wide-to-long
@@ -260,3 +249,4 @@ impl_tags:
   - interpolation
   styling:
   - publication-ready
+  - grid-styling
