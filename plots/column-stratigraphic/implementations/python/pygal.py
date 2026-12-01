@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -187,6 +187,8 @@ custom_style = Style(
     title_font_family="'DejaVu Sans Mono', 'Courier New', monospace",
     label_font_family="'DejaVu Sans Mono', 'Courier New', monospace",
     stroke_width=2,
+    opacity="1",
+    opacity_hover="1",
 )
 
 # Depth axis: bars stack upward from the base, but ticks read as depth-down
@@ -334,17 +336,18 @@ if bars:
     # Bottom legend: one swatch per unique lithology, in first-appearance order
     seen = lithologies
     sw = 52
-    gap = (2400 - 120) / len(seen)
-    leg_y = 2400 - 150
+    n_cols = 4
+    col_w = (2400 - 240) / n_cols
     for i, lith in enumerate(seen):
-        lx = 120 + i * gap
+        lx = 120 + (i % n_cols) * col_w
+        leg_y = 2400 - 200 + (i // n_cols) * 90
         overlay.append(
             f'<rect x="{lx:.1f}" y="{leg_y - sw / 2:.1f}" width="{sw}" height="{sw}" '
             f'fill="url(#pat-{lith})" stroke="{INK}" stroke-width="2"/>'
         )
         overlay.append(
             f'<text x="{lx + sw + 14:.1f}" y="{leg_y:.1f}" '
-            f'font-family="DejaVu Sans Mono, monospace" font-size="34" fill="{INK_SOFT}" '
+            f'font-family="DejaVu Sans Mono, monospace" font-size="44" fill="{INK_SOFT}" '
             f'text-anchor="start" dominant-baseline="central">{lith}</text>'
         )
 
