@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: climograph-walter-lieth
 created: '2026-06-15T01:25:36Z'
-updated: '2026-12-01T19:16:08Z'
+updated: '2026-12-01T19:25:00Z'
 generated_by: claude-sonnet
-workflow_run: 46722525028
+workflow_run: 46724570960
 issue: 8656
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,67 +12,62 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/climograp
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/climograph-walter-lieth/python/letsplot/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Humid and arid fills computed on a fine interpolated grid, so blue and red switch
-    exactly where the curves cross (Mar–Apr, Sep–Oct)
-  - Walter-Lieth 1:2 scaling with both zeros on one baseline and the conventional
-    0/20/40/60/100 mm right-axis ticks
-  - 'Header and title computed from the table: Tmean 18.5 °C and P 382 mm match the
-    data'
-  - Color plus linetype (solid red vs dashed blue) through merged scale_color_manual/scale_linetype_manual
-    legend keeps the series apart without hue alone
-  - Theme tokens on all chrome, ribbon outlines removed and fill alpha raised on the
-    dark page so both renders read cleanly
+  - Humid and arid fills are two geom_ribbon layers over a fine np.interp grid (max/min
+    of the two curves), so blue and red switch exactly where the curves cross (Mar–Apr,
+    Sep–Oct) in both renders
+  - Walter-Lieth 1:2 scaling (MM_PER_DEGREE = 2) with both zeros on one baseline,
+    left ticks 0/10/20/30 °C and the conventional 0/20/40/60/100 mm right-axis ticks
+  - 'Header computed from the table: station in the title prefix, elevation, Tmean
+    18.5 °C, P 382 mm and the normals period in the subtitle, all matching the data'
+  - Long-format df_lines with merged scale_color_manual + scale_linetype_manual gives
+    one legend where temperature (solid red) and precipitation (dashed blue) differ
+    by line style as well as hue
+  - Manual right axis drawn in the precipitation blue with tick labels and rotated
+    title matched in size to the left axis, so precipitation reads off its own axis
+  - Theme tokens on all chrome, ribbon outlines removed and the fill alpha raised
+    on the dark page so both fills read clearly in both themes
+  - Saves PNG plus interactive HTML through ggsave
   weaknesses:
-  - 'VQ-01 (both): the right-axis tick labels (geom_text size 3.5) and the rotated
-    ''Precipitation (mm)'' title (size 4.2) render at about two-thirds the height
-    of the left axis''s 10 pt ticks and 12 pt title → match the left axis (about +1
-    to +1.5 in geom_text size). Likely cause: the size of the df_rtick_labels and
-    df_rax_title geom_text layers.'
-  - 'VQ-02 (both): the dashed 0 °C line runs past Dec across the manual right axis
-    and strikes through its ''0'' tick label → keep the label clear of the line. Likely
-    cause: geom_hline spans the full x range up to n_months + 3.4.'
-  - 'VQ-05 (both): the x range runs to 15.4 for a right axis at 12.55, so the right
-    fifth of the panel is empty apart from the right-axis title, which floats far
-    from its tick labels → tighten the x limit by about −1.4 and set the title close
-    to the ticks. Likely cause: scale_x_continuous limits (0.4, n_months + 3.4) and
-    x_rax + 1.75.'
   - 'Suggestion: a y-only grid (panel_grid_major_x=element_blank()) would let the
-    fills breathe.'
+    fills breathe and stop the vertical grid lines running through the humid/arid
+    areas.'
+  - 'Suggestion: ending the grid lines and the x-axis line at the manual right axis
+    would make the right edge of the panel read as a clean frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no panel box, subtle 15% grid on both axes.
-      Chrome: title 'Athens, Greece · climograph-walter-lieth · python · letsplot · anyplot.ai' in dark ink, subtitle '107 m a.s.l. | Tmean = 18.5°C | P = 382 mm yr⁻¹ | 1991–2020 normals'; left axis 'Temperature (°C)' ticks 0–30; month ticks Jan–Dec; manual right axis in blue with 0/20/40/60/100 mm ticks and rotated 'Precipitation (mm)' title, both smaller than the left axis text; bottom legend 'Temperature (°C)' / 'Precipitation (mm)'. All readable.
-      Data: red solid temperature line (#AE3030) with points, blue dashed precipitation line (#4467A3) with points; translucent blue humid fills Jan–Mar and Oct–Dec, translucent red arid fill Apr–Sep, switching exactly at the crossings; dashed 0 °C line that crosses the right axis '0' label.
+      Background: warm off-white #FAF8F1, no panel box, subtle 15 % grid on both axes; 3200x1800 landscape.
+      Chrome: title 'Athens, Greece · climograph-walter-lieth · python · letsplot · anyplot.ai' in dark ink (~67 % of width), subtitle header '107 m a.s.l. | Tmean = 18.5°C | P = 382 mm yr⁻¹ | 1991–2020 normals' in soft ink; left axis 'Temperature (°C)' with ticks 0/10/20/30; month ticks Jan–Dec; manual right axis in blue with ticks 0/20/40/60/100 and rotated 'Precipitation (mm)' title, now the same visual size as the left axis text and placed right next to its tick labels; bottom legend 'Temperature (°C)' / 'Precipitation (mm)' with line+point glyphs. All text readable.
+      Data: red solid temperature line (#AE3030) with points, blue dashed precipitation line (#4467A3) with points; translucent blue humid fill Jan–Mar and Oct–Dec, translucent red arid fill Apr–Sep, switching exactly at the crossings; dashed 0 °C reference line ending at the right axis, clear of its '0' label. No frost months (Athens) and no month above 100 mm.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles, ticks and legend in light ink; no dark-on-dark text; right-axis labels in blue remain readable.
-      Data: same #AE3030 and #4467A3 as the light render; fills drawn at higher alpha so the red and blue areas read clearly on the dark page.
+      Chrome: title, subtitle, axis titles, month and temperature ticks, legend text in light ink; right-axis ticks and title in the same blue, readable; legend box on the elevated dark surface; no dark-on-dark text.
+      Data: same #AE3030 and #4467A3 as the light render; fills drawn at higher alpha so the red and blue areas read clearly on the dark page; dashed 0 °C line in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Theme text explicitly sized and readable in both themes; the manual
-          right-axis tick labels and title read smaller than the left axis (defect
-          line)
+        comment: All sizes set explicitly; right-axis tick labels (geom_text size
+          5) and rotated title (size 6) now match the left axis; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The dashed 0 °C line strikes through the right axis's '0' tick label
-          (defect line); no other collisions
+        comment: No collisions; the 0 °C line now ends at the right axis, clear of
+          its '0' label
       - id: VQ-03
         name: Element Visibility
         score: 6
@@ -85,28 +80,29 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Red/blue plus solid/dashed linetype, so hue is not the only signal
+        comment: Red vs blue plus solid vs dashed linetype, so hue is not the only
+          signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas; the right fifth of the panel is empty apart
-          from a far-off right-axis title (defect line)
+        comment: 3200x1800; x range tightened to 14.1 so the right-axis title sits
+          beside its ticks; the empty upper band is the 100 mm tick the Notes require
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (°C) and Precipitation (mm) with units; header subtitle
-          descriptive
+        comment: Temperature (°C) and Precipitation (mm) with units; month labels
+          self-explanatory
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception: temperature #AE3030 (pos 5), precipitation #4467A3
-          (pos 3), identical in both themes; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Imprint semantic exception: temperature #AE3030, precipitation #4467A3,
+          identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct'
     design_excellence:
       score: 9
       max: 20
@@ -117,14 +113,15 @@ review:
         max: 8
         passed: true
         comment: 'Style-guide baseline: tokenized chrome, subtitle header; nothing
-          beyond it in typography'
+          decided beyond it in typography'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Ribbon outlines removed (size=0) so fills meet the curves cleanly,
-          theme-dependent fill alpha, no panel box; grid kept on both axes
+        comment: 'Beyond baseline: ribbon outlines removed (size=0) so fills meet
+          the curves cleanly and a theme-dependent fill alpha; grid kept on both axes
+          and running past the right axis'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -147,23 +144,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 1:2 scaling, right axis 0/20/40/60/100 mm, humid/arid fills switching
-          at the crossings (C3), header with station, elevation, Tmean, P; no frost
-          months in Athens data (permitted)
+        comment: C1 months in order, 1:2 scaling, shared zero; C2 red line / blue
+          line on own axes; C3 fills switch at crossings; C5 header with station,
+          elevation, Tmean, P; C4 and frost marks not triggered by the Athens data
+          (permitted)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both zeros on one baseline, 10 °C aligned with 20 mm, every point
-          at its value; fills interpolated so no false envelope
+        comment: Every monthly value at its scale position; axis range follows the
+          data and the Notes' 100 mm tick; no displaced marks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'Athens, Greece · climograph-walter-lieth · python · letsplot
-          · anyplot.ai'; legend 'Temperature (°C)' / 'Precipitation (mm)'
+        comment: Title '{Station} · climograph-walter-lieth · python · letsplot ·
+          anyplot.ai'; legend entries readable full headers
     data_quality:
       score: 15
       max: 15
@@ -173,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows humid and arid periods with two crossings, the full annual
-          cycle and header
+        comment: Both a humid and an arid period with two crossings; frost and perhumid
+          band not applicable to this data
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real Athens 1991–2020 normals, neutral
+        comment: Athens 1991–2020 normals, a Mediterranean station as the spec's example
+          suggests; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: header Tmean 18.5 °C = mean of the 12 values; P 382 mm
-          = sum of the 12 values, both computed from df; Jul 29.0 °C / 6 mm read correctly
-          off the axes'
+        comment: 'Checked: Tmean 18.5 °C = mean of the 12 temps, P 382 mm = sum of
+          the 12 totals, both computed; 10 °C aligns with 20 mm on the render'
     code_quality:
       score: 10
       max: 10
@@ -198,14 +196,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → Data block → plot → save, top to bottom, no
-          functions
+        comment: Flat Imports → constants → data → plot → save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic climate normals
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,41 +214,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fine-grid np.interp for crossings is concise; manual right axis needed
-          (no secondary axis in lets-plot)
+        comment: np.interp for the crossing grid; the manual right axis is needed
+          because lets-plot has no secondary axis
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: ggsave plot-{THEME}.png scale=4 and plot-{THEME}.html
+        comment: plot-{THEME}.png at scale 4 and plot-{THEME}.html
     library_mastery:
-      score: 5
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Layered grammar with long-format data so scale_color_manual and scale_linetype_manual
-          merge into one legend; geom_ribbon pair for fills
+        comment: Grammar-of-graphics layering with geom_ribbon/geom_line/geom_point
+          and manual scales; right axis hand-built from segments and text
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: Nothing beyond what the library prompt mandates
+        comment: Nothing beyond what the library prompt mandates; HTML export is standard
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-01T19:11:57Z'
+  rendered_at: '2026-12-01T19:21:22Z'
 impl_tags:
   dependencies: []
   techniques:
   - twin-axes
-  - manual-ticks
   - layer-composition
+  - manual-ticks
+  - annotations
   - html-export
   patterns:
   - wide-to-long
@@ -259,3 +257,4 @@ impl_tags:
   - interpolation
   styling:
   - alpha-blending
+  - grid-styling
