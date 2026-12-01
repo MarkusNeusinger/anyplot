@@ -1,7 +1,7 @@
 #' anyplot.ai
 #' feynman-basic: Feynman Diagram for Particle Interactions
 #' Library: ggplot2 4.0.3 | R 4.6.1
-#' Quality: 85/100 | Updated: 2026-12-01
+#' Quality: 86/100 | Updated: 2026-12-01
 
 library(ggplot2)
 library(dplyr)
@@ -97,12 +97,12 @@ vertices <- tibble(
 
 # Particle labels — colored to match their line type
 labels_df <- tibble(
-  x     = c(0.5,      0.5,      9.0,       15.75,     15.75,     5.4,        12.7),
-  y     = c(7.6,      1.4,      4.75,      7.8,       1.2,       4.5,        4.5),
-  label = c("g",      "g",      "H",       "γ",       "γ",       "t",        "t"),
-  hjust = c(1.0,      1.0,      0.5,       0.0,       0.0,       0.5,        0.5),
-  vjust = c(0.5,      0.5,      0.0,       0.5,       0.5,       0.5,        0.5),
-  col   = c(COL_GLUON, COL_GLUON, COL_BOSON, COL_PHOTON, COL_PHOTON, COL_FERMION, COL_FERMION)
+  x     = c(0.5,  0.5,  9.0,  15.75, 15.75, 6.2, 6.2, 4.15, 11.8, 11.8, 13.85),
+  y     = c(7.6,  1.4,  4.75, 7.8,   1.2,   5.7, 3.3, 4.5,  5.7,  3.3,  4.5),
+  label = c("g",  "g",  "H",  "γ",   "γ",   "t", "t", "t",  "t",  "t",  "t"),
+  hjust = c(1.0,  1.0,  0.5,  0.0,   0.0,   0.5, 0.5, 0.5,  0.5,  0.5,  0.5),
+  vjust = c(0.5,  0.5,  0.0,  0.5,   0.5,   0.5, 0.5, 0.5,  0.5,  0.5,  0.5),
+  col   = c(rep(COL_GLUON, 2), COL_BOSON, rep(COL_PHOTON, 2), rep(COL_FERMION, 6))
 )
 
 # --- Title ------------------------------------------------------------------
