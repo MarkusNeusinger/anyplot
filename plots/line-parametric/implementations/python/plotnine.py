@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -65,8 +65,8 @@ df = pd.DataFrame(
     {
         CURVE: ["Lissajous · x = sin(3t), y = sin(2t)"] * n_points + ["Spiral · x = t·cos(t), y = t·sin(t)"] * n_points,
         T: np.concatenate([t_liss, t_spiral]),
-        X: np.concatenate([np.sin(3 * t_liss), t_spiral * np.cos(t_spiral) / (4 * np.pi)]),
-        Y: np.concatenate([np.sin(2 * t_liss), t_spiral * np.sin(t_spiral) / (4 * np.pi)]),
+        X: np.concatenate([np.sin(3 * t_liss), t_spiral * np.cos(t_spiral)]),
+        Y: np.concatenate([np.sin(2 * t_liss), t_spiral * np.sin(t_spiral)]),
     }
 )
 
