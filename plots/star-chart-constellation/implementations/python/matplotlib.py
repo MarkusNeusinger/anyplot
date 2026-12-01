@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-17
+Quality: 76/100 | Updated: 2026-06-17
 """
 
 import os
