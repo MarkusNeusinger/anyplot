@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 # Remove the script's own directory from sys.path so that `import bokeh` resolves
