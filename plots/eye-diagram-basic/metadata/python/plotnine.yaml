@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:34:55Z'
-updated: '2026-12-01T18:00:13Z'
+updated: '2026-12-01T18:07:38Z'
 generated_by: claude-sonnet
-workflow_run: 46708268255
+workflow_run: 46709906457
 issue: 4561
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,74 +12,66 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'imprint_seq fields ramp with the theme''s own stops via scale_fill_gradientn(values=...):
-    pale mint → deep violet on light, dark olive → pale blue on dark, so the dense
-    levels stand out and rare excursions recede in both themes'
+  - 'imprint_seq fields ramp with the theme''s own stops via scale_fill_gradientn(values=...),
+    drawn opaque: pale mint to deep violet on light, dark olive to pale blue on dark,
+    so the dense levels stand out and rare excursions recede'
   - geom_bin2d with after_stat('count') lets the grammar compute the trace density
     instead of hand-binning
-  - Data clipped to the [0, 2] UI window, so the axis ends cleanly at 2 UI
-  - Eye height and width measurements derived from the simulated data, colour-keyed
-    to their dashed markers, labels placed inside the open eye clear of each other
+  - Jitter applied to the transition times before band-limiting, so both eyes fold
+    into continuous crossings at 0, 1 and 2 UI with no seam
+  - Eye height (0.87 V) and width (0.81 UI) derived from the simulated data, colour-keyed
+    to their dashed markers at a legible 8 pt inside the open eye
   - Theme tokens threaded through every chrome element; both renders fully legible
   weaknesses:
-  - 'VQ-01 (both): the Eye Height / Eye Width annotation text at size 6 (6 pt) reads
-    small beside the 8 pt tick and legend labels → 8 pt (+2). Likely cause: annotate(''text'',
-    size=6).'
-  - 'VQ-07 (both): the density cells are drawn at alpha=0.9, so they mix with the
-    page and no longer match the colorbar''s ramp colors, against the style guide''s
-    opaque-ramp rule → alpha 1. Likely cause: geom_bin2d(..., alpha=0.9).'
-  - 'SC-02 (both): C1/C4 partly missed in the second eye: between 1.0 and 1.2 UI and
-    1.8 and 2.0 UI the rising and falling edges dissolve into a diffuse wash, and
-    the crossing at 1 UI is cut by a vertical seam, so only the first eye shows crisp
-    crossings → both eyes folded with continuous, crossing edges. Likely cause: jitter
-    applied as a constant time shift to each whole bit''s sample block (jittered_t[start:end]
-    += ...), so the second UI of every window is shifted against the first and each
-    transition straddling the bit boundary is torn in two; jitter the transition times
-    before band-limiting instead.'
-  - 'Suggestion: the unused trace_id column could be dropped from the data frame or
-    used as the group for a geom_path density variant.'
+  - 'SC-02 (both): C4 partly missed: the rising and falling edges are straight diagonal
+    ramps between 0 and 1 V around the crossings at 0, 1 and 2 UI, the spec asks for
+    raised-cosine or sigmoid band-limiting instead of straight ramps → S-shaped edges
+    that flatten into the levels. Likely cause: np.convolve with a flat moving-average
+    kernel (np.ones(kernel_len)/kernel_len), which turns each step into a linear ramp.'
+  - 'Suggestion: the unused trace_id column could be dropped from the data frame.'
+  - 'Suggestion: an x-axis break at 2.0 UI is not labelled because the axis ends just
+    below 2; limits=(0, 2) would show the window''s end.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'eye-diagram-basic · python · plotnine · anyplot.ai' about 58 % of the width; 'Voltage (V)' and 'Time (UI)' in dark ink; ticks 0.0/0.5/1.0 and 0.0-1.5 readable; 'Trace Density' colorbar on an elevated box at the right with ticks 50-200.
-      Data: geom_bin2d density field on the imprint_seq light fields ramp (pale mint low → brand green #009E73 → deep blue → dark violet high). The 0 V and 1 V levels are the darkest bands, the crossings at 0 and 1 UI are clear in the first eye; the second eye (1-2 UI) has diffuse washed edges and a faint vertical seam at 1 UI. Open eyes show the page. Lavender dashed eye-height marker at 0.5 UI with 'Eye Height 0.87 V', ochre dashed eye-width line at 0.5 V with 'Eye Width 0.86 UI' to its left, both at about 6 pt. X axis ends at 2.0 UI.
+      Chrome: bold dark title 'eye-diagram-basic · python · plotnine · anyplot.ai' at about 58 % of the width; 'Voltage (V)' (horizontal, left) and 'Time (UI)' in dark ink; ticks 0.0/0.5/1.0 and 0.0-1.5 readable; 'Trace Density' colorbar in an elevated box at the right, ticks 50-200.
+      Data: opaque geom_bin2d density field on the imprint_seq light fields ramp (pale mint low -> #009E73 -> deep blue -> dark violet high). The 0 V and 1 V levels are the darkest bands; both eyes (0-1 and 1-2 UI) are open with page-colored interiors, and the transitions cross as continuous X shapes at 0, 1 and 2 UI with no seam. Edges are straight diagonal ramps. Lavender dashed eye-height marker at 0.5 UI with 'Eye Height 0.87 V', ochre dashed eye-width line at 0.5 V with 'Eye Width 0.81 UI', both labels at about 8 pt inside the first eye.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title, axis titles and ticks in light ink, all readable; colorbar box on #242420 with light labels; no dark-on-dark text.
-      Data: the dark fields ramp (dark olive low → brand green → pale blue high): rare excursions recede into the page, the levels glow pale blue. Annotation colors identical to the light render. Same seam and smeared second-eye edges.
+      Data: dark fields ramp (dark olive low -> #009E73 -> pale blue high): rare excursions recede into the page, the levels glow pale blue, crossings green. Annotation colors identical to the light render.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis titles 10pt, ticks and legend 8pt, readable in both
-          themes; the eye height/width annotations at 6pt read small beside the 8pt
-          ticks (defect line)
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and annotation text
+          at about 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; the Eye Width label now sits left of the eye-height
-          line
+        comment: No text collisions; annotation labels sit inside the open eye, clear
+          of the density cells and of each other
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 240x150 bins resolve levels, crossings and outliers; colorbar visible
-          in both themes
+        comment: 240x150 bins resolve the levels, the crossings and the outliers;
+          colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -92,8 +84,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas, colorbar balanced on the right,
-          nothing cut off
+        comment: 3200x1800 canvas, the eye fills the panel, colorbar balanced at the
+          right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -102,11 +94,11 @@ review:
         comment: Time (UI) and Voltage (V)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: imprint_seq fields stops per theme via scale_fill_gradientn; but
-          the cells are drawn at alpha 0.9, against the opaque-ramp rule (defect line)
+        comment: 'imprint_seq fields stops per theme via scale_fill_gradientn, cells
+          opaque; page #FAF8F1 / #1A1A17'
     design_excellence:
       score: 10
       max: 20
@@ -116,23 +108,22 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme_void, theme tokens, Imprint ramp; annotation
-          colors from the palette'
+        comment: 'Style-guide baseline: theme_void, theme tokens, Imprint ramp and
+          palette annotation colors'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Annotation text placed inside the open eye on either side of the
-          height marker, clear of data and of each other; hairline axis lines instead
-          of a grid
+        comment: Annotation labels placed inside the open eye on either side of the
+          height marker, clear of the data; hairline axis lines instead of a grid
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Chose to show data-derived eye height (0.87 V) and width (0.86 UI)
-          measurements, colour-keyed to their dashed markers, as the focal reading
+        comment: Chose data-derived eye height and width read-outs, colour-keyed to
+          their dashed markers, as the focal reading of the first eye
     spec_compliance:
       score: 14
       max: 15
@@ -142,29 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Density eye diagram; only the allowed eye height/width annotations
-          added
+        comment: Density eye diagram; only the color bar and the eye height/width
+          annotations the Notes allow
       - id: SC-02
         name: Required Features
         score: 3
         max: 4
-        passed: true
-        comment: 'C2, C3, C5 met; C1/C4 partly missed: the second eye (1-2 UI) shows
-          no crisp rising/falling edges, the crossing at 1 UI is split by a vertical
-          seam (defect line)'
+        passed: false
+        comment: C1, C2, C3, C5 met; both eyes fold into continuous crossings, but
+          the moving-average kernel turns each transition into a straight ramp (C4,
+          defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time clipped to the [0, 2] UI window, axis fitted to it; levels at
-          0 and 1 V
+        comment: Time clipped to the [0, 2] UI window and the axis fitted to it; levels
+          at 0 and 1 V
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; colorbar titled Trace Density
+        comment: Title in the mandated format; colorbar titled Trace Density
     data_quality:
       score: 15
       max: 15
@@ -174,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Levels, crossings, jitter and noise bands, outliers into the eye
+        comment: Levels, crossings, jitter and noise bands and outliers into the eye
           all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated NRZ link, 400 traces x 150 samples/UI
+        comment: Simulated NRZ serial link, 400 traces x 150 samples per UI
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code: noise sigma 0.05 (5 % of 1 V), jitter sigma 0.03
-          UI, levels 0/1 V, window 2 UI'
+        comment: 'Checked in code: noise sigma 0.05 (5 % of the 1 V swing), jitter
+          sigma 0.03 UI, levels 0/1 V, 2 UI window; render shows levels at 0 and 1
+          V'
     code_quality:
       score: 10
       max: 10
@@ -222,9 +214,9 @@ review:
         score: 1
         max: 1
         passed: true
-        comment: plot.save to plot-{THEME}.png at dpi 400
+        comment: plot.save to plot-{THEME}.png at dpi 400, current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -232,30 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'geom_bin2d with after_stat(''count'') and scale_fill_gradientn with
-          stop positions as values: the grammar computes the density'
+        comment: geom_bin2d with after_stat('count') lets the grammar compute the
+          density, and scale_fill_gradientn(values=...) places the ramp stops
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: false
-        comment: after_stat mapping of the computed bin count is a grammar-of-graphics
-          idiom; nothing else distinctive
+        passed: true
+        comment: after_stat mapping of the computed bin count is a grammar idiom;
+          nothing else distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T17:56:03Z'
+  rendered_at: '2026-12-01T18:04:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - heatmap
   - colorbar
   - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - binning
+  - rolling-window
   styling:
-  - publication-ready
-  - alpha-blending
+  - custom-colormap
