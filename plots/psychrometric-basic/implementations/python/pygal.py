@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -155,6 +155,9 @@ custom_style = Style(
     major_guide_stroke_color=GRID,
 )
 
+# pygal's stylesheet sets stroke-width on every `.reactive` path from Style.stroke_width, which
+# beats the per-series stroke_style width; restate the two emphasised widths (saturation curve,
+# process path: serie-1 and the last, serie-33) on the paths themselves.
 chart = pygal.XY(
     width=3200,
     height=1800,
@@ -178,6 +181,11 @@ chart = pygal.XY(
     margin_bottom=20,
     margin_left=30,
     margin_right=40,
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.series.serie-1 .reactive{stroke-width:6 !important}.series.serie-33 .reactive{stroke-width:5 !important}",
+    ],
 )
 
 # Comfort zone first → brand green, and drawn beneath every property line
@@ -257,15 +265,15 @@ for rh, t_l in rh_label_t.items():
     w_l = 0.62198 * (rh * pws_l) / (P_ATM - rh * pws_l) * 1000
     sx = x_at_0 + t_l * px_per_t
     sy = y_at_0 + w_l * px_per_w
-    labels.append((sx, sy - 14, f"{int(rh * 100)}%", BLUE, 36, "middle", 0))
+    labels.append((sx, sy - 14, f"{int(rh * 100)}%", BLUE, 42, "middle", 0))
 
 # Diagonal family labels — rotated to match each line's local slope
 diagonals = [
-    (wb_px, [5, 15, 25], 0.50, "Tw {k}°C", CYAN, 32),
-    (en_px, [20, 50, 70], 0.40, "h={k} kJ/kg", OCHRE, 32),
-    (sv_px, [0.88, 0.92], 0.66, "v={k} m³/kg", LAV, 30),
+    (wb_px, [5, 15, 25], 0.58, ("Tw ", "°C"), CYAN, 40),
+    (en_px, [30, 50, 70], 0.40, ("h=", " kJ/kg"), OCHRE, 40),
+    (sv_px, [0.88, 0.92], 0.66, ("v=", " m³/kg"), LAV, 40),
 ]
-for line_px, keys, frac, template, color, size in diagonals:
+for line_px, keys, frac, (prefix, suffix), color, size in diagonals:
     for k in keys:
         pts = line_px[k]
         i = int(len(pts) * frac)
@@ -273,18 +281,18 @@ for line_px, keys, frac, template, color, size in diagonals:
         x0, y0 = pts[max(0, i - 4)]
         x1, y1 = pts[min(len(pts) - 1, i + 4)]
         ang = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        labels.append((sx, sy - 12, template.format(k=k), color, size, "middle", ang))
+        labels.append((sx, sy - 12, f"{prefix}{k}{suffix}", color, size, "middle", ang))
 
 # Comfort zone, HVAC state points
 # Anchored low in the zone (≈37% RH) so it clears the crowded 40%/60% RH band above
 cz_pws = float(np.interp(23, t_grid, pws_grid))
-cz_w = 0.62198 * (0.37 * cz_pws) / (P_ATM - 0.37 * cz_pws) * 1000
-labels.append((x_at_0 + 23 * px_per_t, y_at_0 + cz_w * px_per_w, "Comfort Zone", GREEN, 36, "middle", 0))
+cz_w = 0.62198 * (0.34 * cz_pws) / (P_ATM - 0.34 * cz_pws) * 1000
+labels.append((x_at_0 + 23 * px_per_t, y_at_0 + cz_w * px_per_w, "Comfort Zone", GREEN, 38, "middle", 0))
 
 ax, ay = x_at_0 + state_a[0] * px_per_t, y_at_0 + state_a[1] * px_per_w
-labels.append((ax + 24, ay - 16, "A · 35°C, 60% RH", RED, 34, "start", 0))
+labels.append((ax + 24, ay - 16, "A · 35°C, 60% RH", RED, 40, "start", 0))
 bx, by = x_at_0 + state_b[0] * px_per_t, y_at_0 + state_b[1] * px_per_w
-labels.append((bx - 24, by - 18, "B · 24°C, 50% RH", RED, 34, "end", 0))
+labels.append((bx - 24, by - 18, "B · 24°C, 50% RH", RED, 40, "end", 0))
 
 # A thin page-background halo (paint-order stroke) keeps labels legible over lines
 label_svg = []
