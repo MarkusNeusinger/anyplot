@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: pending | Updated: 2026-06-20
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
