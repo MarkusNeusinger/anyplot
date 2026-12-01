@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: feynman-basic
 created: '2026-03-07T21:21:57Z'
-updated: '2026-11-30T19:31:33Z'
+updated: '2026-12-01T14:56:39Z'
 generated_by: claude-sonnet
-workflow_run: 46495125269
+workflow_run: 46672002538
 issue: 4667
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,36 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 83
 review:
   strengths:
-  - 'Each particle type drawn in its own line style, distinguishable by shape alone:
-    solid fermions with arrows, a wavy photon, looped gluon and dashed boson glyphs
-    in the key (C1)'
-  - 'Every fermion arrowhead sits at its line''s midpoint, clear of the vertex dots:
-    e⁻ and μ⁺ point into their vertices, e⁺ and μ⁻ point away, so the fermion flow
-    runs unbroken through both vertices (C2)'
-  - Lines meet exactly at the vertex dots, every propagator carries its symbol (e⁻,
-    e⁺, μ⁻, μ⁺, γ) next to its own line, and a left-to-right time arrow is labelled
-    (C3, C4)
-  - 'Full theme adaptation: vertex dots, time arrow and key labels flip via INK tokens
-    while the Imprint particle colors stay identical in both renders'
-  - Layered plotnine geoms from small data frames (geom_segment with arrow(), geom_path
-    for the wave, geom_point for vertices) with coord_fixed and theme_void
+  - 'All four particle types in the one diagram, distinguishable by shape alone: solid
+    top-quark lines with arrows, curly looped gluons, wavy photons and a dashed Higgs
+    (C1)'
+  - Fermion arrows circulate one way round each closed top-quark triangle (A→C→B→A,
+    D→E→F→D), so the flow runs unbroken through every vertex (C2)
+  - Every line ends exactly on its vertex dot, and every propagator carries its symbol
+    beside its own line; the 't' labels sit on each edge's outward normal (C3)
+  - Mirror-symmetric schematic layout with a labelled left-to-right time arrow and
+    a four-glyph line-style key whose glyphs match the diagram (C4, C5)
+  - 'Full theme adaptation: vertex dots, labels, time arrow and key text flip via
+    INK tokens while the Imprint particle colors stay identical'
+  - Idiomatic layered plotnine geoms from small data frames (geom_segment with arrow(),
+    geom_path for coils and waves, geom_point for vertices) on coord_fixed and theme_void
   weaknesses:
-  - 'Suggestion: the gluon key glyph''s loops overlap tightly; slightly wider loop
-    spacing would read more clearly as a coil.'
+  - 'Suggestion: the size-8 vertex dots cover much of the short Higgs line between
+    the triangles; slightly smaller dots or a wider gap would show more of its dashes.'
+  - 'Suggestion: the g and γ end labels could take their line colors, as the ''t''
+    labels do, to tie each symbol to its line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no axes, ticks or grid (theme_void).
-      Chrome: bold near-black title 'feynman-basic · python · plotnine · anyplot.ai' centred at the top; italic 'time' label above a dark-grey left-to-right arrow; key labels Fermion / Photon / Gluon / Scalar Boson in INK_SOFT — all clearly readable.
-      Data: s-channel e⁻e⁺ → γ → μ⁻μ⁺ diagram: four green #009E73 fermion lines with closed arrowheads at their midpoints (e⁻ and μ⁺ pointing into the vertices, e⁺ and μ⁻ away), two near-black vertex dots joined by a lavender #C475FD wavy photon labelled γ; bold green particle labels at the line ends. Key row: green arrow line, lavender wave, blue #4467A3 looped gluon, ochre #BD8233 dashed boson.
+      Chrome: bold near-black title 'feynman-basic · python · plotnine · anyplot.ai' centred at the top; italic grey 'time' label above a dark-grey left-to-right arrow; key labels Fermion / Photon / Gluon / Scalar Boson in INK_SOFT under their glyphs; all readable.
+      Data: gg → H → γγ: two blue #4467A3 curly gluons enter from the left corners into a green #009E73 top-quark triangle with arrowheads circulating clockwise, a short ochre #BD8233 dashed Higgs line joins its right corner to a mirrored second triangle, two lavender #C475FD wavy photons leave to the right; six near-black vertex dots; bold labels g, g, H, γ, γ in ink and six green 't' labels outside each edge. Key row: green arrow, lavender wave, blue coil, ochre dashes.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in near-white, time label and arrow and key labels in light grey; no dark-on-dark text anywhere.
-      Data: the particle and key colors are identical to the light render; only the vertex dots flip to near-white #F0EFE8, which stays visible against the background and the lines.
+      Chrome: title and particle labels near-white, time arrow and key labels light grey; no dark-on-dark text anywhere.
+      Data: the particle and key colors are identical to the light render; only the vertex dots flip to near-white #F0EFE8, which stay visible against background and lines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -53,51 +55,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 12 pt, particle labels 14 pt bold, key and time labels 9 pt:
-          all at or above the style-guide references and readable in both themes'
+        comment: Title 12 pt, bold particle labels, 't' labels, key and italic time
+          label all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with lines or other text; the γ label sits clear
-          above the wave
+        comment: No text collides with lines or other text; each 't' sits outside
+          its triangle edge clear of the arrowheads, H clear above the dashed line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All four fermion arrowheads visible at the line midpoints; vertex
-          dots, wave and key glyphs clear in both themes
+        comment: Six loop arrowheads, vertex dots, coils, waves and dashes clearly
+          visible in both themes; key glyphs match the diagram lines
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line styles carry the particle type by shape alone; Imprint colors
-          CVD-safe
+        comment: Particle type is carried by line shape alone; Imprint colors CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, diagram centred with title and key fitting; side space
-          is permitted by the spec
+        comment: 3200x1800; diagram, time arrow and key fill the vertical space; side
+          space is permitted by the spec (C6)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No data axes (permitted); time direction labelled
+        comment: No data axes (permitted, C6); time direction labelled
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermions #009E73, photon #C475FD, gluon #4467A3, boson #BD8233 in
-          canonical order; backgrounds #FAF8F1/#1A1A17; chrome theme-adaptive'
+        comment: 'Top quarks #009E73, photons #C475FD, gluons #4467A3, Higgs #BD8233
+          in canonical order; backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive'
     design_excellence:
-      score: 8
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -109,17 +110,18 @@ review:
           nothing decided beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 2
+        score: 3
         max: 6
         passed: false
-        comment: theme_void and whitespace meet the baseline; midpoint arrows are
-          the spec's convention, not extra refinement
+        comment: 'Beyond baseline: the ''t'' labels are placed on the outward normal
+          of each triangle edge (computed from the triangle centre), so each label
+          sits beside its own edge, clear of arrows and dots'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: The diagram is displayed, no hierarchy chosen beyond the Notes
+        comment: The diagram is displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -136,21 +138,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Line styles, arrows by convention, vertex dots, propagator labels,
-          time direction and key all present (C1-C5)
+        comment: All four line styles in one diagram (C1), arrows circulating one
+          way round each closed top loop (C2), dots at all six vertices with every
+          propagator labelled (C3), left-to-right time arrow with symmetric schematic
+          layout (C4), nothing beyond the basic variant (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Schematic, symmetric layout; lines meet exactly at the vertices;
-          time left to right
+        comment: Schematic, mirror-symmetric layout; every line ends exactly at its
+          vertex; time runs left to right
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in exact format; key labels match the glyphs
+        comment: Title in exact format; key labels Fermion / Photon / Gluon / Scalar
+          Boson match their glyphs
     data_quality:
       score: 15
       max: 15
@@ -160,21 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Particle and antiparticle arrows on both sides, a photon propagator,
-          and a key for all four styles; unused styles are permitted
+        comment: All four propagator types and closed fermion loops exhibited in one
+          process
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: e⁻e⁺ → γ → μ⁻μ⁺ is a real textbook QED process
+        comment: gg → H → γγ via top-quark loops is the real LHC Higgs discovery channel
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 2 vertices and 5 propagators, inside the spec's ranges; no Check
-          values; arrow directions checked against the convention
+        comment: No Check values; checked 6 vertices and 11 lines (6 t, 1 H, 2 g,
+          2 γ), inside the spec's ranges, and the arrow circulation of each loop (A→C→B→A,
+          D→E→F→D)
     code_quality:
       score: 10
       max: 10
@@ -184,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-to-bottom script, no functions
+        comment: Flat script; line_path is a short math helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -202,14 +208,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vertex dots use color=INK directly; midpoint split of the fermion
-          segments is short and clear
+        comment: Appropriate complexity; one helper builds both waves and coils
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at 3200x1800 with the current API
+        comment: Saves plot-{THEME}.png with the current API
     library_mastery:
       score: 4
       max: 10
@@ -218,30 +223,28 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: 'Layered geoms from data frames, coord_fixed, theme_void: the default
-          level'
+        passed: false
+        comment: 'Layered geoms from small data frames, coord_fixed, theme_void: the
+          default level'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: arrow() on geom_segment and geom_path for curves are routine; nothing
+        comment: arrow() on geom_segment and geom_path curves are routine; nothing
           beyond
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-11-30T19:28:05Z'
+  rendered_at: '2026-12-01T14:53:08Z'
 impl_tags:
   dependencies: []
   techniques:
+  - custom-legend
   - annotations
-  - manual-legend
-  - custom-shapes
   patterns:
   - data-generation
-  - layer-composition
+  - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
-  - theme-adaptive
