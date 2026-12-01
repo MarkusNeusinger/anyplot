@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-17
@@ -14,6 +14,7 @@ import sys
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
 
 import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -25,23 +26,12 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data: synthetic sedimentary section, depth increasing downward (surface = 0 m)
-layers = [
-    {"top": 0, "bottom": 12, "lithology": "sandstone", "formation": "Red Mesa Fm", "age": "Eocene"},
-    {"top": 12, "bottom": 25, "lithology": "shale", "formation": "Grey Basin Fm", "age": "Paleocene"},
-    {"top": 25, "bottom": 38, "lithology": "limestone", "formation": "Chalk Bluff Fm", "age": "Paleocene"},
-    {"top": 38, "bottom": 50, "lithology": "siltstone", "formation": "Iron Creek Mbr", "age": "L. Cretaceous"},
-    {"top": 50, "bottom": 68, "lithology": "sandstone", "formation": "Canyon Wall Fm", "age": "L. Cretaceous"},
-    {"top": 68, "bottom": 82, "lithology": "shale", "formation": "Dark Hollow Fm", "age": "E. Cretaceous"},
-    {"top": 82, "bottom": 90, "lithology": "conglomerate", "formation": "Boulder Bed Mbr", "age": "E. Cretaceous"},
-    {"top": 90, "bottom": 108, "lithology": "limestone", "formation": "Shell Bank Fm", "age": "Jurassic"},
-    {"top": 108, "bottom": 118, "lithology": "mudstone", "formation": "Quiet Water Fm", "age": "Jurassic"},
-    {"top": 118, "bottom": 135, "lithology": "dolomite", "formation": "Crystal Ridge Fm", "age": "Triassic"},
-]
-total_depth = layers[-1]["bottom"]
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Lithology -> Imprint palette (first lithology = brand green #009E73). Patterns,
-# not hue, carry the geological meaning; distinct hues keep the 7 rock types apart.
+# Constants
+# Lithology -> Imprint color. Patterns, not hue, carry the geological meaning;
+# distinct hues keep the rock types apart. Unknown lithologies take a free palette color.
 LITH_COLOR = {
     "sandstone": "#009E73",
     "shale": "#C475FD",
@@ -51,10 +41,130 @@ LITH_COLOR = {
     "mudstone": "#2ABCCD",
     "dolomite": "#99B314",
 }
+# FGDC-style fill patterns: (tile width, tile height, hatch marks drawn in the darkened tone "@")
+LITH_PATTERN = {
+    "sandstone": (  # stipple dots
+        34,
+        34,
+        [
+            '<circle cx="9" cy="9" r="3" fill="@"/><circle cx="26" cy="26" r="3" fill="@"/>',
+            '<circle cx="26" cy="9" r="2" fill="@"/><circle cx="9" cy="26" r="2" fill="@"/>',
+        ],
+    ),
+    "shale": (  # horizontal dashes
+        48,
+        20,
+        ['<line x1="3" y1="10" x2="32" y2="10" stroke="@" stroke-width="2.5"/>'],
+    ),
+    "limestone": (  # brick / blocky carbonate
+        56,
+        34,
+        [
+            '<line x1="0" y1="0" x2="56" y2="0" stroke="@" stroke-width="2"/>',
+            '<line x1="0" y1="17" x2="56" y2="17" stroke="@" stroke-width="2"/>',
+            '<line x1="28" y1="0" x2="28" y2="17" stroke="@" stroke-width="2"/>',
+            '<line x1="0" y1="17" x2="0" y2="34" stroke="@" stroke-width="2"/>',
+            '<line x1="56" y1="17" x2="56" y2="34" stroke="@" stroke-width="2"/>',
+        ],
+    ),
+    "siltstone": (  # short broken dashes
+        36,
+        26,
+        [
+            '<line x1="4" y1="7" x2="16" y2="7" stroke="@" stroke-width="2.2"/>',
+            '<line x1="20" y1="18" x2="32" y2="18" stroke="@" stroke-width="2.2"/>',
+        ],
+    ),
+    "conglomerate": (  # pebble outlines
+        46,
+        46,
+        [
+            '<circle cx="13" cy="13" r="8" fill="none" stroke="@" stroke-width="2.4"/>',
+            '<circle cx="33" cy="31" r="9" fill="none" stroke="@" stroke-width="2.4"/>',
+            '<circle cx="32" cy="9" r="5" fill="none" stroke="@" stroke-width="2.2"/>',
+        ],
+    ),
+    "mudstone": (  # fine horizontal laminations
+        30,
+        14,
+        ['<line x1="0" y1="7" x2="30" y2="7" stroke="@" stroke-width="1.4"/>'],
+    ),
+    "dolomite": (  # rhombs
+        36,
+        36,
+        ['<polyline points="18,3 33,18 18,33 3,18 18,3" fill="none" stroke="@" stroke-width="2"/>'],
+    ),
+}
+
+# Columns: set these to your table's column names
+TOP = "Top (m)"  # role: top
+BOTTOM = "Bottom (m)"  # role: bottom
+LITHOLOGY = "Lithology"  # role: lithology
+FORMATION = "Formation"  # role: formation
+AGE = "Age"  # role: age
+
+# Data: synthetic sedimentary section, depth increasing downward (surface = 0 m).
+# Replace this block with your own table, for example df = pd.read_csv("section.csv")
+df = pd.DataFrame(
+    {
+        TOP: [0, 12, 25, 38, 50, 68, 82, 90, 108, 118],
+        BOTTOM: [12, 25, 38, 50, 68, 82, 90, 108, 118, 135],
+        LITHOLOGY: [
+            "sandstone",
+            "shale",
+            "limestone",
+            "siltstone",
+            "sandstone",
+            "shale",
+            "conglomerate",
+            "limestone",
+            "mudstone",
+            "dolomite",
+        ],
+        FORMATION: [
+            "Red Mesa Fm",
+            "Grey Basin Fm",
+            "Chalk Bluff Fm",
+            "Iron Creek Mbr",
+            "Canyon Wall Fm",
+            "Dark Hollow Fm",
+            "Boulder Bed Mbr",
+            "Shell Bank Fm",
+            "Quiet Water Fm",
+            "Crystal Ridge Fm",
+        ],
+        AGE: [
+            "Eocene",
+            "Paleocene",
+            "Paleocene",
+            "L. Cretaceous",
+            "L. Cretaceous",
+            "E. Cretaceous",
+            "E. Cretaceous",
+            "Jurassic",
+            "Jurassic",
+            "Triassic",
+        ],
+    }
+)
+
+# Plot: reads only df and the constants above
+layers = df.sort_values(TOP).reset_index(drop=True)
+total_depth = layers[BOTTOM].max().item()
+lithologies = list(dict.fromkeys(layers[LITHOLOGY]))
+rows = layers.to_dict("records")
+
+free_colors = [c for c in IMPRINT_PALETTE if c not in LITH_COLOR.values()]
+lith_color = {lith: LITH_COLOR.get(lith, free_colors[i % len(free_colors)]) for i, lith in enumerate(lithologies)}
 # Darkened tone for each pattern's hatch marks (theme-independent, like the fill)
 LITH_MARK = {
     lith: "#%02X%02X%02X" % tuple(int(c[i : i + 2], 16) * 42 // 100 for i in (1, 3, 5))
-    for lith, c in LITH_COLOR.items()
+    for lith, c in lith_color.items()
+}
+pattern_names = list(LITH_PATTERN)
+lith_pattern = {
+    lith: LITH_PATTERN.get(lith, LITH_PATTERN[pattern_names[i % len(pattern_names)]])
+    for i, lith in enumerate(lithologies)
 }
 
 # Title fontsize scales with title length off the 67-char baseline
@@ -67,9 +177,9 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=tuple(LITH_COLOR[layer["lithology"]] for layer in reversed(layers)),
+    colors=tuple(lith_color[row[LITHOLOGY]] for row in reversed(rows)),
     title_font_size=title_fs,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -80,7 +190,8 @@ custom_style = Style(
 )
 
 # Depth axis: bars stack upward from the base, but ticks read as depth-down
-depth_ticks = [0, 25, 50, 75, 100, 125, total_depth]
+tick_step = max(1, round(total_depth / 27) * 5)
+depth_ticks = [*range(0, int(total_depth), tick_step), total_depth]
 
 chart = pygal.StackedBar(
     width=2400,
@@ -103,66 +214,25 @@ chart = pygal.StackedBar(
 chart.y_labels = [{"value": total_depth - d, "label": str(d)} for d in depth_ticks]
 
 # Oldest layer first -> sits at the base; youngest ends up on top (surface)
-for layer in reversed(layers):
-    thickness = layer["bottom"] - layer["top"]
-    chart.add(layer["formation"], [{"value": thickness, "label": layer["lithology"].title()}])
+for row in reversed(rows):
+    thickness = float(row[BOTTOM] - row[TOP])
+    chart.add(row[FORMATION], [{"value": thickness, "label": str(row[LITHOLOGY]).title()}])
 
 svg = chart.render().decode("utf-8")
 
 # --- Lithology fill patterns (FGDC-style), injected into the SVG <defs> ---
 patterns_svg = ""
-for lith, base in LITH_COLOR.items():
-    mark = LITH_MARK[lith]
-    head = f'<pattern id="pat-{lith}" patternUnits="userSpaceOnUse"'
-    if lith == "sandstone":  # stipple dots
-        patterns_svg += (
-            f'{head} width="34" height="34"><rect width="34" height="34" fill="{base}"/>'
-            f'<circle cx="9" cy="9" r="3" fill="{mark}"/><circle cx="26" cy="26" r="3" fill="{mark}"/>'
-            f'<circle cx="26" cy="9" r="2" fill="{mark}"/><circle cx="9" cy="26" r="2" fill="{mark}"/></pattern>'
-        )
-    elif lith == "shale":  # horizontal dashes
-        patterns_svg += (
-            f'{head} width="48" height="20"><rect width="48" height="20" fill="{base}"/>'
-            f'<line x1="3" y1="10" x2="32" y2="10" stroke="{mark}" stroke-width="2.5"/></pattern>'
-        )
-    elif lith == "limestone":  # brick / blocky carbonate
-        patterns_svg += (
-            f'{head} width="56" height="34"><rect width="56" height="34" fill="{base}"/>'
-            f'<line x1="0" y1="0" x2="56" y2="0" stroke="{mark}" stroke-width="2"/>'
-            f'<line x1="0" y1="17" x2="56" y2="17" stroke="{mark}" stroke-width="2"/>'
-            f'<line x1="28" y1="0" x2="28" y2="17" stroke="{mark}" stroke-width="2"/>'
-            f'<line x1="0" y1="17" x2="0" y2="34" stroke="{mark}" stroke-width="2"/>'
-            f'<line x1="56" y1="17" x2="56" y2="34" stroke="{mark}" stroke-width="2"/></pattern>'
-        )
-    elif lith == "siltstone":  # short broken dashes
-        patterns_svg += (
-            f'{head} width="36" height="26"><rect width="36" height="26" fill="{base}"/>'
-            f'<line x1="4" y1="7" x2="16" y2="7" stroke="{mark}" stroke-width="2.2"/>'
-            f'<line x1="20" y1="18" x2="32" y2="18" stroke="{mark}" stroke-width="2.2"/></pattern>'
-        )
-    elif lith == "conglomerate":  # pebble outlines
-        patterns_svg += (
-            f'{head} width="46" height="46"><rect width="46" height="46" fill="{base}"/>'
-            f'<circle cx="13" cy="13" r="8" fill="none" stroke="{mark}" stroke-width="2.4"/>'
-            f'<circle cx="33" cy="31" r="9" fill="none" stroke="{mark}" stroke-width="2.4"/>'
-            f'<circle cx="32" cy="9" r="5" fill="none" stroke="{mark}" stroke-width="2.2"/></pattern>'
-        )
-    elif lith == "mudstone":  # fine horizontal laminations
-        patterns_svg += (
-            f'{head} width="30" height="14"><rect width="30" height="14" fill="{base}"/>'
-            f'<line x1="0" y1="7" x2="30" y2="7" stroke="{mark}" stroke-width="1.4"/></pattern>'
-        )
-    else:  # dolomite -> rhombs
-        patterns_svg += (
-            f'{head} width="36" height="36"><rect width="36" height="36" fill="{base}"/>'
-            f'<polyline points="18,3 33,18 18,33 3,18 18,3" fill="none" '
-            f'stroke="{mark}" stroke-width="2"/></pattern>'
-        )
+for lith, base in lith_color.items():
+    w, h, marks = lith_pattern[lith]
+    patterns_svg += (
+        f'<pattern id="pat-{lith}" patternUnits="userSpaceOnUse" width="{w}" height="{h}">'
+        f'<rect width="{w}" height="{h}" fill="{base}"/>{"".join(marks).replace("@", LITH_MARK[lith])}</pattern>'
+    )
 
 svg = svg.replace("<defs>", "<defs>" + patterns_svg, 1)
 
 # Swap each lithology's flat CSS fill for its pattern; recolor bar edges to ink
-for lith, color in LITH_COLOR.items():
+for lith, color in lith_color.items():
     svg = svg.replace(f"fill:{color}", f"fill:url(#pat-{lith})")
 svg = svg.replace("</style>", f".rect.reactive{{stroke:{INK};stroke-width:2.5}}</style>", 1)
 
@@ -189,7 +259,7 @@ for m in re.finditer(r'<rect ([^>]*?)class="rect reactive[^>]*>', svg):
             }
         )
 
-# Top (smallest y) = youngest = layers[0]; order matches `layers` directly
+# Top (smallest y) = youngest = rows[0]; order matches `layers` directly
 bars.sort(key=lambda b: b["y"])
 overlay = []
 
@@ -207,9 +277,9 @@ if bars:
     )
 
     # Formation labels to the right of each layer, with a short leader line
-    for layer, bar in zip(layers, bars, strict=False):
+    for row, bar in zip(rows, bars, strict=False):
         cy = bar["y"] + bar["h"] / 2
-        thickness = layer["bottom"] - layer["top"]
+        thickness = row[BOTTOM] - row[TOP]
         overlay.append(
             f'<line x1="{bar_right:.1f}" y1="{cy:.1f}" x2="{form_x - 6:.1f}" y2="{cy:.1f}" '
             f'stroke="{INK_MUTED}" stroke-width="1.5"/>'
@@ -217,7 +287,7 @@ if bars:
         overlay.append(
             f'<text x="{form_x:.1f}" y="{cy:.1f}" '
             f'font-family="DejaVu Sans Mono, monospace" font-size="36" fill="{INK}" '
-            f'text-anchor="start" dominant-baseline="central">{layer["formation"]}</text>'
+            f'text-anchor="start" dominant-baseline="central">{row[FORMATION]}</text>'
         )
         overlay.append(
             f'<text x="{form_x:.1f}" y="{cy + 42:.1f}" '
@@ -227,12 +297,12 @@ if bars:
 
     # Age-period brackets on the far left, grouping consecutive same-age layers
     groups = []
-    cur = layers[0]["age"]
+    cur = rows[0][AGE]
     grp = [bars[0]]
-    for layer, bar in list(zip(layers, bars, strict=False))[1:]:
-        if layer["age"] != cur:
+    for row, bar in list(zip(rows, bars, strict=False))[1:]:
+        if row[AGE] != cur:
             groups.append({"age": cur, "bars": grp})
-            cur, grp = layer["age"], [bar]
+            cur, grp = row[AGE], [bar]
         else:
             grp.append(bar)
     groups.append({"age": cur, "bars": grp})
@@ -262,10 +332,7 @@ if bars:
         )
 
     # Bottom legend: one swatch per unique lithology, in first-appearance order
-    seen = []
-    for layer in layers:
-        if layer["lithology"] not in seen:
-            seen.append(layer["lithology"])
+    seen = lithologies
     sw = 52
     gap = (2400 - 120) / len(seen)
     leg_y = 2400 - 150
