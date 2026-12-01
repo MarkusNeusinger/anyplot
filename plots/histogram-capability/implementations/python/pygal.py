@@ -1,7 +1,7 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: pygal 3.1.3 | Python 3.13.14
-Quality: 82/100 | Updated: 2026-06-20
+Quality: 76/100 | Updated: 2026-06-20
 """
 
 import os
