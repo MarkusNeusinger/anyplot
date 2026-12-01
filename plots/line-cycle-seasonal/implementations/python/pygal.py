@@ -1,13 +1,14 @@
 """ anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 82/100 | Created: 2026-06-15
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 79/100 | Updated: 2026-12-01
 """
 
 import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Prevent the local pygal.py from shadowing the installed pygal package
@@ -25,38 +26,44 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-TREND_COLOR = "#009E73"  # Imprint palette position 1 — monthly subseries
-MEAN_COLOR = "#AE3030"  # Imprint palette position 5 — seasonal mean reference
+# Imprint palette: position 1 for the subseries, position 5 for the group means
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+TREND_COLOR = IMPRINT_PALETTE[0]
+MEAN_COLOR = IMPRINT_PALETTE[4]
 
-# Data: Monthly average temperatures (°C), temperate Northern European city, 2015–2024
+# Column constants
+SEASON = "Month"  # role: season
+CYCLE = "Year"  # role: cycle
+VALUE = "Average Temperature (°C)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("temperature.csv")
+# Monthly average temperatures (°C), Berlin-like climate, 2015–2024
 np.random.seed(42)
-years = list(range(2015, 2025))  # 10 years
-n_years = len(years)
-months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-n_months = 12
-
-# Base monthly temperatures inspired by Berlin climate
+month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 month_base = np.array([1.3, 2.7, 6.5, 11.5, 16.0, 19.2, 21.3, 21.0, 16.2, 10.8, 5.6, 2.2])
-warming_rate = 0.08  # °C per year — slight but visible warming over 10 years
+year_list = list(range(2015, 2025))
+warming_rate = 0.08  # °C per year
+noise = np.random.normal(0, 1.1, size=(len(year_list), len(month_names)))
+df = pd.DataFrame(
+    {
+        SEASON: np.tile(month_names, len(year_list)),
+        CYCLE: np.repeat(year_list, len(month_names)),
+        VALUE: (month_base[None, :] + np.arange(len(year_list))[:, None] * warming_rate + noise).ravel().round(2),
+    }
+)
 
-temps = np.zeros((n_years, n_months))
-for y in range(n_years):
-    for m in range(n_months):
-        temps[y, m] = month_base[m] + y * warming_rate + np.random.normal(0, 1.1)
-
-month_means = temps.mean(axis=0)
-
-# XY approach: month m occupies x-range [m, m+1).
-# Within each month: 10 year points at x = m + y/n_years (0.0 to 0.9 within group).
-# This gives only 12 x-label positions → slot width ~267px → labels fit at large font.
+# Plot
+table = df.pivot_table(index=CYCLE, columns=SEASON, values=VALUE, sort=False)
+seasons = table.columns.tolist()
+n_cycles = len(table.index)
 
 # Title with font size scaled to length (floor: 44)
 title = "Monthly Temperature Cycle · line-cycle-seasonal · python · pygal · anyplot.ai"
 n_ch = len(title)
 title_font = max(44, round(66 * 67 / n_ch)) if n_ch > 67 else 66
 
-# Palette: 12 × TREND_COLOR first, then 12 × MEAN_COLOR
-palette_colors = tuple([TREND_COLOR] * n_months + [MEAN_COLOR] * n_months)
+# One color per series: the subseries first, then the group means
+palette_colors = tuple([TREND_COLOR] * len(seasons) + [MEAN_COLOR] * len(seasons))
 
 custom_style = Style(
     background=PAGE_BG,
@@ -64,44 +71,45 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=palette_colors,
     title_font_size=title_font,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=52,
+    major_label_font_size=52,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=2.5,
 )
 
-# XY chart: x-axis is numeric, groups are [m, m+1) for month m
+# XY chart: season g occupies x in [g, g + 1); its cycles sit at g + i / n_cycles
 chart = pygal.XY(
     style=custom_style,
     width=3200,
     height=1800,
     title=title,
-    x_title="Month",
-    y_title="Average Temperature (°C)",
+    x_title=SEASON,
+    y_title=VALUE,
     show_dots=True,
-    dots_size=3,
+    dots_size=5,
     show_legend=False,
     show_x_guides=False,
     show_y_guides=True,
 )
+chart.x_labels = seasons
 
-# x_labels: place month names at equal-interval positions across x range
-chart.x_labels = months
+# Subseries: one connected line per season in chronological order
+for g, season in enumerate(seasons):
+    chart.add(season, [(g + i / n_cycles, float(v)) for i, v in enumerate(table[season])])
 
-# Trend line series — one per month, brand green (Imprint position 1)
-# Within-group x: 0.0, 0.1, ..., 0.9 → 10 year points connected chronologically
-for m in range(n_months):
-    data = [(m + y / n_years, round(float(temps[y, m]), 2)) for y in range(n_years)]
-    chart.add(months[m], data)
-
-# Seasonal mean reference lines — one per month, matte red (Imprint position 5)
-# dasharray "12, 6" gives strong CVD-robust distinction from solid trend lines
-for m in range(n_months):
-    mv = round(float(month_means[m]), 2)
-    chart.add(f"Mean {months[m]}", [(m, mv), (m + 0.9, mv)], stroke_style={"width": 5, "dasharray": "12, 6"})
+# Group means: one dashed horizontal line per season over the span of its points
+for g, season in enumerate(seasons):
+    mean = round(float(table[season].mean()), 2)
+    chart.add(
+        f"Mean {season}",
+        [(g, mean), (g + (n_cycles - 1) / n_cycles, mean)],
+        stroke_style={"width": 8, "dasharray": "12, 6"},
+    )
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
