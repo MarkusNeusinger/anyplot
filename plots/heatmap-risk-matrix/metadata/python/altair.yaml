@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: heatmap-risk-matrix
 created: '2026-03-17T22:03:07Z'
-updated: '2026-12-01T21:03:35Z'
+updated: '2026-12-01T21:13:00Z'
 generated_by: claude-sonnet
-workflow_run: 46743068705
+workflow_run: 46744942558
 issue: 4567
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,49 +12,59 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 88
 review:
   strengths:
-  - Item labels in dark ink stay readable on every cell color in both themes, since
-    the cells keep their colors across themes
-  - Shared-cell spread with labels above and below keeps Key Staff Loss / Supply Issue
-    and Data Breach / Server Outage separate inside their cells
-  - labelExpr maps the numeric 1-5 ratings to Rare..Almost Certain and Negligible..Catastrophic
+  - 'Cell gradient built from Imprint members on the traffic-light semantic exception
+    (#009E73 green -> #DDCC77 amber -> #BD8233 ochre -> #AE3030 matte red), anchored
+    at scores 1/5/10/20 so the ramp steps line up with the Low/Medium/High/Critical
+    zone boundaries'
+  - Score watermarks moved to the top-left corner of each cell (tx/ty offsets) so
+    every product 1-25 reads in full and no marker covers one
+  - 'Label and watermark ink switch by cell score (alt.condition on score >= 15) instead
+    of by theme, since the cells keep their colours in both themes: dark text on the
+    green/amber/ochre cells, cream text on the red cells'
+  - Vega labelExpr maps the numeric 1-5 ratings to Rare..Almost Certain and Negligible..Catastrophic
     while the data stays numeric
-  - Rounded cells separated by a page-colored gap delineate the grid without heavy
-    lines
-  - HTML output carries tooltips with risk, category, likelihood and impact
+  - Rounded rect cells (x/x2/y/y2 encoding) separated by a page-coloured gap delineate
+    the 5x5 grid without heavy grid lines
+  - Shared-cell spread with the lower item labelled below keeps Supply Issue / Key
+    Staff Loss and Data Breach / Server Outage apart inside their cells
+  - Category legend moved below the grid as a horizontal card, clear of every cell;
+    HTML output carries tooltips with risk, category, likelihood and impact
   weaknesses:
-  - 'VQ-02 (both): the faint cell score watermarks sit at the cell center under single
-    markers, so "10" (Minor x Almost Certain), "15", "12", "16", "8", "10" (Catastrophic
-    x Unlikely) and "5" are half covered and read as "1" or "5" fragments → watermark
-    text clear of the markers, e.g. in a cell corner. Likely cause: score_text encodes
-    x=im, y=li, the same cell center where unshared markers sit.'
-  - 'VQ-05 (both): the category legend card covers nearly all of the Rare x Negligible
-    cell (score 1, the green low corner) and a quarter of Rare x Minor → legend outside
-    the grid, e.g. orient="right" or "bottom". Likely cause: orient="none" with legendX=8,
-    legendY=395.'
-  - 'VQ-07 (both): the cell gradient uses custom hexes #4caf50, #c6d93e, #ff9800,
-    #f44336, #b71c1c outside the Imprint palette → keep the green-yellow-orange-red
-    order but build it from Imprint anchors, e.g. #009E73 → #DDCC77 amber → #BD8233
-    ochre → #AE3030 matte red. Likely cause: HEAT_COLORS.'
-  - 'Suggestion: the zone names (Low, Medium, High, Critical) could also appear on
-    the grid, next to the band they label.'
+  - 'VQ-02 (both): in Major x Possible the ''12'' score watermark ends about 2 px
+    from the ''Supply Issue'' label, so they read as ''12Supply Issue''; the ''Server
+    Outage'' label also starts a few px left of its Catastrophic x Unlikely cell edge,
+    into the cell gap -> keep item labels at least ~8 px clear of the corner watermark
+    and inside their cell (e.g. a smaller shared-cell shift such as 0.15 instead of
+    0.20, or the label offset rather than the marker). Likely cause: shift * 0.20
+    together with the label_y offset of +0.16 puts the upper item''s label at the
+    watermark row, and the -0.22 offset for the lower item centres a long label near
+    the cell''s left edge.'
+  - 'CQ-04 (code): lines 188-216 add a fifth layer of invisible size-0 circles only
+    to carry the category legend, while the markers layer sets legend=None -> put
+    alt.Legend(...) on the markers'' color encoding (line 165) and delete the legend_layer.
+    Likely cause: the legend stand-in layer.'
+  - 'Suggestion: centre the category legend card under the grid so it balances the
+    centred title.'
+  - 'Suggestion: the zone names (Low, Medium, High, Critical) could sit next to the
+    cells they label, not only in the subtitle.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, 2400x2400.
-      Chrome: bold dark title "heatmap-risk-matrix · python · altair · anyplot.ai", two INK_SOFT subtitle lines (scenario; Risk Zones Low 1–4 · Medium 5–9 · High 10–16 · Critical 20–25). Axis titles "Impact" (x) and "Likelihood" (y) bold dark; ticks Negligible…Catastrophic and Rare…Almost Certain in grey. Everything readable.
-      Data: 5x5 rounded cells with page-colored gaps, green (score 1, bottom-left) through yellow and orange to dark red (25, top-right); faint score watermarks per cell. 15 markers: Technical #009E73, Financial #C475FD, Operational #4467A3, cream outline, dark labels above (lower item of a shared cell labelled below). Category legend card bottom-left over the Rare x Negligible cell. Watermarks partly hidden under markers in several cells.
+      Background: warm off-white #FAF8F1, 2400x2400 square.
+      Chrome: bold dark title "heatmap-risk-matrix · python · altair · anyplot.ai", two INK_SOFT subtitle lines (scenario; "Risk Zones: Low (1–4) · Medium (5–9) · High (10–16) · Critical (20–25)"). Axis titles "Impact" (x) and "Likelihood" (y) bold dark; tick labels Negligible…Catastrophic and Rare…Almost Certain in grey. Horizontal "Category" legend card under the grid on an elevated #FFFDF6 fill. All readable.
+      Data: 5x5 rounded cells with page-coloured gaps, brand green at score 1 (bottom-left) through olive and amber to ochre and matte red at 20/25 (top-right). Every cell carries its score as a bold watermark in the top-left corner, dark on low cells and cream on the score >= 15 cells. 15 markers: Technical #009E73, Financial #C475FD, Operational #4467A3 with cream outlines; labels above (lower item of a shared cell below), dark on low cells and cream on Scope Creep / Budget Overrun. The '12' watermark nearly touches the 'Supply Issue' label; 'Server Outage' starts slightly past its cell's left edge.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light cream, subtitles and ticks in light grey, legend card on #242420 with light text. No dark-on-dark text.
-      Data: cell colors and category marker colors identical to the light render; marker outlines now near-black. Item labels stay dark ink on the bright cells and are readable everywhere.
+      Chrome: title and axis titles in light cream, subtitles and ticks in light grey, legend card on #242420 with light text and a grey frame. No dark-on-dark text.
+      Data: cell colours and category marker colours identical to the light render (the cells keep their colours by design); marker outlines and cell gaps switch to near-black. Item labels and watermarks keep their cell-dependent ink and read on every cell.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -62,77 +72,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, subtitle 13, axis titles 14,
-          ticks 12, item labels 11). Item labels use dark ink on the theme-independent
-          cells, so they read in both themes; chrome flips correctly
+        comment: Sizes set explicitly (title 16, subtitle 13, axis titles 14, ticks
+          12, item labels 11, watermarks 12 bold); cell-dependent ink keeps labels
+          readable on every cell in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: Item labels clear of each other and of the markers, but the watermark
-          score numbers sit under markers in several cells (defect line)
+        comment: Watermarks now clear of the markers, but '12' nearly touches 'Supply
+          Issue' and 'Server Outage' starts past its cell edge (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 15 markers at size 200 with a page-colored outline stand out on every
-          cell; legend glyphs match the markers in both themes
+        comment: 15 markers at size 200 with a page-coloured outline stand out on
+          every cell; legend glyphs match the markers in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Score numbers in each cell back up the red-green gradient; Imprint
-          category colors are CVD-safe
+        comment: Score numbers in every cell back up the green-to-red ramp; Imprint
+          category colours are CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Square canvas well filled, but the category legend box sits over
-          the lowest-score cells (defect line)
+        comment: Square canvas well filled; legend now below the grid, clear of the
+          cells
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Impact / Likelihood titles with descriptive rating terms
+        comment: Impact / Likelihood titles with the descriptive rating terms
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Categories on Imprint positions 1-3 (#009E73 first), backgrounds
-          and chrome theme-correct; the cell ramp is built from custom hexes outside
-          the Imprint palette (defect line)
+        passed: true
+        comment: Categories on Imprint 1-3 (#009E73 first); cell ramp built from Imprint
+          green, amber anchor, ochre and matte red under the traffic-light semantic
+          exception the spec asks for; backgrounds and chrome theme-correct
     design_excellence:
-      score: 11
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 6
         max: 8
         passed: true
-        comment: Rounded cells separated by a page-colored gap, faint in-cell score
-          watermarks, elevated legend card and a two-line subtitle hierarchy go beyond
-          the baseline
+        comment: Rounded cells with page-coloured gaps, corner score watermarks in
+          a quieter weight, elevated legend card and a two-line subtitle hierarchy,
+          muted Imprint-derived ramp
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Domain and ticks removed, grid replaced by the cell gaps, labels
-          placed above/below so shared cells stay readable
+        comment: Domain and ticks removed, grid replaced by cell gaps, watermarks
+          placed in a corner clear of markers, shared-cell labels split above/below
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Score watermarks let the reader read each cell's risk product directly;
-          the cluster of risks in the High band stands out
+        comment: Per-cell score watermarks let the reader read each cell's risk product
+          directly; the High-band cluster stands out
     spec_compliance:
       score: 15
       max: 15
@@ -142,15 +152,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 5x5 risk matrix heatmap with labeled markers
+        comment: 5x5 risk matrix heatmap with labelled markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: C1 descriptive axes in order and delineated cells; C2 gradient green
-          at 1 to red at 25; C3 zone legend in the subtitle; C4 labeled markers jittered
-          within their cells and readable in both themes; C5 category legend
+        comment: C1 delineated cells and descriptive axes in order; C2 green at 1
+          to red at 25 following the product; C3 zone legend in the subtitle agreeing
+          with the ramp stops; C4 labelled markers jittered within their cells; C5
+          category legend
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -163,8 +174,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; Category legend explains the marker
-          colors
+        comment: Mandated title; Category legend explains the marker colours
     data_quality:
       score: 15
       max: 15
@@ -174,24 +184,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Risks across Low/Medium/High zones, two shared cells showing the
-          jitter, three categories
+        comment: Risks across Low, Medium and High cells, two shared cells showing
+          the jitter, three categories; empty Critical cells are permitted
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible project risk register (Data Breach, Scope Creep, Vendor
-          Delay)
+        comment: Plausible, neutral project risk register (Data Breach, Scope Creep,
+          Vendor Delay)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: cell watermarks equal likelihood x impact (e.g. Major x
-          Likely = 16, Catastrophic x Unlikely = 10); 15 items inside the 5-20 range'
+        comment: 'Checked: watermarks equal likelihood x impact (Major x Likely =
+          16, Catastrophic x Unlikely = 10, Moderate x Almost Certain = 15); 15 items
+          within 5-20'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -215,10 +226,11 @@ review:
         comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Shared axis_style dict, vectorized shift; nothing to remove
+        comment: Invisible legend layer (lines 188-216) stands in for a legend on
+          the markers' color encoding (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
@@ -226,7 +238,7 @@ review:
         passed: true
         comment: plot-{THEME}.png and plot-{THEME}.html, current Altair API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -235,18 +247,18 @@ review:
         max: 5
         passed: true
         comment: Layered charts sharing scales, rect x/x2/y/y2 encoding, alt.condition
-          for watermark ink, typed field encodings
+          for cell-dependent ink, typed encodings
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: Vega labelExpr maps numeric ticks to rating terms; lab-interpolated
-          scale; tooltips in the HTML
+        comment: Vega labelExpr maps numeric ticks to rating terms; lab-interpolated,
+          clamped multi-stop scale; tooltips in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T20:59:13Z'
+  rendered_at: '2026-12-01T21:09:00Z'
 impl_tags:
   dependencies:
   - pillow
@@ -254,8 +266,9 @@ impl_tags:
   - layer-composition
   - annotations
   - custom-legend
-  - hover-tooltips
+  - manual-ticks
   - html-export
+  - hover-tooltips
   patterns:
   - data-generation
   - matrix-construction
