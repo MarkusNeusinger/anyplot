@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:57:51Z'
-updated: '2026-12-01T14:03:55Z'
+updated: '2026-12-01T14:10:41Z'
 generated_by: claude-sonnet
-workflow_run: 46661740160
+workflow_run: 46663394025
 issue: 4573
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,30 +12,21 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 86
 review:
   strengths:
   - Seven FGDC-style lithology patterns (stipple sandstone, brick limestone, dashed
     shale, broken-dash siltstone, pebble conglomerate, laminated mudstone, rhomb dolomite),
-    the same pattern wherever a lithology recurs
+    patterned alike wherever a lithology recurs
+  - Full-opacity Imprint fills, identical in both themes and in every recurrence of
+    a lithology
   - Depth axis increases downward 0-135 m via pygal y_labels value/label dicts, with
     a 'Depth (m)' caption; layer heights to scale
   - Formation names with thickness on leader lines to the right and bracketed period
     intervals on the left, each attributable to its layers
-  - Theme chrome flips correctly; all text readable in both renders
   - pygal StackedBar keeps interactive SVG tooltips (formation + lithology) in the
     HTML output
   weaknesses:
-  - 'VQ-07 (both): the lithology fills are drawn at pygal''s default fill opacity
-    0.7 and blend with the page, so sandstone reads pale mint on light and dark teal
-    on dark and the categorical fills differ between the two renders; recurring lithologies
-    also render in different tones (Red Mesa paler than Canyon Wall, Grey Basin paler
-    than Dark Hollow, Chalk Bluff paler than Shell Bank) → full-opacity Imprint fills
-    identical in both themes and wherever a lithology recurs. Likely cause: Style
-    without opacity="1" (default ".7").'
-  - 'VQ-01 (both): the lithology legend labels at 34 px sit below the 44 px legend
-    reference and read small beside the 44 px depth ticks → 44 px (+10 px). Likely
-    cause: the overlay legend text font-size="34".'
   - 'Suggestion: mark one unconformity with a wavy boundary line, as the Notes allow,
     to show a typical stratigraphic break.'
   - 'Suggestion: the ''Period'' header also covers epochs (Eocene, Paleocene) — ''Age''
@@ -43,69 +34,67 @@ review:
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'column-stratigraphic · python · pygal · anyplot.ai' in dark ink; bold 'Period' and 'Depth (m)' headers; depth ticks 0/25/50/75/100/125/135 all at one size; formation names (Red Mesa Fm … Crystal Ridge Fm) with thickness in m on leader lines to the right; rotated period names (Eocene … Triassic) with brackets on the left; bottom legend of 7 lithology swatches. All text readable.
-      Data: 10 stacked layers with patterned fills (stipple, dashes, bricks, broken dashes, pebbles, laminations, rhombs) over Imprint hues, sandstone = #009E73; fills appear pale because of 0.7 opacity, and recurring lithologies show different tones (top sandstone paler than Canyon Wall). Solid boundaries between layers.
+      Chrome: title 'column-stratigraphic · python · pygal · anyplot.ai' in dark ink; bold 'Period' and 'Depth (m)' headers; depth ticks 0/25/50/75/100/125/135 at one size; formation names (Red Mesa Fm … Crystal Ridge Fm) with thickness in m on leader lines to the right; rotated period names (Eocene … Triassic) with brackets on the left; two-row bottom legend of 7 lithology swatches at 44 px. All text readable.
+      Data: 10 stacked layers at full opacity with darkened hatch patterns (stipple, dashes, bricks, broken dashes, pebbles, laminations, rhombs) over Imprint hues, sandstone = #009E73; recurring lithologies show identical tones; solid dark boundaries between layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, headers, ticks, formation, period and legend text in light ink; no dark-on-dark text.
-      Data: same patterns and hues, but the 0.7-opacity fills blend with the dark page and read darker than in the light render (sandstone dark teal), so the categorical fills are not identical across themes. Patterns remain visible.
+      Chrome: title, headers, ticks, formation, period and legend text in light ink; no dark-on-dark text; layer boundaries in light ink.
+      Data: the same fills and patterns as the light render, identical colors (only chrome flips); every pattern visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, ticks, formation and period labels readable in both themes;
-          lithology legend labels at 34 px read small beside 44 px ticks (defect line)
+        comment: Title, ticks, formation, period and legend labels (44 px) readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Formation labels on leader lines, period brackets and legend all
-          collision-free
+        comment: Formation labels on leader lines, period brackets, depth ticks and
+          legend are collision-free
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All seven patterns visible in the column and in the legend swatches
-          in both themes
+        comment: All seven lithology patterns visible in the column and in the legend
+          swatches in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Pattern + hue double encoding; no red-green sole signal
+        comment: Pattern plus hue double encoding; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, column centered, labels and legend fit, depth ticks
-          one consistent size
+        comment: 2400x2400 square; column, side labels and legend fill the canvas
+          without crowding or overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Depth (m)'' with units and ''Period'' headers'
+        comment: '''Depth (m)'' caption with units and a ''Period'' header'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Imprint hues mapped per lithology, theme-correct backgrounds; but
-          fills drawn at pygal's default 0.7 opacity blend with the page, so the same
-          categorical colors differ between light and dark and recurring lithologies
-          show different tones (defect line)
+        passed: true
+        comment: 'Full-opacity Imprint fills per lithology (sandstone #009E73), identical
+          in both themes and wherever a lithology recurs; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
       score: 12
       max: 20
@@ -122,15 +111,15 @@ review:
         score: 4
         max: 6
         passed: false
-        comment: Leader lines, bracketed period intervals aligned to layer boundaries,
-          grid removed for a clean schematic column
+        comment: Leader lines from the column edge, period brackets aligned to layer
+          boundaries, grid removed for a clean schematic column
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: false
-        comment: Per-layer thickness annotations and period grouping brackets help
-          read the sequence; no single focal point
+        comment: Per-layer thickness annotations and grouped period brackets guide
+          reading the sequence; no single focal point
     spec_compliance:
       score: 15
       max: 15
@@ -170,7 +159,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 layers, unequal thicknesses, recurring sandstone/shale/limestone,
+        comment: 10 layers of unequal thickness, recurring sandstone/shale/limestone,
           7 lithologies, 6 age intervals
       - id: DQ-02
         name: Realistic Context
@@ -183,8 +172,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Layer thicknesses 8-18 m over a 135 m section; no Check values in
-          the spec
+        comment: Layer thicknesses 8-18 m over a 135 m section, read off the axis;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -212,8 +201,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: SVG post-processing is needed for patterns pygal lacks; nothing an
-          available call replaces
+        comment: SVG post-processing adds patterns pygal lacks; nothing an available
+          call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -229,8 +218,8 @@ review:
         score: 3
         max: 5
         passed: false
-        comment: pygal StackedBar with Style and y_labels dicts for the inverted depth
-          axis; patterns injected by string replacement
+        comment: pygal StackedBar with Style and y_labels value/label dicts for the
+          inverted depth axis; patterns injected by string replacement
       - id: LM-02
         name: Distinctive Features
         score: 1
@@ -240,13 +229,13 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T13:59:50Z'
+  rendered_at: '2026-12-01T14:07:29Z'
 impl_tags:
-  dependencies: []
+  dependencies:
+  - cairosvg
   techniques:
   - annotations
   - custom-legend
-  - manual-ticks
   - html-export
   patterns:
   - data-generation
@@ -254,4 +243,3 @@ impl_tags:
   dataprep: []
   styling:
   - publication-ready
-  - minimal-chrome

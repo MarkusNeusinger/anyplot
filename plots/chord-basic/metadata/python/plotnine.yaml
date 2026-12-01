@@ -2,134 +2,134 @@ library: plotnine
 language: python
 specification_id: chord-basic
 created: '2026-06-17T01:45:11Z'
-updated: '2026-06-17T01:49:01Z'
-generated_by: claude-opus
-workflow_run: 27659967710
+updated: '2026-12-01T14:12:12Z'
+generated_by: claude-sonnet
+workflow_run: 46663430158
 issue: 858
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 79
 review:
   strengths:
-  - Hand-builds a true d3-style chord diagram entirely from plotnine grammar primitives
-    (geom_polygon arcs + ribbons, coord_fixed, theme_void) with no matplotlib fallback
-    — a strong demonstration of the library's flexibility
-  - 'Correct chord geometry: each entity arc is sized by total outflow and subdivided
-    per destination, with ribbon ends attaching to direction-specific slices so bidirectional
-    asymmetry is encoded geometrically'
-  - 'Palette compliance is perfect: first series (Africa) = #009E73, full Imprint
-    canonical order, backgrounds #FAF8F1 (light) / #1A1A17 (dark), data colors identical
-    across themes with only chrome flipping'
-  - Both renders are theme-correct and legible — bold entity labels and title use
-    INK token that flips light/dark appropriately
-  - Realistic, neutral data (annual migration flows between 6 continents) at sensible
-    scale; deterministic hardcoded matrix needs no seed
-  - 'Clean KISS code: no functions/classes, all imports used, idiomatic ggplot composition'
+  - 'Builds d3-style chord geometry from plotnine grammar alone: geom_polygon layers
+    with group and fill aesthetics for arcs and ribbons, coord_fixed and theme_void,
+    no matplotlib fallback'
+  - Each entity arc is subdivided per partner, so a ribbon's width at each end equals
+    that direction's flow and asymmetric bidirectional pairs read geometrically
+  - 'Palette and theme tokens correct: Africa #009E73 first, canonical Imprint order,
+    #FAF8F1 / #1A1A17 pages, identical data colors in both themes'
+  - Realistic, neutral migration scenario at a plausible scale
   weaknesses:
-  - 'In the dark render the ribbons (alpha=0.6 over #1A1A17) read noticeably more
-    muted/dark than in the light render — e.g. S. America''s red ribbons become deep
-    maroon and lose some pop; consider a slightly higher ribbon alpha in dark theme
-    for parity'
-  - Bidirectional pairs are drawn as a single ribbon colored by the dominant source
-    rather than two separate chords; this is the canonical chord representation and
-    is acceptable, but the spec note explicitly suggested both directions be visible
-    as separate chords
-  - Entity labels (geom_text size=6.5 ≈ 18pt) are bold and clear at full size but
-    sit near the borderline for a ~400px mobile downscale — slightly larger would
-    add margin
-  - 'No focal-point emphasis: all flows are treated visually equally, so the diagram
-    shows structure but does not steer the eye toward the strongest single relationship
-    (data storytelling)'
+  - 'VQ-02 (both): the ''N. America'' label''s first letter sits on the outer edge
+    of its amber arc band and ''S. America'' touches the red band → clear of the band
+    by at least ~10 px. Likely cause: geom_text centered (ha=''center'') at R_LABEL
+    = 1.22, so long labels at the 2-4 o''clock positions reach inward; anchor labels
+    by side (ha=''left'' on the right half, ''right'' on the left half) or raise R_LABEL.'
+  - 'VQ-05 (both): the legend frame sits on the right canvas edge (x ≈ 2397-2399 of
+    2400) with ''N. America'' touching the frame, while the ring spans only ~57 %
+    of the canvas height with ~480 px empty below it → legend at least ~40 px inside
+    the edge and a ring that fills more of the square. Likely cause: a right-side
+    legend squeezed onto a 6×6 figure with coord_fixed xlim/ylim=(-1.4, 1.4); the
+    arcs are directly labeled, so legend_position=''none'' or ''bottom'' frees the
+    width.'
+  - 'VQ-01 (both): entity labels render near 6.5 pt, below the style guide''s 8 pt
+    label reference and smaller than the 9 pt legend text → about 9 pt (+2.5 pt).
+    Likely cause: geom_text(size=6.5).'
+  - 'Suggestion: a slightly higher ribbon alpha on the dark theme would give the ribbons
+    the same presence as on the light page.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct.
-      Chrome: title "chord-basic · python · plotnine · anyplot.ai" in dark ink, fully readable. Entity labels (Africa, Asia, Europe, N. America, S. America, Oceania) in bold dark text outside the ring — all readable. Legend titled "Continent" with 6 swatches + labels, elevated off-white box with soft border, fully within canvas (not clipped).
-      Data: 6 outer arc bands in Imprint order — Africa #009E73 (green), Asia #C475FD (purple), Europe #4467A3 (blue), N. America #BD8233 (amber), S. America #AE3030 (red), Oceania #2ABCCD (cyan). First series #009E73 confirmed. Ribbons curve through centre, width proportional to flow, colored by source, alpha-blended.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title "chord-basic · python · plotnine · anyplot.ai" in dark ink, centered, readable. Bold entity labels (Africa, Asia, Europe, N. America, S. America, Oceania) in dark ink outside the ring, readable but smaller than the legend text; the "N" of "N. America" sits on the outer edge of the amber arc and "S. America" touches the red arc. Legend "Continent" on an elevated off-white box with a soft frame whose right edge is on the canvas edge; "N. America" touches that frame.
+      Data: six padded outer arc bands in Imprint order (Africa #009E73, Asia #C475FD, Europe #4467A3, N. America #BD8233, S. America #AE3030, Oceania #2ABCCD), sized by outflow; translucent (alpha 0.6) ribbons through the interior, each colored by its dominant source, with ends whose widths equal each direction's flow; page-colored hairlines separate slices. The ring fills only about 57 % of the canvas height, with wide empty bands above and below.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct.
-      Chrome: title and all entity labels in light ink (#F0EFE8), clearly readable — no dark-on-dark. Legend box on elevated near-black (#242420) with light text, readable, within canvas.
-      Data: identical arc colors to the light render (only chrome flipped). Ribbons appear somewhat more muted because alpha=0.6 over the near-black surface darkens them, but all entities remain distinguishable. Brand green #009E73 visible.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, entity labels and legend title in light ink, legend entries in soft light ink on the #242420 legend box; no dark-on-dark text. Same label-on-arc contact at N. America and the same legend frame on the right canvas edge.
+      Data: arc and ribbon colors identical to the light render; ribbons read deeper over the dark page but stay distinguishable, brand green visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Title and bold labels readable in both themes; labels slightly borderline
-          at 400px mobile downscale
+        passed: false
+        comment: Title and legend readable in both themes; entity labels render near
+          6.5 pt, below the 8 pt reference and smaller than the 9 pt legend text (defect
+          line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Labels sit outside ring, no text collisions; ribbon overlap in centre
-          is inherent to chord type
+        passed: false
+        comment: The 'N. America' label overlaps its amber arc band and 'S. America'
+          touches the red band (defect line); chord pile-up in the centre is permitted
+          by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Arcs at full opacity, ribbons alpha-blended; thin flows still visible
+        comment: Arcs opaque, ribbons translucent, thin flows visible; legend swatches
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe, good contrast
+        comment: Imprint palette, CVD-safe, adequate contrast
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Valid 2400x2400 square, well proportioned, nothing clipped
+        passed: false
+        comment: Legend frame on the right canvas edge, ring uses only ~57 % of canvas
+          height with large empty bands (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chord has no axes (theme_void, appropriate); descriptive title present
+        comment: N/A axes (theme_void); legend title 'Continent' is reader text
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, canonical Imprint order, correct theme backgrounds,
-          identical data colors across themes'
+        comment: 'First entity #009E73, canonical Imprint order, correct backgrounds,
+          data colors identical across themes'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Polished bespoke chord built from primitives, custom palette, intentional
+        passed: false
+        comment: Page-colored hairline separators between slices and ribbons and bold
+          outward labels go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: theme_void, background-colored separators, alpha blending, generous
-          whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Arc sizing by outflow creates hierarchy but no single focal flow
-          emphasized
+        passed: false
+        comment: Padded angular gaps between entity arcs; legend placement unrefined
+      - id: DE-03
+        name: Data Storytelling
+        score: 2
+        max: 6
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes (basic variant)
     spec_compliance:
       score: 15
       max: 15
@@ -139,26 +139,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct chord diagram
+        comment: Chord diagram, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct per-entity colors, flow-proportional widths, bidirectional
-          encoded via slice widths
+        comment: C1 labeled arcs sized by flow, C2 flow-proportional anchored chords,
+          C3 entity colors with translucency, C4 both directions as ribbon end widths;
+          hover N/A for static plotnine
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 6 entities + flows mapped correctly
+        comment: Ribbon ends sit on direction-specific slices of the right arcs
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend labels match entities
+        comment: Title format correct; legend entries match the entities
     data_quality:
       score: 15
       max: 15
@@ -168,19 +169,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Arcs, ribbons, varying widths, bidirectional flows all shown
+        comment: Asymmetric bidirectional flows, wide and hair-thin chords, unequal
+          arcs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Continental migration flows, plausible and neutral
+        comment: Migration flows between six continents, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Thousands of people/year, sensible
+        comment: Flows of 2-130 thousand people per year are plausible; no Check values
+          in the spec
     code_quality:
       score: 10
       max: 10
@@ -190,13 +193,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes
+        comment: Top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded matrix
+        comment: Deterministic hard-coded matrix
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -208,43 +211,44 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Chord geometry has no plotnine call to replace it; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png
-    library_features:
-      score: 9
+        comment: Saves plot-{THEME}.png at 2400x2400
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Pure grammar-of-graphics composition, scale_fill_manual, coord_fixed,
-          theme_void
+        passed: false
+        comment: 'geom_polygon with group/fill aesthetics, scale_fill_manual, coord_fixed,
+          theme_void: the default level'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Builds chord from geom_polygon group aesthetic — real flex of plotnine
-          flexibility
+        passed: false
+        comment: Nothing beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T14:07:56Z'
 impl_tags:
   dependencies: []
   techniques:
-  - bezier-curves
   - layer-composition
+  - bezier-curves
   patterns:
-  - data-generation
   - matrix-construction
-  - iteration-over-groups
+  - long-to-wide
   dataprep: []
   styling:
-  - minimal-chrome
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
+  - edge-highlighting
