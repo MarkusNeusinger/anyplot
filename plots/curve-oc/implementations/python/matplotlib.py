@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
@@ -10,6 +10,7 @@ from math import comb
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
+import pandas as pd
 
 
 # Theme
@@ -22,81 +23,89 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series is always #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+RISK_RED = "#AE3030"  # semantic anchor: consumer's risk is the bad outcome
 
-# Data
-fraction_defective = np.linspace(0, 0.15, 300)
+# Constants
+AQL = 0.02  # acceptable quality level: lots this good should be accepted
+LTPD = 0.10  # lot tolerance percent defective: lots this bad should be rejected
 
-sampling_plans = [
-    {"n": 50, "c": 1, "label": "n=50, c=1"},
-    {"n": 80, "c": 2, "label": "n=80, c=2"},
-    {"n": 100, "c": 2, "label": "n=100, c=2"},
-]
+# Columns: set these to your table's column names
+FRACTION = "Fraction Defective (p)"  # role: fraction_defective
+ACCEPT = "Probability of Acceptance P(accept)"  # role: probability_acceptance
+PLAN = "Sampling plan"  # role: sample_plan
 
-oc_curves = {}
-for plan in sampling_plans:
-    n, c = plan["n"], plan["c"]
-    prob_accept = sum(comb(n, k) * fraction_defective**k * (1 - fraction_defective) ** (n - k) for k in range(c + 1))
-    oc_curves[plan["label"]] = prob_accept
-
-aql = 0.02
-ltpd = 0.10
+# Data: replace this block with your own table, for example df = pd.read_csv("oc_curves.csv")
+fraction_grid = np.linspace(0, 0.15, 300)
+sampling_plans = [(50, 1), (80, 2), (100, 2)]  # (sample size n, acceptance number c)
+frames = []
+for n, c in sampling_plans:
+    prob_accept = sum(comb(n, k) * fraction_grid**k * (1 - fraction_grid) ** (n - k) for k in range(c + 1))
+    frames.append(pd.DataFrame({FRACTION: fraction_grid, ACCEPT: prob_accept, PLAN: f"n={n}, c={c}"}))
+df = pd.concat(frames, ignore_index=True)
 
 # Plot — 3200 × 1800 px canvas (landscape 16:9)
-colors = IMPRINT_PALETTE[:3]
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for (label, prob_accept), color in zip(oc_curves.items(), colors, strict=False):
-    ax.plot(fraction_defective, prob_accept, linewidth=2.5, color=color, label=label)
+for i, (plan, rows) in enumerate(df.groupby(PLAN, sort=False)):
+    ax.plot(rows[FRACTION], rows[ACCEPT], linewidth=2.5, color=IMPRINT_PALETTE[i], label=plan)
 
-# Shaded risk regions
-n0, c0 = sampling_plans[0]["n"], sampling_plans[0]["c"]
-first_curve = oc_curves[sampling_plans[0]["label"]]
+# Risk marks refer to the first plan's curve
+first = df[df[PLAN] == df[PLAN].iloc[0]]
+x_first = first[FRACTION].to_numpy()
+y_first = first[ACCEPT].to_numpy()
+green = IMPRINT_PALETTE[0]
 
-# Producer's risk (α): probability of rejecting an acceptable lot — shade above curve at AQL
-aql_mask = fraction_defective <= aql
-ax.fill_between(
-    fraction_defective[aql_mask], first_curve[aql_mask], 1.0, alpha=0.25, color=colors[0], label="Producer's risk (α)"
-)
+# Producer's risk (α): probability of rejecting an acceptable lot — shade above curve up to AQL
+aql_mask = x_first <= AQL
+ax.fill_between(x_first[aql_mask], y_first[aql_mask], 1.0, alpha=0.25, color=green, label="Producer's risk (α)")
 
-# Consumer's risk (β): probability of accepting a bad lot — #AE3030 for semantic error role
-ltpd_mask = fraction_defective >= ltpd
-ax.fill_between(
-    fraction_defective[ltpd_mask], 0, first_curve[ltpd_mask], alpha=0.40, color="#AE3030", label="Consumer's risk (β)"
-)
+# Consumer's risk (β): probability of accepting a bad lot
+ltpd_mask = x_first >= LTPD
+ax.fill_between(x_first[ltpd_mask], 0, y_first[ltpd_mask], alpha=0.40, color=RISK_RED, label="Consumer's risk (β)")
 
-# AQL and LTPD reference lines
-ax.axvline(x=aql, color=INK_MUTED, linestyle="--", linewidth=1.2, alpha=0.8)
-ax.axvline(x=ltpd, color=INK_MUTED, linestyle="--", linewidth=1.2, alpha=0.8)
+# AQL and LTPD reference lines, named at the top (x in data, y in axes fraction)
+for x_ref, name in ((AQL, "AQL"), (LTPD, "LTPD")):
+    ax.axvline(x=x_ref, color=INK_MUTED, linestyle="--", linewidth=1.2, alpha=0.8)
+    ax.annotate(
+        name,
+        xy=(x_ref, 0.925),
+        xycoords=("data", "axes fraction"),
+        xytext=(3, 0),
+        textcoords="offset points",
+        fontsize=8,
+        fontweight="bold",
+        color=INK_SOFT,
+        ha="left",
+        va="top",
+    )
 
-ax.text(aql + 0.001, 0.97, "AQL", fontsize=8, fontweight="bold", color=INK_SOFT, ha="left", va="top")
-ax.text(ltpd + 0.001, 0.97, "LTPD", fontsize=8, fontweight="bold", color=INK_SOFT, ha="left", va="top")
-
-# Producer's risk annotation at AQL for first plan
-pa_at_aql = sum(comb(n0, k) * aql**k * (1 - aql) ** (n0 - k) for k in range(c0 + 1))
-alpha_value = 1 - pa_at_aql
-ax.plot(aql, pa_at_aql, "o", color=colors[0], markersize=6, zorder=5)
+# Producer's risk annotation at AQL for the first plan
+pa_at_aql = np.interp(AQL, x_first, y_first)
+ax.plot(AQL, pa_at_aql, "o", color=green, markersize=6, zorder=5)
 ax.annotate(
-    f"α = {alpha_value:.2f}",
-    xy=(aql, pa_at_aql),
-    xytext=(aql + 0.016, pa_at_aql - 0.10),
+    f"α = {1 - pa_at_aql:.2f}",
+    xy=(AQL, pa_at_aql),
+    xytext=(52, -24),
+    textcoords="offset points",
     fontsize=8,
-    color=colors[0],
+    color=green,
     fontweight="bold",
-    arrowprops={"arrowstyle": "->", "color": colors[0], "lw": 1.2},
+    arrowprops={"arrowstyle": "->", "color": green, "lw": 1.2},
 )
 
-# Consumer's risk annotation at LTPD for first plan
-beta_value = sum(comb(n0, k) * ltpd**k * (1 - ltpd) ** (n0 - k) for k in range(c0 + 1))
-ax.plot(ltpd, beta_value, "o", color="#AE3030", markersize=6, zorder=5)
+# Consumer's risk annotation at LTPD for the first plan
+pa_at_ltpd = np.interp(LTPD, x_first, y_first)
+ax.plot(LTPD, pa_at_ltpd, "o", color=RISK_RED, markersize=6, zorder=5)
 ax.annotate(
-    f"β = {beta_value:.2f}",
-    xy=(ltpd, beta_value),
-    xytext=(ltpd + 0.010, beta_value + 0.12),
+    f"β = {pa_at_ltpd:.2f}",
+    xy=(LTPD, pa_at_ltpd),
+    xytext=(32, 29),
+    textcoords="offset points",
     fontsize=8,
-    color="#AE3030",
+    color=RISK_RED,
     fontweight="bold",
-    arrowprops={"arrowstyle": "->", "color": "#AE3030", "lw": 1.2},
+    arrowprops={"arrowstyle": "->", "color": RISK_RED, "lw": 1.2},
 )
 
 # Axis formatting — percentage labels
@@ -107,8 +116,8 @@ ax.xaxis.set_major_locator(mticker.MultipleLocator(0.02))
 # Title: 44 chars < 67, so default 12pt
 title = "curve-oc · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
-ax.set_xlabel("Fraction Defective (p)", fontsize=10, color=INK)
-ax.set_ylabel("Probability of Acceptance P(accept)", fontsize=10, color=INK)
+ax.set_xlabel(FRACTION, fontsize=10, color=INK)
+ax.set_ylabel(ACCEPT, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
 # Legend
@@ -118,7 +127,7 @@ if leg:
     leg.get_frame().set_edgecolor(INK_SOFT)
     plt.setp(leg.get_texts(), color=INK_SOFT)
 
-ax.set_xlim(0, 0.15)
+ax.set_xlim(df[FRACTION].min(), df[FRACTION].max())
 ax.set_ylim(-0.02, 1.05)
 
 # Spines
