@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -168,7 +168,7 @@ lw = 0.7
 pen_lo, pen_hi = half_width - PENALTY_WIDTH / 2, half_width + PENALTY_WIDTH / 2
 ga_lo, ga_hi = half_width - GOAL_AREA_WIDTH / 2, half_width + GOAL_AREA_WIDTH / 2
 post_lo, post_hi = half_width - GOAL_WIDTH / 2, half_width + GOAL_WIDTH / 2
-pad_x, pad_y = 10, 8  # empty canvas around the pitch
+pad_x, pad_y = 3.5, 3  # empty canvas around the pitch
 
 # Title — fontsize shrinks for long titles
 title = "scatter-pitch-events · python · plotnine · anyplot.ai"
@@ -179,7 +179,13 @@ plot = (
     ggplot(df_ordered, aes(x=X, y=Y, color=EVENT_TYPE, shape=EVENT_TYPE, alpha=OUTCOME, size=EVENT_TYPE))
     # Pitch background — extended to fill canvas edges
     + annotate(
-        "rect", xmin=-6, xmax=PITCH_LENGTH + 6, ymin=-6, ymax=PITCH_WIDTH + 6, fill=PITCH_COLOR, color=PITCH_COLOR
+        "rect",
+        xmin=-pad_x,
+        xmax=PITCH_LENGTH + pad_x,
+        ymin=-pad_y,
+        ymax=PITCH_WIDTH + pad_y,
+        fill=PITCH_COLOR,
+        color=PITCH_COLOR,
     )
     # Subtle grass stripe effect
     + annotate("rect", xmin=0, xmax=PITCH_LENGTH, ymin=0, ymax=PITCH_WIDTH, fill="#1e7535", alpha=0.3, color="none")
@@ -239,6 +245,7 @@ for t in types:
             size=ARROW_WIDTHS.get(t, 0.5),
             arrow=arrow(length=ARROW_HEADS.get(t, 0.12), type="open"),
             inherit_aes=False,
+            show_legend=False,
         )
 
 plot = (
@@ -255,7 +262,9 @@ plot = (
     + labs(title=title, subtitle=f"{len(df)} match events: passes, shots, tackles & interceptions")
     + guides(
         color=guide_legend(override_aes={"size": 5}),
-        alpha=guide_legend(override_aes={"size": 5, "alpha": list(alpha_map.values())}),
+        alpha=guide_legend(
+            override_aes={"size": 5, "shape": "o", "color": INK_SOFT, "alpha": list(alpha_map.values())}
+        ),
     )
     + theme(
         figure_size=(8, 4.5),
@@ -272,6 +281,7 @@ plot = (
         legend_title=element_text(size=9, weight="bold", color=INK),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_position="right",
+        legend_margin=6,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         plot_margin=0.04,
