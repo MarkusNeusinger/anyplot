@@ -1,7 +1,7 @@
 # anyplot.ai
 # feynman-basic: Feynman Diagram for Particle Interactions
 # Library: makie 0.24.16 | Julia 1.13.4
-# Quality: 84/100 | Updated: 2026-12-01
+# Quality: pending | Updated: 2026-12-01
 
 using CairoMakie
 using Colors
