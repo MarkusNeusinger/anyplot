@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 90/100 | Created: 2026-06-15
@@ -16,16 +16,24 @@ for _p in (_script_dir, "", "."):
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from matplotlib.colors import LinearSegmentedColormap, Normalize
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-GREY_TILE = "#C8C7C0" if THEME == "light" else "#3A3A37"
+GREY_TILE = "#C8C7C0" if THEME == "light" else "#3A3A37"  # elements without a value, outside the colormap
+
+# Imprint sequential ramp for fields (colored cells that fill the plot), stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_FIELDS)
 
 sns.set_theme(
     style="ticks",
@@ -40,12 +48,30 @@ sns.set_theme(
     },
 )
 
-# Data: (symbol, atomic_number, period, group, pauling_electronegativity)
-# Lanthanides/actinides use period=8/9 so they land at grid rows 8/9
-# (gap row 7 creates visual separation from the main body)
-elements = [
+# Constants
+F_BLOCK_PERIOD = 8  # periods from this one on are the detached f-block rows, set apart by one gap row
+F_BLOCK_LABELS = ["Lanthanides", "Actinides"]
+
+
+def luminance(rgb):
+    """WCAG relative luminance of an sRGB colour with channels in 0..1."""
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb[:3])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+# Columns: set these to your table's column names
+SYMBOL = "Symbol"  # role: symbol
+ATOMIC_NUMBER = "Atomic number"  # role: atomic_number
+GROUP = "Group"  # role: group
+PERIOD = "Period"  # role: period
+EN = "Electronegativity (Pauling scale)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("elements.csv")
+# Pauling electronegativity; np.nan where none is defined (noble gases, synthetic elements).
+# Lanthanides and actinides use periods 8 and 9: the two detached rows below the table.
+rows = [
     ("H", 1, 1, 1, 2.20),
-    ("He", 2, 1, 18, None),
+    ("He", 2, 1, 18, np.nan),
     ("Li", 3, 2, 1, 0.98),
     ("Be", 4, 2, 2, 1.57),
     ("B", 5, 2, 13, 2.04),
@@ -53,7 +79,7 @@ elements = [
     ("N", 7, 2, 15, 3.04),
     ("O", 8, 2, 16, 3.44),
     ("F", 9, 2, 17, 3.98),
-    ("Ne", 10, 2, 18, None),
+    ("Ne", 10, 2, 18, np.nan),
     ("Na", 11, 3, 1, 0.93),
     ("Mg", 12, 3, 2, 1.31),
     ("Al", 13, 3, 13, 1.61),
@@ -61,7 +87,7 @@ elements = [
     ("P", 15, 3, 15, 2.19),
     ("S", 16, 3, 16, 2.58),
     ("Cl", 17, 3, 17, 3.16),
-    ("Ar", 18, 3, 18, None),
+    ("Ar", 18, 3, 18, np.nan),
     ("K", 19, 4, 1, 0.82),
     ("Ca", 20, 4, 2, 1.00),
     ("Sc", 21, 4, 3, 1.36),
@@ -100,41 +126,6 @@ elements = [
     ("Xe", 54, 5, 18, 2.60),
     ("Cs", 55, 6, 1, 0.79),
     ("Ba", 56, 6, 2, 0.89),
-    # period 6, group 3 left empty (lanthanide placeholder added separately)
-    ("Hf", 72, 6, 4, 1.30),
-    ("Ta", 73, 6, 5, 1.50),
-    ("W", 74, 6, 6, 2.36),
-    ("Re", 75, 6, 7, 1.90),
-    ("Os", 76, 6, 8, 2.20),
-    ("Ir", 77, 6, 9, 2.20),
-    ("Pt", 78, 6, 10, 2.28),
-    ("Au", 79, 6, 11, 2.54),
-    ("Hg", 80, 6, 12, 2.00),
-    ("Tl", 81, 6, 13, 1.62),
-    ("Pb", 82, 6, 14, 2.33),
-    ("Bi", 83, 6, 15, 2.02),
-    ("Po", 84, 6, 16, 2.00),
-    ("At", 85, 6, 17, 2.20),
-    ("Rn", 86, 6, 18, None),
-    ("Fr", 87, 7, 1, 0.70),
-    ("Ra", 88, 7, 2, 0.90),
-    # period 7, group 3 left empty (actinide placeholder added separately)
-    ("Rf", 104, 7, 4, None),
-    ("Db", 105, 7, 5, None),
-    ("Sg", 106, 7, 6, None),
-    ("Bh", 107, 7, 7, None),
-    ("Hs", 108, 7, 8, None),
-    ("Mt", 109, 7, 9, None),
-    ("Ds", 110, 7, 10, None),
-    ("Rg", 111, 7, 11, None),
-    ("Cn", 112, 7, 12, None),
-    ("Nh", 113, 7, 13, None),
-    ("Fl", 114, 7, 14, None),
-    ("Mc", 115, 7, 15, None),
-    ("Lv", 116, 7, 16, None),
-    ("Ts", 117, 7, 17, None),
-    ("Og", 118, 7, 18, None),
-    # Lanthanides (La–Lu) in detached f-block row 8
     ("La", 57, 8, 3, 1.10),
     ("Ce", 58, 8, 4, 1.12),
     ("Pr", 59, 8, 5, 1.13),
@@ -150,7 +141,23 @@ elements = [
     ("Tm", 69, 8, 15, 1.25),
     ("Yb", 70, 8, 16, 1.10),
     ("Lu", 71, 8, 17, 1.27),
-    # Actinides (Ac–Lr) in detached f-block row 9
+    ("Hf", 72, 6, 4, 1.30),
+    ("Ta", 73, 6, 5, 1.50),
+    ("W", 74, 6, 6, 2.36),
+    ("Re", 75, 6, 7, 1.90),
+    ("Os", 76, 6, 8, 2.20),
+    ("Ir", 77, 6, 9, 2.20),
+    ("Pt", 78, 6, 10, 2.28),
+    ("Au", 79, 6, 11, 2.54),
+    ("Hg", 80, 6, 12, 2.00),
+    ("Tl", 81, 6, 13, 1.62),
+    ("Pb", 82, 6, 14, 2.33),
+    ("Bi", 83, 6, 15, 2.02),
+    ("Po", 84, 6, 16, 2.00),
+    ("At", 85, 6, 17, 2.20),
+    ("Rn", 86, 6, 18, np.nan),
+    ("Fr", 87, 7, 1, 0.70),
+    ("Ra", 88, 7, 2, 0.90),
     ("Ac", 89, 9, 3, 1.10),
     ("Th", 90, 9, 4, 1.30),
     ("Pa", 91, 9, 5, 1.50),
@@ -165,125 +172,146 @@ elements = [
     ("Fm", 100, 9, 14, 1.30),
     ("Md", 101, 9, 15, 1.30),
     ("No", 102, 9, 16, 1.30),
-    ("Lr", 103, 9, 17, None),
+    ("Lr", 103, 9, 17, np.nan),
+    ("Rf", 104, 7, 4, np.nan),
+    ("Db", 105, 7, 5, np.nan),
+    ("Sg", 106, 7, 6, np.nan),
+    ("Bh", 107, 7, 7, np.nan),
+    ("Hs", 108, 7, 8, np.nan),
+    ("Mt", 109, 7, 9, np.nan),
+    ("Ds", 110, 7, 10, np.nan),
+    ("Rg", 111, 7, 11, np.nan),
+    ("Cn", 112, 7, 12, np.nan),
+    ("Nh", 113, 7, 13, np.nan),
+    ("Fl", 114, 7, 14, np.nan),
+    ("Mc", 115, 7, 15, np.nan),
+    ("Lv", 116, 7, 16, np.nan),
+    ("Ts", 117, 7, 17, np.nan),
+    ("Og", 118, 7, 18, np.nan),
 ]
+df = pd.DataFrame(rows, columns=[SYMBOL, ATOMIC_NUMBER, PERIOD, GROUP, EN])
 
-# Build 10×18 grid: periods 1–7 → rows 0–6; row 7 = gap; rows 8–9 = f-block
-n_rows, n_cols = 10, 18
+# Plot: reads only df and the constants above
+values = pd.to_numeric(df[EN], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+vmin, vmax = np.nanmin(values), np.nanmax(values)
+norm = Normalize(vmin=vmin, vmax=vmax)
+
+# Rows follow the rank of the period and columns the rank of the group; the detached f-block periods
+# are set apart from the main body by one gap row
+period_rank = {p: i for i, p in enumerate(sorted(df[PERIOD].unique()))}
+group_rank = {g: i for i, g in enumerate(sorted(df[GROUP].unique()))}
+main_periods = [p for p in period_rank if p < F_BLOCK_PERIOD]
+detached = [p for p in period_rank if p >= F_BLOCK_PERIOD]
+n_rows = len(period_rank) + (1 if detached else 0)
+n_cols = len(group_rank)
+
+cells = []  # (row, col, symbol, atomic number, value)
+for sym, num, grp, per, val in zip(df[SYMBOL], df[ATOMIC_NUMBER], df[GROUP], df[PERIOD], values, strict=True):
+    cells.append((period_rank[per] + (1 if per >= F_BLOCK_PERIOD else 0), group_rank[grp], sym, num, val))
+
 grid_values = np.full((n_rows, n_cols), np.nan)
-cell_info = {}
-
-for sym, anum, period, group, en in elements:
-    row = period - 1 if period <= 7 else period
-    col = group - 1
-    cell_info[(row, col)] = (sym, anum, en)
-    if en is not None:
-        grid_values[row, col] = en
-
-# Placeholder tiles at group 3 for periods 6 and 7 (f-block reference)
-cell_info[(5, 2)] = ("*", None, None)
-cell_info[(6, 2)] = ("**", None, None)
-
-# Imprint sequential colormap: green (#009E73) → blue (#4467A3)
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
-norm = Normalize(vmin=0.7, vmax=4.0)
-
-# Build seaborn annot array: symbols for EN-valued cells (seaborn handles coloring via annot)
 symbol_grid = np.full((n_rows, n_cols), "", dtype=object)
-for (row, col), (sym, _anum, en) in cell_info.items():
-    if en is not None:
-        symbol_grid[row, col] = sym
+text_color = {}
+for row, col, sym, _num, val in cells:
+    if np.isnan(val):
+        text_color[(row, col)] = INK
+        continue
+    grid_values[row, col] = val
+    symbol_grid[row, col] = sym
+    # Dark or light text, whichever contrasts more with the tile colour
+    lum = luminance(imprint_seq(norm(val)))
+    on_dark = (lum + 0.05) / (luminance((0.102, 0.102, 0.09)) + 0.05)
+    on_light = (luminance((0.941, 0.937, 0.91)) + 0.05) / (lum + 0.05)
+    text_color[(row, col)] = "#1A1A17" if on_dark > on_light else "#F0EFE8"
 
-# Pre-compute WCAG luminance-based text colors for all EN-valued cells
-lum_map = {}
-for (row, col), (_sym, _anum, en) in cell_info.items():
-    if en is not None:
-        rgba = imprint_seq(norm(en))
-        r, g, b = rgba[0], rgba[1], rgba[2]
-        r_l = r / 12.92 if r <= 0.04045 else ((r + 0.055) / 1.055) ** 2.4
-        g_l = g / 12.92 if g <= 0.04045 else ((g + 0.055) / 1.055) ** 2.4
-        b_l = b / 12.92 if b <= 0.04045 else ((b + 0.055) / 1.055) ** 2.4
-        lum = 0.2126 * r_l + 0.7152 * g_l + 0.0722 * b_l
-        lum_map[(row, col)] = "#1A1A17" if lum > 0.20 else "#F0EFE8"
+# Star placeholders at group 3 of the periods that hand a series to the f-block
+stars = []
+series_col = {}  # first column of each detached row
+for i, p in enumerate(detached):
+    series_col[i] = group_rank[df.loc[df[PERIOD] == p, GROUP].min()]
+    source_row = len(main_periods) - len(detached) + i
+    if source_row >= 0:
+        stars.append((source_row, series_col[i], "*" * (i + 1)))
 
-# Canvas: landscape 3200×1800 (periodic table is 18:10, not square)
 title = "Electronegativity Trends · heatmap-periodic-table · python · seaborn · anyplot.ai"
 title_fs = max(8, round(12 * 67 / len(title)))
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Plot — use seaborn annot parameter with custom symbol array (idiomatic seaborn annotation)
 sns.heatmap(
     grid_values,
     ax=ax,
     cmap=imprint_seq,
     mask=np.isnan(grid_values),
-    linewidths=0.5,
+    linewidths=0.6,
     linecolor=PAGE_BG,
-    vmin=0.7,
-    vmax=4.0,
+    vmin=vmin,
+    vmax=vmax,
     cbar=True,
-    cbar_kws={"shrink": 0.55, "pad": 0.02, "aspect": 18},
+    cbar_kws={"shrink": 0.6, "pad": 0.02, "aspect": 18},
     annot=symbol_grid,
     fmt="",
-    annot_kws={"fontsize": 5.0, "fontweight": "bold"},
+    annot_kws={"fontsize": 8.5, "fontweight": "bold"},
     xticklabels=False,
     yticklabels=False,
 )
+ax.set_aspect("equal")
 
-# Update text colors for seaborn-generated symbol annotations via WCAG luminance
-for txt_obj in ax.texts:
-    x, y = txt_obj.get_position()
-    row, col = int(y), int(x)
-    txt_obj.set_color(lum_map.get((row, col), INK_SOFT))
+# Symbols drawn by seaborn take the tile's text colour and sit slightly below the centre
+for txt in ax.texts:
+    x, y = txt.get_position()
+    txt.set_color(text_color[(int(y), int(x))])
+    txt.set_position((x, y + 0.06))
 
-# Style: grey tiles for elements with no defined electronegativity (noble gases, synthetic)
-for (row, col), (_sym, _anum, en) in cell_info.items():
-    if en is None:
-        rect = plt.Rectangle((col, row), 1, 1, facecolor=GREY_TILE, edgecolor=PAGE_BG, linewidth=0.5, zorder=2)
-        ax.add_patch(rect)
-
-# Text annotations: atomic numbers (all cells) + symbols for masked cells
-for (row, col), (sym, anum, en) in cell_info.items():
-    txt_col = lum_map.get((row, col), INK_SOFT)
-
-    # Atomic number top-left corner — increased to 3.5pt for readability
-    if anum is not None:
-        ax.text(col + 0.08, row + 0.15, str(anum), ha="left", va="top", fontsize=3.5, color=txt_col, zorder=3)
-
-    # Symbol for masked cells (seaborn annot skips masked/NaN cells)
-    if en is None:
-        sym_fs = 5.0 if sym not in ("*", "**") else 3.8
+# Grey tiles and their symbols for elements without a value, stars for the f-block placeholders
+for row, col, sym, _num, val in cells:
+    if np.isnan(val):
+        ax.add_patch(plt.Rectangle((col, row), 1, 1, facecolor=GREY_TILE, edgecolor=PAGE_BG, linewidth=0.6, zorder=2))
         ax.text(
-            col + 0.5,
-            row + 0.5,
-            sym,
-            ha="center",
-            va="center",
-            fontsize=sym_fs,
-            color=txt_col,
-            fontweight="bold",
-            zorder=3,
+            col + 0.5, row + 0.56, sym, ha="center", va="center", fontsize=8.5, color=INK, fontweight="bold", zorder=3
         )
+for row, col, star in stars:
+    ax.text(col + 0.5, row + 0.56, star, ha="center", va="center", fontsize=7, color=INK_SOFT, zorder=3)
 
-# EN value labels for max (F: 3.98) and min (Cs: 0.79, Fr: 0.70) — trend storytelling
-for ann_row, ann_col, ann_val in [(1, 16, "3.98"), (5, 0, "0.79"), (6, 0, "0.70")]:
-    txt_col = lum_map.get((ann_row, ann_col), INK)
-    ax.text(ann_col + 0.5, ann_row + 0.76, ann_val, ha="center", va="center", fontsize=2.5, color=txt_col, zorder=4)
+# Atomic number in the top-left corner of every tile
+for row, col, _sym, num, _val in cells:
+    ax.text(col + 0.08, row + 0.12, str(num), ha="left", va="top", fontsize=4.6, color=text_color[(row, col)], zorder=3)
 
-# Lanthanides / Actinides group labels in the empty left columns of f-block rows
-ax.text(1.0, 8.5, "Lanthanides", ha="center", va="center", fontsize=2.8, color=INK_SOFT, style="italic", zorder=3)
-ax.text(1.0, 9.5, "Actinides", ha="center", va="center", fontsize=2.8, color=INK_SOFT, style="italic", zorder=3)
+# Value below the symbol on the two extremes of the table
+for extreme in (np.nanargmax(values), np.nanargmin(values)):
+    row, col = cells[extreme][:2]
+    ax.text(
+        col + 0.5,
+        row + 0.86,
+        f"{grid_values[row, col]:.2f}",
+        ha="center",
+        va="center",
+        fontsize=4.6,
+        color=text_color[(row, col)],
+        zorder=4,
+    )
+
+# Series labels in the empty left columns of the detached rows
+for i, label in enumerate(F_BLOCK_LABELS[: len(detached)]):
+    ax.text(
+        series_col[i] / 2,
+        len(main_periods) + 1 + i + 0.5,
+        label,
+        ha="center",
+        va="center",
+        fontsize=5.5,
+        color=INK_SOFT,
+        style="italic",
+        zorder=3,
+    )
 
 # Colorbar styling
 cbar = ax.collections[0].colorbar
-cbar.set_label("Electronegativity (Pauling scale)", color=INK, fontsize=7, labelpad=5)
-cbar.ax.tick_params(colors=INK_SOFT, labelsize=6)
-for spine in cbar.ax.spines.values():
-    spine.set_edgecolor(INK_SOFT)
+cbar.set_label(EN, color=INK, fontsize=8, labelpad=5)
+cbar.ax.tick_params(colors=INK_SOFT, labelsize=7)
+cbar.outline.set_edgecolor(INK_SOFT)
 
-# Axes cleanup
 for spine in ax.spines.values():
     spine.set_visible(False)
 ax.set_xlabel("")
