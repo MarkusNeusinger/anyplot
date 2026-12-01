@@ -1,23 +1,23 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: bokeh 3.9.1 | Python 3.13.14
 Quality: 90/100 | Updated: 2026-06-20
 """
 
-import base64
 import os
 import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import (
     Band,
     BoxAnnotation,
     ColumnDataSource,
-    CustomJSTickFormatter,
     HoverTool,
     Label,
+    NumeralTickFormatter,
     Range1d,
     Span,
     Whisker,
@@ -39,49 +39,74 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # position 1 — always first series (photometric data)
 MODEL_COLOR = "#C475FD"  # position 2 — transit model curve
 
-# Data — simulated phase-folded exoplanet transit (hot Jupiter style)
+# Constants
+BASELINE = 1.0  # normalized out-of-transit flux
+
+# Columns: set these to your table's column names
+TIME = "Time (days)"  # role: time
+PERIOD = "Period (days)"  # role: period
+FLUX = "Relative Flux"  # role: flux
+FLUX_ERR = "Flux uncertainty"  # role: flux_err
+MODEL_FLUX = "Model flux"  # role: model_flux
+PHASE = "Orbital Phase"  # role: extra
+UPPER = "Flux + error"  # role: extra
+LOWER = "Flux - error"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
 np.random.seed(42)
 n_points = 600
-phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
-
-transit_center = 0.5
-transit_depth = 0.012  # ~1.2% flux dip
-half_duration = 0.06
-
-dist = np.abs(phase - transit_center)
-in_transit = dist < half_duration
-model_flux = np.ones(n_points)
-model_flux[in_transit] = 1.0 - transit_depth * (0.5 + 0.5 * np.cos(np.pi * dist[in_transit] / half_duration))
-
-flux_err = np.random.uniform(0.001, 0.002, n_points)
-flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
-
-# Smooth model curve for the overlay
-phase_model = np.linspace(0.0, 1.0, 3000)
-dist_m = np.abs(phase_model - transit_center)
-in_transit_m = dist_m < half_duration
-model_smooth = np.ones(3000)
-model_smooth[in_transit_m] = 1.0 - transit_depth * (0.5 + 0.5 * np.cos(np.pi * dist_m[in_transit_m] / half_duration))
-
-source_data = ColumnDataSource(
-    data={"phase": phase, "flux": flux, "flux_err": flux_err, "upper": flux + flux_err, "lower": flux - flux_err}
-)
-source_model = ColumnDataSource(
-    data={"phase": phase_model, "model": model_smooth, "upper": model_smooth + 0.0008, "lower": model_smooth - 0.0008}
+orbital_period = 3.5
+phase_sim = np.sort(np.random.uniform(0.0, 1.0, n_points))
+dist = np.abs(phase_sim - 0.5)
+model_sim = np.ones(n_points)
+in_sim = dist < 0.06
+model_sim[in_sim] = 1.0 - 0.012 * (0.5 + 0.5 * np.cos(np.pi * dist[in_sim] / 0.06))
+err_sim = np.random.uniform(0.001, 0.002, n_points)
+df = pd.DataFrame(
+    {
+        TIME: phase_sim * orbital_period,
+        PERIOD: orbital_period,
+        FLUX: model_sim + np.random.normal(0, 1, n_points) * err_sim,
+        FLUX_ERR: err_sim,
+        MODEL_FLUX: model_sim,
+    }
 )
 
-y_min = min(flux.min(), model_smooth.min()) - 0.003
-y_max = max(flux.max(), model_smooth.max()) + 0.003
+# Plot: reads only df and the constants above
+df[PHASE] = (df[TIME] % df[PERIOD]) / df[PERIOD]
+df[UPPER] = df[FLUX] + df[FLUX_ERR]
+df[LOWER] = df[FLUX] - df[FLUX_ERR]
+df = df.sort_values(PHASE)
 
-# Plot
+# Transit geometry, derived from the model column
+in_transit = df[MODEL_FLUX] < BASELINE
+transit_lo, transit_hi = df.loc[in_transit, PHASE].agg(["min", "max"])
+transit_center = (transit_lo + transit_hi) / 2
+half_duration = (transit_hi - transit_lo) / 2
+transit_depth = BASELINE - df[MODEL_FLUX].min()
+
+# Smooth model curve and its confidence band
+smooth = pd.DataFrame({PHASE: np.linspace(0.0, 1.0, 3000)})
+smooth[MODEL_FLUX] = np.interp(smooth[PHASE], df[PHASE], df[MODEL_FLUX])
+band_half = 0.5 * df[FLUX_ERR].median()
+smooth[UPPER] = smooth[MODEL_FLUX] + band_half
+smooth[LOWER] = smooth[MODEL_FLUX] - band_half
+
+source_data = ColumnDataSource(df)
+source_model = ColumnDataSource(smooth)
+
+pad = 0.003
+y_min = min(df[FLUX].min(), df[MODEL_FLUX].min()) - pad
+y_max = max(df[FLUX].max(), df[MODEL_FLUX].max()) + pad
+
 title = "lightcurve-transit · python · bokeh · anyplot.ai"
 
 p = figure(
     width=3200,
     height=1800,
     title=title,
-    x_axis_label="Orbital Phase",
-    y_axis_label="Relative Flux",
+    x_axis_label=PHASE,
+    y_axis_label=FLUX,
     x_range=Range1d(-0.02, 1.02),
     y_range=Range1d(y_min, y_max),
     toolbar_location=None,
@@ -103,24 +128,20 @@ transit_box = BoxAnnotation(
 p.add_layout(transit_box)
 
 # Baseline reference at flux = 1.0
-baseline = Span(location=1.0, dimension="width", line_color=INK_SOFT, line_width=2, line_dash=[8, 6], line_alpha=0.4)
+baseline = Span(
+    location=BASELINE, dimension="width", line_color=INK_SOFT, line_width=2, line_dash=[8, 6], line_alpha=0.4
+)
 p.add_layout(baseline)
 
 # Confidence band around transit model
 band = Band(
-    base="phase",
-    upper="upper",
-    lower="lower",
-    source=source_model,
-    fill_color=MODEL_COLOR,
-    fill_alpha=0.12,
-    line_color=None,
+    base=PHASE, upper=UPPER, lower=LOWER, source=source_model, fill_color=MODEL_COLOR, fill_alpha=0.12, line_color=None
 )
 p.add_layout(band)
 
 # Error bars — increased alpha for visibility
 whisker = Whisker(
-    base="phase", upper="upper", lower="lower", source=source_data, line_color=BRAND, line_alpha=0.3, line_width=1
+    base=PHASE, upper=UPPER, lower=LOWER, source=source_data, line_color=BRAND, line_alpha=0.2, line_width=1
 )
 whisker.upper_head.size = 0
 whisker.lower_head.size = 0
@@ -128,8 +149,8 @@ p.add_layout(whisker)
 
 # Data scatter — photometric measurements
 scatter_r = p.scatter(
-    x="phase",
-    y="flux",
+    x=PHASE,
+    y=FLUX,
     source=source_data,
     size=8,
     color=BRAND,
@@ -141,8 +162,8 @@ scatter_r = p.scatter(
 
 # Transit model curve
 p.line(
-    x="phase",
-    y="model",
+    x=PHASE,
+    y=MODEL_FLUX,
     source=source_model,
     line_color=MODEL_COLOR,
     line_width=4,
@@ -153,14 +174,14 @@ p.line(
 # Transit depth annotation — vertical line + label quantifying the dip
 p.line(
     x=[transit_center + half_duration + 0.018] * 2,
-    y=[1.0, 1.0 - transit_depth],
+    y=[BASELINE, BASELINE - transit_depth],
     line_color=MODEL_COLOR,
     line_width=3,
     line_alpha=0.7,
 )
 p.scatter(
     x=[transit_center + half_duration + 0.018] * 2,
-    y=[1.0, 1.0 - transit_depth],
+    y=[BASELINE, BASELINE - transit_depth],
     size=10,
     color=MODEL_COLOR,
     marker="diamond",
@@ -168,7 +189,7 @@ p.scatter(
 )
 depth_label = Label(
     x=transit_center + half_duration + 0.025,
-    y=1.0 - transit_depth / 2,
+    y=BASELINE - transit_depth / 2,
     text=f"Transit depth\n{transit_depth * 100:.1f}%",
     text_font_size="30pt",
     text_color=INK,
@@ -180,13 +201,17 @@ p.add_layout(depth_label)
 # HoverTool for interactive exploration
 hover = HoverTool(
     renderers=[scatter_r],
-    tooltips=[("Phase", "@phase{0.0000}"), ("Flux", "@flux{0.00000}"), ("Error", "±@flux_err{0.00000}")],
+    tooltips=[
+        ("Phase", f"@{{{PHASE}}}{{0.0000}}"),
+        ("Flux", f"@{{{FLUX}}}{{0.00000}}"),
+        ("Error", f"±@{{{FLUX_ERR}}}{{0.00000}}"),
+    ],
     mode="mouse",
 )
 p.add_tools(hover)
 
 # 4-decimal y-axis formatter for scientific precision
-p.yaxis.formatter = CustomJSTickFormatter(code="return tick.toFixed(4);")
+p.yaxis.formatter = NumeralTickFormatter(format="0.0000")
 
 # Typography — standard 3200×1800 sizes
 p.title.text_font_size = "50pt"
@@ -221,7 +246,7 @@ p.legend.location = "top_left"
 p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_color = ELEVATED_BG
-p.legend.border_line_color = INK_SOFT
+p.legend.border_line_color = None
 p.legend.padding = 20
 p.legend.spacing = 10
 p.legend.glyph_height = 50
@@ -246,11 +271,13 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(3)
-# CDP screenshot at exact canvas dimensions — avoids viewport-height caps in headless Chrome
-result = driver.execute_cdp_cmd(
-    "Page.captureScreenshot", {"format": "png", "clip": {"x": 0, "y": 0, "width": W, "height": H, "scale": 1}}
+# Pin the viewport exactly: headless Chrome reserves a phantom title bar that shortens innerHeight
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-with open(f"plot-{THEME}.png", "wb") as fh:
-    fh.write(base64.b64decode(result["data"]))
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(3)
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
