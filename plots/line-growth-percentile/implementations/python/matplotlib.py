@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -30,6 +30,8 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — 8 hues, theme-independent, hybrid-v3 sort
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BLUE = IMPRINT_PALETTE[2]  # #4467A3 — Imprint blue, position 3; boys-blue semantic exception
+BLUE_TEXT = BLUE if THEME == "light" else "#8097BB"  # lighter tint keeps the margin labels legible on the dark page
+BAND_BOOST = 0.0 if THEME == "light" else 0.08  # inner bands need more opacity to separate from the dark page
 
 # Constants
 INFANCY_END = 12  # months; the first year of life is shaded as the infancy phase
@@ -91,7 +93,7 @@ ax.text(
 
 # --- Percentile bands: Imprint #4467A3, graduated alpha by distance from the median (boys-blue semantic exception) ---
 for i in range(len(PERCENTILES) - 1):
-    alpha = 0.12 + 0.09 * (abs(i + 0.5 - mid) - 0.5)
+    alpha = 0.12 + BAND_BOOST + 0.09 * (abs(i + 0.5 - mid) - 0.5)
     ax.fill_between(age, df[PERCENTILES[i]], df[PERCENTILES[i + 1]], color=BLUE, alpha=alpha, linewidth=0)
 
 # --- Percentile curves: the median is thickest, the outer curves thin and dashed ---
@@ -126,7 +128,7 @@ for i, label in enumerate(PERCENTILES):
         textcoords="offset points",
         fontsize=9 if i == mid else 8,
         fontweight="bold" if i == mid else "normal",
-        color=BLUE,
+        color=BLUE_TEXT,
         va="center",
         ha="left",
         annotation_clip=False,
@@ -207,6 +209,6 @@ if leg:
     plt.setp(leg.get_texts(), color=INK_SOFT)
 
 # Right margin reserves space for percentile labels; top for two title lines
-fig.subplots_adjust(left=0.09, right=0.89, top=0.82, bottom=0.13)
+fig.subplots_adjust(left=0.09, right=0.89, top=0.87, bottom=0.13)
 
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
