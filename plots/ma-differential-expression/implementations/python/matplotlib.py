@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -16,7 +16,7 @@ sys.path = [p for p in sys.path if not p or os.path.abspath(p) != _here]
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.interpolate import UnivariateSpline
+from statsmodels.nonparametric.smoothers_lowess import lowess
 
 
 # Theme tokens — Imprint palette (see default-style-guide.md)
@@ -76,7 +76,7 @@ labeled = df[df[GENE].notna()]
 labeled = labeled.assign(_up=labeled[LOG_FC] > 0).sort_values(["_up", LOG_FC], ascending=[False, True])
 
 # Label offsets (points) alternate left/right and above/below to reduce crowding
-label_offsets = [(30, 18), (-42, 15), (30, -18), (-42, -15), (30, -18), (-42, -15), (30, 18), (-42, 15)]
+label_offsets = [(25, 20), (30, 20), (95, 24), (5, 34), (40, -10), (-10, -30), (90, -22), (-16, -14)]
 
 # Canvas: figsize=(8, 4.5) × dpi=400 → 3200×1800 px (hard contract)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -128,26 +128,9 @@ ax.axhline(y=0, color=INK, linewidth=1.2, alpha=0.85, zorder=1)
 for threshold in (FC_THRESHOLD, -FC_THRESHOLD):
     ax.axhline(y=threshold, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.45, zorder=1)
 
-# LOESS trend — binned spline approximation over all genes
-fit_rows = df.dropna(subset=[MEAN_EXPR, LOG_FC]).sort_values(MEAN_EXPR)
-x_sorted = fit_rows[MEAN_EXPR].to_numpy(dtype=float)
-y_sorted = fit_rows[LOG_FC].to_numpy(dtype=float)
-
-bin_count = 80
-bin_edges = np.linspace(x_sorted.min(), np.percentile(x_sorted, 98), bin_count + 1)
-bin_centers, bin_means = [], []
-for i in range(bin_count):
-    in_bin = (x_sorted >= bin_edges[i]) & (x_sorted < bin_edges[i + 1])
-    if in_bin.sum() > 10:
-        bin_centers.append((bin_edges[i] + bin_edges[i + 1]) / 2)
-        bin_means.append(np.mean(y_sorted[in_bin]))
-
-bin_centers = np.array(bin_centers)
-bin_means = np.array(bin_means)
-spline = UnivariateSpline(bin_centers, bin_means, s=len(bin_centers) * 0.5)
-x_smooth = np.linspace(bin_centers.min(), bin_centers.max(), 200)
-y_smooth = spline(x_smooth)
-ax.plot(x_smooth, y_smooth, color=TREND_COLOR, linewidth=2.5, alpha=0.85, label="LOESS trend", zorder=4)
+# LOESS trend over all genes
+trend = lowess(df[LOG_FC], df[MEAN_EXPR], frac=0.3, delta=0.01 * np.ptp(df[MEAN_EXPR]))
+ax.plot(trend[:, 0], trend[:, 1], color=TREND_COLOR, linewidth=2.5, alpha=0.85, label="LOESS trend", zorder=4)
 
 # Gene annotations with connector arrows (arrowprops) and background bbox for readability
 for (_, gene), (dx, dy) in zip(labeled.iterrows(), label_offsets, strict=False):
@@ -167,7 +150,7 @@ for (_, gene), (dx, dy) in zip(labeled.iterrows(), label_offsets, strict=False):
 
 # Style — font sizes per library guide (3200×1800 canvas)
 title = "ma-differential-expression · python · matplotlib · anyplot.ai"
-ax.margins(y=0.1)  # headroom so the labels above the top genes clear the title
+ax.margins(y=0.16)  # headroom so the labels above the top genes clear the title
 ax.set_xlabel(MEAN_EXPR, fontsize=10, color=INK)
 ax.set_ylabel(LOG_FC, fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
