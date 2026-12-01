@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: plotly 6.8.0 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-20
+Quality: 78/100 | Updated: 2026-06-20
 """
 
 import os

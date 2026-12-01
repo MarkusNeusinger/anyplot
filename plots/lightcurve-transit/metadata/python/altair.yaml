@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:20:36Z'
-updated: '2026-12-01T21:17:32Z'
+updated: '2026-12-01T21:25:44Z'
 generated_by: claude-sonnet
-workflow_run: 46745809076
+workflow_run: 46747437822
 issue: 4559
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,41 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurv
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/altair/plot-dark.html
-quality_score: 86
+quality_score: 87
 review:
   strengths:
   - 'Imprint palette applied correctly: observed data #009E73, model #C475FD, theme-adaptive
-    chrome on #FAF8F1 / #1A1A17 with identical data colors'
-  - autosize fit with padding fills the 3200x1800 canvas with the chart itself, no
-    empty frame
-  - Y domain derived from the error bars (nice=False, 5% pad) keeps every measurement
+    chrome on #FAF8F1 / #1A1A17 with identical data colors in both renders'
+  - One shared nominal color scale fed by transform_calculate on the real point and
+    line layers gives a single legend without a helper layer
+  - Legend placed bottom-right in the empty band below the baseline scatter, clear
+    of every observation
+  - Y domain derived from the error-bar extent (nice=False, 5% pad) keeps every measurement
     and bar inside the axis
-  - Model curve drawn from the model_flux column of the same table with interpolate='monotone',
-    smooth through ingress, bottom and egress
-  - Nearest-point hover crosshair via selection_point(nearest=True) plus transform_filter
-    and formatted tooltips in the HTML output
-  - Solid, subtle grid per the style guide; clear title/subtitle hierarchy
+  - Model curve drawn from the model_flux column with interpolate='monotone', smooth
+    through ingress, bottom and egress, layered over the translucent observations
+  - Nearest-point hover crosshair via selection_point(nearest=True, on='pointerover')
+    with transform_filter and formatted tooltips in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the opaque legend box in the top-right covers observations and
-    error-bar tips near phase 0.84-0.98, flux 1.003-1.006 → place the legend where
-    no data sits, e.g. orient=''bottom-right'' (empty below the baseline band) or
-    outside the view. Likely cause: alt.Legend(orient=''top-right'') with fillColor=ELEVATED_BG.'
-  - 'CQ-04 (code): lines 109-134 add an invisible point layer (legend_df, size=0,
-    opacity=0) only to drive the legend → encode color=alt.datum(OBSERVED) on the
-    points and color=alt.datum(MODEL) on the model line with one shared alt.Scale(domain,
-    range) and drop legend_df and legend_points. Likely cause: legend helper layer.'
-  - 'Suggestion: shade the in-transit phase window lightly to frame the dip (not required).'
+  - 'VQ-03 (both): the Transit Model legend glyph is a filled circle at the points''
+    0.5 opacity (pale lavender on the light page) while the model is a 2.5 px line
+    at 0.9 opacity → a line-shaped symbol at the line''s opacity for the model entry.
+    Likely cause: one color legend shared by a mark_circle(opacity=0.5) layer and
+    a mark_line layer takes the circle''s symbol and opacity; set the legend symbols
+    explicitly (e.g. alt.Legend(symbolType=..., symbolOpacity=...)) or give the line
+    its own legend.'
+  - 'Suggestion: reuse x_enc and y_enc for the hover layers instead of redefining
+    hover_x and hover_y.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, chart fills the 3200x1800 canvas.
-      Chrome: bold near-black title "lightcurve-transit · python · altair · anyplot.ai" top-left with a grey subtitle "Phase-folded Kepler photometry with limb-darkened transit model"; axis titles "Relative Flux" (y, 0.990-1.005 ticks, .3f) and "Orbital Phase" (x, 0.0-1.0); solid subtle grid; rounded legend box top-right on the elevated surface. All readable.
-      Data: ~500 green #009E73 translucent points with green vertical error bars around 1.000, a ~1% dip at phase 0.5 to 0.990, lavender #C475FD model line flat at 1.000 and following the dip. The legend box sits over a few points/error-bar tips at phase ~0.84-0.98.
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; chart fills it edge to edge with even margins.
+      Chrome: bold near-black title "lightcurve-transit · python · altair · anyplot.ai" top-left with grey subtitle "Phase-folded Kepler photometry with limb-darkened transit model"; bold axis titles "Relative Flux" (y, ticks 0.990-1.005, three decimals) and "Orbital Phase" (x, 0.0-1.0); subtle grid; rounded legend box bottom-right on the elevated surface, in the empty band below the baseline. All text readable.
+      Data: ~500 translucent green #009E73 points with lighter green vertical error bars scattered around 1.000; a ~1% dip at phase 0.5 down to ~0.990; a lavender #C475FD model line flat at 1.000 and tracing ingress, rounded bottom and egress, drawn over the points. Legend: green circle "Observed Data", pale lavender circle "Transit Model".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in near-white, subtitle, axis titles and ticks in light grey; grid subtle light lines; legend box on #242420 with light text. No dark-on-dark text.
-      Data: same #009E73 points/error bars and #C475FD model line as the light render; brand green clearly visible.
+      Chrome: title near-white, subtitle, tick labels and legend labels light grey, axis titles near-white; grid subtle light lines; legend box on #242420 with a light outline. No dark-on-dark text.
+      Data: same #009E73 points and error bars and same #C475FD model line as the light render; brand green clearly visible; legend glyphs at half opacity read darker on the dark page but stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,49 +59,52 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16, subtitle 12, axis titles 12, ticks 10 set explicitly; all
-          readable in both themes
+        comment: Title 16, subtitle 12, axis titles 12, ticks and legend labels 10
+          set explicitly; all text readable in both themes, title ~44% of width
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: The opaque legend box in the top-right covers the observations and
-          error-bar tips near phase 0.84-0.98, flux 1.003-1.006 (defect line)
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 500 points at size 30, alpha 0.5; error bars at 0.6 opacity; model
-          line 2.5 px; legend glyphs visible in both themes
+        comment: No text collisions; the legend sits bottom-right in the empty band
+          below the baseline scatter; dense baseline overlap is permitted (C5)
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
+        comment: 500 points at size 30 / opacity 0.5 and error bars at 0.6 fit the
+          density; the Transit Model legend glyph is a half-transparent circle, not
+          the line it explains (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender (Imprint 1 and 2), CVD-safe, both visible on both
-          surfaces
+        comment: 'Green #009E73 points vs lavender #C475FD line differ in hue and
+          lightness and in mark type (dots vs line); CVD-safe on both surfaces'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; autosize fit fills 3200x1800 with the chart,
-          no empty frame
+        comment: Canvas gate passed (3200x1800); autosize fit fills the canvas, margins
+          hold only title, tick labels and axis titles
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Orbital Phase and Relative Flux, dimensionless quantities
+        comment: 'Orbital Phase and Relative Flux: descriptive, both quantities are
+          dimensionless so no unit applies'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Observed #009E73, model #C475FD; #FAF8F1 / #1A1A17 backgrounds;
-          theme-adaptive chrome; data colors identical across renders'
+        comment: 'Observed data #009E73 (Imprint 1), model #C475FD (Imprint 2); #FAF8F1
+          / #1A1A17 backgrounds; theme-correct chrome; data colors identical across
+          renders'
     design_excellence:
       score: 11
       max: 20
@@ -110,23 +114,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Typographic hierarchy beyond the baseline: bold INK title over an
-          INK_SOFT subtitle that names the data (Kepler photometry, limb-darkened
-          model), start-anchored'
+        comment: 'Beyond the baseline: start-anchored bold INK title over an INK_SOFT
+          subtitle that names the data (phase-folded Kepler photometry, limb-darkened
+          model), legend framed on the elevated surface with rounded corners'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Solid subtle grid, y domain fitted tightly to the error bars (nice=False,
-          5% pad), rounded legend frame on the elevated surface
+        comment: y domain fitted to the error bars (nice=False, 5% pad), x grid lighter
+          than y grid (0.12 vs 0.15) with chosen tick counts, legend placed in the
+          empty corner below the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: 'Clear layering: a saturated, opaque model line over half-transparent
-          observations makes the dip the focal point'
+        comment: 'Default: the model line over translucent observations is what C4
+          asks for; no hierarchy chosen beyond the spec'
     spec_compliance:
       score: 15
       max: 15
@@ -142,22 +147,26 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Relative flux with downward dip (C1), phase-folded axis 0-1 (C2),
-          error bar on every point (C3), smooth model curve over the scatter following
-          ingress-bottom-egress (C4)
+        comment: C1 relative flux with downward dip from a flat 1.000 baseline; C2
+          phase-folded 0-1 axis, points at their own phase/flux; C3 error bar on every
+          point at 0.6 opacity, points visible; C4 smooth model drawn over the scatter,
+          flat outside, following ingress-bottom-egress; clean minimal style
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Points at their phase/flux; y domain derived from the data covers
-          every error bar
+        comment: Points at their phase/flux; y domain from the error-bar extent with
+          a 5% pad (nice=False) shows all data; readable ticks 0.990/0.995/1.000/1.005
+          and 0.0-1.0; monotone interpolation of the densely sampled model has no
+          overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; legend Observed Data / Transit Model
+        comment: Title in the mandated format; legend entries Observed Data / Transit
+          Model are readable, no raw identifiers
     data_quality:
       score: 15
       max: 15
@@ -167,23 +176,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Flat baseline, ~1% dip, ingress/egress, limb-darkened bottom, error
-          bars, model
+        comment: Flat baseline, ~1% dip, ingress/egress, limb-darkened rounded bottom,
+          per-point errors and model all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated Kepler-like hot-Jupiter transit, period 3.52 d
+        comment: 'Simulated Kepler-like hot-Jupiter transit, period 3.52 d: real,
+          neutral science scenario'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Depth 0.01 reads as 0.990 bottom on the axis; flux errors 0.0008-0.0018;
-          no Check values in the Notes
+        comment: 'Checked: depth 0.01 reads as the 0.990 bottom on the axis; errors
+          0.0008-0.0018 (~1000 ppm, Kepler-like); transit ~5% of phase (~4 h at 3.52
+          d) plausible for a hot Jupiter; no Check values in the Notes'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -191,7 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports, tokens, data, layers, save top to bottom; no functions
+        comment: Imports, tokens, data block, layers, save top to bottom; no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -203,21 +215,21 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: os, sys, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: A fourth, invisible point layer (legend_points/legend_df) exists
-          only to drive the legend; color=alt.datum(...) on the points and the model
-          line with one shared color scale gives the same legend (defect line)
+        comment: 'Clean: one shared color scale and legend across the real layers;
+          the hover layers are the standard Vega-Lite nearest-point pattern'
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html, current Altair 6 API
+        comment: plot-{THEME}.png and plot-{THEME}.html, Altair 6 API, mandated fit-to-canvas
+          block
     library_mastery:
       score: 7
       max: 10
@@ -227,25 +239,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: alt.layer with shared encodings and scale, configure_* chrome, autosize
-          fit, transform_filter
+        comment: alt.layer with shared encodings and scales, one nominal color scale
+          fed by transform_calculate on each real layer, configure_* chrome, autosize
+          fit
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: selection_point(nearest=True, on='pointerover') with transform_filter
-          crosshair, typed tooltips, Vega interpolate='monotone' model line
+        comment: 'Beyond the defaults: selection_point(nearest=True, on=''pointerover'')
+          with transform_filter crosshair and highlight point, typed tooltips with
+          formats, Vega interpolate=''monotone'' model line'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T21:13:23Z'
+  rendered_at: '2026-12-01T21:21:50Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
-  - custom-legend
   - hover-tooltips
   - html-export
   patterns:
