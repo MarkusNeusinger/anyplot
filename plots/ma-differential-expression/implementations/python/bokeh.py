@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -35,6 +35,7 @@ from bokeh.resources import CDN
 from bokeh.transform import transform
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from statsmodels.nonparametric.smoothers_lowess import lowess
 
 
 # Theme tokens
@@ -70,8 +71,7 @@ def ramp_color(stops, t):
 FC_THRESHOLD = 1  # log2 fold change of a 2-fold change
 ALPHA_SIG = 0.05  # significance threshold on the p-value
 TOP_N = 5  # number of top genes that get a name
-LOESS_BINS = 80  # bins of the smoothed trend
-LOESS_WINDOW = 11  # moving-average window over the bin means
+LOESS_FRAC = 0.2  # share of the genes in each local fit
 
 # Columns: set these to your table's column names
 GENE = "Gene"  # role: gene_name
@@ -86,41 +86,7 @@ NEG_LOG_P = "-log₁₀(p-value)"  # role: extra
 np.random.seed(42)
 n_genes = 15000
 
-gene_prefixes = [
-    "BRCA",
-    "TP",
-    "MYC",
-    "EGFR",
-    "KRAS",
-    "PTEN",
-    "AKT",
-    "MAPK",
-    "STAT",
-    "JAK",
-    "CDK",
-    "RB",
-    "VEGF",
-    "HIF",
-    "TNF",
-    "IL",
-    "NOTCH",
-    "WNT",
-    "SHH",
-    "FGF",
-    "SOX",
-    "PAX",
-    "HOX",
-    "GATA",
-    "FOXP",
-    "RUNX",
-    "ETS",
-    "MMP",
-    "COL",
-    "FN",
-]
-gene_names = [f"{gene_prefixes[i % len(gene_prefixes)]}{i}" for i in range(n_genes)]
-
-mean_expression = np.random.gamma(shape=2.5, scale=2.5, size=n_genes)
+mean_expression = 1 + 17 * np.random.beta(2.2, 3.5, n_genes)
 log_fold_change = np.random.normal(0, 0.4, n_genes)
 
 n_de = int(n_genes * 0.08)
@@ -130,6 +96,16 @@ log_fold_change[de_indices] = np.random.choice([-1, 1], n_de) * np.random.unifor
 p_values = np.ones(n_genes)
 p_values[de_indices] = 10 ** (-np.random.uniform(2, 10, n_de))
 p_values[~np.isin(np.arange(n_genes), de_indices)] = np.random.uniform(0.01, 1.0, n_genes - n_de)
+
+# Annotated genes are the strongest hits; the rest carry Ensembl-style identifiers
+gene_symbols = [
+    "CXCL8", "MMP9", "KRT17", "IL6", "FOSB", "SERPINE1", "CCL2", "TNFAIP6", "S100A8", "LCN2",
+    "MMP1", "PTGS2", "IL1B", "SPP1", "COL1A1", "THBS1", "CYR61", "EGR1", "ATF3", "HMOX1",
+    "TIMP1", "VEGFA", "CDKN1A", "GDF15", "ANGPTL4", "NR4A1", "DUSP1", "SOCS3", "IER3", "MYC",
+]  # fmt: skip
+gene_names = np.array([f"ENSG{100000 + i:011d}" for i in range(n_genes)])
+strength = np.abs(log_fold_change) * -np.log10(np.clip(p_values, 1e-15, 1.0))
+gene_names[np.argsort(-strength)[: len(gene_symbols)]] = np.random.permutation(gene_symbols)
 
 df = pd.DataFrame(
     {
@@ -172,15 +148,9 @@ color_mapper = LinearColorMapper(
 )
 
 # Non-significant genes (muted, behind)
-plot.scatter(
-    x=MEAN_EXPR,
-    y=LFC,
-    source=ColumnDataSource(nonsig),
-    size=5,
-    color=INK_MUTED,
-    alpha=0.12,
-    legend_label="Not significant",
-)
+plot.scatter(x=MEAN_EXPR, y=LFC, source=ColumnDataSource(nonsig), size=5, color=INK_MUTED, alpha=0.12)
+# Legend key for the non-significant genes, drawn at a visible alpha (the real marks are faint)
+plot.scatter(x=[np.nan], y=[np.nan], size=9, color=INK_MUTED, alpha=0.7, legend_label="Not significant")
 
 # Significant genes, colored by -log10(p)
 r_sig = plot.scatter(
@@ -219,21 +189,14 @@ for location in (FC_THRESHOLD, -FC_THRESHOLD):
         )
     )
 
-# LOESS approximation: binned means smoothed by a moving average
-bin_edges = np.linspace(x_min, x_max, LOESS_BINS + 1)
-bin_index = np.clip(np.digitize(df[MEAN_EXPR], bin_edges) - 1, 0, LOESS_BINS - 1)
-binned = df.groupby(bin_index)[LFC].agg(["mean", "count"])
-binned = binned[binned["count"] > 5]
-bin_centers = (bin_edges[binned.index] + bin_edges[binned.index + 1]) / 2
-pad = LOESS_WINDOW // 2
-padded = np.pad(binned["mean"].to_numpy(), pad, mode="edge")
-y_smooth = np.convolve(padded, np.ones(LOESS_WINDOW) / LOESS_WINDOW, mode="valid")
+# LOESS trend of the fold changes along the expression axis
+trend = lowess(df[LFC], df[MEAN_EXPR], frac=LOESS_FRAC, it=0, delta=0.01 * (x_max - x_min))
 
 # Imprint lavender (position 2), distinct from the green-to-blue significance ramp
 plot.line(
     x="x",
     y="y",
-    source=ColumnDataSource({"x": bin_centers, "y": y_smooth}),
+    source=ColumnDataSource({"x": trend[:, 0], "y": trend[:, 1]}),
     line_width=3.5,
     color=IMPRINT_PALETTE[1],
     alpha=0.85,
@@ -270,18 +233,20 @@ plot.add_layout(
 
 # Name the top genes by |log fold change| × −log10(p)
 top = sig.assign(score=sig[LFC].abs() * sig[NEG_LOG_P]).nlargest(TOP_N, "score")
-y_offsets = [6, 30, -18, 50, -40]
-for rank, (_, gene) in enumerate(top.iterrows()):
+for rank, (_, gene) in enumerate(top.sort_values(MEAN_EXPR).iterrows()):
     plot.add_layout(
         Label(
             x=gene[MEAN_EXPR],
             y=gene[LFC],
-            text=f" {gene[GENE]}",
+            text=gene[GENE],
             text_font_size="24pt",
             text_color=INK,
             text_font_style="bold",
-            x_offset=10,
-            y_offset=y_offsets[rank % len(y_offsets)],
+            x_offset=16,
+            y_offset=(-1) ** rank * 24,
+            text_baseline="middle",
+            background_fill_color=PAGE_BG,
+            background_fill_alpha=0.8,
         )
     )
 
