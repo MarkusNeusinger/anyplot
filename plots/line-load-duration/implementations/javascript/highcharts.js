@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: pending | Updated: 2026-12-01
+// Quality: 87/100 | Updated: 2026-12-01
 
 //# anyplot-orientation: landscape
 
