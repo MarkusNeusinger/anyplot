@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: plotly 6.8.0 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Quality: pending | Updated: 2026-06-20
 """
 
 import os
