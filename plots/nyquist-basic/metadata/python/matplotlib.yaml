@@ -2,47 +2,51 @@ library: matplotlib
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:47:13Z'
-updated: '2026-06-17T22:36:58Z'
+updated: '2026-12-01T17:11:08Z'
 generated_by: claude-sonnet
-workflow_run: 27722735717
+workflow_run: 46698877163
 issue: 4412
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 84
 review:
   strengths:
-  - All five spec requirements (critical point, unit circle, frequency annotations,
-    direction arrows, 1:1 aspect ratio) implemented correctly and accurately
-  - 'Added value beyond spec: computed and annotated gain/phase margins with exact
-    numerical values using scipy.signal'
-  - Perfect theme adaptation with no dark-on-dark failures in either render
-  - Realistic third-order transfer function G(s)=2/((s+1)(0.5s+1)(0.2s+1)) with physically
-    plausible stability margins (Gm=16.0 dB, PM=81.0°)
-  - Clean, deterministic code with proper Imprint palette usage including semantic
-    red for the critical stability point
+  - 'Stability margins computed from the response and checked correct: GM 16.0 dB
+    at the phase crossover, PM ≈81° at the gain crossover'
+  - Distinct marker shapes (x, square, diamond, dots) keep the critical point, crossovers
+    and frequency labels apart in both themes
+  - Theme tokens threaded through every text element, legend frame and spine; both
+    renders fully readable
+  - 'Native matplotlib idioms: Circle patch, set_aspect(''equal''), annotate arrowprops
+    for direction arrows'
   weaknesses:
-  - 'Minor annotation crowding near phase crossover: Gm arrow tip and ω=5 label occupy
-    very similar coordinates around (−0.06, 0) — shift ω=5 offset to separate them'
-  - Frequency annotation text at 9pt slightly small for mobile readability at 400px
-    scaled width — raise to 10pt
-  - Design excellence could reach publication quality with subtle emphasis around
-    the critical stability region (e.g. faint translucent fill in safe region)
+  - 'VQ-02 (both): the Gm leader arrow runs through the ''ω=5'' label and the label
+    itself sits on the dashed G(−jω) mirror near (−0.35, 0.18) → keep the ω=5 text
+    clear of both lines by at least a few points. Likely cause: the ω=5 offset (-15,
+    14) and the Gm xytext (-30, 45) both point into the same up-left gap.'
+  - 'SC-02 (both): the gain-crossover diamond and phase-crossover square show only
+    the margins, not the frequencies where they occur (ω≈1.3 and ω≈4.1 rad/s), while
+    the frequency labels sit at round values → state ω at the two crossovers in their
+    labels. Likely cause: freq_annotations lists fixed round values instead of omega[wgc_idx]
+    and omega[wpc_idx].'
+  - 'Suggestion: the ω=2 label sits about 0.3 units from its dot; a shorter offset
+    would tie it more clearly to its point.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface.
-      Chrome: Title "nyquist-basic · python · matplotlib · anyplot.ai" in dark ink, clearly readable. Axis labels "Real" (x) and "Imaginary" (y) in dark ink at 10pt. Tick labels in INK_SOFT (#4A4A44) at 8pt — all readable. Frequency annotations (ω=0.3, 1, 2, 5, 10) and stability margin annotations (Gm, φm) in 9pt — small but legible.
-      Data: G(jω) curve in brand green #009E73 (solid, 2.5pt); G(−jω) conjugate branch in same green with alpha=0.35 (dashed). Critical point (−1, 0) marked with red × #AE3030 at markersize=14. Unit circle in dotted INK_SOFT. Direction arrows in #009E73 along the primary curve. Diamond marker at gain crossover, square marker at phase crossover, circle markers at frequency annotation points.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1, square 2400x2400.
+      Chrome: title 'nyquist-basic · python · matplotlib · anyplot.ai' in dark ink; axis titles Real / Imaginary, ticks −1.0..2.0 and −1.0..1.0 in INK_SOFT; subtle grid; faint axes through the origin; legend lower left on an elevated fill. All readable.
+      Data: G(jω) solid #009E73 from (2,0) clockwise through the lower half to the origin with four direction arrowheads; faint dashed green mirror G(−jω) above; dotted unit circle; red x at (−1,0); green diamond at the gain crossover (φm = 81.0°), red square at the phase crossover (Gm = 16.0 dB with leader arrow); dots labelled ω=0.3, 1, 2, 5, 10. The ω=5 label is crossed by the Gm leader arrow and the mirror curve.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface.
-      Chrome: Title in light cream (#F0EFE8), clearly readable. Axis labels in light ink. Tick labels in INK_SOFT (#B8B7B0) — readable against dark background. Frequency annotations and stability margin annotations remain readable. Unit circle shifts to white dotted line. Legend frame uses elevated dark background #242420 with light text.
-      Data: G(jω) curve remains #009E73 — identical to light render. Critical point × remains #AE3030 — identical. All Imprint palette data colors unchanged between themes; only chrome flips.
-      Legibility verdict: PASS — no dark-on-dark failures detected; all text elements clearly readable against near-black surface. Brand green #009E73 fully visible on dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles light, ticks and labels in light grey INK_SOFT; no dark-on-dark text; unit circle light dotted.
+      Data: identical green curve and red markers as light; the alpha-0.35 mirror reads as a dark green dashed line, faint but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 28
@@ -50,86 +54,78 @@ review:
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, annotations
-          9pt, ticks 8pt). Readable in both themes. 9pt annotations slightly small
-          for mobile.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations 9 pt; all
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: 'Minor crowding: Gm arrow tip and omega=5 label occupy very similar
-          coordinates near (-0.06, 0).'
+        comment: The Gm leader arrow runs through the 'ω=5' label and the label sits
+          on the dashed mirror curve (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All curves, markers, arrows, and unit circle clearly visible in both
-          themes.
+        comment: Curve 2.5 pt, distinct frequency dots, critical-point x, margin square/diamond;
+          legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good luminance contrast; CVD-safe Imprint palette; green and red
-          clearly distinct.
+        comment: Green curve vs red critical point also differ in marker shape; good
+          contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas correct for 1:1 Nyquist aspect ratio; canvas
-          gate passed; balanced margins.
+        comment: 2400x2400 square, plot fills the canvas with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes labeled 'Real' and 'Imaginary' per spec; title is the mandated
-          format.
+        comment: Real / Imaginary as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; semantic red #AE3030 for critical point (correct
-          semantic exception for error/critical role); backgrounds #FAF8F1 light /
-          #1A1A17 dark; both renders theme-correct.'
+        comment: 'Curve #009E73, critical point in the semantic red #AE3030, theme-correct
+          backgrounds and chrome'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Clearly above defaults: multiple distinct marker shapes (diamond,
-          square, circle, x), alpha-differentiated conjugate branch (0.35), arrowstyle
-          direction arrows, intentional color hierarchy between primary/secondary/reference
-          elements.'
+        comment: 'Typographic hierarchy: bold colored mathtext margin labels (φm,
+          Gm) above muted INK_SOFT frequency labels'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed; subtle grid (alpha=0.15); center axis lines
-          with alpha=0.4; styled legend with elevated background; controlled margins
-          via subplots_adjust.
+        comment: Distinct marker shapes for gain/phase crossovers vs frequency dots,
+          faint translucent dashed mirror, axes through the origin kept at low alpha
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Computed and annotated exact stability margins (Gm=16.0 dB, PM=81.0°);
-          direction arrows guide frequency trajectory; critical point is the clear
-          focal point.
+        comment: Gain margin colored in the critical-point red ties the phase crossover
+          to (-1,0); phase margin in curve green
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,30 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot mapping complex frequency response onto complex
-          plane.
+        comment: Nyquist plot with only the elements the Notes and C5 allow
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Critical point (-1,0) marked with red x; unit circle drawn; frequency
-          annotations at 5 key points; direction arrows on curve; 1:1 aspect ratio
-          via set_aspect('equal').
+        comment: Critical point, unit circle, arrows, 1:1 aspect, labels present;
+          the gain/phase crossover markers carry margins but not their frequency values
+          (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on X-axis, Imaginary on Y-axis; 800 logarithmically spaced points
-          (logspace -1.5 to 2).
+        comment: Curve and markers at their computed values; window shows the full
+          curve and the critical point
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'nyquist-basic · python · matplotlib · anyplot.ai'; legend
-          labels G(jω), G(-jω), Critical point (-1, 0) are clear and accurate.
+        comment: Mandated title; legend names G(jω), G(−jω) and the critical point
     data_quality:
       score: 15
       max: 15
@@ -170,24 +164,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows G(jω) and G(-jω) curves, unit circle, critical point, direction
-          arrows, frequency labels, and computed stability margins — full Nyquist
-          diagram.
+        comment: Curve crosses the unit circle and the negative real axis, showing
+          both margins; high-frequency approach to the origin
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Third-order cascaded process transfer function G(s)=2/((s+1)(0.5s+1)(0.2s+1));
-          engineering-plausible stability margins (Gm=16.0 dB, PM=81.0°) for a stable
-          well-damped system.
+        comment: Cascaded third-order process plant G(s)=2/((s+1)(0.5s+1)(0.2s+1)),
+          a standard control-loop case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Frequency range 0.03-100 rad/s appropriate for system poles at s=-1,
-          -2, -5; axis bounds fit the data naturally.
+        comment: 'Checked: GM = 20log10(1/0.158) ≈ 16.0 dB at ω≈4.1 matches label;
+          PM ≈ 80.5° analytic vs 81.0° on the 800-point grid; ω=1 dot at (0.15,-1.23)
+          matches G(j1)'
     code_quality:
       score: 10
       max: 10
@@ -197,36 +190,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear top-to-bottom structure: Imports -> Theme tokens -> Data
-          -> Plot -> Save. No functions or classes.'
+        comment: Top-to-bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic transfer function computation via scipy.signal; no
-          random elements.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: matplotlib, numpy, Circle from patches, scipy.signal.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized; good zorder management; no fake functionality.
+        comment: scipy.signal.freqresp computes the response; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'; dpi=400; correct
-          matplotlib API.
+        comment: plot-{THEME}.png, default bbox, dpi 400
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -234,27 +224,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods throughout; matplotlib.patches.Circle; fig.subplots_adjust
-          for margin control; setp for legend text styling; proper dual facecolor
-          assignment.
+        comment: Axes API throughout, patches.Circle, set_aspect('equal'), subplots_adjust
+          instead of tight bbox
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses Circle patch, annotate with arrowprops for directional arrows
-          and stability margin callouts, zorder layering, set_aspect('equal') for
-          correct unit-circle proportions.
+        passed: false
+        comment: annotate with arrowprops for direction arrows on the curve and mathtext
+          subscripts (φm, Gm)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T17:07:14Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
   - patches
+  - layer-composition
   patterns:
+  - data-generation
   - explicit-figure
+  - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - alpha-blending
-  - grid-styling
