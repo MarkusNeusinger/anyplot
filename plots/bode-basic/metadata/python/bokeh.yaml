@@ -2,111 +2,107 @@ library: bokeh
 language: python
 specification_id: bode-basic
 created: '2026-03-21T20:47:21Z'
-updated: '2026-06-17T21:14:41Z'
+updated: '2026-12-01T15:28:06Z'
 generated_by: claude-sonnet
-workflow_run: 27716079326
+workflow_run: 46677642058
 issue: 4411
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bode-basic/python/bokeh/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Perfect spec compliance: dual-panel Bode with shared log axis, both stability
-    margins annotated with segments and labels, reference lines at 0 dB and -180°'
-  - 'Semantic color choices: red for gain margin (stability risk), lavender for phase
-    margin — exceeds ordinal ordering with meaningful design intent'
-  - BoxAnnotation shading elegantly communicates stable/unstable regions without extra
-    annotation clutter
-  - Both light and dark themes fully implemented with correct Imprint palette and
-    adaptive chrome tokens
-  - 'Idiomatic Bokeh patterns: shared x_range, ColumnDataSource, HoverTool, Span,
-    BoxAnnotation, column() layout'
-  - Realistic third-order transfer function with engineering-appropriate margin values
-    (GM ~10.7 dB, PM ~22.5°)
+  - Clean two-panel Bode plot with a shared logarithmic x_range, so frequencies line
+    up and the panels pan and zoom together in the HTML
+  - Gain and phase margins marked with dotted segments, end markers and bold labels
+    in semantic colors (red GM, lavender PM), placed clear of every line and curve
+  - 'Cross-panel color linking: each margin''s crossover frequency is also dotted
+    in the other panel'
+  - Correct margin values computed from the transfer function (GM 10.7 dB, PM 21.9°)
+    with a data block that reads a tidy df through column-name constants
+  - Theme tokens threaded through all chrome; both renders fully legible
+  - HoverTool in vline mode with formatted frequency/magnitude/phase tooltips
   weaknesses:
-  - Annotation labels for GM and PM at 24pt are smaller than tick labels (34pt); key
-    engineering values should be at least as prominent as tick labels; increase GM/PM
-    Label text_font_size to 32pt
-  - Reference labels 0 dB and -180 degrees at 20pt are the smallest text elements;
-    increase to 28pt so they register as readable reference context
-  - Axis labels render in Bokeh default italic style; add axis_label_text_font_style=normal
-    on both axes of both figures for cleaner typography consistent with the professional
-    aesthetic
+  - 'DQ-01 (both): the example system H(s)=K/(s(s/w1+1)(s/w2+1)) has two real poles,
+    so the magnitude rolls off monotonically and shows no resonance peak, a key Bode
+    feature the spec''s Data example names → replace one real pole with an underdamped
+    pole pair (ζ about 0.3) so a resonance peak appears while keeping finite GM and
+    PM. Likely cause: the transfer function in the Data block.'
+  - 'Suggestion: the ''-180°'' reference label uses an ASCII hyphen while the tick
+    labels use a typographic minus; ''−180°'' would match.'
+  - 'Suggestion: interpolating the crossover frequencies between samples instead of
+    taking the nearest sample would make the margin values exact rather than within
+    0.2.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface.
-      Chrome: Title "bode-basic · python · bokeh · anyplot.ai" in dark ink, clearly readable. Y-axis labels "Magnitude (dB)" and "Phase (°)" visible in dark text (Bokeh default italic style). X-axis label "Frequency (Hz)" at bottom of phase panel. Tick labels (-100, -80, ..., 40 dB; -80, -100, ...; 10^-1 through 10^3) all readable in dark ink. Subtle grid at alpha=0.15.
-      Data: Brand-green (#009E73) magnitude curve rolling from +43 dB to -110 dB. Red (#AE3030) markers and segment annotating gain margin (GM = 10.7 dB). Lavender (#C475FD) markers and segment annotating phase margin (PM = 22.5°). Dashed reference lines at 0 dB and -180°. Green-tinted BoxAnnotation above 0 dB, red-tinted BoxAnnotation below -180°.
+      Background: warm off-white #FAF8F1 across both panels, no white edges.
+      Chrome: title 'bode-basic · python · bokeh · anyplot.ai' top left in dark ink; upright axis titles 'Magnitude (dB)', 'Phase (°)', 'Frequency (Hz)' (bottom only); tick labels 40…-100 dB, -100…-250°, decades 10^-1…10^3 on both panels in soft ink; subtle grid. All readable.
+      Data: brand green #009E73 magnitude curve falling from +44 to -108 dB and phase curve from -90 to -268°; dashed soft-ink reference lines at 0 dB and -180° with italic labels '0 dB' / '-180°'; red #AE3030 dotted GM segment from the curve (-10.7 dB) up to 0 dB at 15.8 Hz with bold label 'GM = 10.7 dB' above the line; lavender #C475FD dotted PM segment from -158° down to -180° at about 8 Hz with bold label 'PM = 21.9°' below the line; matching crossover dots in the other panel. No overlaps.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct theme surface.
-      Chrome: Title visible in light off-white text. Axis labels "Magnitude (dB)", "Phase (°)", "Frequency (Hz)" in light text — all readable against dark background. Tick labels in lighter gray (#B8B7B0 range) — clearly readable, no dark-on-dark failures. Grid lines subtle.
-      Data: Data colors identical to light render — brand green, red, and lavender all identical. BoxAnnotation fills adapt to dark-tinted versions at same 6% alpha. No colors lost against dark background.
+      Background: warm near-black #1A1A17, no light edge line.
+      Chrome: title and axis titles in light ink, ticks in light gray, grid subtle; no dark-on-dark text.
+      Data: green, red and lavender identical to the light render; reference lines and labels in light soft ink, clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title, axis labels, tick labels all readable in both themes. Minor
-          deduction: annotation labels (GM/PM) at 24pt and reference labels (0 dB,
-          -180 degrees) at 20pt are smaller than tick labels (34pt), slightly reducing
-          prominence of key engineering values.'
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, GM/PM values 32pt bold,
+          reference labels 28pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps in either light or dark render.
+        comment: 'No text collides: GM label sits above the 0 dB line right of its
+          marker, PM label right-aligned below the -180 line left of its marker'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 500-point Bode curves at line_width=4 are clean and clear; crossover
-          markers at size=18 clearly visible; reference lines and BoxAnnotations visible
-          without competing with data.
+        comment: 500-point curves at line_width=4 clear; crossover markers at size
+          18 visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used throughout; semantic red for gain margin (stability
-          risk), lavender for phase margin. CVD-safe.
+        comment: Green curve, red GM, lavender PM differ in hue and lightness; values
+          are also written as text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. 3200x1800 landscape with two 900px panels stacking
-          cleanly. No clipping or overflow detected.
+        comment: Canvas gate passed (3200x1800); two panels fill the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Magnitude (dB), Phase (degrees), Frequency (Hz) all present with
-          units. Title exact match.
+        comment: Magnitude (dB), Phase (°), Frequency (Hz) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Brand green #009E73 for Bode curves; semantic red #AE3030 for gain
-          margin; lavender #C475FD for phase margin. Background #FAF8F1 light / #1A1A17
-          dark. Both themes correct.'
+        comment: 'Curves #009E73; GM #AE3030 (semantic red), PM #C475FD; backgrounds
+          #FAF8F1 / #1A1A17, chrome adapts, no light edge line in dark'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,25 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above default: semantic color choices, BoxAnnotation shading for
-          stable/unstable regions, consistent Imprint palette, adaptive chrome. Annotation
-          size inconsistency limits polish.'
+        comment: 'Beyond baseline: typographic hierarchy of bold colored margin values
+          over italic soft reference labels; upright axis titles'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: outline_line_color=None, grid at alpha=0.15, minor ticks disabled,
-          toolbar disabled. Axis labels render in Bokeh default italic style — missing
-          explicit axis_label_text_font_style='normal'.
+        comment: Margin labels placed on opposite sides of their markers so they clear
+          lines and curve; x-axis title only on the bottom panel, title only on top,
+          zero panel spacing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: BoxAnnotation fills communicate stable/unstable regions; dotted segments
-          demonstrate margin measurement; annotations label key engineering values.
-          Clear focal points at crossover frequencies.
+        comment: 'Cross-panel color linking: the gain crossover dot on the magnitude
+          panel and the phase crossover dot on the phase panel carry the margin colors,
+          tying each margin to its crossover in the other panel'
     spec_compliance:
       score: 15
       max: 15
@@ -142,57 +137,55 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct dual-panel Bode plot: magnitude on top, phase on bottom,
-          shared logarithmic frequency axis.'
+        comment: Standard two-panel Bode plot of one system; only the required reference
+          lines and margin markings
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gain margin annotated (segment + label + markers), phase margin annotated
-          (segment + label + markers), 0 dB reference line, -180 degree reference
-          line, logarithmic frequency scale, grid lines on both panels.
+        comment: Shared log x axis, 0 dB and -180 reference lines, GM and PM marked
+          with segments and annotated, grid present; all C1-C4 shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: frequency (Hz) log-scaled in both panels; Y top: magnitude (dB);
-          Y bottom: phase (degrees). 500 log-spaced points over 0.1-1000 Hz.'
+        comment: Frequency on log x, magnitude/phase on y; axes auto-fitted to data;
+          decade ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'bode-basic · python · bokeh · anyplot.ai'. No legend
-          needed for single line series with annotations.
+        comment: Title 'bode-basic · python · bokeh · anyplot.ai' correct; single
+          series, no legend needed (N/A); margins labelled directly
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Third-order open-loop transfer function; gain crossover and phase
-          crossover computed and annotated; full magnitude rolloff and phase rolloff
-          shown.
+        comment: Margins and crossovers shown, but the system has two real poles and
+          no resonance peak (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Third-order industrial control system with poles at 5 Hz and 50 Hz;
-          GM ~10.7 dB (above 6 dB minimum), PM ~22.5° (marginally stable). Neutral
-          domain.
+        comment: Plausible third-order open-loop loop (integrator, poles at 5 and
+          50 Hz), neutral engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 500 log-spaced points give smooth curves; magnitude +43 to -110 dB
-          and phase -90 to -270 degrees are correct for the transfer function order.
+        comment: 'Checked against the transfer function: phase crossover sqrt(5*50)=15.8
+          Hz, GM ≈ 10.8 dB (shown 10.7); gain crossover ≈ 8.2 Hz, PM ≈ 22.1° (shown
+          21.9°); magnitude +43 to -108 dB, phase -90 to -268°'
     code_quality:
       score: 10
       max: 10
@@ -202,63 +195,67 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear procedural code.
+        comment: Linear top-to-bottom script, no functions or classes; style loop
+          over the two panels
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic from fixed parameters (K=100, w1, w2).
+        comment: Fully deterministic transfer function
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no extraneous imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: sys.path manipulation documented; color tokens at top; theme branching
-          clear.
+        comment: Crossovers via argmin on the computed arrays; shared styling loop
+          removes duplication
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API;
+          page painted in theme color
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, shared x_range, column() layout, HoverTool with
-          vline mode, Span, BoxAnnotation, Label — all idiomatic Bokeh.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: HoverTool with custom tooltip format, BoxAnnotation for shaded stability
-          regions, shared x_range for linked panels — genuinely Bokeh-specific features.
+        comment: ColumnDataSource(df) with column-name constants, shared x_range,
+          column() layout, Span and Label models
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: Linked x_range across the two panels (pan/zoom together in HTML)
+          and HoverTool in vline mode with formatted tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T15:23:50Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
+  - subplots
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
-  - subplots
   patterns:
-  - columndatasource
   - data-generation
+  - columndatasource
   dataprep: []
   styling:
-  - alpha-blending
+  - grid-styling

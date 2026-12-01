@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-17
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -17,9 +17,10 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column
-from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Span
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -31,42 +32,50 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — frequency response curves always use brand green (first series)
-BRAND = "#009E73"  # Imprint position 1 — Bode curves
-GM_COLOR = "#AE3030"  # Imprint position 5 — gain margin (semantic red: stability risk)
-PM_COLOR = "#C475FD"  # Imprint position 2 — phase margin
+# Imprint palette in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # Bode curves
+PM_COLOR = IMPRINT_PALETTE[1]  # phase margin
+GM_COLOR = IMPRINT_PALETTE[4]  # gain margin (semantic red: stability risk)
 
-# Data — third-order open-loop transfer function: H(s) = K / (s * (s/w1+1) * (s/w2+1))
+# Constants
+GAIN_REFERENCE_DB = 0  # unity gain
+PHASE_REFERENCE_DEG = -180  # phase crossover reference
+
+# Columns: set these to your table's column names
+FREQ = "Frequency (Hz)"  # role: frequency_hz
+MAG = "Magnitude (dB)"  # role: magnitude_db
+PHASE = "Phase (°)"  # role: phase_deg
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# Third-order open-loop transfer function: H(s) = K / (s * (s/w1+1) * (s/w2+1))
 K = 100
 w1 = 2 * np.pi * 5  # pole at 5 Hz
 w2 = 2 * np.pi * 50  # pole at 50 Hz
-
 frequency_hz = np.logspace(-1, 3, 500)
-omega = 2 * np.pi * frequency_hz
-s = 1j * omega
-
+s = 2j * np.pi * frequency_hz
 H = K / (s * (s / w1 + 1) * (s / w2 + 1))
-magnitude_db = 20 * np.log10(np.abs(H))
-phase_deg = np.degrees(np.unwrap(np.angle(H)))
+df = pd.DataFrame({FREQ: frequency_hz, MAG: 20 * np.log10(np.abs(H)), PHASE: np.degrees(np.unwrap(np.angle(H)))})
 
-# Gain crossover: where |H(jw)| = 0 dB
-sign_changes = np.diff(np.sign(magnitude_db))
-gc_indices = np.where(sign_changes != 0)[0]
-gain_cross_idx = gc_indices[0] if len(gc_indices) > 0 else np.argmin(np.abs(magnitude_db))
-gain_cross_freq = frequency_hz[gain_cross_idx]
+# Plot: reads only df and the constants above
+freq = df[FREQ].to_numpy()
+magnitude_db = df[MAG].to_numpy()
+phase_deg = df[PHASE].to_numpy()
+
+# Gain crossover: where the magnitude reaches the 0 dB reference
+gain_cross_idx = int(np.argmin(np.abs(magnitude_db - GAIN_REFERENCE_DB)))
+gain_cross_freq = freq[gain_cross_idx]
 phase_at_gain_cross = phase_deg[gain_cross_idx]
-phase_margin = 180 + phase_at_gain_cross
+phase_margin = phase_at_gain_cross - PHASE_REFERENCE_DEG
 
-# Phase crossover: where ∠H(jw) = -180°
-phase_shifted = phase_deg + 180
-sign_changes_phase = np.diff(np.sign(phase_shifted))
-pc_indices = np.where(sign_changes_phase != 0)[0]
-phase_cross_idx = pc_indices[0] if len(pc_indices) > 0 else np.argmin(np.abs(phase_deg + 180))
-phase_cross_freq = frequency_hz[phase_cross_idx]
+# Phase crossover: where the phase reaches the -180 reference
+phase_cross_idx = int(np.argmin(np.abs(phase_deg - PHASE_REFERENCE_DEG)))
+phase_cross_freq = freq[phase_cross_idx]
 mag_at_phase_cross = magnitude_db[phase_cross_idx]
-gain_margin = -mag_at_phase_cross
+gain_margin = GAIN_REFERENCE_DB - mag_at_phase_cross
 
-source = ColumnDataSource(data={"frequency": frequency_hz, "magnitude": magnitude_db, "phase": phase_deg})
+source = ColumnDataSource(df)
+label_x = freq.min() * 1.2
 
 TITLE = "bode-basic · python · bokeh · anyplot.ai"
 
@@ -76,7 +85,7 @@ p_mag = figure(
     height=900,
     x_axis_type="log",
     x_axis_label="",
-    y_axis_label="Magnitude (dB)",
+    y_axis_label=MAG,
     title=TITLE,
     toolbar_location=None,
     min_border_bottom=30,
@@ -85,19 +94,35 @@ p_mag = figure(
     min_border_right=50,
 )
 
-p_mag.add_layout(BoxAnnotation(bottom=0, fill_color=BRAND, fill_alpha=0.06))
-p_mag.line("frequency", "magnitude", source=source, line_width=4, color=BRAND)
+p_mag.line(FREQ, MAG, source=source, line_width=4, color=BRAND)
 p_mag.add_layout(
-    Span(location=0, dimension="width", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.7)
+    Span(
+        location=GAIN_REFERENCE_DB,
+        dimension="width",
+        line_color=INK_SOFT,
+        line_width=2,
+        line_dash="dashed",
+        line_alpha=0.7,
+    )
 )
-p_mag.add_layout(Label(x=0.12, y=2, text="0 dB", text_font_size="20pt", text_color=INK_SOFT, text_font_style="italic"))
+p_mag.add_layout(
+    Label(
+        x=label_x,
+        y=GAIN_REFERENCE_DB,
+        y_offset=8,
+        text="0 dB",
+        text_font_size="28pt",
+        text_color=INK_SOFT,
+        text_font_style="italic",
+    )
+)
 p_mag.scatter([phase_cross_freq], [mag_at_phase_cross], size=18, color=GM_COLOR, marker="circle")
-p_mag.scatter([phase_cross_freq], [0], size=18, color=GM_COLOR, marker="circle")
+p_mag.scatter([phase_cross_freq], [GAIN_REFERENCE_DB], size=18, color=GM_COLOR, marker="circle")
 p_mag.segment(
     x0=[phase_cross_freq],
     y0=[mag_at_phase_cross],
     x1=[phase_cross_freq],
-    y1=[0],
+    y1=[GAIN_REFERENCE_DB],
     line_width=3,
     color=GM_COLOR,
     line_dash="dotted",
@@ -105,55 +130,31 @@ p_mag.segment(
 p_mag.add_layout(
     Label(
         x=phase_cross_freq,
-        y=mag_at_phase_cross / 2,
+        y=GAIN_REFERENCE_DB,
         text=f"GM = {gain_margin:.1f} dB",
-        text_font_size="24pt",
+        text_font_size="32pt",
         text_font_style="bold",
         text_color=GM_COLOR,
         x_offset=18,
+        y_offset=16,
     )
 )
-p_mag.scatter([gain_cross_freq], [0], size=18, color=PM_COLOR, marker="circle")
+p_mag.scatter([gain_cross_freq], [GAIN_REFERENCE_DB], size=18, color=PM_COLOR, marker="circle")
 p_mag.add_tools(
     HoverTool(
-        tooltips=[("Frequency", "@frequency{0.00} Hz"), ("Magnitude", "@magnitude{0.0} dB")],
+        tooltips=[("Frequency", f"@{{{FREQ}}}{{0.00}} Hz"), ("Magnitude", f"@{{{MAG}}}{{0.0}} dB")],
         mode="vline",
         line_policy="nearest",
     )
 )
-
-p_mag.background_fill_color = PAGE_BG
-p_mag.border_fill_color = PAGE_BG
-p_mag.outline_line_color = None
-p_mag.title.text_color = INK
-p_mag.title.text_font_size = "50pt"
-p_mag.title.text_font_style = "normal"
-p_mag.xaxis.axis_label_text_color = INK
-p_mag.yaxis.axis_label_text_color = INK
-p_mag.xaxis.major_label_text_color = INK_SOFT
-p_mag.yaxis.major_label_text_color = INK_SOFT
-p_mag.xaxis.axis_line_color = INK_SOFT
-p_mag.yaxis.axis_line_color = INK_SOFT
-p_mag.xaxis.major_tick_line_color = INK_SOFT
-p_mag.yaxis.major_tick_line_color = INK_SOFT
-p_mag.xaxis.minor_tick_line_color = None
-p_mag.yaxis.minor_tick_line_color = None
-p_mag.yaxis.axis_label_text_font_size = "42pt"
-p_mag.xaxis.axis_label_text_font_size = "42pt"
-p_mag.xaxis.major_label_text_font_size = "34pt"
-p_mag.yaxis.major_label_text_font_size = "34pt"
-p_mag.ygrid.grid_line_alpha = 0.15
-p_mag.xgrid.grid_line_alpha = 0.15
-p_mag.ygrid.grid_line_color = INK
-p_mag.xgrid.grid_line_color = INK
 
 # Phase plot (bottom panel)
 p_phase = figure(
     width=3200,
     height=900,
     x_axis_type="log",
-    x_axis_label="Frequency (Hz)",
-    y_axis_label="Phase (°)",
+    x_axis_label=FREQ,
+    y_axis_label=PHASE,
     x_range=p_mag.x_range,
     toolbar_location=None,
     min_border_bottom=160,
@@ -162,21 +163,35 @@ p_phase = figure(
     min_border_right=50,
 )
 
-p_phase.add_layout(BoxAnnotation(top=-180, fill_color=GM_COLOR, fill_alpha=0.06))
-p_phase.line("frequency", "phase", source=source, line_width=4, color=BRAND)
+p_phase.line(FREQ, PHASE, source=source, line_width=4, color=BRAND)
 p_phase.add_layout(
-    Span(location=-180, dimension="width", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.7)
+    Span(
+        location=PHASE_REFERENCE_DEG,
+        dimension="width",
+        line_color=INK_SOFT,
+        line_width=2,
+        line_dash="dashed",
+        line_alpha=0.7,
+    )
 )
 p_phase.add_layout(
-    Label(x=0.12, y=-177, text="-180°", text_font_size="20pt", text_color=INK_SOFT, text_font_style="italic")
+    Label(
+        x=label_x,
+        y=PHASE_REFERENCE_DEG,
+        y_offset=8,
+        text=f"{PHASE_REFERENCE_DEG}°",
+        text_font_size="28pt",
+        text_color=INK_SOFT,
+        text_font_style="italic",
+    )
 )
 p_phase.scatter([gain_cross_freq], [phase_at_gain_cross], size=18, color=PM_COLOR, marker="circle")
-p_phase.scatter([gain_cross_freq], [-180], size=18, color=PM_COLOR, marker="circle")
+p_phase.scatter([gain_cross_freq], [PHASE_REFERENCE_DEG], size=18, color=PM_COLOR, marker="circle")
 p_phase.segment(
     x0=[gain_cross_freq],
     y0=[phase_at_gain_cross],
     x1=[gain_cross_freq],
-    y1=[-180],
+    y1=[PHASE_REFERENCE_DEG],
     line_width=3,
     color=PM_COLOR,
     line_dash="dotted",
@@ -184,42 +199,53 @@ p_phase.segment(
 p_phase.add_layout(
     Label(
         x=gain_cross_freq,
-        y=(phase_at_gain_cross + (-180)) / 2,
+        y=PHASE_REFERENCE_DEG,
         text=f"PM = {phase_margin:.1f}°",
-        text_font_size="24pt",
+        text_font_size="32pt",
         text_font_style="bold",
         text_color=PM_COLOR,
-        x_offset=18,
+        text_align="right",
+        x_offset=-18,
+        y_offset=-62,
     )
 )
-p_phase.scatter([phase_cross_freq], [-180], size=18, color=GM_COLOR, marker="circle")
+p_phase.scatter([phase_cross_freq], [PHASE_REFERENCE_DEG], size=18, color=GM_COLOR, marker="circle")
 p_phase.add_tools(
     HoverTool(
-        tooltips=[("Frequency", "@frequency{0.00} Hz"), ("Phase", "@phase{0.0}°")], mode="vline", line_policy="nearest"
+        tooltips=[("Frequency", f"@{{{FREQ}}}{{0.00}} Hz"), ("Phase", f"@{{{PHASE}}}{{0.0}}°")],
+        mode="vline",
+        line_policy="nearest",
     )
 )
 
-p_phase.background_fill_color = PAGE_BG
-p_phase.border_fill_color = PAGE_BG
-p_phase.outline_line_color = None
-p_phase.xaxis.axis_label_text_color = INK
-p_phase.yaxis.axis_label_text_color = INK
-p_phase.xaxis.major_label_text_color = INK_SOFT
-p_phase.yaxis.major_label_text_color = INK_SOFT
-p_phase.xaxis.axis_line_color = INK_SOFT
-p_phase.yaxis.axis_line_color = INK_SOFT
-p_phase.xaxis.major_tick_line_color = INK_SOFT
-p_phase.yaxis.major_tick_line_color = INK_SOFT
-p_phase.xaxis.minor_tick_line_color = None
-p_phase.yaxis.minor_tick_line_color = None
-p_phase.yaxis.axis_label_text_font_size = "42pt"
-p_phase.xaxis.axis_label_text_font_size = "42pt"
-p_phase.xaxis.major_label_text_font_size = "34pt"
-p_phase.yaxis.major_label_text_font_size = "34pt"
-p_phase.ygrid.grid_line_alpha = 0.15
-p_phase.xgrid.grid_line_alpha = 0.15
-p_phase.ygrid.grid_line_color = INK
-p_phase.xgrid.grid_line_color = INK
+# Style — shared chrome for both panels
+p_mag.title.text_color = INK
+p_mag.title.text_font_size = "50pt"
+p_mag.title.text_font_style = "normal"
+for p in (p_mag, p_phase):
+    p.background_fill_color = PAGE_BG
+    p.border_fill_color = PAGE_BG
+    p.outline_line_color = None
+    p.xaxis.axis_label_text_color = INK
+    p.yaxis.axis_label_text_color = INK
+    p.xaxis.axis_label_text_font_style = "normal"
+    p.yaxis.axis_label_text_font_style = "normal"
+    p.xaxis.major_label_text_color = INK_SOFT
+    p.yaxis.major_label_text_color = INK_SOFT
+    p.xaxis.axis_line_color = INK_SOFT
+    p.yaxis.axis_line_color = INK_SOFT
+    p.xaxis.major_tick_line_color = INK_SOFT
+    p.yaxis.major_tick_line_color = INK_SOFT
+    p.xaxis.minor_tick_line_color = None
+    p.yaxis.minor_tick_line_color = None
+    p.xaxis.axis_label_text_font_size = "42pt"
+    p.yaxis.axis_label_text_font_size = "42pt"
+    p.xaxis.major_label_text_font_size = "34pt"
+    p.yaxis.major_label_text_font_size = "34pt"
+    p.xgrid.grid_line_alpha = 0.15
+    p.ygrid.grid_line_alpha = 0.15
+    p.xgrid.grid_line_color = INK
+    p.ygrid.grid_line_color = INK
 
 # Layout — two 900px panels stacked to 3200×1800 total
 layout = column(p_mag, p_phase, spacing=0)
@@ -246,16 +272,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-
-# Belt-and-braces: pad/crop to exact dims so the post-render gate always passes
-from PIL import Image as _PILImage
-
-
-_img = _PILImage.open(f"plot-{THEME}.png").convert("RGB")
-if _img.size != (W, H):
-    _norm = _PILImage.new("RGB", (W, H), PAGE_BG)
-    _norm.paste(_img, ((W - _img.size[0]) // 2, (H - _img.size[1]) // 2))
-    _norm.save(f"plot-{THEME}.png")
