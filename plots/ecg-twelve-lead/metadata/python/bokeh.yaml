@@ -12,124 +12,132 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelv
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 81
 review:
   strengths:
-  - 'Faithful clinical 12-lead layout: standard 3x4 grid (I/aVR/V1/V4, II/aVL/V2/V5,
-    III/aVF/V3/V6) plus a full-length Lead II rhythm strip across the bottom — immediately
-    recognizable to clinicians.'
-  - Authentic ECG-paper styling using Imprint matte red (#AE3030) Span ruling at 1mm
-    fine / 5mm bold intervals over the brand surface, instead of an off-palette pink
-    fill — keeps palette compliance while reading as real ECG paper.
-  - Brand green (#009E73) used as the single trace color across all leads; 1mV calibration
-    pulses drawn in the leftmost column; scale annotations (25 mm/s, 10 mm/mV, NSR,
-    72 BPM) in the title band.
-  - Exact 3200x1800 canvas with toolbar disabled; CDP Emulation.setDeviceMetricsOverride
-    forces the viewport so the headless-Chrome screenshot lands at the precise canvas
-    size.
-  - 'Clean theme adaptation: data colors (red grid, green trace) are identical between
-    light and dark; only the background and ink tokens flip and all text stays readable
-    in both.'
+  - Standard clinical 3x4 grid (I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6) plus a full-width
+    Lead II rhythm strip, every strip labeled.
+  - Imprint-red ECG ruling at 1 mm / 5 mm with a major/minor alpha hierarchy over
+    the theme surface; brand-green trace.
+  - HoverTool in vline mode gives per-lead time and mV readouts in the HTML.
+  - Realistic per-lead morphology (inverted aVR and V1, R-wave progression across
+    V1-V6).
+  - 'Clean theme adaptation: green trace and red ruling identical in both renders,
+    only background and ink flip.'
   weaknesses:
-  - Lead labels (24pt) and the subtitle (26pt) become small when the 3200px canvas
-    is scaled to ~400px thumbnails; legible at full size but near the lower bound
-    on mobile. Could nudge lead labels to ~28pt for margin.
-  - Code uses several helper functions (synth_beat, add_ecg_grid, style_ecg_panel,
-    draw_trace) which deviates from the strict KISS no-functions guideline — justified
-    here for DRY across 13 panels, but a minor stylistic deduction.
-  - Individual lead panels have axes hidden (clinical convention), so there are no
-    per-axis numeric labels; the scale is conveyed only via the calibration pulse
-    and title text. Acceptable for ECG but means VQ-06 relies on conventions rather
-    than explicit axis titles.
+  - 'VQ-01 (both): the lead labels (I, aVR, … ''II (Rhythm)'') are 24pt, 10pt under
+    bokeh''s 34pt tick/legend reference, and read small on the 3200 px canvas → about
+    34pt (+10pt). Likely cause: Label text_font_size=''24pt''.'
+  - 'SC-02 (both): the ruling cells of the 12 lead strips are not square — a 1 mm
+    cell is ~12.8 px wide (800 px / 62.5 cells) but ~9.75 px tall (390 px / 40 cells),
+    so 10 mm/mV no longer matches 25 mm/s and the calibration pulse and QRS read 25
+    % short against the ruling (C2, C3) → equal px per cell on both axes (panel height
+    ≈ 512 px for ±2 mV, or a y-range of about ±1.5 mV at 390 px). Likely cause: panel_h=390
+    with Range1d(-voltage_limit, voltage_limit) at voltage_limit=2.0.'
+  - 'CQ-01 (code): lines 98-145 split each panel''s drawing over three helpers (add_ecg_grid
+    line 98, style_ecg_panel line 117, draw_trace line 132) that the panel loop and
+    the rhythm strip call, so one panel takes several jumps to follow → write the
+    drawing out in one top-level loop over the 13 strips. Likely cause: panel-builder
+    helpers.'
+  - 'CQ-04 (code): lines 98-115 add_ecg_grid hand-places several hundred Span annotations
+    per panel for the 1 mm / 5 mm ruling that bokeh''s grid computes → p.xgrid/p.ygrid
+    with SingleIntervalTicker(interval=5 mm, num_minor_ticks=5) and minor_grid_line_*
+    styling. Likely cause: ruling written as an annotation layer.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) page surface, overlaid with light red ECG-paper ruling (fine 1mm + bold 5mm lines in #AE3030).
-      Chrome: title "ecg-twelve-lead · python · bokeh · anyplot.ai" in dark ink centered at top, subtitle "25 mm/s · 10 mm/mV · Normal Sinus Rhythm · 72 BPM" below it; lead labels (I, aVR, V1, V4, II, aVL, V2, V5, III, aVF, V3, V6, "II (Rhythm)") in bold dark ink at upper-left of each panel — all readable.
-      Data: green (#009E73) ECG traces showing realistic P-QRS-T complexes in all 12 panels plus the rhythm strip; thin vertical 1mV calibration pulses at the left edge of the I/II/III column. First (and only) trace series is #009E73.
+      Background: warm off-white #FAF8F1 under a translucent Imprint-red ECG ruling (fine 1 mm, bold 5 mm lines); panels butt together with red hairline outlines.
+      Chrome: 44pt title 'ecg-twelve-lead · python · bokeh · anyplot.ai' centered in a top band with a muted subtitle '25 mm/s · 10 mm/mV · Normal Sinus Rhythm · 72 BPM'; bold dark lead labels at the upper left of each of the 12 strips and 'II (Rhythm)' on the bottom strip — all readable, lead labels on the small side.
+      Data: single #009E73 trace per strip with repeating P-QRS-T complexes (inverted aVR and V1, tallest R in V3/V4); rectangular 1 mV calibration pulses in INK_SOFT at the start of the I/II/III column; 10 s Lead II rhythm strip across the bottom. Grid cells in the 12 lead strips are wider than tall (Span ruling).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) page surface, with the same red ECG-paper ruling (slightly higher alpha) clearly visible.
-      Chrome: title, subtitle, and all lead labels rendered in light ink (#F0EFE8 / soft variants) — clearly readable against the dark background, no dark-on-dark failures.
-      Data: green traces and red grid are identical to the light render; only the background/ink chrome flipped. Calibration pulses still visible.
+      Background: warm near-black #1A1A17 with the same red ruling at slightly higher alpha, visible yet subordinate.
+      Chrome: title, subtitle and lead labels in light ink — clearly readable, no dark-on-dark text.
+      Data: green trace and red ruling identical to the light render; the light-grey calibration pulses stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Title 44pt, labels 24pt, subtitle 26pt; readable in both themes.
-          Lead labels a touch small at 400px thumbnail.
+        passed: false
+        comment: Title 44pt and the 26pt subtitle read well; the 24pt bold lead labels
+          sit 10pt under bokeh's 34pt tick/legend reference and read small on the
+          3200 px canvas (defect line). Every text element is readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions across 13 panels.
+        comment: No text collides with text or traces; lead labels sit above the trace
+          area in every strip.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Traces line_width=3 over subtle red grid, clearly visible in both
-          themes.
+        comment: 3 px green trace over a translucent red ruling, clearly visible in
+          both themes; calibration pulse visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green trace vs red grid; red used only for chrome ruling, not as
-          a categorical signal.
+        comment: Single green trace against red ruling; red is chrome only, never
+          a sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800, clinical proportions, nothing clipped.
+        comment: Fixed 3200x1800 (title band 140 + 3x390 grid + 490 rhythm strip);
+          the drawing fills the canvas, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Per-clinical-convention hidden axes; scale conveyed via calibration
-          pulse + title (25mm/s, 10mm/mV).
+        comment: 'N/A: hidden axes are the clinical convention the spec permits (C6);
+          the title band states 25 mm/s and 10 mm/mV.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Trace #009E73, grid #AE3030 (Imprint), backgrounds #FAF8F1/#1A1A17,
-          both themes correct.'
+        comment: 'Trace #009E73 (Imprint 1), ruling Imprint matte red #AE3030, backgrounds
+          #FAF8F1 / #1A1A17; both renders theme-correct.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Convincing clinical ECG-paper aesthetic, intentional palette mapping.
+        comment: 'Evidence: a two-tier title band (44pt title over a muted 26pt scale/rhythm
+          line) gives a deliberate clinical-printout hierarchy beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Minimal chrome, hidden axes, subtle ruling, theme surfaces.
+        comment: 'Evidence: panel outlines drawn in the same red at the major-ruling
+          alpha, so the 13 strips butt together like one sheet of ECG paper with no
+          gutters.'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Lead labels, calibration pulse, and rhythm strip guide the clinical
-          reading.
+        comment: 'Evidence: the subtitle states the rhythm and heart rate, giving
+          the reader the clinical summary before the strips.'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,27 +145,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Multi-channel 12-lead ECG display.
+        comment: Correct 12-lead ECG display with the optional rhythm strip.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 3x4 grid, rhythm strip, ECG paper grid, 1mV calibration, lead labels,
-          scale markers all present.
+        passed: false
+        comment: 3x4 layout, labels, 1 mm / 5 mm ruling, calibration pulse and rhythm
+          strip all present, but the grid cells of the 12 lead strips are not square
+          (C2/C3, defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: time (s) on x, mV on y, all 12 leads with distinct transforms.
+        comment: Time on x, mV on y, every sample at its value; ranges derived from
+          the data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title exact: ''ecg-twelve-lead · python · bokeh · anyplot.ai'';
-          single trace needs no legend.'
+        comment: Title exactly 'ecg-twelve-lead · python · bokeh · anyplot.ai'; single
+          trace needs no legend (N/A), every strip labeled.
     data_quality:
       score: 15
       max: 15
@@ -167,29 +177,32 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Realistic P-QRS-T morphology, per-lead scale/invert transforms, noise.
+        comment: Repeating P-QRS-T with Q and S dips, per-lead polarity (inverted
+          aVR, V1), R progression across V1-V6, baseline noise.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Normal sinus rhythm, neutral medical context.
+        comment: Synthetic normal sinus rhythm, neutral medical context.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: mV amplitudes, 72 BPM, 2.5s strips — clinically plausible.
+        comment: 'Checked: QRS peaks 0.5-1.6 mV (V3 ~1.56 mV), P ~0.1-0.2 mV in II,
+          T ~0.3 mV, 72 BPM — inside the Notes'' normal ranges.'
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
         score: 2
         max: 3
-        passed: true
-        comment: Helper functions used (justified for 13-panel DRY) — minor KISS deduction.
+        passed: false
+        comment: Three helpers hold the panel drawing (add_ecg_grid, draw_trace, style_ecg_panel),
+          so each panel's drawing takes several jumps to follow (defect line).
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -204,34 +217,44 @@ review:
         comment: All imports used.
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clear, appropriate complexity; no fake UI.
+        passed: false
+        comment: add_ecg_grid hand-places hundreds of Span annotations for the ruling
+          that bokeh's grid with a SingleIntervalTicker and minor grid lines computes
+          (defect line).
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + plot-{THEME}.html.
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API.
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: gridplot + column layout, ColumnDataSource, Span ruling, Label —
-          idiomatic bokeh.
+        comment: 'Default: ColumnDataSource, gridplot/column layout, Label — idiomatic
+          but the ruling is an annotation layer rather than the native grid.'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: Interactive HoverTool readouts, Span overlays, HTML artifact export.
+        comment: 'Evidence: HoverTool in vline mode with per-lead tooltips in the
+          HTML.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15879
+    code: no_visible_improvement
+    note: '#15879 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - selenium

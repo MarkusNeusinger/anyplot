@@ -15,13 +15,14 @@ A Feynman diagram visualizes interactions between subatomic particles in quantum
 - `particles` (list of dict) - Each particle with fields: `id` (string), `type` (string: fermion|photon|gluon|boson), `label` (string, e.g., "e-", "gamma", "g")
 - `vertices` (list of dict) - Interaction points with `id` (string) and `position` (tuple of x, y)
 - `propagators` (list of dict) - Connections between vertices: `from_vertex` (string), `to_vertex` (string), `particle_id` (string)
-- Size: Typically 2-6 vertices, 3-10 propagators
-- Example: Electron-positron annihilation — two fermion lines entering a vertex, one photon line exiting to a second vertex, two fermion lines leaving
+- Size: Typically 2-6 vertices, 3-11 propagators
+- Example: Gluon fusion into a Higgs boson that decays into two photons (gg → H → γγ) — two gluon lines entering at two corners of a top-quark triangle, one Higgs line from its third corner to a second top-quark triangle, two photon lines leaving; 6 vertices and 11 lines, all four line types in one diagram
 
 ## Notes
 
 - Use distinct line styles: solid/straight for fermions (with arrow for particle direction), wavy for photons, curly/looped for gluons, dashed for scalar bosons
 - Arrows on fermion lines indicate particle vs antiparticle flow (convention: particle flows forward in time, antiparticle backward)
+- In a closed fermion loop the arrows run around the loop in one direction
 - Time axis typically runs left to right; label it if helpful
 - Place vertex dots or small circles at interaction points
 - Label each propagator with the particle symbol (e-, e+, gamma, g, H, etc.)
@@ -29,9 +30,9 @@ A Feynman diagram visualizes interactions between subatomic particles in quantum
 
 ## What a good version looks like
 
-- A good version shows: each propagator in the line style of its particle type, as the Notes ask: fermions as solid straight lines with an arrow, photons as wavy lines, gluons as curly, looped lines and scalar bosons as dashed lines, the styles distinguishable by shape alone.
-- A good version shows: arrows on fermion lines that follow the convention the Notes give, forward in time for particles and backward for antiparticles, so the arrow direction runs unbroken through every vertex.
+- A good version shows: each propagator in the line style of its particle type, as the Notes ask: fermions as solid straight lines with an arrow, photons as wavy lines, gluons as curly, looped lines and scalar bosons as dashed lines, all four types in the one diagram and distinguishable by shape alone.
+- A good version shows: arrows on fermion lines that follow the convention the Notes give, forward in time for particles and backward for antiparticles, or around a closed loop in one direction, so the arrow direction runs unbroken through every vertex.
 - A good version shows: a dot or small circle at every interaction point, as the Notes ask, with the lines meeting exactly at it, and every propagator labeled with its particle symbol next to its own line.
 - A good version shows: time running in one direction across the diagram, typically left to right as the Notes say, labeled if helpful, with positions schematic: vertices are laid out, not plotted, symmetric where possible, and only which lines meet at which vertex carries meaning.
 - A good version shows: the basic variant's standard diagram: besides the line styles, arrows, vertex dots and particle labels the Notes ask for, the time-direction label the Notes allow and a line-style key, no reference lines, highlighted lines or regions, callouts, formulas, second process or data plots alongside.
-- Expected, not a defect: no data axes, ticks or grid, positions and line lengths that carry no scale, lines of very different lengths, a diagram that uses only some of the line styles because its process has only those particles, and empty space around the diagram.
+- Expected, not a defect: no data axes, ticks or grid, positions and line lengths that carry no scale, lines of very different lengths, and empty space around the diagram.
