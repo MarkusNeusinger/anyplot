@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 82/100 | Updated: 2026-06-17
@@ -7,6 +7,7 @@ Quality: 82/100 | Updated: 2026-06-17
 import os
 
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -21,58 +22,55 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint categorical palette — 8 hues, hybrid-v3 sort
 IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Logistic map data — x(n+1) = r * x(n) * (1 - x(n))
-np.random.seed(42)
-TRANSIENT = 200
-ITERATIONS = 100
-x0 = 0.1 + np.random.uniform(-0.01, 0.01)
-
-# Key bifurcation thresholds
+# Constants: bifurcation thresholds of the logistic map and the region they bound
 R_PERIOD2 = 3.0
 R_PERIOD4 = 3.449
 R_PERIOD8 = 3.544
 R_CHAOS = 3.57
-
-# Variable-density sampling: more points where structure is richer
-r_stable = np.linspace(2.5, R_PERIOD2, 250)
-r_periodic = np.linspace(R_PERIOD2, R_CHAOS, 500)
-r_chaotic = np.linspace(R_CHAOS, 4.0, 700)
-r_values = np.concatenate([r_stable, r_periodic, r_chaotic])
-
-# Three dynamical regions mapped to first three Imprint palette positions
-regions = {
-    "Stable Fixed Point": (2.5, R_PERIOD2, IMPRINT_PALETTE[0]),
-    "Period-Doubling Cascade": (R_PERIOD2, R_CHAOS, IMPRINT_PALETTE[1]),
-    "Chaotic Regime": (R_CHAOS, 4.0, IMPRINT_PALETTE[2]),
+R_MIN, R_MAX = 2.5, 4.0
+REGIONS = {
+    "Stable Fixed Point": (R_MIN, R_PERIOD2),
+    "Period-Doubling Cascade": (R_PERIOD2, R_CHAOS),
+    "Chaotic Regime": (R_CHAOS, R_MAX),
 }
+MAX_PER_REGION = {"Stable Fixed Point": 6000, "Period-Doubling Cascade": 18000, "Chaotic Regime": 28000}
 
-region_data = {name: [] for name in regions}
+# Columns: set these to your table's column names
+PARAMETER = "Growth Rate Parameter (r)"  # role: parameter
+STATE = "Steady-State Population (xₙ)"  # role: state
 
-for r in r_values:
-    x = x0
-    for _ in range(TRANSIENT):
-        x = r * x * (1.0 - x)
-    for _ in range(ITERATIONS):
-        x = r * x * (1.0 - x)
-        for name, (lo, hi, _) in regions.items():
-            if lo <= r < hi or (name == "Chaotic Regime" and r == 4.0):
-                region_data[name].append(
-                    {"value": (round(float(r), 5), round(float(x), 5)), "label": f"r={r:.4f}, x={x:.4f}"}
-                )
-                break
+# Data: replace this block with your own table, for example df = pd.read_csv("bifurcation.csv")
+# Logistic map x(n+1) = r * x(n) * (1 - x(n)); transient discarded, later iterations kept
+np.random.seed(42)
+transient, iterations = 200, 100
+x0 = 0.1 + np.random.uniform(-0.01, 0.01)
+# Variable-density sampling: more parameter values where the structure is richer
+r_values = np.concatenate(
+    [np.linspace(R_MIN, R_PERIOD2, 250), np.linspace(R_PERIOD2, R_CHAOS, 500), np.linspace(R_CHAOS, R_MAX, 700)]
+)
+x = np.full(len(r_values), x0)
+for _ in range(transient):
+    x = r_values * x * (1.0 - x)
+states = np.empty((iterations, len(r_values)))
+for i in range(iterations):
+    x = r_values * x * (1.0 - x)
+    states[i] = x
+df = pd.DataFrame({PARAMETER: np.tile(r_values, iterations), STATE: states.ravel()})
 
-# Downsample each region to balance visual density
-max_per_region = {"Stable Fixed Point": 6000, "Period-Doubling Cascade": 18000, "Chaotic Regime": 28000}
-for name in region_data:
-    pts = region_data[name]
-    cap = max_per_region[name]
-    if len(pts) > cap:
-        idx = np.random.choice(len(pts), cap, replace=False)
-        idx.sort()
-        region_data[name] = [pts[i] for i in idx]
+# Plot: reads only df and the constants above
+region_data = {}
+for name, (lo, hi) in REGIONS.items():
+    in_region = (df[PARAMETER] >= lo) & ((df[PARAMETER] < hi) | (hi == df[PARAMETER].max()))
+    sub = df[in_region]
+    if len(sub) > MAX_PER_REGION[name]:
+        sub = sub.iloc[np.sort(np.random.choice(len(sub), MAX_PER_REGION[name], replace=False))]
+    region_data[name] = [
+        {"value": (round(float(r), 5), round(float(v), 5)), "label": f"r={r:.4f}, x={v:.4f}"}
+        for r, v in zip(sub[PARAMETER], sub[STATE], strict=True)
+    ]
 
 # Color tuple: 3 Imprint data series + INK_MUTED for dashed annotation lines
-region_colors = tuple(color for _, (_, _, color) in regions.items())
+region_colors = tuple(IMPRINT_PALETTE[: len(REGIONS)])
 all_colors = region_colors + (INK_MUTED,)
 
 custom_style = Style(
@@ -82,10 +80,11 @@ custom_style = Style(
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     guide_stroke_dasharray="3, 8",
     colors=all_colors,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -100,8 +99,8 @@ chart = pygal.XY(
     height=1800,
     style=custom_style,
     title="bifurcation-basic · python · pygal · anyplot.ai",
-    x_title="Growth Rate Parameter (r)",
-    y_title="Steady-State Population (xₙ)",
+    x_title=PARAMETER,
+    y_title=STATE,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=2,
@@ -116,12 +115,12 @@ chart = pygal.XY(
     margin_left=70,
     margin_right=50,
     margin_top=55,
-    xrange=(2.5, 4.0),
+    xrange=(df[PARAMETER].min(), df[PARAMETER].max()),
     range=(0.0, 1.0),
     print_values=False,
     print_zeroes=False,
     js=[],
-    x_labels=[2.5, R_PERIOD2, 3.2, R_PERIOD4, R_PERIOD8, 3.7, 3.8, 4.0],
+    x_labels=[R_MIN, R_PERIOD2, 3.2, R_PERIOD4, R_PERIOD8, 3.8, R_MAX],
     x_labels_major=[R_PERIOD2, R_PERIOD4, R_PERIOD8],
     y_labels=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
     truncate_legend=-1,
@@ -135,17 +134,14 @@ chart = pygal.XY(
 )
 
 # Add each dynamical region as a separate series with per-point tooltip metadata
-for name in regions:
-    lo, hi, _ = regions[name]
-    chart.add(
-        f"{name} (r≈{lo:.1f}–{hi:.2f})", region_data[name], stroke=False, show_dots=True, allow_interruptions=True
-    )
+for name, (lo, hi) in REGIONS.items():
+    chart.add(f"{name} (r≈{lo:g}–{hi:g})", region_data[name], stroke=False, show_dots=True, allow_interruptions=True)
 
 # Dashed vertical lines at key bifurcation thresholds — no secondary axis
 annotation_points = [
-    (R_PERIOD2, "r≈3.0: Period-2 onset"),
-    (R_PERIOD4, "r≈3.449: Period-4 onset"),
-    (R_PERIOD8, "r≈3.544: Period-8 onset"),
+    (R_PERIOD2, f"r≈{R_PERIOD2:g}: Period-2 onset"),
+    (R_PERIOD4, f"r≈{R_PERIOD4:g}: Period-4 onset"),
+    (R_PERIOD8, f"r≈{R_PERIOD8:g}: Period-8 onset"),
 ]
 
 annotation_data = []
