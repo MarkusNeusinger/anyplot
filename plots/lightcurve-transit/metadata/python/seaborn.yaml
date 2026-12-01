@@ -2,104 +2,104 @@ library: seaborn
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:22:16Z'
-updated: '2026-06-20T07:50:59Z'
+updated: '2026-12-01T21:13:37Z'
 generated_by: claude-sonnet
-workflow_run: 27864194055
+workflow_run: 46745017129
 issue: 4559
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 89
 review:
   strengths:
-  - 'Excellent Imprint palette compliance: #009E73 first series, #C475FD second series,
-    correct background tokens in both themes'
-  - Seaborn statistical aggregation (estimator+errorbar) used effectively for binned
-    mean with CI and SD bands
-  - Bonus residuals panel is scientifically appropriate and enhances spec compliance
-  - Transit depth annotation with lavender arrow guides the viewer to the key measurement
-  - Canvas dimensions correct (3200x1800, no bbox_inches=tight), theme tokens threaded
-    through all chrome elements
-  - Phase-binning strategy (40 bins, ~10 pts each) pairs elegantly with seaborn aggregate
-    functions
+  - Phase-folded light curve with an error bar on every measurement, a smooth quadratic-limb-darkened
+    model and a residual panel that confirms the fit
+  - Seaborn statistical estimation (estimator='mean' with errorbar=('ci', 95) and
+    errorbar='sd') draws the phase-binned mean and its bands
+  - 'Clear visual hierarchy: faint raw points, mid-weight binned line, heavy lavender
+    model line; transit depth annotation in the model color computed from the data'
+  - 'Imprint palette (#009E73, #C475FD) identical in both themes; all chrome threaded
+    through theme tokens, readable on #FAF8F1 and #1A1A17'
+  - Margins sized so both y-axis titles sit fully inside the 3200x1800 canvas
   weaknesses:
-  - Raw scatter in main panel (s=12, alpha=0.22) is very faint — individual data points
-    serve as texture only; increase alpha to ~0.35 and s to ~18 for more presence
-    without losing layered effect
-  - Annotation text at 8pt is at the mobile legibility threshold — consider 9pt for
-    the annotation label
-  - 'DE-01 headroom: consider adding a shaded transit window (axvspan at ingress/egress)
-    to strengthen the visual focal point and elevate scientific storytelling'
+  - 'Suggestion: the 40-bin mean (bin width 0.025) is coarse against a transit ~0.064
+    wide and cuts ingress and egress as straight segments; finer bins or no binned
+    line inside the transit would let the model carry the dip shape.'
+  - 'Suggestion: the residual panel''s binned SD band repeats what the scatter already
+    shows; a lighter band would keep the zero line in front.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface
-      Chrome: Title "lightcurve-transit · python · seaborn · anyplot.ai" at 12pt in dark ink (#1A1A17), clearly readable. Axis labels "Relative Flux" (y-main), "Orbital Phase" (x), "Residuals" (y-residuals) at 10pt readable. Tick labels at 8pt legible. Legend with "Observed (binned ± 95% CI)" and "Transit model" readable at 8pt. Annotation "Transit depth 1.2%" at 8pt with lavender arrow — at minimum legibility threshold.
-      Data: Two-panel layout. Main panel: faint green (#009E73) scatter (s=12, alpha=0.22), green error bars (alpha=0.42), bold green binned mean line with 95% CI band, lavender (#C475FD) transit model curve. Transit dip at phase ~0.5 drops to ~0.9877 flux. Residuals panel: green scatter, binned ±SD band, lavender dashed zero-reference line.
+      Background: warm off-white #FAF8F1, figure and both axes.
+      Chrome: title 'lightcurve-transit · python · seaborn · anyplot.ai' in dark ink at 12 pt; y titles 'Relative Flux' and 'Residuals', x title 'Orbital Phase' at 10 pt; ticks 8 pt in INK_SOFT; legend in an elevated off-white frame at lower left; annotation 'Transit depth 1.2%' in lavender with arrow to the dip minimum. Every label fully inside the canvas, all readable.
+      Data: main panel: green #009E73 points (s=16, alpha 0.32) with light green error bars, a green binned mean line with 95% CI band, and a thick lavender #C475FD model curve flat at 1.0 with a limb-darkened dip to ~0.988 at phase 0.5. Residual panel: green points, binned SD band, lavender dashed zero line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title, axis labels, and tick labels rendered in near-white (#F0EFE8 / #B8B7B0), all clearly readable against the dark background. No dark-on-dark text failures. Legend box uses elevated dark fill (#242420). Grid lines subtle but visible.
-      Data: Colors identical to light render — green (#009E73) for observed data and lavender (#C475FD) for transit model. Both colors read well against the dark surface. Transit dip and residual structure clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink (#F0EFE8 / #B8B7B0), legend on #242420 with light text; grid subtle. No dark-on-dark text.
+      Data: identical green and lavender as the light render; error bars dimmer but visible; dip, model curve and residuals clear.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis labels 10pt, ticks 8pt all readable in both themes.
-          Annotation at 8pt is at minimum mobile legibility threshold.
+        comment: 'Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, annotation
+          9 pt: all readable in both themes, no dark-on-dark text.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No unwanted text collisions. Intentional overlapping layers (scatter,
-          error bars, binned line, model) in transit region are correct.
+        comment: No text collides with text or data; the annotation and the lower-left
+          legend sit in empty space. Overlap of points and error bars along the baseline
+          is permitted by the spec (C5).
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Binned line and model curve prominent. Raw scatter (s=12, alpha=0.22)
-          very faint — functions as texture rather than informative individual data.
+        comment: 400 points at s=16/alpha=0.32 with light error bars (alpha=0.42)
+          stay visible, the model and binned line dominate; legend glyphs match their
+          lines in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are CVD-safe Imprint palette
-          colors with redundant encoding (scatter vs line).
+        comment: 'Green #009E73 against lavender #C475FD, separated by luminance and
+          by mark type (points vs. thick line); CVD-safe.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 px correct. No bbox_inches=tight. Two-panel layout well-proportioned.
-          No text overflow or clipping.
+        comment: Two-panel layout fills the 3200x1800 canvas; both y-axis titles fully
+          inside the canvas (left=0.11); nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with correct anyplot title format.
+        comment: '''Relative Flux'', ''Residuals'', ''Orbital Phase'': text for a
+          reader; relative flux and phase are unitless.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD. Backgrounds #FAF8F1 light
-          / #1A1A17 dark. Data colors identical across themes.'
+        comment: 'Observed data in #009E73 (position 1), model in #C475FD (position
+          2), identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-adaptive.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -107,23 +107,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default (4). Layered visualization approach and transit depth
-          annotation show thoughtful design. Conventional scientific style without
-          extra creative elevation.
+        comment: 'Above default: a deliberate three-level hierarchy (faint raw points,
+          mid-weight binned mean with CI band, heavy 2.5 pt model line) and the annotation
+          set in the model''s color tie the reading order together.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Above default (2). sns.despine() on both panels, y-only grid at alpha=0.15,
-          tight panel spacing (hspace=0.05), clean scatter edges.
+        comment: 'Above default: tight hspace=0.05 shared-x composition with the main
+          panel''s x labels suppressed so the residual panel reads as its footer;
+          legend tucked into the empty lower-left corner.'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Above default (2). Transit dip is clear focal point. Annotation guides
-          viewer to key measurement. Residuals panel demonstrates model quality.
+        comment: 'Above default: the implementation chose the transit depth as focal
+          point (arrow + value) and a residual panel that shows the fit leaves no
+          structure.'
     spec_compliance:
       score: 15
       max: 15
@@ -133,28 +135,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct scatter + model overlay light curve with phase folding.
+        comment: 'Phase-folded light curve: scatter with error bars plus a model overlay.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars, smooth transit model, phase-folded data (0.0-1.0), ~1.2%
-          transit depth all present.
+        comment: 'Relative flux (not magnitude), dip going down, error bar on every
+          point, smooth model curve over the scatter, phase-folded 0-1: all Notes
+          and all ''A good version shows'' bullets (C1-C4) met.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Orbital Phase (0.0-1.0), Y: Relative Flux (~0.985-1.005). Transit
-          dip visible at phase 0.5.'
+        comment: Phase on x, relative flux on y; every measurement at its own phase
+          and flux; axes fitted to the data (flux axis not starting at zero is permitted,
+          C5).
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'lightcurve-transit · python · seaborn · anyplot.ai'.
-          Legend labels clear.
+        comment: Title 'lightcurve-transit · python · seaborn · anyplot.ai'; legend
+          'Observed (binned ± 95% CI)' / 'Transit model' reads for a reader.
     data_quality:
       score: 15
       max: 15
@@ -164,22 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Raw scatter, error bars, binned mean with CI, transit model, and
-          bonus residuals panel.
+        comment: Shows the out-of-transit baseline, ingress, limb-darkened bottom
+          and egress, measurement noise and error bars, plus a residual check.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Quadratic limb darkening (u1=0.5, u2=0.3), realistic photometric
-          precision (flux_err ~0.0008-0.0015), plausible 1.2% transit depth.
+        comment: 'Plausible hot-Jupiter transit: 1.2% depth, quadratic limb darkening
+          u1=0.5/u2=0.3, 0.8-1.5 ppt photometric errors, 3.52 d period; neutral.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 400 data points, normalized flux ~0.985-1.005, full orbital phase
-          0.0-1.0.
+        comment: Flux 0.985-1.005 around 1.0, ~1% depth as the spec's example; 400
+          points inside the 200-1000 range. No 'Check values:' in the Notes.
     code_quality:
       score: 10
       max: 10
@@ -189,31 +193,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes, well-organized sections.
+        comment: Top to bottom; one short transit_model() helper inside the Data block.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic data.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, pandas, seaborn — all actively used.
+        comment: os, matplotlib.pyplot, numpy, pandas, seaborn are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code at appropriate complexity. No fake UI elements.
+        comment: Appropriate complexity; the model formula is written once as a helper;
+          no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plt.savefig(f'plot-{THEME}.png', dpi=400) without bbox_inches='tight'.
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API.
     library_mastery:
       score: 7
       max: 10
@@ -223,21 +229,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.set_theme() for global RC, sns.despine() on both panels, axes-level
-          API throughout. estimator+errorbar in sns.lineplot is canonical seaborn.
+        comment: 'Above default: sns.set_theme with an rc dict for all chrome, long-form
+          data= with column names, axes-level sns.scatterplot/lineplot, sns.despine.'
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Above default (1). Seaborn statistical estimation (estimator='mean',
-          errorbar=('ci',95) and errorbar='sd') is a distinctive seaborn capability.
+        comment: 'Above default: seaborn''s statistical estimation (estimator=''mean''
+          with errorbar=(''ci'', 95) and errorbar=''sd'') computes the binned mean
+          and its bands.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T21:09:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
