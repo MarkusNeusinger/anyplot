@@ -2,161 +2,166 @@ library: altair
 language: python
 specification_id: bifurcation-basic
 created: '2026-03-20T20:29:34Z'
-updated: '2026-06-17T05:40:30Z'
+updated: '2026-12-01T15:11:55Z'
 generated_by: claude-sonnet
-workflow_run: 27667199678
+workflow_run: 46674550369
 issue: 4415
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - Semantic Imprint color mapping (green=stable, amber=period-doubling, red=chaos)
-    makes the plot self-explanatory and aligns palette meaning with data meaning
-  - 'Perfect spec compliance: all required bifurcation labels at r=3.0/3.449/3.544/3.5699,
-    correct parameter range 2.5-4.0, 200 transients discarded, density-adapted point
-    sizing (size=1.5, opacity=0.18)'
-  - Correct theme adaptation in both renders — chrome inverts fully, data colors stay
-    constant across light and dark themes
-  - Interactive crosshair via alt.selection_point(nearest=True) and transform_filter
-    plus HTML export leverage Altair's distinctive compositional and selection capabilities
-  - PIL padding correctly targets the 3200x1800 canonical canvas with proper guard
-    against vl-convert overshoot (raise SystemExit if oversize)
+  - 'Faithful logistic-map data: vectorised over 2000 r values, 200 transients discarded,
+    100 states kept, giving 200,000 points that show period 1, 2, 4, 8 and the accumulation
+    into chaos with its periodic windows'
+  - Density-adapted marks (size 1.5, opacity 0.18) let the stable branches read as
+    thin lines and the chaotic region as a banded texture
+  - Bifurcation labels at r=3.0, 3.449 and 3.544 plus the chaos onset are tied to
+    their splits by thin dashed rules and placed in the empty band beneath the branches,
+    clear of all data
+  - 'Theme-adaptive chrome works in both renders: legend on the elevated surface,
+    text in INK/INK_SOFT, data colors identical across themes'
+  - Idiomatic Altair layering with a nearest-point selection_point crosshair and tooltips
+    in the HTML output
   weaknesses:
-  - 'Bifurcation label crowding near r=3.54-3.57: ''Period 8'' (r=3.544, y=0.55) and
-    ''Chaos onset'' (r=3.5699, y=0.82) are only 0.026 r-units apart horizontally;
-    move ''Period 8'' y-position from 0.55 to 0.35-0.40 for cleaner visual separation'
-  - Inner view height=275 is below the recommended 320 in the altair library guide;
-    a slightly taller data area would improve proportions without risking canvas gate
-    failure
-  - 'Design excellence headroom: standard Altair marks without additional typographic
-    hierarchy or focal-point emphasis to elevate beyond competent execution — consider
-    a subtle callout annotation at the first period-doubling branch'
+  - 'SC-01 (both): the points are colored by a ''Regime'' channel (Stable / Period-doubling
+    / Chaotic) derived from r, a fourth variable the -basic spec neither requires
+    nor offers → draw every point in one color (#009E73) and drop the Regime legend.
+    Likely cause: the np.select REGIME column and alt.Color(REGIME, ...) encoding.'
+  - 'Suggestion: the two identical df.sample(n=5000) layers for the hover and crosshair
+    could share one sampled DataFrame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "bifurcation-basic · python · altair · anyplot.ai" bold, dark #1A1A17, ~60% plot width. Subtitle "Logistic map period-doubling cascade from stability to chaos" in muted ink. Axis labels "Growth Rate (r)" and "Steady-State Population (x)" in dark ink, fontSize=12. Tick labels in secondary ink #4A4A44, fontSize=10. All readable.
-      Data: Green (#009E73) stable fixed-point zone (r<3.0), amber (#DDCC77) period-doubling cascade, matte red (#AE3030) chaotic attractor. 200,000 points at size=1.5/opacity=0.18. Four rotated vertical bifurcation labels (Period 2, Period 4, Period 8, Chaos onset) with dashed vertical rules.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'bifurcation-basic · python · altair · anyplot.ai' and muted subtitle centered on top; axis titles 'Growth rate (r)' and 'Steady-state population (x)' in dark ink; ticks 2.6-4.0 and 0.0-1.0 in INK_SOFT; subtle grid; four bold rotated labels 'Period 2 (r≈3)', 'Period 4 (r≈3.449)', 'Period 8 (r≈3.544)', 'Chaos onset' in the empty band at the bottom, each beside its dashed rule. All readable.
+      Data: green (#009E73) single line from x=0.6 at r=2.5 to the split at r=3.0; amber (#DDCC77) branches through the period-2, 4 and 8 splits; matte red (#AE3030) translucent chaotic cloud from r~3.57 to 4.0 with pale periodic-window stripes (period 3 at r~3.83). Regime legend in an elevated box in the empty upper-left area, glyphs fully opaque.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light #F0EFE8, clearly readable. Subtitle in secondary light ink #B8B7B0. Axis labels and tick labels in light ink, all readable. Legend uses elevated dark surface #242420 with light text. No dark-on-dark failures detected.
-      Data: Colors identical to light render — green stable zone (#009E73), amber period-doubling (#DDCC77), red chaotic (#AE3030). Brand green #009E73 visible on dark background.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, subtitle, axis titles, ticks and the rotated labels all in light ink and clearly readable; no dark-on-dark text; legend on the #242420 elevated surface with light text and a light outline.
+      Data: identical colors to the light render (green, amber, red); the chaotic cloud reads as a denser red texture with dark periodic-window stripes; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/subtitle/axis labels/ticks readable at correct sizes (16/11/12/10)
-          in both themes. Minor deduction for crowded r=3.54-3.57 label cluster.
+        comment: Title 16, subtitle 11, axis titles 12, ticks 10, bifurcation labels
+          12 bold; all readable at full size in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Period 8 and Chaos onset only 0.026 r-units apart; y-staggering prevents
-          direct overlap but labels are crowded in the chaotic transition zone.
+        comment: 'No text collisions: the four rotated labels sit in the empty band
+          below the branches, the legend sits in the empty upper-left quadrant'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200,000 points at size=1.5/opacity=0.18 perfectly adapted to data
-          density. Bifurcation structure clearly visible.
+        comment: 200,000 points at size 1.5 / opacity 0.18 suit the density; legend
+          symbols drawn at opacity 1 and size 120 are clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. Three-color traffic-light scheme with amber
-          separator is safe for common CVD types.
+        comment: Green, amber and red separated by lightness as well as hue; the chaotic
+          cloud and the branches stay distinct for CVD readers
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title ~60% width. No overflow or
-          clipping. PIL padding correct.
+        comment: Canvas gate passed (3200x1800); the plot area fills the canvas with
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Growth Rate (r) and Steady-State Population (x) are descriptive with
-          units. Title format correct.
+        comment: '''Growth rate (r)'' and ''Steady-state population (x)'' are descriptive,
+          with the variable symbols'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, period-doubling #DDCC77 (amber anchor), chaotic
-          #AE3030 (slot 5 semantic red). Backgrounds #FAF8F1/#1A1A17.'
+        comment: 'First category #009E73, amber semantic anchor #DDCC77 for the transition,
+          Imprint matte red #AE3030 for chaos; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips correctly'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Semantic color mapping and custom legend styling are good choices,
-          above default (4) but not exceptional.
+        comment: Clean typographic hierarchy (bold title, muted subtitle, bold rotated
+          labels in INK_SOFT) - at the baseline; the regime coloring is variant creep
+          and earns no credit
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: View stroke removed, domain=False, grid opacity=0.15, dashed rules
-          at opacity=0.30. Solid refinement.
+        comment: Labels moved into the empty band beneath the branches and the legend
+          into the empty upper-left region, domain lines off, dashed marker rules
+          at 0.30 opacity - placement chosen for this chart
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Green/amber/red progression narrates stability-to-chaos. Staggered
-          labels guide viewer. Subtitle provides narrative.
+        comment: The cascade itself tells the story; the regime color channel is a
+          derived addition and earns no storytelling credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct bifurcation diagram using scatter points.
+        passed: false
+        comment: Correct bifurcation scatter, but the color channel 'Regime' is derived
+          from r (a fourth variable the -basic spec does not ask for) - variant creep
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Small point size, full cascade, logistic map, four bifurcation labels,
-          200 transients discarded, 100 plotted, r in [2.5,4.0].
+        comment: Small translucent points, logistic map, 200 transients discarded
+          and 100 kept, full cascade, labels at r=3.0, 3.449, 3.544 with thin dashed
+          marker lines, r from 2.5 to 4.0 - C1-C4 all shown
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=r in [2.5,4.0], Y=x in [0,1.0]. All data shown.
+        comment: x = r over [2.5, 4.0] derived from df, y = x over [0, 1]; every point
+          at its own value, no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct. Legend entries Stable/Period-doubling/Chaotic
-          match data regions.
+        comment: Title 'bifurcation-basic · python · altair · anyplot.ai' correct;
+          legend title and entries readable, glyphs match the marks
     data_quality:
       score: 15
       max: 15
@@ -166,22 +171,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable fixed point, period-2, period-4, period-8, chaotic attractor
-          with fractal windows all shown.
+        comment: Period-1 line, period 2, 4 and 8 splits, the accumulation into chaos,
+          periodic windows (period-3 at r~3.83) all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Logistic map is canonical textbook example. Standard parameter range
-          and initial condition. Neutral scientific context.
+        comment: Logistic map, the canonical neutral textbook system
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 200,000 points appropriate. 200 transient iterations discarded. x
-          in [0,1] correct state space.
+        comment: 'Checked: splits in the render at r~3.0, ~3.449 and ~3.544 match
+          the labels; the fixed point at r=2.5 is x=0.6 (1-1/r) as read off the axis;
+          chaos fills [0,1] at r=4'
     code_quality:
       score: 10
       max: 10
@@ -191,51 +196,55 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, no functions or classes. Layer composition via + is idiomatic.
+        comment: Imports -> Constants -> Data -> Plot -> Save, top to bottom, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42). Deterministic logistic map. df.sample uses random_state=42.
+        comment: Deterministic map from x0=0.5; df.sample uses random_state=42
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All five imports used: os, altair, numpy, pandas, PIL.Image.'
+        comment: os, altair, numpy, pandas, PIL.Image all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean naming, semantic color constants, appropriate complexity.
+        comment: Vectorised iteration over the whole r grid; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Altair 6.x
-          API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Full idiomatic Altair: typed encodings, alt.Scale/Axis/Legend/Title,
-          layer composition via +, selection_point, transform_filter.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Nearest-point interactive selection, voronoi hover layer, crosshair
-          via transform_filter, HTML export, five-layer composition.
+        comment: Typed encodings with alt.X/Y/Scale/Axis/Legend, layer composition
+          with +, transform_filter for label subsets, autosize fit
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Nearest-point selection_point driving a crosshair rule through transform_filter
+          in the HTML output; tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T15:08:04Z'
 impl_tags:
   dependencies:
   - pillow
@@ -243,8 +252,12 @@ impl_tags:
   - layer-composition
   - hover-tooltips
   - html-export
+  - annotations
+  - custom-legend
   patterns:
   - data-generation
   dataprep: []
   styling:
   - alpha-blending
+  - minimal-chrome
+  - grid-styling
