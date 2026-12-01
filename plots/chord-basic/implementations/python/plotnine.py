@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 79/100 | Updated: 2026-12-01
@@ -26,9 +26,7 @@ from plotnine import (
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, first series #009E73
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
@@ -98,7 +96,7 @@ for i in range(n):
 # Radii: ribbons attach at R_IN; the entity arc band sits between R_IN and R_OUT
 R_IN = 1.0
 R_OUT = 1.08
-R_LABEL = 1.22
+R_LABEL = 1.14
 
 # Outer entity arc bands (filled annular sectors)
 arc_x, arc_y, arc_gid, arc_entity = [], [], [], []
@@ -159,6 +157,13 @@ ribbons_df = pd.DataFrame({PX: rib_x, PY: rib_y, GID: rib_gid, ENTITY: rib_entit
 # Entity labels at the arc midpoints
 mid = (group_a0 + group_a1) / 2
 labels_df = pd.DataFrame({PX: R_LABEL * np.cos(mid), PY: R_LABEL * np.sin(mid), ENTITY: continents})
+# Anchor each label on the side facing away from the ring so long names never reach inward
+labels_df["ha"] = np.where(np.cos(mid) > 0.3, "left", np.where(np.cos(mid) < -0.3, "right", "center"))
+labels_df["va"] = np.where(np.abs(np.cos(mid)) <= 0.3, np.where(np.sin(mid) > 0, "bottom", "top"), "center")
+label_layers = [
+    geom_text(g, aes(x=PX, y=PY, label=ENTITY), color=INK, size=9, fontweight="bold", ha=ha, va=va)
+    for (ha, va), g in labels_df.groupby(["ha", "va"])
+]
 
 # Keep the legend / fill order stable
 arcs_df[ENTITY] = pd.Categorical(arcs_df[ENTITY], categories=continents)
@@ -168,20 +173,17 @@ plot = (
     ggplot()
     + geom_polygon(arcs_df, aes(x=PX, y=PY, group=GID, fill=ENTITY), color=PAGE_BG, size=0.2)
     + geom_polygon(ribbons_df, aes(x=PX, y=PY, group=GID, fill=ENTITY), color=PAGE_BG, size=0.15, alpha=0.6)
-    + geom_text(labels_df, aes(x=PX, y=PY, label=ENTITY), color=INK, size=6.5, fontweight="bold")
+    + label_layers
     + scale_fill_manual(values=IMPRINT_PALETTE, limits=continents)
-    + coord_fixed(ratio=1, xlim=(-1.4, 1.4), ylim=(-1.4, 1.4))
-    + labs(title="chord-basic · python · plotnine · anyplot.ai", fill=ENTITY)
+    + coord_fixed(ratio=1, xlim=(-1.45, 1.45), ylim=(-1.45, 1.45))
+    + labs(title="chord-basic · python · plotnine · anyplot.ai")
     + theme_void()
     + theme(
         figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
-        plot_title=element_text(size=12, color=INK, ha="center"),
-        legend_title=element_text(size=10, color=INK),
-        legend_text=element_text(size=9, color=INK_SOFT),
+        legend_position="none",
+        plot_title=element_text(size=12, color=INK, ha="center", margin={"t": 12, "b": 8}),
     )
 )
 
