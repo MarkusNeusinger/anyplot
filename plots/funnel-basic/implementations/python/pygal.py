@@ -1,7 +1,7 @@
 """ anyplot.ai
 funnel-basic: Basic Funnel Chart
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 80/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -33,61 +33,62 @@ df = pd.DataFrame(
 # Plot: reads only df and the constants above
 stages = df[STAGE].tolist()
 values = df[VISITORS].tolist()
-base_value = values[0]
+base_value = max(values)
+n_stages = len(stages)
 
-# Style — pygal's Style carries every theme token. Font sizes are unitless and
-# render straight onto the 3200-px source grid (see default-style-guide.md
-# "Why the Native-pixel numbers look so much bigger").
+# Text on each segment: dark ink on the light fills, light ink on the dark ones
+ON_FILL = ("#1A1A17", "#1A1A17", "#FAF8F1", "#1A1A17", "#FAF8F1", "#1A1A17", "#FAF8F1", "#1A1A17")
+
+# Style: pygal's Style carries every theme token. Font sizes are unitless and
+# render straight onto the 3200-px source grid.
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    colors=("transparent", *(IMPRINT_PALETTE[i % 8] for i in range(n_stages))),
+    value_colors=(INK, *(ON_FILL[i % 8] for i in range(n_stages))),
     title_font_size=66,
     label_font_size=56,
     major_label_font_size=56,
-    legend_font_size=48,
     value_font_size=44,
     tooltip_font_size=40,
     opacity=1,
 )
 
-# pygal's Funnel pads its y-box to [-max, +max] while the tallest segment only
-# spans [-max/2, +max/2], so by default the funnel fills just half the plot
-# height. An explicit symmetric range tightens that padding to ~0.6·max, giving
-# the funnel a more commanding vertical presence without clipping any segment.
-funnel_half = base_value * 0.6
-
-# Plot — pygal's native Funnel chart; each stage is its own series so the
-# segments carry distinct Imprint colors and the legend names every stage.
-chart = pygal.Funnel(
+# Plot: a funnel is stacked bars lying down: a transparent offset series pushes
+# every stage's bar to the middle, so each bar is centered on one vertical axis
+# with a width proportional to its value. The stage names are the y labels;
+# pygal draws the first row at the bottom, so the rows run smallest to largest.
+chart = pygal.HorizontalStackedBar(
     width=3200,
     height=1800,
     title="funnel-basic · python · pygal · anyplot.ai",
     style=custom_style,
     print_values=True,
-    value_formatter=lambda v: f"{v:,.0f}  ({v / base_value * 100:.0f}%)",
-    range=(-funnel_half, funnel_half),
-    margin=50,
-    margin_bottom=15,
-    show_legend=True,
-    legend_at_bottom=True,
-    legend_at_bottom_columns=5,
-    legend_box_size=36,
+    print_values_position="center",
+    margin=60,
+    show_legend=False,
     show_x_labels=False,
-    show_y_labels=False,
+    show_x_guides=False,
     show_y_guides=False,
-    truncate_legend=-1,
+    range=(0, base_value),
+    x_labels=stages[::-1],
+    inverse_y_axis=False,
+    spacing=0,
+    rounded_bars=0,
 )
 
-# Each stage added as a single-value series — the value (and conversion %) is
-# printed on the segment via the value_formatter above.
-for stage, value in zip(stages, values, strict=True):
-    chart.add(stage, value)
+# Series 0 is the invisible offset; each stage then gets a series of its own,
+# filled only in its own row, so it takes its own color and label color.
+chart.add("", [{"value": (base_value - v) / 2, "formatter": lambda _: ""} for v in values[::-1]])
+for i, (stage, value) in enumerate(zip(stages, values, strict=True)):
+    row = [{"value": 0, "formatter": lambda _: ""}] * n_stages
+    row[n_stages - 1 - i] = {"value": value, "formatter": lambda v: f"{v:,.0f}  ({v / base_value * 100:.0f}%)"}
+    chart.add(stage, row)
 
-# Save — theme-suffixed PNG (cairosvg) plus interactive HTML (pygal is interactive)
+# Save: theme-suffixed PNG (cairosvg) plus interactive HTML (pygal is interactive)
 chart.render_to_png(f"plot-{THEME}.png")
 with open(f"plot-{THEME}.html", "wb") as f:
     f.write(chart.render())
