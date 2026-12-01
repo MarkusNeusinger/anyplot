@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -187,8 +187,7 @@ ax2.axhspan(max(r_1sigma_lower, 0), r_1sigma_upper, color=BRAND, alpha=0.07, zor
 ax2.axhspan(r_1sigma_upper, r_upper_warn, color=AMBER, alpha=0.06, zorder=0)
 ax2.axhspan(max(r_lower_warn, 0), max(r_1sigma_lower, 0), color=AMBER, alpha=0.06, zorder=0)
 ax2.axhspan(r_upper_warn, r_ucl, color=OOC_COLOR, alpha=0.05, zorder=0)
-if r_lcl > 0:
-    ax2.axhspan(r_lcl, max(r_lower_warn, 0), color=OOC_COLOR, alpha=0.05, zorder=0)
+ax2.axhspan(r_lcl, max(r_lower_warn, r_lcl), color=OOC_COLOR, alpha=0.05, zorder=0)
 
 ax2.plot(
     sample_ids,
@@ -203,22 +202,23 @@ ax2.plot(
     zorder=3,
     label="Sample Range",
 )
-ax2.scatter(
-    sample_ids[r_ooc],
-    sample_ranges[r_ooc],
-    color=OOC_COLOR,
-    marker="X",
-    s=100,
-    zorder=4,
-    edgecolors=PAGE_BG,
-    linewidth=1.0,
-    label="Out-of-Control",
-)
+if r_ooc.any():
+    ax2.scatter(
+        sample_ids[r_ooc],
+        sample_ranges[r_ooc],
+        color=OOC_COLOR,
+        marker="X",
+        s=100,
+        zorder=4,
+        edgecolors=PAGE_BG,
+        linewidth=1.0,
+        label="Out-of-Control",
+    )
 
 ax2.axhline(r_bar, color=INK_SOFT, linewidth=1.5, linestyle="-", zorder=2)
 ax2.axhline(r_ucl, color=OOC_COLOR, linewidth=1.5, linestyle="--", zorder=2)
-if r_lcl > 0:
-    ax2.axhline(r_lcl, color=OOC_COLOR, linewidth=1.5, linestyle="--", zorder=2)
+ax2.axhline(r_lcl, color=OOC_COLOR, linewidth=1.5, linestyle="--", zorder=2, clip_on=False)
+ax2.set_ylim(bottom=r_lcl)
 ax2.axhline(r_upper_warn, color=AMBER, linewidth=1.0, linestyle=":", alpha=0.9, zorder=2)
 if r_lower_warn > 0:
     ax2.axhline(r_lower_warn, color=AMBER, linewidth=1.0, linestyle=":", alpha=0.9, zorder=2)
@@ -227,6 +227,16 @@ ax2.text(
     x_last + 0.6,
     r_ucl,
     "UCL",
+    fontsize=8,
+    color=OOC_COLOR,
+    va="center",
+    bbox={"facecolor": PAGE_BG, "edgecolor": "none", "pad": 1.5},
+    fontweight="bold",
+)
+ax2.text(
+    x_last + 0.6,
+    r_lcl,
+    "LCL",
     fontsize=8,
     color=OOC_COLOR,
     va="center",
