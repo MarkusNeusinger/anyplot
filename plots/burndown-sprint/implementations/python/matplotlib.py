@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -46,21 +46,22 @@ df = pd.DataFrame(
     {
         DAY: days,
         REMAINING: [40, 38, 34, 44, 40, 36, 28, 20, 12, 4],
-        IDEAL: np.linspace(40, 0, len(days)),
+        IDEAL: 40 * (days[-1] - days) / (days[-1] - days[0]),
         SCOPE_CHANGE: [0, 0, 0, 10, 0, 0, 0, 0, 0, 0],
     }
 )
 
 # Plot: reads only df and the constants above
+first, last = df[DAY].iloc[0], df[DAY].iloc[-1]
 day_one = pd.Timedelta(days=1)
 half_day = pd.Timedelta(hours=12)
 gap = df[REMAINING] - df[IDEAL]
-behind = gap.gt(0).fillna(False).to_numpy(dtype=bool)
 worst = gap.idxmax()
+slope = (df[IDEAL].iloc[-1] - df[IDEAL].iloc[0]) / (df[DAY].iloc[-1] - df[DAY].iloc[0]).days
 top = max(df[REMAINING].max(), df[IDEAL].max())
 low = min(df[REMAINING].min(), df[IDEAL].min())
 span = top - low
-ink_fill_alpha = 0.10 if THEME == "light" else 0.24
+fill_alpha = 0.10 if THEME == "light" else 0.24
 
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
@@ -82,7 +83,11 @@ for before, after in zip(df[DAY][:-1], df[DAY][1:], strict=True):
         )
 
 # Behind-schedule fill: region where actual remaining exceeds the ideal target
-ax.fill_between(df[DAY], df[REMAINING], df[IDEAL], where=behind, color=RED, alpha=ink_fill_alpha, step="post", zorder=1)
+# Drawn on a fine time grid so the step series and the straight ideal line bound the region exactly
+grid = pd.date_range(first, last, periods=1200)
+actual_grid = df[REMAINING].to_numpy()[np.searchsorted(df[DAY], grid, side="right") - 1]
+ideal_grid = np.interp(grid.astype("int64"), df[DAY].astype("int64"), df[IDEAL])
+ax.fill_between(grid, actual_grid, ideal_grid, where=actual_grid > ideal_grid, color=RED, alpha=fill_alpha, zorder=1)
 
 # Ideal burndown: straight reference from committed scope to zero
 ax.plot(df[DAY], df[IDEAL], color=IDEAL_COLOR, linewidth=2.0, linestyle="--", label=IDEAL, zorder=2)
@@ -102,7 +107,7 @@ for _, row in df[df[SCOPE_CHANGE] != 0].iterrows():
         xytext=(6, 8),
         textcoords="offset points",
         fontsize=8,
-        color=RED,
+        color=INK,
         ha="left",
         va="bottom",
         bbox={"facecolor": ELEVATED_BG, "edgecolor": RED, "alpha": 0.9, "linewidth": 0.7, "boxstyle": "round,pad=0.3"},
@@ -112,10 +117,10 @@ for _, row in df[df[SCOPE_CHANGE] != 0].iterrows():
 # Behind-schedule label at the day of the widest gap, midway between step and ideal
 ax.text(
     df[DAY][worst] + half_day,
-    (df[REMAINING][worst] + df[IDEAL][worst]) / 2,
+    (df[REMAINING][worst] + df[IDEAL][worst] - slope * 0.5) / 2,
     "behind schedule",
     fontsize=8,
-    color=RED,
+    color=INK,
     ha="center",
     va="center",
     rotation=90,
@@ -125,7 +130,6 @@ ax.text(
 # Style
 title = "burndown-sprint · python · matplotlib · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=10)
-first, last = df[DAY].iloc[0], df[DAY].iloc[-1]
 ax.set_xlabel(f"{DAY}  ·  {first:%b} {first.day} – {last.day} {last:%Y}", fontsize=10, color=INK)
 ax.set_ylabel("Remaining story points", fontsize=10, color=INK)
 ax.set_xlim(first - half_day, last + half_day)
