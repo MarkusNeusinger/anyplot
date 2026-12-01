@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 audiogram-clinical: Clinical Audiogram
-Library: matplotlib 3.11.0 | Python 3.13.13
-Quality: pending | Created: 2026-06-14
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import sys
