@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -22,8 +22,6 @@ from plotnine import (
     geom_text,
     geom_tile,
     ggplot,
-    guide_legend,
-    guides,
     labs,
     scale_fill_manual,
     scale_x_continuous,
@@ -75,16 +73,16 @@ df = pd.DataFrame(
             "Sandstone",
         ],
         FORMATION: [
-            "Frontier Fm",
-            "Frontier Fm",
-            "Madison Fm",
-            "Madison Fm",
-            "Kootenai Fm",
-            "Kootenai Fm",
-            "Morrison Fm",
-            "Morrison Fm",
-            "Sundance Fm",
-            "Sundance Fm",
+            "Ridgeback Fm",
+            "Ridgeback Fm",
+            "Calder Fm",
+            "Calder Fm",
+            "Harlow Fm",
+            "Harlow Fm",
+            "Brandt Fm",
+            "Brandt Fm",
+            "Tessel Fm",
+            "Tessel Fm",
         ],
         AGE: [
             "Late Cretaceous",
@@ -103,17 +101,16 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 layers = df.copy()
-layers["mid"] = (layers[TOP] + layers[BOTTOM]) / 2
 layers["thickness"] = layers[BOTTOM] - layers[TOP]
 col_left = 0.0
 col_right = COL_WIDTH
-layers["x_center"] = (col_left + col_right) / 2
+layers["xl"] = col_left
+layers["xr"] = col_right
 
 # Lithology fills in order of first appearance; matte red is skipped (unconformity only)
 lith_names = layers[LITHOLOGY].unique().tolist()
 fill_palette = [c for c in IMPRINT_PALETTE if c != UNCONFORMITY_RED]
 lith_colors = {lith: fill_palette[i % len(fill_palette)] for i, lith in enumerate(lith_names)}
-layers["width"] = col_right - col_left
 
 # Unconformity: the age change directly below the thickest layer (first on ties), if any
 age_change = layers[AGE] != layers[AGE].shift(-1)
@@ -122,30 +119,56 @@ unconformity_depth = None
 if age_change.any():
     unconformity_depth = float(layers.loc[layers.loc[age_change, "thickness"].idxmax(), BOTTOM])
 
-# FGDC/USGS-style pattern overlays, generated per layer
+# Axis extents: room for age labels on the left and formation labels on the right
+x_min, x_max = col_left - 2.8, col_right + 2.3
+depth_min, depth_max = layers[TOP].min(), layers[BOTTOM].max()
+
+# Lithology key below the column: one swatch per lithology with its own pattern, 3 per row
+KEY_BOX_W, KEY_BOX_H, KEY_COL_STEP, KEY_ROW_STEP = 1.4, 8.0, 2.85, 12.0
+key_top = depth_max + 14
+key = pd.DataFrame({LITHOLOGY: lith_names})
+key["xl"] = x_min + 0.1 + (key.index % 3) * KEY_COL_STEP
+key["xr"] = key["xl"] + KEY_BOX_W
+key[TOP] = key_top + (key.index // 3) * KEY_ROW_STEP
+key[BOTTOM] = key[TOP] + KEY_BOX_H
+key["thickness"] = KEY_BOX_H
+key_labels = pd.DataFrame({"x": key["xr"] + 0.15, "y": (key[TOP] + key[BOTTOM]) / 2, "label": key[LITHOLOGY]})
+key_title = pd.DataFrame({"x": [x_min + 0.1], "y": [depth_max + 8], "label": ["Lithology"]})
+depth_bottom = key[BOTTOM].max() + 4
+
+cells = pd.concat(
+    [layers[["xl", "xr", TOP, BOTTOM, "thickness", LITHOLOGY]], key[["xl", "xr", TOP, BOTTOM, "thickness", LITHOLOGY]]]
+)
+cells["x_center"] = (cells["xl"] + cells["xr"]) / 2
+cells["width"] = cells["xr"] - cells["xl"]
+cells["mid"] = (cells[TOP] + cells[BOTTOM]) / 2
+
+# FGDC/USGS-style pattern overlays, generated per cell (layers and key swatches alike);
+# every mark keeps a margin of at least its own radius from the cell edges
 np.random.seed(42)
 dot_rows = []
 circle_rows = []
 seg_rows = []
 
-for _, row in layers.iterrows():
+for _, row in cells.iterrows():
     top_val, bot_val = row[TOP], row[BOTTOM]
+    xl, xr = row["xl"], row["xr"]
     thickness = bot_val - top_val
     if pd.isna(thickness):
         continue
     pattern = PATTERNS[lith_names.index(row[LITHOLOGY]) % len(PATTERNS)]
 
     if pattern == STIPPLE:
-        n = int(thickness * 5)
-        xs = np.random.uniform(col_left + 0.3, col_right - 0.3, n)
-        ys = np.random.uniform(top_val + 0.5, bot_val - 0.5, n)
+        n = int(thickness * (xr - xl - 0.6) * 1.7)
+        xs = np.random.uniform(xl + 0.3, xr - 0.3, n)
+        ys = np.random.uniform(top_val + 1.3, bot_val - 1.3, n)
         for px, py in zip(xs, ys, strict=True):
             dot_rows.append({"x": px, "y": py})
 
     elif pattern == DASHES:
-        y_pos = top_val + 1.0
-        while y_pos < bot_val - 0.3:
-            for x_start in np.arange(col_left + 0.3, col_right - 0.3, 0.8):
+        y_pos = top_val + 1.5
+        while y_pos < bot_val - 1.0:
+            for x_start in np.arange(xl + 0.3, xr - 0.6, 0.8):
                 seg_rows.append({"x": x_start, "y": y_pos, "xend": x_start + 0.45, "yend": y_pos})
             y_pos += 2.5
 
@@ -153,32 +176,32 @@ for _, row in layers.iterrows():
         y_pos = top_val + 2.0
         ridx = 0
         while y_pos < bot_val - 1.0:
-            seg_rows.append({"x": col_left + 0.2, "y": y_pos, "xend": col_right - 0.2, "yend": y_pos})
+            seg_rows.append({"x": xl + 0.2, "y": y_pos, "xend": xr - 0.2, "yend": y_pos})
             offset = 0.8 if ridx % 2 == 0 else 0.0
-            for vx in np.arange(col_left + 0.4 + offset, col_right - 0.3, 1.6):
-                seg_rows.append({"x": vx, "y": max(y_pos - 4.0, top_val + 0.2), "xend": vx, "yend": y_pos})
+            for vx in np.arange(xl + 0.4 + offset, xr - 0.3, 1.6):
+                seg_rows.append({"x": vx, "y": max(y_pos - 4.0, top_val + 1.0), "xend": vx, "yend": y_pos})
             y_pos += 4.0
             ridx += 1
 
     elif pattern == RANDOM:
-        n = int(thickness * 8)
-        xs = np.random.uniform(col_left + 0.3, col_right - 0.3, n)
-        ys = np.random.uniform(top_val + 0.5, bot_val - 0.5, n)
+        n = int(thickness * (xr - xl - 0.6) * 2.7)
+        xs = np.random.uniform(xl + 0.3, xr - 0.5, n)
+        ys = np.random.uniform(top_val + 1.2, bot_val - 1.8, n)
         dxs = np.random.uniform(-0.18, 0.18, n)
         for px, py, dx in zip(xs, ys, dxs, strict=True):
             seg_rows.append({"x": px, "y": py, "xend": px + dx, "yend": py + 0.3})
 
     elif pattern == CLASTS:
-        n = int(thickness * 2.5)
-        xs = np.random.uniform(col_left + 0.5, col_right - 0.5, n)
-        ys = np.random.uniform(top_val + 1.0, bot_val - 1.0, n)
+        n = max(int(thickness * (xr - xl - 1.0) * 1.0), 3)
+        xs = np.random.uniform(xl + 0.4, xr - 0.4, n)
+        ys = np.random.uniform(top_val + 2.4, bot_val - 2.4, n)
         for px, py in zip(xs, ys, strict=True):
             circle_rows.append({"x": px, "y": py})
 
     elif pattern == FINE:
-        y_pos = top_val + 0.7
-        while y_pos < bot_val - 0.3:
-            for x_start in np.arange(col_left + 0.3, col_right - 0.3, 0.5):
+        y_pos = top_val + 1.4
+        while y_pos < bot_val - 1.0:
+            for x_start in np.arange(xl + 0.3, xr - 0.5, 0.5):
                 seg_rows.append({"x": x_start, "y": y_pos, "xend": x_start + 0.22, "yend": y_pos})
             y_pos += 1.8
 
@@ -189,7 +212,7 @@ lines_df = pd.DataFrame(seg_rows, columns=["x", "y", "xend", "yend"])
 # Formation labels (one per formation, at its midpoint) on the right flank
 form_groups = layers.groupby(FORMATION, sort=False).agg({TOP: "min", BOTTOM: "max"}).reset_index()
 form_groups["mid"] = (form_groups[TOP] + form_groups[BOTTOM]) / 2
-form_groups["x"] = col_right + 0.3
+form_groups["x"] = col_right + 0.25
 
 # Age labels (one per age, at its midpoint) on the left flank with bracket lines
 age_groups = layers.groupby(AGE, sort=False).agg({TOP: "min", BOTTOM: "max"}).reset_index()
@@ -227,16 +250,12 @@ unconf_label_df = pd.DataFrame(
     {"x": [col_right + 0.3] * len(wavy_depths), "y": wavy_depths, "label": ["Unconformity"] * len(wavy_depths)}
 )
 
-# Axis extents: room for age labels on the left and formation labels on the right
-x_min, x_max = col_left - 3.6, col_right + 3.7
-depth_min, depth_max = layers[TOP].min(), layers[BOTTOM].max()
-
 # Build plot using plotnine grammar of graphics
 plot = (
     ggplot()
     # Layer fills - grammar-driven aesthetic mapping
     + geom_tile(
-        data=layers,
+        data=cells,
         mapping=aes(x="x_center", y="mid", width="width", height="thickness", fill=LITHOLOGY),
         color=INK,
         size=0.7,
@@ -260,7 +279,7 @@ plot = (
         data=unconf_label_df,
         mapping=aes(x="x", y="y", label="label"),
         ha="left",
-        size=4.2,
+        size=7,
         color="#AE3030",
         fontstyle="italic",
         fontweight="bold",
@@ -272,7 +291,7 @@ plot = (
         data=form_groups,
         mapping=aes(x="x", y="mid", label=FORMATION),
         ha="left",
-        size=3.7,
+        size=7,
         fontstyle="italic",
         color=INK,
         fill=ELEVATED_BG,
@@ -281,15 +300,18 @@ plot = (
     )
     # Age labels on the left flank
     + geom_text(
-        data=age_groups, mapping=aes(x="x", y="mid", label=AGE), ha="right", size=3.6, fontweight="bold", color=INK_SOFT
+        data=age_groups, mapping=aes(x="x", y="mid", label=AGE), ha="right", size=7, fontweight="bold", color=INK_SOFT
     )
     # Scales - grammar-driven fill mapping
-    + scale_fill_manual(values=lith_colors, name="Lithology")
+    + geom_text(data=key_labels, mapping=aes(x="x", y="y", label="label"), ha="left", size=7, color=INK_SOFT)
+    + geom_text(
+        data=key_title, mapping=aes(x="x", y="y", label="label"), ha="left", size=7.5, fontweight="bold", color=INK
+    )
+    + scale_fill_manual(values=lith_colors, guide=None)
     + scale_x_continuous(limits=(x_min, x_max), breaks=[])
     + scale_y_continuous(trans="reverse", name="Depth (m)", breaks=list(range(0, int(depth_max) + 20, 20)))
-    + coord_cartesian(xlim=(x_min, x_max), ylim=(depth_max + 5, depth_min - 5))
+    + coord_cartesian(xlim=(x_min, x_max), ylim=(depth_bottom, depth_min - 5))
     + labs(title="column-stratigraphic · python · plotnine · anyplot.ai", x="")
-    + guides(fill=guide_legend(nrow=2))
     # Theme - theme-adaptive chrome over a 2400×2400 square canvas
     + theme_minimal()
     + theme(
@@ -300,13 +322,7 @@ plot = (
         axis_text_y=element_text(size=9, color=INK_SOFT),
         axis_text_x=element_blank(),
         axis_ticks_major_x=element_blank(),
-        legend_title=element_text(size=11, face="bold", color=INK),
-        legend_text=element_text(size=9, color=INK_SOFT),
-        legend_position="bottom",
-        legend_direction="horizontal",
-        legend_key_size=16,
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT, size=0.4),
-        legend_margin=8,
+        legend_position="none",
         panel_grid_major_x=element_blank(),
         panel_grid_minor_x=element_blank(),
         panel_grid_major_y=element_line(color=INK, size=0.3, alpha=0.12),
