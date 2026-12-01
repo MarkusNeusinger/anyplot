@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: letsplot 4.10.1 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-16
@@ -41,12 +41,15 @@ BRAND = "#009E73"  # Imprint position 1 — the trend line (always first series)
 LOW = "#AE3030"  # Imprint matte red — minimum (semantic low)
 HIGH = "#4467A3"  # Imprint blue — maximum
 
-# Data — a small-multiples KPI dashboard: six product metrics over 45 days.
-# Each metric gets its own trend shape so the sparklines tell distinct stories.
+# Columns: set these to your table's column names
+METRIC = "Metric"  # role: extra
+DAY = "Day"  # role: extra
+VALUE = "Value"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("kpis.csv")
+# A small-multiples KPI dashboard: six product metrics over 45 days, each with its own trend shape.
 np.random.seed(42)
 n_days = 45
-days = np.arange(n_days)
-
 series = {
     "Monthly Revenue ($K)": 120 + np.cumsum(np.random.randn(n_days) * 2.0 + 0.7),
     "Active Users (K)": 48 + np.cumsum(np.random.randn(n_days) * 1.4 + 0.35),
@@ -55,43 +58,39 @@ series = {
     "Churn Rate (%)": 5.4 - np.cumsum(np.random.randn(n_days) * 0.05 + 0.018),
     "NPS Score": 31 + np.cumsum(np.random.randn(n_days) * 0.7 + 0.45),
 }
-order = list(series.keys())
+df = pd.DataFrame(
+    {
+        METRIC: np.repeat(list(series), n_days),
+        DAY: np.tile(np.arange(n_days), len(series)),
+        VALUE: np.concatenate(list(series.values())),
+    }
+)
 
-# Long-format frame plus per-metric extreme/endpoint frames for the highlight dots
-frames, mins, maxs, lasts = [], [], [], []
-for name, vals in series.items():
-    i_min, i_max = int(np.argmin(vals)), int(np.argmax(vals))
-    frames.append(pd.DataFrame({"metric": name, "day": days, "value": vals, "floor": vals.min()}))
-    mins.append({"metric": name, "day": i_min, "value": vals[i_min]})
-    maxs.append({"metric": name, "day": i_max, "value": vals[i_max]})
-    lasts.append({"metric": name, "day": n_days - 1, "value": vals[-1]})
+# Plot: reads only df and the constants above
+df[METRIC] = pd.Categorical(df[METRIC], categories=df[METRIC].unique(), ordered=True)
+by_metric = df.groupby(METRIC, observed=True)[VALUE]
+df["floor"] = by_metric.transform("min")  # area anchored to each panel's floor
 
-df = pd.concat(frames, ignore_index=True)
-df["metric"] = pd.Categorical(df["metric"], categories=order, ordered=True)
-
-# One tidy frame of highlight dots, with a "kind" column that drives the legend key.
+# Highlight dots: minimum, maximum and latest point of every metric, in one frame that drives the legend key
+KIND = "kind"
 kinds = ["minimum", "maximum", "latest"]
 dots = pd.concat(
-    [
-        pd.DataFrame(mins).assign(kind="minimum"),
-        pd.DataFrame(maxs).assign(kind="maximum"),
-        pd.DataFrame(lasts).assign(kind="latest"),
-    ],
-    ignore_index=True,
-)
-dots["metric"] = pd.Categorical(dots["metric"], categories=order, ordered=True)
-dots["kind"] = pd.Categorical(dots["kind"], categories=kinds, ordered=True)
+    [df.loc[by_metric.idxmin()], df.loc[by_metric.idxmax()], df.loc[df.groupby(METRIC, observed=True)[DAY].idxmax()]],
+    keys=kinds,
+    names=[KIND, None],
+).reset_index(level=KIND)
+dots[KIND] = pd.Categorical(dots[KIND], categories=kinds, ordered=True)
 
-# Plot — pure sparklines: no axes, ticks, or gridlines; each panel free on y.
+# Pure sparklines: no axes, ticks, or gridlines; each panel free on y.
 # Subtle area anchored to each panel's floor, thin line, and red/blue/green dots.
 plot = (
-    ggplot(df, aes("day", "value"))
-    + geom_ribbon(aes(ymin="floor", ymax="value"), fill=BRAND, alpha=0.10, size=0)
+    ggplot(df, aes(DAY, VALUE))
+    + geom_ribbon(aes(ymin="floor", ymax=VALUE), fill=BRAND, alpha=0.10, size=0)
     + geom_line(color=BRAND, size=1.3)
     # A single mapped point layer so min/max/latest get a real legend key.
-    + geom_point(data=dots, mapping=aes(color="kind"), size=4.2)
+    + geom_point(data=dots, mapping=aes(color=KIND), size=4.2)
     + scale_color_manual(name="", values={"minimum": LOW, "maximum": HIGH, "latest": BRAND})
-    + facet_wrap("metric", ncol=3, scales="free_y")
+    + facet_wrap(METRIC, ncol=3, scales="free_y")
     + labs(title="sparkline-basic · python · letsplot · anyplot.ai")
     + ggsize(800, 450)  # scale=4 on export -> 3200 x 1800 px (landscape)
     + theme_void()
