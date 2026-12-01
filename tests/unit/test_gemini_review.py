@@ -12,6 +12,7 @@ budget is cut off instead of looping.
 import importlib.util
 import json
 import os
+import socket
 import subprocess
 import time
 from pathlib import Path
@@ -357,6 +358,37 @@ def test_flex_time_is_budgeted_per_run(gr, types, monkeypatch, tmp_path, repo, c
     summary = json.loads(capsys.readouterr().out)
     assert summary["flex_fallback"] is True
     assert len(summary["per_turn_seconds"]) == 2
+
+
+@pytest.mark.parametrize("flex", [False, True])
+def test_every_client_keeps_a_silent_connection_alive(gr, monkeypatch, flex):
+    genai = pytest.importorskip("google.genai")
+    httpx = pytest.importorskip("httpx")
+    transports, made = [], []
+
+    def transport(**kwargs):
+        transports.append(kwargs)
+        return httpx.MockTransport(lambda request: httpx.Response(200))
+
+    monkeypatch.setattr(httpx, "HTTPTransport", transport)
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: made.append(kwargs))
+
+    gr.make_client(flex)
+
+    assert "transport" in made[0]["http_options"].client_args
+    assert transports == [{"socket_options": gr.keepalive_options()}]
+
+
+def test_keepalive_probes_start_well_before_a_silent_connection_is_dropped(gr):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        for option in gr.keepalive_options():
+            sock.setsockopt(*option)
+
+        assert sock.getsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE)
+        idle = getattr(socket, "TCP_KEEPIDLE", None) or getattr(socket, "TCP_KEEPALIVE", None)
+        for option in (idle, getattr(socket, "TCP_KEEPINTVL", None)):
+            if option is not None:
+                assert sock.getsockopt(socket.IPPROTO_TCP, option) <= 60
 
 
 def test_other_flex_errors_are_raised(gr, types, monkeypatch, tmp_path, repo):
