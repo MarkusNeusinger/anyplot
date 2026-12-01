@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-17
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 70/100 | Updated: 2026-12-01
 """
 
 import os
@@ -25,7 +25,18 @@ BRAND = "#009E73"  # brand green — brightest stars / first series
 BLUE = "#4467A3"  # dim stars / constellation lines
 AMBER = "#DDCC77"  # warning/focal anchor — Summer Triangle highlight
 
-# Data - Stars and constellations for a northern sky view
+# Constants
+FIELD = "field"  # constellation value of stars that belong to no stick figure
+
+# Columns: set these to your table's column names
+STAR_ID = "star_id"  # role: star_id
+RA = "ra"  # role: ra
+DEC = "dec"  # role: dec
+MAGNITUDE = "magnitude"  # role: magnitude
+CONSTELLATION = "constellation"  # role: constellation
+LINKS = "links"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("stars.csv")
 np.random.seed(42)
 
 # Major constellation stars with RA (hours) and Dec (degrees)
@@ -123,33 +134,19 @@ filler_ra = np.random.uniform(0, 24, n_filler)
 filler_dec = np.random.uniform(-20, 75, n_filler)
 filler_mag = np.random.uniform(3.5, 5.5, n_filler)
 
-stars = pd.DataFrame(stars_data, columns=["star_id", "ra", "dec", "magnitude", "constellation"])
+df = pd.DataFrame(stars_data, columns=[STAR_ID, RA, DEC, MAGNITUDE, CONSTELLATION])
 filler = pd.DataFrame(
     {
-        "star_id": [f"HIP{i}" for i in range(n_filler)],
-        "ra": filler_ra,
-        "dec": filler_dec,
-        "magnitude": filler_mag,
-        "constellation": "field",
+        STAR_ID: [f"HIP{i}" for i in range(n_filler)],
+        RA: filler_ra,
+        DEC: filler_dec,
+        MAGNITUDE: filler_mag,
+        CONSTELLATION: FIELD,
     }
 )
-stars = pd.concat([stars, filler], ignore_index=True)
+df = pd.concat([df, filler], ignore_index=True)
 
-# Stereographic projection from north celestial pole (inline, no helper function)
-ra_rad = np.radians(stars["ra"].values * 15.0)
-dec_rad = np.radians(stars["dec"].values)
-r = np.cos(dec_rad) / (1.0 + np.sin(dec_rad))
-stars["proj_x"] = r * np.sin(ra_rad)
-stars["proj_y"] = -r * np.cos(ra_rad)
-
-# Invert magnitude for sizing: brighter stars (lower magnitude) get larger points
-mag_min, mag_max = stars["magnitude"].min(), stars["magnitude"].max()
-stars["size"] = ((mag_max - stars["magnitude"]) / (mag_max - mag_min)) * 600 + 30
-
-named_stars = stars[stars["constellation"] != "field"].copy()
-field_stars = stars[stars["constellation"] == "field"].copy()
-
-# Constellation line edges (pairs of star_id)
+# Constellation line edges (pairs of star names)
 edges_list = [
     # Orion
     ("Betelgeuse", "Bellatrix"),
@@ -230,11 +227,32 @@ edges_list = [
     ("Capella", "Menkalinan"),
     ("Menkalinan", "Theta Aur"),
 ]
+# Each star lists the stars its stick-figure lines run to
+links = {}
+for s1, s2 in edges_list:
+    links.setdefault(s1, []).append(s2)
+df = df.join(pd.Series(links, name=LINKS), on=STAR_ID)
+
+# Plot
+# Stereographic projection from north celestial pole (inline, no helper function)
+stars = df.copy()
+ra_rad = np.radians(stars[RA].values * 15.0)
+dec_rad = np.radians(stars[DEC].values)
+r = np.cos(dec_rad) / (1.0 + np.sin(dec_rad))
+stars["proj_x"] = r * np.sin(ra_rad)
+stars["proj_y"] = -r * np.cos(ra_rad)
+
+# Invert magnitude for sizing: brighter stars (lower magnitude) get larger points
+mag_min, mag_max = stars[MAGNITUDE].min(), stars[MAGNITUDE].max()
+stars["size"] = ((mag_max - stars[MAGNITUDE]) / (mag_max - mag_min)) * 600 + 30
+
+named_stars = stars[stars[CONSTELLATION] != FIELD].copy()
+field_stars = stars[stars[CONSTELLATION] == FIELD].copy()
 
 # Build edge dataframe with projected coordinates
-star_lookup = stars.set_index("star_id")[["proj_x", "proj_y"]].to_dict("index")
+star_lookup = stars.set_index(STAR_ID)[["proj_x", "proj_y"]].to_dict("index")
 edge_rows = []
-for s1, s2 in edges_list:
+for s1, s2 in df[[STAR_ID, LINKS]].explode(LINKS).dropna().itertuples(index=False):
     if s1 in star_lookup and s2 in star_lookup:
         edge_rows.append(
             {
@@ -247,7 +265,7 @@ for s1, s2 in edges_list:
 edges_df = pd.DataFrame(edge_rows)
 
 # Constellation label positions (centroid of named stars in projected space)
-label_df = named_stars.groupby("constellation").agg(proj_x=("proj_x", "mean"), proj_y=("proj_y", "mean")).reset_index()
+label_df = named_stars.groupby(CONSTELLATION).agg(proj_x=("proj_x", "mean"), proj_y=("proj_y", "mean")).reset_index()
 constellation_names = {
     "Ori": "Orion",
     "UMa": "Ursa Major",
@@ -265,7 +283,7 @@ constellation_names = {
     "Per": "Perseus",
     "Aur": "Auriga",
 }
-label_df["name"] = label_df["constellation"].map(constellation_names)
+label_df["name"] = label_df[CONSTELLATION].map(constellation_names).fillna(label_df[CONSTELLATION])
 
 # Custom label offsets to eliminate overlap in crowded regions
 # (Hercules / Corona Borealis pushed further apart vs. previous attempt)
@@ -284,7 +302,7 @@ label_offsets = {
     "Tau": (0.10, -0.05),
 }
 for abbr, (dx, dy) in label_offsets.items():
-    mask = label_df["constellation"] == abbr
+    mask = label_df[CONSTELLATION] == abbr
     label_df.loc[mask, "proj_x"] += dx
     label_df.loc[mask, "proj_y"] += dy
 
@@ -377,7 +395,7 @@ plot_bound = 1.22
 size_scale = alt.Scale(domain=[stars["size"].min(), stars["size"].max()], range=[12, 700])
 
 # Interactive selection for constellation highlighting
-highlight = alt.selection_point(fields=["constellation"], on="pointerover", empty=False)
+highlight = alt.selection_point(fields=[CONSTELLATION], on="pointerover", empty=False)
 
 X_AXIS = alt.X(
     "proj_x:Q",
@@ -449,7 +467,7 @@ star_points = (
         y=Y_AXIS,
         size=alt.Size("size:Q", legend=None, scale=size_scale),
         opacity=alt.condition(highlight, alt.value(1.0), alt.value(0.95)),
-        tooltip=["star_id:N", "magnitude:Q", "constellation:N", "ra:Q", "dec:Q"],
+        tooltip=[f"{STAR_ID}:N", f"{MAGNITUDE}:Q", f"{CONSTELLATION}:N", f"{RA}:Q", f"{DEC}:Q"],
     )
     .add_params(highlight)
 )
@@ -465,7 +483,7 @@ labels = (
 triangle_label = (
     alt.Chart(st_label_df)
     .mark_text(fontSize=13, fontStyle="italic", fontWeight="bold", opacity=0.95)
-    .encode(x="proj_x:Q", y="proj_y:Q", text=alt.value("Summer Triangle"), color=alt.value(AMBER))
+    .encode(x="proj_x:Q", y="proj_y:Q", text=alt.value("Summer Triangle"), color=alt.value(INK))
 )
 
 # Magnitude legend - star markers (brand green)
@@ -512,8 +530,12 @@ chart = (
         + legend_title
     )
     .properties(
-        width=480,
-        height=480,
+        # The fitted view loses about 7% of its height to the title block: a narrower
+        # chart keeps the view square, so the sky disc stays circular
+        width=558,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             text="star-chart-constellation · python · altair · anyplot.ai",
@@ -535,16 +557,11 @@ chart = (
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
 
-# Pad-only to the exact square canvas target (no crop — see altair library prompt)
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
