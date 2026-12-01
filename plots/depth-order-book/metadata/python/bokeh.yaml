@@ -12,41 +12,41 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/depth-ord
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/depth-order-book/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Full spec compliance: every required feature (step curves, fills with outlines,
-    spread gap, dashed mid-price, annotations, liquidity walls) is implemented correctly.'
-  - 'Excellent semantic color use: bid = Imprint green (#009E73), ask = Imprint matte
-    red (#AE3030) with direct labeling — no legend needed.'
-  - Both themes are fully theme-adaptive with no chrome failures; fill areas read
-    correctly on both surfaces.
-  - Clean KISS code with correct sys.path guard, seed, and all Bokeh-idiomatic models.
-  - NumeralTickFormatter for price labels is a polished Bokeh-specific touch.
+  - 'Every characteristic of a good depth chart is met: per-side cumulation from the
+    best price outward, left-continuous staircases at each price level, green/red
+    semi-transparent fills with solid outlines, an empty spread gap with the dashed
+    mid line and annotation, y from zero and x centered on the mid'
+  - 'Semantic Imprint colors (#009E73 bids, #AE3030 asks) with direct labels in the
+    series colors instead of a legend, identical in both themes'
+  - Native bokeh annotation models (BoxAnnotation for the spread, Span for the mid,
+    Label) and NumeralTickFormatter for comma-separated prices
   weaknesses:
-  - '"Bids" and "Asks" direct labels at 42pt bold match the axis label size (also
-    42pt); consider sizing up the series labels slightly (e.g., 48pt) or sizing down
-    axis labels to 38pt to reinforce the visual hierarchy distinction between series
-    identity labels and axis reference labels.'
-  - The $12 spread is slightly wide for a realistic BTC/USD major exchange snapshot
-    (typical range $0.50-$2); narrowing to $3-$5 would improve DQ-02 accuracy.
-  - 'Liquidity walls at levels 15/30 (bid) and 12/28 (ask) are visible as staircase
-    jumps but are not called out; a brief annotation (e.g., ''Wall: 8 BTC'') at the
-    largest wall would improve storytelling (DE-03).'
-  - Both X and Y grid lines are enabled; for a depth chart, Y-only gridlines are typically
-    cleaner since the horizontal price reference is provided by the axis ticks themselves.
+  - 'VQ-01 (both): the ''Mid: $60,000'' and ''Spread: $12'' annotations render at
+    22pt and 20pt, well below the 34pt tick-label reference, and read small beside
+    the 34pt ticks and 42pt axis titles → about 34pt and 30pt (+12 pt / +10 pt). Likely
+    cause: Label text_font_size=''22pt'' / ''20pt''.'
+  - 'CQ-04 (code): two copy-pasted for-loops (lines 62-84) build the bid and ask step
+    polygons vertex by vertex → np.repeat(prices, 2) and np.repeat(cum, 2) give the
+    same vertices in one loop over both sides (about -18 lines). Likely cause: hand-rolled
+    polygon construction.'
+  - 'Suggestion: pass the order book through a ColumnDataSource built from the step
+    vertices so the HTML could carry a HoverTool showing price and cumulative volume
+    per level.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "BTC/USD Order Book Depth · depth-order-book · python · bokeh · anyplot.ai" in bold dark ink, spans ~80% of canvas width — readable. Axis labels "Price (USD)" and "Cumulative Volume (BTC)" in dark ink, 42pt — readable. Tick labels in INK_SOFT (#4A4A44), 34pt, comma-formatted prices (59,940–60,060) and volumes (0, 50, 100, 150, 200) — readable. "Mid: $60,000" and "Spread: $12" annotations in INK_SOFT — readable. "Bids" and "Asks" bold labels in their respective data colors — readable.
-      Data: Bid area in #009E73 (Imprint position 1) with 0.25 alpha fill and solid 3.5pt outline. Ask area in #AE3030 (Imprint position 5, semantic anchor) with same treatment. Spread gap highlighted with subtle BoxAnnotation. Dashed vertical mid-price line at $60,000. Staircase steps clearly visible with liquidity wall jumps at levels 15/30 (bid) and 12/28 (ask).
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: bold dark title 'BTC/USD Order Book Depth · depth-order-book · python · bokeh · anyplot.ai' (~70% width); 'Price (USD)' and 'Cumulative Volume (BTC)' axis titles in dark ink; comma-formatted price ticks 59,940-60,060 and volume ticks 0-200 in INK_SOFT; faint grid; no spines. 'Mid: $60,000' and 'Spread: $12' annotations are small grey text right of the dashed mid line.
+      Data: bid staircase in #009E73 with a light green 0.25-alpha fill on the left, ask staircase in #AE3030 with a pink fill on the right, both lowest at the centre and rising outward to ~220 BTC; liquidity walls visible as tall steps (~59,979 and ~59,964 bid; ~60,018 and ~60,034 ask); faint grey spread band 59,994-60,006 with dashed mid line at 60,000; bold 'Bids'/'Asks' labels in series colors.
+      Legibility verdict: PASS (the mid/spread annotations are readable but small).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light ink (#F0EFE8) — clearly readable. Axis labels in same light ink — readable. Tick labels in INK_SOFT (#B8B7B0) — readable, no dark-on-dark failure. "Mid: $60,000" and "Spread: $12" annotations in #B8B7B0 — visible and readable. "Bids" label in #009E73 (green) — readable. "Asks" label in #AE3030 (red) — readable.
-      Data: Data colors are identical to light render — bid outline and "Bids" label remain #009E73, ask outline and "Asks" label remain #AE3030. Semi-transparent fills (0.25 alpha) over dark background produce deep teal (bid) and dark maroon (ask) fill areas — the fill distinction is visible and the solid outlines make both curves unambiguous. Grid lines subtle at 15% alpha against the dark surface.
-      Legibility verdict: PASS — all text readable against the dark background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, ticks in #B8B7B0 - all readable, no dark-on-dark; grid subtle.
+      Data: identical #009E73 / #AE3030 outlines and label colors; fills read as deep teal and dark maroon; spread band slightly lighter than the page; annotations in light grey, readable but small.
+      Legibility verdict: PASS.
   criteria_checklist:
     visual_quality:
       score: 29
@@ -56,78 +56,76 @@ review:
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set. Minor: ''Bids''/''Asks'' labels at
-          42pt bold match axis label size — functional but slight hierarchy parity.'
+        passed: false
+        comment: '''Mid: $60,000'' (22pt) and ''Spread: $12'' (20pt) annotations sit
+          well below the 34pt tick-label reference and read small beside 34pt ticks
+          and 42pt axis titles (defect line); everything else explicit and readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element overlaps in either render.
+        comment: No text collides with text or data in either render; Bids/Asks labels
+          sit clear above their steps
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Step curves and fills optimally visible for 50 levels per side. Liquidity
-          wall jumps clearly present.
+        comment: 3.5 px staircase outlines and 0.25-alpha fills visible for 50 levels
+          per side in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/red CVD-safe Imprint pair with triple redundant encoding (fill
-          + outline + direct label).
+        comment: Green/red Imprint pair plus left/right position and direct labels;
+          not color-only
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Balanced margins, no edge clipping.
+        comment: 3200x1800, plot fills the canvas, balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Price (USD)'' and ''Cumulative Volume (BTC)'' — descriptive with
-          units.'
+        comment: '''Price (USD)'' and ''Cumulative Volume (BTC)'' with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Bid=#009E73 (Imprint pos 1, semantic bid/gain), Ask=#AE3030 (Imprint
-          pos 5, semantic anchor sell/loss). Correct backgrounds and fully theme-adaptive
-          chrome.
+        comment: 'Bid #009E73, ask #AE3030 (semantic red anchor); #FAF8F1 / #1A1A17
+          backgrounds; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: direct labeling, BoxAnnotation for spread, dashed
-          mid-price line, deliberate annotation hierarchy. Clearly above configured
-          defaults.'
+        passed: false
+        comment: Direct labels in the series colors replace a legend; a deliberate
+          two-step annotation hierarchy (INK_SOFT 22pt vs INK_MUTED 20pt)
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: All spines removed, 15% alpha dual-axis grid, semi-transparent fills
-          with solid outlines, no legend frame. Very refined; y-only grid would be
-          marginally cleaner.
+        passed: false
+        comment: A faint spread shading box aligned exactly to best bid/ask; labels
+          placed just above their staircases
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clear visual hierarchy guides reader to spread and depth. Liquidity
-          walls visible but not explicitly labeled — storytelling opportunity left
-          on table.
+        passed: false
+        comment: Liquidity walls built into the data read as tall steps; spread gap
+          is the visual centre
     spec_compliance:
       score: 15
       max: 15
@@ -137,32 +135,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct order book depth chart with left-continuous step areas for
-          bid and ask sides.
+        comment: Cumulative step-area depth chart
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: cumulative steps, green/red fills+outlines,
-          spread gap, dashed mid-price, mid+spread annotations, y-axis from 0, liquidity
-          walls.'
+        comment: Per-side cumulation from best price outward, left-continuous steps,
+          green/red semi-transparent fills with solid outlines, spread gap, dashed
+          mid line with mid/spread annotation, y from 0, x centered (C1-C5 all met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Price on X, cumulative volume on Y. All 50+50 levels visible.
+        comment: Price on x, cumulative quantity on y; every step at its level; zero
+          baseline; x range fitted with small pad
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''BTC/USD Order Book Depth · depth-order-book · python ·
-          bokeh · anyplot.ai'' — correct format with descriptive prefix. Direct labels
-          used instead of legend (appropriate).'
+        comment: Title 'BTC/USD Order Book Depth · depth-order-book · python · bokeh
+          · anyplot.ai'; both sides directly labelled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -170,24 +167,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows bid and ask sides, cumulative accumulation, spread gap, volume
-          growing outward, and 4 liquidity walls.
+        comment: Both sides, outward growth, spread gap and four liquidity walls
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: 'BTC/USD at $60,000 is realistic. $12 spread (0.02%) is slightly
-          wide for a top-tier exchange (typical: $0.50-$2) but plausible.'
+        comment: BTC/USD snapshot at ~60,000 with $1 ticks, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Individual order sizes and cumulative depth to ~220 BTC are plausible
-          real-world values.
+        comment: Per-level sizes 0.1-9 BTC and ~220 BTC total depth per side are plausible;
+          no Check values in the Notes
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -195,54 +190,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: sys.path guard → imports → theme → data → polygon →
-          figure → glyphs → annotations → chrome → save.'
+        comment: Linear imports, theme, data, polygon build, figure, glyphs, annotations,
+          chrome, save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no unused dependencies.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean and Pythonic. sys.path guard is a necessary and documented
-          workaround.
+        passed: false
+        comment: Two copy-pasted for-loops (lines 62-84) build the bid and ask step
+          polygons vertex by vertex where np.repeat gives the same vertices (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Bokeh 3.9.1 current
-          API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current bokeh 3.9 API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Solid Bokeh patterns: patch+line for step areas, Range1d, NumeralTickFormatter,
-          add_layout(). Correctly skips ColumnDataSource for polygon data.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: 'Uses Bokeh-specific models: BoxAnnotation (shaded spread region),
-          Span (reference line), Label (positioned annotations), NumeralTickFormatter.
-          Distinctly Bokeh.'
+        passed: false
+        comment: figure + p.patch/p.line glyphs, Range1d, NumeralTickFormatter, add_layout
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: bokeh annotation models BoxAnnotation (spread band), Span (mid line)
+          and Label in data coordinates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15755
+    code: no_visible_improvement
+    note: '#15755 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies:
   - selenium
