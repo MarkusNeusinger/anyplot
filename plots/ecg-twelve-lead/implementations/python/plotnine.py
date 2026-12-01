@@ -1,7 +1,7 @@
 """ anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 90/100 | Updated: 2026-06-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -43,24 +43,37 @@ GRID_MINOR = "#EBC9BD" if THEME == "light" else "#3A2623"
 # bedside-monitor ECG colour, so the brand-first rule and the domain align.
 TRACE = "#009E73"
 
-# Data — synthetic normal sinus rhythm via a Gaussian P-QRS-T pulse model
+# Constants: ECG paper and calibration standards (25 mm/s, 10 mm/mV)
+MAJOR_S = 0.2  # 5 mm of paper in seconds
+MINOR_S = 0.04  # 1 mm of paper in seconds
+MAJOR_MV = 0.5  # 5 mm of paper in millivolts
+MINOR_MV = 0.1  # 1 mm of paper in millivolts
+CAL_MV = 1.0  # calibration pulse height
+CAL_S = 0.1  # calibration pulse width
+CAL_LABEL_MV = -0.28  # calibration label position below the baseline
+
+# Columns: set these to your table's column names (one column per lead)
+TIME = "Time (s)"  # role: time
+LEAD_I = "I"  # role: lead_I
+LEAD_II = "II"  # role: lead_II
+LEAD_III = "III"  # role: lead_III
+LEAD_AVR = "aVR"  # role: lead_aVR
+LEAD_AVL = "aVL"  # role: lead_aVL
+LEAD_AVF = "aVF"  # role: lead_aVF
+LEAD_V = ["V1", "V2", "V3", "V4", "V5", "V6"]  # role: lead_V
+VOLTAGE = "Voltage (mV)"  # role: extra
+LEAD = "Lead"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
+# (one Time column plus one voltage column per lead)
 np.random.seed(42)
-
-sampling_rate = 500
-duration = 2.5
-t = np.linspace(0, duration, int(sampling_rate * duration), endpoint=False)
-n_samples = len(t)
-
-hr_bpm = 72
-hr_interval = 60.0 / hr_bpm
-beat_centers = np.arange(hr_interval * 0.35, duration, hr_interval)
 
 
 def _gauss(t_arr, center, width, amplitude):
     return amplitude * np.exp(-((t_arr - center) ** 2) / (2 * width**2))
 
 
-def _ecg_beat(t_arr, bc, hri, p_amp=0.15, p_width=0.025, t_amp=0.30, t_width=0.04):
+def _ecg_beat(t_arr, bc, hri, p_amp, p_width, t_amp, t_width):
     p = _gauss(t_arr, bc - 0.16 * hri, p_width, p_amp)
     q = _gauss(t_arr, bc - 0.04 * hri, 0.007, -0.12)
     r = _gauss(t_arr, bc, 0.007, 1.2)
@@ -70,80 +83,93 @@ def _ecg_beat(t_arr, bc, hri, p_amp=0.15, p_width=0.025, t_amp=0.30, t_width=0.0
     return p + q + r + s + st + tw
 
 
+sampling_rate = 500
+duration = 2.5
+hr_interval = 60.0 / 72  # normal sinus rhythm at 72 bpm
+t = np.linspace(0, duration, int(sampling_rate * duration), endpoint=False)
+beat_centers = np.arange(hr_interval * 0.35, duration, hr_interval)
+
 # Lead-specific morphology: (scale, p_amp, p_width, t_amp, t_width)
 lead_params = {
-    "I": (0.55, 0.12, 0.025, 0.25, 0.04),
-    "II": (1.0, 0.18, 0.028, 0.35, 0.045),
-    "III": (0.45, 0.08, 0.022, 0.18, 0.038),
-    "aVR": (-0.65, -0.10, 0.024, -0.22, 0.042),
-    "aVL": (0.25, 0.06, 0.020, 0.10, 0.035),
-    "aVF": (0.70, 0.14, 0.026, 0.28, 0.042),
-    "V1": (-0.75, 0.08, 0.020, -0.18, 0.038),
-    "V2": (-0.40, 0.10, 0.022, 0.12, 0.040),
-    "V3": (0.35, 0.12, 0.024, 0.22, 0.042),
-    "V4": (0.95, 0.15, 0.026, 0.32, 0.044),
-    "V5": (0.70, 0.13, 0.025, 0.28, 0.043),
-    "V6": (0.50, 0.11, 0.024, 0.22, 0.040),
+    LEAD_I: (0.55, 0.12, 0.025, 0.25, 0.04),
+    LEAD_II: (1.0, 0.18, 0.028, 0.35, 0.045),
+    LEAD_III: (0.45, 0.08, 0.022, 0.18, 0.038),
+    LEAD_AVR: (-0.65, -0.10, 0.024, -0.22, 0.042),
+    LEAD_AVL: (0.25, 0.06, 0.020, 0.10, 0.035),
+    LEAD_AVF: (0.70, 0.14, 0.026, 0.28, 0.042),
+    LEAD_V[0]: (-0.75, 0.08, 0.020, -0.18, 0.038),
+    LEAD_V[1]: (-0.40, 0.10, 0.022, 0.12, 0.040),
+    LEAD_V[2]: (0.35, 0.12, 0.024, 0.22, 0.042),
+    LEAD_V[3]: (0.95, 0.15, 0.026, 0.32, 0.044),
+    LEAD_V[4]: (0.70, 0.13, 0.025, 0.28, 0.043),
+    LEAD_V[5]: (0.50, 0.11, 0.024, 0.22, 0.040),
 }
 
-# Standard clinical 3×4 grid order (3 rows, 4 columns)
-# Row 0: I, aVR, V1, V4 | Row 1: II, aVL, V2, V5 | Row 2: III, aVF, V3, V6
-grid_order = ["I", "aVR", "V1", "V4", "II", "aVL", "V2", "V5", "III", "aVF", "V3", "V6"]
-
-frames = []
-for lead_name in grid_order:
-    scale, p_a, p_w, t_a, t_w = lead_params[lead_name]
+columns = {TIME: t}
+for lead_name, (scale, p_a, p_w, t_a, t_w) in lead_params.items():
     signal = np.zeros_like(t)
     for bc in beat_centers:
-        signal += scale * _ecg_beat(t, bc, hr_interval, p_amp=p_a, p_width=p_w, t_amp=t_a, t_width=t_w)
-    signal += np.random.normal(0, 0.008, n_samples)
-    frames.append(pd.DataFrame({"time": t, "voltage": signal, "lead": lead_name}))
+        signal += scale * _ecg_beat(t, bc, hr_interval, p_a, p_w, t_a, t_w)
+    columns[lead_name] = signal + np.random.normal(0, 0.008, len(t))
+df = pd.DataFrame(columns)
 
-df = pd.concat(frames, ignore_index=True)
-df["lead"] = pd.Categorical(df["lead"], categories=grid_order, ordered=True)
+# Plot: reads only df and the constants above
+# Standard clinical 3x4 order: rows (I, aVR, V1, V4), (II, aVL, V2, V5), (III, aVF, V3, V6)
+grid_order = [
+    LEAD_I, LEAD_AVR, LEAD_V[0], LEAD_V[3],
+    LEAD_II, LEAD_AVL, LEAD_V[1], LEAD_V[4],
+    LEAD_III, LEAD_AVF, LEAD_V[2], LEAD_V[5],
+]  # fmt: skip
+n_leads = len(grid_order)
+long_df = df.melt(id_vars=TIME, value_vars=grid_order, var_name=LEAD, value_name=VOLTAGE)
+long_df[LEAD] = pd.Categorical(long_df[LEAD], categories=grid_order, ordered=True)
 
-# Lead label positions (top-left of each facet)
+
+def lead_cat(names):
+    return pd.Categorical(names, categories=grid_order, ordered=True)
+
+
+t_end = df[TIME].max() + (df[TIME].iloc[1] - df[TIME].iloc[0])  # end of the strip
+v_top = np.ceil(long_df[VOLTAGE].abs().max() / MAJOR_MV) * MAJOR_MV + MINOR_MV  # symmetric voltage limit
+
+# Lead labels at the top-left of each strip
 label_df = pd.DataFrame(
-    {
-        "time": [0.08] * 12,
-        "voltage": [1.38] * 12,
-        "lead": pd.Categorical(grid_order, categories=grid_order, ordered=True),
-        "label": grid_order,
-    }
+    {TIME: [CAL_S * 4] * n_leads, VOLTAGE: [v_top - 0.22] * n_leads, LEAD: lead_cat(grid_order), "label": grid_order}
 )
 
-# 1 mV calibration pulse via segments — shown in Lead I
-_cal_lead = pd.Categorical(["I"], categories=grid_order, ordered=True)
+# 1 mV calibration pulse drawn as a rectangular step in the first lead
 cal_seg_df = pd.DataFrame(
     {
-        "x": [0.0, 0.0, 0.05],
-        "xend": [0.0, 0.05, 0.05],
-        "y": [0.0, 1.0, 1.0],
-        "yend": [1.0, 1.0, 0.0],
-        "lead": pd.Categorical(["I"] * 3, categories=grid_order, ordered=True),
+        "x": [0.0, 0.0, CAL_S],
+        "xend": [0.0, CAL_S, CAL_S],
+        "y": [0.0, CAL_MV, CAL_MV],
+        "yend": [CAL_MV, CAL_MV, 0.0],
+        LEAD: lead_cat([grid_order[0]] * 3),
     }
 )
-cal_label_df = pd.DataFrame({"time": [0.025], "voltage": [-0.28], "lead": _cal_lead, "label": ["1 mV"]})
+cal_label_df = pd.DataFrame(
+    {TIME: [0.0], VOLTAGE: [CAL_LABEL_MV], LEAD: lead_cat([grid_order[0]]), "label": [f"{CAL_MV:g} mV"]}
+)
 
-# Standard ECG paper: 25 mm/s → major lines every 0.2 s, minor every 0.04 s
-x_minor = np.arange(0, duration + 0.01, 0.04).tolist()
-# Vertical: 10 mm/mV → major every 0.5 mV, minor every 0.1 mV
-y_major = np.arange(-1.5, 1.6, 0.5).tolist()
-y_minor = np.arange(-1.5, 1.6, 0.1).tolist()
-# Show only 0.0, 0.5, 1.0, … on x-axis (grid lines at 0.2 s/0.04 s intervals remain)
-x_labels = np.arange(0, duration + 0.01, 0.5).tolist()
+# ECG paper: major lines every 0.2 s / 0.5 mV, minor every 0.04 s / 0.1 mV
+x_minor = np.arange(0, t_end + 1e-9, MINOR_S).tolist()
+# coarser ruling by decades when the signal is far larger than a normal ECG, to keep the grid readable
+ruling = 10 ** max(0, np.ceil(np.log10(v_top / 1.6)))
+y_major = np.arange(-v_top + MINOR_MV, v_top, MAJOR_MV * ruling).tolist()
+y_minor = np.arange(-v_top + MINOR_MV, v_top, MINOR_MV * ruling).tolist()
+x_labels = np.arange(0, t_end + 1e-9, 2.5 * MAJOR_S).tolist()
 
 plot = (
-    ggplot(df, aes(x="time", y="voltage"))
+    ggplot(long_df, aes(x=TIME, y=VOLTAGE))
     + geom_line(color=TRACE, size=0.9)
     + geom_segment(aes(x="x", xend="xend", y="y", yend="yend"), data=cal_seg_df, color=INK, size=1.0, inherit_aes=False)
-    + geom_text(aes(label="label"), data=label_df, size=5, ha="left", va="top", fontweight="bold", color=INK)
-    + geom_text(aes(label="label"), data=cal_label_df, size=3, ha="center", va="top", color=INK_SOFT)
-    + facet_wrap("lead", ncol=4)
+    + geom_text(aes(label="label"), data=label_df, size=6, ha="left", va="top", fontweight="bold", color=INK)
+    + geom_text(aes(label="label"), data=cal_label_df, size=4.5, ha="left", va="top", color=INK_SOFT)
+    + facet_wrap(LEAD, ncol=4)
     + scale_x_continuous(breaks=x_labels, minor_breaks=x_minor, expand=(0.01, 0.01))
     + scale_y_continuous(breaks=y_major, minor_breaks=y_minor, expand=(0, 0))
-    + coord_cartesian(xlim=(0, duration), ylim=(-1.6, 1.6))
-    + labs(title="ecg-twelve-lead · python · plotnine · anyplot.ai", x="Time (s)", y="Voltage (mV)")
+    + coord_cartesian(xlim=(0, t_end), ylim=(-v_top, v_top))
+    + labs(title="ecg-twelve-lead · python · plotnine · anyplot.ai", x=TIME, y=VOLTAGE)
     + theme(
         figure_size=(8, 4.5),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),

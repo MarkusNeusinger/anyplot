@@ -2,127 +2,132 @@ library: matplotlib
 language: python
 specification_id: spirometry-flow-volume
 created: '2026-03-18T22:18:03Z'
-updated: '2026-06-17T03:55:56Z'
-generated_by: claude-opus
-workflow_run: 27664461986
+updated: '2026-12-01T14:42:47Z'
+generated_by: claude-sonnet
+workflow_run: 46669381258
 issue: 4557
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 88
 review:
   strengths:
-  - 'Excellent spec coverage: closed flow-volume loop with both expiratory and inspiratory
-    limbs, PEF marker + annotation, FVC/FEV1/FEV1:FVC/PEF clinical text box, and a
-    dashed predicted-normal overlay.'
-  - Strong data storytelling — the matte-red obstruction-gap fill between measured
-    and predicted limbs makes the obstruction pattern instantly legible, and the directional
-    arrows + EXPIRATION/INSPIRATION labels guide the reader around the loop.
-  - 'Clean theme adaptation: data colors (brand green measured, neutral dashed predicted,
-    matte-red gap) are identical across light and dark; only chrome (background, ink,
-    grid, legend/box frames) flips. Both renders fully readable.'
-  - Correct canvas (exactly 3200x1800), correct title format, descriptive axis labels
-    with units, brand-green first series, and idiomatic matplotlib (Axes methods,
-    FancyArrowPatch, fill_between, transAxes text box, np.interp for the gap).
+  - 'Complete spec coverage: one closed flow-volume loop with the expiratory limb
+    above zero and the U-shaped inspiratory limb below, a PEF dot on the argmax of
+    the measured limb with a labelled annotation, an FVC/FEV1/FEV1-FVC/PEF box with
+    predicted values, and a dashed predicted-normal overlay'
+  - 'Data consistent with its obstruction framing: the measured expiratory limb is
+    scooped toward the volume axis against a linear predicted decline, and FEV1/FVC
+    = 67 % falls below the usual 70 % cut-off'
+  - 'All in-loop labels sit clear of the curves: the PEF label below the peak inside
+    the loop, EXPIRATION and INSPIRATION centred inside their limbs'
+  - 'Clear measured/predicted hierarchy: thick solid #009E73 over a thinner dashed
+    neutral line, identical data colors in both themes with only chrome flipping'
+  - Clinical values set as a column-aligned monospace table on an elevated card, clear
+    of the loop in the empty upper-right corner
+  - 'Idiomatic matplotlib: Axes-level API, annotate with an arc3 connection style,
+    FancyArrowPatch direction arrows along the curve, fill_between and a transAxes
+    text box with bbox'
   weaknesses:
-  - 'CQ-01: two small helper functions (expiratory_limb / inspiratory_limb) are used
-    for data generation rather than fully inline code — minor deviation from the strict
-    KISS no-functions guideline, though justified here for the two-limb symmetry.'
-  - 'Cosmetic: in the clinical text box the FEV1/FVC line is right-aligned and its
-    = sign does not align with the other three monospace rows, giving a slightly ragged
-    look. Consider padding it to match column alignment.'
-  - The PEF annotation arc and the green directional arrow near the peak sit close
-    together in the upper-left; not overlapping, but slightly busy at small (400px)
-    scale.
+  - 'Suggestion: the band between the measured and predicted loops is labelled "Obstruction
+    gap" on the inspiratory limb and past FVC too, where it is really a deficit against
+    predicted; a neutral label such as "Deficit vs predicted" would read more accurately.'
+  - 'Suggestion: the PEF leader runs from about 3 L/s up to the peak alongside the
+    measured curve and passes close to the first direction arrow near 0.9 L; a shorter
+    leader (label nearer the peak, still inside the loop) would read more directly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), correct light surface.
-      Chrome: dark title "spirometry-flow-volume · python · matplotlib · anyplot.ai", dark axis labels "Volume (L)" / "Flow (L/s)", dark-gray tick labels. Legend (lower-left) and clinical text box (upper-right) have light elevated-bg frames with dark text. All readable.
-      Data: measured loop solid brand green (#009E73), predicted-normal dashed neutral gray, matte-red (#AE3030) low-alpha obstruction-gap fill between the two limbs. PEF marked with a green dot + "PEF = 8.5 L/s" annotation. Directional arrows + EXPIRATION/INSPIRATION labels. First series is brand green as required.
+      Background: warm off-white #FAF8F1.
+      Chrome: dark title "spirometry-flow-volume · python · matplotlib · anyplot.ai" (~55 % of the width), dark axis titles Volume (L) / Flow (L/s), dark-gray ticks, subtle y-only grid, top/right spines removed; legend lower left (Obstruction gap / Predicted Normal / Measured) and a monospace clinical box upper right (FVC 4.2 L pred 4.8, FEV1 2.8 L pred 4.0, FEV1/FVC 67 %, PEF 8.5 L/s pred 10.2), both on elevated cards with dark text. All readable.
+      Data: measured loop solid #009E73 with three direction arrows; expiratory limb rises sharply to PEF 8.5 L/s at ~0.4 L and declines scooped toward the volume axis to FVC 4.2 L; U-shaped inspiratory limb down to about -5.5 L/s. Predicted loop dashed neutral gray (peak 10.2, linear decline to 4.8 L). Low-alpha matte-red fill between the loops. Bold "PEF = 8.5 L/s" label below the peak inside the loop with a curved leader, muted EXPIRATION / INSPIRATION labels inside the limbs, all clear of the curves.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), correct dark surface.
-      Chrome: light title and axis labels, light-gray tick labels, legend + clinical box have dark elevated-bg frames with light text. No dark-on-dark failures — all text clearly visible.
-      Data: identical to light render — same brand green measured loop, same neutral dashed predicted loop, same matte-red gap fill (reads as a dark maroon over the near-black bg). Only chrome flipped. Brand green clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks, dark elevated legend and clinical cards with light text, light leader line; no dark-on-dark text.
+      Data: same #009E73 measured loop and arrows, light-gray dashed predicted loop, matte-red fill reading as dark maroon; data colors identical to the light render; brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; monospace clinical box slightly
-          small at 400px scale
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/annotations/box 8 pt
+          per the library prompt; all text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlaps; PEF arrow and direction arrow slightly close but distinct
+        comment: PEF label and both direction labels sit clear of the curves inside
+          the loop; legend and clinical box in empty corners
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Loops prominent (lw 2.5 / 1.6), PEF marker s=90, arrows clear
+        comment: Measured lw 2.5, predicted lw 1.6 dashed, PEF marker s=90 with page-colored
+          edge; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Good contrast; green vs dashed-neutral differentiated by linestyle,
-          not red-green alone
+        comment: Measured vs predicted separated by line style and weight, not hue
+          alone; good contrast
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800, good proportions, nothing clipped
+        comment: 3200x1800 (gate passed); loop fills the plot area, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume (L) / Flow (L/s) with units; correct title format
+        comment: Volume (L) / Flow (L/s) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Brand green first series, matte-red semantic anchor, correct theme
-          backgrounds
+        comment: 'Measured #009E73, matte-red semantic fill, neutral predicted line;
+          #FAF8F1 / #1A1A17 backgrounds; identical data colors across themes'
     design_excellence:
-      score: 17
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: Obstruction-gap fill, directional arrows, dual annotations, refined
-          typography
+        comment: 'Beyond the baseline: monospace clinical table and a bold ink PEF
+          callout over muted direction labels give a decided typographic hierarchy'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, subtle y-grid, generous whitespace
+        comment: 'Beyond the baseline: column-aligned values on an elevated card,
+          labels placed inside the loop''s empty interior, y-only grid chosen for
+          the loop'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Gap fill + direction labels create a clear obstruction narrative
-          and focal point
+        comment: 'Self-chosen focal point: the low-alpha fill makes the deficit against
+          predicted the first thing seen; arrows guide the breathing direction'
     spec_compliance:
       score: 15
       max: 15
@@ -132,26 +137,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct flow-volume loop
+        comment: Correct flow-volume loop; spec is not -basic
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF marked, FEV1/FVC/PEF annotated, dashed predicted overlay, closed
-          loop, distinct styling
+        comment: 'All Notes and C1-C5 met: sharp PEF rise and scooped decline, U-shaped
+          inspiratory limb, PEF point + label, FEV1/FVC/PEF box, dashed predicted
+          loop, closed loop, solid vs dashed'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=volume, Y=flow; both limbs shown
+        comment: X = volume, Y = flow, marks at their data values, PEF dot at argmax
+          of the measured limb
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels match curves
+        comment: Mandated title; legend entries match the marks
     data_quality:
       score: 15
       max: 15
@@ -161,55 +168,60 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Expiratory + inspiratory limbs, predicted overlay, gap
+        comment: Both limbs, closed loop, predicted overlay, an obstructive scooped
+          limb against a linear normal one
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible mild-obstruction values (FEV1/FVC 74%), neutral
+        comment: Plausible adult spirometry with mild obstruction, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: PEF 8.5 L/s, FVC 4.2 L — sensible adult spirometry values
+        comment: 'Checked: PEF 8.5 L/s matches the peak on the axis, FVC 4.2 L matches
+          the loop width, predicted 10.2 / 4.8 match the dashed loop, FEV1/FVC 2.8/4.2
+          = 67 % (computed) supports the obstruction framing'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Two small data-gen helper functions instead of fully inline
+        comment: Imports → constants → Data (two short limb helpers in the Data block,
+          no deduction) → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42); deterministic curves
+        comment: Deterministic analytic curves
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, plt, np, FancyArrowPatch all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean; no fake UI
+        comment: np.interp for the fill grid, a small loop for the arrows; nothing
+          an available call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png, no bbox_inches=tight, current API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -217,26 +229,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Axes methods, fill_between, annotate, transAxes text box
+        comment: 'Above default: Axes-level API, annotate with arrowprops connectionstyle,
+          fill_between, a transAxes text box with bbox'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: FancyArrowPatch directional arrows, low-alpha fill_between gap, np.interp
-          resampling
+        comment: 'Above default: FancyArrowPatch direction arrows along the curve
+          and the arc3 connection style'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T14:39:06Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - patches
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep:
-  - interpolation
+  - explicit-figure
+  dataprep: []
   styling:
-  - publication-ready
-  - theme-adaptive
   - alpha-blending
+  - grid-styling
+  - edge-highlighting
