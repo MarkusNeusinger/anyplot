@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-win-probability: Win Probability Chart
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-21
@@ -43,50 +43,78 @@ sns.set_theme(
     },
 )
 
-# Data — build multiple Monte Carlo runs so seaborn's native errorbar can show model uncertainty
-plays = np.arange(0, 121)
+# Constants
+NEUTRAL = 0.5  # even odds: the reference line and the start of every game
+KEY_SWING = 0.15  # a swing at least this large gets an annotation
+QUARTERS = 4
 
-scoring_events = {
-    8: 0.07,
-    22: -0.15,
-    35: 0.18,
-    48: 0.10,
-    55: -0.08,
-    65: 0.16,
-    78: -0.14,
-    85: 0.09,
-    95: -0.20,
-    105: 0.22,
-    115: 0.08,
+# Columns: set these to your table's column names
+PLAY = "Play number"  # role: game_time
+WIN_PROB = "Home win probability"  # role: win_probability
+EVENT = "Event"  # role: event
+RUN = "Simulation run"  # role: extra
+HOME_SCORE = "Home score"  # role: extra
+AWAY_SCORE = "Away score"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("win_probability.csv")
+# Several Monte Carlo runs of one game, so seaborn's errorbar can show model uncertainty.
+# Scoring plays: play -> (swing in home win probability, home points, away points, kind)
+n_plays = 121
+scoring_plays = {
+    8: (0.07, 3, 0, "FG"),
+    22: (-0.15, 0, 7, "TD"),
+    35: (0.18, 7, 0, "TD"),
+    48: (0.10, 3, 0, "FG"),
+    55: (-0.08, 0, 7, "TD"),
+    65: (0.16, 7, 0, "TD"),
+    78: (-0.14, 0, 3, "FG"),
+    85: (0.09, 3, 0, "FG"),
+    95: (-0.20, 0, 7, "TD"),
+    105: (0.22, 7, 0, "TD"),
+    115: (0.08, 0, 0, "Turnover"),
 }
+plays = np.arange(n_plays)
+home_pts = np.cumsum([scoring_plays.get(i, (0, 0, 0, ""))[1] for i in plays])
+away_pts = np.cumsum([scoring_plays.get(i, (0, 0, 0, ""))[2] for i in plays])
+labels = [None] * n_plays  # event text, only on the key scoring plays
+for i, (swing, _, _, kind) in scoring_plays.items():
+    if abs(swing) >= KEY_SWING:
+        labels[i] = f"{kind} {'Home' if swing > 0 else 'Away'}\n{home_pts[i]}–{away_pts[i]}"
 
 runs = []
-for seed in range(42, 62):  # 20 simulations for stable CI band
+for seed in range(42, 62):  # 20 simulations for a stable band
     rng = np.random.default_rng(seed)
-    wp = np.full(len(plays), 0.50)
-    for i in range(1, len(plays)):
-        noise = rng.normal(0, 0.015)
-        shift = scoring_events.get(i, 0.0)
-        wp[i] = np.clip(wp[i - 1] + shift + noise, 0.02, 0.98)
-    wp[-1] = 0.95  # game ends with home win
-    runs.append(pd.DataFrame({"play": plays, "win_probability": wp, "run": seed}))
+    wp = np.full(n_plays, NEUTRAL)
+    for i in range(1, n_plays):
+        wp[i] = np.clip(wp[i - 1] + scoring_plays.get(i, (0.0,))[0] + rng.normal(0, 0.015), 0.02, 0.98)
+    wp[-1] = 0.95  # game ends with a home win
+    runs.append(
+        pd.DataFrame({PLAY: plays, WIN_PROB: wp, EVENT: labels, HOME_SCORE: home_pts, AWAY_SCORE: away_pts, RUN: seed})
+    )
+df = pd.concat(runs, ignore_index=True)
 
-df_sim = pd.concat(runs, ignore_index=True)
+# Plot: reads only df and the constants above
+mean_line = df.groupby(PLAY)[WIN_PROB].mean()
+x_mean = mean_line.index.to_numpy()
+y_mean = mean_line.to_numpy()
+x_min, x_max = x_mean.min(), x_mean.max()
+events = (
+    df.dropna(subset=[EVENT])
+    .drop_duplicates(PLAY)
+    .assign(y=lambda d: d[PLAY].map(mean_line))
+    .assign(swing=lambda d: d[PLAY].map(mean_line.diff()))
+)
+last = df.loc[df[PLAY].idxmax()]
 
-# Mean line for fills and annotation anchors
-win_prob_mean = df_sim.groupby("play")["win_probability"].mean().values
-
-# Plot — landscape 3200×1800 px (figsize × dpi, no bbox_inches)
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.subplots_adjust(top=0.86)  # reserve headroom for title + subtitle
 ax.set_facecolor(PAGE_BG)
 
-# Seaborn lineplot with native errorbar — uses seaborn's statistical aggregation across 20 runs
-# to display the mean win-probability line with a ±1 SD uncertainty band
+# Mean win-probability line with a ±1 SD band, aggregated by seaborn across the runs
 sns.lineplot(
-    data=df_sim,
-    x="play",
-    y="win_probability",
+    data=df,
+    x=PLAY,
+    y=WIN_PROB,
     color=HOME_COLOR,
     linewidth=2.5,
     errorbar="sd",
@@ -94,63 +122,63 @@ sns.lineplot(
     ax=ax,
 )
 
-# Fills between mean line and 50% reference
-ax.fill_between(plays, win_prob_mean, 0.5, where=(win_prob_mean >= 0.5), color=HOME_COLOR, alpha=0.14, interpolate=True)
-ax.fill_between(plays, win_prob_mean, 0.5, where=(win_prob_mean < 0.5), color=AWAY_COLOR, alpha=0.14, interpolate=True)
+# Fills between mean line and the 50% reference
+ax.fill_between(x_mean, y_mean, NEUTRAL, where=(y_mean >= NEUTRAL), color=HOME_COLOR, alpha=0.14, interpolate=True)
+ax.fill_between(x_mean, y_mean, NEUTRAL, where=(y_mean < NEUTRAL), color=AWAY_COLOR, alpha=0.14, interpolate=True)
+ax.axhline(y=NEUTRAL, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.45)
 
-# 50% reference line
-ax.axhline(y=0.5, color=INK_SOFT, linewidth=0.8, linestyle="--", alpha=0.45)
-
-# Key event annotations — scored on the mean trajectory
-key_events = {
-    22: ("TD Away\n7–3", AWAY_COLOR),
-    35: ("TD Home\n10–7", HOME_COLOR),
-    65: ("TD Home\n20–14", HOME_COLOR),
-    95: ("TD Away\n23–27", AWAY_COLOR),
-    105: ("TD Home\n30–27", HOME_COLOR),
-}
-annotation_offsets = {22: (-9, 0.13), 35: (2, -0.13), 65: (9, 0.13), 95: (-12, 0.13), 105: (2, -0.15)}
-
-for play_num, (label, color) in key_events.items():
-    y_val = win_prob_mean[play_num]
-    x_off, y_off = annotation_offsets[play_num]
+# Key events: the line is empty before a jump, so the label goes left of it: above a rise, below a drop
+for _, ev in events.iterrows():
+    color = HOME_COLOR if ev["swing"] > 0 else AWAY_COLOR
+    offset = (-34, -30) if ev["swing"] < 0 else (-34, 30)
     ax.annotate(
-        label,
-        xy=(play_num, y_val),
-        xytext=(play_num + x_off, y_val + y_off),
-        fontsize=7,
+        ev[EVENT],
+        xy=(ev[PLAY], ev["y"]),
+        xytext=offset,
+        textcoords="offset points",
+        fontsize=8,
         fontweight="bold",
         color=color,
         ha="center",
         va="center",
         arrowprops={"arrowstyle": "->", "color": color, "lw": 1.0, "connectionstyle": "arc3,rad=0.1"},
     )
+if len(events):
+    sns.scatterplot(
+        x=events[PLAY],
+        y=events["y"],
+        color=[HOME_COLOR if s > 0 else AWAY_COLOR for s in events["swing"]],
+        s=55,
+        zorder=5,
+        edgecolor=PAGE_BG,
+        linewidth=1.0,
+        ax=ax,
+        legend=False,
+    )
 
-# Event marker dots via seaborn scatter
-sns.scatterplot(
-    x=list(key_events),
-    y=[win_prob_mean[p] for p in key_events],
-    color=[key_events[p][1] for p in key_events],
-    s=55,
-    zorder=5,
-    edgecolor=PAGE_BG,
-    linewidth=1.0,
-    ax=ax,
-    legend=False,
-)
+# Quarter boundaries; each label sits at the bottom left of its quarter
+quarter_len = (x_max - x_min) / QUARTERS
+for q in range(1, QUARTERS + 1):
+    ax.axvline(x=x_min + q * quarter_len, color=INK_SOFT, linewidth=0.55, linestyle=":", alpha=0.4)
+    ax.text(
+        x_min + (q - 0.5) * quarter_len,
+        0.03,
+        f"Q{q}",
+        transform=ax.get_xaxis_transform(),
+        fontsize=7.5,
+        color=INK_MUTED,
+        ha="center",
+    )
 
-# Quarter boundary markers — Q4 label kept at bottom left of its quarter to avoid top-right clutter
-for q, label in [(30, "Q1"), (60, "Q2"), (90, "Q3"), (120, "Q4")]:
-    ax.axvline(x=q, color=INK_SOFT, linewidth=0.55, linestyle=":", alpha=0.4)
-    ax.text(q - 15, 0.03, label, fontsize=7.5, color=INK_MUTED, ha="center")
-
-# Final score callout — top right, away from Q4 bottom label
+# Final score callout — lower right, clear of the line that ends high
 ax.text(
-    106,
-    0.90,
-    "Final: Home 30 – Away 27",
-    fontsize=7.5,
-    ha="left",
+    0.985,
+    0.12,
+    f"Final: Home {last[HOME_SCORE]} – Away {last[AWAY_SCORE]}",
+    transform=ax.transAxes,
+    fontsize=8,
+    ha="right",
+    va="bottom",
     color=INK_SOFT,
     fontweight="semibold",
     fontstyle="italic",
@@ -158,8 +186,8 @@ ax.text(
 )
 
 # Axes styling
-ax.set_xlabel("Play Number", fontsize=10, color=INK)
-ax.set_ylabel("Home Win Probability", fontsize=10, color=INK)
+ax.set_xlabel(PLAY, fontsize=10, color=INK)
+ax.set_ylabel(WIN_PROB, fontsize=10, color=INK)
 ax.set_title("line-win-probability · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=4, color=INK)
 # subtitle in figure coordinates — sits above the axes title without overlapping
 fig.text(
@@ -173,7 +201,7 @@ fig.text(
 )
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax.set_ylim(0, 1)
-ax.set_xlim(0, 120)
+ax.set_xlim(x_min, x_max)
 ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
 ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"])
 
