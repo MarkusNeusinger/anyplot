@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 90/100 | Updated: 2026-06-17
@@ -8,6 +8,7 @@ import os
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -28,35 +29,69 @@ PRECORDIAL = "#4467A3"
 GRID_MAJOR = "rgba(174,48,48,0.55)" if THEME == "light" else "rgba(174,48,48,0.60)"
 GRID_MINOR = "rgba(174,48,48,0.20)" if THEME == "light" else "rgba(174,48,48,0.26)"
 
-# Data — synthetic ECG via Gaussian pulse model (flat script, no helper functions)
+# Columns: set these to your table's column names
+TIME = "Time (s)"  # role: time
+LEAD_I = "Lead I (mV)"  # role: lead_I
+LEAD_II = "Lead II (mV)"  # role: lead_II
+LEAD_III = "Lead III (mV)"  # role: lead_III
+LEAD_AVR = "Lead aVR (mV)"  # role: lead_aVR
+LEAD_AVL = "Lead aVL (mV)"  # role: lead_aVL
+LEAD_AVF = "Lead aVF (mV)"  # role: lead_aVF
+LEAD_V = [
+    "Lead V1 (mV)",
+    "Lead V2 (mV)",
+    "Lead V3 (mV)",
+    "Lead V4 (mV)",
+    "Lead V5 (mV)",
+    "Lead V6 (mV)",
+]  # role: lead_V
+
+# Constants — the standard 12-lead clinical layout and paper scale (true for any ECG)
+PANEL_SECONDS = 2.5  # one clinical column shows 2.5 s at 25 mm/s
+SIGNAL_RANGE_MV = 1.0  # the calibration pulse is 1 mV
+LEAD_NAMES = {
+    LEAD_I: "I",
+    LEAD_II: "II",
+    LEAD_III: "III",
+    LEAD_AVR: "aVR",
+    LEAD_AVL: "aVL",
+    LEAD_AVF: "aVF",
+    **{col: f"V{i + 1}" for i, col in enumerate(LEAD_V)},
+}
+grid_layout = [
+    [LEAD_I, LEAD_AVR, LEAD_V[0], LEAD_V[3]],
+    [LEAD_II, LEAD_AVL, LEAD_V[1], LEAD_V[4]],
+    [LEAD_III, LEAD_AVF, LEAD_V[2], LEAD_V[5]],
+]
+RHYTHM_LEAD = LEAD_II  # the full-width strip along the bottom repeats Lead II
+
+# Data: replace this block with your own table, for example df = pd.read_csv("ecg.csv")
 np.random.seed(42)
 sampling_rate = 1000
-duration = 2.5
-num_samples = int(sampling_rate * duration)
-t = np.linspace(0, duration, num_samples)
+total_seconds = 10.0  # the rhythm strip; each 2.5 s column uses the first part
+t = np.linspace(0, total_seconds, int(sampling_rate * total_seconds), endpoint=False)
 cycle_duration = 0.8
 
 # Lead parameters: (p_amp, q_amp, r_amp, s_amp, t_amp)
 lead_params = {
-    "I": (0.15, -0.08, 0.9, -0.15, 0.25),
-    "II": (0.20, -0.10, 1.2, -0.20, 0.35),
-    "III": (0.10, -0.05, 0.6, -0.10, 0.20),
-    "aVR": (-0.15, 0.05, -0.9, 0.10, -0.25),
-    "aVL": (0.08, -0.06, 0.5, -0.08, 0.12),
-    "aVF": (0.15, -0.08, 0.8, -0.15, 0.28),
-    "V1": (0.10, -0.15, 0.3, -0.80, 0.15),
-    "V2": (0.12, -0.20, 0.6, -1.00, 0.30),
-    "V3": (0.15, -0.15, 1.0, -0.60, 0.35),
-    "V4": (0.18, -0.10, 1.4, -0.30, 0.40),
-    "V5": (0.18, -0.08, 1.2, -0.20, 0.35),
-    "V6": (0.15, -0.06, 0.9, -0.15, 0.30),
+    LEAD_I: (0.15, -0.08, 0.9, -0.15, 0.25),
+    LEAD_II: (0.20, -0.10, 1.2, -0.20, 0.35),
+    LEAD_III: (0.10, -0.05, 0.6, -0.10, 0.20),
+    LEAD_AVR: (-0.15, 0.05, -0.9, 0.10, -0.25),
+    LEAD_AVL: (0.08, -0.06, 0.5, -0.08, 0.12),
+    LEAD_AVF: (0.15, -0.08, 0.8, -0.15, 0.28),
+    LEAD_V[0]: (0.10, -0.15, 0.3, -0.80, 0.15),
+    LEAD_V[1]: (0.12, -0.20, 0.6, -1.00, 0.30),
+    LEAD_V[2]: (0.15, -0.15, 1.0, -0.60, 0.35),
+    LEAD_V[3]: (0.18, -0.10, 1.4, -0.30, 0.40),
+    LEAD_V[4]: (0.18, -0.08, 1.2, -0.20, 0.35),
+    LEAD_V[5]: (0.15, -0.06, 0.9, -0.15, 0.30),
 }
 
-# Generate all lead signals inline
-leads = {}
+table = {TIME: t}
 for name, (p_a, q_a, r_a, s_a, t_a) in lead_params.items():
     signal = np.zeros_like(t)
-    for cycle_start in np.arange(0, duration, cycle_duration):
+    for cycle_start in np.arange(0, total_seconds, cycle_duration):
         tc = t - cycle_start
         mask = (tc >= 0) & (tc < cycle_duration)
         signal[mask] += p_a * np.exp(-((tc[mask] - 0.16) ** 2) / (2 * 0.025**2))
@@ -64,34 +99,20 @@ for name, (p_a, q_a, r_a, s_a, t_a) in lead_params.items():
         signal[mask] += r_a * np.exp(-((tc[mask] - 0.30) ** 2) / (2 * 0.012**2))
         signal[mask] += s_a * np.exp(-((tc[mask] - 0.33) ** 2) / (2 * 0.008**2))
         signal[mask] += t_a * np.exp(-((tc[mask] - 0.48) ** 2) / (2 * 0.035**2))
-    signal += np.random.normal(0, 0.012, len(t))
-    leads[name] = signal
+    table[name] = signal + np.random.normal(0, 0.012, len(t))
+df = pd.DataFrame(table)
 
-# Rhythm strip (Lead II, longer duration)
-rhythm_duration = 10.0
-rhythm_samples = int(rhythm_duration * sampling_rate)
-rhythm_t = np.linspace(0, rhythm_duration, rhythm_samples)
-rhythm_signal = np.zeros(rhythm_samples)
-for cycle_start in np.arange(0, rhythm_duration, cycle_duration):
-    tc = rhythm_t - cycle_start
-    mask = (tc >= 0) & (tc < cycle_duration)
-    rhythm_signal[mask] += 0.20 * np.exp(-((tc[mask] - 0.16) ** 2) / (2 * 0.025**2))
-    rhythm_signal[mask] += -0.10 * np.exp(-((tc[mask] - 0.28) ** 2) / (2 * 0.008**2))
-    rhythm_signal[mask] += 1.2 * np.exp(-((tc[mask] - 0.30) ** 2) / (2 * 0.012**2))
-    rhythm_signal[mask] += -0.20 * np.exp(-((tc[mask] - 0.33) ** 2) / (2 * 0.008**2))
-    rhythm_signal[mask] += 0.35 * np.exp(-((tc[mask] - 0.48) ** 2) / (2 * 0.035**2))
-rhythm_signal += np.random.normal(0, 0.012, rhythm_samples)
-
-# Clinical 3x4 grid layout
-grid_layout = [["I", "aVR", "V1", "V4"], ["II", "aVL", "V2", "V5"], ["III", "aVF", "V3", "V6"]]
+# Plot
+panel = df[df[TIME] < PANEL_SECONDS]
+rhythm_duration = df[TIME].max()
 
 # Layout parameters (data units)
-col_width = 2.5
+col_width = PANEL_SECONDS
 col_gap = 0.3
 col_offset = col_width + col_gap
 row_height = 4.0
-num_rows = 3
-num_cols = 4
+num_rows = len(grid_layout)
+num_cols = len(grid_layout[0])
 amp_scale = 1.5
 
 # Chart coordinate range
@@ -111,7 +132,7 @@ cal_colors = (INK,) * num_rows
 waveform_colors = ()
 for row_leads in grid_layout:
     for lead_name in row_leads:
-        waveform_colors += (PRECORDIAL,) if lead_name.startswith("V") else (LIMB,)
+        waveform_colors += (PRECORDIAL,) if lead_name in LEAD_V else (LIMB,)
 rhythm_color = (LIMB,)
 all_colors = grid_colors + cal_colors + waveform_colors + rhythm_color
 
@@ -176,26 +197,31 @@ chart.add(None, minor_v, show_dots=False, stroke_style={"width": 0.6})
 # 1 mV calibration pulse at the left margin of each row
 for row in range(num_rows):
     y_base = -row * row_height
-    cal = [(-0.42, y_base), (-0.42, y_base + 1.0 * amp_scale), (-0.22, y_base + 1.0 * amp_scale), (-0.22, y_base)]
+    cal = [
+        (-0.42, y_base),
+        (-0.42, y_base + SIGNAL_RANGE_MV * amp_scale),
+        (-0.22, y_base + SIGNAL_RANGE_MV * amp_scale),
+        (-0.22, y_base),
+    ]
     chart.add(None, cal, show_dots=False, stroke_style={"width": 3.0, "linecap": "square", "linejoin": "miter"})
 
 # ECG waveforms — limb leads green, precordial leads blue (downsampled for size)
 ds = 3
-t_ds = t[::ds]
+t_ds = panel[TIME].to_numpy()[::ds]
 for row_idx, row_leads in enumerate(grid_layout):
     for col_idx, lead_name in enumerate(row_leads):
-        signal = leads[lead_name][::ds] * amp_scale
+        signal = panel[lead_name].to_numpy()[::ds] * amp_scale
         x_off = col_idx * col_offset
         y_off = -row_idx * row_height
         pts = list(zip((t_ds + x_off).tolist(), (signal + y_off).tolist(), strict=True))
-        stroke_w = 3.6 if lead_name.startswith("V") else 3.0
+        stroke_w = 3.6 if lead_name in LEAD_V else 3.0
         chart.add(None, pts, show_dots=False, stroke_style={"width": stroke_w, "linecap": "round", "linejoin": "round"})
 
 # Lead II rhythm strip across the bottom (full width)
 rhythm_x_scale = (x_max - x_min) / rhythm_duration
 rhythm_ds = 4
-rx = rhythm_t[::rhythm_ds] * rhythm_x_scale + x_min
-ry = rhythm_signal[::rhythm_ds] * amp_scale + (-num_rows * row_height - 1.0)
+rx = df[TIME].to_numpy()[::rhythm_ds] * rhythm_x_scale + x_min
+ry = df[RHYTHM_LEAD].to_numpy()[::rhythm_ds] * amp_scale + (-num_rows * row_height - 1.0)
 rhythm_pts = list(zip(rx.tolist(), ry.tolist(), strict=True))
 chart.add(None, rhythm_pts, show_dots=False, stroke_style={"width": 3.2, "linecap": "round", "linejoin": "round"})
 
@@ -230,11 +256,11 @@ for row_idx, row_leads in enumerate(grid_layout):
         px, py = to_px(x_off + 0.05, y_off + 1.75)
         labels_svg += (
             f'<text x="{px:.0f}" y="{py:.0f}" font-family="monospace" font-size="46" '
-            f'font-weight="bold" fill="{INK}">{lead_name}</text>\n'
+            f'font-weight="bold" fill="{INK}">{LEAD_NAMES[lead_name]}</text>\n'
         )
 
 # Rhythm strip label
-rpx, rpy = to_px(x_min + 0.08, -num_rows * row_height - 1.0 + 1.7)
+rpx, rpy = to_px(x_min + 0.3, -num_rows * row_height - 1.0 + 2.5)
 labels_svg += (
     f'<text x="{rpx:.0f}" y="{rpy:.0f}" font-family="monospace" font-size="46" '
     f'font-weight="bold" fill="{INK}">II · rhythm</text>\n'
