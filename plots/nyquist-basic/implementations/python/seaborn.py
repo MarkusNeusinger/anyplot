@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -46,7 +46,7 @@ sns.set_theme(
 
 # Constants
 CRITICAL_POINT = (-1.0, 0.0)  # the Nyquist stability criterion's critical point
-FREQ_MARKS = [0.1, 0.5, 1.0, 3.0, 10.0]  # key frequencies annotated on the curve (rad/s)
+FREQ_MARKS = [0.1, 0.5, 1.0]  # decade frequencies annotated on the curve (rad/s)
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (rad/s)"  # role: frequency
@@ -106,7 +106,7 @@ ax.plot(*CRITICAL_POINT, marker="x", color=CRIT_RED, markersize=16, markeredgewi
 ax.annotate(
     "Critical point\n(−1, 0)",
     xy=CRITICAL_POINT,
-    xytext=(70, 80),
+    xytext=(30, 30),
     textcoords="offset points",
     fontsize=8,
     color=CRIT_RED,
@@ -125,9 +125,13 @@ for idx in arrow_indices:
         arrowprops={"arrowstyle": "->", "color": BRAND, "lw": 2.2},
     )
 
-# Frequency annotations — spread offsets to minimise crowding near origin
-freq_indices = [int(np.argmin(np.abs(df[FREQUENCY] - f))) for f in FREQ_MARKS]
-freq_df = df.iloc[freq_indices].assign(Label=[f"ω={f}" for f in FREQ_MARKS]).reset_index(drop=True)
+# Frequency annotations: decade frequencies plus the two crossovers read from df
+gain_idx = int(np.argmin(np.abs(np.hypot(real_part, imag_part) - 1.0)))  # |G| = 1
+phase_idx = int(np.argmin(np.where(real_part < -0.5, np.abs(imag_part), np.inf)))  # Im G = 0 on the negative real axis
+freq_indices = [int(np.argmin(np.abs(df[FREQUENCY] - f))) for f in FREQ_MARKS] + [gain_idx, phase_idx]
+mark_names = [f"ω={f}" for f in FREQ_MARKS]
+mark_names += [f"ω={df[FREQUENCY][gain_idx]:.2f}\ngain crossover", f"ω={df[FREQUENCY][phase_idx]:.2f}\nphase crossover"]
+freq_df = df.iloc[freq_indices].assign(Label=mark_names).reset_index(drop=True)
 
 sns.scatterplot(
     data=freq_df,
@@ -142,17 +146,17 @@ sns.scatterplot(
     linewidth=1.5,
 )
 
-# Text offsets chosen to spread labels away from crowded low-frequency region
-offsets = {0.1: (0.0, -1.4), 0.5: (1.2, 0.0), 1.0: (0.9, -0.7), 3.0: (-2.0, -0.4), 10.0: (0.8, 0.6)}
-for i, row in freq_df.iterrows():
+# Text offsets (data units) chosen to keep every label inside the axes and clear of the crowded origin
+offsets = [(-1.9, 0.4), (1.4, 0.0), (1.4, -0.9), (4.5, -2.1), (6.0, 1.8)]
+for (_, row), (ox, oy) in zip(freq_df.iterrows(), offsets, strict=True):
     x, y = row[REAL], row[IMAGINARY]
-    ox, oy = offsets.get(FREQ_MARKS[i], (0.8, 0.6))
     ax.annotate(
         row["Label"],
         xy=(x, y),
         xytext=(x + ox, y + oy),
         fontsize=8,
         color=INK_SOFT,
+        ha="center",
         arrowprops={"arrowstyle": "->", "color": INK_SOFT, "lw": 0.9},
     )
 
