@@ -12,11 +12,11 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 81
 review:
   strengths:
-  - 'Each drawn propagator in its particle''s style and color: FancyArrowPatch fermions
-    with arrowheads in Imprint green, a sine-built wavy photon in Imprint lavender'
+  - 'Each drawn propagator in its particle''s style and color: arrowed fermions in
+    Imprint green, a sine-built wavy photon in Imprint lavender'
   - 'Arrow convention correct: e- and mu- forward, e+ and mu+ backward, so fermion
     flow runs unbroken through both vertices'
   - Particle symbols typeset in mathtext, colored by particle type and offset perpendicular
@@ -26,23 +26,21 @@ review:
   weaknesses:
   - 'DQ-01 (both): the diagram shows only fermion and photon lines, with no gluon
     and no scalar boson, while the spec asks for all four types in the one diagram
-    → a process with all four, such as the Data example gg -> H -> gamma gamma (two
-    gluons into a top-quark triangle, a dashed Higgs line, two photons out). Likely
+    → a process with all four, such as the Data example gg -> H -> gamma gamma. Likely
     cause: the vertices/propagators data block models e+e- -> mu+mu-.'
   - 'VQ-03 (both): the key''s Photon glyph is a plain straight line beside the label
     ''Photon (wavy)'', so it does not match the wavy mark it explains → draw a wave
     in its key sample. Likely cause: a plain Line2D proxy handle without a custom
-    HandlerLine2D.'
+    legend handler.'
   - 'Suggestion: the photon''s same-color withStroke(linewidth=6) only thickens the
-    line, so the comment calling it a glow overstates it; lw=6 alone gives the same
-    render.'
+    line; lw=6 alone gives the same render.'
   - 'Suggestion: fontweight=''bold'' has no effect on the mathtext particle labels
     and could be dropped.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
       Chrome: title 'feynman-basic · python · matplotlib · anyplot.ai' in dark ink at top; muted left-to-right time arrow with italic 'time'; one frameless key row (Fermion (solid + arrow), Photon (wavy), Vertex). All text readable.
-      Data: e+e- -> gamma -> mu+mu-: green (#009E73) e- and e+ lines meet at a black vertex on the left, a thick lavender (#C475FD) wavy photon labelled gamma joins a second vertex, mu- and mu+ leave right; e- and mu- arrows forward, e+ and mu+ backward.
+      Data: e+e- -> gamma -> mu+mu-: green (#009E73) e- and e+ lines meet at a black vertex on the left, a thick lavender (#C475FD) wavy photon labelled gamma joins a second vertex, mu- and mu+ leave right; e- and mu- arrows forward, e+ and mu+ backward. The key's photon sample is a straight line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -60,37 +58,35 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Sizes set explicitly: title 12 pt, particle labels 14 pt mathtext,
-          time 10 pt, key 8 pt; readable in both themes'
+        comment: 'Sizes set explicitly: title 12 pt, particle symbols 14 pt mathtext,
+          time 10 pt, key 8 pt; all readable in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels beside their lines, time label clear of
-          the key
+        comment: No text collisions; every particle label sits clear of its own line
+          and of the others
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
         comment: Arrows, photon wave and vertex dots clearly visible; the key's Photon
-          glyph is a straight line beside the label 'Photon (wavy)' and does not match
-          the wavy mark (defect line)
+          glyph is a straight line beside 'Photon (wavy)' (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line shape carries particle type redundantly to color; no red-green
+        comment: Line shape carries the particle type redundantly to color; no red-green
           signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; diagram spans the width; margin is the empty
-          space C6 permits
+        comment: Canvas gate passed; diagram spans the width with balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -114,14 +110,14 @@ review:
         max: 8
         passed: false
         comment: 'Mathtext symbols colored by particle type: 14 pt colored symbols
-          over muted 10 pt chrome'
+          over muted 8-10 pt chrome'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Perpendicular label offsets, page-colored halos on fermion arrows,
-          frameless single-row key
+        comment: Perpendicular label offsets and page-colored halos on the fermion
+          arrows
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -138,15 +134,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: One standard Feynman diagram (e+e- -> gamma -> mu+mu-), no additions
-          the basic variant excludes
+        comment: One standard Feynman diagram, e+e- -> gamma -> mu+mu-; nothing the
+          basic variant excludes
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Every drawn propagator in its style with labels, arrows, vertex dots,
-          time arrow and a key; the missing line types are a data gap (DQ-01)
+        comment: Every drawn propagator in its style with label and arrow, vertex
+          dots, time arrow and key; the missing line types are a data gap (DQ-01)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -182,8 +178,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: charge conserved at both vertices; arrows continuous through
-          v1 and v2; 2 vertices, 5 propagators in range; no Check values in the Notes'
+        comment: 'Checked: charge conserved at both vertices; e- and mu- arrows forward,
+          e+ and mu+ backward; 2 vertices, 5 lines; no Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -193,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> Data -> Plot -> Save at top level; one dispatch loop
+        comment: Imports -> Data -> Plot -> Save at top level; one dispatch loop with
+          the drawing written out
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -211,40 +208,43 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Parametric wave is the needed computation; gluon/boson branches keep
-          the data block adaptable
+        comment: Parametric wave and coil are the needed computation; gluon/boson
+          branches keep the data block adaptable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400; current API
+        comment: Saves plot-{THEME}.png at dpi=400, default bbox; current API
     library_mastery:
-      score: 6
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: false
-        comment: FancyArrowPatch via ax.add_patch for arrowed fermions, Line2D proxy
-          handles for a custom key, Axes-method API
+        comment: 'Default: Axes API, FancyArrowPatch via add_patch, Line2D proxy handles
+          for the key'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: patheffects.withStroke halos on arrows and mathtext particle symbols
+        comment: patheffects.withStroke halos on the arrows and mathtext particle
+          symbols
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
   rendered_at: '2026-11-30T19:39:11Z'
   last_kept:
-    pr: 15895
-    code: no_defect_improvement
-    note: '#15895 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+    pr: 15952
+    code: regression
+    note: '#15952 was kept because the review found it worse than the live version
+      here: The key row now sits about 10 px above the bottom canvas edge instead
+      of having a wide bottom margin (key row at the bottom, both renders). Keep these
+      as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
