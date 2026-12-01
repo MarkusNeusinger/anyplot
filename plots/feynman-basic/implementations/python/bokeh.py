@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-11-30
@@ -32,30 +32,35 @@ GLUON_COLOR = "#BD8233"  # pos 4: ochre        — curly gluon radiation
 
 TYPE_COLORS = {"fermion": FERMION_COLOR, "photon": PHOTON_COLOR, "boson": BOSON_COLOR, "gluon": GLUON_COLOR}
 
-# Data: Higgs-strahlung e⁻e⁺ → Z* → ZH → μ⁻μ⁺ + bb̄ + g
-# Coordinates spread wide to fill the 16:9 canvas (x: 0.3–13.3, y: −0.7–7.0)
-v1 = (3.0, 3.75)  # e⁻e⁺ annihilation vertex
-v2 = (7.0, 3.75)  # virtual Z*/γ endpoint + ZH-splitting vertex
-v3 = (10.5, 5.8)  # Z → μ⁻μ⁺ decay vertex
-v4 = (10.5, 1.7)  # H → bb̄ decay vertex
-v5 = (11.06, 1.5)  # gluon radiated from the b̄ line (valid b̄-b̄-g vertex)
+# Data: gluon fusion gg → H → γγ — two gluons enter a top-quark triangle (a, b, c),
+# a Higgs line joins it to a second top-quark triangle (d, e, f), two photons leave.
+# Schematic coordinates (x: 0.5–14.3, y: 0.8–6.6); time runs left to right
+va = (3.5, 5.2)  # g + t + t vertex (gluon 1 enters)
+vb = (3.5, 2.2)  # g + t + t vertex (gluon 2 enters)
+vc = (6.0, 3.7)  # t + t + H vertex
+vd = (8.8, 3.7)  # H + t + t vertex
+ve = (11.3, 5.2)  # t + t + γ vertex (photon 1 leaves)
+vf = (11.3, 2.2)  # t + t + γ vertex (photon 2 leaves)
+vertices = [va, vb, vc, vd, ve, vf]
 
+# "side" picks which flank of the line carries its label: +1 left of the direction of travel, -1 right
 propagators = [
-    # Incoming fermions
-    {"start": (0.3, 7.0), "end": v1, "type": "fermion", "label": "e⁻", "arrow": "forward"},
-    {"start": (0.3, 0.5), "end": v1, "type": "fermion", "label": "e⁺", "arrow": "backward"},
-    # Virtual and real vector bosons (wavy)
-    {"start": v1, "end": v2, "type": "photon", "label": "Z*/γ"},
-    {"start": v2, "end": v3, "type": "photon", "label": "Z"},
+    # Gluons (curly)
+    {"start": (0.5, 6.6), "end": va, "type": "gluon", "label": "g", "side": 1},
+    {"start": (0.5, 0.8), "end": vb, "type": "gluon", "label": "g", "side": -1},
+    # First top-quark loop: the arrows run clockwise a → c → b → a
+    {"start": va, "end": vc, "type": "fermion", "label": "t", "arrow": "forward", "side": 1},
+    {"start": vc, "end": vb, "type": "fermion", "label": "t", "arrow": "forward", "side": 1},
+    {"start": vb, "end": va, "type": "fermion", "label": "t", "arrow": "forward", "side": 1},
     # Scalar Higgs (dashed)
-    {"start": v2, "end": v4, "type": "boson", "label": "H"},
-    # Z decay products
-    {"start": v3, "end": (13.3, 7.0), "type": "fermion", "label": "μ⁻", "arrow": "forward"},
-    {"start": v3, "end": (13.3, 4.6), "type": "fermion", "label": "μ⁺", "arrow": "backward"},
-    # H decay products
-    {"start": v4, "end": (13.3, 3.2), "type": "fermion", "label": "b", "arrow": "forward"},
-    {"start": v4, "end": (13.3, 0.7), "type": "fermion", "label": "b̄", "arrow": "backward"},
-    {"start": v5, "end": (11.9, -0.7), "type": "gluon", "label": "g"},
+    {"start": vc, "end": vd, "type": "boson", "label": "H", "side": 1},
+    # Second top-quark loop: the arrows run clockwise d → e → f → d
+    {"start": vd, "end": ve, "type": "fermion", "label": "t", "arrow": "forward", "side": 1},
+    {"start": ve, "end": vf, "type": "fermion", "label": "t", "arrow": "forward", "side": 1},
+    {"start": vf, "end": vd, "type": "fermion", "label": "t", "arrow": "forward", "side": 1},
+    # Photons (wavy)
+    {"start": ve, "end": (14.3, 6.6), "type": "photon", "label": "γ", "side": 1},
+    {"start": vf, "end": (14.3, 0.8), "type": "photon", "label": "γ", "side": -1},
 ]
 
 # Plot
@@ -66,7 +71,7 @@ p = figure(
     width=3200,
     height=1800,
     title=title_str,
-    x_range=Range1d(-1.0, 17.0),
+    x_range=Range1d(-0.5, 15.5),
     y_range=Range1d(-2.1, 9.0),
     toolbar_location=None,
     min_border_top=110,
@@ -92,19 +97,16 @@ for prop in propagators:
     dx, dy = x1 - x0, y1 - y0
     length = np.sqrt(dx**2 + dy**2)
     color = TYPE_COLORS[prop["type"]]
-    perp_x, perp_y = -dy / length, dx / length
+    perp_x, perp_y = -dy / length * prop["side"], dx / length * prop["side"]
 
     if prop["type"] == "fermion":
         p.line([x0, x1], [y0, y1], line_width=5, color=color)
         # Directional arrow at midpoint (forward = particle, backward = antiparticle)
         mid_x, mid_y = (x0 + x1) / 2, (y0 + y1) / 2
         off = 0.28
-        if prop.get("arrow") == "backward":
-            sx, sy = mid_x + off * dx / length, mid_y + off * dy / length
-            ex, ey = mid_x - off * dx / length, mid_y - off * dy / length
-        else:
-            sx, sy = mid_x - off * dx / length, mid_y - off * dy / length
-            ex, ey = mid_x + off * dx / length, mid_y + off * dy / length
+        sign = -1 if prop.get("arrow") == "backward" else 1
+        sx, sy = mid_x - sign * off * dx / length, mid_y - sign * off * dy / length
+        ex, ey = mid_x + sign * off * dx / length, mid_y + sign * off * dy / length
         p.add_layout(
             Arrow(
                 end=NormalHead(size=30, fill_color=color, line_color=color),
@@ -158,32 +160,25 @@ for prop in propagators:
         )
     )
 
-# Vertex dots (white-bordered filled circles)
-verts_x = [v1[0], v2[0], v3[0], v4[0], v5[0]]
-verts_y = [v1[1], v2[1], v3[1], v4[1], v5[1]]
+# Vertex dots (page-colored halo)
+verts_x = [v[0] for v in vertices]
+verts_y = [v[1] for v in vertices]
 p.scatter(verts_x, verts_y, size=28, color=INK, line_color=PAGE_BG, line_width=4)
 
-# Legend — upper-right corner, past the outgoing particle endpoints
+# Legend — top centre, above the Higgs line and clear of both triangles
 p.quad(
-    left=13.8,
-    right=16.7,
-    bottom=4.5,
-    top=8.3,
-    fill_color=ELEVATED_BG,
-    line_color=INK_SOFT,
-    line_width=1,
-    line_alpha=0.5,
+    left=5.6, right=9.6, bottom=5.5, top=8.7, fill_color=ELEVATED_BG, line_color=INK_SOFT, line_width=1, line_alpha=0.5
 )
 
 legend_entries = [
-    ("fermion", FERMION_COLOR, "solid"),
-    ("photon / Z", PHOTON_COLOR, "wavy"),
+    ("fermion (top)", FERMION_COLOR, "solid"),
+    ("photon (γ)", PHOTON_COLOR, "wavy"),
     ("Higgs (H)", BOSON_COLOR, "dashed"),
     ("gluon", GLUON_COLOR, "curly"),
 ]
-leg_x0, leg_len = 14.1, 0.9
+leg_x0, leg_len = 5.9, 0.9
 for i, (name, color, style) in enumerate(legend_entries):
-    y = 7.8 - i * 0.85
+    y = 8.2 - i * 0.7
     lx1 = leg_x0 + leg_len
 
     if style == "solid":
@@ -234,9 +229,9 @@ for i, (name, color, style) in enumerate(legend_entries):
 p.add_layout(
     Arrow(
         end=NormalHead(size=24, fill_color=INK_MUTED, line_color=INK_MUTED),
-        x_start=2.5,
+        x_start=2.0,
         y_start=-1.1,
-        x_end=11.5,
+        x_end=12.0,
         y_end=-1.1,
         line_width=3,
         line_color=INK_MUTED,
