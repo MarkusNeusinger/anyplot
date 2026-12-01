@@ -12,132 +12,115 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/letsplot/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Comprehensive spec implementation: 4 OC curves with AQL/LTPD annotations, producer''s
-    and consumer''s risk labeled at threshold points'
-  - Quality zone backgrounds (green/ochre/red Imprint semantic colors) provide immediate
-    visual context for lot quality interpretation
-  - Strong theme adaptation — all chrome tokens flip correctly between light and dark;
-    data colors identical across both renders
-  - 'Idiomatic letsplot usage: layer_tooltips() with format specs, scale_fill_identity(),
-    legend position as float-list coordinates, geom_vline/hline for reference lines'
-  - Data storytelling through zone regions, risk annotations, and descriptive subtitle
-    creates a self-explanatory chart
+  - 'All five characteristic properties shown: four plans in a legend, smooth binomial
+    OC curves, x axis 0–0.20, named AQL/LTPD lines, alpha/beta as labeled points'
+  - Semantic quality zones in Imprint green/ochre/red at theme-tuned alpha
+  - Theme tokens threaded through every element; categorical colors identical across
+    themes
+  - layer_tooltips() with .format() and .line() chains for the HTML view
   weaknesses:
-  - 'Typography hierarchy inversion: axis_title=20 exceeds plot_title=16 in element_text
-    units, so the Y/X axis labels render larger than the main title — correct hierarchy
-    should be plot_title > axis_title'
-  - geom_text annotation sizes (size=8 for zone labels, size=9-10 for risk and AQL/LTPD
-    labels) exceed the letsplot library guide's recommended ~3-5mm for annotation
-    text — zone labels in particular are more prominent than background context elements
-    should be
-  - 'Minor: n=80, c=1 and n=50, c=1 share the same acceptance number (c=1), making
-    their curve shapes similar in the indifference zone; substituting one plan with
-    a different c value (e.g. n=80, c=3) would better illustrate the independent effect
-    of acceptance number on discrimination power'
+  - 'VQ-02 (both): oversized annotations collide — ''α = 0.264'' sits on the curves
+    and the marker halo, the β glyph touches the green curve, ''Acceptable'' is crossed
+    by the AQL line and curves, and ''Rejectable'' is partly hidden under the legend
+    box → annotation text at about 5–6 mm (−3 to −4 mm) so every label sits clear.
+    Likely cause: geom_text size=8–10, above the library guide''s 3–5 mm.'
+  - 'VQ-05 (both): axis titles at 20 pt render larger than the 16 pt title and the
+    subtitle runs almost to the right canvas edge → axis titles below the title (about
+    14 pt, −6 pt) and subtitle about 13 pt (−3 pt). Likely cause: axis_title size=20,
+    plot_subtitle size=16.'
+  - 'Suggestion: swap one c=1 plan for a different acceptance number so the effect
+    of c reads more clearly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct anyplot light surface, not pure white.
-      Chrome: Title "curve-oc · python · letsplot · anyplot.ai" in bold dark ink (readable). Italic subtitle "Comparing acceptance sampling plans — producer's & consumer's risk at AQL=0.02, LTPD=0.10" in INK_SOFT. Y-axis label "Probability of Acceptance P(a)" and X-axis label "Fraction Defective (p)" in dark ink. Tick labels in INK_SOFT. Legend "Sampling Plan" with 4 entries. All text clearly readable.
-      Data: 4 S-shaped OC curves — green (#009E73, n=50 c=1), lavender (#C475FD, n=100 c=2), blue (#4467A3, n=80 c=1), ochre (#BD8233, n=150 c=3). Quality zone backgrounds in green/ochre/red at alpha=0.08 for Acceptable/Indifference/Rejectable zones. Dotted vertical lines at AQL=0.02 and LTPD=0.10. Dashed horizontal lines at risk probability levels. Red filled circles (shape=21) marking alpha and beta risk points. Bold red text labels "α = 0.264" near AQL and "β = 0.034" near LTPD. Zone label text italic gray. AQL/LTPD bold labels at x-axis bottom.
-      Legibility verdict: PASS — all text readable; minor note: axis_title=20 renders larger than plot_title=16 (inverted hierarchy).
+      Background: warm off-white #FAF8F1.
+      Chrome: bold title at 16 pt with axis titles at 20 pt rendering larger than it; italic subtitle ending 'LTPD=0.10' runs almost to the right canvas edge; legend 'Sampling Plan' top right. All text readable.
+      Data: four OC curves in canonical Imprint order over green/ochre/red quality zones; dotted AQL/LTPD lines with large bold labels; dashed risk levels; red halo points. 'α = 0.264' sits on the curves and marker halo, the β glyph touches the green curve, 'Acceptable' is crossed by the AQL line and curves, 'Rejectable' is partly hidden under the legend box.
+      Legibility verdict: PASS (collisions noted)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct anyplot dark surface, not pure black.
-      Chrome: Title and subtitle in light cream text (F0EFE8 / B8B7B0 tokens) — clearly readable against dark background. Axis labels in light ink. Tick labels in secondary light ink. Legend text in light tones. No dark-on-dark failures detected. All chrome elements correctly flip to light-on-dark.
-      Data: OC curve colors identical to light render — green (#009E73), lavender (#C475FD), blue (#4467A3), ochre (#BD8233). Zone backgrounds at slightly higher alpha=0.14 for dark theme. Red risk point markers (#AE3030) visible. Risk labels in #AE3030 (semantic red unchanged across themes). AQL/LTPD bold labels in light INK token — readable.
-      Legibility verdict: PASS — all text readable against dark background; data colors match light render exactly (only chrome flipped).
+      Background: warm near-black #1A1A17.
+      Chrome: all text light on dark, no dark-on-dark failures.
+      Data: curve colors identical to light; same annotation collisions as the light render.
+      Legibility verdict: PASS (collisions noted)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: 'All fonts explicitly set and readable in both themes. Minor hierarchy
-          inversion: axis_title=20 > plot_title=16 in element_text units, causing
-          axis labels to render larger than the main title. Annotation geom_text sizes
-          (8-10mm) above recommended 3-5mm range.'
+        comment: All sizes set and readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 2
         max: 6
-        passed: true
-        comment: No text overlap observed. Zone labels at y=0.5 fall below OC curves
-          in their respective zones. Risk labels nudged clear of curves. Legend positioned
-          above zone text.
+        passed: false
+        comment: 'Oversized annotations collide: ''α = 0.264'' sits on the curves
+          and marker halo, the β glyph touches the green curve, ''Acceptable'' is
+          crossed by the AQL line and curves, ''Rejectable'' is partly hidden under
+          the legend box (defect line).'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 4 OC curves clearly visible at size=2.2. Risk point markers at size=7
-          prominent. Zone backgrounds at low alpha (0.08/0.14) provide context without
-          obscuring data.
+        comment: Curves and risk markers clearly visible; legend samples visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette (CVD-safe). 4 series span distinct hue families.
-          Red used only for semantic risk role, not as sole distinguisher.
+        comment: Imprint colors, CVD-safe; red only for risk markers.
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed (800x450, scale=4 = 3200x1800). Good margins (plot_margin=[30,30,30,20]).
-          Legend inside plot. No clipping detected.
+        passed: false
+        comment: Axis titles at 20 pt render larger than the 16 pt title and the subtitle
+          runs almost to the right canvas edge (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Fraction Defective (p)'', Y: ''Probability of Acceptance P(a)''
-          — descriptive with variable notation. Subtitle provides sampling context.'
+        comment: Descriptive axis labels.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). Canonical Imprint order for
-          all 4 categorical series. Risk markers use #AE3030 semantic anchor correctly.
-          Zone fills use Imprint semantic colors at low alpha. Backgrounds #FAF8F1
-          / #1A1A17. Both renders theme-correct.'
+        comment: 'First series #009E73, canonical Imprint order, correct backgrounds,
+          both themes correct.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above defaults: quality zone backgrounds with semantic Imprint colors,
-          styled risk markers (shape=21 with stroke), legend inside plot. Good intentional
-          design hierarchy but not FiveThirtyEight level.'
+        passed: false
+        comment: Semantic quality-zone shading in Imprint colors at theme-tuned alpha,
+          italic zone labels and subtitle.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Y-axis-only grid (major_y at 0.3 size, no X grid). Themed backgrounds.
-          Elevated legend box. Axis lines styled. Plot margin set. Clear refinement
-          above library defaults.
+        passed: false
+        comment: Halo-ringed risk points, legend inside the plot, y-only grid; the
+          colliding annotations keep it from more.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 'Quality zones visually explain the AQL/LTPD threshold concept. Risk
-          annotations quantify producer''s and consumer''s risk. Subtitle provides
-          quantitative context. Visual hierarchy: zones → curves → risk points. Good
-          storytelling.'
+        passed: false
+        comment: Zones and dashed risk levels guide the reading of alpha and beta.
     spec_compliance:
       score: 15
       max: 15
@@ -147,30 +130,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct OC curve implementation: continuous S-shaped probability
-          curves from binomial CDF.'
+        comment: 'Correct OC curves: binomial CDF acceptance probability against fraction
+          defective.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: multiple curves (4 plans), AQL/LTPD vertical
-          reference lines, producer''s risk (alpha) and consumer''s risk (beta) labeled
-          with points, x-axis range 0-0.20.'
+        comment: 'All Notes and C1–C5 met: four plans in a legend, smooth lines from
+          binom.cdf, x axis 0–0.20, AQL/LTPD dotted vlines with bold name labels,
+          alpha and beta as labeled red points on the n=50, c=1 curve.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: fraction_defective (0 to 0.20), Y: probability_acceptance (0
-          to 1.0). 200 points per curve for smooth rendering.'
+        comment: X fraction defective 0–0.20, Y probability 0–1; marks at their computed
+          values, no displacement; readable ticks every 0.02 / 0.2.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''curve-oc · python · letsplot · anyplot.ai'' matches required
-          format. Legend titled ''Sampling Plan'' with correctly labeled entries.'
+        comment: Title 'curve-oc · python · letsplot · anyplot.ai'; legend 'Sampling
+          Plan' with plan labels n=…, c=….
     data_quality:
       score: 15
       max: 15
@@ -180,24 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all OC curve aspects: multiple plans for comparison, AQL/LTPD
-          thresholds, risk zones, producer''s/consumer''s risk quantification.'
+        comment: Plans differ in n and c, showing steeper discrimination with larger
+          n; shoulder, fall and zero tail all visible.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: AQL=0.02, LTPD=0.10 are standard acceptance sampling values. Plans
-          n=50-150, c=1-3 are industry-realistic. Quality control context is neutral
-          and professional.
+        comment: Incoming inspection plans n=50–150, c=1–3 with AQL 2 % and LTPD 10
+          % are standard, neutral values.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: X-axis 0-0.20 is the practical working range for acceptance sampling.
-          Y-axis 0-1.0 for probability. Sampling plan parameters are factually correct
-          for binomial acceptance sampling.
+        comment: 'Checked: alpha = 1 − P(a)(0.02; n=50, c=1) = 0.264 and beta = P(a)(0.10)
+          = 0.034, both computed from binom.cdf and matching the labels and point
+          heights.'
     code_quality:
       score: 10
       max: 10
@@ -207,55 +189,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → tokens → data → plot layers → save.
-          No functions or classes.'
+        comment: Linear script, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — binomial CDF calculation requires no random
-          seed.
+        comment: Deterministic.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot.*, scipy.stats.binom — all imports actively
-          used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex for the visualization. No fake UI elements.
+        comment: Appropriate complexity; the row-by-row loop is short.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html via ggsave with scale=4.
-          Current letsplot API.
+        comment: Saves plot-{THEME}.png and .html; current API.
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert letsplot usage: grammar of graphics layering, scale_fill_identity(),
-          geom_vline/hline, aes mappings, ggsize/ggsave with scale.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Uses layer_tooltips() with .format() and .line() chains (distinctively
-          letsplot), HTML interactive export, shape=21 filled markers with stroke,
-          legend position as float-list coordinates.
+        passed: false
+        comment: Layering, scale_fill_identity, geom_vline/hline, ggsize/ggsave scale.
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: layer_tooltips() with .format('.3f') and .line() chains for the HTML
+          view.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16143
+    code: criterion_below
+    note: '#16143 was kept because it scored below the live version''s re-score on
+      these criteria: LM-02 2 < 3: layer_tooltips() with custom .line() rows for the
+      HTML view; no value formatting.. Do not score lower than the live version on
+      them.'
 impl_tags:
   dependencies:
   - scipy
