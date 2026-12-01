@@ -1,7 +1,7 @@
 // anyplot.ai
 // polar-bar: Polar Bar Chart (Wind Rose)
 // Library: d3 7.9.2 | JavaScript 22.23.5
-// Quality: 84/100 | Updated: 2026-12-01
+// Quality: 89/100 | Updated: 2026-12-01
 
 //# anyplot-orientation: square
 
@@ -69,7 +69,11 @@ const angle = d3
   .paddingInner(PAD)
   .paddingOuter(PAD / 2);
 const radius = d3.scaleRadial().domain([0, domainMax]).range([innerRadius, outerRadius]);
-const seqColor = d3.interpolateRgbBasis(t.seq);
+// Ordered speed bins step through the marks ramp (bars sit on the page), at its theme stops.
+const seqColor = d3
+  .scaleLinear()
+  .domain(t.seqMarks.map(([p]) => p))
+  .range(t.seqMarks.map(([, c]) => c));
 const binColor = (k) => seqColor(k / (SPEED_BINS.length - 1));
 
 function toPoint(theta, r) {
@@ -82,7 +86,8 @@ const svg = d3.select("#container").append("svg").attr("width", width).attr("hei
 // --- Radial grid --------------------------------------------------------------
 const tickValues = d3.range(1, 5).map((k) => Math.round((domainMax * k) / 4));
 const gapAngle = angle.step() - angle.bandwidth();
-const tickAngle = angle("N") - gapAngle / 2;
+// Label in the gap between ENE and NE, the two shortest bars, so no ring label sits on a bar.
+const tickAngle = angle("ENE") - gapAngle / 2;
 
 const gridCircles = svg.append("g");
 gridCircles
@@ -128,11 +133,11 @@ gridLabels
   .selectAll("text")
   .data(tickValues)
   .join("text")
-  .attr("x", (d) => toPoint(tickAngle, radius(d))[0])
-  .attr("y", (d) => toPoint(tickAngle, radius(d))[1])
+  .attr("x", (d) => toPoint(tickAngle, radius(d) + 12)[0])
+  .attr("y", (d) => toPoint(tickAngle, radius(d) + 12)[1])
   .attr("text-anchor", "middle")
   .attr("dy", "0.35em")
-  .style("font-size", "13px")
+  .style("font-size", "14px")
   .style("paint-order", "stroke")
   .attr("stroke", t.pageBg)
   .attr("stroke-width", 3)
