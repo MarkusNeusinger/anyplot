@@ -1,7 +1,7 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 90/100 | Created: 2026-06-15
+Quality: 84/100 | Created: 2026-06-15
 """
 
 import os
