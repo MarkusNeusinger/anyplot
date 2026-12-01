@@ -1,7 +1,7 @@
 // anyplot.ai
 // logistic-regression: Logistic Regression Curve Plot
-// Library: highcharts 12.6.0 | JavaScript 22.23.2
-// Quality: pending | Created: 2026-09-02
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 85/100 | Updated: 2026-12-01
 
 const t = window.ANYPLOT_TOKENS;
 
