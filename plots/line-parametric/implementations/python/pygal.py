@@ -1,10 +1,11 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -19,17 +20,23 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — canonical order
-IMPRINT_PALETTE = (
-    "#009E73",  # 1 brand green   — Lissajous start
-    "#C475FD",  # 2 lavender      — Lissajous 2nd quarter
-    "#4467A3",  # 3 blue          — Lissajous 3rd quarter
-    "#BD8233",  # 4 ochre         — Lissajous end
-    "#AE3030",  # 5 matte red     — Spiral start
-    "#2ABCCD",  # 6 cyan          — Spiral 2nd quarter
-    "#954477",  # 7 rose          — Spiral 3rd quarter
-    "#99B314",  # 8 lime          — Spiral end
+# Imprint continuous ramp for marks (colored lines on the page), low -> high
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
 )
+
+
+def ramp_color(stops, share_of_range):
+    """The hex at 0 to 1 along (position, hex) stops, blended linearly in sRGB."""
+    share_of_range = min(max(share_of_range, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if share_of_range <= b[0])
+    share = (share_of_range - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
 
 # Columns: set these to your table's column names
 CURVE = "Curve"  # role: extra
@@ -51,9 +58,10 @@ df = pd.concat(
 )
 
 # Plot
-N_SEGMENTS = len(IMPRINT_PALETTE) // df[CURVE].nunique()  # one color per quarter of each curve
+N_SEGMENTS = 6  # steps of the ramp along each curve
 df = df.dropna(subset=[T, X, Y])  # a missing value draws nothing
 curves = list(dict.fromkeys(df[CURVE]))
+t_colors = [ramp_color(SEQ_MARKS, k / (N_SEGMENTS - 1)) for k in range(N_SEGMENTS)]  # same ramp for every curve
 limit = 1.2 * df[[X, Y]].abs().to_numpy().max()  # equal range on both axes
 
 font = "DejaVu Sans, Helvetica, Arial, sans-serif"
@@ -66,7 +74,7 @@ custom_style = Style(
     foreground_subtle=INK_MUTED,
     guide_stroke_color=INK_MUTED,
     major_guide_stroke_color=INK_MUTED,
-    colors=(*IMPRINT_PALETTE, INK, INK),  # the last two color the start and end markers
+    colors=(*t_colors * len(curves), INK, INK),  # ramp steps per curve, then the start and end markers
     font_family=font,
     title_font_family=font,
     title_font_size=66,
@@ -111,7 +119,7 @@ chart = pygal.XY(
     truncate_label=-1,
 )
 
-# Each curve is cut into quarters of its parameter range; the color runs with increasing t
+# Each curve is cut into steps of its parameter range; the color runs along the ramp with increasing t
 for c, curve in enumerate(curves):
     rows = df[df[CURVE] == curve].reset_index(drop=True)
     edges = np.linspace(0, len(rows) - 1, N_SEGMENTS + 1).astype(int)
@@ -120,6 +128,8 @@ for c, curve in enumerate(curves):
         stroke["dasharray"] = "16, 8"  # dashes tell the families apart without color
     for k in range(N_SEGMENTS):
         seg = rows.iloc[edges[k] : edges[k + 1] + 1]
+        if seg.empty:
+            continue
         lo, hi = seg[T].iloc[0] / np.pi, seg[T].iloc[-1] / np.pi
         chart.add(
             f"{curve}  t = {lo:.1f}\u03c0 to {hi:.1f}\u03c0",
@@ -130,8 +140,8 @@ for c, curve in enumerate(curves):
 
 # Traversal markers on the true first and last points of the curves
 first, last = df.iloc[0], df[df[CURVE] == curves[-1]].iloc[-1]
-chart.add("\u25cf Start  t = 0", [(first[X], first[Y])], show_dots=True, dots_size=22)
-chart.add(f"\u25c6 {curves[-1]} end  t = 2\u03c0", [(last[X], last[Y])], show_dots=True, dots_size=22)
+chart.add("Start  t = 0", [(first[X], first[Y])], show_dots=True, dots_size=22)
+chart.add(f"{curves[-1]} end  t = 2\u03c0", [(last[X], last[Y])], show_dots=True, dots_size=22)
 
 # Save: PNG + interactive HTML, both theme-suffixed
 chart.render_to_png(f"plot-{THEME}.png")
