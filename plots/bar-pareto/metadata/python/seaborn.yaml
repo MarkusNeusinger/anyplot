@@ -2,108 +2,103 @@ library: seaborn
 language: python
 specification_id: bar-pareto
 created: '2026-03-20T07:21:08Z'
-updated: '2026-06-20T17:03:44Z'
+updated: '2026-12-01T22:35:51Z'
 generated_by: claude-sonnet
-workflow_run: 27877329774
+workflow_run: 46760319459
 issue: 4550
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 87
 review:
   strengths:
-  - Semantic color coding — brand green (#009E73) for bars with cumulative ≤80%, theme-adaptive
-    muted for the tail — immediately communicates Pareto priority without a legend
-  - Secondary y-axis styled with matching red spine (#AE3030) and red tick labels
-    to reinforce the cumulative line identity across both renders
-  - Narrative annotation 'top 4 → 75% of defects' delivers the Pareto insight directly
-    on the chart surface
-  - 'Full theme-adaptive chrome: all text, spines, and grid correctly use Imprint
-    tokens; both light and dark renders are visually clean with no dark-on-dark failures'
-  - 'Excellent spec compliance: descending bars, cumulative line markers at bar centers,
-    80% reference line, dual y-axes with correct labeling'
+  - 'seaborn draws the data from tidy frames: sns.barplot with hue + computed palette
+    for the vital-few split and sns.lineplot(estimator=None, sort=False) for the cumulative
+    line on the twin axis'
+  - Secondary axis spine, ticks and label share the line's matte red, so the line
+    reads against its own axis at a glance
+  - Vital-few bars and their count labels in brand green, tail in the theme-adaptive
+    muted anchor — the 80/20 split stands out in both themes
+  - Cumulative share, vital-few count and the annotation text are all computed from
+    df and the THRESHOLD constant
+  - Fully theme-adaptive chrome; both renders readable with no dark-on-dark text
   weaknesses:
-  - X-axis tick labels at fontsize=7 with rotation=28° are at the lower bound of mobile
-    readability — at ~400px width the longest labels (Paint blistering, Surface scratches)
-    will be approximately 5px tall; consider increasing to fontsize=8 for safer mobile
-    legibility
-  - Annotation 'top 4 → 75% of defects' at (3.5, 88) sits close to the cumulative
-    line in the 80%-crossover region — adding a small background box or moving it
-    to (2.5, 90) would improve separation and readability
+  - 'Suggestion: the rotated ''Surface scratches'' tick label nearly touches ''Dents'';
+    a slightly steeper rotation (about 35°) would give the long labels more air.'
+  - 'Suggestion: the ''top 4 → 74% of defects'' callout floats away from the crossing;
+    placing it next to the point where the line crosses 80% would tie it to the threshold.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "bar-pareto · python · seaborn · anyplot.ai" at top in dark ink (#1A1A17), occupying ~65% of plot width — clearly readable. Primary y-axis label "Frequency (Count)" and x-axis label "Defect Type" in INK. Secondary y-axis label "Cumulative %" in red (#AE3030) matching the cumulative line. X-tick labels at fontsize=7 rotated 28° in INK_SOFT (#4A4A44) — readable at full resolution, borderline at mobile scale. Y-tick labels at fontsize=8 in INK_SOFT.
-      Data: First 4 bars (Paint blistering 156, Surface scratches 124, Dents 93, Weld flaws 71) in brand green #009E73 — correct Imprint position 1. Remaining 6 bars in muted dark gray (#6B6A63, INK_MUTED light mode) for the Pareto tail. Cumulative line in matte red #AE3030 with circular markers with white edges, correctly positioned at bar centers. 80% dashed reference line in #AE3030. Bold count annotations above each bar (green for dominant, muted for tail). Narrative annotation "top 4 → 75% of defects" in italic red near the 80% crossover region.
-      Legibility verdict: PASS — all text readable against light background; no light-on-light issues
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'bar-pareto · python · seaborn · anyplot.ai' in dark ink, centered, ~70% width; 'Frequency (count)' left, 'Cumulative %' right in matte red with red spine and ticks; 'Defect type' x label; x tick labels at 8 pt rotated 28°; all readable.
+      Data: ten descending bars (156…7), the first four (vital few) in #009E73 with green bold count labels, the remaining six in muted grey #6B6A63 with grey labels; red #AE3030 cumulative line with page-ringed markers centered over each bar, rising to 100% at Edge chips; dashed red 80% line labeled '80%' at the right; italic red callout 'top 4 → 74% of defects' above the left bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in light ink (#F0EFE8) — clearly readable. Axis labels in INK (dark mode: #F0EFE8). X-tick and y-tick labels in INK_SOFT (dark mode: #B8B7B0) — readable. Secondary y-axis label "Cumulative %" in red (#AE3030) — clearly visible on dark. Right spine in red. No dark-on-dark failures observed.
-      Data: Dominant bars (first 4) remain in brand green #009E73 — identical to light render, confirming palette data colors are theme-invariant. Tail bars rendered in INK_MUTED dark (#A8A79F, light gray) — correct theme-adaptive muted anchor behavior. Cumulative line in #AE3030 with white-edge markers — identical to light render. 80% reference line visible. Count annotations readable (green for dominant, light gray for tail).
-      Legibility verdict: PASS — all chrome correctly inverted; data colors identical to light render; no dark-on-dark failures
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks in light grey, secondary axis in red; no dark-on-dark text.
+      Data: green vital-few bars and red line identical to the light render; tail bars switch to the dark muted #A8A79F with white outlines; 80% line dimmer but visible; callout readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, and tick labels all readable in both themes.
-          X-tick fontsize=7 is at the lower bound — mobile readability borderline
-          for longer labels.
+        comment: Title 12 pt, axis titles 10 pt, all tick labels 8 pt (the style-guide
+          reference), count labels 8 pt bold; every text readable in both themes,
+          no dark-on-dark.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; count annotations well-placed above bars;
-          narrative annotation and 80% label do not collide.
+        comment: No text collides with text or data; the rotated x labels sit close
+          but stay apart; the cumulative line passes beside the count labels.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All bars, cumulative line, markers, and reference line are clearly
-          visible in both renders.
+        comment: Ten bars, the line with page-edged markers and the dashed 80% line
+          are clearly visible in both renders.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/muted color split is CVD-safe; red cumulative line has adequate
-          contrast on both backgrounds.
+        comment: Green vs. muted grey split is distinguishable by lightness; red line
+          contrasts with both pages; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas (figsize=(8,4.5) dpi=400). Title ~65% width. Bottom
-          margin 0.22 accommodates rotated x-labels. Right margin 0.88 leaves room
-          for secondary axis.
+        comment: 3200x1800, chart fills the canvas with balanced margins for the rotated
+          labels and the secondary axis; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title matches spec format. Primary Y: Frequency (Count), Secondary
-          Y: Cumulative %, X: Defect Type — all descriptive.'
+        comment: '''Defect type'', ''Frequency (count)'', ''Cumulative %'' — descriptive
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First/dominant series uses #009E73 brand green. Tail uses theme-adaptive
-          muted anchor (correct for rest/other role). Cumulative line uses #AE3030
-          semantic red (threshold/alert role). Backgrounds #FAF8F1 / #1A1A17 correct.'
+        comment: 'Vital-few bars #009E73, tail in the theme-adaptive muted anchor,
+          line in Imprint matte red; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -111,25 +106,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Intentional color semantics (green vs muted at 80% threshold), secondary
-          axis spine styled in red to match cumulative line. Above default but room
-          to raise with more typographic refinement.
+        comment: 'Beyond baseline: count labels colored to match their bar group,
+          secondary axis spine, ticks and title colored in the line''s red to bind
+          the line to its axis.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed from primary axis; right spine kept and
-          colored for secondary axis; y-only grid at alpha=0.15; font hierarchy explicit.
-          Clean, refined look.
+        comment: 'Beyond baseline: line markers ringed in the page color so they lift
+          off the bars, bar outlines in the page color, ylim headroom chosen for the
+          count labels.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color split at 80% creates clear focal point. 80% reference line
-          explicitly marks threshold. Narrative annotation 'top 4 → 75% of defects'
-          delivers the Pareto insight directly.
+        comment: Computed 'top 4 → 74% of defects' callout names the Pareto finding
+          beyond the reference line and color split.
     spec_compliance:
       score: 15
       max: 15
@@ -139,29 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Pareto chart: descending-sorted bars + cumulative percentage
-          line on secondary axis.'
+        comment: 'Pareto chart: descending bars plus cumulative line on a twin axis.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Descending sort ✓, cumulative % line on secondary y-axis ✓, 80% reference
-          line ✓, primary y = raw counts ✓, secondary y = cumulative % ✓.
+        comment: Descending sort, cumulative % on secondary axis, 80% reference line,
+          raw counts on primary axis, markers centered over bars; C1–C4 all shown.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = defect categories, Y1 = frequency count, Y2 = cumulative %. All
-          axes show full data range.
+        comment: Bars from zero on an untruncated count axis; percent axis 0–110 covers
+          the full cumulative range; marks at their values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'bar-pareto · python · seaborn · anyplot.ai'. No explicit
-          legend needed — color encoding is self-explanatory via bar colors.
+        comment: Title 'bar-pareto · python · seaborn · anyplot.ai'; no legend needed
+          — both axes are labeled and the 80% line is directly labeled.
     data_quality:
       score: 15
       max: 15
@@ -171,23 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows full Pareto chart features: sorted bars, cumulative line,
-          threshold, semantic color split, count annotations, 10 categories with clear
-          distribution.'
+        comment: Ten categories with a few tall bars and a long tail; crossing of
+          80% between the 4th and 5th bar.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing surface-quality defect data is realistic, plausible,
-          and neutral. Category names are domain-appropriate.
+        comment: Manufacturing surface defects with plausible names; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Counts 7-156 are realistic for manufacturing defect tracking. Distribution
-          exhibits clear Pareto curve (first 4 categories = 74.5% of total).
+        comment: Counts 7–156 (total 596) plausible; checked cumulative ends at 100%
+          at the last bar and top 4 = 444/596 = 74.5%, matching the computed '74%'
+          label.
     code_quality:
       score: 10
       max: 10
@@ -197,35 +189,36 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: 'Flat script in zones: tokens, constants, Data block, Plot, Save;
+          no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data, no random generation needed.
+        comment: Deterministic hard-coded data.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 5 imports (os, matplotlib, numpy, pandas, seaborn) are used.
+        comment: os, matplotlib, pandas, seaborn all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code. No fake UI. Good use of list comprehension
-          for bar colors.
+        comment: Cumulative share via pandas cumsum; vital-few split and annotation
+          computed from the threshold constant.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Uses current seaborn
-          API.
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches; current seaborn
+          0.13 API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -233,17 +226,20 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses sns.barplot with hue for per-bar palette, sns.lineplot with
-          sort=False/estimator=None for ordered line, sns.set_theme with RC dict,
-          sns.despine with selective params. Twin-axes is matplotlib-level but necessary.
+        comment: 'seaborn draws the data: sns.barplot(data=df, hue=..., palette=...)
+          and sns.lineplot(data=..., estimator=None, sort=False) reading tidy frames
+          by column constants.'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Uses sns.set_theme, sns.set_context, sns.despine — seaborn-distinctive
-          theming. Could leverage more seaborn statistical features.
+        comment: sns.set_theme rc dict with sns.set_context font_scale for the type
+          hierarchy, per-axis sns.despine for the twin-axis spines.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T22:32:13Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -251,9 +247,7 @@ impl_tags:
   - annotations
   patterns:
   - explicit-figure
-  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready
