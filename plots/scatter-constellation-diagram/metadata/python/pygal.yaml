@@ -12,126 +12,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/pygal/plot-dark.html
-quality_score: 84
+quality_score: 80
 review:
   strengths:
-  - Perfect spec compliance — all required features implemented (16 ideal cross markers,
-    1000 received symbols, dashed decision boundaries, EVM annotation, symmetric axes)
-  - 'Excellent semantic color-size encoding for EVM severity: green=#009E73 for low,
-    amber=#DDCC77 for caution, red=#AE3030 for high, with progressive dots_size 5/7/9
-    creating clear visual hierarchy'
-  - Creative SVG post-processing to replace circles with cross markers — idiomatic
-    and well-justified for pygal's SVG-native architecture
-  - 'Full theme adaptation in both renders: backgrounds, text, annotation box, and
-    cross-marker colors all correctly flip between light and dark'
+  - Dashed decision boundaries drawn as pygal XY series with per-series stroke_style,
+    subordinate to the symbols
+  - Per-point labels give I, Q and EVM in the interactive HTML tooltips
+  - Ideal points as crosses stay distinct from the received dots in both themes
+  - Full theme adaptation, including the EVM box fill and the cross color
   weaknesses:
-  - 'Title wraps to two lines on the square 2400×2400 canvas — title_font_size=66
-    is the correct style-guide value but results in first line ending at ''...· pygal
-    ·'' and ''anyplot.ai'' on line 2; reduce title_font_size to ~54 (formula: round(66
-    × 2200/2400) ≈ 60-54) to fit on one line'
-  - Received symbol dots_size=5 (low EVM group, 500 points) are small for medium-density
-    data at this canvas size; increase to 7 so even the lowest-severity tier is clearly
-    visible — mid=9 and high=11 accordingly
-  - 'CVD accessibility concern: the green (#009E73) vs red (#AE3030) EVM severity
-    distinction may be problematic for deuteranopes; size encoding partially compensates
-    but consider adding a third redundant cue (e.g., ring/outline stroke on high-EVM
-    dots)'
+  - 'VQ-05 (both): the mandated title wraps onto two lines at 66 px on the 2400 px
+    square canvas and takes plot height → one line at about 54 px (-12 px). Likely
+    cause: title_font_size=66.'
+  - 'VQ-01 (both): the EVM label is 30 px bold, small beside the 44 px tick labels
+    → at least 44 px (+14 px). Likely cause: font-size="30" in the hand-built evm_box
+    SVG.'
+  - 'SC-02 (both): the axes are not at equal aspect, about 163 px per unit on I against
+    about 138 px per unit on Q → equal px per unit on both axes (about -15 % on I).
+    Likely cause: the two-line title and bottom legend shrink the plot height on a
+    square canvas while the width stays full.'
+  - 'SC-02 (both): the received symbols render as solid, opaque dots, not the semi-transparent
+    dots the Notes ask for (C2) → visibly translucent fill. Likely cause: Style(opacity=0.52)
+    not reaching the dot fill in the cairosvg render.'
+  - 'VQ-07 (both): the ordered Low/Mid/High EVM tiers are green, amber and red, with
+    the caution anchor amber as the middle step → steps of the imprint_div marks ramp
+    with its grey midpoint, red on the high side and green on the low side. Likely
+    cause: the colors tuple entries for the three tiers.'
+  - 'DQ-03 (code): the label reports the mean error magnitude as EVM instead of the
+    RMS error over the RMS reference, and noise_std puts the full noise variance on
+    each component, so the SNR is about 17 dB, not the stated 20 dB → noise_std =
+    sqrt(signal_power×10^-2 / 2) and RMS EVM, about 10 %. Likely cause: lines 44 and
+    57.'
+  - 'CQ-04 (code): the same point-dict comprehension is written out three times for
+    the three tiers (lines 160–183) → one comprehension over the tier masks in a loop.
+    Likely cause: copy-pasted blocks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface.
-      Chrome: Title displayed on TWO lines ("scatter-constellation-diagram · python · pygal ·" / "anyplot.ai") at font size 66 — both lines readable but wrapping is awkward on the 2400px square canvas. Axis labels "In-Phase (I)" and "Quadrature (Q)" are clearly visible. Tick labels (+4/+3/+2/+1/0/-1/-2/-3/-4) rendered with dark ink, all legible. EVM annotation box (top-left, "EVM = 12.5%") has warm elevated background (#FFFDF6) with dark text — readable and well-styled.
-      Data: 16 constellation clusters visible across the ±5 range. Received symbols in three tiers: green (#009E73, dots_size=5, n=500 low EVM), amber (#DDCC77, dots_size=7, n=350 mid EVM), red (#AE3030, dots_size=9, n=150 high EVM). Ideal 16-QAM reference points rendered as cross (+) markers in INK color (#1A1A17), clearly distinct. Dashed decision boundary lines at ±2 and 0 on both axes visible in INK_MUTED. Legend at bottom with four entries all clearly labeled.
-      Legibility verdict: PASS — all text readable against light background. Minor issue: title wrap to two lines.
+      Background: warm off-white #FAF8F1.
+      Chrome: title wraps onto two lines ('scatter-constellation-diagram · python · pygal ·' / 'anyplot.ai'); axis titles In-Phase (I) and Quadrature (Q) and signed tick labels -4…+4 in dark ink, all readable; EVM = 12.5% in a small boxed label above the top-left of the plot.
+      Data: 1000 received symbols in three tiers, green #009E73 (low EVM, small), amber #DDCC77 (mid), red #AE3030 (high, largest), clustered around 16 dark cross markers at ±1/±3; dashed decision boundaries at ±2, 0 under the solid zero axes; legend at the bottom with four entries.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface.
-      Chrome: Title same two-line wrap, rendered in light (#F0EFE8) text against dark background — readable. Axis labels and tick labels all rendered in light colors — no dark-on-dark failure detected. EVM annotation box has dark elevated background (#242420) with light bold text — correctly themed.
-      Data: Colors are identical to light render — green/amber/red for EVM tiers, cross markers now appear as light (#F0EFE8) crosses against dark background. Decision boundary lines in light INK_MUTED (#A8A79F). Legend text is light-colored and legible.
-      Legibility verdict: PASS — all text readable against dark background. Data colors are identical to light render (only chrome flips). No dark-on-dark failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink, readable; EVM box on a dark elevated fill with light text; no dark-on-dark.
+      Data: tier colors identical to the light render; cross markers flip to light ink and stay distinct.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Font sizes explicitly set (title=66, label=56, major_label=44, legend=44);
-          title wraps to two lines on 2400px square canvas — reduce title_font_size
-          to ~54 to fit on one line
+        comment: EVM label at 30 px reads small beside the 44 px ticks (defect line);
+          other text readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap; data point overlap is inherent to constellation
-          diagram
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three-tier size encoding (5/7/9) for EVM severity is good; dots_size=5
-          for 500 low-EVM points is slightly small at this canvas resolution
+        comment: Dots at 5/7/9 px visible; crosses distinct
       - id: VQ-04
         name: Color Accessibility
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'CVD concern: green (#009E73) vs red (#AE3030) distinction problematic
-          for deuteranopes; size encoding partially compensates but not fully CVD-safe'
+        comment: Tier color backed by dot size
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Good square layout appropriate for constellation diagram; title wrap
-          slightly reduces effective plot area
+        passed: false
+        comment: Title wraps onto two lines and takes plot height (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Descriptive axes: In-Phase (I) and Quadrature (Q) with units'
+        comment: In-Phase (I), Quadrature (Q)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Correct Imprint semantic palette: #009E73 (low/good), #DDCC77 amber
-          (caution), #AE3030 (high/error), INK neutral (ideal reference). Backgrounds
-          #FAF8F1/#1A1A17 correct. All chrome theme-adaptive.'
+        passed: false
+        comment: Ordered EVM tiers in green/amber/red rather than imprint_div marks
+          steps (defect line)
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Thoughtful semantic design above configured defaults: semantic EVM
-          color-size encoding, SVG cross markers, styled EVM annotation box — between
-          well-configured (4) and strong design (6)'
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: dashed boundary lines, SVG post-processed cross
-          markers, themed annotation box with rounded corners'
+        comment: Signed tick labels and a unit grid aligned with the ideal levels
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Good storytelling: color-size hierarchy for EVM severity (green/small=good
-          → red/large=bad) creates clear visual narrative; EVM annotation provides
-          quantitative context'
+        comment: EVM-tier color and size hierarchy highlights the outlying symbols
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -139,30 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct I/Q scatter plot with 16-QAM constellation
+        comment: 16-QAM I/Q constellation
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features: ideal cross markers, received symbols, dashed decision
-          boundaries, equal aspect ratio, EVM annotation, centered symmetric axes'
+        passed: false
+        comment: Equal aspect missed (~163 vs ~138 px per unit) and dots render opaque
+          (defect lines)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=In-Phase (I), Y=Quadrature (Q), ±5 symmetric range, all 16 ideal
-          points at ±1/±3 grid
+        comment: Marks at their values, symmetric ±5 axes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: scatter-constellation-diagram · python · pygal · anyplot.ai
-          (correct format). Legend: Low/Mid/High EVM + Ideal 16-QAM (all correct)'
+        comment: Title correct, legend entries match the marks
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,80 +167,82 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: 16 clusters, EVM distribution, phase offset impairment,
-          decision boundaries, ideal vs received comparison'
+        comment: 16 clouds, boundary crossings, phase rotation
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real communications engineering scenario: 16-QAM is standard for
-          Wi-Fi/cable; EVM is a standard quality metric; SNR=20dB is realistic'
+        comment: 16-QAM diagnostics
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Ideal points at ±1/±3 (correct 16-QAM), 1000 symbols (within 500-2000
-          spec range), EVM=12.5% plausible for 20dB SNR with phase offset
+        passed: false
+        comment: EVM is mean magnitude not RMS, and per-component noise gives ~17
+          dB, not 20 dB (defect line)
     code_quality:
       score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: One helper function replace_circle_with_cross for re.sub callback
-          — justified for SVG post-processing but deviates from no-functions KISS
-          rule
+        comment: Linear; the re.sub callback is a short helper passed to an API
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, re, sys (path fix), cairosvg, numpy, pygal,
-          pygal.style.Style'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean code, no fake functionality; SVG post-processing is justified
-          and well-documented
+        passed: false
+        comment: Three copies of the same point-dict comprehension (lines 160–183)
+          (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current pygal API
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Good idiomatic usage: XY chart, Style object, add() with dict format,
-          stroke=True/False per series, x_labels/y_labels with dict format'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: SVG post-processing for custom markers is distinctive to pygal's
-          SVG-native architecture; HTML interactive output; using XY series for decision
-          boundary lines is clever
+        comment: XY with per-series stroke_style; default
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Per-point value labels carrying I, Q and EVM as native pygal tooltips
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 16008
+    code: regression
+    note: '#16008 was kept because the review found it worse than the live version
+      here: The legend gains a ''Mean EVM'' entry with a grey swatch for a series
+      that has no visible mark (legend second row, both renders). Keep these as the
+      live version has them.'
 impl_tags:
   dependencies:
   - cairosvg
