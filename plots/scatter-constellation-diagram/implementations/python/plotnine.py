@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-18
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -24,8 +24,6 @@ from plotnine import (
     element_text,
     geom_hline,
     geom_point,
-    geom_rect,
-    geom_segment,
     geom_vline,
     ggplot,
     guide_legend,
@@ -45,121 +43,134 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
+CHECKER_ALT = "#EDEEE7" if THEME == "light" else ELEVATED_BG  # second shade of the decision-region checkerboard
 
 # Imprint palette — received symbols use position 1 (brand green); ideal points use matte red (semantic: target reference)
-RECEIVED_COLOR = "#009E73"  # Imprint position 1 — always first series
-IDEAL_COLOR = "#AE3030"  # Imprint matte red — ideal reference markers
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+RECEIVED_COLOR = IMPRINT_PALETTE[0]  # always the first series
+IDEAL_COLOR = IMPRINT_PALETTE[4]  # matte red — ideal reference markers
 
-# Data
+# Constants
+SNR_DB = 20  # signal-to-noise ratio the receiver is simulated at
+RECEIVED_LABEL = "Received Symbols"
+IDEAL_LABEL = "Ideal Points"
+N_ERROR_VECTORS = 12  # received symbols that get an error vector to their ideal point
+
+# Columns: set these to your table's column names
+I_COL = "In-Phase (I)"  # role: i
+Q_COL = "Quadrature (Q)"  # role: q
+IDEAL_I = "Ideal In-Phase (I)"  # role: ideal_i
+IDEAL_Q = "Ideal Quadrature (Q)"  # role: ideal_q
+SERIES = "Series"  # role: extra
+
+# Data: replace this block with your own table of received symbols, for example df = pd.read_csv("symbols.csv")
 np.random.seed(42)
-
-ideal_coords = [-3, -1, 1, 3]
-ideal_i = np.array([i for i in ideal_coords for _ in ideal_coords])
-ideal_q = np.array([q for _ in ideal_coords for q in ideal_coords])
-
+levels = [-3, -1, 1, 3]
+grid_i = np.array([i for i in levels for _ in levels])
+grid_q = np.array([q for _ in levels for q in levels])
 n_symbols = 1000
-snr_db = 20
-snr_linear = 10 ** (snr_db / 10)
-avg_power = np.mean(ideal_i**2 + ideal_q**2)
-noise_std = np.sqrt(avg_power / (2 * snr_linear))
-
-symbol_indices = np.random.randint(0, 16, size=n_symbols)
-received_i = ideal_i[symbol_indices] + np.random.normal(0, noise_std, n_symbols)
-received_q = ideal_q[symbol_indices] + np.random.normal(0, noise_std, n_symbols)
-
-error_i = received_i - ideal_i[symbol_indices]
-error_q = received_q - ideal_q[symbol_indices]
-evm = np.sqrt(np.mean(error_i**2 + error_q**2)) / np.sqrt(avg_power) * 100
-
-df_received = pd.DataFrame({"i": received_i, "q": received_q, "series": "Received Symbols"})
-df_ideal = pd.DataFrame({"i": ideal_i, "q": ideal_q, "series": "Ideal Points"})
-
-# Decision region shading — CHECKER_ALT provides more visible contrast than ELEVATED_BG in light mode
-CHECKER_ALT = "#EDEEE7" if THEME == "light" else ELEVATED_BG
-region_edges = [-4.5, -2, 0, 2, 4.5]
-rects = []
-for ri, xmin in enumerate(region_edges[:-1]):
-    for ci, ymin in enumerate(region_edges[:-1]):
-        rects.append(
-            {
-                "xmin": xmin,
-                "xmax": region_edges[ri + 1],
-                "ymin": ymin,
-                "ymax": region_edges[ci + 1],
-                "shade": PAGE_BG if (ri + ci) % 2 == 0 else CHECKER_ALT,
-            }
-        )
-df_rects = pd.DataFrame(rects)
-
-# Decision boundaries at ±2 and 0
-boundary_vals = [-2, 0, 2]
-
-# Error vector samples — connect ideal to received for visual storytelling
-rng = np.random.default_rng(42)
-ev_idx = rng.choice(n_symbols, size=12, replace=False)
-df_ev = pd.DataFrame(
+noise_std = np.sqrt(np.mean(grid_i**2 + grid_q**2) / (2 * 10 ** (SNR_DB / 10)))
+symbol_index = np.random.randint(0, 16, size=n_symbols)
+df = pd.DataFrame(
     {
-        "i_start": ideal_i[symbol_indices[ev_idx]],
-        "q_start": ideal_q[symbol_indices[ev_idx]],
-        "i_end": received_i[ev_idx],
-        "q_end": received_q[ev_idx],
+        I_COL: grid_i[symbol_index] + np.random.normal(0, noise_std, n_symbols),
+        Q_COL: grid_q[symbol_index] + np.random.normal(0, noise_std, n_symbols),
+        IDEAL_I: grid_i[symbol_index],
+        IDEAL_Q: grid_q[symbol_index],
     }
 )
 
-# Title — 62 chars; reduce to 9pt to prevent overflow with right legend narrowing the panel
+# Plot: reads only df and the constants above
+ideal = df[[IDEAL_I, IDEAL_Q]].drop_duplicates().rename(columns={IDEAL_I: I_COL, IDEAL_Q: Q_COL})
+received = df[[I_COL, Q_COL]]
+received_plot = received.assign(SERIES_TMP=RECEIVED_LABEL).rename(columns={"SERIES_TMP": SERIES})
+ideal_plot = ideal.assign(SERIES_TMP=IDEAL_LABEL).rename(columns={"SERIES_TMP": SERIES})
+
+# EVM: RMS error vector relative to the RMS power of the ideal constellation
+avg_power = np.mean(ideal[I_COL] ** 2 + ideal[Q_COL] ** 2)
+err_i = df[I_COL] - df[IDEAL_I]
+err_q = df[Q_COL] - df[IDEAL_Q]
+evm = np.sqrt(np.mean(err_i**2 + err_q**2)) / np.sqrt(avg_power) * 100
+
+# Decision regions: boundaries midway between neighboring ideal levels, checkerboard shading
+ideal_levels = np.sort(ideal[I_COL].unique())
+reach = ideal_levels.max() + (ideal_levels[1] - ideal_levels[0]) * 0.75
+boundaries = (ideal_levels[:-1] + ideal_levels[1:]) / 2
+edges = np.concatenate([[-reach], boundaries, [reach]])
+cells = [(ri, ci) for ri in range(len(edges) - 1) for ci in range(len(edges) - 1)]
+cell_shade = [PAGE_BG if (ri + ci) % 2 == 0 else CHECKER_ALT for ri, ci in cells]
+
+# Error vectors for a random sample of received symbols
+sample = np.random.default_rng(42).choice(len(df), size=N_ERROR_VECTORS, replace=False)
+
 title = "scatter-constellation-diagram · python · plotnine · anyplot.ai"
-title_size = 9
+ticks = sorted({*ideal_levels, 0})
+label_x = reach * 0.933
+color_map = {RECEIVED_LABEL: RECEIVED_COLOR, IDEAL_LABEL: IDEAL_COLOR}
 
-COLOR_MAP = {"Received Symbols": RECEIVED_COLOR, "Ideal Points": IDEAL_COLOR}
-
-# Plot
 plot = (
-    ggplot(df_received, aes(x="i", y="q"))
+    ggplot(received_plot, aes(x=I_COL, y=Q_COL))
     # Decision region shading
-    + geom_rect(
-        data=df_rects,
-        mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"),
-        fill=df_rects["shade"].tolist(),
+    + annotate(
+        "rect",
+        xmin=[edges[ri] for ri, _ in cells],
+        xmax=[edges[ri + 1] for ri, _ in cells],
+        ymin=[edges[ci] for _, ci in cells],
+        ymax=[edges[ci + 1] for _, ci in cells],
+        fill=cell_shade,
         alpha=0.8,
-        inherit_aes=False,
-        show_legend=False,
     )
     # Decision boundary lines
-    + geom_vline(xintercept=boundary_vals, linetype="dashed", color=INK_SOFT, size=0.5, show_legend=False)
-    + geom_hline(yintercept=boundary_vals, linetype="dashed", color=INK_SOFT, size=0.5, show_legend=False)
+    + geom_vline(xintercept=boundaries, linetype="dashed", color=INK_SOFT, size=0.5, show_legend=False)
+    + geom_hline(yintercept=boundaries, linetype="dashed", color=INK_SOFT, size=0.5, show_legend=False)
     # Received symbols
-    + geom_point(data=df_received, mapping=aes(x="i", y="q", color="series"), alpha=0.4, size=3.5)
-    # Error vectors — made more prominent to highlight signal impairment
-    + geom_segment(
-        data=df_ev,
-        mapping=aes(x="i_start", y="q_start", xend="i_end", yend="q_end"),
+    + geom_point(aes(color=SERIES), alpha=0.4, size=3.5)
+    # Error vectors connect each sampled received symbol to its ideal point
+    + annotate(
+        "segment",
+        x=df[IDEAL_I].to_numpy()[sample],
+        y=df[IDEAL_Q].to_numpy()[sample],
+        xend=df[I_COL].to_numpy()[sample],
+        yend=df[Q_COL].to_numpy()[sample],
         color=IDEAL_COLOR,
         alpha=0.75,
         size=0.9,
-        inherit_aes=False,
-        show_legend=False,
     )
     # Ideal constellation points (X markers)
-    + geom_point(data=df_ideal, mapping=aes(x="i", y="q", color="series"), shape="X", stroke=1.5, alpha=1.0, size=6.0)
-    + scale_color_manual(values=COLOR_MAP)
+    + geom_point(data=ideal_plot, mapping=aes(color=SERIES), shape="X", stroke=1.5, alpha=1.0, size=6.0)
+    + scale_color_manual(values=color_map)
     + guides(color=guide_legend(override_aes={"shape": ["o", "X"], "size": [3.5, 6.0], "alpha": [0.7, 1.0]}))
     # Tick positions at constellation coordinate values
-    + scale_x_continuous(breaks=[-3, -1, 0, 1, 3], minor_breaks=[])
-    + scale_y_continuous(breaks=[-3, -1, 0, 1, 3], minor_breaks=[])
+    + scale_x_continuous(breaks=ticks, minor_breaks=[])
+    + scale_y_continuous(breaks=ticks, minor_breaks=[])
     # EVM and SNR annotations
-    + annotate("text", x=4.2, y=-3.7, label=f"EVM = {evm:.1f}%", size=4.5, ha="right", color=INK, fontweight="bold")
     + annotate(
-        "text", x=4.2, y=-4.15, label=f"SNR = {snr_db} dB  ·  {n_symbols} symbols", size=3.8, ha="right", color=INK_SOFT
+        "text",
+        x=label_x,
+        y=-reach * 0.822,
+        label=f"EVM = {evm:.1f}%",
+        size=4.5,
+        ha="right",
+        color=INK,
+        fontweight="bold",
     )
-    + coord_fixed(ratio=1, xlim=(-4.5, 4.5), ylim=(-4.5, 4.5))
-    + labs(x="In-Phase (I)", y="Quadrature (Q)", title=title)
+    + annotate(
+        "text",
+        x=label_x,
+        y=-reach * 0.922,
+        label=f"SNR = {SNR_DB} dB  ·  {len(df)} symbols",
+        size=3.8,
+        ha="right",
+        color=INK_SOFT,
+    )
+    + coord_fixed(ratio=1, xlim=(-reach, reach), ylim=(-reach, reach))
+    + labs(x=I_COL, y=Q_COL, title=title)
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        plot_title=element_text(size=title_size, weight="bold", ha="center", color=INK),
+        plot_title=element_text(size=9, weight="bold", ha="center", color=INK),
         axis_title=element_text(size=10, color=INK),
         axis_text=element_text(size=8, color=INK_SOFT),
         panel_grid_major=element_blank(),
