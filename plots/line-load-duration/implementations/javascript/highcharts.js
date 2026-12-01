@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-load-duration: Load Duration Curve for Energy Systems
-// Library: highcharts 12.6.0 | JavaScript 22.22.3
-// Quality: 88/100 | Created: 2026-06-10
+// Library: highcharts 13.1.1 | JavaScript 22.23.5
+// Quality: 86/100 | Updated: 2026-12-01
 
 //# anyplot-orientation: landscape
 
@@ -51,6 +51,7 @@ const OCHRE = t.palette[3];  // #BD8233
 const RED   = t.palette[4];  // #AE3030
 
 Highcharts.chart("container", {
+  palette: { colorScheme: t.theme },
   chart: {
     type: "area",
     backgroundColor: "transparent",
@@ -78,33 +79,6 @@ Highcharts.chart("container", {
     plotLines: [
       { value: interHour, color: t.inkSoft, dashStyle: "ShortDash", width: 1, zIndex: 3 },
       { value: baseHour,  color: t.inkSoft, dashStyle: "ShortDash", width: 1, zIndex: 3 },
-    ],
-    // Region labels — y offset positions label within its respective colored band
-    plotBands: [
-      {
-        from: 0, to: interHour, color: "transparent",
-        label: {
-          text: "Peak Load",
-          style: { color: RED, fontSize: "14px", fontWeight: "700" },
-          align: "center", y: 180,
-        },
-      },
-      {
-        from: interHour, to: baseHour, color: "transparent",
-        label: {
-          text: "Intermediate Load",
-          style: { color: OCHRE, fontSize: "14px", fontWeight: "700" },
-          align: "center", x: -260, y: 360,
-        },
-      },
-      {
-        from: baseHour, to: 8760, color: "transparent",
-        label: {
-          text: "Base Load",
-          style: { color: GREEN, fontSize: "14px", fontWeight: "700" },
-          align: "center", y: 560,
-        },
-      },
     ],
   },
   yAxis: {
@@ -177,21 +151,10 @@ Highcharts.chart("container", {
     },
   },
   series: [
-    {
-      name: "Base Load",
-      data: baseData,
-      color: GREEN,
-    },
-    {
-      name: "Intermediate Load",
-      data: interData,
-      color: OCHRE,
-    },
-    {
-      name: "Peak Load",
-      data: peakData,
-      color: RED,
-    },
+    // Highcharts stacks the first series on top, so peak comes first
+    { name: "Peak Load", data: peakData, color: RED, legendIndex: 2 },
+    { name: "Intermediate Load", data: interData, color: OCHRE, legendIndex: 1 },
+    { name: "Base Load", data: baseData, color: GREEN, legendIndex: 0 },
     {
       type: "line",
       name: "Load Duration Curve",
@@ -202,6 +165,31 @@ Highcharts.chart("container", {
       showInLegend: false,
       enableMouseTracking: false,
       zIndex: 10,
+    },
+    {
+      // Invisible anchors at region centres carry the direct region labels
+      type: "scatter",
+      name: "Region labels",
+      showInLegend: false,
+      enableMouseTracking: false,
+      marker: { enabled: false },
+      zIndex: 11,
+      dataLabels: {
+        enabled: true,
+        format: "{point.name}",
+        allowOverlap: true,
+        verticalAlign: "middle",
+        y: 0,
+        backgroundColor: t.pageBg,
+        borderRadius: 4,
+        padding: 5,
+        style: { color: t.ink, fontSize: "15px", fontWeight: "700", textOutline: "none" },
+      },
+      data: [
+        { name: "Peak Load", x: Math.round(interHour * 0.3), y: (INTER_CAP + rawLoads[Math.round(interHour * 0.3)]) / 2 },
+        { name: "Intermediate Load", x: Math.round(interHour + 0.25 * (baseHour - interHour)), y: (BASE_CAP + rawLoads[Math.round(interHour + 0.25 * (baseHour - interHour))]) / 2 },
+        { name: "Base Load", x: Math.round((baseHour + 8760) / 2), y: BASE_CAP / 2 },
+      ],
     },
   ],
 });
