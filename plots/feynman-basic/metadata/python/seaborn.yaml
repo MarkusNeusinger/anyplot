@@ -12,38 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 84
+quality_score: 80
 review:
   strengths:
   - Wavy photon lines built from a perpendicular sinusoidal offset along each leg,
     ending exactly on the vertex dots
-  - Fermion arrows run unbroken forward in time through both vertices, matching the
-    particle convention
-  - Particle symbols rendered as LaTeX (e⁻, γ) in the color of their own line, next
-    to that line
-  - Line-style key on an elevated card shows each particle type drawn in its real
-    style
+  - Fermion arrows run unbroken forward in time through both vertices
+  - Particle symbols typeset in LaTeX in the color of their own line, next to that
+    line
   - Theme-adaptive chrome correct in both renders; Imprint colors identical across
     themes
   - seaborn lineplot with sort=False draws the parametric curves from DataFrames
   weaknesses:
-  - 'Suggestion: the key''s gluon and scalar entries explain styles the Compton diagram
-    does not use; a key limited to fermion and photon would match the diagram exactly.'
+  - 'DQ-01 (both): the Compton process draws only fermion and photon lines; gluon
+    and scalar boson appear only in the key, so the diagram does not show all four
+    types → a process with gluon, scalar boson, photon and fermion lines in one diagram,
+    such as gg -> H -> gamma gamma. Likely cause: the chosen process in the geometry
+    block.'
+  - 'DQ-03 (code): the comment calls the drawn topology (photon absorbed at v1, then
+    emitted at v2 on one electron line) t-channel, while it is the s-channel Compton
+    diagram → call it s-channel. Likely cause: the comment above v1/v2.'
   - 'Suggestion: the hairline separator sits directly above the key card''s own border,
     so one of the two lines could go.'
-  - 'Suggestion: the code comment calls the diagram t-channel, while the drawn topology
-    (absorption, then emission on one electron line) is the s-channel Compton diagram.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai' in dark ink at about 70 % width; muted grey time arrow with italic 'time'; key card in #FFFDF6 with thin dark border; all text readable
-      Data: green #009E73 fermion lines with arrowheads (e- in -> v1 -> v2 -> e- out), lavender #C475FD wavy photon legs from lower corners into v1 and out of v2, green vertex dots with page-colored outline; labels e-, gamma, 'e- (virtual)' in line colors; key shows fermion, photon, gluon (blue coils) and scalar (ochre dashed)
+      Chrome: title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai' in dark ink at about 70 % width; muted grey time arrow with italic 'time' below it; hairline separator above a key card in #FFFDF6 with thin dark border; all text readable
+      Data: green #009E73 fermion lines with arrowheads (e- in -> v1 -> v2 -> e- out), lavender #C475FD wavy photon legs from the lower corners into v1 and out of v2, two green vertex dots with page-colored outline; labels e-, gamma, 'e- (virtual)' in line colors; key shows fermion, photon, gluon (blue coils) and scalar boson (ochre dashed)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black
       Chrome: title in light ink, time arrow and label in light grey, key card #242420 with light border; no dark-on-dark text
-      Data: identical categorical colors to the light render; vertex dots outlined in light; brand green clearly visible
+      Data: categorical colors identical to the light render; vertex dots outlined in light; brand green clearly visible
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,29 +56,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text set explicitly (title 12 pt, particle symbols 10 pt, key
-          and time labels 8 pt); readable in both themes
+        comment: Title 12 pt, particle symbols 10 pt, key and time labels 8 pt, all
+          set explicitly; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; labels clear of the lines; key separated in its
-          own card
+        comment: No text collisions; labels clear of the lines
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at 2.5 lw, vertex dots s=100 with page-colored outline, arrows
-          clearly visible; key glyphs visible on both card colors
+        comment: Lines at 2.5 lw, vertex dots s=100, arrows clearly visible; key glyphs
+          visible on both card colors
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green, lavender, blue and ochre separated by line shape too; no red-green
-          signal
+        comment: Green, lavender, blue and ochre are also separated by line shape;
+          no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -106,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Particle labels set in their line colors with LaTeX symbols, key
-          labels color-matched in bold; a hierarchy beyond the baseline
+        comment: 'Particle symbols typeset in LaTeX in their own line color, key names
+          color-matched in bold on an elevated card: a hierarchy beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Key on an elevated card with a hairline separator, muted time arrow
-          that recedes behind the diagram
+        passed: false
+        comment: Key on an elevated card, muted time arrow that recedes, mirror-symmetric
+          legs
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -130,14 +130,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Feynman diagram, no excluded layers
+        comment: Correct Feynman diagram, no excluded layers (only time label and
+          line-style key besides the required elements)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
         comment: Solid arrowed fermions, wavy photons, vertex dots, every propagator
-          labelled, time direction, line-style key; C1-C5 met
+          labelled, time direction, line-style key
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -153,16 +154,17 @@ review:
         comment: Title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai'
           correct; key names every line style
     data_quality:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: Two vertices, external legs, internal virtual propagator; only fermion
-          and photon in the process, which the spec permits
+        passed: false
+        comment: Compton process uses only fermion and photon lines; gluon and scalar
+          boson appear only in the key, so C1 'all four types in the one diagram'
+          is not shown (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -171,11 +173,12 @@ review:
         comment: Compton scattering, a real neutral QED process
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'Checked topology: e- absorbs gamma at v1, virtual e- to v2, emits
-          gamma; arrows run unbroken forward through both vertices'
+        passed: false
+        comment: 'Topology checked: e- absorbs gamma at v1, virtual e- to v2, emits
+          gamma, arrows forward; the code comment calls this absorption-then-emission
+          topology t-channel, while it is the s-channel diagram (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -203,15 +206,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Parametric wave and coil formulas have no library call that computes
-          them; no fake UI
+        comment: Parametric wave and coil formulas; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches='tight', current
-          API
+        comment: Saves plot-{THEME}.png at dpi=400, current API
     library_mastery:
       score: 4
       max: 10
@@ -221,7 +222,7 @@ review:
         score: 3
         max: 5
         passed: true
-        comment: sns.lineplot(sort=False) on DataFrames for parametric curves, sns.scatterplot
+        comment: sns.lineplot(sort=False) on DataFrames for the photons, sns.scatterplot
           for vertices, sns.set_theme; fermions via matplotlib annotate
       - id: LM-02
         name: Distinctive Features
@@ -233,6 +234,12 @@ review:
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-11-30T19:25:46Z'
+  last_kept:
+    pr: 15897
+    code: adapt_regression
+    note: '#15897 was kept because its source fails the adaptability check (static
+      fail, smoke skipped) that the live version passes (static pass, smoke skipped).
+      Keep the code adaptable as the live version is.'
 impl_tags:
   dependencies: []
   techniques:
