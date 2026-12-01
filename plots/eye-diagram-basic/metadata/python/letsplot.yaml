@@ -2,54 +2,56 @@ library: letsplot
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:34:53Z'
-updated: '2026-06-18T02:33:44Z'
+updated: '2026-12-01T19:57:22Z'
 generated_by: claude-sonnet
-workflow_run: 27732069965
+workflow_run: 46730547625
 issue: 4561
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 83
 review:
   strengths:
-  - Domain-appropriate oscilloscope screen effect (dark panel with glowing trace density)
-    creates a visually authentic and publication-level design
-  - 'Full spec compliance: 2D density heatmap, NRZ simulation with jitter and noise,
-    eye height and width annotations'
-  - Excellent data quality with realistic NRZ parameters (noise σ=5%, jitter σ=3%)
-    and 400 overlaid traces producing a clear eye shape
-  - Theme-adaptive chrome correctly implemented — title, axis labels, and tick labels
-    flip cleanly between warm off-white and near-black backgrounds
-  - Idiomatic letsplot usage with layer_tooltips(), guide_colorbar(), and geom_raster
-    for efficient high-density raster rendering
+  - 'Density coloring with the imprint_seq fields stops per theme: light runs mint→green→navy→plum,
+    dark runs olive→green→lavender, so the 0 V and 1 V levels read as the densest
+    bands in both renders'
+  - Eye height and eye width are measured from the density itself (open run of bins
+    below 5 % of peak around the left eye's centre) and drawn as a crosshair inside
+    the open eye
+  - geom_raster with a mapped fill, guide_colorbar(nbin=256) and layer_tooltips()
+    exposing time, voltage and density in the HTML output
+  - 'Simulation follows the Notes: 400 NRZ traces, sigmoid edges, noise sigma 5 %,
+    jitter sigma 3 % UI, folded from interior bits'
   weaknesses:
-  - 'VQ-07 partial: uses a 3-stop gradient ["#000004", "#009E73", "#4467A3"] instead
-    of the prescribed imprint_seq (["#009E73", "#4467A3"]); the dark anchor is domain-motivated
-    but deviates from the strict Imprint cmap rule'
-  - 'DE-02: grid and tick removal is good, but outer chrome spines around the raster
-    panel have default appearance — explicit axis_line removal is present but a more
-    polished border treatment around the scope panel would lift refinement further'
-  - 'DE-01: oscilloscope aesthetic is strong but annotation typography (cyan size-5
-    text) could benefit from a slightly bolder weight or drop-shadow to improve legibility
-    against dense trace regions'
+  - 'VQ-05 (both): the drawing fills only ~60 % of the canvas width, with ~270 px
+    empty bands at the left, ~290 px at the right and ~100 px above the title → let
+    the plot fill the 3200x1800 canvas. Likely cause: the gggrid([plot]) wrap (no
+    fixed aspect needs it) around a plot that already has ggsize(800, 450) and plot_margin=[40,
+    30, 20, 20].'
+  - 'VQ-02 (both): the end of ''Eye Width: 0.87 UI'' (''UI'') runs into the crossing
+    traces at ~0.92 UI, 0.57 V → keep the label inside the open eye (shorter offset
+    or a smaller label offset to the left). Likely cause: hjust=0 labels anchored
+    at tick_x + 0.02 * eye_width extend past eye_right.'
+  - 'Suggestion: show 0 and 2 UI as tick labels so the window edges are named on the
+    time axis.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "eye-diagram-basic · python · letsplot · anyplot.ai" is bold, dark-ink, centered at top (~65% width, well-proportioned). Axis labels "Time (UI)" and "Voltage (V)" in dark secondary ink (#4A4A44). Tick labels (0.0/0.5/1.0/1.5/2.0 on X; 0.0/0.5/1.0 on Y) in same secondary ink — all clearly readable. Colorbar "Trace Density" label and values (0.2–1.0) fully legible against the elevated-bg legend box.
-      Data: Dark oscilloscope panel (SCOPE_BG=#000004) hosts the 2D density heatmap. Zero-density areas are black (blending with panel), mid-density glows green (#009E73), high-density shifts to Imprint blue (#4467A3). Two characteristic eye openings are clearly visible. Dashed horizontal lines at 0 V and 1 V mark NRZ signal levels. Cyan (#2ABCCD) annotation segments and labels show Eye Width (0.79 UI) and Eye Height (0.68 V).
-      Legibility verdict: PASS — all text fully readable against light background; no light-on-light issues.
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: bold dark title "eye-diagram-basic · python · letsplot · anyplot.ai" left-aligned over the panel; "Time (UI)" and "Voltage (V)" axis titles and ticks (0.2–1.8; -0.2–1.2) in soft ink, all readable; colorbar "Trace Density" (0.2–1) on an elevated box.
+      Data: 2D density raster in imprint_seq light fields stops — mint for rare cells, green, navy at the 0 V and 1 V levels; two eyes with crossings at ~0 / 1 / 2 UI; black ink crosshair inside the left eye with bold labels "Eye Width: 0.87 UI" and "Eye Height: 0.76 V"; the "UI" end of the width label touches the crossing band.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title, axis labels, and tick labels flip to light ink (#F0EFE8 / #B8B7B0) — all clearly readable against the dark surface. Colorbar legend text also uses light secondary ink. No dark-on-dark failures observed.
-      Data: Oscilloscope panel remains #000004 (domain-appropriate; constant across both themes). Density gradient is visually identical to light render — black→green→blue, same eye shape, same cyan annotations. Brand green (#009E73) still visible and distinctive.
-      Legibility verdict: PASS — no dark-on-dark text; all chrome elements correctly themed.
+      Background: warm near-black #1A1A17 across canvas and panel.
+      Chrome: light title, axis titles and ticks, all readable; colorbar on a #242420 box with light text; no dark-on-dark text.
+      Data: same raster with the imprint_seq dark fields stops (olive → green → pale lavender at the densest level bands), as a continuous ramp should; crosshair and labels flip to light ink.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -57,80 +59,71 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; title, axis labels, ticks, legend
-          text proportional and readable at full resolution and mobile scale in both
-          themes
+        comment: Explicit sizes (title 16 bold, axis titles 12, ticks 10, annotation
+          size 5 bold); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text or element overlap; annotations positioned outside dense
-          trace regions
+        comment: 'The tail of ''Eye Width: 0.87 UI'' runs into the crossing band at
+          ~0.92 UI (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density heatmap clearly shows trace distribution; oscilloscope panel
-          contrast ensures all density levels are distinguishable
+        comment: 300x180 raster cells clearly visible; colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Black-green-blue gradient provides luminance steps distinguishable
-          under CVD; cyan annotations contrast well against the heatmap
+        comment: Sequential ramp is a luminance ramp; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas; plot fills canvas well; generous plot_margin=[40,30,20,20];
-          legend positioned right without crowding
+        comment: Drawing sits inside wide empty bands (~270 px left, ~290 px right,
+          ~100 px above the title) (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Time (UI)'', Y: ''Voltage (V)'' — both descriptive with units'
+        comment: '''Time (UI)'' and ''Voltage (V)'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Uses 3-stop gradient ['#000004','#009E73','#4467A3'] instead of prescribed
-          imprint_seq ['#009E73','#4467A3']. Dark anchor is domain-motivated (scope
-          background), but deviates from strict Imprint cmap rule. Chrome is correctly
-          themed in both renders.
+        passed: true
+        comment: imprint_seq fields stops per theme (light mint→navy→plum, dark olive→green→lavender);
+          page backgrounds correct
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Domain-specific oscilloscope aesthetic (dark panel + glowing trace
-          density) is a publication-level design choice clearly above generic defaults.
-          Warm chrome contrast with dark panel is well-executed.
+        comment: Style-guide baseline; bold ink annotation labels, nothing further
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid removed, axis lines and ticks removed, generous margins, elevated
-          legend background. Good refinement but scope panel border treatment is default;
-          explicit polish on that boundary would lift further.
+        comment: Raster runs edge to edge (expand 0) with no panel frame, ticks or
+          grid, annotation crosshair placed inside the open eye
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Density coloring naturally guides the eye to high-traffic trace regions;
-          annotated eye measurements (height=0.68V, width=0.79UI) provide quantitative
-          story; dashed signal-level lines add context. Clear visual hierarchy.
+        passed: false
+        comment: Eye measurements are the spec's optional annotations; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,30 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: 2D density heatmap overlaying NRZ signal traces — authentic
-          eye diagram'
+        comment: Density eye diagram; only colorbar and eye height/width annotations,
+          which C5 allows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Color intensity via density heatmap; time axis in UI; voltage axis
-          with NRZ levels; Gaussian noise; jitter on transition times; sigmoid filter
-          for bandwidth limiting; optional eye measurements annotated
+        comment: 'C1–C5 met: folded 2 UI window, density coloring, levels as densest
+          bands, sigmoid transitions, no reference lines'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time (UI), Y=voltage (V), fill=density — all correctly mapped;
-          axes cover full signal range
+        comment: Time and voltage correctly mapped; bins derived from data, no aliasing
+          stripes
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''eye-diagram-basic · python · letsplot · anyplot.ai'' —
-          correct format; legend ''Trace Density'' with colorbar is appropriate'
+        comment: Correct title; colorbar titled 'Trace Density'
     data_quality:
       score: 15
       max: 15
@@ -173,24 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all eye diagram features: overlapping traces, density variation,
-          clear eye opening, jitter (transitional blur), noise (speckle), NRZ bit
-          transitions, 2 UI window'
+        comment: Crossings, two eyes, noise thickening, jitter at crossings, partial
+          eyes at edges
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic NRZ signal integrity scenario with 400 traces, 150 samples/UI,
-          σ_noise=5%, σ_jitter=3% — values typical for PCB/SerDes signal integrity
-          analysis
+        comment: Simulated NRZ link, 400 traces, 150 samples/UI
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Voltage range [-0.3, 1.3] V with 0/1 NRZ levels; 2 UI time window;
-          all values correct for NRZ signal integrity context
+        comment: 'Checked: levels at 0 and 1 V, noise sigma 0.05, jitter sigma 0.03
+          UI in code; eye height 0.76 V and width 0.87 UI measured at the eye centre
+          (0.5 UI, mid-level) — plausible for these parameters'
     code_quality:
       score: 10
       max: 10
@@ -200,66 +189,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → theme tokens → data generation → 2D
-          histogram → annotation DataFrames → plot → save'
+        comment: Top to bottom; ramp_color and open_run are short helpers above first
+          use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no extraneous packages
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-structured; complexity appropriate for the eye measurement algorithm;
-          no over-engineering
+        comment: histogram2d for density; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current letsplot API
+        comment: plot-{THEME}.png and .html via ggsave
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ggplot() + geom_raster() + scale/theme layers — idiomatic grammar
-          of graphics; guide_colorbar() for colorbar control; layer_tooltips() for
-          interactive tooltips
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: layer_tooltips() with .format() and .line() chains is distinctively
-          letsplot; geom_raster for efficient large-array rendering; ggsave scale=4
-          for high-res export; HTML output for interactivity
+        comment: ggplot + geom_raster with fill mapping, scale_fill_gradientn, guide_colorbar(nbin=256),
+          column constants read directly as axis titles
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with column-referenced lines for HTML inspection
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:53:31Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - hover-tooltips
   - html-export
+  - custom-colormap
   patterns:
   - data-generation
-  - matrix-construction
+  - iteration-over-groups
   dataprep:
   - binning
   - normalization
   styling:
-  - custom-colormap
+  - minimal-chrome
