@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-11-30
@@ -35,16 +35,18 @@ ORDER = "order"  # role: extra
 ANGLE = "angle"  # role: extra
 VERTEX = "vertex"  # role: extra
 
-# Data: Higgs boson production via gluon fusion, g + g → [t loop] → H → γ + γ.
+# Data: Higgs boson production and decay, g + g → [t loop] → H → [t loop] → γ + γ.
 # All 4 particle types: fermion (straight + arrows), photon (wavy), gluon (curly), boson (dashed).
 # Replace the vertices and the line lists below to draw another process.
-v1 = (2.5, 5.5)  # upper-left triangle vertex (g-t-t)
-v2 = (2.5, 1.5)  # lower-left triangle vertex (g-t-t)
-v3 = (5.2, 3.5)  # right triangle vertex (t-t-H)
-v4 = (7.5, 3.5)  # Higgs decay vertex (H-γ-γ)
+v1 = (2.4, 5.2)  # upper-left corner of the first triangle (g-t-t)
+v2 = (2.4, 1.8)  # lower-left corner of the first triangle (g-t-t)
+v3 = (4.0, 3.5)  # right corner of the first triangle (t-t-H)
+v4 = (6.0, 3.5)  # left corner of the second triangle (H-t-t)
+v5 = (7.6, 5.2)  # upper-right corner of the second triangle (t-t-γ)
+v6 = (7.6, 1.8)  # lower-right corner of the second triangle (t-t-γ)
 
-# Straight lines: fermion triangle edges + dashed Higgs boson propagator
-fermion_edges = [(v2, v1, "t1"), (v1, v3, "t2"), (v3, v2, "t3")]
+# Straight lines: two closed fermion loops, each circulating clockwise, plus the dashed Higgs propagator
+fermion_edges = [(v1, v3, "t1"), (v3, v2, "t2"), (v2, v1, "t3"), (v4, v5, "t4"), (v5, v6, "t5"), (v6, v4, "t6")]
 straight_df = pd.DataFrame(
     [
         {X_POS: f[0], Y_POS: f[1], X_END: t[0], Y_END: t[1], PARTICLE: "fermion", LABEL: "t", LINE_ID: pid}
@@ -67,15 +69,15 @@ arrows_df = pd.DataFrame(
     ]
 )
 
-# Wavy paths (photon) — sinusoidal transverse offset
+# Wavy paths (photon): sinusoidal transverse offset, zero at both ends so the wave starts and ends on a vertex
 n_wavy = 200
 wavy_paths = []
-for x0, y0, x1, y1, lid in [(*v4, 9.2, 5.8, "γ1"), (*v4, 9.2, 1.2, "γ2")]:
+for x0, y0, x1, y1, lid in [(*v5, 8.9, 6.0, "γ1"), (*v6, 8.9, 1.0, "γ2")]:
     t = np.linspace(0, 1, n_wavy)
     dx, dy = x1 - x0, y1 - y0
     length = np.hypot(dx, dy)
     nx, ny = -dy / length, dx / length
-    offset = 0.22 * np.sin(2 * np.pi * 8 * t)
+    offset = 0.2 * np.sin(2 * np.pi * 5 * t)
     wavy_paths.append(
         pd.DataFrame(
             {
@@ -89,10 +91,10 @@ for x0, y0, x1, y1, lid in [(*v4, 9.2, 5.8, "γ1"), (*v4, 9.2, 1.2, "γ2")]:
         )
     )
 
-# Curly paths (gluon) — helical loop offset
-n_curly, n_loops, loop_r = 400, 5, 0.26
+# Curly paths (gluon): helical loop offset
+n_curly, n_loops, loop_r = 400, 4, 0.24
 curly_paths = []
-for x0, y0, x1, y1, lid in [(0.3, 5.5, *v1, "g1"), (0.3, 1.5, *v2, "g2")]:
+for x0, y0, x1, y1, lid in [(0.3, 5.2, *v1, "g1"), (0.3, 1.8, *v2, "g2")]:
     dx, dy = x1 - x0, y1 - y0
     length = np.hypot(dx, dy)
     tx, ty = dx / length, dy / length
@@ -114,24 +116,24 @@ for x0, y0, x1, y1, lid in [(0.3, 5.5, *v1, "g1"), (0.3, 1.5, *v2, "g2")]:
 
 path_df = pd.concat(wavy_paths + curly_paths, ignore_index=True)
 
-# Particle labels colored by type; each top-quark label sits just outside its own edge
-cx, cy = np.mean([v1[0], v2[0], v3[0]]), np.mean([v1[1], v2[1], v3[1]])
+# Particle labels colored by type; each top-quark label sits just outside its own edge, away from its loop's centre
+centres = [np.mean(corners, axis=0) for corners in [(v1, v2, v3)] * 3 + [(v4, v5, v6)] * 3]
 label_df = pd.DataFrame(
     [
         {
-            X_POS: x + 0.55 * (x - cx) / np.hypot(x - cx, y - cy),
-            Y_POS: y + 0.55 * (y - cy) / np.hypot(x - cx, y - cy),
+            X_POS: x + 0.5 * (x - c[0]) / np.hypot(x - c[0], y - c[1]),
+            Y_POS: y + 0.5 * (y - c[1]) / np.hypot(x - c[0], y - c[1]),
             LABEL: "t",
             PARTICLE: "fermion",
         }
-        for x, y in zip(arrows_df[X_POS], arrows_df[Y_POS], strict=True)
+        for x, y, c in zip(arrows_df[X_POS], arrows_df[Y_POS], centres, strict=True)
     ]
     + [
         {X_POS: (v3[0] + v4[0]) / 2, Y_POS: v3[1] + 0.5, LABEL: "H", PARTICLE: "boson"},
-        {X_POS: 1.0, Y_POS: 6.2, LABEL: "g", PARTICLE: "gluon"},
-        {X_POS: 1.0, Y_POS: 0.8, LABEL: "g", PARTICLE: "gluon"},
-        {X_POS: 8.8, Y_POS: 6.2, LABEL: "γ", PARTICLE: "photon"},
-        {X_POS: 8.8, Y_POS: 0.8, LABEL: "γ", PARTICLE: "photon"},
+        {X_POS: 1.1, Y_POS: 5.9, LABEL: "g", PARTICLE: "gluon"},
+        {X_POS: 1.1, Y_POS: 1.1, LABEL: "g", PARTICLE: "gluon"},
+        {X_POS: 9.25, Y_POS: 5.55, LABEL: "γ", PARTICLE: "photon"},
+        {X_POS: 9.25, Y_POS: 1.45, LABEL: "γ", PARTICLE: "photon"},
     ]
 )
 
@@ -141,7 +143,9 @@ vertex_df = pd.DataFrame(
         {X_POS: v1[0], Y_POS: v1[1], VERTEX: "g-t-t"},
         {X_POS: v2[0], Y_POS: v2[1], VERTEX: "g-t-t"},
         {X_POS: v3[0], Y_POS: v3[1], VERTEX: "t-t-H"},
-        {X_POS: v4[0], Y_POS: v4[1], VERTEX: "H-γ-γ"},
+        {X_POS: v4[0], Y_POS: v4[1], VERTEX: "H-t-t"},
+        {X_POS: v5[0], Y_POS: v5[1], VERTEX: "t-t-γ"},
+        {X_POS: v6[0], Y_POS: v6[1], VERTEX: "t-t-γ"},
     ]
 )
 
