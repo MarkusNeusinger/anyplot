@@ -12,158 +12,162 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 76
 review:
   strengths:
-  - 'Faithful logistic-map bifurcation diagram: 5000 r-values × 200 post-transient
-    samples (~1M points) spanning r=2.5–4.0, capturing the full period-doubling cascade
-    into chaos exactly as the spec requires'
-  - Density-aware marker strategy — larger opaque markers on the sparse stable branch,
-    sub-pixel low-alpha markers on the dense chaotic fan — combats overplotting cleanly
-  - 'Semantic three-regime coloring (Stable→brand green #009E73, Period-Doubling→blue,
-    Chaos→matte-red) tells the route-to-chaos story and is justified as an Imprint
-    semantic-exception mapping'
-  - Distinctive seaborn JointGrid with a per-regime marginal KDE on the y-axis adds
-    real density insight rather than decoration
-  - Key bifurcation points (Period-2 r≈3.0, Period-4 r≈3.449, Period-8 r≈3.544) annotated
-    with dashed rules and non-overlapping labels
-  - 'Both light and dark renders are fully theme-correct: warm backgrounds, identical
-    data colors, all chrome readable; canvas exactly 3200×1800'
-  - Clean, flat, deterministic script (no RNG, fixed x0=0.5); all imports used; custom
-    legend uses readable marker proxies since the real markers are sub-pixel
+  - 'Faithful logistic-map computation: 5000 r values from 2.5 to 4.0, 300 transient
+    steps discarded and 200 kept, so the full cascade from the fixed point through
+    period 2, 4, 8 into chaos and its periodic windows is visible'
+  - 'Density-aware marker sizing: s=2 on the sparse stable branch and sub-pixel s=0.5
+    on the dense regions, rasterized scatter keeps the output light'
+  - Period-doubling points at r≈3.0, 3.449, 3.544 are labelled and tied to their splits
+    by thin dashed marker lines, as the Notes ask
+  - 'Both renders theme-correct: warm backgrounds, all chrome from theme tokens and
+    readable, identical data colors'
+  - Clean, deterministic flat script; all imports used
   weaknesses:
-  - Marginal y-axis KDE is quite narrow (ratio=8) and the green stable hump protrudes
-    slightly past the marginal panel; could be tightened or the marginal clip refined
-    for a cleaner edge
-  - Tick labels at 8pt are on the smaller side for mobile (~400px) scaling — readable
-    at full res but the lower bound of comfortable
-  - Period-4 (r≈3.449) and Period-8 (r≈3.544) annotation labels sit fairly close in
-    the upper band; they do not overlap but the horizontal breathing room between
-    them is tight
+  - 'SC-01 (both): on a -basic spec the file adds a regime color channel derived from
+    r thresholds (Stable/Period-Doubling/Chaos) and a right-hand marginal KDE panel,
+    both excluded by the spec''s single-diagram bullet → one color (#009E73) for all
+    points and a plain axes without the marginal. Likely cause: the ''Regime'' column
+    with palette per regime, and sns.JointGrid with sns.kdeplot on ax_marg_y.'
+  - 'VQ-03, SC-02 (both): the chaotic fan saturates to an almost solid red block,
+    densest at its upper edge from r≈3.6 to 4.0, so the texture of denser and sparser
+    bands the spec asks for is partly lost → lower alpha (about 0.1-0.2) or fewer
+    kept iterations so bands read as texture. Likely cause: alpha=0.5 on ~860k chaos
+    points with s=0.5.'
+  - 'VQ-02 (both): the Period-8 label ''r ≈ 3.544'' at y=0.96 runs into the upper
+    edge of the chaotic fan near r≈3.6-3.65 → place the label clear of the data (e.g.
+    lower y or left of the marker line). Likely cause: the Period-8 entry (3.544,
+    ..., 3.60, 0.96, ''left'') in bifurcation_points.'
+  - 'VQ-07 (both): the three categorical series use Imprint positions 1, 3 and 5 (#009E73,
+    #4467A3, #AE3030) instead of the canonical order 1-2-3, and the labels imply no
+    real-world colors → canonical order (moot once the regime channel is removed).
+    Likely cause: the palette dict with ''#4467A3'' and ''#AE3030''.'
+  - 'Suggestion: thin marker lines could be drawn in INK_MUTED at a slightly higher
+    alpha so the dashed lines read on the dark render as clearly as on the light one.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), no pure white anywhere. Elevated legend box slightly lighter.
-      Chrome: Title "bifurcation-basic · python · seaborn · anyplot.ai" centered in dark ink, fully readable.
-        X label "Growth Rate (r)" and Y label "Steady-State Population (x)" dark, readable. Tick labels
-        (2.6–4.0 on x, 0.0–1.0 on y) in soft ink, readable. Upper-left legend "Regime: Stable/Period-Doubling/Chaos"
-        with colored marker proxies, dark-ink text. Annotations Period-2/Period-4/Period-8 with dashed grey rules.
-      Data: Stable branch in brand green #009E73 (left, ~0.6), period-doubling fork in blue (#4467A3), chaotic
-        fan in matte red (#AE3030). Marginal y-KDE on the right mirrors the regime colors. First series = #009E73 confirmed.
+      Background: warm off-white #FAF8F1, legend frame slightly elevated.
+      Chrome: title 'bifurcation-basic · python · seaborn · anyplot.ai' in dark ink, axis titles 'Growth Rate (r)' and 'Steady-State Population (x)', ticks 2.6-4.0 and 0.0-1.0 in soft ink; upper-left 'Regime' legend; dashed grey marker lines at r=3.0, 3.449, 3.544 with two-line labels in the top band. All readable; the 'r ≈ 3.544' label touches the top of the chaotic fan.
+      Data: green #009E73 stable line from 0.6 rising to 0.667 at r=3, blue #4467A3 period-2/4/8 branches, red #AE3030 chaotic fan from r≈3.57 to 4.0 with white periodic-window stripes; the fan is densely saturated near its upper edge. A right marginal panel shows per-regime KDEs. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), not pure black. Legend box slightly elevated (#242420).
-      Chrome: Title, axis labels, and tick labels all rendered in light ink (#F0EFE8 / #B8B7B0) and clearly
-        readable against the dark surface. No dark-on-dark failures. Legend text light and legible. Dashed
-        rules and annotation labels visible.
-      Data: Identical data colors to the light render — green stable branch, blue bifurcation tree, red chaos
-        fan, matching marginal KDE. Only chrome flipped; data palette unchanged.
+      Background: warm near-black #1A1A17, legend frame #242420.
+      Chrome: title, axis titles, ticks, legend text and bifurcation labels in light ink, all readable; no dark-on-dark text. Dashed marker lines dim but visible.
+      Data: same green, blue and red as the light render; the chaotic fan reads as a near-solid red mass with dark periodic-window stripes; marginal KDE fills darker but colors identical.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All fonts explicitly set and readable in both themes; tick labels
-          at 8pt are at the lower comfortable bound for mobile
+        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt (style-guide
+          sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Annotations spread across the empty upper band; legend sits in open
-          space; no collisions
+        passed: false
+        comment: The Period-8 label 'r ≈ 3.544' runs into the upper edge of the chaotic
+          fan (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'Density-aware markers: larger on stable branch, sub-pixel + alpha
-          on chaotic fan; legend proxies readable'
+        passed: false
+        comment: Stable and period-doubling branches read as thin lines; the chaotic
+          fan saturates to an almost solid red block in its upper part (defect line);
+          legend proxies visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues, green/blue/red also spatially separated
+        comment: Green, blue and red regimes are also separated by position along
+          r; contrast fine on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800; good proportions; nothing clipped
+        comment: 3200x1800, the diagram fills the canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with variable symbols (r), (x)
+        comment: '''Growth Rate (r)'' and ''Steady-State Population (x)'' descriptive
+          with symbols'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; semantic-exception mapping; theme backgrounds
-          correct both renders'
+        passed: false
+        comment: 'First series #009E73 and theme backgrounds correct, but the three
+          regimes skip to Imprint positions 3 and 5 instead of the canonical order
+          (defect line)'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Custom semantic palette, JointGrid + marginal KDE, intentional density-aware
-          styling
+        passed: false
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, elevated legend
+          frame; nothing beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Spines despined, generous whitespace, subtle annotation rules; uninformative
-          x-marginal removed
+        passed: false
+        comment: Spines and tick styling meet the style guide; no refinement beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Regime coloring + bifurcation annotations guide the eye through the
-          route to chaos
+        passed: false
+        comment: Regime coloring is an unasked addition and earns no credit; the bifurcation
+          labels are what the Notes ask for
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct logistic-map bifurcation diagram
+        passed: false
+        comment: Correct bifurcation diagram, but on a -basic spec it adds a derived
+          regime color channel and a marginal KDE panel (C5) (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Tiny low-alpha points, full cascade, transient discard (300), bifurcation
-          labels, r 2.5-4.0
+        passed: false
+        comment: 'Tiny translucent points, full cascade, transient discard, labelled
+          splits at 3.0/3.449/3.544, r 2.5-4.0 present; C2 partly missed: chaos region
+          saturates toward a solid block (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: r on x, x on y, full ranges shown
+        comment: r on x, x on y, axes 2.5-4.0 and 0-1 show all data at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels match regimes
+        comment: Mandated title format; legend 'Regime' entries match the marks
     data_quality:
       score: 15
       max: 15
@@ -173,19 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Stable, period-doubling, and chaotic regimes all clearly shown
+        comment: Fixed point, period-2/4/8 splits, chaos and periodic windows (r≈3.63,
+          3.74, 3.83) all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical logistic map; neutral, educational
+        comment: Canonical logistic map with population/growth-rate labels; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: r 2.5-4.0, x 0-1 — correct domain
+        comment: 'Checked: fixed point 1-1/r reads 0.60 at r=2.5 and ~0.667 at r=3.0
+          on the axis; splits sit on the dashed lines at 3.0, 3.449, 3.544; values
+          come from iterating the map'
     code_quality:
       score: 10
       max: 10
@@ -195,49 +202,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (fixed x0=0.5, no RNG)
+        comment: Deterministic (x0=0.5, no RNG)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used (incl. Line2D for proxies)
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-commented, appropriate complexity, no fake UI
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png at dpi=400, no bbox_inches=tight
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png, current API
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: High-level sns.set_theme/scatterplot/kdeplot; some matplotlib for
-          fine control
+        passed: false
+        comment: sns.set_theme, sns.scatterplot, sns.despine; default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: JointGrid with per-regime marginal KDE — a distinctive seaborn capability
+        passed: false
+        comment: JointGrid + marginal kdeplot serve the excluded marginal panel and
+          earn no credit
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 15913
+    code: no_visible_improvement
+    note: '#15913 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

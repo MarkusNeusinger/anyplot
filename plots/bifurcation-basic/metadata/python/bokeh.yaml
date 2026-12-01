@@ -2,164 +2,166 @@ library: bokeh
 language: python
 specification_id: bifurcation-basic
 created: '2026-03-20T20:28:57Z'
-updated: '2026-06-17T04:44:21Z'
-generated_by: claude-opus
-workflow_run: 27666023890
+updated: '2026-12-01T14:57:44Z'
+generated_by: claude-sonnet
+workflow_run: 46671951228
 issue: 4415
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 82
 review:
   strengths:
-  - Correct logistic-map bifurcation diagram showing the full period-doubling cascade
-    from a stable fixed point into chaos, with periodic windows (e.g. the period-3
-    window near r=3.83) clearly visible.
-  - 'Regime-based Imprint coloring tells the route-to-chaos story: stable=brand green
-    #009E73, period-2=blue, period-4=lavender, chaos=matte-red — first series is correctly
-    #009E73.'
-  - Density-aware alpha (0.65 stable -> 0.30 chaos) and tiny size=2 markers across
-    ~450k points create an effective density visualization that holds contrast on
-    both surfaces.
-  - Boxed annotations + dashed Span guides mark the key bifurcation points (r=3.0,
-    3.449, 3.57) with theme-adaptive elevated backgrounds, readable over the dense
-    fan.
-  - 'Theme-adaptive chrome flips correctly: warm off-white #FAF8F1 (light) and warm
-    near-black #1A1A17 (dark); data colors identical between renders, only chrome
-    flips.'
-  - Idiomatic bokeh — ColumnDataSource, vectorized np.select for color/alpha, HoverTool
-    + live HTML artifact, and the canonical 3200x1800 canvas via the Selenium screenshot
-    pattern.
+  - Correct logistic-map bifurcation diagram over r 2.5-4.0 with the full cascade
+    (period-2, -4, -8 splits) into chaos and clean periodic windows such as period-3
+    near r=3.83; no transient smear.
+  - 'Tiny size=2 points with alpha 0.30-0.65 across 450k points give a true density
+    rendering: thin stable branches and a banded chaotic texture in both themes.'
+  - Key bifurcation points labeled at their values (r ≈ 3, 3.449, 3.57) and tied to
+    thin dashed Span marker lines, in translucent theme-adaptive boxes placed away
+    from the branches.
+  - 'Theme chrome flips correctly (#FAF8F1 / #1A1A17) and the canvas is painted edge
+    to edge in the page color, with no border artifact.'
+  - Vectorized data generation (all r iterated together) and a ColumnDataSource built
+    from a DataFrame with per-row alpha mapped by field name.
+  - HoverTool with snap_to_data and wheel zoom make the HTML artifact explorable down
+    to individual orbit values.
   weaknesses:
-  - Annotation text (30pt) sits on top of the dense chaotic fan; the 'r=3.449 Period-4'
-    and 'r=3.57 Onset of chaos' boxes are close together near the top edge — readable
-    but slightly busy. Consider nudging the chaos label down/left a touch for more
-    breathing room.
-  - Annotation font (30pt) is smaller than the 34pt tick labels; when scaled to ~400px
-    mobile the bifurcation-point labels become tight. Could bump to ~34pt to match.
-  - Stable (green) and chaos (red) regimes rely partly on color; they are spatially
-    separated along x so position disambiguates for CVD viewers, but a brief in-axis
-    note or persistent regime key would reinforce the encoding.
+  - 'SC-01, VQ-07 (both): the points are colored by a derived regime variable (green
+    before r=3.0, blue to 3.449, lavender to 3.5699, red after), a color channel the
+    -basic spec neither requires nor offers, and the ordered regimes take unrelated
+    categorical positions 1, 3, 2, 5 → draw every point in #009E73 and let the labeled
+    marker lines carry the regimes. Likely cause: the np.select over regime_cuts/regime_colors
+    feeding the FILL column.'
+  - 'Suggestion: annotation labels at 30pt could match the 34pt tick labels.'
+  - 'Suggestion: the ''Onset of chaos'' box could sit a little lower so it reads as
+    attached to its marker line rather than to the top edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white ~#FAF8F1 (not pure white), with a subtle low-alpha grid.
-      Chrome: bold dark title "bifurcation-basic · python · bokeh · anyplot.ai" top-left; x-axis "Growth Rate (r)" 2.5–4.0; y-axis "Steady-State Population (x)" 0–1; all tick/axis/title text dark and clearly readable. No axis lines/ticks (minimal L-frame).
-      Data: green stable branch (#009E73) to r≈3.0, blue period-2 split, lavender period-4, dense red chaotic fan with visible periodic windows. First series is #009E73. Boxed annotations + dashed vertical guides at r=3.0/3.449/3.57.
+      Background: warm off-white #FAF8F1 edge to edge (measured at the canvas corners and edges), subtle low-alpha grid.
+      Chrome: bold dark title "bifurcation-basic · python · bokeh · anyplot.ai" top-left; italic axis titles "Growth Rate (r)" (ticks 2.5-4) and "Steady-State Population (x)" (ticks 0-1) in dark ink, tick labels in soft dark grey; all readable. No axis lines or ticks.
+      Data: single green (#009E73) branch from x=0.6 at r=2.5 to the split at r=3.0, blue period-2 branches to r=3.449, lavender period-4/period-8 splits, then a dense matte-red chaotic fan with pale periodic-window stripes (wide period-3 window near r=3.83). Three thin dashed grey Span lines at r=3.0, 3.449, 3.57 with boxed bold labels "r ≈ 3 / Period-2", "r ≈ 3.449 / Period-4", "r ≈ 3.57 / Onset of chaos".
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17 (not pure black).
-      Chrome: light title and axis/tick labels, all clearly readable; no dark-on-dark failures. Annotation boxes use elevated near-black with light text.
-      Data: colors identical to light render (green/blue/lavender/red); red chaotic fan reads well on the dark surface. Brand green #009E73 visible.
+      Background: warm near-black #1A1A17 edge to edge, no light border line.
+      Chrome: light title, axis titles and tick labels, all clearly readable; label boxes use the elevated near-black fill with light text; no dark-on-dark text.
+      Data: green, blue, lavender and red are identical to the light render; the red fan reads as a brighter texture on the dark surface, periodic windows appear as dark stripes. Brand green #009E73 visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All fonts explicit and readable in both themes; 30pt annotations
-          tight when scaled to mobile.
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, labels 30pt bold; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Boxed annotations sit over the dense fan; two top labels are close
-          but readable.
+        comment: Boxed labels sit clear of the branches and of each other; no text
+          collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size=2 + density-aware alpha across ~450k points; excellent for dense
-          scatter.
+        comment: 'size=2 points with alpha 0.30-0.65 over 450k points: stable branches
+          read as thin lines, chaos as a banded texture'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Regimes spatially separated; not red-green as sole signal.
+        comment: Regimes separated by position along r; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; good proportions, nothing clipped.
+        comment: Canvas gate passed; drawing fills the canvas, balanced margins, no
+          edge artifacts
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with parameter symbols.
+        comment: Growth Rate (r) / Steady-State Population (x)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; Imprint colors; correct theme backgrounds
-          in both renders.'
+        passed: false
+        comment: Chrome correct in both themes, but the ordered regimes (period-1,
+          -2, -4, chaos) are drawn in unrelated categorical positions 1, 3, 2, 5 (defect
+          line)
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Custom semantic regime palette, theme-adaptive chrome, intentional
-          hierarchy.
+        passed: false
+        comment: Style-guide baseline; the regime color channel is variant creep and
+          earns no credit
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Axis lines/ticks removed, subtle 0.12 grid, generous borders.
+        passed: false
+        comment: Labels placed on the side of each guide away from the branches (right-aligned
+          for the first two, left for the chaos onset) in translucent elevated boxes
+          so they hold over the fan
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Regime coloring + annotated bifurcation points narrate the route
-          to chaos; top labels slightly crowded.
+        passed: false
+        comment: Bifurcation labels are what the Notes ask; the regime coloring is
+          an unasked addition and earns no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Logistic-map bifurcation diagram.
+        passed: false
+        comment: Correct bifurcation diagram, but a color channel driven by a derived
+          regime variable is variant creep on a -basic spec (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Transients discarded (300), 150 kept, density viz, labeled bifurcations,
-          r in [2.5,4.0].
+        comment: Small translucent points, full cascade, transients discarded (300),
+          labeled bifurcation points with thin dashed markers, r 2.5-4.0 (C1-C5 met
+          apart from the color creep scored in SC-01)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=r, Y=x; full ranges shown.
+        comment: X=r, Y=x, axes fitted to the data, readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; no legend needed (regime annotations
-          + guides).
+        comment: Mandated title; regime colors are directly labeled by the boxed labels
+          at their boundaries
     data_quality:
       score: 15
       max: 15
@@ -169,19 +171,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full cascade period-1 -> chaos with periodic windows.
+        comment: Period-1 through period-8 splits, chaos, periodic windows (period-3
+          at r~3.83)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Canonical logistic map; neutral.
+        comment: Canonical logistic map, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: r 2.5–4.0, x 0–1; ~450k points (>100k spec).
+        comment: 'Checked in the render: first split at r=3.0, second at 3.449, chaos
+          onset ~3.57, x in 0-1, x*=1-1/r=0.6 at r=2.5'
     code_quality:
       score: 10
       max: 10
@@ -191,60 +195,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes.
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic (fixed x0=0.5, no RNG).
+        comment: Deterministic iteration from x0=0.5
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized np.select for color/alpha.
+        comment: Vectorized iteration over all r at once; np.select for per-row color/alpha
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png + .html; current API.
-    library_features:
-      score: 9
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, figure, scatter, proper bokeh patterns.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: HoverTool, Span guides, Label annotations, live HTML artifact.
+        comment: ColumnDataSource built from a DataFrame with alpha mapped by field
+          name; Span and Label annotation models via add_layout
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool with snap_to_data over a 450k-point source plus wheel_zoom
+          in the HTML artifact
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T14:53:46Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - hover-tooltips
   - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - columndatasource
-  dataprep: []
+  dataprep:
+  - iterative-simulation
   styling:
-  - minimal-chrome
   - alpha-blending
-  - grid-styling
+  - minimal-chrome

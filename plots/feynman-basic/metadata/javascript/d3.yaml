@@ -2,130 +2,131 @@ library: d3
 language: javascript
 specification_id: feynman-basic
 created: '2026-06-03T06:18:02Z'
-updated: '2026-06-03T06:48:30Z'
+updated: '2026-12-01T15:02:56Z'
 generated_by: claude-sonnet
-workflow_run: 26866983672
+workflow_run: 46673068089
 issue: 4667
-language_version: 22.22.3
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 85
 review:
   strengths:
-  - Custom wavyPath and gluonPath functions using d3.line() with parametric geometry
-    produce physically accurate Feynman line styles — sophisticated D3 path generation
-  - 'Correct Imprint palette assignment with intentional physics semantics: green
-    for matter (fermions), purple for electromagnetic force (photon), blue for strong
-    force (gluon), ochre for scalar bosons'
-  - 'Full theme adaptivity: vertex dots, time axis, panel dividers, and all text correctly
-    use t.ink / t.inkSoft / t.grid tokens — both renders are crisp and readable'
-  - Three distinct quantum processes (QED, QCD, Higgs) in a single composition with
-    clear section labels and time axis creates a strong educational narrative
-  - Legend built from actual SVG path samples (not colored rectangles) matches the
-    diagram lines exactly
+  - One complete gg → H → γγ diagram with all four line types — curly gluons, solid
+    top-quark loops with arrows, a dashed Higgs, wavy photons — distinguishable by
+    shape alone
+  - Fermion arrows run consistently around each closed top-quark loop, as the spec's
+    loop convention asks
+  - d3.line path generator builds the parametric photon wave and gluon loops; SVG
+    marker defs with orient=auto place the arrows
+  - Vertex dots come from a d3 data join and flip with t.ink; all chrome uses theme
+    tokens and reads cleanly in both renders
+  - Data block follows the spec's propagator records (from_vertex, to_vertex, type,
+    label) with role constants, ready for adaptation
   weaknesses:
-  - Section labels ('QED · e⁻e⁺ → γ* → μ⁻μ⁺', 'QCD · q q̄ → g', 'Higgs · q q̄ → H')
-    at 15px CSS (30px actual at 2×dsr) are slightly small for the 3200px canvas —
-    bumping to 17–18px would improve mobile readability
-  - Right sub-panels (QCD and Higgs) feel slightly compact relative to the dominant
-    QED panel; allocating slightly more horizontal space to the right (e.g., shift
-    divider from 62.5% to 58%) would balance the composition
+  - 'CQ-01 (code): line 89 `function drawLine(...)` grows to about 18 lines and holds
+    the drawing of every propagator and every key sample, with the diagram/key choice
+    hidden in `sw === SW ? 7 : 3` → draw the propagators in a loop at the top level
+    with the per-type branch written out, and keep only the pure path helpers wavyPath
+    and gluonPath. Likely cause: one helper shared by the diagram and the legend.'
+  - 'Suggestion: the bottom photon label γ sits close to the wave''s first crest;
+    a slightly larger offset would give it the same breathing room as the upper γ.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white
-      Chrome: Title "feynman-basic · javascript · d3 · anyplot.ai" in dark bold ink, ~75% canvas width. Subtitle "QED & QCD Feynman Diagrams · All Four Particle Types" in secondary ink below. Section labels ("QED · e⁻e⁺ → γ* → μ⁻μ⁺", "QCD · q q̄ → g", "Higgs · q q̄ → H") in t.inkSoft. Time axis arrow in t.inkSoft. Panel dividers as dashed grid-colored lines. Particle labels in respective particle colors.
-      Data: Fermion lines in #009E73 (palette[0]) with directional arrows. Photon propagator as wavy line in #C475FD (palette[1]). Gluon propagator as curly/looped line in #4467A3 (palette[2]). Higgs scalar boson as dashed line in #BD8233 (palette[3]). Vertex dots filled with t.ink (dark). Legend at bottom with SVG path samples for each type.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background. No contrast failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "feynman-basic · javascript · d3 · anyplot.ai" bold dark ink, centered at top (~33 % width). Bottom row: a thin inkSoft time arrow labelled "time" at left, then a key with line samples for Fermion (t), Photon (γ), Gluon (g), Scalar boson (H) in inkSoft text. All readable.
+      Data: symmetric bow-tie gg → H → γγ: two blue (#4467A3) curly looped gluons from the left corners into a green (#009E73) top-quark triangle with arrows running around the loop; a dashed ochre (#BD8233) Higgs line to a second green triangle; two lavender (#C475FD) wavy photons leaving to the right corners. Six dark vertex dots at the interaction points. Labels g, t, H, γ in bold italic, each in its line's color beside its own line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface, not pure black
-      Chrome: Title and all text render in light/cream ink (t.ink = #F0EFE8 in dark theme). Section labels and time axis in t.inkSoft (lighter tone). Panel dividers in subtle t.grid. All chrome correctly flipped for dark theme.
-      Data: Data colors IDENTICAL to light render — fermion lines remain #009E73, photon wavy lines remain #C475FD, gluon curly lines remain #4467A3, Higgs dashed lines remain #BD8233. Vertex dots flip to light-colored (t.ink in dark = #F0EFE8) — correct theme adaptation.
-      Legibility verdict: PASS — all text clearly readable against near-black background. No dark-on-dark failures detected. Brand green #009E73 clearly visible on dark surface.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink, time arrow, "time" and key text in light inkSoft; no dark-on-dark anywhere.
+      Data: line colors identical to the light render (green, lavender, blue, ochre); vertex dots flip to the light ink color. Brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (22px title, 16px subtitle, 20px particle
-          labels, 17px legend, 15px section labels). Readable in both themes. Section
-          labels at 15px CSS slightly small for 3200px canvas.
+        comment: All sizes set in px (title 26, particle symbols 30 bold italic, time
+          22, legend 20); readable in both themes, no dark-on-dark
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions in either render.
+        comment: Every particle label sits clear of its line and of the other labels;
+          the legend row and the time arrow share a baseline without touching
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All four line types clearly visible. Vertex dots prominent at r=7px
-          CSS. Arrows distinctly rendered.
+        comment: 3.5 px lines, r=8 vertex dots and 16 px fermion arrows are prominent;
+          legend samples drawn by the same function as the diagram lines and visible
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-optimised. Four distinct hue families (green/purple/blue/ochre).
-          No red-green conflict.
+        comment: Four Imprint hues, and the four line types are distinguishable by
+          shape alone, so color is never the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Three-panel layout fills 3200x1800 well. Balanced
-          whitespace. No cut-off content.
+        comment: Canvas gate passed (3200x1800); the symmetric diagram spans the canvas
+          with the key and time arrow in one bottom row; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correctly formatted. Time axis labeled. Section labels provide
-          context in lieu of traditional axis labels.
+        comment: N/A for data axes (spec permits none); time direction labelled 'time'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermion #009E73 (palette[0]), Photon #C475FD (palette[1]), Gluon
-          #4467A3 (palette[2]), Boson #BD8233 (palette[3]). Light bg #FAF8F1, dark
-          bg #1A1A17. Data colors identical across themes.'
+        comment: 'Fermions #009E73 (palette[0]), photons #C475FD, gluons #4467A3,
+          Higgs #BD8233; backgrounds #FAF8F1 / #1A1A17; data colors identical across
+          themes, vertex dots and chrome from t.ink / t.inkSoft'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Above typical default territory. Custom SVG path generators produce
-          Feynman-correct line styles. Physics-motivated color assignment. Multi-panel
-          layout with dashed dividers. Not quite publication-ready.
+        comment: 'Textbook typography decided beyond the baseline: particle symbols
+          set bold italic at 30 px in their own line color, a clear hierarchy over
+          the 20 px key'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clean — no axes, spines, or grid clutter. Subtle dashed panel dividers.
-          Theme-adaptive vertex dots. Right sub-panels slightly compact.
+        comment: Each label offset by hand to sit beside its own line; key and time
+          arrow aligned on one baseline row
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Three distinct quantum interactions with section labels and time
-          arrow. QED in dominant left panel. Educational narrative through legend.
+        comment: The diagram the spec prescribes, displayed cleanly; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -135,29 +136,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Feynman diagram with all four particle types: fermion (solid+arrow),
-          photon (wavy), gluon (curly), boson (dashed).'
+        comment: One Feynman diagram gg -> H -> gamma gamma, no additions beyond the
+          key and time label the spec allows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct line styles, directional arrows on fermions, vertex dots,
-          particle labels, time axis — all present.
+        comment: C1 all four line styles in one diagram; C2 arrows run around each
+          top loop in one direction (A->C->B->A, D->E->F->D); C3 dots at all six vertices,
+          every propagator labelled; C4 time left to right, symmetric; C5 key and
+          time label only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: QED, QCD, Higgs processes correctly constructed. Particle/antiparticle
-          arrow directions correct by physics convention.
+        comment: Propagators connect exactly the vertices of the records; lines meet
+          at the dots
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''feynman-basic · javascript · d3 · anyplot.ai'' correct.
-          Legend shows all four line types with SVG path samples.'
+        comment: Title 'feynman-basic · javascript · d3 · anyplot.ai'; key names all
+          four line types with their symbols
     data_quality:
       score: 15
       max: 15
@@ -167,88 +170,89 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four particle types shown. Both particles and antiparticles.
-          Three distinct interaction types (QED, QCD, Higgs).
+        comment: All four particle types, two closed fermion loops, incoming and outgoing
+          external legs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Standard textbook Feynman processes: e⁻e⁺ annihilation (QED), quark-gluon
-          interaction (QCD), quark-Higgs coupling — all real and well-known.'
+        comment: Gluon fusion Higgs production with diphoton decay, the LHC discovery
+          channel
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Arrow directions follow standard Feynman diagram convention. Vertex
-          topology physically correct for each process.
+        comment: 'Checked the topology: 6 vertices and 11 lines as the spec''s example;
+          top-quark loops in both triangles; each loop''s arrows consistent'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Two helper functions (wavyPath, gluonPath) justified by spec requirements.
-          No unnecessary abstraction or classes.
+        passed: false
+        comment: drawLine (about 18 lines) holds the drawing of every propagator and
+          every key sample (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic. All positions hard-coded, no RNG.
+        comment: Deterministic, hard-coded records
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports (d3 is global). No unused declarations.
+        comment: No imports; d3 global
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean chaining idiom. forEach loops for labels and legend are idiomatic.
-          No fake UI elements.
+        comment: Path geometry via d3.line; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: D3 is interactive library; harness emits both .png and .html correctly.
-          No filesystem writes in snippet.
+        comment: Mount-node contract kept; svg sized from ANYPLOT_SIZE; no animation
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Exemplary D3 idioms: select→append→attr chains, SVG defs for reusable
-          markers, theme tokens from window.ANYPLOT_TOKENS, SVG sized from window.ANYPLOT_SIZE.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Custom path generation via d3.line() with parametric geometry (sine-wave
-          and cycloidal arches) is distinctively D3. SVG marker elements for arrowheads.
-          Not quite 5/5 as path functions are standalone helpers rather than leveraging
-          D3 data binding for diagram structure.
+        comment: Data join (selectAll/data/join) for vertex dots, select/append/attr
+          chains, d3.line path generator for the wave and gluon geometry
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: SVG marker defs with orient=auto for the fermion arrows, reused in
+          the key
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
+  rendered_at: '2026-12-01T14:58:39Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
+  - annotations
+  - patches
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - minimal-chrome
