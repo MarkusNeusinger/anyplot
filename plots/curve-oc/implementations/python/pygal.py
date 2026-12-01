@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -97,7 +97,25 @@ custom_style = Style(
     opacity_hover=1.0,
 )
 
+# Line styles by plan position: dashes and widths back the color so plans stay distinguishable near p=0
+linestyles = [
+    {"width": "7px", "dasharray": "16, 10", "linecap": "round"},
+    {"width": "7px", "dasharray": "4, 8", "linecap": "round"},
+    {"width": "13px", "linecap": "round", "linejoin": "round"},
+    {"width": "7px", "linecap": "round", "linejoin": "round"},
+]
+
+# The base style's `.reactive{stroke-width}` sits on each path and beats the width inherited from
+# the series group, so the per-series widths are repeated on the path with !important.
 chart = pygal.XY(
+    css=[
+        "file://style.css",
+        "file://graph.css",
+        "inline:.series.serie-0 .reactive{stroke-width:7px!important}",
+        "inline:.series.serie-1 .reactive{stroke-width:7px!important}",
+        "inline:.series.serie-2 .reactive{stroke-width:13px!important}",
+        "inline:.series.serie-3 .reactive{stroke-width:7px!important}",
+    ],
     width=3200,
     height=1800,
     style=custom_style,
@@ -131,14 +149,6 @@ chart = pygal.XY(
     spacing=20,
 )
 
-# Line styles by plan position: dashes and widths back the color so plans stay distinguishable near p=0
-linestyles = [
-    {"width": 6, "dasharray": "16, 10", "linecap": "round"},
-    {"width": 6, "dasharray": "4, 8", "linecap": "round"},
-    {"width": 12, "linecap": "round", "linejoin": "round"},
-    {"width": 6, "linecap": "round", "linejoin": "round"},
-]
-
 for i, plan in enumerate(plans):
     chart.add(
         plan,
@@ -153,7 +163,7 @@ chart.add(
     f"AQL ({AQL:.0%})",
     [(AQL, 0), (AQL, Y_TOP)],
     show_dots=False,
-    stroke_style={"width": 3, "dasharray": "14, 8", "linecap": "round"},
+    stroke_style={"width": "4px", "dasharray": "14, 8", "linecap": "round"},
 )
 
 # LTPD vertical reference line
@@ -161,7 +171,7 @@ chart.add(
     f"LTPD ({LTPD:.0%})",
     [(LTPD, 0), (LTPD, Y_TOP)],
     show_dots=False,
-    stroke_style={"width": 3, "dasharray": "14, 8", "linecap": "round"},
+    stroke_style={"width": "4px", "dasharray": "14, 8", "linecap": "round"},
 )
 
 # Producer's risk point (alpha at AQL for n=100, c=2)
