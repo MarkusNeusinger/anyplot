@@ -12,128 +12,151 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/star-char
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/star-chart-constellation/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 88
+quality_score: 76
 review:
   strengths:
-  - 'Authentic real-star catalog: ~130 named stars across 21 constellations with accurate
-    RA/Dec/magnitude (Sirius mag -1.46 through faint members), giving exceptional
-    data realism and feature coverage'
-  - Correct north-polar azimuthal-equidistant projection yields a natural circular
-    sky boundary, exactly as the spec recommends; RA spokes every 2h and Dec circles
-    (+60/+30/0/-30) are clearly labelled
-  - 'Sophisticated layering: faint Milky Way band (galactic->equatorial transform),
-    muted background field stars, dashed amber ecliptic (with RA-seam break), soft
-    halos behind the brightest stars, and path-effect strokes for label legibility'
-  - Magnitude encoded twice (point size via inverted-magnitude power law AND Imprint
-    sequential green->blue color), with a dedicated size legend and a feature legend
-    (ecliptic + Milky Way)
-  - 'Fully theme-adaptive chrome: data colors identical between renders, only background/ink/grid/legend
-    frames flip; backgrounds are correct #FAF8F1 / #1A1A17'
-  - 'Canvas is exactly 3200x1800; square polar axes centered with legends in the side
-    margins; brand green #009E73 anchors the brightest stars'
+  - 'Accurate real-star catalogue: 115 named stars in 21 constellations with correct
+    RA/Dec and magnitudes (Sirius −1.46 … Kuma 4.87) and 101 stick-figure edges'
+  - North-polar azimuthal-equidistant projection via matplotlib's polar axes (set_theta_zero_location('N'),
+    set_theta_direction(-1)) gives a circular boundary and an unmirrored sky view
+  - 'Two-level text hierarchy with page-coloured path_effects halos: upright names
+    for the ten brightest stars, italic names for constellations'
+  - 'Fully theme-adaptive chrome: backgrounds #FAF8F1 / #1A1A17, ink, grid and legend
+    frames flip while star colours stay identical'
+  - Ecliptic computed from the 23.44° obliquity with an RA-seam break, Milky Way from
+    a proper galactic→equatorial transform
   weaknesses:
-  - 'Constellation/star label overlaps in the dense north-polar center: ''Altair''
-    (bright-star label) collides with the ''Cygnus'' constellation label; ''Cassiopeia''
-    is visually truncated by ''Perseus'' (reads as ''CassiopPerseus''); ''Capella''
-    overlaps the ''Taurus'' label; ''Corona Bor.'' runs into ''Ursa Major''. The force-relaxation
-    pass resolves most groups but does not fully separate these crowded central names.
-    Repair: include the bright-star labels (Altair, Capella, Vega, Aldebaran) as movable
-    nodes in the relaxation (not just fixed obstacles), or increase MIN_D_FIXED /
-    half_w reservation for the long names so the densest northern cluster spreads
-    further.'
-  - 'Center crowding reduces mobile legibility (~400px): the overlapping italic constellation
-    names in the dense region would be hard to read when the chart is scaled down.'
+  - 'VQ-02 (both): text collides — ''Cassiopeia'' fuses with ''Perseus'' (reads ''CassiopPerseus''),
+    ''Corona Bor.'' runs into ''Ursa Major'', ''Canis Major'' is crossed by the ''Sirius''
+    label, ''Rigel'' is printed across ''Betelgeuse'', the Altair label covers ''Cygnus'',
+    ''Capella'' sits on ''Taurus'', and the ''+60°'' Dec label is hidden under Auriga
+    stars → every label clear of other text by ≥2 pt. Likely cause: a circular-distance
+    relaxation (half_w = len·0.95+2, MIN_D_FIXED = 12) too small for the long names.'
+  - 'VQ-03, SC-02 (both): the constellation stick figures are mostly hidden — star
+    markers up to ~180 pt² plus 2.6× halos on a sky disc only ~1250 px wide cover
+    the 0.8 px lines, so Ursa Major, Cassiopeia, Perseus and Taurus read as dot clusters
+    instead of figures (C3) → lines visible between every joined pair: a larger disc
+    (square canvas) and a smaller size ceiling (max_size ≈ 90, about −85). Likely
+    cause: max_size=175 with add_axes width 0.39.'
+  - 'SC-02 (dark): the stars are teal/green on the dark sky, while the Notes and C2
+    ask for white or pale-yellow stars in the dark theme → bright stars at the pale
+    end of the dark ramp. Likely cause: the same green→blue star_colors in both themes.'
+  - 'VQ-07 (both): the star colours use a custom two-stop ramp #009E73→#4467A3 named
+    imprint_seq, not the theme''s imprint_seq marks stops → SEQ_MARKS (light #009E73→#024582→#351E45,
+    dark #6F7E20→#009E73→#CDD9FF) with brighter stars at the high end. Likely cause:
+    LinearSegmentedColormap.from_list("imprint_seq", [BRAND, "#4467A3"]).'
+  - 'SC-02 (both): the dashed amber ecliptic (1.4 lw, alpha 0.8) is the strongest
+    line on the chart, far above the 0.8 lw / 0.5 alpha stick figures, so it competes
+    with the constellation figures (C5) → fainter than the figures (≈0.8 lw, alpha
+    ≈0.45). Likely cause: ax.plot(ecl_theta, ecl_r, linewidth=1.4, alpha=0.8).'
+  - 'VQ-01 (both): the Dec tick labels (+60°, +30°, 0°, −30°) are 7 pt, below the
+    8 pt tick reference → 8 pt (+1 pt). Likely cause: ax.tick_params(axis="y", labelsize=7).'
+  - 'VQ-05 (both): a circular polar chart on the 3200×1800 landscape canvas — the
+    sky disc spans only ~39 % of the width and the sides hold just the two legends
+    → the square 2400×2400 canvas the library prompt names for polar plots. Likely
+    cause: figsize=(8, 4.5) with add_axes([0.305, 0.085, 0.39, 0.83]).'
+  - 'DQ-02 (both): 320 ''field stars'' at uniformly random RA/Dec and magnitude 4-6
+    are mixed into a real star catalogue, so the chart shows invented stars inside
+    real constellations → real faint catalogue stars, or none. Likely cause: np.random.uniform
+    for bg_ra_hours / bg_dec_deg / bg_mag.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1) across full canvas and inside the circular polar chart. Correct.
-      Chrome: title "star-chart-constellation · python · matplotlib · anyplot.ai" in dark ink, centered, fully visible. RA hour spokes (0h-22h) and Dec circle labels (+60°/+30°/0°/-30°) in soft/muted ink, readable. Footer subtitle readable. Two legends (Ecliptic+Milky Way upper-right; Apparent magnitude lower-right) on elevated cream frames with readable text.
-      Data: named stars colored along Imprint sequential ramp — brightest = brand green #009E73 fading to blue #4467A3 for fainter; sizes scale with brightness. Halos behind brightest stars. Faint grey Milky Way band and background field stars. Dashed amber ecliptic curve. Constellation stick-figure lines in soft ink. First/brightest series is #009E73. Correct.
-      Legibility verdict: PASS overall, BUT central north-polar region has several overlapping labels (Altair/Cygnus, Cassiopeia/Perseus, Capella/Taurus, Corona Bor./Ursa Major) — localized crowding, not invisibility.
+      Background: warm off-white #FAF8F1 on the canvas and inside the circular sky disc (printed-atlas style).
+      Chrome: title 'star-chart-constellation · python · matplotlib · anyplot.ai' in dark ink, RA hour labels 0h-22h on the rim, footer in soft ink, Ecliptic/Milky Way legend upper right and Apparent magnitude legend lower right — readable. Dec labels 0° and −30° visible, +30°/+60° partly hidden under Auriga stars.
+      Data: ~115 named stars teal-green to blue sized by magnitude with halos on the brightest, grey field stars, faint Milky Way haze, dashed amber ecliptic, italic constellation names and ten bright-star names. Stick-figure lines mostly hidden under the markers. Text collisions: 'CassiopPerseus', Corona Bor. into Ursa Major, Canis Major under Sirius, Rigel over Betelgeuse, Altair over Cygnus, Capella on Taurus.
+      Legibility verdict: PASS (no theme failure), with the label collisions listed
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17). Correct.
-      Chrome: title and labels in light ink (#F0EFE8 / soft), all clearly readable against dark — no dark-on-dark failures. Grid dashed circles subtle but visible. Legend frames on #242420 elevated panels with light text.
-      Data: data colors IDENTICAL to light render — brand green brightest stars fading to blue, same sizes, same Milky Way/field-star greys, same amber ecliptic. Only chrome flipped. Brand green clearly visible on dark surface.
-      Legibility verdict: PASS overall, same central-crowding overlaps as the light render (theme-independent layout issue).
+      Background: warm near-black #1A1A17.
+      Chrome: title, RA labels, legend text and footer in light ink, readable; no dark-on-dark text; grid subtle but visible.
+      Data: star colours, sizes, ecliptic and Milky Way identical to the light render; teal/green stars rather than white or pale yellow. Same label collisions.
+      Legibility verdict: PASS (no theme failure), with the same label collisions
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 21
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: true
-        comment: Font sizes explicitly set (7.5-12pt); readable in both themes, but
-          dense central labels crowd and would be hard at ~400px
+        passed: false
+        comment: Sizes set explicitly (7-12 pt), readable in both themes; Dec tick
+          labels at 7 pt below the 8 pt tick reference (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Real overlaps in north-polar center: Altair/Cygnus, Cassiopeia/Perseus,
-          Capella/Taurus, Corona Bor./Ursa Major'
+        comment: Cassiopeia fused with Perseus ('CassiopPerseus'), Corona Bor. runs
+          into Ursa Major, Canis Major under Sirius, Rigel over Betelgeuse, Altair
+          over Cygnus, Capella on Taurus, +60° Dec label under Auriga stars (defect
+          line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: Magnitude-scaled sizes, muted bg field stars and Milky Way alpha,
-          halos behind bright stars — density well managed
+        passed: false
+        comment: Oversized star markers and halos hide most stick-figure lines (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green->blue sequential, CVD-safe, good contrast on both surfaces
+        comment: Green-to-blue star colours and grey field stars keep contrast on
+          both surfaces; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Exactly 3200x1800; circular polar centered, legends in margins, nothing
-          clipped
+        passed: false
+        comment: Circular chart on a landscape canvas, disc ~39 % of width (defect
+          line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: RA (hours) spokes, Dec (deg) circles, footer with units; title correct
+        comment: RA hour labels on the rim, Dec degree labels on the circles, footer
+          names RA (hours) and Dec (°); title correct
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Brightest=#009E73, imprint_seq green->blue, amber semantic anchor
-          for ecliptic, backgrounds theme-correct
+        passed: false
+        comment: 'Backgrounds correct, brightest = #009E73, but the star ramp is a
+          custom two-stop #009E73→#4467A3, not the imprint_seq marks stops (defect
+          line)'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Halos, Milky Way band, ecliptic, custom cmap, force-based label relaxation,
-          path strokes
+        passed: false
+        comment: 'Beyond the baseline: two-level text hierarchy (upright bright-star
+          names vs italic constellation names), soft glow halos on the brightest stars,
+          diffuse Milky Way glow'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle dashed grid, layered zorder, polar spine styling, generous
-          label strokes
+        passed: false
+        comment: Page-coloured halo strokes on every label, layered zorder (Milky
+          Way < field stars < lines < stars < labels), dashed sparse polar grid; overlaps
+          keep it from rising further
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Clear focal hierarchy via size/color and named bright stars, but
-          central crowding dilutes the read
+        passed: false
+        comment: 'Focal hierarchy chosen by the implementation: the ten mag<1 stars
+          carry halos and names, drawing the eye to Sirius, Vega, Arcturus'
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -141,29 +164,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Star chart + constellation stick figures on azimuthal-equidistant
-          projection
+        comment: Star chart on a north-polar azimuthal-equidistant projection with
+          circular boundary and stick figures
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: magnitude->size, constellation lines, coord grid, labels, ecliptic,
-          Milky Way — all present
+        passed: false
+        comment: 'Missed: C2 white/pale-yellow stars in dark theme (teal), C3 stick
+          figures readable (hidden under markers), C5 ecliptic competes with the figures
+          (defect lines); C4 grid present but its Dec labels are covered'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: RA/Dec projected to theta/r correctly, magnitude inverted for size
+        comment: RA→theta (clockwise from 0h at top, sky view, not mirrored), r =
+          90° − Dec; magnitude inverted for size; stars at their positions
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; feature + magnitude legends labelled
+        comment: Mandated title; feature legend (Ecliptic, Milky Way) and magnitude
+          legend match the marks
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,19 +197,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 21 constellations, ~130 named stars, bg field, Milky Way, ecliptic
+        comment: 21 constellations, 115 named stars + 320 field stars (435, inside
+          200-500), magnitude range -1.46 to 4.87, ecliptic and Milky Way
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Accurate real-star catalog (RA/Dec/mag); neutral, educational
+        passed: false
+        comment: Real catalogue, neutral; 320 uniformly random invented field stars
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Magnitudes -1.46 to ~4.9, realistic apparent-magnitude range
+        comment: 'Checked Sirius -1.46, Vega 0.03, Betelgeuse 0.42, Rigel 0.13 and
+          RA/Dec of Vega (18.62h, +38.8°), Orion belt (~5.6h, ~-1°): real values;
+          ecliptic traced from obliquity 23.44°'
     code_quality:
       score: 10
       max: 10
@@ -193,8 +223,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural script; single small project() helper used repeatedly
-          is justified, no classes
+        comment: Flat Imports → Data → Plot → Save; one short project() helper above
+          its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -206,39 +236,51 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used (os, pe, plt, np, LinearSegmentedColormap, Line2D,
-          Patch)
+        comment: All imports used (os, patheffects, pyplot, numpy, LinearSegmentedColormap,
+          Line2D, Patch)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI/interactivity
+        comment: No fake UI; no available matplotlib call replaces the label relaxation
+          or the galactic transform
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, no bbox_inches=tight, current API
-    library_features:
-      score: 9
+        comment: Saves plot-{THEME}.png at dpi=400 without bbox_inches='tight'; current
+          API
+    library_mastery:
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Polar projection, add_axes, LinearSegmentedColormap, legend proxy
-          artists, path_effects
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Polar projection + custom cmap + path-effect strokes + force-based
-          label layout
+        passed: false
+        comment: Polar projection with set_theta_zero_location/set_theta_direction/set_rlabel_position,
+          proxy-artist legends with add_artist for a second legend
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: path_effects.withStroke halos on labels and polar tick labels, polar
+          spine styling — matplotlib-specific
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15843
+    code: regression
+    note: '#15843 was kept because the review found it worse than the live version
+      here: The ''−30°'' declination tick label is now covered by the relocated ''Canis
+      Major'' constellation name; it was readable in the predecessor (Dec tick labels
+      at RA ≈ 6.6h on the right of the sky disc, both. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
