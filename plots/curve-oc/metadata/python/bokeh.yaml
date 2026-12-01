@@ -2,61 +2,57 @@ library: bokeh
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:37:46Z'
-updated: '2026-06-20T11:15:27Z'
+updated: '2026-12-01T21:50:59Z'
 generated_by: claude-sonnet
-workflow_run: 27869102231
+workflow_run: 46751591484
 issue: 4553
-language_version: 3.13.14
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Full spec compliance: binomial CDF calculation, AQL/LTPD vertical reference lines,
-    producer/consumer risk markers with labeled diamonds, and three sampling plans
-    all implemented correctly.'
-  - 'Excellent semantic palette use: amber (#DDCC77) for producer risk (warning anchor),
-    matte red (#AE3030) for consumer risk (loss/error anchor), and green BoxAnnotation
-    zone for acceptable quality — all well-reasoned semantic exceptions.'
-  - Redundant encoding with both Imprint palette colors AND distinct line dash patterns
-    (solid / [12,6] dashed / [6,4,2,4] dot-dash) for the 3 curves — CVD-best-practice
-    for 3-series lines.
-  - 'Strong data storytelling: shaded risk zones, vertical reference lines, labeled
-    diamond markers, and italic zone label together create a genuinely educational
-    acceptance-sampling visualization.'
-  - 'Idiomatic bokeh feature usage: ColumnDataSource, Span, BoxAnnotation, custom
-    Legend with LegendItem, and CDP captureScreenshot for reliable exact-dimension
-    PNG export.'
+  - Correct binomial OC computation for three plans (n=50/c=1, n=100/c=2, n=150/c=3);
+    alpha 0.079 and beta 0.011 are read off the n=100 curve and match the binomial
+    values.
+  - Redundant encoding of the plans by Imprint color and three distinct dash patterns.
+  - 'Semantic color assignment: green acceptable-quality zone, amber producer-risk
+    diamond, red rejectable zone and consumer-risk diamond.'
+  - 'Idiomatic bokeh: tidy DataFrame through ColumnDataSource with column-name glyph
+    arguments, BoxAnnotation zones, Span reference lines, explicit Legend/LegendItem.'
+  - Theme tokens threaded through all chrome; both renders read cleanly.
   weaknesses:
-  - outline_line_color = INK_SOFT creates a full box border around the plot area in
-    both renders rather than an open L-shaped frame. Set p.outline_line_color = None
-    and retain only p.xaxis.axis_line_color / p.yaxis.axis_line_color to achieve the
-    preferred minimal L-frame look.
-  - 'The ''Rejectable Quality'' zone label (text_color=IMPRINT_PALETTE[4], text_alpha=0.65)
-    is noticeably dim in the dark render on the near-black background — matte red
-    #AE3030 at 65% alpha blends into the dark zone fill. Raise to text_alpha=0.85
-    or use INK_SOFT for the dark theme.'
-  - Annotation labels (AQL label 22pt, risk labels 20pt) are smaller than tick labels
-    (34pt), making them slightly harder to read at scaled sizes. Raise to ~26pt for
-    AQL/LTPD and ~24pt for risk annotations.
+  - 'VQ-01 (both): the annotation labels are set at 24 pt (alpha/beta), 26 pt (AQL/LTPD)
+    and 22 pt (''Rejectable Quality''), below the 34 pt tick-label reference, and
+    read small beside the ticks → about 30-34 pt (+8 to +12 pt). Likely cause: Label
+    text_font_size values.'
+  - 'VQ-02 (both): the n=100 dashed curve runs through the ''β (consumer) = 0.011''
+    label around p 0.055-0.065 → place the label clear of every curve. Likely cause:
+    beta_label at x=LTPD-0.030, y=pa_at_ltpd+0.06.'
+  - 'VQ-03 (both): the alpha and beta risk diamonds at size=20 (about 20 px on the
+    3200 px canvas) barely register beside the 4 px curves → about 32-40 (+12 to +20).
+    Likely cause: p.scatter(size=20).'
+  - 'Suggestion: name the plan the risk marks refer to (n=100, c=2) in the alpha/beta
+    labels.'
+  - 'Suggestion: scipy.stats.binom.cdf(c, n, p) would replace the comb sum.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct surface color, no pure white.
-      Chrome: Title "curve-oc · python · bokeh · anyplot.ai" in bold dark INK (#1A1A17), clearly readable. Axis labels "Fraction Defective (p)" and "Probability of Acceptance P(a)" in bold INK at 42pt, clearly readable. Tick labels in INK_SOFT (#4A4A44), clearly readable. AQL/LTPD italic labels in INK_SOFT, readable but slightly small. Alpha/beta risk annotation labels in INK_SOFT at 20pt, readable.
-      Data: Three OC curves — solid green (#009E73 first series, correct), dashed lavender (#C475FD), and dot-dashed blue (#4467A3). Green-tinted BoxAnnotation in left (acceptable quality) zone, red-tinted BoxAnnotation in right (rejectable quality) zone. Diamond marker in amber (#DDCC77) at AQL for producer risk, diamond in matte red (#AE3030) at LTPD for consumer risk. "Rejectable Quality" italic label in matte red visible but somewhat faint at alpha=0.65. Legend in top-right with ELEVATED_BG fill.
-      Legibility verdict: PASS — all main text readable; annotation text slightly smaller than tick labels but legible.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold dark title 'curve-oc · python · bokeh · anyplot.ai' top left; bold axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)'; soft-ink ticks 0-0.12 and 0-1; subtle grid; open frame (no outline box); legend top right on an elevated fill. Italic 'AQL = 1%' and 'LTPD = 8%' labels, bold alpha/beta labels, italic red 'Rejectable Quality' — all readable, the annotations noticeably smaller than the ticks.
+      Data: three OC curves — solid #009E73 (n=50, c=1), dashed #C475FD (n=100, c=2), dot-dash #4467A3 (n=150, c=3); green tint 0-AQL, red tint LTPD onward; dashed AQL/LTPD lines; small amber diamond at AQL and red diamond at LTPD on the n=100 curve. The n=100 curve passes through the beta label.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct surface, not pure black.
-      Chrome: Title in light INK (#F0EFE8), clearly readable against dark background. Axis labels in INK (#F0EFE8), clearly readable. Tick labels in INK_SOFT (#B8B7B0), clearly readable. AQL/LTPD italic labels in INK_SOFT — visible. Risk annotation labels in INK_SOFT at 20pt — visible. No dark-on-dark failures detected. "Rejectable Quality" zone label in matte red (#AE3030) at alpha=0.65 is noticeably dim against the dark red zone fill — readable but at the edge of visibility.
-      Data: Colors identical to light render — green (#009E73) first series confirmed, lavender (#C475FD) dashed, blue (#4467A3) dot-dashed. Risk zone tints subtler on dark surface but present. Amber and matte-red risk markers visible.
-      Legibility verdict: PASS — main labels readable; zone label alpha should be raised for better dark-mode visibility.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks, no dark-on-dark text; legend on #242420 with light labels; 'Rejectable Quality' red label readable on the dark red tint.
+      Data: identical curve colors and dashes to the light render; zones subtler; diamonds small.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -64,54 +60,52 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all properly sized and readable in
-          both themes. Annotation text (20-22pt) slightly smaller than tick labels
-          (34pt); zone label slightly dim at alpha=0.65 in dark render.
+        comment: All sizes explicit and readable in both themes; the annotation labels
+          (22-26 pt) sit below the 34 pt tick reference and read small (defect line).
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No overlapping elements. Labels for AQL/alpha positioned without
-          collision.
+        comment: The n=100 dashed curve runs through the 'β (consumer) = 0.011' label
+          (defect line).
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Three smooth OC curves with line_width=4 are well-visible. Diamond
-          markers at size=20 prominent. Distinct dash patterns provide additional
-          differentiation.
+        comment: Curves at line_width=4 are clear, legend line samples visible in
+          both themes; the alpha/beta risk diamonds at size=20 barely register (defect
+          line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used correctly. Redundant encoding (color + line
-          dash) handles CVD. No red-green sole signal.
+        comment: Color plus three distinct dash patterns; no red-green sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good proportions, no clipping. min_border
-          values prevent label clipping. Balanced axis labels.
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas, nothing
+          clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title correct format. X: ''Fraction Defective (p)'', Y: ''Probability
-          of Acceptance P(a)'' — descriptive with variable notation.'
+        comment: '''Fraction Defective (p)'' and ''Probability of Acceptance P(a)'',
+          descriptive.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint canonical order for 3 curves, semantic
-          amber/red for risk markers, correct backgrounds both themes.'
+        comment: 'First series #009E73, Imprint order for the three plans, amber/red
+          semantic anchors for the risk marks, #FAF8F1 / #1A1A17 backgrounds.'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,24 +113,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above-default: semantic palette for risk markers (amber for producer,
-          red for consumer), redundant line-dash encoding, shaded risk zones create
-          intentional visual hierarchy.'
+        comment: 'Beyond baseline: semantic color assignment (green acceptable zone,
+          amber producer-risk diamond, red consumer zone and diamond) and a typographic
+          split of italic reference labels vs bold risk values.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Subtle grid (15% alpha), minor ticks removed. However, outline_line_color=INK_SOFT
-          creates a full box border rather than preferred L-shaped frame.
+        comment: Outline removed (open L frame), minor ticks off, 15% grid, padded
+          legend with enlarged glyphs; label placement around beta still loose.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Strong: shaded acceptance/rejection zones, AQL/LTPD reference lines,
-          labeled risk diamond markers, and three-curve comparison tell a clear quality-inspection
-          story.'
+        comment: 'Own hierarchy: tinted acceptable/rejectable zones and the ''Rejectable
+          Quality'' label frame the three-plan comparison.'
     spec_compliance:
       score: 15
       max: 15
@@ -146,30 +139,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct OC curve: smooth S-shaped lines showing P(accept) vs fraction
-          defective using binomial CDF.'
+        comment: Correct OC curve plot.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features: binomial CDF calculation, AQL+LTPD vertical reference
-          lines, producer/consumer risk markers with labels, 3 sampling plans, shaded
-          risk regions, practical x-range 0-0.12.'
+        comment: Binomial CDF, AQL and LTPD Spans with named labels, labeled alpha/beta
+          points on a curve, three plans, x range 0-0.12; C1-C5 all present.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=fraction_defective, y=probability_acceptance, correct binomial
-          CDF formula.
+        comment: x = fraction defective, y = P(accept); marks at computed values,
+          y 0-1 axis, readable ticks.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'curve-oc · python · bokeh · anyplot.ai' exact match. Legend
-          shows n/c plan labels.
+        comment: Title 'curve-oc · python · bokeh · anyplot.ai' correct; legend names
+          each plan.
     data_quality:
       score: 15
       max: 15
@@ -179,23 +170,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all aspects: multiple curves, reference lines, risk markers,
-          shaded zones, binomial computation, redundant encoding.'
+        comment: Three plans of increasing n show tightening discrimination, crossing
+          curves, shoulder and tail.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic industrial sampling plans (n=50,c=1; n=100,c=2; n=150,c=3),
-          realistic AQL=1%, LTPD=8%, neutral quality inspection context.
+        comment: Realistic single-sample acceptance plans with AQL 1% and LTPD 8%,
+          neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-12% defective range appropriate for quality inspection. 200 points
-          per curve gives smooth lines. Three curves show meaningful discrimination
-          differences.
+        comment: 'Checked: alpha = 1 - P(X<=2 | n=100, p=0.01) = 0.079 and beta =
+          P(X<=2 | n=100, p=0.08) = 0.011, both match the labels and fall out of the
+          computation.'
     code_quality:
       score: 10
       max: 10
@@ -205,66 +196,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes, linear top-to-bottom structure.
+        comment: Linear Imports -> Data -> Plot -> Save, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: binomial CDF + numpy linspace, no random elements.'
+        comment: Deterministic computation.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: base64 (CDP decode), os, time, math.comb, numpy,
-          bokeh models, selenium.'
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean iteration, strict=True in zip, CDP captureScreenshot pattern
-          for reliable PNG export.
+        comment: Appropriate; risk values read off the curve with np.interp.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Bokeh API.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource throughout, Span/BoxAnnotation for annotations,
-          custom Legend with LegendItem for fine control, correct output_file+save+Selenium
-          pattern.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: BoxAnnotation for shaded zones, Span for reference lines, custom
-          Legend/LegendItem (not p.legend), CDP captureScreenshot for exact-dimension
-          export. Strong bokeh-specific feature use.
+        comment: Tidy DataFrame through ColumnDataSource with column-name glyph arguments,
+          Span/Label/LegendItem models.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: BoxAnnotation for the unbounded risk zones and Span for the reference
+          lines, bokeh's annotation models.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T21:46:59Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
   - annotations
-  - html-export
   - custom-legend
+  - layer-composition
+  - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   - columndatasource
   dataprep: []
   styling:
   - alpha-blending
   - grid-styling
+  - edge-highlighting
