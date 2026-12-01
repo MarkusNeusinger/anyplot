@@ -5,8 +5,8 @@
   an indicator chart after its lookback. Nobody notices on the example, whose
   size the file chose itself, but a user's own rows went missing. The
   convention for adaptable code now says that the plot code leaves no row
-  out, with the exceptions: a limit the spec names, and a thinning that comes
-  from the row count and keeps the peaks. The chat's adapter had the rule
+  out, with the exceptions: what the spec itself lets the plot leave out, and a
+  thinning that comes from the row count and keeps the peaks. The chat's adapter had the rule
   already and still kept a step the file brought, so the rule belongs where
   the files are written. New and regenerated files follow it; existing files
   change on their next regeneration.
