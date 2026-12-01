@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-17
@@ -10,6 +10,7 @@ import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 
 
 # Theme
@@ -21,18 +22,20 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — branches follow canonical order, first always #009E73
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 AMBER = "#DDCC77"  # semantic anchor: stability-boundary warning markers
 
-# Data — G(s) = (s+2) / [s(s+1)(s+3)(s+5)], DC servo position control loop
-open_loop_poles = np.array([0.0, -1.0, -3.0, -5.0])
-open_loop_zeros = np.array([-2.0])
+# Columns: set these to your table's column names
+REAL = "Real Axis (σ)"  # role: real
+IMAG = "Imaginary Axis (jω)"  # role: imaginary
+GAIN = "Gain K"  # role: gain
+BRANCH = "Branch"  # role: branch
 
-# Denominator: s(s+1)(s+3)(s+5) = s^4 + 9s^3 + 23s^2 + 15s
-den_coeffs = np.array([1.0, 9.0, 23.0, 15.0, 0.0])
+# Data: replace this block with your own locus table, for example df = pd.read_csv("locus.csv")
+# Example: G(s) = (s+2) / [s(s+1)(s+3)(s+5)], a DC servo position control loop
 num_coeffs = np.array([1.0, 2.0])  # (s+2)
-
-# Vary gain K from 0 → 1000, dense sampling near origin for smooth branches
+den_coeffs = np.array([1.0, 9.0, 23.0, 15.0, 0.0])  # s(s+1)(s+3)(s+5)
+n_branches = len(den_coeffs) - 1
 gains = np.concatenate(
     [
         np.linspace(0, 1, 200),
@@ -42,119 +45,101 @@ gains = np.concatenate(
         np.linspace(200, 1000, 400),
     ]
 )
+num_padded = np.concatenate([np.zeros(len(den_coeffs) - len(num_coeffs)), num_coeffs])
+locus = np.array([np.sort_complex(np.roots(den_coeffs + k * num_padded)) for k in gains])
+for i in range(1, len(gains)):  # greedy nearest-neighbour tracking keeps each branch continuous
+    free = list(range(n_branches))
+    order = []
+    for prev_root in locus[i - 1]:
+        best = min(free, key=lambda j: abs(locus[i, j] - prev_root))
+        order.append(best)
+        free.remove(best)
+    locus[i] = locus[i, order]
+df = pd.DataFrame(
+    {
+        REAL: locus.real.T.ravel(),
+        IMAG: locus.imag.T.ravel(),
+        GAIN: np.tile(gains, n_branches),
+        BRANCH: np.repeat([f"Branch {b + 1}" for b in range(n_branches)], len(gains)),
+    }
+)
 
-n_poles = len(den_coeffs) - 1
-locus = np.full((len(gains), n_poles), np.nan + 1j * np.nan)
+# Plot: reads only df and the constants above
+branches = [rows.reset_index(drop=True) for _, rows in df.groupby(BRANCH, sort=False)]
+poles = np.array([rows.loc[rows[GAIN].idxmin(), REAL] for rows in branches])  # K = 0 starts at the open-loop poles
+reach = abs(np.nanmin(poles)) * 1.4  # half-width of the left plane framing the locus
 
-for i, K in enumerate(gains):
-    num_padded = np.zeros(len(den_coeffs))
-    num_padded[-len(num_coeffs) :] = num_coeffs
-    char_poly = den_coeffs + K * num_padded
-    roots = np.roots(char_poly)
-    roots = np.sort_complex(roots)
-    locus[i, :] = roots
+# Open-loop zeros: a branch that ends inside the span of the poles has run into a finite zero
+ends = np.array(
+    [complex(rows[REAL].iloc[rows[GAIN].argmax()], rows[IMAG].iloc[rows[GAIN].argmax()]) for rows in branches]
+)
+zeros = ends[np.abs(ends) < abs(np.nanmin(poles))]
 
-# Sort branches by continuity (greedy nearest-neighbour tracking)
-for i in range(1, len(gains)):
-    prev = locus[i - 1, :]
-    curr = locus[i, :].copy()
-    used = np.zeros(n_poles, dtype=bool)
-    order = np.zeros(n_poles, dtype=int)
-    for j in range(n_poles):
-        dists = np.abs(curr - prev[j])
-        dists[used] = np.inf
-        best = np.argmin(dists)
-        order[j] = best
-        used[best] = True
-    locus[i, :] = curr[order]
-
-# Find imaginary-axis crossings (stability boundary)
+# Imaginary-axis crossings (stability boundary): sign changes of the real part along each branch
 crossings = []
-for branch in range(n_poles):
-    real_parts = locus[:, branch].real
-    for i in range(1, len(real_parts)):
-        if real_parts[i - 1] * real_parts[i] < 0:
-            t = abs(real_parts[i - 1]) / (abs(real_parts[i - 1]) + abs(real_parts[i]))
-            cross_point = locus[i - 1, branch] + t * (locus[i, branch] - locus[i - 1, branch])
-            crossings.append(cross_point)
+for rows in branches:
+    re, im = rows[REAL].to_numpy(), rows[IMAG].to_numpy()
+    for i in np.flatnonzero(re[:-1] * re[1:] < 0):
+        t = abs(re[i]) / (abs(re[i]) + abs(re[i + 1]))
+        crossings.append(im[i] + t * (im[i + 1] - im[i]))
 
-# Canvas — 2400×2400 px (square: equal-aspect root locus, symmetric about real axis)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
 # Path-effect stroke uses PAGE_BG so it works in both light and dark
 stroke = pe.withStroke(linewidth=2, foreground=PAGE_BG)
 
-# Stable / unstable region shading — Imprint teal + ochre (colorblind-safe, no red/green conflict)
-ax.axvspan(-10, 0, color=IMPRINT[0], alpha=0.04, zorder=0)
-ax.axvspan(0, 5, color=IMPRINT[3], alpha=0.04, zorder=0)
-ax.text(-6.2, -4.4, "Stable", fontsize=8, color=IMPRINT[0], alpha=0.85, path_effects=[stroke])
-ax.text(0.3, -4.4, "Unstable", fontsize=8, color=IMPRINT[3], alpha=0.85, path_effects=[stroke])
-
-# Constant damping-ratio lines (ζ = 0.2, 0.4, 0.6, 0.8)
-max_r = 7
+# Constant damping-ratio rays (ζ = 0.2, 0.4, 0.6, 0.8) in the left half-plane
 for zeta in [0.2, 0.4, 0.6, 0.8]:
     angle = np.arccos(zeta)
-    r = np.linspace(0, max_r, 100)
-    lx = -r * np.cos(np.pi - angle)
-    ly = r * np.sin(np.pi - angle)
-    ax.plot(lx, ly, "--", color=INK_MUTED, linewidth=0.5, alpha=0.45)
-    ax.plot(lx, -ly, "--", color=INK_MUTED, linewidth=0.5, alpha=0.45)
-    lr = 3.0 if zeta >= 0.8 else 3.8
-    tx = -lr * np.cos(np.pi - angle) - 0.15
-    ty = lr * np.sin(np.pi - angle) + 0.18
-    ax.text(tx, ty, f"ζ={zeta}", fontsize=7, color=INK_MUTED, alpha=0.9, path_effects=[stroke])
-
-# Constant natural-frequency arcs (ωn = 1 … 6), left half-plane only
-for wn in range(1, 7):
-    theta = np.linspace(np.pi / 2, 3 * np.pi / 2, 200)
-    ax.plot(wn * np.cos(theta), wn * np.sin(theta), "--", color=INK_MUTED, linewidth=0.5, alpha=0.45)
-
-# Branch colors: Imprint canonical order
-branch_colors = [IMPRINT[i % len(IMPRINT)] for i in range(n_poles)]
-
-# Draw locus branches
-for branch in range(n_poles):
-    ax.plot(
-        locus[:, branch].real, locus[:, branch].imag, color=branch_colors[branch], linewidth=2.0, alpha=0.9, zorder=3
+    r = np.linspace(0, reach, 100)
+    ax.plot(-r * np.cos(angle), r * np.sin(angle), "--", color=INK_MUTED, linewidth=0.5, alpha=0.45)
+    ax.plot(-r * np.cos(angle), -r * np.sin(angle), "--", color=INK_MUTED, linewidth=0.5, alpha=0.45)
+    lr = reach * (0.43 if zeta >= 0.8 else 0.54)
+    ax.text(
+        -lr * np.cos(angle) - 0.1,
+        lr * np.sin(angle) + 0.18,
+        f"ζ={zeta}",
+        fontsize=8,
+        color=INK_MUTED,
+        alpha=0.9,
+        ha="right",
+        path_effects=[stroke],
     )
 
+# Constant natural-frequency arcs (ωn = 1, 2, …), left half-plane only
+theta = np.linspace(np.pi / 2, 3 * np.pi / 2, 200)
+for wn in range(1, int(abs(np.nanmin(poles))) + 2):
+    ax.plot(wn * np.cos(theta), wn * np.sin(theta), "--", color=INK_MUTED, linewidth=0.5, alpha=0.45)
+
+# Locus branches, Imprint canonical order
+for i, rows in enumerate(branches):
+    ax.plot(rows[REAL], rows[IMAG], color=IMPRINT_PALETTE[i], linewidth=2.0, alpha=0.9, zorder=3)
+
 # Directional arrows (increasing gain)
-for branch in range(n_poles):
-    n_pts = len(gains)
-    idx = n_pts // 3
-    if idx + 5 < n_pts:
-        p1 = locus[idx, branch]
-        p2 = locus[idx + 5, branch]
-        dx, dy = p2.real - p1.real, p2.imag - p1.imag
-        if np.hypot(dx, dy) > 0.005:
-            ax.add_patch(
-                mpatches.FancyArrowPatch(
-                    (p1.real, p1.imag),
-                    (p2.real, p2.imag),
-                    arrowstyle="-|>",
-                    color=branch_colors[branch],
-                    linewidth=1.5,
-                    mutation_scale=12,
-                    zorder=4,
-                    path_effects=[pe.withStroke(linewidth=3, foreground=PAGE_BG, alpha=0.5)],
-                )
+for i, rows in enumerate(branches):
+    idx = len(rows) // 3
+    p1 = (rows.loc[idx, REAL], rows.loc[idx, IMAG])
+    p2 = (rows.loc[idx + 5, REAL], rows.loc[idx + 5, IMAG])
+    if np.hypot(p2[0] - p1[0], p2[1] - p1[1]) > 0.005:
+        ax.add_patch(
+            mpatches.FancyArrowPatch(
+                p1,
+                p2,
+                arrowstyle="-|>",
+                color=IMPRINT_PALETTE[i],
+                linewidth=1.5,
+                mutation_scale=12,
+                zorder=4,
+                path_effects=[pe.withStroke(linewidth=3, foreground=PAGE_BG, alpha=0.5)],
             )
+        )
 
 # Open-loop poles (×) and zeros (○) — INK colour so they flip with theme
+ax.scatter(poles, np.zeros_like(poles), marker="x", s=120, color=INK, linewidths=2.0, zorder=5, label="Open-loop poles")
 ax.scatter(
-    open_loop_poles.real,
-    np.zeros_like(open_loop_poles),
-    marker="x",
-    s=120,
-    color=INK,
-    linewidths=2.0,
-    zorder=5,
-    label="Open-loop poles",
-)
-ax.scatter(
-    open_loop_zeros.real,
-    np.zeros_like(open_loop_zeros),
+    zeros.real,
+    np.zeros_like(zeros.real),
     marker="o",
     s=100,
     facecolors="none",
@@ -165,50 +150,37 @@ ax.scatter(
 )
 
 # Imaginary-axis crossings: amber diamonds (semantic: stability-boundary warning)
-for cp in crossings:
-    ax.scatter(cp.real, cp.imag, marker="D", s=80, color=AMBER, edgecolors=INK_SOFT, linewidths=0.8, zorder=6)
+for im in crossings:
+    ax.scatter(0, im, marker="D", s=80, color=AMBER, edgecolors=INK_SOFT, linewidths=0.8, zorder=6)
     ax.annotate(
-        f"jω≈{cp.imag:+.1f}",
-        xy=(cp.real, cp.imag),
+        f"jω≈{im:+.1f}",
+        xy=(0, im),
         xytext=(10, 5),
         textcoords="offset points",
-        fontsize=7,
+        fontsize=8,
         color=AMBER,
         fontweight="bold",
         path_effects=[stroke],
         zorder=7,
     )
 
-# Real-axis segments (left of an odd count of real poles+zeros)
-real_pts = np.sort(np.concatenate([open_loop_poles.real, open_loop_zeros.real]))
-x_range = np.linspace(-8, 1, 5000)
-on_locus = np.array([np.sum(real_pts >= x) % 2 == 1 for x in x_range])
+# Real-axis locus: left of an odd count of real poles and zeros
+real_pts = np.sort(np.concatenate([poles, zeros.real]))
+for k in range(len(real_pts)):
+    if (len(real_pts) - k) % 2 == 1:
+        left = real_pts[k - 1] if k > 0 else -reach
+        ax.plot([left, real_pts[k]], [0, 0], color=IMPRINT_PALETTE[0], linewidth=3.5, alpha=0.22, zorder=2)
 
-segments = []
-in_seg = False
-for i, val in enumerate(on_locus):
-    if val and not in_seg:
-        seg_start = x_range[i]
-        in_seg = True
-    elif not val and in_seg:
-        segments.append((seg_start, x_range[i - 1]))
-        in_seg = False
-if in_seg:
-    segments.append((seg_start, x_range[-1]))
-
-for s0, s1 in segments:
-    ax.plot([s0, s1], [0, 0], color=IMPRINT[0], linewidth=3.5, alpha=0.22, zorder=2)
-
-# Origin cross-hair — INK_SOFT so it adapts to theme
+# Origin cross-hair
 ax.axhline(y=0, color=INK_SOFT, linewidth=0.6, zorder=1)
 ax.axvline(x=0, color=INK_SOFT, linewidth=0.6, zorder=1)
 
-# Axis chrome — all tokens theme-adaptive
+# Style
 title = "root-locus-basic · python · matplotlib · anyplot.ai"
 title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK)
-ax.set_xlabel("Real Axis (σ)", fontsize=10, color=INK)
-ax.set_ylabel("Imaginary Axis (jω)", fontsize=10, color=INK)
+ax.set_xlabel(REAL, fontsize=10, color=INK)
+ax.set_ylabel(IMAG, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 for spine in ("left", "bottom"):
     ax.spines[spine].set_color(INK_SOFT)
@@ -216,15 +188,13 @@ ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
 
 ax.set_aspect("equal")
-ax.set_xlim(-7, 2.5)
-ax.set_ylim(-5, 5)
+ax.set_xlim(-reach, reach * 0.36)
+ax.set_ylim(-reach * 5 / 7, reach * 5 / 7)
 
-# Legend
 leg = ax.legend(fontsize=8, loc="upper left", framealpha=0.9)
-if leg:
-    leg.get_frame().set_facecolor(ELEVATED_BG)
-    leg.get_frame().set_edgecolor(INK_SOFT)
-    plt.setp(leg.get_texts(), color=INK_SOFT)
+leg.get_frame().set_facecolor(ELEVATED_BG)
+leg.get_frame().set_edgecolor(INK_SOFT)
+plt.setp(leg.get_texts(), color=INK_SOFT)
 
 fig.subplots_adjust(left=0.12, right=0.96, top=0.93, bottom=0.09)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
