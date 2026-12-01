@@ -12,125 +12,137 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-r
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 73
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (5×5 grid, descriptive ticks,
-    labeled markers with offset positioning, zone legend) fully implemented'
-  - Semantic risk colormap built entirely from Imprint palette anchors (brand green
-    → amber → ochre → matte red) with strong domain justification (ISO 31000 traffic-light
-    convention)
-  - Critical emphasis rings on high-risk items create strong visual hierarchy and
-    focal point
-  - 'Full theme adaptation: both renders pass legibility check with no dark-on-dark
-    failures'
-  - 'Excellent redundant encoding: 4 distinct marker shapes + Imprint colors for categories
-    (CVD-safe)'
-  - 'Perfect code quality: clean structure, deterministic seed, no bbox_inches=tight,
-    correct canvas size'
+  - Category encoded redundantly by Imprint color (positions 1-4) and marker shape
+  - 'Idiomatic seaborn layering: sns.heatmap with page-colored cell lines and sns.scatterplot
+    with a shared size range'
+  - Theme chrome correct in both renders, with no dark-on-dark text
   weaknesses:
-  - 'Label overlap in crowded cells: with clip_on=False, labels from adjacent cells
-    bleed into neighboring cell space; visible as Vendor Failrv Outag string and tafr
-    Loss truncation — reduce fontsize to 5pt for cells with ≥2 items, or increase
-    label_dy offset to 0.36/-0.40 to reduce cross-cell bleed'
-  - Custom risk_imprint 4-stop colormap deviates from imprint_seq/imprint_div-only
-    rule for continuous data — even though all stops are Imprint anchors and the semantic
-    exception is well-justified for risk matrices
+  - 'VQ-02 (both): risk labels in neighbouring cells run into each other and are cut
+    by the next chip (''Vendor Fail'' over ''Srv Outage'', ''Mkt Shift'' over ''Staff
+    Loss'', ''Reg. Change'' over ''Cyber Attack'', ''Deadline'' over ''Over Budget'')
+    → each label inside its own cell with clear space. Likely cause: 6 pt labels on
+    cells about 150 px wide with clip_on=False and label_dy offsets that push labels
+    onto the cell edge.'
+  - 'VQ-02 (both): the ''Major'' and ''Catastrophic'' tick labels touch, and the colorbar
+    label ''Risk Score'' runs into the legend markers → clear gaps between them. Likely
+    cause: the narrow axes from subplots_adjust(right=0.70) and the legend anchored
+    at bbox_to_anchor=(1.22, 0.5).'
+  - 'VQ-05 (both): the grid fills only about 40 % of the canvas width with wide empty
+    bands above and below, while the legend is squeezed against the colorbar → a larger
+    grid with the legend moved to free space. Likely cause: subplots_adjust(left=0.15,
+    right=0.70) with the legend placed beside the colorbar.'
+  - 'VQ-03 (dark): the category legend glyphs show white line strokes through the
+    markers that the plotted marks do not have → marker-only glyphs. Likely cause:
+    plt.Line2D(..., color=''w'') instead of color=''none''.'
+  - 'SC-02 (both): C4 missed: several risk labels leave their cell and sit over the
+    neighbouring cell → labels kept inside the cell of their marker. Likely cause:
+    label_dy offsets with clip_on=False.'
+  - 'SC-02 (both): C3 missed: the zone legend shows four flat colors, but the cells
+    are shaded on a continuous ramp, so the score-5 Medium cell is green and the score-10
+    High cell amber → cell colors stepped at the zone boundaries. Likely cause: LinearSegmentedColormap
+    with N=256 over 1..25.'
+  - 'SC-04 (both): the ''Critical risk'' ring is drawn on Supply Delay at score 16,
+    which the zone legend labels High (10–16) → ring only Critical-zone scores (20–25).
+    Likely cause: is_critical = score >= 16.'
+  - 'VQ-01 (dark): corner score numerals in light ink at alpha 0.45 almost vanish
+    on the yellow cells → a contrast that reads on every cell color. Likely cause:
+    color=INK, alpha=0.45.'
+  - 'Suggestion: likelihood growing upward would put the red corner at the top right,
+    where risk matrices usually place it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "heatmap-risk-matrix · python · seaborn · anyplot.ai" in dark bold text, clearly readable. Axis labels "Impact" (X) and "Likelihood" (Y) in dark text at fontsize=10. Tick labels use descriptive terms (Rare→Almost Certain, Negligible→Catastrophic) in dark muted text at fontsize=8 — all readable. Colorbar labeled "Risk Score" with dark tick labels visible.
-      Data: 5×5 heatmap cells colored green→amber→ochre→red (Imprint anchors); 15 risk items as shaped markers (circle=Technical/#009E73, square=Financial/#C475FD, diamond=Operational/#4467A3, triangle=Project/#BD8233); critical emphasis rings in dark ink; score annotations in cell corners. Legend shows Categories & Zones with all items visible.
-      Issues: Label crowding in cells with multiple risks — "Vendor Failrv Outag" and "tafr Loss" suggest adjacent labels bleed together due to clip_on=False.
-      Legibility verdict: PASS (minor overlap, no unreadable chrome)
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title left of center; 'Impact' and 'Likelihood' axis titles, descriptive tick terms (Rare at top to Almost Certain at bottom; Negligible to Catastrophic), 'Major' and 'Catastrophic' touching; colorbar 'Risk Score' whose label runs into the legend box; legend 'Categories & Zones' at the right.
+      Data: 5x5 cells green to amber to ochre to red, red corner bottom right; 15 markers (green circles Technical, purple squares Financial, blue diamonds Operational, ochre triangles Project) with white outline; black ring on Supply Delay; many label chips collide across cells ('Vendor Failrv Outag', 'Mkt Shifttaff Loss').
+      Legibility verdict: FAIL (several risk labels truncated by neighbouring labels)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, tick labels, and colorbar all use light tokens (#F0EFE8/#B8B7B0) — clearly readable against dark surface. No dark-on-dark failures. Legend background uses elevated dark #242420 with light text. Colorbar tick labels light-colored and visible.
-      Data: All data colors (Imprint markers, risk gradient cells) are identical to light render — only chrome flips. Critical emphasis rings render in light ink token, visible.
-      Legibility verdict: PASS — no dark-on-dark failures detected
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks and colorbar in light ink, readable; legend on #242420 with light text; legend glyphs show white strokes through the markers.
+      Data: cell and category colors identical to the light render; dark outlines on markers; white ring around Supply Delay; same label collisions; corner score numerals faint on yellow cells.
+      Legibility verdict: FAIL (same truncated risk labels)
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 21
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: All fonts explicitly set; readable in both themes. Risk item labels
-          at fontsize=6 are very small but appropriate for crowded matrix.
+        comment: Fonts set at the style-guide sizes; corner score numerals faint on
+          yellow cells in dark (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: Visible label crowding in occupied cells with clip_on=False causing
-          adjacent-cell bleed. Not catastrophic but imperfect.
+        passed: false
+        comment: Risk labels collide across cells ('Vendor Fail/Srv Outage', 'Mkt
+          Shift/Staff Loss', 'Reg. Change/Cyber Attack', 'Deadline/Over Budget');
+          'Major' and 'Catastrophic' ticks touch; colorbar label runs into the legend
+          (defect lines)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Category markers well-sized with score-based scaling; critical emphasis
-          rings effective.
+        comment: Dark legend glyphs carry white line strokes through the markers that
+          the marks do not have (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette with 4 distinct marker shapes — CVD-safe redundant
-          encoding.
+        comment: Shape plus color redundancy; traffic-light ramp
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Square 2400x2400 canvas correct for symmetric grid. Canvas gate passed.
-          Legend slightly crowded next to colorbar but visible.
+        passed: false
+        comment: Grid uses about 40 % of the width with wide empty bands above and
+          below; legend jammed against the colorbar (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Impact/Likelihood with full descriptive tick labels as required by
-          spec.
+        comment: Impact / Likelihood with descriptive terms; colorbar 'Risk Score'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: Backgrounds correct. Category markers use Imprint positions 1-4.
-          Custom risk_imprint 4-stop cmap deviates from imprint_seq/imprint_div rule
-          but uses only Imprint anchors — semantic exception for risk domain.
+        comment: Backgrounds correct, Imprint 1-4 for categories, traffic-light semantic
+          ramp mandated by the spec
     design_excellence:
-      score: 15
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
-        passed: true
-        comment: Custom semantic colormap, 4 category marker shapes, critical emphasis
-          rings, elevated label boxes — professional risk matrix.
+        passed: false
+        comment: Style-guide baseline with label chips; legend crowding offsets the
+          polish
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: sns.despine applied, cell grid lines clean, elevated label boxes
-          add polish.
+        passed: false
+        comment: Spine and grid rules met; label placement collides, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Strong visual hierarchy via color gradient and critical emphasis
-          rings; clear focal point on Critical zone.
+        passed: false
+        comment: Marker size by score and a ring on the top risk give a focal point
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -138,28 +150,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 5x5 heatmap risk matrix.
+        comment: Correct 5x5 risk matrix with plotted items
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Green-red gradient, descriptive tick labels, labeled markers with
-          offset positioning, zone legend — all present.
+        passed: false
+        comment: 'C4 missed: labels leave their cells and overlap neighbours; C3 missed:
+          zone legend disagrees with the continuously shaded cells (defect lines)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Impact, Y=Likelihood; all 15 risk items plotted; full 1-5 range
-          on both axes.
+        comment: Impact on x, likelihood on y; every item in its cell
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: 'Title: heatmap-risk-matrix · python · seaborn · anyplot.ai. Legend:
-          categories + zones.'
+        passed: false
+        comment: Title correct; 'Critical risk' ring on a score-16 High-zone item
+          (defect line)
     data_quality:
       score: 15
       max: 15
@@ -169,20 +180,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 5x5 grid, 4 risk categories, Low/Medium/High/Critical zones,
-          15 realistic items, critical emphasis.
+        comment: 15 risks, four categories, all zones populated
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real enterprise risk scenarios plausibly distributed across the matrix.
+        comment: Plausible neutral risk register
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 5x5 grid, 15 risk items (within 5-20 range), scores 1-25 as expected.
+        comment: Ratings 1-5, scores 1-25 as products
     code_quality:
       score: 10
       max: 10
@@ -192,34 +202,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No classes or unnecessary functions; clean procedural script.
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Deterministic data, seed set
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no dead imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-structured with clear variable names; offset logic clean and
-          readable.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, no bbox_inches=tight.
+        comment: Saves plot-{THEME}.png at dpi=400
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -227,16 +236,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: sns.heatmap, sns.scatterplot, sns.set_theme, sns.despine — idiomatic
-          seaborn throughout.
+        comment: sns.heatmap, sns.scatterplot with size semantic, set_theme, despine
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Combines sns.heatmap + sns.scatterplot on same axes; uses seaborn
-          heatmap annotation features alongside matplotlib-level customization.
+        passed: false
+        comment: Shared seaborn size range layered on sns.heatmap
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16091
+    code: regression
+    note: '#16091 was kept because the review found it worse than the live version
+      here: Tick labels, colorbar ticks and legend text shrank from 8 pt (the style-guide
+      reference) to 7 pt, and risk labels from 6 pt to 5.5 pt (axis tick labels, colorbar
+      ticks, both legends and risk label chi. Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
