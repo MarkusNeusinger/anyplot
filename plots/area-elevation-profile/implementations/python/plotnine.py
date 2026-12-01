@@ -1,7 +1,7 @@
 """ anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-10
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -23,7 +23,6 @@ from plotnine import (
     ggplot,
     labs,
     scale_x_continuous,
-    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -39,7 +38,20 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BRAND = "#009E73"  # Imprint palette position 1 — terrain fill
 SUMMIT_COLOR = "#AE3030"  # Imprint palette position 5 — high-peak emphasis
 
-# Data — Alpine hiking trail elevation profile (~120 km), fictional location names
+# Constants
+VERTICAL_EXAGGERATION = 10  # noted in the subtitle
+ALIGN_NUDGE = {"left": 0.025, "center": 0, "right": -0.04}  # label shift inward, share of the x range
+TITLE = "area-elevation-profile · python · plotnine · anyplot.ai"
+
+# Columns: set these to your table's column names
+DISTANCE = "Distance (km)"  # role: distance
+ELEVATION = "Elevation (m)"  # role: elevation
+START_NAME = "Start"  # role: start_name
+END_NAME = "End"  # role: end_name
+LANDMARK = "Landmark"  # role: landmark_name
+
+# Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
+# Alpine hiking trail elevation profile (~120 km), fictional location names
 np.random.seed(42)
 n_points = 480
 distance = np.linspace(0, 120, n_points)
@@ -58,111 +70,95 @@ elevation = pd.Series(elevation).rolling(window=8, center=True, min_periods=1).m
 elevation[:12] = np.linspace(580, elevation[12], 12)
 elevation[-12:] = np.linspace(elevation[-12], 620, 12)
 
-y_min = 450
-y_max = int(np.ceil(elevation.max() / 100) * 100) + 280
-shadow_top = y_min + 280  # narrow base shadow band for elevation-depth effect
+# Landmarks sit on the nearest sample of the transect; the end points carry the start and end names
+landmark_names = {18: "Steinpass", 35: "Gletscherhorn", 50: "Talboden", 62: "Felsalp", 78: "Windspitze", 98: "Moosbach"}
+landmark = np.full(n_points, None, dtype=object)
+for km, name in landmark_names.items():
+    landmark[np.argmin(np.abs(distance - km))] = name
 
 df = pd.DataFrame(
-    {"distance": distance, "elevation": elevation, "y_min": y_min, "shadow_level": np.minimum(elevation, shadow_top)}
+    {DISTANCE: distance, ELEVATION: elevation, START_NAME: "Hochfeld", END_NAME: "Niederdorf", LANDMARK: landmark}
 )
 
-# Landmarks with fictional Alpine names to avoid real-world elevation mismatches
-landmarks = pd.DataFrame(
-    {
-        "name": [
-            "Hochfeld",
-            "Steinpass",
-            "Gletscherhorn",
-            "Talboden",
-            "Felsalp",
-            "Windspitze",
-            "Moosbach",
-            "Niederdorf",
-        ],
-        "distance": [0, 18, 35, 50, 62, 78, 98, 120],
-    }
-)
-landmarks["elevation"] = landmarks["distance"].apply(lambda d: elevation[np.argmin(np.abs(distance - d))])
-landmarks["label_y"] = landmarks["elevation"] + 180
-landmarks["label"] = landmarks.apply(lambda r: f"{r['name']}\n{int(r['elevation']):,} m", axis=1)
-landmarks["ha"] = "center"
-landmarks.loc[landmarks["distance"] < 5, "ha"] = "left"
-landmarks.loc[landmarks["distance"] > 115, "ha"] = "right"
-landmarks["seg_top"] = landmarks["elevation"] + 140
+# Plot: reads only df and the constants above
+Y_MIN, SHADOW, LABEL_Y, SEG_TOP, LABEL, HA = "y_min", "shadow_level", "label_y", "seg_top", "label", "ha"
+span = df[ELEVATION].max() - df[ELEVATION].min()
+y_min = np.floor((df[ELEVATION].min() - 0.1 * span) / 10) * 10
+y_max = np.ceil(df[ELEVATION].max() / 100) * 100 + 0.235 * span
+df[Y_MIN] = y_min
+df[SHADOW] = np.minimum(df[ELEVATION], y_min + 0.235 * span)  # narrow base band for elevation depth
 
-# Mark top-2 highest landmarks as summits for distinct visual emphasis
-summit_threshold = landmarks["elevation"].nlargest(2).min()
-landmarks["is_summit"] = landmarks["elevation"] >= summit_threshold
-summits = landmarks[landmarks["is_summit"]]
-valleys = landmarks[~landmarks["is_summit"]]
+# Landmark table derived from df: named rows plus the two end points
+df.loc[df.index[0], LANDMARK] = df[START_NAME].iloc[0]
+df.loc[df.index[-1], LANDMARK] = df[END_NAME].iloc[-1]
+landmarks = df[df[LANDMARK].notna()].copy()
+landmarks[LABEL_Y] = landmarks[ELEVATION] + 0.15 * span
+landmarks[SEG_TOP] = landmarks[ELEVATION] + 0.12 * span
+landmarks[LABEL] = [f"{n}\n{int(e):,} m" for n, e in zip(landmarks[LANDMARK], landmarks[ELEVATION], strict=True)]
+x_range = df[DISTANCE].max() - df[DISTANCE].min()
+at_start = landmarks[DISTANCE] < df[DISTANCE].min() + 0.04 * x_range
+at_end = landmarks[DISTANCE] > df[DISTANCE].max() - 0.04 * x_range
+landmarks[HA] = np.select([at_start, at_end], ["left", "right"], default="center")
+# Edge labels span several km of terrain: lift them above the highest ground under the text
+for i in landmarks.index[at_start | at_end]:
+    near = (df[DISTANCE] - landmarks.loc[i, DISTANCE]).abs() <= 0.1 * x_range
+    landmarks.loc[i, LABEL_Y] = max(landmarks.loc[i, LABEL_Y], df.loc[near, ELEVATION].max() + 0.06 * span)
+    landmarks.loc[i, SEG_TOP] = landmarks.loc[i, LABEL_Y] - 0.03 * span
+
+# Mark the two highest landmarks as summits for emphasis
+summit_threshold = landmarks[ELEVATION].nlargest(2).min()
+summits = landmarks[landmarks[ELEVATION] >= summit_threshold]
+valleys = landmarks[landmarks[ELEVATION] < summit_threshold]
 
 # Title length-scaled fontsize (67-char baseline = 12pt)
-title = "area-elevation-profile · python · plotnine · anyplot.ai"
-n = len(title)
-ratio = 67 / n if n > 67 else 1.0
+ratio = 67 / len(TITLE) if len(TITLE) > 67 else 1.0
 title_fontsize = max(8, round(12 * ratio))
 
-# Plot
+# Labels: ha is not an aesthetic, so one layer per alignment; edge labels are nudged inward
+text_layers = [
+    geom_text(
+        aes(x=DISTANCE, y=LABEL_Y, label=LABEL),
+        data=group,
+        size=4,
+        color=INK,
+        ha=align,
+        va="bottom",
+        fontweight="bold",
+        nudge_x=ALIGN_NUDGE[align] * x_range,
+    )
+    for align, group in landmarks.groupby(HA)
+]
+
 plot = (
-    ggplot(df, aes(x="distance", y="elevation"))
+    ggplot(df, aes(x=DISTANCE, y=ELEVATION))
     # Two-layer terrain: full fill + base shadow band for elevation depth
-    + geom_ribbon(aes(ymin="y_min", ymax="elevation"), fill=BRAND, alpha=0.55)
-    + geom_ribbon(aes(ymin="y_min", ymax="shadow_level"), fill=BRAND, alpha=0.30)
+    + geom_ribbon(aes(ymin=Y_MIN, ymax=ELEVATION), fill=BRAND, alpha=0.55)
+    + geom_ribbon(aes(ymin=Y_MIN, ymax=SHADOW), fill=BRAND, alpha=0.30)
     # Profile line with PAGE_BG halo for visual separation from terrain fill
     + geom_line(color=PAGE_BG, size=2.5, alpha=0.6)
     + geom_line(color=INK, size=1.2)
     # Vertical marker lines from landmark point up to label
     + geom_segment(
-        aes(x="distance", xend="distance", y="elevation", yend="seg_top"),
+        aes(x=DISTANCE, xend=DISTANCE, y=ELEVATION, yend=SEG_TOP),
         data=landmarks,
         color=INK_SOFT,
         linetype="dotted",
         size=0.5,
     )
-    # Valley markers
-    + geom_point(aes(x="distance", y="elevation"), data=valleys, size=3.5, color=INK)
-    # Summit markers — larger and accent-colored for high-point drama
-    + geom_point(aes(x="distance", y="elevation"), data=summits, size=5.5, color=SUMMIT_COLOR)
-    # Left-aligned edge labels (nudged inward)
-    + geom_text(
-        aes(x="distance", y="label_y", label="label"),
-        data=landmarks[landmarks["ha"] == "left"],
-        size=3.5,
-        color=INK,
-        ha="left",
-        va="bottom",
-        fontweight="bold",
-        nudge_x=3,
-    )
-    # Center-aligned labels
-    + geom_text(
-        aes(x="distance", y="label_y", label="label"),
-        data=landmarks[landmarks["ha"] == "center"],
-        size=3.5,
-        color=INK,
-        ha="center",
-        va="bottom",
-        fontweight="bold",
-    )
-    # Right-aligned edge labels (nudged inward)
-    + geom_text(
-        aes(x="distance", y="label_y", label="label"),
-        data=landmarks[landmarks["ha"] == "right"],
-        size=3.5,
-        color=INK,
-        ha="right",
-        va="bottom",
-        fontweight="bold",
-        nudge_x=-5,
-    )
+    + geom_point(aes(x=DISTANCE, y=ELEVATION), data=valleys, size=3.5, color=INK)
+    # Summit markers: larger and accent-colored
+    + geom_point(aes(x=DISTANCE, y=ELEVATION), data=summits, size=5.5, color=SUMMIT_COLOR)
+    + text_layers
     + labs(
-        x="Distance (km)",
-        y="Elevation (m)",
-        title=title,
-        subtitle="Alpine Trail: Hochfeld to Niederdorf (120 km) · Vertical exaggeration ~10×",
+        x=DISTANCE,
+        y=ELEVATION,
+        title=TITLE,
+        subtitle=(
+            f"Alpine Trail: {df[START_NAME].iloc[0]} to {df[END_NAME].iloc[-1]} "
+            f"({x_range:.0f} km) · Vertical exaggeration ~{VERTICAL_EXAGGERATION}×"
+        ),
     )
-    + scale_x_continuous(breaks=range(0, 130, 10), expand=(0.03, 2))
-    + scale_y_continuous(breaks=range(500, 2200, 250))
+    + scale_x_continuous(expand=(0.03, 0))
     + coord_cartesian(ylim=(y_min, y_max))
     + theme_minimal()
     + theme(
