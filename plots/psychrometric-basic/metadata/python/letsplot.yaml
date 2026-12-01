@@ -2,126 +2,141 @@ library: letsplot
 language: python
 specification_id: psychrometric-basic
 created: '2026-03-15T21:50:52Z'
-updated: '2026-06-16T23:24:38Z'
-generated_by: claude-opus
-workflow_run: 27654099710
+updated: '2026-12-01T19:33:06Z'
+generated_by: claude-sonnet
+workflow_run: 46726214648
 issue: 4583
-language_version: 3.13.13
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/letsplot/plot-dark.html
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - Genuine ASHRAE psychrometric equations (saturation pressure, humidity ratio, wet-bulb,
-    enthalpy, specific volume) — physically accurate, not faked
-  - 'Complete spec coverage: saturation curve, RH family, wet-bulb diagonals, enthalpy/volume
-    obliques, comfort-zone polygon, and a highlighted cooling+dehumidification process
-    path with arrowhead'
-  - All property families directly labelled on-chart (RH %, wet-bulb, kJ/kg, m³/kg)
-    instead of relying on a legend — exactly as the spec demands
-  - 'Strong color hierarchy: brand green #009E73 for the prominent saturation curve,
-    distinct Imprint hues per property family, red focal process path'
-  - Theme-adaptive chrome threaded correctly — both light (#FAF8F1) and dark (#1A1A17)
-    renders are fully readable with identical data colors
-  - Canvas exactly 3200×1800 (gate passed); deterministic/no-RNG so fully reproducible
+  - Real ASHRAE equations at 101.325 kPa for saturation, RH, wet-bulb, enthalpy and
+    specific volume
+  - 'A clear weight hierarchy: a heavy #009E73 saturation curve over thin, translucent
+    property families in Imprint hues'
+  - 'Theme tokens throughout: both renders readable, with identical data colors'
+  - Idiomatic lets-plot layering, with each family in its own data frame and arrow()
+    on geom_path
   weaknesses:
-  - Upper-left convergence zone is dense — RH%, wet-bulb, enthalpy labels are staggered
-    to mitigate this but still crowd slightly; a touch more separation would help
-  - '''Cooling & dehumidification'' label at upper-right sits close to the specific-volume
-    lines/labels — minor visual competition near the right margin'
-  - Geom_text annotation sizes (4.2–4.6 mm) are on the small side; readable at full
-    3200px but tighter when scaled to ~400px mobile width
-  - Implementation defines helper functions for the psychrometric math (justified
-    for the domain, but slightly off the strict KISS 'no functions' ideal)
+  - 'SC-03 (both): the wet-bulb lines are clamped to 0 g/kg and run as flat blue segments
+    along the x axis from about 9 °C to 45 °C, values the lines do not have → end
+    each wet-bulb line where it reaches 0 g/kg. Likely cause: max(..., 0) in wet_bulb_line()
+    together with the mask w_vals >= 0.'
+  - 'SC-02 (both): C3 is partly missed. Five of the eleven enthalpy lines (70-110
+    kJ/kg) and seven of the nine specific-volume lines (0.78-0.90 m³/kg) have no label,
+    and every enthalpy label sits about 1.5 g/kg below its line → label every drawn
+    line at a point on that line. Likely cause: the enthalpy labels are computed at
+    t = -5 but placed at x = -8, and the volume labels are filtered at x = 45 °C,
+    where most lines are off the chart.'
+  - 'VQ-02 (both): property lines run through labels: 100% lies on the saturation
+    curve and the RH curves, 20°C wb sits under the comfort-zone edge and its own
+    line, and the Cooling & dehumidification caption is crossed by enthalpy and volume
+    lines → give each label a page-colored backing so no line crosses its text. Likely
+    cause: geom_text without a background (geom_label with fill=PAGE_BG would give
+    one).'
+  - 'VQ-01 (dark): the wet-bulb labels (0°C wb, 10°C wb, 20°C wb) in #4467A3 read
+    faint on the #1A1A17 page, about 3:1 against the other labels'' soft ink → a lighter
+    tint of the same blue in the dark theme. Likely cause: geom_text color=WET_BULB
+    used unchanged in both themes.'
+  - 'Suggestion: draw the arrowhead clear of the end-point ring so the direction of
+    the process is visible.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct — not pure white.
-      Chrome: bold dark title "psychrometric-basic · python · letsplot · anyplot.ai" top-left, dark axis titles "Dry-bulb temperature (°C)" / "Humidity ratio (g/kg)", soft-gray tick labels. All readable.
-      Data: green saturation curve (#009E73) prominent as upper boundary; muted-gray inner RH curves with % labels; blue wet-bulb diagonals; ochre enthalpy lines labelled on left edge (kJ/kg); lavender specific-volume lines labelled on right edge (m³/kg); cyan comfort-zone polygon with bold "Comfort zone" label; red process arrow (cooling & dehumidification) with bold red caption and endpoint markers. First series is #009E73.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'psychrometric-basic · python · letsplot · anyplot.ai' at the top left; dark axis titles 'Dry-bulb temperature (°C)' and 'Humidity ratio (g/kg)'; soft-gray ticks from -10 to 50 and from 0 to 30; subtle grid. All readable.
+      Data: a heavy #009E73 saturation curve rising from 1.6 to 30 g/kg at about 31 °C; gray RH 10-90% curves labeled with % values; blue wet-bulb diagonals (0, 10, 20, 30 °C wb labeled) that run flat along the x axis below 0 g/kg; ochre enthalpy lines labeled 10-60 kJ/kg on the left edge, each label just below its line; lavender specific-volume lines labeled only 0.92 and 0.94 m³/kg on the right; a cyan comfort-zone polygon at 20-26 °C with a bold label; a red cooling path from 32 °C/15 g/kg to 24 °C/9.3 g/kg with white-filled end rings and the caption 'Cooling & dehumidification'. Lines cross several labels (100%, 20°C wb, the caption).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct — not pure black.
-      Chrome: light title and axis titles, soft light-gray ticks. All readable; no dark-on-dark issues.
-      Data: identical data colors to light render — green saturation curve, blue wet-bulb, ochre enthalpy, lavender volume, cyan comfort zone, red process path. Only chrome flipped. Inner RH curves use a lighter muted gray so they stay visible on the dark surface.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: light title and axis titles, light-gray ticks, faint grid; no dark-on-dark chrome.
+      Data: the same family colors as the light render; the RH curves and labels switch to a lighter gray; the end rings are filled with the dark page. The blue wet-bulb labels read faint against the dark page.
+      Legibility verdict: PASS (the wet-bulb labels are dim but readable)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Fonts set and readable in both themes; annotation sizes small-ish
-          for mobile scaling
+        passed: false
+        comment: Fonts set explicitly; all chrome readable in both themes, but the
+          blue wet-bulb labels read faint on the dark page (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Labels staggered well; slight crowding in upper-left convergence
-          and near process caption
+        passed: false
+        comment: 'Property lines run through several labels: 100% on the saturation
+          curve, 20°C wb under the comfort-zone edge, the process caption crossed
+          by enthalpy and volume lines (defect line)'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All line families visible, density-appropriate widths and alpha
+        comment: All five line families, the comfort zone and the process path are
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues, good contrast
+        comment: Families separated by Imprint hue and by line weight; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 gate passed, nothing clipped, good proportions
+        comment: 3200x1800, the chart fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles with units
+        comment: Dry-bulb temperature (°C) and Humidity ratio (g/kg), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; all families Imprint; correct backgrounds
-          both themes'
+        comment: 'Saturation curve #009E73; every family an Imprint hue; #FAF8F1 /
+          #1A1A17 pages'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: One hue per property family, intentional hierarchy, polished
+        passed: false
+        comment: 'A deliberate weight hierarchy: a heavy saturation curve, thin translucent
+          property families, a bold process path'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal, subtle grid, minor-grid removed
+        passed: false
+        comment: RH labels staggered along their curves; enthalpy labels on the left
+          edge and volume labels on the right edge, away from the convergence zone
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Clear focal point via red process path and comfort zone
+        passed: false
+        comment: The red process path with endpoint rings and a bold caption is the
+          focal point over the muted property web
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -129,25 +144,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart
+        comment: A standard psychrometric chart at one pressure, with nothing the
+          basic variant excludes
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: All families, comfort zone, process path present
+        passed: false
+        comment: 'C3 is partly missed: enthalpy lines 70-110 kJ/kg and volume lines
+          0.78-0.90 m³/kg have no label, and the enthalpy labels sit below their lines
+          (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Dry-bulb x, humidity ratio y, full ranges
+        passed: false
+        comment: The wet-bulb lines are clamped to 0 g/kg and run flat along the x
+          axis from about 9 to 45 °C, values the data does not have (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Correct title format; direct labels instead of legend per spec
+        comment: Correct title; direct labels, no legend needed
     data_quality:
       score: 15
       max: 15
@@ -157,36 +176,38 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all psychrometric property aspects
+        comment: Saturation curve, RH 10-90%, wet-bulb, enthalpy, specific volume,
+          comfort zone, and a cooling and dehumidification path
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ASHRAE formulas at sea-level pressure, neutral
+        comment: ASHRAE equations at 101.325 kPa; an HVAC cooling process at a standard
+          comfort zone
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -10..50C, 0..30 g/kg sensible domain
+        comment: 'The spec has no Check values. Read off the axes: saturation about
+          14.7 g/kg at 20 °C and about 27 g/kg at 30 °C, matching ASHRAE'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
         name: KISS Structure
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Helper functions for psychrometric math (domain-justified, slightly
-          off strict KISS)
+        comment: Top to bottom; the psychrometric helpers are pure math helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic, no RNG
+        comment: Deterministic, with no random numbers
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -198,40 +219,42 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clear, no fake UI
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png at scale 4 and plot-{THEME}.html
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Idiomatic lets-plot grammar, layered geoms
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: geom_path arrow, direct geom_text labels, interactive HTML export
+        passed: false
+        comment: 'Layered geoms, each with its own data frame and column constants:
+          the standard lets-plot grammar'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Uses arrow() on geom_path; hover tooltips in the HTML export
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:29:17Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - layer-composition
+  - annotations
   - html-export
   patterns:
-  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
-  - publication-ready
   - alpha-blending

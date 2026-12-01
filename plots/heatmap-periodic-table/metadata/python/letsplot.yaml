@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:18:32Z'
-updated: '2026-12-01T19:24:37Z'
+updated: '2026-12-01T19:33:01Z'
 generated_by: claude-sonnet
-workflow_run: 46724419448
+workflow_run: 46726211052
 issue: 8659
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,72 +12,72 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/letsplot/plot-dark.html
-quality_score: 83
+quality_score: 84
 review:
   strengths:
-  - 'Imprint imprint_seq fields ramp with the theme''s own stops, sampled at 256 steps
-    into scale_fill_gradientn: mint→green→blue→violet on light, olive→green→pale blue
-    on dark'
-  - Text color switches with WCAG tile luminance for both symbols and atomic numbers,
-    mapped once through scale_color_identity
+  - 'Imprint imprint_seq fields ramp with each theme''s own stops, sampled at 256
+    steps into scale_fill_gradientn: mint→green→blue→violet on light, olive→green→pale
+    blue on dark'
+  - Text color switches with WCAG tile luminance for symbols and atomic numbers, mapped
+    once through scale_color_identity
   - 'Canonical layout exact: 18 groups x 7 periods, group-3 gap in periods 6-7, detached
     f-block rows with a visible gap'
+  - Bold element symbols now prominent at ~12 pt with readable top-left atomic numbers,
+    a clear two-level hierarchy on every tile
   - Missing-EN elements kept as greyed tiles at their places in both themes
-  - Accurate Pauling electronegativity values for every element
-  - layer_tooltips() with named-field lines for the HTML export
+  - Accurate Pauling electronegativity values; layer_tooltips() with named-field lines
+    for the HTML export
   weaknesses:
-  - 'VQ-01 (both): the atomic numbers are drawn at geom_text size 1.7 (about 4.8 pt),
-    below the library prompt''s annotation floor of size 3, and read small in the
-    tile corners → size 2.5-3 (+0.8 to +1.3). Likely cause: geom_text(..., size=1.7)
-    for number_label.'
+  - 'Suggestion: add the Pauling value in smaller text below each symbol, an optional
+    feature the Notes allow.'
   - 'Suggestion: in the dark render the missing-value grey #383835 sits close in lightness
     to the ramp''s dark olive low end; a slightly lighter missing fill would separate
     them more.'
-  - 'Suggestion: small ''Lanthanides'' / ''Actinides'' row labels would help orientation.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, no panel frame.
-      Chrome: title "Electronegativity · heatmap-periodic-table · python · letsplot · anyplot.ai" in dark ink (~64% width); colorbar "Pauling EN" with ticks 1-3.5 on an elevated box; all readable.
-      Data: imprint_seq fields ramp, pale mint (Fr, K, Cs) -> brand green (Si, Ni) -> deep blue (O, Cl) -> dark violet (F); missing elements (noble gases He-Ar, Rf-Og, Pm, Eu, Tb, Yb, Lr) in grey #C4C4BE. Dark bold symbols and corner atomic numbers on light tiles, light text on N, O, F, Cl, Br, Kr, I, Xe, Au, W, Pb.
-      Legibility verdict: PASS (atomic numbers small)
+      Chrome: title 'Electronegativity · heatmap-periodic-table · python · letsplot · anyplot.ai' in dark ink (~64% width); colorbar 'Pauling EN' with ticks 1-3.5 on an elevated box; all readable.
+      Data: imprint_seq fields ramp, pale mint (Fr, K, Cs) -> brand green (Si, Ni) -> deep blue (O, Cl) -> dark violet (F); missing elements (He, Ne, Ar, Rf-Og, Pm, Eu, Tb, Yb, Lr) in grey #C4C4BE. Bold symbols (~12 pt) prominent, atomic numbers top-left clearly readable; dark text on light tiles, light text on N, O, F, Cl, Br, Kr, I, Xe, Au, W, Pb, C, S, Se.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, no panel frame.
       Chrome: title and colorbar labels in light text, legend box #242420; no dark-on-dark.
-      Data: dark theme's imprint_seq fields stops, dark olive (Fr, Cs) -> brand green (Pt, Mo) -> pale blue/lavender (F); continuous ramp flips per theme as required. Missing tiles dark grey #383835 with soft light text, neutral against the olive low end. Light text on dark tiles, dark text on the bright tiles (F, O, N, Cl, Br).
-      Legibility verdict: PASS (atomic numbers small)
+      Data: dark theme's imprint_seq fields stops, dark olive (Fr, Cs) -> brand green (Pt, Mo) -> pale lavender (F); the continuous ramp flips per theme as required. Missing tiles dark grey #383835 with soft light text. Light text on dark tiles, dark text on bright tiles (F, O, N, Cl, Br, Kr).
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, symbols and colorbar readable in both themes; atomic numbers
-          at geom_text size 1.7 (about 4.8 pt) read small (defect line).
+        comment: All sizes explicit; symbols at geom_text 4.2 (~12 pt) prominent,
+          atomic numbers at 2.6 (~7.4 pt) smaller but clearly readable; title and
+          colorbar readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; symbols and corner numbers sit inside their tiles
+        comment: No text collisions; symbol and corner number sit inside each tile
           with the 0.93 gap.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 118 tiles clearly visible; colorbar and its ticks visible in
-          both themes.
+        comment: All 118 tiles clearly visible; colorbar and ticks visible in both
+          themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Ramp changes in lightness as well as hue; luminance-based text contrast;
+        comment: Ramp varies in lightness as well as hue; luminance-switched text;
           no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
@@ -92,14 +92,14 @@ review:
         max: 2
         passed: true
         comment: Descriptive title prefix 'Electronegativity'; colorbar titled 'Pauling
-          EN'; axes intentionally removed for the fixed layout.
+          EN' (dimensionless Pauling scale); axes removed for the fixed layout.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint imprint_seq fields stops of each theme sampled with ramp_color
-          into scale_fill_gradientn; backgrounds #FAF8F1/#1A1A17; chrome theme-correct.'
+        comment: 'Imprint imprint_seq fields stops per theme sampled into scale_fill_gradientn;
+          backgrounds #FAF8F1/#1A1A17; chrome theme-correct.'
     design_excellence:
       score: 8
       max: 20
@@ -108,23 +108,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: 'Default: clean style-guide baseline, bold symbol over small corner
-          number as the spec asks; nothing decided beyond it.'
+        passed: false
+        comment: 'Default: style-guide baseline; bold symbol over a smaller corner
+          number as the spec asks, nothing decided beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: 'Default: panel_background size=0, axes, grid and ticks removed,
-          tile borders in PAGE_BG; the style-guide baseline.'
+        comment: 'Default: panel stroke off, axes/grid/ticks removed, tile borders
+          in PAGE_BG; the baseline.'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
-        comment: 'Default: the periodic trend reads from the ramp; no focal hierarchy
-          chosen beyond the Notes.'
+        comment: 'Default: the periodic trend reads off the ramp; no focal hierarchy
+          beyond the Notes.'
     spec_compliance:
       score: 15
       max: 15
@@ -140,16 +140,16 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canonical 18x7 layout, f-block rows detached with a gap, group-3
-          gap in periods 6-7, grey missing tiles, symbol + top-left atomic number,
-          luminance-switched text, labeled colorbar (C1-C5 checked).
+        comment: 'C1-C5 checked: canonical 18x7 layout, detached f-block rows with
+          group-3 gap, equal tiles, symbol + top-left atomic number with luminance-switched
+          text, sequential ramp with labeled colorbar, grey missing tiles.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Group -> x, period inverted -> y, EN -> fill; tiles at their fixed
-          positions, equal size.
+        comment: Group -> x, inverted period -> y, EN -> fill; tiles at fixed positions,
+          equal size.
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -180,7 +180,7 @@ review:
         max: 4
         passed: true
         comment: Checked F 3.98, O 3.44, C 2.55, Li 0.98, Fr 0.70, Kr 3.00, Xe 2.60,
-          W 2.36, Au 2.54 against Pauling tables; colorbar spans the data range.
+          Au 2.54, Pb 2.33 against Pauling tables; colorbar spans the data range.
     code_quality:
       score: 10
       max: 10
@@ -190,7 +190,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> two short helpers (ramp_color from the library
+        comment: Imports -> tokens -> two short helpers (ramp_color from the library
           prompt, luminance) -> data -> plot -> save; no entry-point function.
       - id: CQ-02
         name: Reproducibility
@@ -216,7 +216,7 @@ review:
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with current
-          ggsave API.
+          ggsave.
     library_mastery:
       score: 6
       max: 10
@@ -226,33 +226,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Raised: one geom_text per label kind with a mapped per-row text
-          color through scale_color_identity, layered geom_tile with per-layer data;
-          ramp sampled into scale_fill_gradientn as the library prompt says.'
+        comment: 'Raised: per-row text color mapped through scale_color_identity,
+          layered geom_tile with per-layer data; ramp sampled into scale_fill_gradientn
+          as the library prompt says.'
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: false
+        passed: true
         comment: 'Raised: layer_tooltips() with named-field lines for both tile layers
           in the HTML export.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
-  rendered_at: '2026-12-01T19:20:58Z'
+  rendered_at: '2026-12-01T19:29:46Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
   - layer-composition
-  - html-export
   - hover-tooltips
-  patterns:
-  - data-generation
-  - explicit-color-mapping
+  - html-export
+  patterns: []
   dataprep:
   - normalization
   styling:
   - minimal-chrome
-  - publication-ready
+  - custom-colormap
+  - edge-highlighting
