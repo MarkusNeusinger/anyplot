@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -110,11 +110,6 @@ p.title.text_font_size = "50pt"
 p.title.text_color = INK
 p.title.align = "center"
 
-# Determine top flows for storytelling emphasis
-all_flows = [flow_matrix[i, j] for i in range(n) for j in range(n) if i != j and flow_matrix[i, j] > 0]
-flow_75th = np.percentile(all_flows, 75)
-flow_max = max(all_flows)
-
 # Outer arcs
 outer_radius = 0.95
 inner_radius = 0.87
@@ -179,9 +174,10 @@ chord_pos = arc_starts.copy()
 chord_radius = inner_radius - 0.02
 n_bezier = 40
 
-# Build all chord shapes — visual hierarchy via alpha scaling.
-# Minor flows lifted off the floor so faint thin chords stay traceable.
-chord_data = {"x": [], "y": [], SOURCE: [], TARGET: [], VALUE: [], "color": [], "alpha": [], "line_width": []}
+# Build all chord shapes — one uniform alpha, so width alone encodes the flow and
+# every chord stays traceable on both page colors.
+chord_alpha = 0.65
+chord_data = {"x": [], "y": [], SOURCE: [], TARGET: [], VALUE: [], "color": []}
 
 for i in range(n):
     for j in range(n):
@@ -189,13 +185,6 @@ for i in range(n):
             continue
 
         val = flow_matrix[i, j]
-        ratio = val / flow_max
-        if val >= flow_75th:
-            alpha = 0.62 + 0.18 * ratio
-            lw = 2.5
-        else:
-            alpha = 0.36 + 0.16 * ratio
-            lw = 1.5
 
         # Chord width proportional to flow
         w_i = (val / total_flows[i]) * arc_angles[i]
@@ -226,20 +215,18 @@ for i in range(n):
         chord_data[TARGET].append(entities[j])
         chord_data[VALUE].append(int(val))
         chord_data["color"].append(colors[i])
-        chord_data["alpha"].append(round(alpha, 3))
-        chord_data["line_width"].append(lw)
 
-# Render chords with per-element alpha for visual hierarchy
+# Render all chords in one multi-patch glyph with per-row color
 chord_source = ColumnDataSource(data=chord_data)
 chords = p.patches(
     "x",
     "y",
     source=chord_source,
     fill_color="color",
-    fill_alpha="alpha",
+    fill_alpha=chord_alpha,
     line_color="color",
-    line_alpha="alpha",
-    line_width="line_width",
+    line_alpha=chord_alpha,
+    line_width=2,
 )
 
 # Hover tool for chords — distinctive Bokeh interactive feature
