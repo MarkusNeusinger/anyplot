@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-18
@@ -7,6 +7,7 @@ Quality: 91/100 | Updated: 2026-06-18
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.figure_factory as ff
 from scipy.cluster.hierarchy import linkage
 
@@ -19,79 +20,55 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
 # Colorscale: maps to scipy color keys (b,c,g,k,m,r,w,y) alphabetically
-# C0→b(above threshold), C1→g(cluster 1), C2→r(cluster 2), C3→c(cluster 3)
-# Imprint palette — brand green on C1 slot, lavender on C2, blue on C3
+# Cluster colours follow the Imprint palette; merges above the cluster cut use INK_SOFT
 colorscale = [
-    INK_SOFT,  # b → above-threshold merges (theme-adaptive)
-    "#4467A3",  # c → Imprint blue (cluster 3)
-    "#009E73",  # g → Imprint green, brand — first cluster colour
-    INK_SOFT,  # k → muted ink (softens above-threshold branch rendering)
-    "#954477",  # m → Imprint rose
-    "#C475FD",  # r → Imprint lavender (cluster 2)
-    PAGE_BG,  # w → page background (theme-adaptive)
-    "#BD8233",  # y → Imprint ochre
+    INK_SOFT,  # b -> above-cut merges (theme-adaptive)
+    IMPRINT_PALETTE[2],  # c -> Imprint blue
+    IMPRINT_PALETTE[0],  # g -> Imprint green, first cluster
+    INK_SOFT,  # k
+    IMPRINT_PALETTE[6],  # m
+    IMPRINT_PALETTE[1],  # r -> Imprint lavender
+    PAGE_BG,  # w
+    IMPRINT_PALETTE[3],  # y
 ]
 
-# Data - Iris flower measurements for 15 samples across 3 species
+# Column constants
+SAMPLE = "Iris flower sample"  # role: labels
+SEPAL_LENGTH = "Sepal length (cm)"  # role: features
+SEPAL_WIDTH = "Sepal width (cm)"  # role: features
+PETAL_LENGTH = "Petal length (cm)"  # role: features
+PETAL_WIDTH = "Petal width (cm)"  # role: features
+
+# Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 np.random.seed(42)
-labels = [
-    "Setosa-1",
-    "Setosa-2",
-    "Setosa-3",
-    "Setosa-4",
-    "Setosa-5",
-    "Versicolor-1",
-    "Versicolor-2",
-    "Versicolor-3",
-    "Versicolor-4",
-    "Versicolor-5",
-    "Virginica-1",
-    "Virginica-2",
-    "Virginica-3",
-    "Virginica-4",
-    "Virginica-5",
-]
-
-# Sepal length, sepal width, petal length, petal width
-# Anisotropic per-feature spread creates richer within-cluster distance variation
 setosa = np.random.randn(5, 4) * np.array([0.25, 0.40, 0.15, 0.12]) + np.array([5.0, 3.4, 1.5, 0.2])
 versicolor = np.random.randn(5, 4) * np.array([0.55, 0.35, 0.50, 0.28]) + np.array([5.9, 2.8, 4.3, 1.3])
 virginica = np.random.randn(5, 4) * np.array([0.50, 0.30, 0.55, 0.32]) + np.array([6.6, 3.0, 5.5, 2.0])
-data = np.vstack([setosa, versicolor, virginica])
+df = pd.DataFrame(
+    np.vstack([setosa, versicolor, virginica]), columns=[SEPAL_LENGTH, SEPAL_WIDTH, PETAL_LENGTH, PETAL_WIDTH]
+)
+df.insert(0, SAMPLE, [f"{name}-{i}" for name in ("Setosa", "Versicolor", "Virginica") for i in range(1, 6)])
 
 # Plot - Ward linkage dendrogram with Imprint cluster colouring
+# Colour cut halfway between the third-last and second-last merge, which yields three clusters
+merge_heights = linkage(df.drop(columns=SAMPLE).to_numpy(), method="ward")[:, 2]
+cluster_cut = (merge_heights[-3] + merge_heights[-2]) / 2
 fig = ff.create_dendrogram(
-    data, labels=labels, colorscale=colorscale, linkagefun=lambda x: linkage(x, method="ward"), color_threshold=3.5
+    df.drop(columns=SAMPLE).to_numpy(),
+    labels=df[SAMPLE].tolist(),
+    colorscale=colorscale,
+    linkagefun=lambda x: linkage(x, method="ward"),
+    color_threshold=cluster_cut,
 )
 
-# Update branch widths and add merge-distance hover
+# Branch widths and merge-distance hover
 for trace in fig.data:
     trace.line.width = 3
     max_y = max((y for y in trace.y if y is not None and y > 0), default=0)
     trace.hovertemplate = f"Merge distance: {max_y:.2f}<extra></extra>"
-
-# Dashed cut-threshold line marks the cluster boundary
-fig.add_shape(
-    type="line",
-    x0=0,
-    x1=1,
-    xref="paper",
-    y0=3.5,
-    y1=3.5,
-    yref="y",
-    line={"color": INK_SOFT, "width": 2, "dash": "dash"},
-)
-fig.add_annotation(
-    x=0.98,
-    xref="paper",
-    y=3.5,
-    text="cut threshold = 3.5",
-    showarrow=False,
-    font={"color": INK_SOFT, "size": 10},
-    xanchor="right",
-    yanchor="bottom",
-)
 
 title = "dendrogram-basic · python · plotly · anyplot.ai"
 
@@ -102,8 +79,8 @@ fig.update_layout(
     font={"color": INK},
     title={"text": title, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
     xaxis={
-        "title": {"text": "Iris Flower Samples", "font": {"color": INK, "size": 12}},
-        "tickfont": {"size": 10, "color": INK_SOFT},
+        "title": {"text": SAMPLE, "font": {"color": INK, "size": 14}},
+        "tickfont": {"size": 12, "color": INK_SOFT},
         "tickangle": -35,
         "showline": False,
         "zeroline": False,
@@ -113,8 +90,8 @@ fig.update_layout(
         "zerolinecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": "Distance (Ward linkage)", "font": {"color": INK, "size": 12}},
-        "tickfont": {"size": 10, "color": INK_SOFT},
+        "title": {"text": "Distance (Ward linkage)", "font": {"color": INK, "size": 14}},
+        "tickfont": {"size": 12, "color": INK_SOFT},
         "showline": False,
         "zeroline": False,
         "mirror": False,
@@ -138,7 +115,7 @@ fig.update_layout(
         "zeroline": False,
         "ticks": "",
     },
-    margin={"l": 80, "r": 40, "t": 80, "b": 100},
+    margin={"l": 80, "r": 40, "t": 80, "b": 110},
     hoverlabel={"bgcolor": ELEVATED_BG, "font_size": 12, "bordercolor": INK_SOFT},
 )
 
