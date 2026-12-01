@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -137,7 +137,7 @@ segments = pd.DataFrame(
 )
 labels = pd.DataFrame(
     {
-        X0: [tick_x + 0.02 * eye_width] * 2,
+        X0: [tick_x - 0.02 * eye_width] * 2,
         Y0: [eye_mid - 0.1 * eye_height, eye_mid + 0.1 * eye_height],
         LABEL: [f"Eye Height: {eye_height:.2f} V", f"Eye Width: {eye_width:.2f} UI"],
     }
@@ -156,7 +156,7 @@ plot = (
     )
     + geom_segment(aes(x=X0, y=Y0, xend=X1, yend=Y1), data=segments, color=INK, size=1.2, inherit_aes=False)
     + geom_text(
-        aes(x=X0, y=Y0, label=LABEL), data=labels, color=INK, size=5, fontface="bold", hjust=0, inherit_aes=False
+        aes(x=X0, y=Y0, label=LABEL), data=labels, color=INK, size=5, fontface="bold", hjust=1, inherit_aes=False
     )
     + scale_fill_gradientn(
         colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)],
@@ -180,7 +180,6 @@ plot = (
         plot_margin=[40, 30, 20, 20],
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
     )
-    + ggsize(800, 450)
 )
 plot = gggrid([plot]) + ggsize(800, 450) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))
 
