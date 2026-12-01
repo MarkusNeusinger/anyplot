@@ -2,100 +2,102 @@ library: plotly
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:01:00Z'
-updated: '2026-06-18T04:28:14Z'
+updated: '2026-12-01T18:50:00Z'
 generated_by: claude-sonnet
-workflow_run: 27735782163
+workflow_run: 46718206245
 issue: 986
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Imprint palette applied with semantic intelligence: INK_SOFT for above-threshold
-    branches creates a clear visual hierarchy (vivid cluster colors below the cut,
-    muted neutral above it)'
-  - Cut threshold dashed line + annotation is excellent data storytelling — viewer
-    immediately understands where 3 clusters form
-  - 'Theme adaptation is complete and correct: background, title, axis labels, ticks,
-    grid, above-threshold branches all flip properly; data colors stay constant'
-  - Canvas (3200x1800), file names, and margin configuration are all correct
-  - Advanced use of Plotly ff.create_dendrogram with custom Ward linkage, color_threshold,
-    and colorscale mapping to scipy internal color keys
+  - Uses plotly's figure factory ff.create_dendrogram with a Ward linkagefun, so plotly
+    draws every link from the clustering and crossbars sit exactly at the merge distances
+  - 'The color cut is computed from the merge heights rather than typed, giving three
+    Imprint-colored clusters (#009E73, #C475FD, #4467A3) below a neutral INK_SOFT
+    trunk'
+  - Theme tokens threaded through title, axis titles, ticks and above-cut links; both
+    renders read cleanly and cluster colors are identical across themes
+  - Per-trace hovertemplate exposes each link's merge distance in the HTML output
+  - Data block uses a tidy DataFrame with column constants, so the axis title comes
+    from the label column
   weaknesses:
-  - Tick label font size (10px / 40 source px) is at the lower bound for 15 rotated
-    sample names; at mobile width (~400 px) these may become borderline unreadable
-    — consider increasing to 11-12px
+  - 'Suggestion: the gap between the title and the plot area (top margin 80 px for
+    a one-line title) could shrink toward the library prompt''s t=60 so the tree gets
+    more height.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "dendrogram-basic · python · plotly · anyplot.ai" centered in dark #1A1A17 ink, readable. Axis labels "Iris Flower Samples" (X) and "Distance (Ward linkage)" (Y) in INK at 12px, clear. Tick labels in INK_SOFT #4A4A44 at 10px, rotated -35°, readable for all 15 sample names.
-      Data: Three clusters — Setosa (left, 5 items) in #009E73 brand green; Virginica (middle, 5 items) in #C475FD lavender; Versicolor (right, 5 items) in #4467A3 blue. Above-threshold branches in #4A4A44 dark gray (INK_SOFT). Dashed cut threshold line at y=3.5. Branch line width=3, all branches clearly visible.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'dendrogram-basic · python · plotly · anyplot.ai' centered in dark ink; y-axis title 'Distance (Ward linkage)' and x-axis title 'Iris flower sample' in dark ink; y ticks 0–10 and 15 leaf labels rotated -35° in INK_SOFT; no grid lines; all readable.
+      Data: vertical dendrogram of 15 iris samples, width-3 links. Setosa cluster in #009E73 (first cluster), Virginica in #C475FD, Versicolor in #4467A3; merges above the computed cut (about 4.1 and 10.2) in dark grey #4A4A44. No cut line drawn.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title and axis labels rendered in #F0EFE8 (INK dark) — clearly visible against dark surface. Tick labels in #B8B7B0 (INK_SOFT dark) — readable. No dark-on-dark failures observed. Above-threshold branches use #B8B7B0 (light gray) — correct contrast on dark background.
-      Data: Colors identical to light render — green (#009E73), lavender (#C475FD), blue (#4467A3) clusters unchanged. Only chrome flipped. Cut threshold annotation and dashed line remain visible.
-      Legibility verdict: PASS — all text readable, chrome adaptation correct throughout
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in light ink #F0EFE8, ticks and leaf labels in #B8B7B0; no dark-on-dark text.
+      Data: the three cluster colors are identical to the light render; only the above-cut trunk flips to light grey #B8B7B0, clearly visible. Brand green reads well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (16px), axis labels (12px), tick labels (10px) readable in
-          both themes. 15 rotated sample-name labels slightly small but legible.
+        comment: Title 16 px, axis titles 14 px, tick labels 12 px, all above the
+          plotly reference; every label readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-branch collisions; threshold annotation
-          clears all branches.
+        comment: The 15 rotated leaf labels sit clear of each other and of the branches;
+          no text collisions.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branch line width=3 makes all dendrogram lines prominent and distinguishable.
+        comment: Branches at width 3 are prominent in both themes; every link and
+          leaf stem visible.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette (green/lavender/blue) is CVD-safe. Above-threshold
-          uses theme-neutral gray.
+        comment: Green, lavender and blue Imprint clusters plus a neutral ink trunk;
+          cluster identity is also carried by position and labels.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas correct. b=100 bottom margin accommodates rotated
-          labels without clipping.
+        comment: 3200x1800, tree fills the plot area, rotated labels and axis title
+          fit with margin, no overflow.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: Iris Flower Samples; Y: Distance (Ward linkage) — descriptive
-          with units.'
+        comment: '''Distance (Ward linkage)'' names the measure; ''Iris flower sample''
+          names the leaves.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First cluster = #009E73 brand green. Lavender and blue follow Imprint
-          order. Backgrounds correct. Data colors identical across themes.'
+        comment: 'First cluster #009E73, then #C475FD and #4467A3 in Imprint order;
+          above-cut links INK_SOFT; backgrounds #FAF8F1 / #1A1A17; cluster colors
+          identical across themes.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -103,23 +105,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: INK_SOFT for above-threshold branches creates intentional visual
-          hierarchy. Cut threshold annotation adds interpretive layer. Above generic
-          defaults.
+        comment: 'Beyond the baseline: tick and axis-title sizes raised to suit 15
+          rotated leaf names, and the trunk in a neutral ink so the colored clusters
+          carry the weight.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed, subtle rgba grid, secondary axes suppressed, branch
-          widths explicit. Clean result.
+        comment: 'Beyond the spine/grid rules: the figure factory''s secondary axes
+          are explicitly suppressed and the bottom margin is tuned to the rotated
+          labels.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Cut threshold line shows where 3 clusters form. Color coding makes
-          species grouping immediately legible. Hover tooltips add interpretive depth.
+        comment: The color cut is derived from the merge heights (between the third-last
+          and second-last merge), so the three colored groups fall out of the data
+          and the large final merge stands out as the focal split.
     spec_compliance:
       score: 15
       max: 15
@@ -129,28 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dendrogram via ff.create_dendrogram with Ward linkage.
+        comment: Vertical dendrogram, single tree, cluster-colored branches as the
+          Notes allow, no cut line or other layer.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: scipy hierarchical clustering, 15 sample labels, proportional branch
-          heights, cluster threshold coloring.
+        comment: C1 crossbars at merge distances; C2 labeled height axis with ticks;
+          C3 15 labeled leaves on one baseline, tree order, no crossings; C4 single
+          tree with no reference lines.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: All 15 samples on x-axis, Ward linkage distances on y-axis. Item
-          count (15) within recommended 10-50.
+        comment: Leaves on x in tree order, Ward merge distances on y from 0 to about
+          10.2; all merges shown at their heights.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''dendrogram-basic · python · plotly · anyplot.ai'' correct.
-          No legend needed — species identity in tick labels.'
+        comment: Title 'dendrogram-basic · python · plotly · anyplot.ai' correct;
+          no legend needed (cluster colors are explained by the leaf labels, N/A).
     data_quality:
       score: 15
       max: 15
@@ -160,22 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Hierarchical structure, merge distances, cluster groupings, cut threshold,
-          3 species clusters — full dendrogram feature set.
+        comment: Shows tight low merges, mid-level species merges and a late root
+          merge; three clear clusters with uneven within-cluster structure.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris flower measurements with per-species anisotropic spread. Classic,
-          neutral, realistic dataset.
+        comment: Iris-like sepal/petal measurements for three species, neutral and
+          plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 samples across 3 species. Distance range 0-10 natural for Ward
-          linkage on iris-scale measurements.
+        comment: Measurements around real iris means (e.g. petal length 1.5/4.3/5.5
+          cm); Ward distances 0–10.2 consistent with 4 features in cm. No Check values
+          in the spec.
     code_quality:
       score: 10
       max: 10
@@ -185,58 +192,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat, linear script; no unnecessary functions or classes.
+        comment: 'Flat script: imports, theme tokens, column constants, data, plot,
+          save; only a lambda passed to the API.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.figure_factory, scipy.cluster.hierarchy.linkage
-          — all used.
+        comment: os, numpy, pandas, plotly.figure_factory, scipy linkage — all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear structure; colorscale mapping commented to explain scipy color-key
-          system. No fake interactivity.
+        comment: Appropriate complexity; the cut is computed, not typed; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + plot-{THEME}.html correctly named.
+        comment: plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ff.create_dendrogram with custom linkagefun is canonical Plotly approach.
-          color_threshold, update_layout, update_traces patterns idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: ff.create_dendrogram (Figure Factory); hover tooltips via hovertemplate
-          showing merge distances; HTML export; colorscale mapping to scipy b/c/g/k/m/r/w/y
-          keys is advanced Plotly knowledge.
+        comment: ff.create_dendrogram with linkagefun, labels, colorscale and color_threshold
+          is plotly's own dendrogram route.
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-trace hovertemplate showing each link's merge distance in the
+          HTML output.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T18:46:55Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
