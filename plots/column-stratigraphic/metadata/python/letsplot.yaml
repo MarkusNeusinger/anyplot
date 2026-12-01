@@ -2,65 +2,61 @@ library: letsplot
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T23:02:48Z'
-updated: '2026-06-17T01:06:05Z'
-generated_by: claude-opus
-workflow_run: 27658420330
+updated: '2026-12-01T19:41:01Z'
+generated_by: claude-sonnet
+workflow_run: 46726831902
 issue: 4573
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/letsplot/plot-dark.html
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - Five visually distinct FGDC/USGS-style lithology patterns (sandstone stipple,
-    shale dashes, limestone brick, siltstone tilted dashes, conglomerate circles)
-    clearly demonstrate variety as the spec requires
-  - 'Correct Imprint palette: Sandstone is brand green #009E73 as the first series,
-    with matte-red #AE3030 intelligently reserved for the wavy unconformity line rather
-    than spent as an ordinal layer color'
-  - Pattern ink overlays the saturated fills (not the page background), so all five
-    textures and the layer/age annotations remain legible in BOTH light and dark renders
-  - 'Strong spec coverage: depth axis increases downward (scale_y_reverse), age period
-    brackets on the left, formation labels on the right, solid layer boundaries, and
-    a wavy unconformity line at 110 m with a red label'
-  - 'Idiomatic lets-plot: grammar-of-graphics layering, scale_fill_manual with explicit
-    limits, flavor_high_contrast_{light,dark}, and real interactive layer_tooltips
-    on the HTML export'
+  - Five distinct FGDC-style textures (stipple sandstone, dashed shale, brick limestone,
+    tilted-dash siltstone, circle conglomerate) in one pattern ink that reads on every
+    fill in both themes, recurring lithologies patterned alike
+  - 'Correct depth mapping: geom_rect blocks span exactly top to bottom on scale_y_reverse,
+    so thickness is to scale'
+  - 'Imprint palette with Sandstone as #009E73 and matte red reserved for the wavy
+    unconformity and its label'
+  - Period brackets on the left and formation labels on the right make every label
+    attributable to its interval
+  - 'Native lets-plot interactivity: layer_tooltips() with formation, lithology, age,
+    depth range and thickness in the HTML export'
   weaknesses:
-  - Legend swatches show solid colors only — they do not reproduce the per-lithology
-    fill patterns, so the pattern-to-rock-type mapping is conveyed by color alone
-    in the legend (the layers themselves are still pattern + color + formation label,
-    so impact is minor)
-  - 'In the dark render the limestone brick pattern (constant dark ink #1A1A17) sits
-    on the dark-blue #4467A3 fill, giving lower texture contrast than the other lithologies
-    — still visible but the least crisp pattern of the five'
-  - The red 'Unconformity' label sits close above the 'Gravel Bed Fm' formation label
-    on the right margin; they remain on separate lines without overlap, but the spacing
-    is tight
+  - 'VQ-02 (both): the major y grid line at 150 m strikes through the ''Cretaceous''
+    age label and the ''Marine Shale Fm'' formation label, because grid lines span
+    the whole x range including the label columns → no grid line through text (drop
+    the y grid, the depth ticks and brackets carry the scale). Likely cause: panel_grid_major_y=element_line(...)
+    with labels placed at layer midpoints.'
+  - 'DQ-03 (both): the ages run backwards against superposition: Triassic at 0-35
+    m (top) and Paleogene at 195-260 m (base), and ''Basal Sand Fm'' sits at the surface
+    while ''Upper Sand Fm'' is the deepest layer → oldest at the base: Paleogene at
+    the top down to Triassic at the bottom, ''Basal'' at the base and ''Upper'' at
+    the top. Likely cause: the AGE and FORMATION lists in the Data block are in reverse
+    order.'
+  - 'DQ-02 (both): formation names such as ''Dark Shale Mbr'', ''Gray Silt Mbr'',
+    ''Platform Carb Fm'' and ''Channel Sand Fm'' only restate the lithology and read
+    as generic → fictional place-named units (e.g. ''Redstone Sandstone'', ''Hollow
+    Creek Shale''). Likely cause: the FORMATION list.'
+  - 'Suggestion: draw a small textured swatch per lithology beside the legend so the
+    pattern-to-rock mapping does not need color.'
+  - 'Suggestion: spread the conglomerate circles across the full block width; the
+    right fifth of the Gravel Bed layer is empty.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), not pure white. Confirmed correct.
-      Chrome: bold near-black title "column-stratigraphic · python · letsplot · anyplot.ai",
-        italic gray subtitle, "Depth (m)" y-axis title with ticks 0/50/100/150/200/250,
-        italic gray age labels (Triassic/Jurassic/Cretaceous/Paleogene) with left brackets,
-        black formation labels on the right, bottom "Lithology" legend. All text crisp and readable.
-      Data: 10 stacked layers with five distinct patterns. First series Sandstone = brand green
-        #009E73 (stipple dots); Shale lavender #C475FD (horizontal dashes); Limestone blue #4467A3
-        (brick); Siltstone ochre #BD8233 (tilted dashes); Conglomerate cyan #2ABCCD (circles).
-        Matte-red #AE3030 wavy unconformity line at 110 m with red "Unconformity" label.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold near-black title 'column-stratigraphic · python · letsplot · anyplot.ai', italic gray subtitle, 'Depth (m)' axis title, ticks 0-250 increasing downward, italic period labels Triassic/Jurassic/Cretaceous/Paleogene with brackets on the left, formation labels on the right, bottom 'Lithology' legend in an elevated box. All text readable; the y grid line at 150 m runs through 'Cretaceous' and 'Marine Shale Fm'.
+      Data: 10 stacked blocks with dark outlines: Sandstone #009E73 stipple, Shale #C475FD horizontal dashes, Limestone #4467A3 bricks, Siltstone #BD8233 tilted dashes, Conglomerate #2ABCCD circles; red #AE3030 wavy unconformity at 110 m with bold red label; dashed gray period boundaries at 35 and 195 m.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), not pure black. Confirmed correct.
-      Chrome: title now light/white, subtitle light-gray, axis title/ticks light, formation labels
-        light, age labels muted-light, legend frame on elevated dark surface. No dark-on-dark issues —
-        every label is clearly legible against the near-black surface.
-      Data: data fill colors are IDENTICAL to the light render (green/lavender/blue/ochre/cyan);
-        only chrome flipped. Layer borders flip to light ink. Unconformity red line + label preserved.
-        Limestone brick pattern is slightly lower-contrast on dark-blue fill but still visible.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis title, formation labels light; ticks, subtitle, period labels and brackets soft light gray; legend box on the elevated dark surface; no dark-on-dark text.
+      Data: fill colors identical to the light render; block outlines flip to light ink; pattern ink stays dark and remains visible on every fill, the brick pattern on blue being the least contrasted but legible; red unconformity unchanged.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -72,69 +68,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit font sizes; all title/subtitle/axis/labels readable in both
-          themes
+        comment: Explicit sizes (title 16, axis 12, ticks 10, geom_text 6); title,
+          subtitle, ticks, age and formation labels all readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 5
+        max: 6
+        passed: false
+        comment: The y grid at 150 m runs through the 'Cretaceous' age label and the
+          'Marine Shale Fm' formation label (defect line); otherwise labels are well
+          separated
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Formation, age, and depth labels are well separated; no collisions
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: All five patterns visible; limestone brick on dark-blue fill is the
-          least crisp on dark theme
+        comment: All five textures visible on their fills in both themes; legend swatches
+          match the fills
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette, strong fill contrast
+        comment: Imprint fills, lithology also carried by texture; red unconformity
+          is not the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced proportions, nothing clipped
+        comment: Column, left age brackets, right labels and bottom legend fill the
+          landscape canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) with units; correct mandated title
+        comment: '''Depth (m)'' with unit; mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint palette; backgrounds #FAF8F1/#1A1A17
-          both correct'
+        comment: 'Sandstone = #009E73 first; Imprint 2,3,4,6 for the other fills,
+          matte red reserved for the unconformity; backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 16
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 6
         max: 8
-        passed: true
-        comment: Custom lithology textures, age brackets, wavy unconformity — well
-          beyond defaults
+        passed: false
+        comment: 'Beyond baseline: geological texture overlays in a shared pattern
+          ink, italic period labels vs upright formation labels, bold+italic title/subtitle
+          hierarchy, red unconformity as a semantic accent'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Clean chrome, y-only subtle grid, generous whitespace
+        passed: false
+        comment: Age brackets with end ticks, dashed period boundaries, x chrome removed,
+          labels aligned in one column; grid striking labels holds it back
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Age brackets group periods; red unconformity is a clear focal point
+        passed: false
+        comment: Period brackets group the layers and the red wavy unconformity with
+          its label is a chosen focal point
     spec_compliance:
       score: 15
       max: 15
@@ -144,27 +147,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical stratigraphic column with stacked lithology blocks
+        comment: Single vertical stratigraphic column of stacked blocks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 5 patterns, formations, ages, depth scale, boundaries, wavy unconformity
+        comment: 'C1-C5 all met: depth downward, 5 patterns, formation labels right,
+          ages left, solid boundaries, wavy unconformity'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth increases downward; all 10 layers shown
+        comment: Each block spans exactly top to bottom on the reversed depth axis;
+          0-260 m shown
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; legend labels match lithologies
+        comment: Mandated title; 'Lithology' legend keys all five fills
     data_quality:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: DQ-01
@@ -172,19 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 10 layers, 5 lithologies, 4 ages, unconformity
+        comment: 10 layers, 5 lithologies with recurrence, 4 periods, an unconformity
       - id: DQ-02
         name: Realistic Context
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Plausible neutral Mesozoic–Cenozoic section
+        passed: false
+        comment: Neutral geology, but formation names are generic lithology descriptions
+          (defect line)
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 0–260 m depths, sensible thicknesses
+        passed: false
+        comment: 'Checked: depths 0-260 m and thicknesses 15-35 m plausible; age order
+          is inverted (Triassic at top, Paleogene at base) and ''Basal''/''Upper''
+          names contradict their positions (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -194,13 +202,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; flat loops
+        comment: Flat top-to-bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic data
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -212,43 +220,48 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Real tooltips, no fake UI
+        comment: Pattern geometry written out because lets-plot has no pattern fills;
+          no dead code; real tooltips
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html
-    library_features:
-      score: 9
+        comment: plot-{THEME}.png and .html saved and moved to cwd
+    library_mastery:
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: GoG layering, scale_fill_manual, scale_y_reverse, theme/flavor
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Interactive layer_tooltips, flavor_high_contrast variants
+        passed: false
+        comment: 'Library draws the data: geom_rect over df mapped to fill, scale_y_reverse,
+          scale_fill_manual with limits, layered geoms'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: layer_tooltips() with title and formatted lines in the HTML export;
+          flavor_high_contrast_light/dark theme flavors
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:37:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - custom-legend
   - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
+  - groupby-aggregation
   dataprep: []
   styling:
-  - publication-ready
-  - alpha-blending
   - edge-highlighting
+  - alpha-blending
+  - grid-styling
