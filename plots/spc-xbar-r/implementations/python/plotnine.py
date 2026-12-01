@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -32,6 +32,7 @@ from plotnine import (
     scale_shape_identity,
     scale_size_identity,
     scale_x_continuous,
+    scale_y_continuous,
     theme,
     theme_minimal,
 )
@@ -75,6 +76,7 @@ LABEL_Y = "Label position"  # role: extra
 FILL = "Label fill"  # role: extra
 LIMIT = "Limit"  # role: extra
 LABELLED = "Labelled"  # role: extra
+LABEL_COLOR = "Label color"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 # CNC shaft diameter measurements, subgroups of n=5
@@ -164,7 +166,7 @@ warn_lines = all_lines[all_lines[LIMIT].isin(["UWL", "LWL"])]
 
 # Right-edge labels with de-overlap logic to reduce crowding
 label_df = all_lines[all_lines[LABELLED]].copy()
-label_df[SAMPLE_ID] = df[SAMPLE_ID].max() + 0.5
+label_df[SAMPLE_ID] = df[SAMPLE_ID].max() + 0.8
 label_df[LABEL_Y] = label_df[LIMIT_Y].astype(float)
 
 for chart_name in chart_order:
@@ -179,6 +181,7 @@ for chart_name in chart_order:
     label_df.loc[chart_labels.index, LABEL_Y] = adjusted
 
 label_df[FILL] = ELEVATED_BG
+label_df[LABEL_COLOR] = np.where(label_df[LIMIT].isin(["UWL", "LWL"]), INK, label_df[COLOR])
 
 plot = (
     ggplot(points, aes(x=SAMPLE_ID, y=VALUE))
@@ -188,10 +191,10 @@ plot = (
     + geom_line(color=TEAL, size=0.9, alpha=0.55)
     + geom_point(aes(color=COLOR, size=POINT_SIZE, shape=POINT_SHAPE), stroke=0.8)
     + geom_label(
-        aes(x=SAMPLE_ID, y=LABEL_Y, label=LIMIT, color=COLOR, fill=FILL),
+        aes(x=SAMPLE_ID, y=LABEL_Y, label=LIMIT, color=LABEL_COLOR, fill=FILL),
         data=label_df,
-        size=3,
-        ha="right",
+        size=7,
+        ha="left",
         fontweight="bold",
         label_size=0,
         alpha=0.9,
@@ -201,8 +204,9 @@ plot = (
     + scale_shape_identity()
     + scale_fill_identity()
     + scale_x_continuous(
-        breaks=df[SAMPLE_ID].iloc[::2].tolist(), limits=(df[SAMPLE_ID].min() - 3.0, df[SAMPLE_ID].max() + 0.5)
+        breaks=df[SAMPLE_ID].iloc[::2].tolist(), limits=(df[SAMPLE_ID].min() - 0.5, df[SAMPLE_ID].max() + 3.2)
     )
+    + scale_y_continuous(expand=(0.1, 0))
     + facet_wrap(CHART, ncol=1, scales="free_y")
     + labs(x=SAMPLE_ID, y=VALUE, title="CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotnine · anyplot.ai")
     + theme_minimal()

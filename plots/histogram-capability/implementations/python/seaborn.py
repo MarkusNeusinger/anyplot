@@ -1,13 +1,14 @@
 """ anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from matplotlib.lines import Line2D
 from scipy.stats import norm
@@ -21,10 +22,10 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 BRAND = "#009E73"  # Imprint position 1 — histogram bars
-BLUE = "#4467A3"  # Imprint position 3 — theoretical normal fit
-CYAN = "#2ABCCD"  # Imprint position 6 — empirical KDE
+FIT = "#C475FD"  # Imprint position 2 — theoretical normal fit
+KDE = "#4467A3"  # Imprint position 3 — empirical KDE
 RED = "#AE3030"  # Imprint position 5 — semantic: spec limits / out-of-spec
-AMBER = "#DDCC77"  # Imprint semantic anchor — target / caution
+TARGET_COLOR = "#BD8233"  # Imprint position 4 — target line
 
 sns.set_theme(
     style="ticks",
@@ -43,15 +44,24 @@ sns.set_theme(
     },
 )
 
-# Data — pharmaceutical tablet weight QC (target 500 mg, n=200)
-np.random.seed(42)
-weights = np.random.normal(loc=500.2, scale=2.8, size=200)
-lsl = 490.0
-usl = 510.0
-target = 500.0
+# Columns: set these to your table's column names
+MEASUREMENT = "Tablet Weight (mg)"  # role: measurement
+LSL = "LSL (mg)"  # role: lsl
+USL = "USL (mg)"  # role: usl
+TARGET = "Target (mg)"  # role: target
 
-mean = np.mean(weights)
-sigma = np.std(weights, ddof=1)
+# Data: pharmaceutical tablet weight QC (target 500 mg, n=200); replace with your own table, e.g. pd.read_csv("weights.csv")
+np.random.seed(42)
+df = pd.DataFrame(
+    {MEASUREMENT: np.random.normal(loc=500.2, scale=2.8, size=200), LSL: 490.0, USL: 510.0, TARGET: 500.0}
+)
+
+# Plot
+weights = df[MEASUREMENT]
+lsl, usl, target = df[LSL].iloc[0], df[USL].iloc[0], df[TARGET].iloc[0]
+
+mean = weights.mean()
+sigma = weights.std(ddof=1)
 cp = (usl - lsl) / (6 * sigma)
 cpk = min((usl - mean) / (3 * sigma), (mean - lsl) / (3 * sigma))
 
@@ -59,23 +69,24 @@ cpk = min((usl - mean) / (3 * sigma), (mean - lsl) / (3 * sigma))
 x_fit = np.linspace(lsl - 4, usl + 4, 400)
 y_fit = norm.pdf(x_fit, mean, sigma)
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 ax.set_facecolor(PAGE_BG)
 
 # Histogram bars
-sns.histplot(weights, bins=25, stat="density", color=BRAND, edgecolor=PAGE_BG, linewidth=0.6, alpha=0.70, ax=ax)
+sns.histplot(
+    data=df, x=MEASUREMENT, bins=25, stat="density", color=BRAND, edgecolor=PAGE_BG, linewidth=0.6, alpha=0.70, ax=ax
+)
 
 # Fitted normal distribution (parametric — theoretical)
-ax.plot(x_fit, y_fit, color=BLUE, linewidth=2.5, zorder=5)
+ax.plot(x_fit, y_fit, color=FIT, linewidth=2.5, zorder=5)
 
 # Empirical KDE (seaborn's non-parametric density estimation)
-sns.kdeplot(weights, color=CYAN, linewidth=2.0, linestyle=":", ax=ax, zorder=6)
+sns.kdeplot(data=df, x=MEASUREMENT, color=KDE, linewidth=2.0, linestyle=":", ax=ax, zorder=6)
 
 # Specification limit and target lines
 ax.axvline(lsl, color=RED, linestyle="--", linewidth=2.0, zorder=4)
 ax.axvline(usl, color=RED, linestyle="--", linewidth=2.0, zorder=4)
-ax.axvline(target, color=AMBER, linestyle="-.", linewidth=2.0, zorder=4)
+ax.axvline(target, color=TARGET_COLOR, linestyle="-.", linewidth=2.0, zorder=4)
 
 # Shaded capability zones
 xlim = ax.get_xlim()
@@ -85,20 +96,19 @@ ax.axvspan(usl, xlim[1], alpha=0.07, color=RED, zorder=0)
 
 # Capability status color and label
 status = "Capable" if cpk >= 1.33 else "Adequate" if cpk >= 1.0 else "Not Capable"
-cp_color = BRAND if cpk >= 1.33 else AMBER if cpk >= 1.0 else RED
+cp_color = BRAND if cpk >= 1.33 else "#DDCC77" if cpk >= 1.0 else RED
 
 # Metrics annotation box — status integrated as 5th line
-annotation_text = (
-    f"Cp     = {cp:.2f}\nCpk   = {cpk:.2f}\nμ       = {mean:.2f} mg\nσ       = {sigma:.2f} mg\nStatus: {status}"
-)
+annotation_text = f"Cp   = {cp:.2f}\nCpk  = {cpk:.2f}\nμ    = {mean:.2f} mg\nσ    = {sigma:.2f} mg\nStatus: {status}"
 ax.text(
-    0.975,
+    0.775,
     0.96,
     annotation_text,
     transform=ax.transAxes,
     fontsize=8,
     verticalalignment="top",
     horizontalalignment="right",
+    multialignment="left",
     family="monospace",
     bbox={
         "boxstyle": "round,pad=0.4",
@@ -112,7 +122,7 @@ ax.text(
 
 # Style
 title = "histogram-capability · python · seaborn · anyplot.ai"
-ax.set_xlabel("Tablet Weight (mg)", fontsize=10, color=INK)
+ax.set_xlabel(MEASUREMENT, fontsize=10, color=INK)
 ax.set_ylabel("Density", fontsize=10, color=INK)
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
@@ -124,14 +134,17 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
 
 # Legend
 legend_handles = [
-    Line2D([0], [0], color=BLUE, linewidth=2.5, label="Parametric Fit (Normal)"),
-    Line2D([0], [0], color=CYAN, linewidth=2.0, linestyle=":", label="Empirical KDE (seaborn)"),
+    Line2D([0], [0], color=FIT, linewidth=2.5, label="Parametric Fit (Normal)"),
+    Line2D([0], [0], color=KDE, linewidth=2.0, linestyle=":", label="Empirical KDE (seaborn)"),
     Line2D([0], [0], color=RED, linestyle="--", linewidth=2.0, label=f"LSL = {lsl:.0f} mg"),
     Line2D([0], [0], color=RED, linestyle="--", linewidth=2.0, label=f"USL = {usl:.0f} mg"),
-    Line2D([0], [0], color=AMBER, linestyle="-.", linewidth=2.0, label=f"Target = {target:.0f} mg"),
+    Line2D([0], [0], color=TARGET_COLOR, linestyle="-.", linewidth=2.0, label=f"Target = {target:.0f} mg"),
 ]
-ax.legend(handles=legend_handles, fontsize=8, loc="upper left", frameon=True, framealpha=0.95)
+ax.legend(
+    handles=legend_handles, fontsize=8, loc="upper left", frameon=True, framealpha=0.95, bbox_to_anchor=(0.215, 0.99)
+)
 
 # Save
+plt.tight_layout()
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
 plt.close()
