@@ -2,137 +2,144 @@ library: letsplot
 language: python
 specification_id: lightcurve-transit
 created: '2026-03-18T21:18:08Z'
-updated: '2026-06-20T08:02:10Z'
+updated: '2026-12-01T21:29:23Z'
 generated_by: claude-sonnet
-workflow_run: 27864530209
+workflow_run: 46747029987
 issue: 4559
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/lightcurve-transit/python/letsplot/plot-dark.html
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Perfect spec compliance: phase-folded data, error bars, smooth transit model,
-    uncertainty ribbon, and transit minimum annotation all present'
-  - 'Correct Imprint palette usage: Observations in #009E73 (brand green) and Transit
-    Model in #C475FD (lavender) in canonical order'
-  - 'Excellent theme-adaptive chrome: all INK/INK_SOFT/PAGE_BG tokens thread through
-    title, subtitle, axis labels, tick labels, legend, and annotation'
-  - 'Smart geom layering: ribbon → error bars → scatter points → model line creates
-    natural visual depth'
-  - 'Good data density handling: 400 points with alpha=0.5 and size=2.5 prevents overplotting
-    without losing individual data visibility'
-  - 'Idiomatic letsplot usage: layer_tooltips() with custom format strings, HTML +
-    PNG export, ggsize/ggsave scale=4 pattern'
-  - 'Canvas passes gate: ggsize(800, 450) + scale=4 produces exactly 3200×1800 px'
+  - 'Phase-folded light curve with every Notes item: relative flux with the dip going
+    down, error bars on all 400 points, a smooth model following ingress, limb-darkened
+    bottom and egress'
+  - 'Imprint palette in canonical order (observations #009E73, model #C475FD) with
+    theme tokens threaded through title, subtitle, axes, legend card and annotation
+    in both renders'
+  - Layer order ribbon → error bars → points → model line keeps the light error bars
+    behind the translucent points and the model curve on top
+  - 'Idiomatic lets-plot: layer_tooltips() with named, formatted fields for the HTML
+    view, manual colour/fill scales, ggsize + ggsave(scale=4)'
+  - 'Adaptable data block: column constants and one df, phase derived from time and
+    period in the plot zone'
   weaknesses:
-  - Transit Minimum annotation text (geom_text size=3mm) is at the lower boundary
-    of readability — consider size=4 or add vjust offset so it clears the transit
-    dip without overlapping the model line
-  - 'DE-01 moderate: design is clean and correct but lacks a distinctive visual touch
-    beyond standard astronomy conventions (e.g. subtle shading of the transit window,
-    or a horizontal baseline reference line at flux=1.0 styled as a semantic anchor)'
-  - 'LM-02: layer_tooltips() is used well but the full set of letsplot''s distinctive
-    features (e.g. sampling for dense data, flipped coordinates, geom_smooth) are
-    not explored'
+  - 'VQ-02 (both): the ''Transit Minimum'' callout text sits on the error bar and
+    point at phase 0.50, flux 0.987, so letters and the bar cross → remove the callout,
+    which the spec does not ask for. Likely cause: geom_text placed at bottom − 0.22·depth,
+    inside the scatter of the dip.'
+  - 'VQ-03 (both): the merged colour legend draws a line through the Observations
+    dot and a dot on the Transit Model line, while the observations have no line and
+    the model has no dots → each key shows only its own mark. Likely cause: geom_point
+    and geom_line both map color=''series''; give the line its own legend or set guides(color=guide_legend(override_aes=...)).'
+  - 'SC-04 (both): the legend entry ''Model ±1.5σ'' labels a fixed ±0.0015 flux band;
+    the flux errors run 0.001–0.003, so the band is not 1.5σ of anything in the data
+    → label it for what it is (e.g. ''Model ±0.0015'') or derive the width from flux_err.
+    Likely cause: MODEL_BAND constant with a hard-coded σ label.'
+  - 'DQ-03 (both): the subtitle says ''Quadratic limb darkening model'' but the model
+    is the linear law 1 − 0.3(1 − μ) → either a quadratic law 1 − u1(1 − μ) − u2(1
+    − μ)² or a subtitle that says linear. Likely cause: model_all in-transit formula.'
+  - 'Suggestion: the model envelope could be drawn from the data''s median flux_err
+    so its width carries meaning.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "lightcurve-transit · python · letsplot · anyplot.ai" in bold dark ink, fully readable. Subtitle "Phase-folded exoplanet transit · Depth: ~1% · Quadratic limb darkening model" in INK_SOFT, clearly visible. Legend at top with three entries (lavender fill square for "Model ±1.5σ", green circle for "Observations", lavender line for "Transit Model") — all readable. Axis labels "Orbital Phase" and "Relative Flux" in dark ink, proportional. Y-axis tick labels (0.985–1.01 range) and X-axis ticks (0.0–1.0) in INK_SOFT — all readable.
-      Data: Green dots (#009E73) for 400 observations with gray error bars (INK_MUTED). Lavender line (#C475FD) for the transit model with a very subtle ribbon envelope (alpha=0.18). A characteristic transit dip at orbital phase ~0.5 dropping to ~0.989 relative flux is the clear visual focal point. Small "Transit Minimum" label visible at the bottom of the dip.
-      Legibility verdict: PASS — all text clearly readable against warm off-white background
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title 'lightcurve-transit · python · letsplot · anyplot.ai' (~60% width), INK_SOFT subtitle with transit metadata, legend card on top centre (Model ±1.5σ swatch, Observations, Transit Model), axis titles 'Orbital Phase' / 'Relative flux', ticks 0–1 and 0.985–1.01; L-shaped axis lines, y-grid only. All readable.
+      Data: 400 green #009E73 points (alpha 0.5) with grey error bars; lavender #C475FD model line flat at 1.0 with a smooth dip to 0.990 at phase 0.5, pale lavender ±0.0015 band; 'Transit Minimum' callout below the dip crossing an error bar.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in light ink (#F0EFE8), fully readable against dark background. Subtitle in #B8B7B0 (INK_SOFT dark), readable. Legend entries in light text — readable. Axis labels and tick labels in light tokens — all clearly visible against the dark background. No dark-on-dark issues observed.
-      Data: Data colors are IDENTICAL to light render — green observations (#009E73) and lavender transit model (#C475FD) are consistent across both themes as required. The transit dip is equally prominent and the ribbon is visible.
-      Legibility verdict: PASS — all text clearly readable against warm near-black background. Brand green #009E73 remains clearly visible on dark surface.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, subtitle, axis titles and ticks in light tokens, legend card on the dark elevated fill, axis lines light grey; no dark-on-dark text.
+      Data: identical green points and lavender model line as the light render; the band reads as a muted purple; error bars lighter grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Title/subtitle/axes all sized correctly and readable in both themes.
-          Minor: geom_text annotation at size=3mm is at lower readability boundary.'
+        comment: Title 16, subtitle 10, axis titles 12, ticks 10, legend 10 and the
+          callout at size 4 all read clearly in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap. Alpha=0.5 on points prevents
-          overplotting issues in the dense region.
+        comment: The 'Transit Minimum' callout text sits on the error bar and the
+          point at phase 0.50 / flux 0.987 (defect line)
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: 400 points at size=2.5, alpha=0.5 is appropriate medium-density handling.
-          Error bars visible. Model line size=1.5 prominent.
+        comment: 400 points at size 2.5 / alpha 0.5 and light error bars suit the
+          density; legend glyphs do not match the marks — Observations shows a line,
+          Transit Model a dot (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green (#009E73) and lavender (#C475FD) are CVD-safe Imprint palette
-          members.
+        comment: 'Green #009E73 against lavender #C475FD, CVD-safe, plus point vs
+          line form'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Title fills expected ~75% width.
-          Good whitespace margins. No overflow.
+        comment: Canvas gate passed (3200x1800); the panel fills the canvas, legend
+          top centre, no overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Axes: ''Orbital Phase'' and ''Relative Flux'' — descriptive and
-          appropriate. Title matches required format.'
+        comment: '''Orbital Phase'' and ''Relative flux'' — descriptive; both quantities
+          are dimensionless'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green), second #C475FD (lavender). Backgrounds
-          #FAF8F1/#1A1A17 correct. Chrome adapts correctly.'
+        comment: 'Observations #009E73 first, model #C475FD second; backgrounds #FAF8F1
+          / #1A1A17; chrome flips correctly'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Good design: semantic layer ordering, subtitle metadata, top legend
-          placement, uncertainty ribbon. Raised from default 4 — lacks a truly distinctive
-          touch.'
+        comment: 'Raised one: a subtitle carrying the transit metadata in INK_SOFT
+          under a bold title gives a typographic hierarchy beyond the baseline, and
+          the legend sits on an ELEVATED_BG card'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: X-grid removed, Y-grid kept at GRID_COLOR. Minor gridlines blanked.
-          Ticks blanked. theme_minimal() removes top/right spines. Clean but no axis
-          line removal.
+        comment: 'Raised one: L-shaped axis lines, ticks removed and an x-grid dropped
+          so only the flux grid reads — a grid density chosen for this chart'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal point at transit dip. Transit Minimum annotation guides
-          viewer. Geom layering creates natural depth. Good but annotation is small.
+        comment: 'Raised one: the model curve drawn heavier than the translucent points
+          and its envelope make the dip the focal point'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,30 +147,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: phase-folded scatter + model overlay light curve.'
+        comment: 'Phase-folded light curve: scatter with error bars plus a model curve'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Error bars, smooth model curve, phase-folded data, uncertainty ribbon
-          — all present.
+        comment: 'All Notes and C1–C4 met: relative flux with downward dip, phase-folded
+          on 0–1, error bars on every point, smooth model following ingress, bottom
+          and egress'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=orbital phase (0-1), Y=relative flux with transit dip going downward
-          as specified.
+        comment: Phase on x, flux on y; every observation sits at its own phase and
+          flux; axes fitted to the data
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: 'Title: ''lightcurve-transit · python · letsplot · anyplot.ai''.
-          Legend entries clear and accurate.'
+        comment: Title format correct; the legend entry 'Model ±1.5σ' names a fixed
+          ±0.0015 flux band that is not 1.5σ of anything in the data (defect line)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -171,22 +179,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Phase-folded multi-transit data, error bars, transit model, uncertainty
-          envelope, transit minimum annotation — full coverage.
+        comment: Flat baseline, ingress, limb-darkened bottom, egress, noise with
+          per-point errors — every aspect of the plot type
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Simulated exoplanet transit with ~1% depth, quadratic limb darkening,
-          realistic noise (flux_err ~0.001-0.003), 400 points typical for space photometry.
+        comment: Simulated hot-Jupiter transit, 3.2 d period, ~1% depth — plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Phase 0-1, flux range 0.985-1.01 (~1% transit depth), error bars
-          0.001-0.003 — all physically realistic.
+        comment: 'Checked: depth 1.0% (bottom 0.990), errors 0.001–0.003, phase 0–1.
+          The subtitle claims a quadratic limb-darkening model; the code computes
+          a linear law, 1 − u(1 − μ) with u = 0.3 (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -196,59 +205,62 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Sequential, readable code.
+        comment: Imports → constants → Data block → Plot → Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported names (geom_ribbon, geom_errorbar, geom_point, geom_line,
-          geom_text, layer_tooltips, etc.) are used.
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean structure, no fake UI, appropriate complexity for the plot
-          type.
+        comment: One model evaluation over the concatenated phases serves both points
+          and curve; nothing to remove
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Correct grammar-of-graphics layer composition, ggsize/ggsave scale
-          pattern, theme_minimal + custom theme, scale_color_manual/scale_fill_manual.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: layer_tooltips() with format strings and field labels, HTML interactive
-          export, geom_ribbon. Good but not maximally distinctive.
+        comment: 'Raised one: grammar-of-graphics layer stack (ribbon → errorbar →
+          point → line → text) with manual colour/fill scales and theme_minimal +
+          theme()'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: 'Raised one: layer_tooltips() with named lines and per-field format
+          strings for the HTML view'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T21:25:09Z'
 impl_tags:
   dependencies: []
   techniques:
+  - layer-composition
   - annotations
   - hover-tooltips
   - html-export
-  - layer-composition
   patterns:
   - data-generation
   dataprep: []

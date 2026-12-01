@@ -1,7 +1,7 @@
 """ anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -61,6 +61,7 @@ df = pd.DataFrame({TIME: phase, PERIOD: 3.52, FLUX: flux, FLUX_ERR: flux_err, MO
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
 LOWER, UPPER = "lower", "upper"
 OBSERVED, MODEL = "Observed Data", "Transit Model"
+SERIES = "series"
 
 obs = df.sort_values(TIME)
 obs[LOWER] = obs[FLUX] - obs[FLUX_ERR]
@@ -80,13 +81,28 @@ error_bars = (
     .encode(x=x_enc, y=alt.Y(LOWER, type="quantitative", scale=y_scale, title=FLUX), y2=alt.Y2(UPPER))
 )
 
+# One shared color scale and legend for the points and the model line
+series_scale = alt.Scale(domain=[OBSERVED, MODEL], range=IMPRINT_PALETTE[:2])
+series_legend = alt.Legend(
+    title=None,
+    orient="bottom-right",
+    labelFontSize=10,
+    symbolSize=80,
+    padding=10,
+    cornerRadius=4,
+    fillColor=ELEVATED_BG,
+    strokeColor=INK_SOFT,
+    labelColor=INK_SOFT,
+)
+
 points = (
     alt.Chart(obs)
+    .transform_calculate(series=f"'{OBSERVED}'")
     .mark_circle(size=30, opacity=0.5)
     .encode(
         x=x_enc,
         y=y_enc,
-        color=alt.value(IMPRINT_PALETTE[0]),
+        color=alt.Color(SERIES, type="nominal", scale=series_scale, legend=series_legend),
         tooltip=[
             alt.Tooltip(TIME.translate(ESCAPE), type="quantitative", title="Phase", format=".4f"),
             alt.Tooltip(FLUX.translate(ESCAPE), type="quantitative", title="Flux", format=".5f"),
@@ -98,38 +114,12 @@ points = (
 # Model curve: the model flux of every row, smoothed between the rows
 model_line = (
     alt.Chart(obs)
+    .transform_calculate(series=f"'{MODEL}'")
     .mark_line(strokeWidth=2.5, opacity=0.9, interpolate="monotone")
     .encode(
         x=alt.X(TIME.translate(ESCAPE), type="quantitative", title=TIME),
         y=alt.Y(MODEL_FLUX.translate(ESCAPE), type="quantitative", scale=y_scale, title=FLUX),
-        color=alt.value(IMPRINT_PALETTE[1]),
-    )
-)
-
-# Invisible points drive one legend entry per series
-legend_df = pd.DataFrame({TIME: [obs[TIME].iloc[0]] * 2, FLUX: [obs[FLUX].iloc[0]] * 2, "series": [OBSERVED, MODEL]})
-legend_points = (
-    alt.Chart(legend_df)
-    .mark_point(size=0, filled=True, opacity=0)
-    .encode(
-        x=alt.X(TIME.translate(ESCAPE), type="quantitative", title=TIME),
-        y=alt.Y(FLUX.translate(ESCAPE), type="quantitative", scale=y_scale, title=FLUX),
-        color=alt.Color(
-            "series",
-            type="nominal",
-            scale=alt.Scale(domain=[OBSERVED, MODEL], range=IMPRINT_PALETTE[:2]),
-            legend=alt.Legend(
-                title=None,
-                orient="top-right",
-                labelFontSize=10,
-                symbolSize=80,
-                padding=10,
-                cornerRadius=4,
-                fillColor=ELEVATED_BG,
-                strokeColor=INK_SOFT,
-                labelColor=INK_SOFT,
-            ),
-        ),
+        color=alt.Color(SERIES, type="nominal", scale=series_scale, legend=series_legend),
     )
 )
 
@@ -155,7 +145,7 @@ hover_point = (
 TITLE = "lightcurve-transit · python · altair · anyplot.ai"
 
 chart = (
-    alt.layer(error_bars, points, model_line, legend_points, selectors, hover_rule, hover_point)
+    alt.layer(error_bars, points, model_line, selectors, hover_rule, hover_point)
     .properties(
         width=800,
         height=450,
