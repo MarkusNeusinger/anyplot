@@ -1,7 +1,7 @@
 """ anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -183,6 +183,7 @@ for h in range(20, 120, 10):
             )
 
 # --- Constant specific-volume lines (m³/kg dry air) ---
+vol_label_frac = {80: 0.68, 84: 0.3, 88: 0.3, 92: 0.68}
 for v_100 in range(80, 96, 2):
     v = v_100 / 100.0
     t_arr = np.linspace(T_MIN, T_MAX, 300)
@@ -208,7 +209,7 @@ for v_100 in range(80, 96, 2):
         if v_100 % 4 == 0:
             # Label lower-right along each line so '0.84' clears the central
             # comfort-zone / process annotations rather than sitting on them.
-            idx = int(len(t_plot) * 0.68)
+            idx = int(len(t_plot) * vol_label_frac[v_100])
             fig.add_annotation(
                 x=float(t_plot[idx]),
                 y=float(w_plot[idx]),
@@ -262,8 +263,8 @@ fig.add_trace(
     )
 )
 fig.add_annotation(
-    x=float(np.mean(COMFORT_T)),
-    y=float((cw[1] + cw[2]) / 2),
+    x=float(COMFORT_T[0] + 0.4 * (COMFORT_T[1] - COMFORT_T[0])),
+    y=float(cw[0] + 0.22 * (cw[2] - cw[0])),
     text="<b>Comfort<br>Zone</b>",
     showarrow=False,
     font={"size": 14, "color": INK},
@@ -295,10 +296,10 @@ fig.add_trace(
     )
 )
 fig.add_annotation(
-    x=float(st_t[1] + 1.2),
-    y=float((st_w[0] + st_w[1]) / 2),
-    ax=float(st_t[0] - 1.2),
-    ay=float((st_w[0] + st_w[1]) / 2),
+    x=float(st_t[1] + 0.2 * (st_t[0] - st_t[1])),
+    y=float(st_w[1] + 0.2 * (st_w[0] - st_w[1])),
+    ax=float(st_t[0] - 0.2 * (st_t[0] - st_t[1])),
+    ay=float(st_w[0] - 0.2 * (st_w[0] - st_w[1])),
     xref="x",
     yref="y",
     axref="x",
@@ -331,8 +332,8 @@ fig.add_annotation(
     arrowhead=0,
     arrowwidth=1.5,
     arrowcolor=PROC,
-    ax=-48,
-    ay=34,
+    ax=72,
+    ay=56,
     font={"size": 13, "color": PROC},
     bgcolor=LABEL_BG,
     borderpad=4,
