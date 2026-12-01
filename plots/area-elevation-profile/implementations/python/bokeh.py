@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 78/100 | Updated: 2026-12-01
@@ -13,13 +13,15 @@ import sys
 _this_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _this_dir]
 
+import math
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label
 from bokeh.plotting import figure
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -36,16 +38,27 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 PRIMARY, SECONDARY, PEAK_COLOR = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2], IMPRINT_PALETTE[3]
 
-# Imprint sequential ramp, marks stops: green (flat) → blue (steep), sampled at 256 even steps
-SEQ_MARKS = [(0.0, "#009E73"), (1.0, "#4467A3")]
-IMPRINT_SEQ256 = [
-    "#"
-    + "".join(
-        f"{round(int(SEQ_MARKS[0][1][i : i + 2], 16) * (1 - k / 255) + int(SEQ_MARKS[1][1][i : i + 2], 16) * k / 255):02X}"
-        for i in (1, 3, 5)
+# Imprint sequential ramp, marks stops (colored lines on the page), sampled at 256 even steps
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
     )
-    for k in range(256)
-]
+
+
+IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
 
 # Columns: set these to your table's column names
 DISTANCE = "Distance (km)"  # role: distance
@@ -71,11 +84,11 @@ elevation = np.maximum(elevation, 450)
 
 landmarks = [
     (0.0, "Bergdorf"),
-    (18.5, "Hochalm"),
-    (38.0, "Westgrat"),
-    (55.0, "Talbach"),
-    (72.0, "Mittelalp"),
-    (92.0, "Gipfelhorn"),
+    (21.0, "Hochgrat"),
+    (44.1, "Talbach"),
+    (54.6, "Westgrat"),
+    (79.7, "Mittelalp"),
+    (103.2, "Gipfelhorn"),
     (120.0, "Waldenfels"),
 ]
 landmark_names = np.full(n_points, None, dtype=object)
@@ -151,34 +164,45 @@ p.add_tools(
     )
 )
 
-# Landmarks: vertical marker, label with elevation, dot on the profile; the highest gets an ochre star
+# Landmarks: vertical marker up to its label, label clear of the profile, dot on the profile; the highest gets a star
+LABEL_REACH = 6.0  # km either side of a landmark that its label may span
+LABEL_GAP = 35  # px between the highest profile point under a label and the label
 marks = df[df[LANDMARK].notna()]
 peak_pos = int(np.argmax(marks[ELEVATION].to_numpy()))
+last = len(marks) - 1
 for i, (lm_dist, lm_elev, lm_name) in enumerate(zip(marks[DISTANCE], marks[ELEVATION], marks[LANDMARK], strict=True)):
-    p.add_layout(
-        Span(
-            location=lm_dist, dimension="height", line_color=INK_SOFT, line_width=2, line_alpha=0.3, line_dash="dashed"
-        )
-    )
-
     align, x_off = "center", 0
+    lo, hi = lm_dist - LABEL_REACH, lm_dist + LABEL_REACH
     if i == 0:
         align, x_off = "left", 10
         lm_name = marks[START_NAME].iloc[0]
-    elif i == len(marks) - 1:
+        lo, hi = lm_dist, lm_dist + 2 * LABEL_REACH
+    elif i == last:
         align, x_off = "right", -50
         lm_name = marks[END_NAME].iloc[-1]
+        lo, hi = lm_dist - 2 * LABEL_REACH, lm_dist
+    label_y = float(np.nanmax(elevation[(distance >= lo) & (distance <= hi)]))
+    p.segment(
+        x0=[lm_dist],
+        y0=[y_floor],
+        x1=[lm_dist],
+        y1=[label_y],
+        line_color=INK_SOFT,
+        line_width=2,
+        line_alpha=0.4,
+        line_dash="dashed",
+    )
     p.add_layout(
         Label(
             x=lm_dist,
-            y=lm_elev,
+            y=label_y,
             text=f"{lm_name}\n{int(lm_elev)} m",
             text_font_size="28pt",
             text_color=INK,
             text_font_style="bold",
             text_align=align,
             x_offset=x_off,
-            y_offset=45,
+            y_offset=LABEL_GAP,
         )
     )
 
@@ -193,12 +217,15 @@ for i, (lm_dist, lm_elev, lm_name) in enumerate(zip(marks[DISTANCE], marks[ELEVA
         marker="star" if is_peak else "circle",
     )
 
-# Annotation notes
+# Annotation notes; the exaggeration is the ratio of metres per pixel on x to metres per pixel on y
+FRAME_W = 3200 - 180 - 300  # canvas minus the left and right borders
+FRAME_H = 1800 - 110 - 160  # canvas minus the top and bottom borders
+exaggeration = (x_span * 1000 / FRAME_W) / ((elev_max * 1.22 - y_floor) / FRAME_H)
 p.add_layout(
     Label(
         x=x_min + 0.04 * x_span,
-        y=elev_max * 1.08,
-        text="Note: Vertical exaggeration ~10×",
+        y=elev_max * 1.145,
+        text=f"Note: Vertical exaggeration ~{exaggeration:.0f}×",
         text_font_size="26pt",
         text_color=INK_MUTED,
         text_font_style="italic",
@@ -207,8 +234,8 @@ p.add_layout(
 p.add_layout(
     Label(
         x=x_min + 0.04 * x_span,
-        y=elev_max * 1.03,
-        text="Profile color: green (flat) → blue (steep)  [Imprint sequential]",
+        y=elev_max * 1.09,
+        text="Profile color: flat (green) → steep (dark blue); lighter on the dark theme",
         text_font_size="26pt",
         text_color=INK_MUTED,
         text_font_style="italic",
@@ -245,7 +272,7 @@ p.ygrid.grid_line_dash = [4, 4]
 p.ygrid.grid_line_color = INK
 
 p.y_range.start = y_floor
-p.y_range.end = elev_max * 1.15
+p.y_range.end = elev_max * 1.22
 
 # Save — HTML artifact + headless Chrome screenshot
 output_file(f"plot-{THEME}.html")
