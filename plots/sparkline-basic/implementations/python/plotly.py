@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-16
@@ -7,6 +7,7 @@ Quality: 91/100 | Updated: 2026-06-16
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -22,26 +23,33 @@ PEAK = "#4467A3"  # position 3 — high / max marker
 TROUGH = "#AE3030"  # position 5 — semantic red for low / min marker
 AREA_FILL = "rgba(0,158,115,0.12)"  # brand green, soft area under the line
 
-# Data — inline daily stock closing prices (a classic sparkline use case)
+# Columns: set these to your table's column names
+DAY = "Day"  # role: extra
+PRICE = "Close ($)"  # role: values
+
+# Data: replace this block with your own table, for example df = pd.read_csv("prices.csv")
+# (daily stock closing prices, a classic sparkline use case)
 np.random.seed(42)
 n_days = 60
 daily_returns = np.random.randn(n_days) * 0.018
-prices = 180 * np.cumprod(1 + daily_returns)
-days = np.arange(n_days)
-
-min_idx = int(np.argmin(prices))
-max_idx = int(np.argmax(prices))
+df = pd.DataFrame({DAY: np.arange(n_days), PRICE: 180 * np.cumprod(1 + daily_returns)})
 
 # Plot — a single clean sparkline compressed into a wide, short band
+days = df[DAY]
+prices = df[PRICE]
+min_idx = int(prices.idxmin())
+max_idx = int(prices.idxmax())
+last_idx = len(df) - 1
+
 fig = go.Figure()
 
-# Soft filled area beneath the line for the trend's shape
+# Thin straight line joining the values, with a soft filled area beneath
 fig.add_trace(
     go.Scatter(
         x=days,
         y=prices,
         mode="lines",
-        line={"color": BRAND, "width": 4, "shape": "spline", "smoothing": 0.6},
+        line={"color": BRAND, "width": 3},
         fill="tozeroy",
         fillcolor=AREA_FILL,
         hovertemplate="Day %{x}<br>$%{y:.2f}<extra></extra>",
@@ -76,11 +84,11 @@ fig.add_trace(
 # Current (last) value — emphasized endpoint in brand green with a value label
 fig.add_trace(
     go.Scatter(
-        x=[days[-1]],
-        y=[prices[-1]],
+        x=[days[last_idx]],
+        y=[prices[last_idx]],
         mode="markers+text",
         marker={"color": BRAND, "size": 22, "line": {"color": PAGE_BG, "width": 3}},
-        text=[f"${prices[-1]:.0f}"],
+        text=[f"${prices[last_idx]:.0f}"],
         textposition="top center",
         textfont={"color": BRAND, "size": 18},
         hovertemplate="Current $%{y:.2f}<extra></extra>",
@@ -89,7 +97,7 @@ fig.add_trace(
 )
 
 # Style — pure sparkline: no axes, gridlines, ticks, or legend
-pad = (prices.max() - prices.min()) * 0.25
+pad = (prices.max() - prices.min()) * 0.15
 fig.update_layout(
     autosize=False,
     title={
@@ -97,7 +105,7 @@ fig.update_layout(
         "font": {"size": 20, "color": INK},
         "x": 0.5,
         "xanchor": "center",
-        "y": 0.9,
+        "y": 0.92,
     },
     xaxis={"visible": False, "showgrid": False, "zeroline": False, "showticklabels": False},
     yaxis={
@@ -106,7 +114,7 @@ fig.update_layout(
         "zeroline": False,
         "showticklabels": False,
         "range": [prices.min() - pad, prices.max() + pad],
-        "domain": [0.36, 0.72],  # compress the line into a wide, short sparkline band
+        "domain": [0.3, 0.88],  # compress the line into a wide, short sparkline band
     },
     showlegend=False,
     paper_bgcolor=PAGE_BG,
