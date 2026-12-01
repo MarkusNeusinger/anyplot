@@ -1,7 +1,7 @@
 """ anyplot.ai
 surface-basic: Basic 3D Surface Plot
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -121,34 +121,88 @@ p = figure(
 # Surface: filled quads with subtle edges to read the mesh and aid depth
 p.patches(xs=quad_xs, ys=quad_ys, fill_color=quad_fill, line_color=INK_SOFT, line_alpha=0.22, line_width=0.6)
 
-# Floating, descriptive axis labels (a projected 3D surface has no flat axes)
-x_lo, x_hi = min(min(v) for v in quad_xs), max(max(v) for v in quad_xs)
-y_lo, y_hi = min(min(v) for v in quad_ys), max(max(v) for v in quad_ys)
-x_pad = (x_hi - x_lo) * 0.16
 
-p.text(
-    x=[x_hi + x_pad * 0.30],
-    y=[y_lo + (y_hi - y_lo) * 0.30],
-    text=[EASTING],
-    text_font_size="38pt",
-    text_color=INK_SOFT,
-    text_align="center",
-    text_baseline="middle",
-    angle=np.radians(28),
+# Projected axes: easting along the front-right base edge, northing along the front-left
+# edge, elevation on a vertical axis at the left corner; ticks run outward from each.
+def project(e, n, z_m):
+    """Screen position of the point (easting, northing, elevation in m) under the surface's projection."""
+    xr = (e - X.mean()) * np.cos(azim_rad) - (n - Y.mean()) * np.sin(azim_rad)
+    yr = (e - X.mean()) * np.sin(azim_rad) + (n - Y.mean()) * np.cos(azim_rad)
+    return xr, yr * np.sin(elev_rad) + (z_m - elev_min) / (elev_max - elev_min) * 5.0 * np.cos(elev_rad)
+
+
+e_lo, e_hi, n_lo, n_hi = X.min(), X.max(), Y.min(), Y.max()
+span_e, span_n = e_hi - e_lo, n_hi - n_lo
+tick_len = 0.03 * span_e
+base = elev_min
+e_ticks = np.linspace(e_lo, e_hi, 6)
+n_ticks = np.linspace(n_lo, n_hi, 6)
+z_ticks = np.arange(np.ceil(elev_min / 200) * 200, elev_max, 200)
+
+axis_segments = [(project(e_lo, n_lo, base), project(e_hi, n_lo, base))]  # easting axis
+axis_segments.append((project(e_lo, n_lo, base), project(e_lo, n_hi, base)))  # northing axis
+axis_segments.append((project(e_lo, n_hi, base), project(e_lo, n_hi, elev_max)))  # elevation axis
+tick_segments = [(project(e, n_lo, base), project(e, n_lo - tick_len, base)) for e in e_ticks]
+tick_segments += [(project(e_lo, n, base), project(e_lo - tick_len, n, base)) for n in n_ticks]
+tick_segments += [
+    (project(e_lo, n_hi, z), (project(e_lo, n_hi, z)[0] - 0.25, project(e_lo, n_hi, z)[1])) for z in z_ticks
+]
+segments = axis_segments + tick_segments
+p.segment(
+    x0=[s[0][0] for s in segments],
+    y0=[s[0][1] for s in segments],
+    x1=[s[1][0] for s in segments],
+    y1=[s[1][1] for s in segments],
+    line_color=INK_SOFT,
+    line_width=3,
 )
+
+tick_font = "30pt"
+e_lab = [project(e, n_lo - 0.07 * span_n, base) for e in e_ticks]
+n_lab = [project(e_lo - 0.07 * span_e, n, base) for n in n_ticks]
+z_lab = [project(e_lo, n_hi, z) for z in z_ticks]
+for (xs, ys), vals, align, base_line in (
+    (zip(*e_lab, strict=True), e_ticks, "left", "top"),
+    (zip(*n_lab, strict=True), n_ticks, "right", "top"),
+):
+    p.text(
+        x=list(xs),
+        y=list(ys),
+        text=[f"{v:g}" for v in vals],
+        text_font_size=tick_font,
+        text_color=INK_SOFT,
+        text_align=align,
+        text_baseline=base_line,
+    )
 p.text(
-    x=[x_lo - x_pad * 0.30],
-    y=[y_lo + (y_hi - y_lo) * 0.30],
-    text=[NORTHING],
-    text_font_size="38pt",
+    x=[v[0] - 0.4 for v in z_lab],
+    y=[v[1] for v in z_lab],
+    text=[f"{v:g}" for v in z_ticks],
+    text_font_size=tick_font,
     text_color=INK_SOFT,
-    text_align="center",
+    text_align="right",
     text_baseline="middle",
-    angle=np.radians(-28),
 )
+
+# Axis titles, aligned with their edges
+for (tx, ty), text, ang, align in (
+    (project((e_lo + e_hi) / 2, n_lo - 0.30 * span_n, base), EASTING, 25, "center"),
+    (project(e_lo - 0.30 * span_e, (n_lo + n_hi) / 2, base), NORTHING, -25, "center"),
+):
+    p.text(
+        x=[tx],
+        y=[ty],
+        text=[text],
+        text_font_size="38pt",
+        text_color=INK_SOFT,
+        text_align=align,
+        text_baseline="middle",
+        angle=np.radians(ang),
+    )
+zt = project(e_lo, n_hi, (elev_min + elev_max) / 2)
 p.text(
-    x=[x_lo - x_pad * 0.55],
-    y=[(y_lo + y_hi) / 2],
+    x=[zt[0] - 2.1],
+    y=[zt[1]],
     text=[ELEVATION],
     text_font_size="38pt",
     text_color=INK_SOFT,
