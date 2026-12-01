@@ -12,145 +12,126 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-win-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-win-probability/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 83
 review:
   strengths:
-  - 'Full spec compliance: all required features implemented (50% reference line,
-    dual area fills above/below 50%, scoring event annotations, quarter markers, final
-    score annotation)'
-  - 'Semantic color exception well-executed: Eagles → #009E73 (Imprint position 1)
-    and Cowboys → #4467A3 (Imprint position 3) both justified by real-world team color
-    identity, documented in code comments'
-  - 'Theme-adaptive chrome is complete: all six chrome tokens (PAGE_BG, ELEVATED_BG,
-    INK, INK_SOFT, INK_MUTED, GRID/GRID_RULE) correctly defined and applied throughout
-    — both renders fully readable'
-  - 'Strong data storytelling: dual area fills create immediate team dominance read-at-a-glance,
-    quarter dividers give temporal context, event annotations with colored callout
-    boxes narrate the game arc'
-  - 'Plotly interactive features leveraged well: custom hovertemplate per trace, unified
-    x hover mode, spike crosshair, plus HTML export'
-  - 'Canvas and output: correct 3200×1800 landscape (width=800, height=450, scale=4),
-    autosize=False, both PNG and HTML saved per theme'
-  - 'Clean reproducibility: np.random.seed(42), no functions or classes, only used
-    imports (os, numpy, plotly.graph_objects)'
+  - 'Every spec element present: 0-100 % y axis, dashed 50 % line, home/away fills
+    switching at each crossing, Q1-Q4 dividers, eight annotated scoring events and
+    a final score'
+  - Team-colored callouts, arrows and ringed markers carry the running score through
+    the game
+  - Theme tokens on text, grid and frames; both renders readable with identical team
+    colors
+  - 'Plotly-native interactivity in the HTML: unified x hover, spike lines and per-event
+    hovertemplates'
   weaknesses:
-  - 'Annotation crowding in late-game: ''Eagles TD 24-17'' (play 98, ax_offset=45)
-    and ''Eagles FG 27-17'' (play 112, ax_offset=55) are close together at the right
-    edge; the ax_offset=55 on play 112 pushes the callout very close to the right
-    canvas boundary — consider a negative offset (ax_offset=-55) to steer it left
-    and avoid tight margins'
-  - Annotation text at font size=10 (40 source-px at scale=4) is on the small side
-    for multi-line callout labels; bumping to font size=11 would improve readability
-    at mobile widths without causing overlap
-  - Minor crowding between 'Eagles TD 7-0' annotation (ax_offset=60, ay_offset=-60)
-    and the 'PHI Eagles' legend box in the upper-left — both occupy the same visual
-    zone; consider ax_offset=80 or shifting the legend box to avoid proximity
+  - 'VQ-02 (both): the ''Eagles TD 7-0'' callout box overlaps the right edge of the
+    ''PHI Eagles'' corner badge by a few px → keep the two boxes apart (at least 8
+    px gap). Likely cause: the play-10 callout at ax=60, ay=-60 lands on the badge
+    at x=0.01, y=0.97.'
+  - 'VQ-05 (both): the ''Eagles FG 27-17'' callout (play 112) extends past the right
+    edge of the plot area to within about 40 px of the canvas edge → keep it inside
+    the plot area. Likely cause: ax_offset=55 for play 112.'
+  - 'VQ-07 (both): Plotly''s default white zero lines are left on, drawing a bright
+    vertical rule at play 0 and along 0 % that is no theme token (most visible on
+    the dark surface) → zeroline=False or zerolinecolor=INK_SOFT on both axes. Likely
+    cause: xaxis/yaxis dicts without zeroline settings.'
+  - 'SC-02 (both): the final-score box in the upper right covers the line''s final
+    surge between about 80 % and 95 % at plays 116-118, against C5 ''kept clear of
+    the line and the fills'' → place it where the line never runs (e.g. as a subtitle).
+    Likely cause: the annotation at x=0.99, y=0.97 with an opaque ELEVATED_BG fill.'
+  - 'Suggestion: the two-line callout labels at 10 px could go to 11 px to match the
+    weight of the corner badges.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "line-win-probability · python · plotly · anyplot.ai" centered at top in dark ink, fully readable. Y-axis label "Win Probability (%)" and X-axis label "Play Number" in dark ink at appropriate sizes. Tick labels (0%–100%, 0–120) in INK_SOFT dark gray, clearly readable. Quarter labels Q1–Q4 in INK_MUTED above the plot boundary. Final score annotation in INK_SOFT upper-right.
-      Data: Win probability line in black (INK=#1A1A17), thick and prominent. Eagles (home) area above 50% filled with semi-transparent green (rgba(0,158,115,0.22)). Cowboys (away) area below 50% filled with semi-transparent blue (rgba(68,103,163,0.22)). 8 scoring event markers in team colors with PAGE_BG outline rings. Annotation callout boxes with colored borders (green=Eagles, blue=Cowboys). 50% dashed reference line visible. First data color is #009E73 (Imprint position 1). PHI Eagles and DAL Cowboys legend boxes in upper-left and lower-left.
-      Legibility verdict: PASS — all text is clearly readable against the warm off-white background. No light-on-light issues.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'line-win-probability · python · plotly · anyplot.ai' centered in dark ink; y title 'Win Probability (%)' with ticks 0%-100%, x title 'Play Number' with ticks 0-120; bold Q1-Q4 labels above the plot, dotted quarter dividers at plays 30/60/90; subtle horizontal grid; dashed 50 % line. A default white zero line runs vertically at play 0 (barely visible on the light surface). All text readable.
+      Data: black spline win probability line from 50 % to 100 %; green (#009E73) fill above 50 %, blue (#4467A3) fill below; eight ringed event markers with team-colored callout boxes. Corner badges '▲ PHI Eagles' and '▼ DAL Cowboys'; the 'Eagles TD 7-0' callout box overlaps the right edge of the PHI Eagles badge. The 'Eagles FG 27-17' callout extends past the plot area to within a few px of the right canvas edge. 'Final Score: Eagles 27 – Cowboys 17' box top right covers part of the final surge of the line. First series color is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light ink (#F0EFE8), fully readable against dark background. Y-axis and X-axis labels in light ink, tick labels in INK_SOFT (#B8B7B0 light gray). Quarter labels visible. Final score annotation readable in secondary ink. All chrome tokens correctly flipped for dark theme — no dark-on-dark failures detected.
-      Data: Win probability line in near-white (#F0EFE8, INK for dark), clearly visible. Eagles fill area (green) appears as a darker saturated green over the dark bg; Cowboys fill area as dark blue-gray — both readable and distinguishable. Event markers retain the same team colors (#009E73 and #4467A3) — identical to light render as required. Annotation callout boxes use ELEVATED_BG=#242420 with team-colored borders and text — clearly readable. 50% dashed reference line visible.
-      Legibility verdict: PASS — all text readable on dark background. Data colors identical between light and dark renders. No dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, no dark-on-dark text; a bright white default zero line runs vertically at play 0 and along the 0 % axis, standing out against the theme chrome.
+      Data: near-white line; fills as dark green and dark slate; markers and callouts keep #009E73 and #4467A3, identical to the light render. Same overlaps as in the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title (16px), axis labels (12px), tick labels (10px) all correctly
-          sized and readable in both themes. Annotation callout text at font=10 is
-          slightly small for multi-line content at mobile widths.
+        comment: Title 16, axis titles 12, ticks and callouts 10, badges 12; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: 'Most annotations well-separated via custom ax/ay offsets. Minor
-          crowding: Eagles TD 7-0 callout is close to PHI Eagles legend box; Eagles
-          TD 24-17 and Eagles FG 27-17 callouts tight in late-game right zone.'
+        comment: The 'Eagles TD 7-0' callout box overlaps the 'PHI Eagles' badge (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Win probability line (2.5px) clearly visible. Event markers (size=10)
-          with PAGE_BG outline well-defined. Fill areas at 22% alpha appropriate —
-          visible momentum cues without drowning the line.
+        comment: Line, ringed markers and 22 % fills clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: '#009E73 and #4467A3 are Imprint palette entries optimized for CVD
-          safety. Win probability line uses theme-adaptive INK for maximum contrast.'
+        comment: Green vs blue plus position relative to the baseline and team names
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 3200×1800 landscape correct. Margins l=80/r=40/t=100/b=70 appropriate
-          — extra top margin accommodates title at y=0.97 plus quarter labels with
-          yshift=14. No overflow detected.
+        comment: The 'Eagles FG 27-17' callout sticks out past the plot area to the
+          right canvas edge (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title: exact required format. Y-axis: ''Win Probability (%)'' with
-          explicit tick text at 0%/25%/50%/75%/100%. X-axis: ''Play Number'' descriptive.'
+        comment: '''Win Probability (%)'' and ''Play Number'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'HOME_COLOR=#009E73 (Imprint pos 1), AWAY_COLOR=#4467A3 (Imprint
-          pos 3). Semantic exception documented in code comments (Eagles green / Cowboys
-          blue real-world identity). Light bg #FAF8F1, dark bg #1A1A17. All chrome
-          tokens properly adaptive.'
+        passed: false
+        comment: Imprint colors and backgrounds correct, but the default white zero
+          lines are not themed (defect line)
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Dual fill areas encode team momentum at a glance. Annotation callout
-          boxes with team-colored borders and arrows. Team legend badges with colored
-          borders in corners. Quarter dividers with dotted vlines. Final score corner
-          annotation. Intentional visual hierarchy throughout.
+        comment: Team-colored callout boxes with matching arrows and markers, colored
+          corner badges
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped frame (only x/y axis lines via showline=True, no top/right
-          spines). Y-axis-only grid at 15% opacity — subtle and correct. Smooth spline
-          probability line. GRID_RULE at 30% opacity for quarter dividers distinguishes
-          them from data grid. Spike crosshair on hover adds polish. Annotation boxes
-          add minor visual noise when crowded.
+        comment: Quarter dividers in a separate GRID_RULE tone, x grid off, markers
+          ringed in the page color
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: 50% baseline creates clear 'advantage' axis. Dual-colored fills give
-          immediate who's-winning read. Scoring events annotated with running scores.
-          Quarter markers frame the game timeline. Final score resolves the narrative.
-          Clear focal points at each major probability swing.
+        comment: Running score in every callout; otherwise the annotations the Notes
+          ask for
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -158,31 +139,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: line chart with dual fill areas above/below 50% baseline
-          showing win probability evolution over game time.'
+        comment: Win probability line with two-color fill around 50 %
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Y-axis 0-100% ✓, 50% reference line ✓, fill areas for both teams
-          ✓, key event annotations with scores ✓, final score annotation ✓, quarter
-          period markers ✓.
+        comment: 'C1-C4 met; C5 missed: the final-score box covers the final surge
+          of the line (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Play Number (0-119, 120 plays), Y=Win Probability (0-100%). Home
-          fill above 50%, away fill below 50%. All data visible within range.
+        comment: x = play 0-119, y fixed 0-100 %, markers at their values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-win-probability · python · plotly · anyplot.ai'' —
-          exact required format. Team identities labeled via PHI Eagles and DAL Cowboys
-          legend annotation boxes.'
+        comment: Exact title; teams keyed by corner badges and callouts
     data_quality:
       score: 15
       max: 15
@@ -192,25 +168,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full probability arc from 50% start to 100% end. 8 scoring
-          events cover TDs and FGs for both teams. Quarter structure represented.
-          Both team fills demonstrated.
+        comment: Swings both ways, crossings, flat stretches, end pinned at 100 %
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Eagles vs Cowboys NFL game — a real and neutral matchup. Score progression
-          (7-0, 7-3, 14-3, 14-10, 17-10, 17-17, 24-17, 27-17) is plausible. Probability
-          swings correspond to score shifts logically.
+        comment: NFL Eagles vs Cowboys game with TD/FG events
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 120 plays is realistic for NFL play count. Probability range 0-100%
-          appropriate. Probability values clipped to [0.03, 0.97] during game, reaching
-          1.0 at end — realistic.
+        comment: 120 plays; score progression consistent with TD = 7, FG = 3 (checked)
     code_quality:
       score: 10
       max: 10
@@ -220,36 +190,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top-level script, no unnecessary functions or classes. Clear linear
-          flow: theme setup → data → traces → annotations → layout → save.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before any random operations.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, and plotly.graph_objects imported — all used.
+        comment: os, numpy, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Event loop for annotation placement is clean. Custom offset handling
-          for collision avoidance is clear. No fake UI or simulated interactivity.
+        comment: tonexty fills from clipped series, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. No bare plot.png. write_image
-          with correct width/height/scale. write_html with include_plotlyjs='cdn'.
+        comment: plot-{THEME}.png and .html
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -257,19 +224,25 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: go.Figure() with add_trace(), add_hline(), add_vline(), add_annotation()
-          — idiomatic graph objects API. update_layout() and update_xaxes() used correctly.
-          fill='tonexty' is the proper Plotly area-fill pattern.
+        comment: graph_objects with fill='tonexty', add_hline/add_vline, annotations
+          with arrows
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: hovertemplate per trace for rich hover text, hovermode='x unified'
-          for combined crosshair, showspikes=True for spike lines, write_html for
-          interactive output. Multiple distinctive Plotly interactive capabilities
-          leveraged.
+        comment: Unified x hover, spike lines, per-event hovertemplates in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16212
+    code: regression
+    note: '#16212 was kept because the review found it worse than the live version
+      here: The ''Eagles FG 27-17'' callout box now sits below the line and covers
+      the foot of the play 97-98 Eagles TD jump and the end of the Cowboys fill (plays
+      95-105 between about 30 % and 45 %, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:

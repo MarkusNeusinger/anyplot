@@ -12,110 +12,111 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ma-differ
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ma-differential-expression/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 78
 review:
   strengths:
-  - 'Semantically correct Imprint palette assignment throughout: brand-green (#009E73)
-    for significant genes, muted anchor for non-significant background noise, Imprint
-    blue (#4467A3) for LOESS, amber (#DDCC77) for threshold markers — no arbitrary
-    color choices'
-  - 'Strong visual hierarchy following biological MA-plot conventions: receding gray
-    cloud, emerging green focal points, overlaid smoothing curve, amber threshold
-    anchors'
-  - 'Complete spec compliance: all required features present (M=0 reference line,
-    ±1 fold-change thresholds, LOESS-like smoothing curve, significance highlighting
-    with alpha, gene-level annotation)'
-  - 'Perfect code quality: np.random.seed(42) set, all imports used, no dead code,
-    linear structure, title fontsize auto-scales with length via formula'
-  - 'Theme adaptation correct in both renders: INK/INK_SOFT/INK_MUTED/GRID/PAGE_BG/ELEVATED_BG
-    all threaded through every element; no dark-on-dark failures detected'
+  - 'Imprint semantics: significant genes in brand green #009E73 with a page-colored
+    outline, non-significant in the muted anchor, smoothing curve in Imprint blue,
+    thresholds in the amber anchor; identical data colors across themes'
+  - Theme tokens threaded through title, ticks, legend, labels and grid; no dark-on-dark
+    or light-on-light text in either render
+  - Linear, seeded script with every import used
+  - 'Native plotly idioms: add_hline reference lines, arrow annotations, per-trace
+    hovertemplate for the HTML view'
   weaknesses:
-  - 'Gene annotation boxes overlap in the upper-left quadrant: BRCA1 and TP53 labels
-    are positioned too close (showing ''TP53 1'' instead of two clean separate boxes);
-    VEGFA and IL6 labels also overlap (showing ''VE IL6'') — adjust annotation ax/ay
-    offsets to spread labels, or limit top-gene labels to fewer (top 7) with larger
-    offset values (ay: ±55) to prevent clustering in dense regions'
-  - MYC annotation (high expression, high LFC, rightmost data point) is positioned
-    partially behind the legend box — annotation at x~14-15 with ax=-32 places the
-    label near x=0.82 conflicting with legend at xanchor='right' x=0.86; fix by using
-    ax=-60 for genes with mean_expression > 13, or move legend to x=0.99/y=0.98
-  - Full plot border box visible in both renders (plotly default frame) instead of
-    cleaner L-shaped or minimal frame — add xaxis=dict(showline=False, mirror=False)
-    and yaxis=dict(showline=False, mirror=False), or use template='none' as base to
-    remove the default border box
+  - 'VQ-01 (light): the ''2-fold up'' and ''2-fold down'' labels are amber #DDCC77
+    text on the #FFFDF6 label box, about 1.5:1 contrast, and read faint → a text color
+    with at least 3:1 on the box (INK_SOFT), keeping the amber dashed lines. Likely
+    cause: font color COLOR_THRESHOLD in the two threshold annotations.'
+  - 'VQ-02 (both): the BRCA1 and TP53 label boxes stack on each other (''TP53 1''),
+    VEGFA is hidden under IL6 (''VE…''), the CDK2 arrow ends inside the legend box
+    and the MYC label crowds the legend → label offsets that keep every box apart
+    and the legend clear of the labelled genes (labels move, the points stay). Likely
+    cause: fixed ax=±28/32, ay=±35 offsets and the legend at x=0.86, y=0.98 inside
+    the plot.'
+  - 'VQ-03 (both): about 13,800 non-significant points at size 5 and opacity 0.3 saturate
+    into an opaque gray slab around M=0, so the band does not read as density and
+    the blue curve is nearly lost in it on the light render → size about 3 and opacity
+    about 0.12. Likely cause: marker size 5 / opacity 0.3 on the non-significant trace.'
+  - 'SC-02 (both): the curve the legend calls ''LOESS trend'' is a Savitzky-Golay
+    polynomial filter over 501 sorted points, which draws a jagged line rather than
+    LOESS → statsmodels.nonparametric.smoothers_lowess.lowess(M, A, frac≈0.2). Likely
+    cause: savgol_filter.'
+  - 'DQ-03 (both): mean expression clipped to 0.5 and 16 piles hundreds of genes onto
+    two vertical stripes at A=0.5 and A=16 → generate A without hard clipping. Likely
+    cause: np.clip.'
+  - 'Suggestion: colour significant up- and down-regulated genes in two hues to separate
+    the directions at a glance.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white
-      Chrome: Title "ma-differential-expression · python · plotly · anyplot.ai" centered and clearly readable (dark INK color). X-axis label "Mean Expression (A)" and Y-axis label "Log2 Fold Change (M)" both legible at 12px. Tick labels readable at 10px in INK_SOFT (#4A4A44).
-      Data: ~15,000 gene points — non-significant as small muted gray dots (size=5, alpha=0.3), significant genes as Imprint brand-green (#009E73) dots (size=8, alpha=0.65). Blue (#4467A3) Savitzky-Golay smoothing curve labeled "LOESS trend". Dotted horizontal at M=0, amber (#DDCC77) dashed lines at M=±1 with "2-fold up" / "2-fold down" labels.
-      Annotation issues: Upper-left cluster shows "TP53 1" (BRCA1 and TP53 label boxes overlapping), "VE IL6" (VEGFA and IL6 boxes overlapping). MYC annotation in upper-right partially overlaps legend box.
-      Legibility verdict: PARTIAL FAIL — axis labels, title, tick labels readable; gene annotation crowding reduces label legibility in upper-left cluster and MYC conflicts with legend.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title centred in dark ink; boxed vertical legend inside the plot at the upper right; axis titles 'Mean Expression (A)' and 'Log2 Fold Change (M)', ticks 0-16 and -8..8 in soft ink; subtle y grid; left axis line only. The amber '2-fold up/down' labels read faint on their pale box.
+      Data: ~13,800 muted gray points form an opaque band around M=0; green #009E73 significant genes above and below; dotted line at M=0, amber dashed lines at +/-1, jagged blue smoothing curve near 0. Gene labels collide: BRCA1 and TP53 boxes stacked ('TP53 1'), VEGFA hidden under IL6 ('VE…'), CDK2 arrow ends inside the legend, MYC label crowds the legend; KRAS and EGFR below are clean.
+      Legibility verdict: FAIL (overlapping gene labels; threshold labels weak contrast)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface, not pure black
-      Chrome: Title, axis labels, and tick labels rendered in light INK (#F0EFE8) and INK_SOFT (#B8B7B0) respectively — all clearly visible against dark background. Legend uses ELEVATED_BG (#242420) with light-colored text. No dark-on-dark failures detected.
-      Data: Colors identical to light render — brand-green significant genes, muted gray non-significant, Imprint blue LOESS, amber thresholds. Theme-adaptive INK_MUTED correctly shifts from #6B6A63 (light) to #A8A79F (dark) for non-significant dots.
-      Annotation issues: Same crowding as light render — TP53/BRCA1 overlap, VEGFA/IL6 overlap, MYC near legend.
-      Legibility verdict: PARTIAL FAIL — same annotation overlaps as light render; all chrome and data elements otherwise correctly adapted to dark theme.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title, axis titles, ticks and legend text in light ink; legend box on #242420; no dark-on-dark text.
+      Data: green and blue identical to light; non-significant points in the light muted anchor; same gene-label collisions as in light.
+      Legibility verdict: FAIL (same overlapping gene labels)
   criteria_checklist:
     visual_quality:
-      score: 23
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: 'Title, axes, ticks readable in both themes. Annotation crowding
-          in upper-left cluster reduces legibility: ''TP53 1'' and ''VE IL6'' indicate
-          overlapping label boxes.'
+        comment: Title 16 px, axis titles 12 px, ticks 10 px all readable in both
+          themes; the amber '2-fold up/down' labels read faint on the light render
+          (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 3
+        score: 2
         max: 6
         passed: false
-        comment: 'Multiple annotation overlaps: BRCA1/TP53 boxes overlap, VEGFA/IL6
-          boxes overlap, MYC annotation overlaps legend box in upper-right.'
+        comment: BRCA1 and TP53 label boxes stacked ('TP53 1'), VEGFA hidden under
+          IL6 ('VE…'), CDK2 arrow ends inside the legend box, MYC label crowds the
+          legend (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: 'High-density handling appropriate: non-sig size=5/alpha=0.3, sig
-          size=8/alpha=0.65. Non-significant dots intentionally recede; slight deduction
-          for minimum visibility at size=5.'
+        comment: Significant genes clear at size 8; the ~13,800 non-significant points
+          at size 5 / opacity 0.3 saturate into an opaque slab that hides density
+          and nearly hides the curve in light (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs gray for significance; CVD-safe Imprint palette. LOESS in
-          Imprint blue adds third distinguishable channel. No red-green sole signal.
+        comment: Green vs gray plus size difference; no red-green sole signal; Imprint
+          blue curve
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas 3200x1800 gate passed. Margins adequate. MYC annotation overlaps
-          legend box — minor layout positioning failure.
+        comment: Canvas gate passed; y range follows the data, layout uses the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mean Expression (A) and Log2 Fold Change (M) are descriptive with
-          units. Unicode subscript for log2 is appropriate.
+        comment: '''Mean Expression (A)'' and ''Log2 Fold Change (M)'' descriptive'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Significant genes = #009E73 (first series). Non-significant = INK_MUTED
-          (muted semantic anchor). LOESS = #4467A3 (Imprint position 3). Thresholds
-          = #DDCC77 (amber). Backgrounds #FAF8F1/#1A1A17 correct. Both renders theme-correct.'
+        comment: 'Significant = #009E73, non-significant = muted anchor, curve = Imprint
+          #4467A3, thresholds = amber anchor; backgrounds #FAF8F1/#1A1A17; data colors
+          identical across themes'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -123,26 +124,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default (4). Semantically correct Imprint palette assignment,
-          intentional visual hierarchy, professional biological convention followed.
+        comment: 'Deliberate hierarchy beyond baseline: smaller muted gray marks recede
+          under larger outlined green marks, labels in elevated boxes'
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: false
+        comment: Style-guide baseline; legend box placed over the plot area where
+          labels collide with it
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Good alpha blending, Y-axis-only grid with correct subtle opacity.
-          Full box frame visible (not L-shaped) due to missing mirror=False / showline=False
-          on yaxis and no template reset.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: 'Above default (2). Strong narrative: receding gray cloud, green
-          signal emergence, LOESS bias detection, amber threshold anchors, gene-level
-          annotation for biological context.'
+        comment: Directly labelled 2-fold thresholds and receding gray cloud give
+          a focal point on the significant genes
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -150,33 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct MA plot: A-value (mean expression) on X, M-value (log fold
-          change) on Y.'
+        comment: 'Correct MA plot: A on x, M on y, one point per gene'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: 'All features present: significance highlighting, M=0 line, ±1 threshold
-          lines, smoothing curve, alpha transparency, gene labels. Savitzky-Golay
-          used instead of true LOESS but achieves same diagnostic purpose.'
+        comment: Significance color, M=0 dotted line, dashed +/-1 thresholds, alpha,
+          top-gene labels present; the 'LOESS trend' is a Savitzky-Golay filter, not
+          LOESS (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=mean_expression, Y=log_fold_change. 15,000 genes (within spec 10k-20k
-          range). All data visible.
+        comment: Marks at their values; y axis fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''ma-differential-expression · python · plotly · anyplot.ai''.
-          Legend: ''Not significant'', ''Significant (padj < 0.05)'', ''LOESS trend''
-          — all correct.'
+        comment: Title 'ma-differential-expression · python · plotly · anyplot.ai'
+          correct; legend entries readable
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -184,24 +180,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all MA plot aspects: non-sig vs sig distribution, fold-change
-          trend, threshold visualization, bias detection via smoothing, gene-level
-          annotation.'
+        comment: Shows dense non-significant band, significant genes on both sides,
+          expression-dependent spread, smoothing, thresholds, labelled top genes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Biologically plausible RNA-seq DE scenario. 1200/15000 genes significant
-          (~8%), realistic LFC distribution, biologically recognizable gene names
-          (BRCA1, TP53, MYC, EGFR, KRAS, etc.).
+        comment: Plausible RNA-seq DE scenario with real gene symbols (BRCA1, TP53,
+          MYC, ...) on top genes
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: LFC range ~-8 to +8 realistic for DE. Mean expression 0.5-16 realistic
-          for normalized log-scale. Distribution matches expected DESeq2-like output.
+        comment: 'Checked: 15,000 genes (in 10k-20k range), LFC within about +/-6,
+          thresholds at +/-1 from FOLD_CHANGE_THRESHOLD; clipping of A to 0.5 and
+          16 piles genes onto two vertical stripes (defect line)'
     code_quality:
       score: 10
       max: 10
@@ -211,36 +206,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; linear procedural script.
+        comment: Imports -> constants -> Data (df) -> Plot -> Save, top to bottom,
+          no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at top.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects, scipy.signal.savgol_filter — all
-          used, no dead imports.
+        comment: os, numpy, pandas, plotly.graph_objects, savgol_filter all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity. Title fontsize auto-scales via length
-          formula. Good use of add_hline/add_annotation helpers.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html at 3200x1800 (width=800,
-          height=450, scale=4). Correct Plotly 6.x API.
+        comment: Writes plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html;
+          current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -248,18 +242,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Proper graph_objects layering (add_trace), add_hline for reference
-          lines, add_annotation with arrowhead for gene labels, write_image + write_html.
-          Slight deduction: template not explicitly set.'
+        comment: graph_objects traces, add_hline for reference lines, add_annotation
+          with arrows, write_image/write_html (above default)
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses hovertemplate for custom hover text, HTML export for interactive
-          use, Plotly native annotation system with configurable arrowhead/arrowsize/bgcolor.
-          Above default (1).
+        passed: false
+        comment: Custom hovertemplate with <extra> per trace for the HTML, native
+          arrow annotations (above default)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16199
+    code: regression
+    note: '#16199 was kept because the review found it worse than the live version
+      here: y axis padded to about -10..+11 for data spanning -5.8..+6.0, so the gene
+      cloud is squeezed into a smaller share of the plot height than before (-8..+8)
+      (plot area vertical extent, both renders). Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - scipy
