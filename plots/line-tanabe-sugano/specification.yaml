@@ -21,6 +21,9 @@ sources:
     - title: "Y. Tanabe and S. Sugano, On the Absorption Spectra of Complex Ions. I, J. Phys. Soc. Jpn. 9, 753 (1954)"
       url: "https://doi.org/10.1143/JPSJ.9.753"
       doi: "10.1143/JPSJ.9.753"
+    - title: "Y. Tanabe and S. Sugano, On the Absorption Spectra of Complex Ions II, J. Phys. Soc. Jpn. 9, 766 (1954)"
+      url: "https://doi.org/10.1143/JPSJ.9.766"
+      doi: "10.1143/JPSJ.9.766"
 
 # Classification tags (applies to all library implementations)
 # See docs/reference/tagging-system.md for detailed guidelines
