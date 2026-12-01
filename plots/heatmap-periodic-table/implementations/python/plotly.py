@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -299,7 +299,7 @@ fig.update_layout(
     autosize=False,
     width=800,
     height=450,
-    margin={"l": 45, "r": 100, "t": 60, "b": 30},
+    margin={"l": 45, "r": 100, "t": 35, "b": 30},
     xaxis={
         "showticklabels": False,
         "showgrid": False,
@@ -329,6 +329,30 @@ for y_sep in (main_rows - 0.4, main_rows + GAP_ROWS - 0.6):
         xref="x",
         yref="y",
     )
+
+# Key for the grey tiles, below the colorbar
+fig.add_shape(
+    type="rect",
+    xref="paper",
+    yref="paper",
+    x0=1.012,
+    x1=1.034,
+    y0=0.08,
+    y1=0.08 + 0.022 * 655 / 385,
+    fillcolor=GREY_TILE,
+    line={"width": 0},
+)
+fig.add_annotation(
+    x=1.04,
+    y=0.08 + 0.011 * 655 / 385,
+    xref="paper",
+    yref="paper",
+    text="no data",
+    showarrow=False,
+    xanchor="left",
+    yanchor="middle",
+    font={"size": 10, "color": INK_SOFT, "family": "Arial"},
+)
 
 # Save
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)

@@ -2,135 +2,128 @@ library: altair
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:18:36Z'
-updated: '2026-06-16T19:17:03Z'
-generated_by: claude-opus
-workflow_run: 27641462692
+updated: '2026-12-01T12:20:52Z'
+generated_by: claude-sonnet
+workflow_run: 46644188276
 issue: 4587
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/altair/plot-dark.html
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Correct, well-executed P-P plot: empirical CDF (i/(n+1)) on Y vs theoretical
-    normal CDF on X, both axes locked to [0,1] with a square 2400x2400 canvas that
-    preserves the meaning of the 45-degree diagonal.'
-  - 'Strong design hierarchy: points colored along the imprint_seq (green->blue) continuous
-    colormap by absolute deviation, with the maximum-deviation point highlighted by
-    a matte-red ring + bold label as a clear focal point.'
-  - 'Thoughtful extra context without clutter: a subtle Kolmogorov-Smirnov confidence
-    band (+-1.36/sqrt(n)) around the diagonal frames where points should fall.'
-  - 'Theme adaptation is flawless: light render on warm #FAF8F1 and dark render on
-    warm #1A1A17, identical data colors across both, all chrome readable (no dark-on-dark),
-    legend frame uses the elevated surface token.'
-  - 'Idiomatic, distinctive Altair: layered composition (band + reference line + points
-    + ring + label), pointerover selection that grows/opacifies the nearest point,
-    gradient colorbar legend, and an interactive HTML export alongside the PNG.'
-  - 'Clean KISS script: seeded (np.random.seed(42)), linear top-to-bottom, no functions/classes,
-    only used imports.'
+  - 'Correct P-P construction: sorted sample, i/(n+1) plotting positions on y, fitted
+    NormalDist CDF on x, both axes fixed to [0,1] with nice=False in a square plot
+    area'
+  - Faint Kolmogorov-Smirnov envelope (mark_area with y/y2, 12% opacity) frames the
+    diagonal as the Notes allow, drawn fainter than the points
+  - 'Theme-correct chrome in both renders; #009E73 points with a page-colored outline
+    keep the dense chain along the diagonal readable'
+  - autosize fit makes the chart fill the exact 2400x2400 canvas without a padding
+    step
+  - Nearest-point pointerover selection and tooltips with the raw value and both CDFs
+    in the HTML output
   weaknesses:
-  - Deviation is double-encoded by both color AND marker size (size range 55-200),
-    but the size channel has no legend (legend=None) — a reader sees markers of varying
-    size with no key explaining what size means. Either drop the size encoding (color
-    already conveys deviation) or expose a size legend.
-  - 'Heavy overplotting along the diagonal: ~200 points with sizes up to 200 px form
-    a thick overlapping ''caterpillar'' on the 45-degree line, so individual points
-    blur together in the dense central region. alpha=0.7 helps but consider slightly
-    smaller base markers or lower max size to reduce the pile-up.'
-  - The 45-degree reference line uses INK_SOFT rather than the dedicated `neutral`
-    anchor (INK) that the style guide reserves for reference/baseline rules; minor,
-    but the neutral token would tie it more clearly to the structural layer.
+  - 'DQ-03 (code): the sample labelled ''Systolic blood pressure (mmHg)'' is drawn
+    as normal(50, 10) plus 55+exponential(5), centring near 52 mmHg, far below plausible
+    adult systolic values → centre the sample near 120 mmHg with a spread of about
+    15 mmHg (+about 70 mmHg). Likely cause: np.random.normal(50, 10, 160) and the
+    + 55 offset in the data block.'
+  - 'Suggestion: draw the diagonal in INK rather than INK_SOFT so it separates more
+    clearly from the points where they sit on it.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), no pure white — correct.
-      Chrome: bold dark title "pp-basic · python · altair · anyplot.ai" with a soft-gray subtitle "Blood pressure normality check — points colored by deviation from perfect fit". Axis titles "Theoretical CDF (Normal)" (x) and "Empirical CDF" (y), tick labels 0.0–1.0 on both axes, all dark and clearly readable. Subtle 15%-opacity grid. Legend box ("Deviation" gradient 0.00→0.04) sits in the empty bottom-right triangle with an elevated #FFFDF6 fill. All text readable. PASS.
-      Data: points form a chain along the diagonal, colored on the imprint_seq green→blue continuous scale by deviation (low=green near #009E73, high=blue near #4467A3). Dashed gray 45° reference line, light-gray KS confidence band, matte-red ring + "Max deviation: 0.045" label near the center.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: bold dark title 'pp-basic · python · altair · anyplot.ai', soft-grey subtitle 'Theoretical distribution: Normal fitted to Systolic blood pressure (mmHg)', axis titles 'Theoretical CDF (Normal)' / 'Empirical CDF', ticks 0.0-1.0 on both axes, subtle 15% grid; all readable.
+      Data: about 200 #009E73 points with a light outline along a dark-grey dashed 45-degree diagonal from corner to corner, inside a faint grey KS envelope; points dip below the diagonal around 0.4-0.65 and rise above it near 0.1 and 0.8, closing in on both corners.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), no pure black — correct.
-      Chrome: title now light/near-white, subtitle light gray, axis titles and 0.0–1.0 tick labels light and clearly readable, grid faint light at 15%. Legend frame uses elevated dark #242420 with light label text. No dark-on-dark failures. PASS.
-      Data: identical green→blue point coloring to the light render (only chrome flipped), same dashed 45° reference line (light gray), same darker-gray KS band, same matte-red max-deviation ring + label. Brand-adjacent green still clearly visible on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title near-white, subtitle and ticks light grey, axis titles light, faint light grid; no dark-on-dark text.
+      Data: identical #009E73 points (outline now dark), light-grey dashed diagonal clearly visible, envelope a slightly lighter grey band.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All title/subtitle/axis/tick/legend text readable in both themes;
-          subtitle 11px and max-label 13px are on the small side but fine at scale
-          4.
+        comment: Title 16 bold, subtitle 11, axis titles 12, ticks 10 as the library
+          prompt sets them; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Max-deviation label sits clear; main deduction is heavy point overplotting
-          along the diagonal (caterpillar), partly inherent to P-P plots.
+        comment: No text collisions; overlapping points along the diagonal stay distinguishable
+          by their page-colored outline and 0.75 alpha
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Density-aware markers (55-200) with alpha 0.7; all elements visible.
+        comment: 200 points at size 90 with outline and alpha suit the density; dashed
+          diagonal visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq green->blue is CVD-safe with adequate contrast on both
-          surfaces.
+        comment: Single green series on neutral chrome; diagonal and band in ink greys;
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square (gate passed), good proportions, nothing clipped.
+        comment: autosize fit fills the 2400x2400 canvas; square plot area; nothing
+          clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis titles; CDF axes self-explanatory.
+        comment: '''Theoretical CDF (Normal)'' and ''Empirical CDF'' are descriptive;
+          probabilities need no unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous data uses imprint_seq (no forbidden cmap); backgrounds
-          #FAF8F1 / #1A1A17 correct in both themes.'
+        comment: 'Points #009E73; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct
+          in both renders'
     design_excellence:
-      score: 16
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 4
         max: 8
-        passed: true
-        comment: Confidence band, color-by-deviation, highlighted max point, subtitle,
-          styled legend — clear intentional polish.
+        passed: false
+        comment: Style-guide baseline typography and tokens, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Domain spines off, ticks off, 15% grid, generous square whitespace.
+        passed: false
+        comment: 'Domain and ticks off, 15% grid: the spine and grid rules met, nothing
+          beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Red ring + label create a clear focal point; color encodes the story,
-          though the unlabeled size double-encoding muddies it slightly.
+        passed: false
+        comment: Data displayed with the diagonal and the allowed envelope; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -140,29 +133,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Genuine P-P plot (cumulative probabilities on both axes).
+        comment: Genuine P-P plot; only the diagonal and the faint envelope the Notes
+          allow
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 45-degree reference line, [0,1] axes, square aspect, empirical CDF
-          as i/(n+1).
+        comment: Axes 0-1, 45-degree line, square plot area, i/(n+1) plotting positions,
+          fitted normal CDF, faint envelope; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theoretical CDF on X, empirical CDF on Y, full domain shown.
+        comment: Theoretical CDF on x, empirical CDF on y, both fixed to [0,1] with
+          nice=False; marks at computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'pp-basic · python · altair · anyplot.ai' with descriptive
-          subtitle; deviation colorbar labeled.
+        comment: Title 'pp-basic · python · altair · anyplot.ai' correct; single series,
+          no legend needed (N/A)
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,20 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Normal+exponential mixture produces visible S-shaped deviation, demonstrating
-          the P-P plot's diagnostic value.
+        comment: Normal+exponential mixture gives a visible S-shaped departure in
+          the middle while both ends close in on the corners
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Blood pressure normality check — plausible and neutral.
+        comment: Blood-pressure normality check is plausible and neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: CDF values 0-1, deviations small and sensible.
+        passed: false
+        comment: CDF values are 0-1 and correct, but the sample labelled systolic
+          blood pressure centres near 52 mmHg (defect line); no Check values in the
+          spec
     code_quality:
       score: 10
       max: 10
@@ -193,63 +190,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: Linear Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, NormalDist, altair, numpy, pandas, PIL — all used.
+        comment: os, NormalDist, altair, numpy, pandas all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layered composition; no fake UI.
+        comment: Concise layered composition; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html with pad-to-target block.
-    library_features:
-      score: 9
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
+          6 API
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Layered '+' composition, encodings, alt.condition, scale domains
-          — idiomatic Altair.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: pointerover selection, gradient colorbar legend, interactive HTML
-          export; static PNG can't show the hover behavior.
+        passed: false
+        comment: Layered + composition, mark_area with y/y2 for the band, escaped
+          fields with type= and title=, autosize fit, shared alt.Scale
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Nearest-point pointerover selection_point driving conditional size/opacity
+          plus tooltips in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T12:17:20Z'
 impl_tags:
-  dependencies:
-  - pillow
+  dependencies: []
   techniques:
   - layer-composition
-  - annotations
-  - colorbar
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - cdf
   styling:
-  - custom-colormap
   - alpha-blending
-  - publication-ready
+  - minimal-chrome
