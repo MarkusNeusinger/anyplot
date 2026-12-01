@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -30,6 +30,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 REFERENCE_DURATIONS = [5, 60, 300, 1200]  # s: sprint, 1 min, 5 min, 20 min (FTP proxy), named by the spec
+MODEL_MIN_DURATION = 120  # s: the hyperbolic CP model holds from about 2 min up, not in the sprint range
 TICK_DURATIONS = [1, 5, 30, 60, 300, 600, 1200, 3600, 18000]  # s: human-readable log-axis ticks
 
 
@@ -48,11 +49,12 @@ POWER = "Power (W)"  # role: power_w
 MODEL_POWER = "CP model power (W)"  # role: model_power_w
 
 # Data: replace this block with your own table, for example df = pd.read_csv("mmp.csv")
-# Well-trained competitive cyclist: CP 280 W, W' 22 kJ, neuromuscular peak 1050 W
+# Well-trained competitive cyclist: CP 280 W, W' 22 kJ, neuromuscular peak 1100 W
 np.random.seed(42)
-cp, w_prime, p_max = 280, 22000, 1050
+cp, w_prime, tau = 280, 22000, 26
 durations = np.logspace(0, np.log10(18000), 52)
-model = np.minimum(p_max, cp + w_prime / durations)
+# Neuromuscular saturation: the sprint peaks near 1100 W at 1 s and falls steadily
+model = cp + w_prime / (durations + tau)
 best = model + np.random.normal(0, 5, len(durations)) + np.random.uniform(0, 12, len(durations))
 best = np.clip(best, model * 0.97, model * 1.03)
 # Best average power never rises with duration
@@ -60,15 +62,14 @@ best = np.minimum.accumulate(best)
 df = pd.DataFrame({DURATION: durations, POWER: best, MODEL_POWER: model})
 
 # Plot: reads only df and the constants above
-# Critical power model refit from the table: P = CP + W'/t on the rows below the sprint cap
+# Critical power model refit from the table: P = CP + W'/t on the durations where the hyperbola holds
 finite = df[[DURATION, MODEL_POWER]].dropna()
-fit_rows = finite[finite[MODEL_POWER] < finite[MODEL_POWER].max()]
+fit_rows = finite[finite[DURATION] >= MODEL_MIN_DURATION]
 if len(fit_rows) < 2:
     fit_rows = finite
 w_fit, cp_fit = np.polyfit(1 / fit_rows[DURATION], fit_rows[MODEL_POWER], 1)
-p_cap = df[MODEL_POWER].max()
-dense = pd.DataFrame({DURATION: np.logspace(np.log10(df[DURATION].min()), np.log10(df[DURATION].max()), 400)})
-dense[MODEL_POWER] = np.minimum(p_cap, cp_fit + w_fit / dense[DURATION])
+dense = pd.DataFrame({DURATION: np.logspace(np.log10(fit_rows[DURATION].min()), np.log10(df[DURATION].max()), 400)})
+dense[MODEL_POWER] = cp_fit + w_fit / dense[DURATION]
 
 x_lo, x_hi = df[DURATION].min() * 0.6, df[DURATION].max() * 1.22
 y_lo, y_hi = df[POWER].min() * 0.7, df[POWER].max() * 1.18
