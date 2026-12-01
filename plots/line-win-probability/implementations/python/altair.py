@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 line-win-probability: Win Probability Chart
-Library: altair 6.2.1 | Python 3.13.14
-Quality: pending | Updated: 2026-06-21
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import importlib
