@@ -2,104 +2,117 @@ library: d3
 language: javascript
 specification_id: polar-bar
 created: '2026-09-05T11:12:01Z'
-updated: '2026-09-05T11:26:52Z'
+updated: '2026-12-01T08:28:06Z'
 generated_by: claude-sonnet
-workflow_run: 33962352805
+workflow_run: 46606304096
 issue: 2693
-language_version: 22.23.2
-library_version: 7.9.0
+language_version: 22.23.5
+library_version: 7.9.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/polar-bar/javascript/d3/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Fixed the previously-flagged issue: the innermost "25 obs" grid tick label is
-    now drawn after the bars with a page-background halo stroke, so it stays fully
-    legible even where the angular gap at small radius is narrower than the label
-    text'
-  - Correct, standard-convention compass orientation with N at top and clockwise winding
-    via toPoint(theta, r)
-  - 'Idiomatic, distinctive D3 usage: d3.scaleRadial for equal-area stacked wedges
-    plus d3.stack/d3.arc for radial stacking, with cornerRadius rounding'
-  - 'Realistic synthetic data: Gaussian falloff around a coded prevailing SW direction,
-    with speed-bin weights skewing toward higher speeds in the prevailing direction'
-  - Correctly identifies the 5 ordered speed bins as sequential data and maps them
-    through imprint_seq (d3.interpolateRgbBasis) rather than the categorical palette
-  - 'Clean theme handling: all chrome pulls from tokens, data colors identical across
-    light/dark renders'
-  - No AR-09 clipping anywhere; legend, title, and compass labels are all comfortably
-    clear of the canvas edges
+  - 'Each bar is centered on its compass bearing with even gaps all round: the band
+    scale''s range starts half a sector early and paddingOuter is half of paddingInner,
+    so the step is exactly 2π/16 and N sits at the top'
+  - d3.stack feeds d3.arc through a data join, with d3.scaleRadial keeping the radial
+    scale area-true from zero
+  - 'Cardinal points in bold ink, intercardinals in ink-soft: a typographic hierarchy
+    that makes the compass readable at a glance'
+  - Page-colored segment strokes and rounded arc corners keep the five stacked speed
+    bins distinct in both themes
+  - 'Realistic, deterministic wind data: Gaussian falloff around a prevailing SW direction,
+    with faster speeds where the wind prevails'
+  - All chrome from theme tokens; title, compass labels and legend legible in both
+    renders
   weaknesses:
-  - Design excellence, while polished, still follows the well-known idiomatic D3 wind-rose
-    recipe (scaleRadial + stack + arc) rather than introducing a distinctive custom
-    treatment beyond that pattern
+  - 'VQ-07 (both): the five ordered speed bins take their steps from the legacy two-stop
+    t.seq ramp, which the library prompt keeps for old files only, so both themes
+    get the same light-theme steps → steps of the marks ramp t.seqMarks with the render''s
+    theme stops. Likely cause: `d3.interpolateRgbBasis(t.seq)` for seqColor.'
+  - 'VQ-01 (both): the ring value labels are set at 13 px, below the 14 px tick reference
+    of the library prompt, and read small beside the 15 px compass labels → 14 px
+    (+1 px). Likely cause: `.style("font-size", "13px")` on gridLabels.'
+  - 'VQ-02 (both): the "25 obs" ring label sits on the outer segments of the NNW and
+    N bars, because the gap it is placed in is narrower than the text at that radius
+    → no ring label on the bars, for example label only the rings the bars clear at
+    the label angle or set the labels outside the rose. Likely cause: `tickAngle`
+    in the N–NNW gap at radius(25).'
+  - 'Suggestion: a short subtitle naming the station and period would give the rose
+    a reading context.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1), correct for light theme.
-      Chrome: Bold dark title "Wind Rose · polar-bar · javascript · d3 · anyplot.ai" is centered near the top and fully legible. 16 compass-direction labels ring the plot, cardinal points (N/E/S/W) bold in ink, others in ink-soft — all readable. All four radial gridline labels ("25 obs", "50 obs", "75 obs", "100 obs") are now clearly legible against the bars thanks to the page-background halo stroke and the grid-label group being drawn after the bars — this fixes the attempt-1 weakness where the innermost "25 obs" label was hidden.
-      Data: Stacked radial bars use a green (#009E73) → blue sequential ramp (imprint_seq) across 5 speed bins, tallest around SW/SSW (the coded prevailing direction), giving a realistic wind-rose shape. Legend (5 swatches) sits comfortably clear of the bottom edge.
+      Background: warm off-white #FAF8F1 across the square canvas.
+      Chrome: bold dark title 'Wind Rose · polar-bar · javascript · d3 · anyplot.ai' centered at the top; 16 compass labels around the rim, N/E/S/W bold in ink exactly at top/right/bottom/left, intercardinals in ink-soft; four light grey rings labeled 25/50/75/100 obs in the N–NNW gap with a page-colored halo; legend of five rounded swatches (0-5 … 20+ kt) along the bottom. All text readable; the '25 obs' label sits on the tips of the NNW and N bars.
+      Data: 16 stacked wedges, each centered on its bearing with equal gaps, five speed bins from green #009E73 (0-5 kt) through teal to slate blue (20+ kt), longest toward SW/SSW/WSW, short to the NE.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17), correct for dark theme.
-      Chrome: Title, compass labels, and all four grid-ring labels render in light ink against the dark surface — clearly legible, no dark-on-dark issues.
-      Data: Data colors (the green→blue ramp) are identical to the light render — only chrome flipped, as required.
+      Background: warm near-black #1A1A17.
+      Chrome: title and cardinal labels in light ink, intercardinals and ring labels in light ink-soft, rings in a subtle dark grey; no dark-on-dark text; segment strokes switch to the dark page color.
+      Data: the same five speed-bin colors as the light render (the legacy t.seq ramp has no dark stops), green still clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All text, including the previously-hidden innermost grid label, is
-          now legible in both themes via halo stroke and z-order fix
+        passed: false
+        comment: Ring labels at 13 px sit below the 14 px tick reference and read
+          small beside the 15 px compass labels (defect line); title, compass labels
+          and legend legible in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Grid labels drawn after bars with a page-background halo; no genuine
-          collisions between text elements
+        passed: false
+        comment: The innermost "25 obs" ring label sits on the outer segments of the
+          NNW and N bars; the halo keeps it readable but it covers bar tips (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar segments and gridlines clearly distinguishable, appropriate for
-          16-direction x 5-bin density
+        comment: 16 x 5 stacked segments clearly separated by page-colored strokes;
+          legend swatches match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green-to-blue ramp is CVD-safe, no red-green as sole signal
+        comment: Single-hue-family green-to-blue ramp with lightness steps; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Good proportions, nothing clipped, square canvas gate passed
+        comment: Square 2400x2400 canvas, rose centered and well sized, legend and
+          title clear of the edges
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Radial axis labeled in obs units, descriptive title
+        comment: Radial rings labeled in obs, speed bins in kt, descriptive title
+          prefix
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Correctly uses imprint_seq for the ordered speed bins, theme-correct
-          backgrounds in both renders
+        passed: false
+        comment: Speed bins use the legacy two-stop t.seq ramp instead of the theme's
+          t.seqMarks steps (defect line); backgrounds correct in both themes
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -107,21 +120,22 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Equal-area radial scale, rounded arc corners, segment strokes are
-          polished but follow the well-known idiomatic D3 wind-rose recipe
+        comment: 'Typographic hierarchy chosen beyond the baseline: cardinal points
+          bold in ink, intercardinals regular in ink-soft'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid, generous whitespace, clean wedge gaps, halo-protected
-          labels
+        passed: false
+        comment: Page-colored segment strokes and rounded arc corners separate the
+          stack cleanly; halo on ring labels; grid rings kept to four
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Prevailing-direction focal point and speed gradient read clearly
+        passed: false
+        comment: The prevailing SW direction reads from the data, but no hierarchy
+          or focal point is chosen beyond the data itself
     spec_compliance:
       score: 15
       max: 15
@@ -131,28 +145,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct polar/wind-rose bar chart
+        comment: Stacked polar bar chart / wind rose, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 16 compass directions, stacked speed bins, radial magnitude encoding
-          all present
+        comment: 'All Notes and characteristic bullets met: bars from the center,
+          zero-based radial scale, even gaps in compass order, rim labels, lighter
+          rings, stacked legend'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Angle maps direction, radius maps stacked frequency correctly via
-          scaleRadial
+        comment: Each bar centered on its compass bearing (N at top, E at 90 deg);
+          scaleRadial from 0, stack order fixed
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format with descriptive prefix; legend labels
-          match speed bins
+        comment: Title in the required format with a descriptive prefix; legend names
+          each speed bin
     data_quality:
       score: 15
       max: 15
@@ -162,19 +177,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows all 16 directions and 5 speed bins with realistic distribution
+        comment: '16 directions, 5 stacked speed bins, a lopsided prevailing-direction
+          outline: all aspects of the type'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible, neutral meteorological wind-rose data
+        comment: Plausible, neutral meteorological wind observations
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Observation counts and speed bins are sensible for the domain
+        comment: Counts of 25-95 observations per direction and 0-20+ kt bins are
+          sensible; totals checked against the 25-obs rings
     code_quality:
       score: 10
       max: 10
@@ -184,59 +201,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No unnecessary functions/classes, flat top-to-bottom script
+        comment: Flat top-to-bottom script; lcg() seeded generator and a short toPoint
+          helper cost nothing
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed-seed LCG for deterministic in-memory data
+        comment: Seeded LCG, deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports; uses global d3 as required
+        comment: No imports, global d3 only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake interactivity
+        comment: Appropriate complexity; stacking and arcs delegated to d3.stack /
+          d3.arc
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: 'Mounts to #container per harness contract, animation-free'
+        comment: 'Mounts an svg into #container per the harness contract, no animation'
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper use of d3.stack, d3.arc, d3.scaleBand, d3.scaleRadial
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: false
-        comment: Equal-area scaleRadial + cornerRadius arcs are genuine D3 touches,
-          though this is the established idiomatic pattern for this chart type
+        comment: 'Data join over d3.stack output into d3.arc paths, scaleBand for
+          angles: idiomatic D3'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: d3.scaleRadial for area-true radial lengths and d3.arc cornerRadius
+          go beyond the mandated baseline
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-66bbdd3ada
+  rendered_at: '2026-12-01T08:24:24Z'
 impl_tags:
   dependencies: []
   techniques:
   - polar-projection
   - custom-legend
-  - manual-ticks
   patterns:
   - data-generation
-  dataprep:
-  - cumulative-sum
+  - iteration-over-groups
+  dataprep: []
   styling:
-  - custom-colormap
   - edge-highlighting
+  - publication-ready
