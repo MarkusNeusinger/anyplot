@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 90/100 | Updated: 2026-12-01
@@ -34,6 +34,8 @@ BRAND_GREEN = "#009E73"  # first categorical series — always
 LIMIT_RED = "#AE3030"  # matte red — UCL/LCL alarm lines
 WARN_AMBER = "#DDCC77"  # amber — warning limit lines (caution anchor)
 OOC_COLOR = "#AE3030"  # matte red — out-of-control markers
+# Amber text needs more contrast than the amber line on the light page
+WARN_LABEL = "#8A7A1E" if THEME == "light" else "#DDCC77"
 
 # Zone fills (semi-transparent): alert near control limits, caution near warning limits
 ZONE_ALERT = "rgba(174,48,48,0.07)"
@@ -214,7 +216,14 @@ fig.add_hline(y=upper_warn_xbar, line={"color": WARN_AMBER, "width": 1.5, "dash"
 fig.add_hline(y=lower_warn_xbar, line={"color": WARN_AMBER, "width": 1.5, "dash": "dot"}, row=1, col=1)
 
 # X-bar limit labels (right side)
-for y_val, label, color in [(ucl_xbar, "UCL", LIMIT_RED), (lcl_xbar, "LCL", LIMIT_RED), (x_bar_bar, "CL", INK_SOFT)]:
+# The control and warning limits sit close together here, so their labels are pushed apart vertically
+for y_val, label, color, y_shift in [
+    (ucl_xbar, "UCL", LIMIT_RED, 6),
+    (lcl_xbar, "LCL", LIMIT_RED, -6),
+    (x_bar_bar, "CL", INK_SOFT, 0),
+    (upper_warn_xbar, "UWL", WARN_LABEL, -3),
+    (lower_warn_xbar, "LWL", WARN_LABEL, 3),
+]:
     fig.add_annotation(
         x=1.0,
         y=y_val,
@@ -225,6 +234,7 @@ for y_val, label, color in [(ucl_xbar, "UCL", LIMIT_RED), (lcl_xbar, "LCL", LIMI
         yref="y",
         xanchor="left",
         xshift=8,
+        yshift=y_shift,
     )
 
 # --- R Chart traces ---
@@ -285,7 +295,13 @@ fig.add_hline(y=upper_warn_r, line={"color": WARN_AMBER, "width": 1.5, "dash": "
 fig.add_hline(y=lower_warn_r, line={"color": WARN_AMBER, "width": 1.5, "dash": "dot"}, row=2, col=1)
 
 # R chart limit labels
-for y_val, label, color in [(ucl_r, "UCL", LIMIT_RED), (lcl_r, "LCL", LIMIT_RED), (r_bar, "CL", INK_SOFT)]:
+for y_val, label, color in [
+    (ucl_r, "UCL", LIMIT_RED),
+    (lcl_r, "LCL", LIMIT_RED),
+    (r_bar, "CL", INK_SOFT),
+    (upper_warn_r, "UWL", WARN_LABEL),
+    (lower_warn_r, "LWL", WARN_LABEL),
+]:
     fig.add_annotation(
         x=1.0,
         y=y_val,
