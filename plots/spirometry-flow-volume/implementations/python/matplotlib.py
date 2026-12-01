@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -26,7 +26,7 @@ MATTE_RED = "#AE3030"  # semantic anchor: obstruction / loss
 
 # Constants
 # FEV1 is a timed measurement (volume exhaled in the first second); the loop has no time axis, so it is a given number
-FEV1 = 3.1  # measured (L)
+FEV1 = 2.8  # measured (L)
 FEV1_PRED = 4.0  # predicted normal (L)
 ARROW_STEP = 4  # samples spanned by each direction arrow
 
@@ -43,11 +43,11 @@ FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_insp
 N = 200
 
 
-def expiratory_limb(capacity, peak):
-    """Sharp rise to PEF then a roughly linear decline (ascending volume)."""
+def expiratory_limb(capacity, peak, decline):
+    """Sharp rise to PEF then a decline (ascending volume): ~1 is linear, above 1 scooped toward the volume axis."""
     vol = np.linspace(0, capacity, N)
     t = vol / capacity
-    raw = (1 - np.exp(-30 * t)) * (1 - t) ** 0.5
+    raw = (1 - np.exp(-30 * t)) * (1 - t) ** decline
     return vol, raw / raw.max() * peak
 
 
@@ -58,9 +58,9 @@ def inspiratory_limb(capacity, peak):
     return vol, -peak * np.sin(np.pi * t) ** 0.8
 
 
-vol_m, flow_exp_m = expiratory_limb(4.2, 8.5)
+vol_m, flow_exp_m = expiratory_limb(4.2, 8.5, 1.7)
 _, flow_insp_m = inspiratory_limb(4.2, 5.5)
-vol_p, flow_exp_p = expiratory_limb(4.8, 10.2)
+vol_p, flow_exp_p = expiratory_limb(4.8, 10.2, 1.0)
 _, flow_insp_p = inspiratory_limb(4.8, 6.5)
 df = pd.DataFrame(
     {
@@ -136,7 +136,7 @@ ax.scatter(pef_volume, pef_flow, s=90, color=BRAND, edgecolors=PAGE_BG, linewidt
 ax.annotate(
     f"PEF = {pef_flow:.1f} L/s",
     xy=(pef_volume, pef_flow),
-    xytext=(pef_volume + 0.55, pef_flow - 0.7),
+    xytext=(pef_volume + 0.5, pef_flow - 5.5),
     fontsize=8,
     fontweight="bold",
     color=INK,
@@ -144,7 +144,7 @@ ax.annotate(
 )
 
 # Breathing-direction labels
-ax.text(fvc / 2, pef * 0.82, "EXPIRATION →", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
+ax.text(fvc / 2, pef * 0.12, "EXPIRATION →", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
 ax.text(fvc / 2, -insp_peak * 0.72, "← INSPIRATION", fontsize=8, color=INK_MUTED, fontweight="bold", ha="center")
 
 # Clinical values text box
