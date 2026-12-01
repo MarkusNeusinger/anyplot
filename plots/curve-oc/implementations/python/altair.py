@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -178,17 +178,26 @@ hover_points = (
 )
 
 # AQL / LTPD reference lines with labels
-refs = pd.DataFrame({"x": [AQL, LTPD], "y": label_y, "text": ["AQL", "LTPD"], "color": [ANYPLOT_AMBER, REJECT_RED]})
+refs = pd.DataFrame(
+    {
+        "x": [AQL, LTPD],
+        "y0": 0.0,
+        "y": 1.0,
+        "ty": label_y,
+        "text": ["AQL", "LTPD"],
+        "color": [ANYPLOT_AMBER, REJECT_RED],
+    }
+)
 ref_layers = [
     layer
     for _, r in refs.iterrows()
     for layer in (
         alt.Chart(refs.loc[[_]])
         .mark_rule(strokeDash=[6, 4], strokeWidth=1.5, opacity=0.9, color=r["color"])
-        .encode(x=alt.X("x:Q")),
+        .encode(x=alt.X("x:Q"), y=alt.Y("y0:Q"), y2="y:Q"),
         alt.Chart(refs.loc[[_]])
-        .mark_text(fontSize=11, fontWeight="bold", dy=-4, color=r["color"])
-        .encode(x=alt.X("x:Q"), y=alt.Y("y:Q"), text="text:N"),
+        .mark_text(fontSize=11, fontWeight="bold", dy=-4, color=INK)
+        .encode(x=alt.X("x:Q"), y=alt.Y("ty:Q"), text="text:N"),
     )
 ]
 
