@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -26,9 +26,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost Certain"]
 IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
 # Risk score (likelihood × impact) anchors of the green → yellow → orange → red gradient the spec asks for
-HEAT_STOPS = [1, 5, 10, 16, 25]
-HEAT_COLORS = ["#4caf50", "#c6d93e", "#ff9800", "#f44336", "#b71c1c"]
-CRITICAL_FROM = 12  # cells above this score carry light watermark numbers
+HEAT_STOPS = [1, 5, 10, 20]
+HEAT_COLORS = ["#009E73", "#DDCC77", "#BD8233", "#AE3030"]  # Imprint green → amber → ochre → matte red
+CRITICAL_FROM = 15  # cells from this score on are dark red, so their text turns light
 
 RISK = "Risk"  # role: risk_name
 LIKELIHOOD = "Likelihood"  # role: likelihood
@@ -101,9 +101,13 @@ items = df.assign(
 )
 # Labels sit above the marker; the lower item of a shared cell labels below, away from its neighbour
 items["label_y"] = items["py"] + np.where(shift < 0, -0.22, 0.16)
+items["score"] = df[LIKELIHOOD] * df[IMPACT]
+
+# Score watermarks sit in the top-left corner of each cell, clear of the markers
+grid["tx"], grid["ty"] = grid["x1"] + 0.06, grid["y2"] - 0.06
 
 # Colour scales
-heat_scale = alt.Scale(domain=HEAT_STOPS, range=HEAT_COLORS, interpolate="lab")
+heat_scale = alt.Scale(domain=HEAT_STOPS, range=HEAT_COLORS, interpolate="lab", clamp=True)
 categories = list(dict.fromkeys(df[CATEGORY]))
 category_scale = alt.Scale(domain=categories, range=IMPRINT_PALETTE[: len(categories)])
 
@@ -142,14 +146,12 @@ heatmap = (
 # Layer 2: risk score watermark in each cell
 score_text = (
     alt.Chart(grid)
-    .mark_text(fontSize=22, fontWeight="bold", opacity=0.22)
+    .mark_text(fontSize=12, fontWeight="bold", align="left", baseline="top", opacity=0.6)
     .encode(
-        x=alt.X("im:Q", scale=x_scale, axis=None),
-        y=alt.Y("li:Q", scale=y_scale, axis=None),
+        x=alt.X("tx:Q", scale=x_scale, axis=None),
+        y=alt.Y("ty:Q", scale=y_scale, axis=None),
         text=alt.Text("score:Q"),
-        color=alt.condition(
-            alt.datum.score > CRITICAL_FROM, alt.value("rgba(255,255,255,0.7)"), alt.value("rgba(0,0,0,0.35)")
-        ),
+        color=alt.condition(alt.datum.score >= CRITICAL_FROM, alt.value("#FAF8F1"), alt.value("#1A1A17")),
     )
 )
 
@@ -178,7 +180,8 @@ labels = (
         x=alt.X("px:Q", scale=x_scale, axis=None),
         y=alt.Y("label_y:Q", scale=y_scale, axis=None),
         text=alt.Text(risk_f, type="nominal"),
-        color=alt.value("#1A1A17"),  # cells keep their colours in both themes, so label ink stays dark
+        # cells keep their colours in both themes, so label ink depends on the cell, not the theme
+        color=alt.condition(alt.datum.score >= CRITICAL_FROM, alt.value("#FAF8F1"), alt.value("#1A1A17")),
     )
 )
 
@@ -199,10 +202,8 @@ legend_layer = (
                 titleFontWeight="bold",
                 labelFontSize=12,
                 symbolSize=180,
-                orient="none",
-                legendX=8,
-                legendY=395,
-                direction="vertical",
+                orient="bottom",
+                direction="horizontal",
                 fillColor=ELEVATED_BG,
                 strokeColor=INK_SOFT,
                 padding=7,
