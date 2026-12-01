@@ -1,7 +1,7 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-18
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -18,7 +18,7 @@ from plotnine import (
     geom_bin2d,
     ggplot,
     labs,
-    scale_fill_gradient,
+    scale_fill_gradientn,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -33,12 +33,22 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — imprint_seq endpoints for density heatmap
+# Imprint palette
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-TRACE_LOW = IMPRINT_PALETTE[0]  # brand green — low trace density
-TRACE_HIGH = IMPRINT_PALETTE[2]  # blue — high trace density (imprint_seq)
 ANN_HEIGHT = IMPRINT_PALETTE[1]  # lavender — eye height annotation
 ANN_WIDTH = IMPRINT_PALETTE[3]  # ochre — eye width annotation
+
+# Imprint sequential ramp (fields: colored cells fill the plot), stops per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+# Columns
+TIME = "time"  # role: time
+VOLTAGE = "voltage"  # role: voltage
+TRACE_ID = "trace_id"  # role: trace_id
 
 # Data
 np.random.seed(42)
@@ -54,8 +64,9 @@ t_full = np.concatenate([t_per_bit + i for i in range(n_bits)])
 
 all_time = []
 all_voltage = []
+all_trace = []
 
-for _ in range(n_traces):
+for trace in range(n_traces):
     bits = np.random.randint(0, 2, n_bits)
     signal = np.repeat(bits.astype(float), samples_per_ui)
 
@@ -82,13 +93,17 @@ for _ in range(n_traces):
         seg_v = signal[start:end]
         all_time.extend(seg_t)
         all_voltage.extend(seg_v)
+        all_trace.extend([trace] * len(seg_t))
 
-df = pd.DataFrame({"time": np.array(all_time), "voltage": np.array(all_voltage)})
+df = pd.DataFrame({TIME: all_time, VOLTAGE: all_voltage, TRACE_ID: all_trace})
+# Keep the 2 UI window: per-bit jitter pushes a few samples just outside it
+df = df[(df[TIME] >= 0) & (df[TIME] <= ui_window)].reset_index(drop=True)
 
+# Plot
 # Eye height: sample vertical opening at t=0.5 UI
 eye_center_t = 0.5
-center_mask = (df["time"] > eye_center_t - 0.05) & (df["time"] < eye_center_t + 0.05)
-center_voltages = df.loc[center_mask, "voltage"]
+center_mask = (df[TIME] > eye_center_t - 0.05) & (df[TIME] < eye_center_t + 0.05)
+center_voltages = df.loc[center_mask, VOLTAGE]
 upper_rail = center_voltages[center_voltages > 0.5]
 lower_rail = center_voltages[center_voltages <= 0.5]
 eye_top = upper_rail.quantile(0.10)
@@ -96,8 +111,8 @@ eye_bot = lower_rail.quantile(0.90)
 eye_height_val = eye_top - eye_bot
 
 # Eye width: find sparse transition zone via mid-voltage histogram
-mid_mask = (df["voltage"] > 0.3) & (df["voltage"] < 0.7)
-mid_times = df.loc[mid_mask, "time"]
+mid_mask = (df[VOLTAGE] > 0.3) & (df[VOLTAGE] < 0.7)
+mid_times = df.loc[mid_mask, TIME]
 counts, bin_edges = np.histogram(mid_times[(mid_times > 0) & (mid_times < 1)], bins=100)
 bin_centers = (bin_edges[:-1] + bin_edges[1:]) / 2
 threshold = counts.max() * 0.1
@@ -111,11 +126,10 @@ title = "eye-diagram-basic · python · plotnine · anyplot.ai"
 n = len(title)
 title_fs = max(8, round(12 * (67 / n if n > 67 else 1.0)))
 
-# Plot
 plot = (
-    ggplot(df, aes(x="time", y="voltage"))
-    + geom_bin2d(aes(fill=after_stat("count")), bins=(160, 100), alpha=0.9)
-    + scale_fill_gradient(low=TRACE_LOW, high=TRACE_HIGH, name="Trace\nDensity")
+    ggplot(df, aes(x=TIME, y=VOLTAGE))
+    + geom_bin2d(aes(fill=after_stat("count")), bins=(240, 150), alpha=0.9)
+    + scale_fill_gradientn(colors=[c for _, c in SEQ_FIELDS], values=[p for p, _ in SEQ_FIELDS], name="Trace\nDensity")
     + scale_x_continuous(expand=(0, 0), breaks=[0, 0.5, 1.0, 1.5, 2.0], name="Time (UI)")
     + scale_y_continuous(expand=(0, 0.02), breaks=[0, 0.5, 1.0], name="Voltage (V)")
     + annotate(
@@ -134,19 +148,19 @@ plot = (
         y=0.65,
         label=f"Eye Height\n{eye_height_val:.2f} V",
         color=ANN_HEIGHT,
-        size=5,
+        size=6,
         ha="left",
         va="center",
     )
     + annotate("segment", x=left_edge, xend=right_edge, y=0.5, yend=0.5, color=ANN_WIDTH, size=0.7, linetype="dashed")
     + annotate(
         "text",
-        x=(left_edge + right_edge) / 2,
+        x=eye_center_t - 0.04,
         y=0.35,
         label=f"Eye Width\n{eye_width_val:.2f} UI",
         color=ANN_WIDTH,
-        size=5,
-        ha="center",
+        size=6,
+        ha="right",
         va="center",
     )
     + labs(title=title)
