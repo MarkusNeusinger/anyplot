@@ -2,132 +2,129 @@ library: seaborn
 language: python
 specification_id: pyramid-basic
 created: '2025-12-23T18:13:40Z'
-updated: '2026-06-16T19:38:21Z'
-generated_by: claude-opus
-workflow_run: 27642344364
+updated: '2026-12-01T12:41:12Z'
+generated_by: claude-sonnet
+workflow_run: 46647514634
 issue: 1000
-language_version: 3.13.13
+language_version: 3.14.10
 library_version: 0.13.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/seaborn/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pyramid-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Textbook population pyramid: green Male bars extend left, lavender Female bars
-    extend right from a shared central axis, with a symmetric x-axis (±6,000) for
-    fair side-by-side comparison.'
-  - 'Imprint palette compliance is exact — first series Male = #009E73 brand green,
-    second series Female = #C475FD lavender, identical data colors across light and
-    dark renders with only chrome flipping.'
-  - 'Both themes are fully readable: warm off-white #FAF8F1 in light, warm near-black
-    #1A1A17 in dark; title, axis labels, ticks, legend, and annotation are all legible
-    with no dark-on-dark or light-on-light failures.'
-  - Strong data storytelling — the three oldest cohorts (60-69, 70-79, 80+) carry
-    crisp ink edge-highlighting and an annotated arrow ('Women outlive men — female-skewed
-    60+ cohorts') creating a clear focal point.
-  - 'Idiomatic seaborn: sns.set_theme rc-driven chrome, sns.barplot with hue/hue_order/palette,
-    sns.despine for the clean L-frame, plus a subtle theme-adaptive center reference
-    line and x-only grid.'
-  - Canvas is exactly 3200×1800 px (figsize=(8,4.5) @ 400 dpi), no bbox_inches='tight',
-    deterministic hardcoded data — fully reproducible.
+  - 'Textbook pyramid: green Male bars extend left and lavender Female bars right
+    from one shared central axis, on a symmetric scale with magnitude tick labels
+    (no negative numbers) on both sides'
+  - 'Tidy long-form data: df.melt feeds sns.barplot with hue/hue_order, so the axis
+    and legend titles come from the column constants'
+  - 'Imprint palette exact and identical across themes (#009E73, #C475FD); chrome
+    flips cleanly with no dark-on-dark text'
+  - The layout fills the 3200x1800 canvas via tight_layout with every label fully
+    inside it
+  - 'Basic variant respected: only the two mirrored series and the central axis'
   weaknesses:
-  - Title and axis labels are on the smaller side (title 12pt, labels 10pt, ticks
-    9pt) — readable at full size but would benefit from slightly larger type for mobile
-    (~400px) legibility.
-  - 'LM-02: pyramid is built via barplot with negated left-side values, which is a
-    sound general technique but not deeply distinctive to seaborn versus matplotlib.'
-  - 'Minor: y-axis label ''Age Group'' renders quite close to the left canvas edge
-    — all pixels visible (not AR-09), but margin is tight; a touch more left padding
-    would add breathing room.'
+  - 'SC-02 (both): the age groups run from 0-9 at the top down to 80+ at the bottom,
+    the reverse of the natural order the spec asks for (C4: age groups ascending from
+    bottom to top) → 0-9 at the bottom, 80+ at the top. Likely cause: a categorical
+    y-axis in sns.barplot puts the first row at the top; reverse it with ax.invert_yaxis()
+    or order=df[AGE_GROUP].iloc[::-1].'
+  - 'Suggestion: x-limits at a round value (for example ±6,000) would put a labelled
+    tick past the longest bars.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white ~#FAF8F1, correct light surface.
-      Chrome: dark title "pyramid-basic · python · seaborn · anyplot.ai" centered above the plot; dark "Age Group" y-label and "Population (thousands)" x-label; symmetric x-ticks (6,000 / 4,000 / 2,000 / 0 / 2,000 / 4,000 / 6,000) showing absolute values both sides; legend box (upper right) titled "Gender" with Male/Female swatches — all text clearly readable against the light background.
-      Data: Male bars = brand green #009E73 extending LEFT, Female bars = lavender #C475FD extending RIGHT from a central axis; first series is #009E73. Three oldest cohorts (60-69, 70-79, 80+) carry dark ink edge highlights and a "Women outlive men — female-skewed 60+ cohorts" annotation with arrow.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'pyramid-basic · python · seaborn · anyplot.ai' centered above the axes; 'Age Group' y-title and 'Population (thousands)' x-title in dark ink; tick labels 4,000 / 2,000 / 0 / 2,000 / 4,000 as magnitudes on both sides; legend 'Gender' (Male, Female) lower right in an elevated box. All text readable and fully inside the canvas.
+      Data: nine pairs of horizontal bars, Male #009E73 green to the left and Female #C475FD lavender to the right of a central ink line; age groups run 0-9 at the top to 80+ at the bottom; male-heavy young cohorts, female-heavy 60+ tail. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17, correct dark surface.
-      Chrome: light/near-white title, axis labels, tick labels, legend text and annotation — all clearly readable; no dark-on-dark failures.
-      Data: identical to light render — Male #009E73 green (left), Female #C475FD lavender (right). Only chrome flipped; data colors unchanged. Focal cohorts show light ink edge highlights on dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles in light ink, tick labels and legend text in soft light gray; legend box on the elevated dark surface; central line and grid light and subtle. No dark-on-dark text.
+      Data: bar colors identical to the light render (#009E73 left, #C475FD right); only the chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes; fonts explicitly set but on the
-          smaller side for ~400px mobile.
+        comment: Title 12 pt, axis titles 11 pt, ticks 9 pt, legend 9/10 pt, all at
+          or above the style-guide sizes and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text; annotation sits clear of bars and legend.
+        comment: No text collides with text or bars; the lower-right legend sits clear
+          of the short 70-79 and 80+ bars
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars prominent with subtle edge separation; focal cohorts emphasized.
+        comment: Nine thick bar pairs, clearly visible; legend swatches match the
+          bar fills in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender are CVD-safe with strong contrast; not red-green dependent.
+        comment: Green against lavender separates by hue and lightness; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800 canvas; balanced proportions, nothing clipped.
+        comment: 3200x1800 canvas, the axes fill it after tight_layout; nothing clipped,
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive labels with units (thousands); absolute-value ticks both
-          sides.
+        comment: '''Population (thousands)'' with unit and ''Age Group'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, second #C475FD; backgrounds #FAF8F1/#1A1A17;
-          both renders theme-correct.'
+        comment: 'Male #009E73, Female #C475FD in canonical Imprint order, identical
+          in both renders; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Custom Imprint palette, intentional focal hierarchy, polished overall.
+        comment: The style-guide baseline (Imprint palette, theme tokens, explicit
+          font sizes), nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Despined L-frame, subtle x-only grid, theme-adaptive center line.
+        passed: false
+        comment: 'Spines removed, subtle x-only grid, page-colored bar edges: the
+          baseline, nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Edge-highlight + annotated arrow create a clear focal point on the
-          60+ cohorts.
+        passed: false
+        comment: Data displayed without a hierarchy of its own; the silhouette carries
+          the asymmetry
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,26 +132,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct pyramid/butterfly chart.
+        comment: Correct pyramid/butterfly chart, two mirrored series only, no unasked
+          layer
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Central axis, symmetric scale, distinct colors, category labels,
-          legend all present.
+        passed: false
+        comment: Age groups run 0-9 at the top to 80+ at the bottom, against C4's
+          ascending bottom-to-top order (defect line); other Notes bullets met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Category on y, left/right values mapped correctly; all 9 groups shown.
+        comment: Category on y, male negated to the left, female to the right; symmetric
+          limits fit the data with zero at the center; ticks at round values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels Male/Female match data.
+        comment: Title in the mandated format; legend titled 'Gender' with Male/Female
     data_quality:
       score: 15
       max: 15
@@ -164,20 +163,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows asymmetry across all age groups including the older-cohort
-          skew.
+        comment: 'Shows both kinds of asymmetry: male-heavy young cohorts and a female-skewed
+          old-age tail'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral population demographics.
+        comment: Plausible, neutral population-by-age-and-sex scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible population counts, symmetric ±6,000 range.
+        comment: Values in thousands per ten-year band (1,100-5,400) are sensible
+          for a mid-size country; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -187,55 +187,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: Linear Imports -> constants -> Data -> Plot -> Save, no functions
+          or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Hardcoded deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, plt, pd, sns all used.
+        comment: os, plt, pd, sns, FuncFormatter all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity; no fake UI.
+        comment: melt + where for the signed values, one formatter for magnitudes;
+          appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with facecolor; current API.
-    library_features:
-      score: 6
+        comment: Saves plot-{THEME}.png, current API
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: sns.set_theme rc chrome, barplot with hue/palette, despine.
+        comment: 'Tidy melt fed to sns.barplot with hue/hue_order/palette, sns.set_theme
+          rc, sns.despine: correct usage at the level the library prompt mandates'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
-        passed: true
-        comment: barplot hue/dodge handling for the butterfly; technique not uniquely
-          seaborn.
+        passed: false
+        comment: Generic barplot with negated values, nothing seaborn-specific beyond
+          the mandate
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  rendered_at: '2026-12-01T12:37:26Z'
 impl_tags:
   dependencies: []
-  techniques:
-  - annotations
-  - manual-ticks
+  techniques: []
   patterns:
+  - wide-to-long
   - explicit-figure
   dataprep: []
   styling:

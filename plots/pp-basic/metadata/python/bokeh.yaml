@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:21:04Z'
-updated: '2026-12-01T12:28:13Z'
+updated: '2026-12-01T12:36:28Z'
 generated_by: claude-sonnet
-workflow_run: 46644926334
+workflow_run: 46646613883
 issue: 4587
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,49 +12,38 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/bokeh/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
   - Square 2400x2400 canvas with both axes 0-1 and a dashed 45-degree line from corner
     to corner, as the spec asks
+  - 'Every point in the first Imprint color #009E73 with a page-colored ring that
+    keeps touching neighbours apart in both themes'
   - Optional Kolmogorov-Smirnov envelope drawn with bokeh's Band model, clipped to
     [0,1] and fainter than the points
   - HoverTool with formatted per-column tooltips (strength, rank, both probabilities,
     deviation) in the HTML output
-  - Theme tokens threaded through every chrome element and the page painted in the
-    theme color, so both renders are fully legible with clean canvas edges
   - Idiomatic ColumnDataSource(df) addressed through column constants; empirical CDF
-    from i/(n+1) and a fitted normal CDF
+    from i/(n+1) and a fitted normal CDF via scipy
   - Realistic bolt-tensile-strength QC sample whose mild skew snakes around the diagonal
   weaknesses:
-  - 'SC-01 (both): the points are colored by their signed deviation (Empirical − Theoretical)
-    with a ColorBar, a derived color channel the -basic spec neither requires nor
-    offers → draw every point in the first Imprint color #009E73 and drop the ColorBar.
-    Likely cause: fill_color=transform(DEVIATION, color_mapper) and p.add_layout(color_bar,
-    "right").'
-  - 'VQ-07 (both): the ramp on the points is the fields diverging ramp, whose midpoint
-    is the page color (#FAF8F1 / #1A1A17), drawn at fill_alpha 0.65, so near-zero
-    points are filled with the page and read only by their ring → marks stops DIV_MARKS
-    (grey midpoint #6B6A63 light / #686762 dark), opaque fill, for as long as a ramp
-    colors the points. Likely cause: mid_hex set to the page color in the IMPRINT_DIV256
-    build and fill_alpha=0.65.'
   - 'Suggestion: the KS half-width could come from scipy.stats.kstwo.ppf(0.95, n)
     rather than the asymptotic 1.36/sqrt(n) constant.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the whole canvas, edges included; not pure white.
-      Chrome: title "pp-basic · python · bokeh · anyplot.ai" in dark ink top-left; italic axis labels "Theoretical cumulative probability (Normal fit)" (x) and "Empirical cumulative probability" (y) in dark ink; tick labels 0-1 in soft ink; subtle grid; colorbar at right titled "Empirical − Theoretical" (−0.03 to 0.03). All readable.
-      Data: 200 points along the diagonal, filled by signed deviation on a red-to-blue diverging ramp with a page-colored midpoint (near-zero points nearly page-colored, held by a muted ring); light grey KS band behind; dashed dark-grey 45-degree line. No categorical series, so #009E73 does not appear.
+      Chrome: title "pp-basic · python · bokeh · anyplot.ai" in dark ink top-left; italic axis labels "Theoretical cumulative probability (Normal fit)" (x) and "Empirical cumulative probability" (y) in dark ink; tick labels 0-1 in soft ink; subtle grid. All readable.
+      Data: 200 points in #009E73 with a page-colored ring, snaking closely around a dashed dark-grey 45-degree line from (0,0) to (1,1); a faint grey KS band behind. Single series, first Imprint color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the whole canvas, no light hairline at the edges; not pure black.
-      Chrome: title, axis labels and ticks in light ink, clearly visible; grid subtle; colorbar labels light. No dark-on-dark text.
-      Data: same positions; the ramp flips its midpoint to the dark page, so near-zero points read as hollow rings while the red and blue extremes match the light render; band a slightly lighter grey; dashed light-grey diagonal.
+      Chrome: title, axis labels and ticks in light ink, clearly visible; grid subtle. No dark-on-dark text.
+      Data: same positions and the same #009E73 fill as the light render (ring flips to the dark page); dashed light-grey diagonal and slightly lighter grey band, both visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,29 +51,28 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Explicit sizes (title 50pt, axis labels 42pt, ticks 34pt, colorbar
-          30/26pt); all text readable in both themes
+        comment: Explicit sizes (title 50pt, axis labels 42pt, ticks 34pt); all text
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; colorbar sits clear of the plot area; points
-          along the diagonal stay distinguishable
+        comment: No text collisions; points along the diagonal touch in dense runs
+          but stay distinguishable by their page-colored ring
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 points at size 22 with a muted ring stay visible in both themes;
-          dashed diagonal and band visible
+        comment: 200 points at size 22 suit the density; dashed diagonal and faint
+          band visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red-blue diverging ramp is CVD-safe; position carries the data, not
-          color alone
+        comment: Position carries the data; contrast adequate in both themes
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -97,16 +85,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels ('Theoretical cumulative probability (Normal
-          fit)', 'Empirical cumulative probability')
+        comment: 'Descriptive axis labels: ''Theoretical cumulative probability (Normal
+          fit)'', ''Empirical cumulative probability'''
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Backgrounds correct in both themes, but the points take the fields
-          diverging ramp (page-colored midpoint) at alpha 0.65 instead of the marks
-          ramp (defect line)
+        passed: true
+        comment: 'Single series in Imprint #009E73, identical in both themes; backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
       score: 8
       max: 20
@@ -116,8 +103,8 @@ review:
         score: 4
         max: 8
         passed: true
-        comment: Style-guide baseline; the deviation coloring is an excluded addition
-          and earns no credit
+        comment: Style-guide baseline (theme tokens, Imprint color, explicit sizes),
+          nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
         score: 2
@@ -130,27 +117,26 @@ review:
         score: 2
         max: 6
         passed: true
-        comment: The focal device (signed-deviation color) is an unasked derived channel
-          on a -basic spec, so no credit
+        comment: Data displayed with the diagonal and the allowed envelope; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 3
+        score: 5
         max: 5
-        passed: false
-        comment: Correct P-P plot, but points carry a derived color channel (signed
-          deviation + colorbar) the -basic spec neither requires nor offers (defect
-          line)
+        passed: true
+        comment: Correct P-P scatter; one sample against one distribution with only
+          the diagonal and the allowed envelope (C4 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Axes 0-1, dashed 45-degree line corner to corner, square area, i/(n+1)
-          plotting positions, fitted normal CDF; optional KS envelope drawn fainter
+        comment: Axes 0-1, dashed 45-degree line corner to corner, square plot area,
+          i/(n+1) plotting positions, fitted normal CDF; optional envelope fainter
           than the points (C1-C3 met)
       - id: SC-03
         name: Data Mapping
@@ -164,8 +150,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title 'pp-basic · python · bokeh · anyplot.ai'; colorbar titled 'Empirical
-          − Theoretical'
+        comment: Title 'pp-basic · python · bokeh · anyplot.ai'; single series needs
+          no legend (N/A)
     data_quality:
       score: 15
       max: 15
@@ -175,8 +161,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Mildly right-skewed sample snakes around the diagonal with the ends
-          closing on the corners
+        comment: 'Mildly right-skewed sample snakes around the diagonal, ends closing
+          on the corners: the plot type''s behaviour is shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -219,7 +205,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; real HoverTool interactivity, no fake UI
+        comment: Appropriate complexity; scipy fit/cdf for the computation, real HoverTool
+          interactivity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
@@ -236,34 +223,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: ColumnDataSource(df) addressed by column constants, Band model fed
-          from its own ColumnDataSource for the allowed envelope
+        comment: ColumnDataSource(df) addressed through column constants; Band model
+          fed from its own ColumnDataSource for the allowed envelope
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: HoverTool with formatted per-column tooltips and the Band annotation;
-          ColorBar/transform serve the excluded color channel and earn nothing
+        comment: HoverTool with formatted per-column tooltips (strength, rank, both
+          probabilities, deviation) in the HTML, and the Band annotation
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T12:24:03Z'
+  rendered_at: '2026-12-01T12:33:20Z'
 impl_tags:
   dependencies:
   - scipy
   - selenium
   techniques:
-  - colorbar
   - hover-tooltips
   - html-export
   - layer-composition
   patterns:
   - data-generation
   - columndatasource
-  - explicit-figure
   dataprep: []
   styling:
-  - custom-colormap
   - alpha-blending
+  - edge-highlighting
   - grid-styling
