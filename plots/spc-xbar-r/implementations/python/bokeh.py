@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-06-20
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import sys
@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.layouts import column
 from bokeh.models import BoxAnnotation, ColumnDataSource, HoverTool, Label, Legend, LegendItem, Range1d, Span
@@ -36,27 +37,32 @@ CLR_IN_CONTROL = "#009E73"  # position 1 — in-control (green = OK)
 CLR_OOC = "#AE3030"  # position 5 — out-of-control (red = error)
 CLR_WARNING = "#DDCC77"  # amber anchor — ±2σ warning limits
 
-# === Data: CNC shaft diameter measurements (subgroups of 5) ===
+# Constants
+A2, D3, D4 = 0.577, 0.0, 2.114  # standard SPC constants for subgroup size n=5
+
+# Columns: set these to your table's column names
+SAMPLE = "Sample Number"  # role: sample_id
+MEAN = "X̄ (Sample Mean, mm)"  # role: sample_mean
+RANGE = "R (Sample Range, mm)"  # role: sample_range
+UCL = "UCL"  # role: ucl
+LCL = "LCL"  # role: lcl
+CENTER = "CL"  # role: center_line
+
+# Data: CNC shaft diameter measurements (subgroups of 5); replace with your own table of
+# per-sample means and ranges, for example df = pd.read_csv("samples.csv")
 np.random.seed(42)
 n_samples = 30
-subgroup_size = 5
-target_diameter = 25.0  # mm
-
-measurements = np.random.normal(target_diameter, 0.05, (n_samples, subgroup_size))
+measurements = np.random.normal(25.0, 0.05, (n_samples, 5))
 measurements[8] += 0.15  # process shift up at sample 9
 measurements[17] -= 0.18  # process shift down at sample 18
 measurements[24] += 0.20  # process shift up at sample 25
-
-sample_ids = np.arange(1, n_samples + 1)
-sample_means = measurements.mean(axis=1)
 sample_ranges = measurements.max(axis=1) - measurements.min(axis=1)
 sample_ranges[12] *= 3.5  # abnormal range spike at sample 13
+df = pd.DataFrame({SAMPLE: np.arange(1, n_samples + 1), MEAN: measurements.mean(axis=1), RANGE: sample_ranges})
 
-# SPC constants for subgroup size n=5
-A2, D3, D4 = 0.577, 0.0, 2.114
-
-x_bar_bar = sample_means.mean()
-r_bar = sample_ranges.mean()
+# Plot
+x_bar_bar = df[MEAN].mean()
+r_bar = df[RANGE].mean()
 
 # X-bar chart limits (UCL/LCL at ±3σ, warning limits at ±2σ)
 ucl_xbar = x_bar_bar + A2 * r_bar
@@ -71,52 +77,44 @@ uwl_r = r_bar + (2 / 3) * (ucl_r - r_bar)
 lwl_r = max(0.0, r_bar - (2 / 3) * (r_bar - lcl_r))
 
 # Identify out-of-control points
-ooc_xbar = (sample_means > ucl_xbar) | (sample_means < lcl_xbar)
-ooc_r = (sample_ranges > ucl_r) | (sample_ranges < lcl_r)
+ooc_xbar = ((df[MEAN] > ucl_xbar) | (df[MEAN] < lcl_xbar)).to_numpy()
+ooc_r = ((df[RANGE] > ucl_r) | (df[RANGE] < lcl_r)).to_numpy()
 
-# ColumnDataSources
-src_xbar_ok = ColumnDataSource(
-    data={"x": sample_ids[~ooc_xbar], "y": sample_means[~ooc_xbar], "status": ["In Control"] * int((~ooc_xbar).sum())}
-)
-src_xbar_ooc = ColumnDataSource(
-    data={"x": sample_ids[ooc_xbar], "y": sample_means[ooc_xbar], "status": ["Out of Control"] * int(ooc_xbar.sum())}
-)
-src_xbar_line = ColumnDataSource(data={"x": sample_ids, "y": sample_means})
-
-src_r_ok = ColumnDataSource(
-    data={"x": sample_ids[~ooc_r], "y": sample_ranges[~ooc_r], "status": ["In Control"] * int((~ooc_r).sum())}
-)
-src_r_ooc = ColumnDataSource(
-    data={"x": sample_ids[ooc_r], "y": sample_ranges[ooc_r], "status": ["Out of Control"] * int(ooc_r.sum())}
-)
-src_r_line = ColumnDataSource(data={"x": sample_ids, "y": sample_ranges})
+# ColumnDataSources: all rows for the line, split by status for the markers
+src_xbar_line = ColumnDataSource(df)
+src_xbar_ok = ColumnDataSource(df[~ooc_xbar].assign(status="In Control"))
+src_xbar_ooc = ColumnDataSource(df[ooc_xbar].assign(status="Out of Control"))
+src_r_line = ColumnDataSource(df)
+src_r_ok = ColumnDataSource(df[~ooc_r].assign(status="In Control"))
+src_r_ooc = ColumnDataSource(df[ooc_r].assign(status="Out of Control"))
 
 # Hover tools
 hover_xbar = HoverTool(
     tooltips=[
-        ("Sample", "@x"),
-        ("X̄", "@y{0.000} mm"),
+        ("Sample", f"@{{{SAMPLE}}}"),
+        ("X̄", f"@{{{MEAN}}}{{0.000}} mm"),
         ("Status", "@status"),
-        ("UCL", f"{ucl_xbar:.3f}"),
-        ("CL (X̄̄)", f"{x_bar_bar:.3f}"),
-        ("LCL", f"{lcl_xbar:.3f}"),
+        (UCL, f"{ucl_xbar:.3f}"),
+        (f"{CENTER} (X̄̄)", f"{x_bar_bar:.3f}"),
+        (LCL, f"{lcl_xbar:.3f}"),
     ]
 )
 hover_r = HoverTool(
     tooltips=[
-        ("Sample", "@x"),
-        ("Range", "@y{0.000} mm"),
+        ("Sample", f"@{{{SAMPLE}}}"),
+        ("Range", f"@{{{RANGE}}}{{0.000}} mm"),
         ("Status", "@status"),
-        ("UCL", f"{ucl_r:.3f}"),
-        ("R̄", f"{r_bar:.3f}"),
+        (UCL, f"{ucl_r:.3f}"),
+        (f"{CENTER} (R̄)", f"{r_bar:.3f}"),
     ]
 )
 
 # === Canvas: 3200 × 1800 — two panels (895 each) + 10px spacing ===
 W, H = 3200, 1800
 CH = 895  # 895 + 10 spacing + 895 = 1800
-x_range = Range1d(start=0.0, end=n_samples + 4.5)
-label_x = n_samples + 0.8
+last = df[SAMPLE].max()
+x_range = Range1d(start=0.0, end=last + 4.5)
+label_x = last + 0.8
 
 # Label style for control-limit annotations
 lbl = {"text_font_size": "24pt", "text_alpha": 0.9, "text_font_style": "bold"}
@@ -127,7 +125,7 @@ p_xbar = figure(
     height=CH,
     title="spc-xbar-r · python · bokeh · anyplot.ai",
     x_range=x_range,
-    y_axis_label="X̄ (Sample Mean, mm)",
+    y_axis_label=MEAN,
     toolbar_location=None,
     min_border_top=110,
     min_border_left=180,
@@ -142,10 +140,10 @@ p_xbar.add_layout(BoxAnnotation(bottom=uwl_xbar, top=ucl_xbar, fill_color=CLR_WA
 p_xbar.add_layout(BoxAnnotation(bottom=lcl_xbar, top=lwl_xbar, fill_color=CLR_WARNING, fill_alpha=0.08))
 
 # Data line and markers
-p_xbar.line("x", "y", source=src_xbar_line, line_width=3.0, line_color=CLR_IN_CONTROL, line_alpha=0.75)
-glyph_xbar_ok = p_xbar.scatter("x", "y", source=src_xbar_ok, size=16, color=CLR_IN_CONTROL, alpha=0.9)
+p_xbar.line(SAMPLE, MEAN, source=src_xbar_line, line_width=3.0, line_color=CLR_IN_CONTROL, line_alpha=0.75)
+glyph_xbar_ok = p_xbar.scatter(SAMPLE, MEAN, source=src_xbar_ok, size=16, color=CLR_IN_CONTROL, alpha=0.9)
 glyph_xbar_ooc = p_xbar.scatter(
-    "x", "y", source=src_xbar_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
+    SAMPLE, MEAN, source=src_xbar_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
 )
 
 # Control limit lines
@@ -208,8 +206,8 @@ p_r = figure(
     width=W,
     height=CH,
     x_range=p_xbar.x_range,
-    x_axis_label="Sample Number",
-    y_axis_label="R (Sample Range, mm)",
+    x_axis_label=SAMPLE,
+    y_axis_label=RANGE,
     toolbar_location=None,
     min_border_top=10,
     min_border_left=180,
@@ -222,11 +220,11 @@ p_r.add_tools(hover_r)
 p_r.add_layout(BoxAnnotation(bottom=lwl_r, top=uwl_r, fill_color=CLR_IN_CONTROL, fill_alpha=0.07))
 p_r.add_layout(BoxAnnotation(bottom=uwl_r, top=ucl_r, fill_color=CLR_WARNING, fill_alpha=0.08))
 
-# Data
-p_r.line("x", "y", source=src_r_line, line_width=3.0, line_color=CLR_IN_CONTROL, line_alpha=0.75)
-glyph_r_ok = p_r.scatter("x", "y", source=src_r_ok, size=16, color=CLR_IN_CONTROL, alpha=0.9)
+# Series
+p_r.line(SAMPLE, RANGE, source=src_r_line, line_width=3.0, line_color=CLR_IN_CONTROL, line_alpha=0.75)
+glyph_r_ok = p_r.scatter(SAMPLE, RANGE, source=src_r_ok, size=16, color=CLR_IN_CONTROL, alpha=0.9)
 glyph_r_ooc = p_r.scatter(
-    "x", "y", source=src_r_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
+    SAMPLE, RANGE, source=src_r_ooc, size=24, color=CLR_OOC, marker="diamond", line_color=INK, line_width=1.5
 )
 
 # Control limits for R chart (skip LCL Span since lcl_r=0 overlaps x-axis)

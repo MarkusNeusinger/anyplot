@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
-Library: pygal 3.1.3 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import io
@@ -15,6 +15,7 @@ sys.path.pop(0)
 
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from PIL import Image, ImageColor, ImageDraw
 from pygal.style import Style
@@ -32,19 +33,25 @@ C_OOC = "#AE3030"  # matte red — out-of-control (semantic anchor: error)
 C_UCL_LCL = "#4467A3"  # blue — control limit lines (Imprint pos. 3)
 C_WARN = "#DDCC77"  # amber — warning limits (semantic anchor: caution)
 
-# Data — CNC shaft diameter measurements, subgroup size n=5
-np.random.seed(42)
-n_samples = 30
-subgroup_size = 5
-
-# SPC constants for n=5
-A2 = 0.577
+# Constants
+A2 = 0.577  # control chart constants for subgroup size n=5
 D3 = 0.0
 D4 = 2.114
 
-target = 25.00
-process_std = 0.02
-measurements = np.random.normal(target, process_std, (n_samples, subgroup_size))
+# Columns: set these to your table's column names
+SAMPLE = "Sample Number"  # role: sample_id
+MEAN = "Sample Mean (mm)"  # role: sample_mean
+RANGE = "Sample Range (mm)"  # role: sample_range
+UCL = "X-bar UCL (mm)"  # role: ucl
+LCL = "X-bar LCL (mm)"  # role: lcl
+CENTER = "X-bar center line (mm)"  # role: center_line
+
+# Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
+# CNC shaft diameter measurements, subgroup size n=5
+np.random.seed(42)
+n_samples = 30
+subgroup_size = 5
+measurements = np.random.normal(25.00, 0.02, (n_samples, subgroup_size))
 
 # Inject out-of-control scenarios
 measurements[7] += 0.06  # tool wear — upward shift
@@ -53,14 +60,31 @@ measurements[24] += 0.08  # material batch change — upward shift
 
 sample_means = measurements.mean(axis=1)
 sample_ranges = measurements.max(axis=1) - measurements.min(axis=1)
+grand_mean = sample_means.mean()
+mean_range = sample_ranges.mean()
+df = pd.DataFrame(
+    {
+        SAMPLE: np.arange(1, n_samples + 1),
+        MEAN: sample_means,
+        RANGE: sample_ranges,
+        UCL: grand_mean + A2 * mean_range,
+        LCL: grand_mean - A2 * mean_range,
+        CENTER: grand_mean,
+    }
+)
 
-x_bar_bar = sample_means.mean()
+# Plot: reads only df and the constants above
+sample_ids = df[SAMPLE].tolist()
+n_samples = len(df)
+sample_means = df[MEAN].to_numpy()
+sample_ranges = df[RANGE].to_numpy()
+x_bar_bar = df[CENTER].iloc[0]
+xbar_ucl = df[UCL].iloc[0]
+xbar_lcl = df[LCL].iloc[0]
 r_bar = sample_ranges.mean()
 
-xbar_ucl = x_bar_bar + A2 * r_bar
-xbar_lcl = x_bar_bar - A2 * r_bar
-xbar_uw = x_bar_bar + (2 / 3) * A2 * r_bar
-xbar_lw = x_bar_bar - (2 / 3) * A2 * r_bar
+xbar_uw = x_bar_bar + (2 / 3) * (xbar_ucl - x_bar_bar)
+xbar_lw = x_bar_bar - (2 / 3) * (x_bar_bar - xbar_lcl)
 
 r_ucl = D4 * r_bar
 r_lcl = D3 * r_bar
@@ -84,9 +108,11 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=chart_colors,
     title_font_size=title_font_size,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
@@ -94,7 +120,6 @@ custom_style = Style(
     font_family="'Helvetica Neue', 'Segoe UI', sans-serif",
 )
 
-sample_ids = list(range(1, n_samples + 1))
 
 common_config = {
     "width": 3200,
@@ -189,7 +214,7 @@ r_y_pad = r_y_max * 0.18
 r_chart = pygal.XY(
     **common_config,
     title="",
-    x_title="Sample Number",
+    x_title=SAMPLE,
     y_title="R (mm)",
     margin_bottom=100,
     margin_top=20,
