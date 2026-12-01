@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
