@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: pending | Created: 2026-06-15
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 90/100 | Updated: 2026-12-01
 """
 
 import os
