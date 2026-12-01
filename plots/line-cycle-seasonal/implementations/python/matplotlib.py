@@ -57,7 +57,7 @@ brand = IMPRINT_PALETTE[0]
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-for x0, (season, rows) in zip(x_group_starts, groups, strict=True):
+for x0, (_season, rows) in zip(x_group_starts, groups, strict=True):
     rows = rows.sort_values(CYCLE)
     x_vals = x0 + np.arange(len(rows))
     y_vals = rows[VALUE].to_numpy()
