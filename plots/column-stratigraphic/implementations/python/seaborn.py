@@ -1,11 +1,12 @@
 """ anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-12-01
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
 
+import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
@@ -60,7 +61,7 @@ FORMATION = "Formation"  # role: formation
 AGE = "Age"  # role: age
 
 # Data: replace this block with your own table, for example df = pd.read_csv("section.csv")
-# Synthetic sedimentary section (Western Interior Seaway), one row per layer
+# Synthetic sedimentary section with fictional member names, one row per layer
 df = pd.DataFrame(
     {
         TOP: [0, 15, 30, 52, 65, 78, 100, 118, 140, 162],
@@ -78,16 +79,16 @@ df = pd.DataFrame(
             "dolomite",
         ],
         FORMATION: [
-            "Dakota Fm",
-            "Graneros Sh",
-            "Greenhorn Ls",
-            "Carlile Sh",
-            "Niobrara Fm",
-            "Fort Hays Ls",
-            "Morrison Fm",
-            "Entrada Ss",
-            "Chinle Fm",
-            "Kaibab Fm",
+            "Ridgeline Ss",
+            "Calder Sh",
+            "Harlan Ls",
+            "Pike Creek Sh",
+            "Dunmore Slt",
+            "Orrin Ls",
+            "Talus Cgl",
+            "Vermil Ss",
+            "Brightwater Sh",
+            "Corbin Dol",
         ],
         AGE: ["Late Cretaceous"] * 6 + ["Late Jurassic", "Middle Jurassic", "Late Triassic", "Early Permian"],
     }
@@ -127,19 +128,31 @@ fig, (ax_age, ax, ax_thick) = plt.subplots(
 for a in (ax_age, ax, ax_thick):
     a.set_facecolor(PAGE_BG)
 
-# Stratigraphic column: bars drawn directly at true depth coordinates
-for i in range(len(df)):
-    name = df[LITHOLOGY].iloc[i]
-    ax.barh(
-        mid_depth.iloc[i],
-        col_width,
-        height=thickness.iloc[i],
-        color=lith_color[name],
-        hatch=lith_hatch[name],
-        edgecolor=INK,
-        linewidth=1.1,
-        zorder=3,
-    )
+# Stratigraphic column: one seaborn histogram bin per layer, so every block spans its true top to bottom depth
+edges = [*np.sort(df[TOP].unique()), df[BOTTOM].max()]
+COL_WIDTH = "Column width"
+col_df = df.copy()
+col_df[COL_WIDTH] = col_width
+col_df["mid"] = mid_depth
+sns.histplot(
+    data=col_df,
+    y="mid",
+    weights=COL_WIDTH,
+    bins=edges,
+    hue=LITHOLOGY,
+    hue_order=lith_order,
+    palette=lith_color,
+    multiple="stack",
+    alpha=1,
+    edgecolor=INK,
+    linewidth=1.1,
+    legend=False,
+    ax=ax,
+)
+color_to_lith = {mcolors.to_hex(c): name for name, c in lith_color.items()}
+for patch in ax.patches:
+    patch.set_hatch(lith_hatch[color_to_lith[mcolors.to_hex(patch.get_facecolor())]])
+    patch.set_zorder(3)
 
 ax.set_ylim(total_depth, df[TOP].min())  # depth increases downward (borehole convention)
 ax.set_xlim(0, col_width * 3.2)
@@ -167,14 +180,14 @@ for depth, label in unconformities:
         col_width / 2,
         depth - total_depth * 0.009,
         label,
-        fontsize=6,
+        fontsize=8,
         fontweight="bold",
         fontstyle="italic",
         va="bottom",
         ha="center",
-        color=UNCONF_RED,
+        color=INK,
         zorder=6,
-        bbox={"facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.85, "pad": 1.0},
+        bbox={"facecolor": ELEVATED_BG, "edgecolor": "none", "alpha": 0.9, "pad": 1.5},
     )
 
 ax.set_xticks([])
@@ -235,7 +248,7 @@ sns.stripplot(
     legend=False,
 )
 ax_thick.set_xlim(right=thickness.max() * 1.06)
-ax_thick.set_xlabel(THICKNESS, fontsize=9, color=INK)
+ax_thick.set_xlabel(THICKNESS, fontsize=9, color=INK, labelpad=2)
 ax_thick.set_ylabel("")
 ax_thick.set_yticks(range(len(lith_order)))
 ax_thick.set_yticklabels([lith_label[name] for name in lith_order])
@@ -255,11 +268,11 @@ legend_handles = [
 legend = fig.legend(
     handles=legend_handles,
     loc="lower center",
-    bbox_to_anchor=(0.53, 0.005),
+    bbox_to_anchor=(0.53, 0.0),
     ncol=len(lith_order),
-    fontsize=7,
+    fontsize=8,
     title=LITHOLOGY,
-    title_fontsize=8,
+    title_fontsize=9,
     frameon=True,
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
@@ -276,7 +289,7 @@ fig.suptitle(
     "column-stratigraphic · python · seaborn · anyplot.ai", fontsize=14, fontweight="medium", color=INK, y=0.955
 )
 
-fig.subplots_adjust(left=0.07, right=0.99, top=0.86, bottom=0.18, wspace=0.07)
+fig.subplots_adjust(left=0.07, right=0.99, top=0.86, bottom=0.22, wspace=0.07)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
