@@ -1,7 +1,7 @@
 """anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: plotly 6.8.0 | Python 3.13.14
-Quality: 86/100 | Updated: 2026-06-18
+Quality: pending | Updated: 2026-06-18
 """
 
 import os
