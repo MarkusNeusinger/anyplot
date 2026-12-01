@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: matplotlib 3.11.0 | Python 3.13.13
 Quality: 89/100 | Created: 2026-06-15
@@ -10,6 +10,7 @@ import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import numpy as np
+import pandas as pd
 
 
 # Theme tokens
@@ -24,43 +25,52 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 BID_COLOR = "#009E73"  # Imprint position 1 — bids / buy side
 ASK_COLOR = "#AE3030"  # Imprint position 5 — asks / sell side (semantic: loss/sell)
 
-# Data — synthetic BTC/USD order book snapshot
+# Constants
+BID, ASK = "bid", "ask"  # the two values of the side column
+WALL_EPS = 0.1  # USD; a point this far inside the spread makes a clean vertical wall at the best price
+
+# Columns: set these to your table's column names
+PRICE = "Price (USD)"  # role: price
+QUANTITY = "Quantity (BTC)"  # role: quantity
+SIDE = "Side"  # role: side
+
+# Data: replace this block with your own table, for example df = pd.read_csv("order_book.csv")
+# One row per resting price level; synthetic BTC/USD order book snapshot, mid price near $60,000
 np.random.seed(42)
-MID_PRICE = 60_000.0
-SPREAD = 10.0  # $10 bid-ask spread
-BEST_BID = MID_PRICE - SPREAD / 2  # 59995
-BEST_ASK = MID_PRICE + SPREAD / 2  # 60005
-N_LEVELS = 50
-TICK = 5.0  # $5 price tick spacing
+n_levels = 50
+bid_qty = np.abs(np.random.normal(2.0, 0.8, n_levels))
+bid_qty += 0.05 * np.arange(n_levels)  # modest growth toward worse prices
+bid_qty[18] += 12.0  # support wall
+bid_qty[35] += 18.0  # major support wall
+ask_qty = np.abs(np.random.normal(1.8, 0.9, n_levels))
+ask_qty += 0.04 * np.arange(n_levels)
+ask_qty[22] += 15.0  # resistance wall
+df = pd.DataFrame(
+    {
+        PRICE: np.concatenate([59_995.0 - np.arange(n_levels) * 5.0, 60_005.0 + np.arange(n_levels) * 5.0]),
+        QUANTITY: np.concatenate([bid_qty, ask_qty]),
+        SIDE: [BID] * n_levels + [ASK] * n_levels,
+    }
+)
 
-# Bid side: prices descend from BEST_BID outward (index 0 = best bid)
-bid_prices = BEST_BID - np.arange(N_LEVELS) * TICK
-bid_qty = np.abs(np.random.normal(2.0, 0.8, N_LEVELS))
-bid_qty += 0.05 * np.arange(N_LEVELS)  # modest growth toward worse prices
-bid_qty[18] += 12.0  # support wall at ~$59,905
-bid_qty[35] += 18.0  # major support wall at ~$59,820
-bid_cum = np.cumsum(bid_qty)
+# Plot: reads only df and the constants above
+# Cumulative quantity per side, accumulated from the best price outward
+side_order = df.groupby(SIDE, sort=False)[PRICE].mean().sort_values().index  # lower-priced side first
+bids = df[df[SIDE] == side_order[0]].sort_values(PRICE, ascending=False)
+asks = df[df[SIDE] == side_order[-1]].sort_values(PRICE)
+bid_cum = bids[QUANTITY].cumsum().to_numpy()
+ask_cum = asks[QUANTITY].cumsum().to_numpy()
+best_bid, best_ask = bids[PRICE].max(), asks[PRICE].min()
+mid_price = (best_bid + best_ask) / 2
+spread = best_ask - best_bid
+tick = float(np.median(np.abs(np.diff(bids[PRICE]))))
 
-# Ask side: prices ascend from BEST_ASK outward (index 0 = best ask)
-ask_prices = BEST_ASK + np.arange(N_LEVELS) * TICK
-ask_qty = np.abs(np.random.normal(1.8, 0.9, N_LEVELS))
-ask_qty += 0.04 * np.arange(N_LEVELS)
-ask_qty[22] += 15.0  # resistance wall at ~$60,115
-ask_cum = np.cumsum(ask_qty)
-
-# Step chart data — both sides in ascending price order (left to right)
-# A 0.1 USD epsilon point inside the spread creates a clean vertical wall
-# at the best bid/ask without being visible at chart scale (~$250 range).
-BID_WALL = BEST_BID + 0.1
-ASK_WALL = BEST_ASK - 0.1
-
-bid_x = np.append(bid_prices[::-1], BID_WALL)
+# Step data, both sides in ascending price order (left to right)
+bid_x = np.append(bids[PRICE].to_numpy()[::-1], best_bid + WALL_EPS)
 bid_y = np.append(bid_cum[::-1], 0.0)
-
-ask_x = np.concatenate([[ASK_WALL], ask_prices])
+ask_x = np.concatenate([[best_ask - WALL_EPS], asks[PRICE].to_numpy()])
 ask_y = np.concatenate([[0.0], ask_cum])
 
-# Plot
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
@@ -75,13 +85,13 @@ ax.fill_between(ask_x, ask_y, step="post", facecolor="none", edgecolor=ASK_COLOR
 ax.step(ask_x, ask_y, where="post", color=ASK_COLOR, linewidth=2.0)
 
 # Mid price dashed vertical line
-ax.axvline(MID_PRICE, color=INK_MUTED, linewidth=1.0, linestyle="--", alpha=0.7, zorder=5)
+ax.axvline(mid_price, color=INK_MUTED, linewidth=1.0, linestyle="--", alpha=0.7, zorder=5)
 
 # Mid price annotation
 y_top = max(bid_cum[-1], ask_cum[-1])
 ax.annotate(
-    f"Mid ${MID_PRICE:,.0f}\nSpread ${SPREAD:.0f}",
-    xy=(MID_PRICE + 25, y_top * 0.45),
+    f"Mid ${mid_price:,.0f}\nSpread ${spread:.0f}",
+    xy=(mid_price + 5 * tick, y_top * 0.45),
     fontsize=7.5,
     color=INK_MUTED,
     ha="left",
@@ -95,7 +105,7 @@ n = len(title)
 title_fontsize = max(8, round(12 * 67 / n)) if n > 67 else 12
 
 ax.set_title(title, fontsize=title_fontsize, fontweight="medium", color=INK, pad=10)
-ax.set_xlabel("Price (USD)", fontsize=10, color=INK, labelpad=6)
+ax.set_xlabel(PRICE, fontsize=10, color=INK, labelpad=6)
 ax.set_ylabel("Cumulative Volume (BTC)", fontsize=10, color=INK, labelpad=6)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 ax.spines["top"].set_visible(False)
@@ -107,8 +117,8 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 ax.set_ylim(bottom=0)
 
 # Center the x-axis on mid price with balanced wings
-wing = N_LEVELS * TICK * 1.05
-ax.set_xlim(MID_PRICE - wing, MID_PRICE + wing)
+wing = max(len(bids), len(asks)) * tick * 1.05
+ax.set_xlim(mid_price - wing, mid_price + wing)
 ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"${x:,.0f}"))
 plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
 
