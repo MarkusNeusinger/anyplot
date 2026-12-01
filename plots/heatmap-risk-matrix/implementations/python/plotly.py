@@ -150,7 +150,7 @@ for risk, lik, imp, cat, n, idx in zip(
             },
             text=f"<b>{risk}</b>",
             textposition=tpos,
-            textfont={"size": 10, "color": category_color[cat], "family": "Arial"},
+            textfont={"size": 10, "color": INK, "family": "Arial"},
             name=cat,
             legendgroup=cat,
             showlegend=legend_entry,
