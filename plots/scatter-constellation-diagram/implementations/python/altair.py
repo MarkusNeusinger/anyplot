@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
-Library: altair 6.2.1 | Python 3.13.14
-Quality: pending | Updated: 2026-06-18
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
