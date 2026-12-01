@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:34:52Z'
-updated: '2026-12-01T18:11:47Z'
+updated: '2026-12-01T18:19:58Z'
 generated_by: claude-sonnet
-workflow_run: 46710123454
+workflow_run: 46712124193
 issue: 4561
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,44 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/altair/plot-dark.html
-quality_score: 81
+quality_score: 83
 review:
   strengths:
-  - Density heatmap from a fine 2D histogram drawn with mark_rect and exact x/x2/y/y2
-    bin edges, so the levels read as dense bands and rare excursions as single cells
-  - Theme tokens threaded through title, axes and legend; both renders fully readable
-  - Eye height and eye width measured from the data at the eye center and marked with
-    dashed rules and endpoint diamonds, labels placed clear of the traces
-  - Vectorized signal synthesis and np.nonzero bin extraction keep the data block
-    short
-  - HTML tooltips report time, voltage and the per-bin trace count
+  - 'Density heatmap from a fine 2D histogram drawn with mark_rect and exact x/x2/y/y2
+    bin edges: dense level bands, visible transition paths, single-cell excursions'
+  - imprint_seq field stops per theme on a Vega-Lite log color scale, so the color
+    bar reads directly in trace counts (1-20) in both themes
+  - Sigmoid band-limited edges (~0.3 UI) that cross in clean X shapes with an open
+    eye between them
+  - Eye height (0.836 V) and width (0.89 UI) computed from the data and marked with
+    dashed rules and endpoint diamonds
+  - HTML tooltips report time, voltage and per-bin trace count
   weaknesses:
-  - 'VQ-07 (both): the density uses a two-stop #009E73 -> #4467A3 ramp, the same in
-    both themes, so in the dark render the dense level bands are darker than the sparse
-    green fringe and recede → the imprint_seq fields stops per theme (light #66E2B2/#009E73/#024582/#351E45,
-    dark #404C02/#009E73/#CDD9FF) with interpolate=''rgb''. Likely cause: alt.Scale(range=[''#009E73'',
-    ''#4467A3'']).'
-  - 'SC-02 (both): transitions are near-vertical walls about 0.03 UI wide, so the
-    crossings at ~0.12 and ~1.12 UI read as vertical columns instead of rising and
-    falling edges crossing in an X (spec C4) → a raised-cosine or sigmoid edge of
-    about 0.3-0.5 UI. Likely cause: blend steepness -14 * (frac - 0.12) / 0.12.'
-  - 'SC-03 (both): the color bar is labelled 1.0-3.0 in log1p units, so no trace count
-    can be read off it → tick labels in trace counts (e.g. a log color scale on density,
-    or labelExpr mapping back to counts). Likely cause: color encoded on log_density
-    = np.log1p(density).'
-  - 'Suggestion: centring the eye in the window (start each trace half a UI earlier)
-    would show two full crossings instead of one eye and a half-open right side.'
+  - 'VQ-02 (both): the color-bar title ''Count per bin'' runs into the legend frame''s
+    right border with no gap → at least 4 px of padding inside the frame. Likely cause:
+    configure_legend without padding beside a title wider than the gradient column.'
+  - 'Suggestion: drop the unused IMPRINT_PALETTE constant (line 38); nothing reads
+    it.'
+  - 'Suggestion: starting each trace half a UI earlier would centre the eye with full
+    crossings at both window edges.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, frameless view, no grid.
-      Chrome: title 'eye-diagram-basic · python · altair · anyplot.ai' with subtitle 'NRZ signal — 300 traces'; axis titles 'Time (UI)' (-0.1 to 2.1) and 'Voltage (V)' (-0.2 to 1.2) in dark ink; 'Log Density' color bar 1.0-3.0 in a light box at right. All readable.
-      Data: rect heatmap, green #009E73 sparse cells to blue #4467A3 dense core; two level bands at 0 and 1 V spanning 0-2 UI; transitions as near-vertical columns at ~0.12 and ~1.12 UI; one open eye between them, right half has no closing crossing. Red #AE3030 dashed eye-height rule at 0.66 UI and eye-width rule at 0.5 V with diamond endpoints and labels 'Eye Height: 0.838 V', 'Eye Width: 0.92 UI' in the empty eye.
+      Chrome: title 'eye-diagram-basic · python · altair · anyplot.ai' with subtitle 'NRZ signal — 300 traces'; axis titles 'Time (UI)' (ticks 0.0-2.0) and 'Voltage (V)' (-0.2 to 1.2) in dark ink; 'Count per bin' log color bar (1, 2, 3, 10, 20) in a light box at right, its title touching the frame's right border. All readable.
+      Data: rect heatmap on the imprint_seq light stops — pale mint #66E2B2 for sparse cells through #009E73 to deep blue/plum for the dense cores; levels at 0 and 1 V as the densest bands; sigmoid edges crossing in X shapes at ~0.3 and ~1.3 UI with one open eye between them and partial eyes at the edges. Red #AE3030 dashed height rule at ~0.84 UI and width rule at 0.5 V with diamond endpoints; labels 'Height 0.836 V' and 'Width 0.89 UI' inside the eye.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17.
-      Chrome: title, subtitle, axis titles and ticks in light ink; legend box #242420 with light labels. No dark-on-dark text.
-      Data: identical layout and the same green-to-blue ramp as light (not theme-specific stops); the blue dense core reads darker than the green fringe on the dark page. Red annotations visible.
+      Background: warm near-black #1A1A17; legend box #242420.
+      Chrome: title, subtitle, axis titles, ticks and legend labels in light ink; no dark-on-dark text.
+      Data: same layout; the continuous ramp uses the dark stops (olive #404C02 sparse -> #009E73 -> pale blue #CDD9FF dense), so the level cores are brightest. Red annotations same as light and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,50 +54,47 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'Title 16 px, axis titles 14, ticks and legend 12, annotations 12
-          bold: all readable in both themes'
+        comment: Title 16 px, axis titles 14, ticks and legend 12, annotations 12
+          bold; all readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'No text collisions: both measurement labels sit in the empty eye,
-          tick labels clear of the heatmap'
+        passed: false
+        comment: Color-bar title 'Count per bin' runs into the legend frame's right
+          border (defect line); no other collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Fine 350x225 bin grid shows sparse excursions as individual cells
-          and the dense levels as solid bands
+        comment: 350x225 bin grid shows the dense levels as solid bands and rare excursions
+          as single cells
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue ramp plus the red annotation layer; no red-green sole
-          signal
+        comment: Lightness-ordered ramp; red annotations are not a sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: type=fit fills the 3200x1800 canvas; heatmap stays inside the plot
-          area
+        comment: type=fit fills the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (UI) and Voltage (V) with units
+        comment: Time (UI) and Voltage (V)
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Background tokens correct in both themes, but the density uses the
-          legacy two-stop #009E73->#4467A3 ramp instead of the imprint_seq fields
-          stops of each theme (defect line)'
+        passed: true
+        comment: 'imprint_seq field stops per theme (light #66E2B2->#351E45, dark
+          #404C02->#CDD9FF); backgrounds correct'
     design_excellence:
       score: 8
       max: 20
@@ -114,24 +104,23 @@ review:
         score: 4
         max: 8
         passed: false
-        comment: 'Style-guide baseline: theme tokens, explicit font sizes, subtitle;
-          nothing beyond'
+        comment: 'Style-guide baseline: theme tokens, explicit sizes, subtitle; nothing
+          beyond'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
         passed: false
-        comment: Frameless view and grid off are the style-guide baseline; nothing
-          beyond
+        comment: 'Frameless view, grid off: the baseline'
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
         passed: false
         comment: Eye height/width annotations are what the Notes allow; no hierarchy
-          chosen beyond them
+          beyond
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -139,29 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct chart type: density-colored eye diagram; the eye height/width
-          rules, labels and endpoint diamonds are the annotations the spec allows'
+        comment: Density-colored eye diagram; height/width rules, labels and endpoint
+          diamonds are the allowed annotations
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Density coloring, UI axis, signal levels, noise/jitter, color bar
-          present; C4 missed: transitions are near-vertical walls, not crossing edges
-          (defect line)'
+        passed: true
+        comment: UI axis, levels at 0/1 V, density coloring with color bar, sigmoid
+          edges crossing in X shapes (C1-C5 met)
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Axes span all data and marks sit at their values, but the color bar
-          reads in log1p units (1.0-3.0), not trace counts (defect line)
+        passed: true
+        comment: Axes span all data; log color scale with ticks in trace counts (1,
+          2, 3, 10, 20)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; color bar titled
+        comment: Title format correct; color bar titled 'Count per bin'
     data_quality:
       score: 15
       max: 15
@@ -171,8 +159,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both levels, one full eye with its two crossings, partial eye
-          at the window edge (permitted by C6), noise and jitter spread
+        comment: Both levels, one full eye with two X crossings, partial eyes at the
+          edges, noise and jitter spread
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -184,9 +172,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Levels at 0 and 1 V, noise 5 % of amplitude and jitter 3 % of UI
-          as the Notes specify; eye height 0.838 V and width 0.92 UI follow from the
-          computed quantiles
+        comment: Levels 0 and 1 V, noise sigma 0.05 and jitter sigma 0.03 UI as the
+          Notes ask; eye height 0.836 V and width 0.89 UI computed from quantiles.
+          No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -214,15 +202,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Vectorized signal generation and np.nonzero bin extraction; appropriate
+        comment: Vectorized signal synthesis, np.histogram2d + np.nonzero; appropriate
           complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via fit block and plot-{THEME}.html, current Altair
-          6 API
+        comment: plot-{THEME}.png with fit block and plot-{THEME}.html; Altair 6 API
     library_mastery:
       score: 6
       max: 10
@@ -232,32 +219,32 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: 'mark_rect with x/x2/y/y2 bin edges, + layer composition, configure_*
-          theming: idiomatic Altair'
+        comment: mark_rect with x/x2/y/y2 exact bin edges, + layering, configure_*
+          theming
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: Tooltip with per-bin trace count in the HTML; x2/y2 rect tiling is
-          Vega-Lite-native
+        comment: Vega-Lite log color scale with a multi-stop domain so the legend
+          reads in counts; HTML tooltips with per-bin trace count
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T18:07:43Z'
+  rendered_at: '2026-12-01T18:16:26Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - layer-composition
   - annotations
   - colorbar
-  - layer-composition
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep:
   - binning
-  - normalization
   styling:
   - custom-colormap

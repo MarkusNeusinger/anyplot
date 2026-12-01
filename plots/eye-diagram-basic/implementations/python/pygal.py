@@ -1,7 +1,7 @@
 """ anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import importlib
@@ -27,7 +27,9 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-ANYPLOT_AMBER = "#DDCC77"  # measurement annotations, outside the categorical pool
+ANYPLOT_AMBER = (
+    "#DDCC77" if THEME == "dark" else "#8F7400"
+)  # measurement annotations, outside the categorical pool; darker on light for contrast
 
 # Imprint sequential ramp for colored cells (fields), (position, hex) stops low → high
 SEQ_FIELDS = (
@@ -150,7 +152,7 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=density_colors + (ANYPLOT_AMBER,) * 3,
+    colors=density_colors + (ANYPLOT_AMBER,) * 2,
     title_font_size=66,
     label_font_size=44,
     major_label_font_size=44,
@@ -208,14 +210,9 @@ if has_eye:
         {"value": (x_l, round(float(mid_y), 3)), "label": f"Eye Width: {eye_width:.3f} UI"},
         {"value": (x_r, round(float(mid_y), 3)), "label": f"Eye Width: {eye_width:.3f} UI"},
     ]
-    corners = [(x_l, y_b), (x_l, y_t), (x_r, y_t), (x_r, y_b), (x_l, y_b)]
-    eye_aperture_box = [{"value": corner, "label": "Eye Aperture"} for corner in corners]
     dashed = {"width": 4, "dasharray": "10, 5"}
     chart.add(f"Eye H {eye_height:.2f}V", eye_height_line, stroke=True, dots_size=10, stroke_style=dashed)
     chart.add(f"Eye W {eye_width:.2f}UI", eye_width_line, stroke=True, dots_size=10, stroke_style=dashed)
-    chart.add(
-        "Eye Aperture", eye_aperture_box, stroke=True, show_dots=False, stroke_style={"width": 3, "dasharray": "6, 4"}
-    )
 
 # Save PNG and interactive HTML
 chart.render_to_png(f"plot-{THEME}.png")
