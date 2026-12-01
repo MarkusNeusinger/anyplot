@@ -12,125 +12,125 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - 'Correct lower-hemisphere equal-area (Schmidt) projection: poles plotted at 90°
-    to each plane, great circles drawn for planar features, primitive circle with
-    North at top and 10° perimeter tick marks — all core spec requirements met.'
-  - 'Imprint palette applied correctly: Bedding=#009E73 (first series), Joints=#C475FD,
-    Faults=#4467A3 in canonical order; KDE density overlay built from imprint_seq
-    (green→blue) with a matching inset colorbar.'
-  - Theme adaptation is clean — data colors are identical between light and dark renders,
-    only chrome (background, ink, legend/colorbar frames) flips; no dark-on-dark or
-    light-on-light failures.
-  - 'Strong bokeh-distinctive feature usage: image_rgba raster density overlay, HoverTool
-    on poles, and interactive click-to-hide Legend — genuine library mastery, not
-    generic glyph plotting.'
-  - 'Polished layout: 2400×2400 square canvas correct for a circular plot, colorbar
-    inset into the empty bottom-left corner, balanced legend top-right, descriptive
-    subtitle, and self-import guard for the bokeh.py shadowing problem.'
+  - 'Correct pole geometry: poles sit opposite the dip direction at their equal-area
+    radius, with steep joint poles near the S rim and gentle bedding poles at mid-radius
+    NW.'
+  - Imprint categorical colors in canonical order, identical in both themes, with
+    clean chrome flipping.
+  - 'Bokeh-native interactivity: a HoverTool on the poles and a click-to-hide legend
+    grouping each type''s arcs and poles.'
   weaknesses:
-  - Great circles are rendered very faint (line_alpha=0.22, line_width=1.6) and form
-    a slightly noisy web of arcs across the upper-right of the net — the planar features
-    (a spec-required element) are barely distinguishable and read as background texture
-    rather than meaningful structure. Consider raising alpha slightly or per-feature-type
-    emphasis so planes are legible without overwhelming the poles.
-  - Spec asks for Kamb density contours; the implementation uses a filled KDE heatmap
-    instead. The density information is conveyed well, but discrete contour lines
-    (the geological convention) are absent — a minor deviation from the literal spec.
-  - Subtitle and 30°-interval degree labels become quite small when scaled to the
-    ~400px mobile preview; still readable but at the lower bound.
+  - 'VQ-03 (both): great circles at line_width 1.6 and alpha 0.22 read as faint texture
+    on light and are nearly invisible on the dark page → about width 2.4 and alpha
+    0.4 (+0.8 px, +0.18 alpha). Likely cause: the multi_line line_width and line_alpha.'
+  - 'VQ-07 (both): the density field uses a two-stop #009E73→#4467A3 ramp shared by
+    both themes instead of the imprint_seq fields stops → SEQ_FIELDS for the theme
+    through ramp_color. Likely cause: SEQ_LO/SEQ_HI hand-coded instead of the style
+    guide''s stops.'
+  - 'SC-02 (both): no Kamb density contours. The density is a normalized 0-1 KDE fill
+    without contour lines (C5) → Kamb counting in σ with contour lines at a fixed
+    sigma interval. Likely cause: gaussian_kde in projected coordinates in place of
+    Kamb counting.'
+  - 'SC-03 (both): great circles are truncated at 0.94R and never reach the primitive
+    at their strike ends (C2) → draw every arc rim to rim. Likely cause: the `keep
+    = gc_dist <= 0.94 * R_net` filter.'
+  - 'SC-04 (both): the title ''stereonet-equal-area · bokeh · anyplot.ai'' lacks the
+    language segment → ''stereonet-equal-area · python · bokeh · anyplot.ai''. Likely
+    cause: the figure title string.'
+  - 'Suggestion: degree labels and subtitle could be a little larger for small previews.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct — not pure white.
-      Chrome: title "stereonet-equal-area · bokeh · anyplot.ai" in dark ink, centered and readable. Bold N/E/S/W cardinal labels and 30°/60°/120°/150°/210°/240°/300°/330° degree labels readable in soft ink. Subtitle (italic, muted) readable at bottom. Legend top-right (Bedding/Joints/Faults) and "Pole density" colorbar bottom-left both readable.
-      Data: Bedding poles green (#009E73) clustered top, Joints poles lavender (#C475FD) lower-right, Faults poles blue (#4467A3) lower-left. KDE density blobs use imprint_seq green→blue. First series is #009E73. Faint great-circle arcs sweep across the net.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: centered bold title "stereonet-equal-area · bokeh · anyplot.ai" in dark ink. A black primitive circle with tick marks every 10°, bold N (largest), E, S and W, and soft-ink degree labels 30°…330°. The italic muted subtitle sits at the bottom. The legend (Bedding, Joints, Faults, no title) is top right, and the vertical "Pole density" colorbar (0–1) is inset bottom left. Everything is readable.
+      Data: green #009E73 bedding poles at mid-radius NW, lavender #C475FD joint poles near the S rim, blue #4467A3 fault poles in the SW. Very faint great circles (thin, low alpha) stop short of the primitive at about 0.94R. KDE density blobs fade from translucent mint-green to blue around the clusters, with no contour lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct — not pure black.
-      Chrome: title and cardinal/degree labels in light ink, clearly visible. Legend and colorbar frames flip to elevated dark surface with light text. No dark-on-dark failures.
-      Data: pole colors and density gradient identical to the light render — only chrome flipped. Density blobs and poles clearly distinguishable against the dark surface.
+      Background: warm near-black #1A1A17, correct. A thin light frame line runs about 20 px inside the canvas edge.
+      Chrome: the title, cardinals, primitive circle and ticks are in light ink, and the degree labels, legend and colorbar labels in soft light ink. The legend and colorbar frames are on the elevated dark surface. No dark-on-dark text.
+      Data: pole colors are identical to the light render. The density blobs use the same green-to-blue ramp as the light render, now dark teal on the dark page. The great circles are close to invisible against the near-black background.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set and large; readable in both themes. Subtitle/degree
-          labels near lower bound at 400px.
+        comment: All font sizes set explicitly and readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; legend, colorbar, subtitle well separated.
+        comment: No text collisions.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Poles prominent (size 24); great circles too faint at alpha 0.22
-          to read clearly.
+        passed: false
+        comment: The great circles at line_width 1.6 and alpha 0.22 are faint on light
+          and nearly invisible on dark (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; good contrast.
+        comment: Imprint positions 1-3 are CVD-safe.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square correct; nothing clipped; colorbar nicely inset.
+        comment: The square canvas suits the round net. The colorbar is inset and
+          nothing is clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: No traditional axes (stereonet); cardinal/degree labels and subtitle
+        comment: N/A for x/y axes. The cardinal and degree labels and the subtitle
           describe the projection.
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'First series #009E73; canonical order; imprint_seq continuous; backgrounds
-          correct both themes.'
+        passed: false
+        comment: 'The density field uses a two-stop #009E73→#4467A3 ramp in both themes
+          instead of the imprint_seq fields stops (defect line). Categorical colors
+          and backgrounds are correct.'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Custom stereonet, density overlay, inset colorbar, refined typography
-          — clearly above generic defaults.
+        comment: 'A typographic hierarchy beyond the baseline: a 40 pt bold N above
+          32 pt E/S/W, soft-ink degree labels, and an italic colorbar title.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines/axes off, subtle net grid, generous whitespace; faint great-circle
-          web slightly muddies refinement.
+        comment: Graded perimeter ticks, and the colorbar inset into the empty corner.
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Density blobs create focal clusters per feature type; great-circle
-          web slightly dilutes the focus.
+        comment: Density blobs under page-outlined poles make the three clusters the
+          focal points.
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -138,26 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct equal-area lower-hemisphere stereonet.
+        comment: A lower-hemisphere equal-area stereonet.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Great circles, poles at 90°, density overlay, 10° ticks, N marker,
-          legend, subtle grid. Kamb→KDE is minor.
+        passed: false
+        comment: 'No Kamb density contours (C5 missed): a normalized KDE fill without
+          contour lines (defect line).'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Strike/dip correctly mapped to poles and great circles.
+        passed: false
+        comment: Great circles are cut off at 0.94R and never reach the primitive
+          at their strike ends (C2) (defect line). Poles are correctly placed.
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title format correct; legend labels match feature types.
+        passed: false
+        comment: The title lacks the language segment (defect line). The legend labels
+          match.
     data_quality:
       score: 15
       max: 15
@@ -167,19 +169,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Poles, great circles, density, three feature types all shown.
+        comment: Three sets with gentle, steep and moderate dips.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible structural-geology strike/dip distributions; neutral.
+        comment: Bedding, joints and faults from field mapping. Neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Degrees 0-360, dips clipped 5-89 — sensible domain values.
+        comment: Dips 5-89°, strikes 0-360°, and pole positions consistent with the
+          dips.
     code_quality:
       score: 10
       max: 10
@@ -189,7 +192,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: A linear script with no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,37 +204,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: Every import is used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; real interactivity, no fake UI.
+        comment: Density through scipy gaussian_kde. No fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html via Selenium screenshot.
-    library_features:
-      score: 9
+        comment: Writes plot-{THEME}.html and plot-{THEME}.png through Selenium.
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: figure/ColumnDataSource/glyphs/add_layout used idiomatically.
+        comment: figure, multi_line, scatter with a ColumnDataSource, and LegendItem
+          used idiomatically.
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: image_rgba raster overlay, HoverTool, interactive click-to-hide legend,
-          ColorBar.
+        comment: A HoverTool on the poles, a click-to-hide legend grouping arcs and
+          poles, and an inset ColorBar.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15817
+    code: criterion_below
+    note: '#15817 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Lines 149-167 build the filled contours and contour
+      lines by hand as an RGBA raster with pixel band edges, although bokeh''s p.contour
+      computes both (defect line).. Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - scipy
