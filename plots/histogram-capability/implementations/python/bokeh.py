@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -103,7 +103,7 @@ p = figure(
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
-    min_border_right=50,
+    min_border_right=60,
 )
 
 # Histogram bars — Imprint green (#009E73) is always first series
@@ -126,8 +126,8 @@ bars = p.quad(
 hover = HoverTool(renderers=[bars], tooltips=[("Range", "@bin_start – @bin_end mm"), ("Count", "@count")], mode="mouse")
 p.add_tools(hover)
 
-# Normal distribution curve — matching Imprint green
-curve_line = p.line(x="x", y="y", source=curve_source, line_color=IMPRINT_PALETTE[0], line_width=4, line_alpha=0.9)
+# Normal distribution curve — theme ink so it stays visible over the green bars
+curve_line = p.line(x="x", y="y", source=curve_source, line_color=INK, line_width=6)
 
 # Spec limit lines — matte red (semantic: out-of-spec boundary)
 lsl_span = Span(
@@ -141,7 +141,7 @@ p.add_layout(usl_span)
 
 # Target line — amber (semantic: nominal / reference)
 target_span = Span(
-    location=target, dimension="height", line_color=ANYPLOT_AMBER, line_width=4, line_dash=[8, 4], line_alpha=0.9
+    location=target, dimension="height", line_color=ANYPLOT_AMBER, line_width=8, line_dash=[8, 4], line_alpha=1.0
 )
 p.add_layout(target_span)
 
@@ -155,7 +155,7 @@ p.add_layout(mean_span)
 _off = -9999
 lsl_legend_line = p.line(x=[_off, _off], y=[_off, _off], line_color=IMPRINT_PALETTE[4], line_width=4, line_dash=[12, 6])
 usl_legend_line = p.line(x=[_off, _off], y=[_off, _off], line_color=IMPRINT_PALETTE[4], line_width=4, line_dash=[12, 6])
-target_legend_line = p.line(x=[_off, _off], y=[_off, _off], line_color=ANYPLOT_AMBER, line_width=4, line_dash=[8, 4])
+target_legend_line = p.line(x=[_off, _off], y=[_off, _off], line_color=ANYPLOT_AMBER, line_width=8, line_dash=[8, 4])
 mean_legend_line = p.line(x=[_off, _off], y=[_off, _off], line_color=INK_SOFT, line_width=3, line_dash=[6, 4])
 
 # Legend
@@ -167,7 +167,6 @@ legend = Legend(
         LegendItem(label=f"Target = {target:.3f}", renderers=[target_legend_line]),
         LegendItem(label=f"Mean = {mean_val:.4f}", renderers=[mean_legend_line]),
     ],
-    location="top_right",
     label_text_font_size="34pt",
     label_text_color=INK_SOFT,
     glyph_width=60,
@@ -179,7 +178,7 @@ legend = Legend(
     border_line_color=INK_SOFT,
     border_line_alpha=0.5,
 )
-p.add_layout(legend, "center")
+p.add_layout(legend, "right")
 
 # Capability indices annotation
 cap_text = f"Cp = {cp:.2f}  |  Cpk = {cpk:.2f}  |  N = {len(values)}"
