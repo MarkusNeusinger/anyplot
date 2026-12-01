@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: seaborn 0.13.2 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-20
@@ -8,6 +8,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
 from matplotlib.collections import LineCollection
 from matplotlib.colors import LinearSegmentedColormap
@@ -22,8 +23,16 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential colormap: brand green → blue
-imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", ["#009E73", "#4467A3"])
+# Imprint palette
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Imprint sequential ramp for marks (lines on the page), stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
+imprint_seq = LinearSegmentedColormap.from_list("imprint_seq", SEQ_MARKS)
 
 # Seaborn theme: warm background + theme-adaptive chrome
 sns.set_theme(
@@ -43,124 +52,134 @@ sns.set_theme(
     },
 )
 
-# Data — Lissajous: x = sin(3t), y = sin(2t), t ∈ [0, 2π]
-t_liss = np.linspace(0, 2 * np.pi, 1000)
-x_liss = np.sin(3 * t_liss)
-y_liss = np.sin(2 * t_liss)
+# Columns: set these to your table's column names
+CURVE = "Curve"  # role: extra
+T = "Parameter t"  # role: t
+X = "x(t)"  # role: x
+Y = "y(t)"  # role: y
+NOTE = "Note"  # role: extra
 
-# Data — Archimedean spiral: x = t·cos(t), y = t·sin(t), t ∈ [0, 4π]
-t_spiral = np.linspace(0, 4 * np.pi, 1000)
-x_spiral = t_spiral * np.cos(t_spiral)
-y_spiral = t_spiral * np.sin(t_spiral)
-
-# Canvas: 3200 × 1800 px (landscape 16:9)
-fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
-gs = GridSpec(1, 2, figure=fig)
-ax1 = fig.add_subplot(gs[0, 0])
-ax2 = fig.add_subplot(gs[0, 1])
-ax1.set_facecolor(PAGE_BG)
-ax2.set_facecolor(PAGE_BG)
-
-# Lissajous — gradient line via inline LineCollection (Imprint sequential cmap)
-pts_l = np.column_stack([x_liss, y_liss]).reshape(-1, 1, 2)
-segs_l = np.concatenate([pts_l[:-1], pts_l[1:]], axis=1)
-lc1 = LineCollection(segs_l, cmap=imprint_seq, linewidths=3)
-lc1.set_array(t_liss[:-1])
-lc1.set_clim(0, 2 * np.pi)
-ax1.add_collection(lc1)
-ax1.autoscale()
-
-# Spiral — gradient line via inline LineCollection (Imprint sequential cmap)
-pts_s = np.column_stack([x_spiral, y_spiral]).reshape(-1, 1, 2)
-segs_s = np.concatenate([pts_s[:-1], pts_s[1:]], axis=1)
-lc2 = LineCollection(segs_s, cmap=imprint_seq, linewidths=3)
-lc2.set_array(t_spiral[:-1])
-lc2.set_clim(0, 4 * np.pi)
-ax2.add_collection(lc2)
-ax2.autoscale()
-
-# Lissajous is a closed curve (start = end = origin) — single marker
-sns.scatterplot(
-    x=[x_liss[0]],
-    y=[y_liss[0]],
-    s=150,
-    color="#009E73",
-    marker="o",
-    zorder=5,
-    label="t = 0 / 2π  (closed)",
-    edgecolor=PAGE_BG,
-    linewidth=1.5,
-    ax=ax1,
+# Data: replace this block with your own table, one row per sample of each curve
+t_liss = np.linspace(0, 2 * np.pi, 1000)  # Lissajous x = sin(3t), y = sin(2t)
+t_spiral = np.linspace(0, 4 * np.pi, 1000)  # Archimedean spiral x = t cos(t), y = t sin(t)
+df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                CURVE: "Lissajous: x = sin(3t),  y = sin(2t)",
+                T: t_liss,
+                X: np.sin(3 * t_liss),
+                Y: np.sin(2 * t_liss),
+                NOTE: "freq. ratio  3 : 2",
+            }
+        ),
+        pd.DataFrame(
+            {
+                CURVE: "Spiral: x = t·cos(t),  y = t·sin(t)",
+                T: t_spiral,
+                X: t_spiral * np.cos(t_spiral),
+                Y: t_spiral * np.sin(t_spiral),
+                NOTE: "",
+            }
+        ),
+    ],
+    ignore_index=True,
 )
 
-# Spiral: distinct start (green) and end (red) markers
-sns.scatterplot(
-    x=[x_spiral[0]],
-    y=[y_spiral[0]],
-    s=150,
-    color="#009E73",
-    marker="o",
-    zorder=5,
-    label="Start  t = 0",
-    edgecolor=PAGE_BG,
-    linewidth=1.5,
-    ax=ax2,
-)
-sns.scatterplot(
-    x=[x_spiral[-1]],
-    y=[y_spiral[-1]],
-    s=150,
-    color="#AE3030",
-    marker="s",
-    zorder=5,
-    label="End  t = 4π",
-    edgecolor=PAGE_BG,
-    linewidth=1.5,
-    ax=ax2,
-)
+# Plot: reads only df and the constants above
+curves = list(df[CURVE].unique())
+fig = plt.figure(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)  # 3200 × 1800 px
+gs = GridSpec(1, len(curves), figure=fig)
+axes = [fig.add_subplot(gs[0, i]) for i in range(len(curves))]
 
-# Colorbars with π-symbol tick labels
-cb1 = fig.colorbar(lc1, ax=ax1, shrink=0.65, pad=0.04)
-cb1.set_label("Parameter t", fontsize=8, color=INK)
-cb1.set_ticks([0, np.pi, 2 * np.pi])
-cb1.set_ticklabels(["0", "π", "2π"])
-cb1.ax.tick_params(labelsize=8, colors=INK_SOFT)
 
-cb2 = fig.colorbar(lc2, ax=ax2, shrink=0.65, pad=0.04)
-cb2.set_label("Parameter t", fontsize=8, color=INK)
-cb2.set_ticks([0, 2 * np.pi, 4 * np.pi])
-cb2.set_ticklabels(["0", "2π", "4π"])
-cb2.ax.tick_params(labelsize=8, colors=INK_SOFT)
+def pi_label(value):
+    """Tick label for a multiple of pi: 0, π, 2π, ..."""
+    k = int(round(value / np.pi))
+    return "0" if k == 0 else "π" if k == 1 else f"{k}π"
 
-# Panel styling via seaborn's despine + explicit chrome
-for ax, panel_title, legend_loc in [
-    (ax1, "Lissajous: x = sin(3t),  y = sin(2t)", "lower right"),
-    (ax2, "Spiral: x = t·cos(t),  y = t·sin(t)", "best"),
-]:
+
+for ax, curve in zip(axes, curves, strict=True):
+    sub = df[df[CURVE] == curve]
+    t_lo, t_hi = sub[T].min(), sub[T].max()
+    ax.set_facecolor(PAGE_BG)
+
+    # Gradient line: one LineCollection segment per pair of consecutive samples, colored by t
+    pts = np.column_stack([sub[X], sub[Y]]).reshape(-1, 1, 2)
+    segs = np.concatenate([pts[:-1], pts[1:]], axis=1)
+    lc = LineCollection(segs, cmap=imprint_seq, linewidths=3)
+    lc.set_array(sub[T].to_numpy()[:-1])
+    lc.set_clim(t_lo, t_hi)
+    ax.add_collection(lc)
+    ax.margins(x=0.08, y=0.2)
+    ax.autoscale_view()
+
+    # Start marker, and an end marker unless the curve closes on its start
+    first, last = sub.iloc[[0]], sub.iloc[[-1]]
+    closed = bool(np.allclose(first[[X, Y]].to_numpy(), last[[X, Y]].to_numpy(), atol=1e-6))
+    sns.scatterplot(
+        data=first,
+        x=X,
+        y=Y,
+        s=150,
+        color=IMPRINT_PALETTE[0],
+        marker="o",
+        zorder=5,
+        label=f"t = {pi_label(t_lo)} / {pi_label(t_hi)}  (closed)" if closed else f"Start  t = {pi_label(t_lo)}",
+        edgecolor=PAGE_BG,
+        linewidth=1.5,
+        ax=ax,
+    )
+    if not closed:
+        sns.scatterplot(
+            data=last,
+            x=X,
+            y=Y,
+            s=150,
+            color=IMPRINT_PALETTE[4],
+            marker="s",
+            zorder=5,
+            label=f"End  t = {pi_label(t_hi)}",
+            edgecolor=PAGE_BG,
+            linewidth=1.5,
+            ax=ax,
+        )
+
+    # Colorbar with π-symbol tick labels
+    cb = fig.colorbar(lc, ax=ax, shrink=0.65, pad=0.04)
+    cb.set_label(T, fontsize=8, color=INK)
+    ticks = np.linspace(t_lo, t_hi, 3)
+    cb.set_ticks(ticks)
+    cb.set_ticklabels([pi_label(v) for v in ticks])
+    cb.ax.tick_params(labelsize=8, colors=INK_SOFT)
+
+    # Panel chrome
     ax.set_aspect("equal")
-    ax.set_title(panel_title, fontsize=10, fontweight="medium", color=INK)
-    ax.set_xlabel("x(t)", fontsize=9, color=INK)
-    ax.set_ylabel("y(t)", fontsize=9, color=INK)
+    ax.set_title(curve, fontsize=10, fontweight="medium", color=INK)
+    ax.set_xlabel(X, fontsize=10, color=INK)
+    ax.set_ylabel(Y, fontsize=10, color=INK)
     ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
-    ax.legend(fontsize=8, loc=legend_loc, framealpha=0.9, facecolor=ELEVATED_BG, edgecolor=INK_SOFT)
+    ax.legend(fontsize=8, loc="upper center", ncol=2, framealpha=0.9, facecolor=ELEVATED_BG, edgecolor=INK_SOFT)
     ax.grid(True, alpha=0.12, linewidth=0.5, color=INK)
     sns.despine(ax=ax)
 
-# Frequency ratio annotation — data storytelling for Lissajous
-ax1.text(
-    0.97,
-    0.03,
-    "freq. ratio  3 : 2",
-    transform=ax1.transAxes,
-    fontsize=7,
-    color=INK_MUTED,
-    ha="right",
-    va="bottom",
-    style="italic",
-)
+    # Optional per-curve note (data storytelling)
+    note = sub[NOTE].iloc[0]
+    if note:
+        ax.text(
+            0.97,
+            0.02,
+            note,
+            transform=ax.transAxes,
+            fontsize=7,
+            color=INK_MUTED,
+            ha="right",
+            va="bottom",
+            style="italic",
+        )
 
 fig.suptitle("line-parametric · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, y=0.99)
-fig.subplots_adjust(left=0.07, right=0.95, top=0.90, bottom=0.10, wspace=0.45)
+fig.subplots_adjust(left=0.09, right=0.95, top=0.90, bottom=0.14, wspace=0.55)
 
-# Save — exact 3200 × 1800 px; no bbox_inches="tight" (would trim canvas)
+# Save: exact 3200 × 1800 px; no bbox_inches="tight" (it would trim the canvas)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
