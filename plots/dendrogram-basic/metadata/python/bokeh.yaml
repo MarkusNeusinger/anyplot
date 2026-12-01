@@ -2,9 +2,9 @@ library: bokeh
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:01:43Z'
-updated: '2026-12-01T18:39:08Z'
+updated: '2026-12-01T18:46:55Z'
 generated_by: claude-sonnet
-workflow_run: 46715738214
+workflow_run: 46717493350
 issue: 986
 language_version: 3.14.10
 library_version: 3.10.2
@@ -12,43 +12,40 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/bokeh/plot-dark.html
-quality_score: 82
+quality_score: 85
 review:
   strengths:
-  - Every crossbar sits at its true Ward merge distance on a linear axis from 0, so
-    the late top merge at about 10.1 stands far above the species merges and the height
+  - Every crossbar sits at its Ward merge distance on a linear axis from 0, so the
+    late root merge at about 10.1 stands far above the species merges and the height
     axis reads distances directly
+  - Link coordinates and leaf order come straight from scipy dendrogram(no_plot=True),
+    so the layout is the library-standard crossing-free tree
   - One multi_line renderer per branch class with legend_label, so the legend is built
-    from the real renderers rather than dummy glyphs
-  - HoverTool with line_policy='interp' on the branches shows merge distance, cluster
-    size and the members of both children in the HTML
-  - Theme tokens thread through every chrome element; both renders are fully legible
+    from the real renderers
+  - HoverTool with line_policy='interp' shows merge distance, cluster size and the
+    members of both children in the HTML
+  - Theme tokens thread through every chrome element; both renders fully legible
   weaknesses:
-  - 'VQ-07 (both): the Between-cluster branches use #4467A3, Imprint position 3, as
-    the second class while position 2 is skipped → #C475FD (IMPRINT_PALETTE[1]). Likely
-    cause: styles maps ''between'' to IMPRINT_PALETTE[2].'
-  - 'CQ-04 (code): lines 65-84 compute each U-link''s x/y coordinates by hand, which
-    scipy.cluster.hierarchy.dendrogram(linkage_matrix, no_plot=True) returns as icoord/dcoord
-    (with ivl for the leaf order) → take the coordinates from that call (x divided
-    by 10 minus 0.5 maps to leaf positions). Likely cause: a hand-written walk over
-    the linkage matrix.'
-  - 'Suggestion: color each cluster below the cut in its own Imprint hue, as common
-    dendrogram tools do, so the three species groups read apart at a glance.'
+  - 'Suggestion: a cut share near 0.3 of the top merge would give the three species
+    clusters below it their own Imprint hues (positions 1-3), as common dendrogram
+    tools do, instead of one green for all.'
+  - 'Suggestion: rename the legend entries to say what the colors mean relative to
+    the cut, e.g. ''Below cut (within cluster)'' / ''Above cut''.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'dendrogram-basic · python · bokeh · anyplot.ai' top left in dark ink; y-axis title 'Merge distance (Ward linkage)' and x-axis title 'Iris sample' in dark italic; y ticks 0-10 and 15 leaf labels rotated 45° in INK_SOFT; subtle horizontal grid; legend top right on an elevated fill. All readable.
-      Data: vertical dendrogram of 15 iris samples; within-cluster branches in #009E73, the single root merge (about 10.1) in blue #4467A3. Setosa joins at about 0.95, Versicolor and Virginica at about 1.3 and 1.4, those two at about 4.0. Leaves on a common baseline at 0, no crossings.
+      Chrome: title 'dendrogram-basic · python · bokeh · anyplot.ai' top left in dark ink; y-axis title 'Merge distance (Ward linkage)' and x-axis title 'Iris sample' in dark italic; y ticks 0-10 and 15 leaf labels rotated 45 degrees in INK_SOFT; subtle horizontal grid; thin plot outline; legend top right on an elevated fill. All readable.
+      Data: vertical dendrogram of 15 iris samples; within-cluster branches in #009E73, the single root merge (about 10.1) in purple #C475FD. Setosa joins at about 0.95, Versicolor and Virginica at about 1.3 and 1.4, those two at about 4.0. Leaves on a common baseline at 0, no crossings.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
       Chrome: title and axis titles in light ink, ticks and leaf labels in light grey, legend on #242420 with light text; no dark-on-dark text.
-      Data: branch colors identical to the light render (#009E73 and #4467A3); same tree and positions.
+      Data: branch colors identical to the light render (#009E73 and #C475FD); same tree and positions.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -56,35 +53,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 50 pt, axis titles 42 pt, ticks and legend 34 pt; all text
+        comment: Title 50 pt, axis titles 42 pt, ticks and legend 34 pt; every text
           readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Rotated leaf labels clear of each other; legend sits top right in
-          empty space, clear of every link
+        comment: Rotated leaf labels clear of each other; legend top right in empty
+          space clear of every link
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 6 px branches read clearly for a 15-leaf tree; legend line samples
-          match the branches
+          match the branch colors and width
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green #009E73 and blue #4467A3 differ in hue and lightness; no red-green
-          pairing'
+        comment: 'Green #009E73 and purple #C475FD differ in hue and lightness; no
+          red-green pair'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Tree fills the plot area; nothing clipped; balanced margins
+        comment: Tree fills the plot area with headroom above the root; nothing clipped;
+          balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -93,11 +91,11 @@ review:
         comment: '''Merge distance (Ward linkage)'' and ''Iris sample'' are descriptive'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'First series #009E73 and correct backgrounds, but the second series
-          takes position 3 #4467A3 instead of position 2 (defect line)'
+        passed: true
+        comment: '#009E73 first, #C475FD (Imprint position 2) second; backgrounds
+          #FAF8F1 / #1A1A17; both renders theme-correct'
     design_excellence:
       score: 8
       max: 20
@@ -131,22 +129,22 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Single vertical dendrogram, no cut line or other unasked layer
+        comment: Single vertical dendrogram; no cut line or other unasked layer
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1: crossbars at true Ward distances (linear axis); C2: height axis
-          with ticks and linkage label; C3: one labeled leaf per item, tree order,
-          no crossings; C4: single tree with cluster-colored branches only'
+        comment: C1 crossbars at Ward merge distances; C2 height axis with ticks and
+          linkage label; C3 one labeled leaf per item on a common baseline, tree order,
+          no crossings; C4 single tree with branch coloring only
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Linear y axis from 0, ticks 0-10 read merge distances directly; leaf
-          order from leaves_list
+        comment: Linear y axis from 0 reads merge distances; leaf order and link coordinates
+          from scipy dendrogram
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -169,16 +167,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Iris samples per species, neutral and plausible
+        comment: 'Iris samples per species: neutral and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ward distances 0.2-10.1 plausible for 4 iris measurements; 15 items
-          inside the 10-50 range; spec has no Check values
+        comment: Ward distances about 0.2-10.1 plausible for four iris measurements
+          in cm; 15 items inside the 10-50 range; spec has no Check values
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -198,22 +196,22 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Every import is used
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 65-84 hand-build the U-link coordinates that scipy's dendrogram(no_plot=True)
-          returns (defect line)
+        passed: true
+        comment: Link coordinates and leaf order come from scipy dendrogram(no_plot=True);
+          no hand-rolled layout
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png; current Bokeh 3 API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -221,20 +219,20 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: ColumnDataSource per color class, multi_line with legend_label so
+        comment: ColumnDataSource per branch class, multi_line with legend_label so
           the legend comes from the real renderers, FixedTicker with major_label_overrides
           for leaf labels
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: false
         comment: HoverTool with line_policy='interp' on multi_line, member-list tooltips
-          and hover_line_* styling in the HTML
+          and hover_line_* glyph styling in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
-  rendered_at: '2026-12-01T18:35:14Z'
+  rendered_at: '2026-12-01T18:43:46Z'
 impl_tags:
   dependencies:
   - scipy
@@ -242,7 +240,6 @@ impl_tags:
   techniques:
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   - iteration-over-groups
@@ -250,4 +247,4 @@ impl_tags:
   dataprep:
   - hierarchical-clustering
   styling:
-  - grid-styling
+  - publication-ready

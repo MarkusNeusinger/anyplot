@@ -12,151 +12,153 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 75
 review:
   strengths:
-  - Per-segment dendrogram branch coloring propagating cluster identity through the
-    tree — non-trivial in Altair and visually highly effective
-  - Interactive legend selection with alt.selection_point(bind='legend') and alt.condition
-    for opacity filtering — genuinely distinctive Altair feature
-  - 'Full theme-adaptive chrome: all INK/INK_SOFT tokens applied correctly to title,
-    subtitle, axis labels, ticks, legend, and annotation; both renders pass the legibility
-    check'
-  - Annotation + amber threshold line creates a strong data story with minimal visual
-    clutter
-  - 'Canvas target compliance: pad-to-exact-3200x1800 pattern correctly implemented
-    with fail-fast on overshoot'
+  - Branch coordinates come from scipy's dendrogram, so crossbars sit at their Ward
+    merge distances
+  - Legend-bound selection_point with alt.condition opacity lets the HTML reader isolate
+    a species; merge-distance tooltips on branches
+  - Theme tokens thread through title, axes and legend; both renders read cleanly
+    in their chrome
   weaknesses:
-  - Annotation text ('Setosa diverges / from Versicolor + Virginica') at dx=12 from
-    the top merge node partially overlaps the gray connector branch — increase dx
-    to 20-25 or shift annotation anchor further right
-  - Leaf label font size of 10px is at the lower limit for mobile readability — increase
-    to 11px in mark_text for leaf_text
-  - In dark mode, leaf dot stroke=PAGE_BG (#1A1A17) creates an invisible ring (same
-    color as background), losing dot separation for closely spaced leaves — use stroke=INK_SOFT
-    instead for theme-adaptive borders
+  - 'VQ-02 (both): the size-140 leaf dots sit on the ends of all 15 rotated leaf labels
+    and hide the sample numbers (''Setosa-'', ''Virginica-1·0''), and the ''Setosa
+    diverges'' callout runs over the top crossbar → leaf labels fully clear of every
+    mark. Likely cause: leaf_text mark_text at y=alt.value(305) with dy=4 anchored
+    under the leaf_dots.'
+  - 'SC-03 (both): branch colors are mis-assigned, a green crossbar inside the Versicolor/Virginica
+    subtree and a lavender link among the Setosa leaves → each link colored by the
+    cluster of the node it joins. Likely cause: the segment loop pairs dendro[''icoord'']
+    (traversal order) with Z rows by merge_idx, but the two orders differ.'
+  - 'SC-01 (both): a dashed amber ''cluster threshold (d = 5.0)'' line and a ''Setosa
+    diverges from Versicolor + Virginica'' callout are drawn on a -basic spec whose
+    scope excludes cut lines and callouts (C4) → remove both. Likely cause: threshold_line,
+    threshold_label, top_annotation and top_arrow layers.'
+  - 'Suggestion: an axis-driven leaf labeling (alt.Axis values + labelExpr) would
+    let the leaf names sit on the baseline without separate text marks.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "dendrogram-basic · python · altair · anyplot.ai" bold, dark, readable. Subtitle readable. Y-axis label "Distance (Ward's method)" readable. Tick labels (0,2,4,6,8,10,12) readable. Rotated leaf species labels readable at the base. Annotation text readable.
-      Data: Setosa branches in #009E73 (brand green), Versicolor in #C475FD (lavender), Virginica in #4467A3 (blue), cross-species connectors in muted gray. Amber dashed threshold line at y=5.0. Leaf dots filled with species colors, white outline stroke.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, correct
+      Chrome: dark title and INK_SOFT subtitle, y title 'Distance (Ward's method)', y ticks 0-12, legend 'Species' on the elevated surface; leaf labels rotated and colored by species, their sample numbers hidden under the leaf dots
+      Data: vertical dendrogram of 15 Iris flowers with species-colored leaf dots; branches in green, lavender and blue but mis-assigned (a green crossbar in the Versicolor/Virginica subtree, a lavender link among Setosa); grey top crossbar; amber dashed threshold line at d=5 with an italic label; bold callout 'Setosa diverges from Versicolor + Virginica' over the top crossbar
+      Legibility verdict: PASS (chrome), with leaf-label digits hidden by dots
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, subtitle, axis label, tick labels all in light-colored text (INK_SOFT dark = #B8B7B0, INK dark = #F0EFE8). All readable against dark background. No dark-on-dark failures. Legend background uses elevated dark token #242420 with light border.
-      Data: Colors identical to light render — Setosa green #009E73, Versicolor lavender #C475FD, Virginica blue #4467A3. Amber threshold line still clearly visible. Cross-species connector in muted gray #A8A79F visible against dark background.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17, correct
+      Chrome: title, subtitle, axis text and legend in light ink on #242420 legend box; no dark-on-dark text
+      Data: same categorical colors as the light render; grey top crossbar in the light muted tone; amber line visible; same dot-over-label collision
+      Legibility verdict: PASS (chrome), with leaf-label digits hidden by dots
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; leaf labels at 10px (appropriate for
-          density/rotation); both themes fully readable
+        comment: All font sizes explicit; title, subtitle, axis and legend text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 1
         max: 6
-        passed: true
-        comment: 'Minor: annotation text overlaps top dendrogram connector branch;
-          all content still readable'
+        passed: false
+        comment: Leaf dots (size 140) sit on the ends of all 15 rotated leaf labels
+          and hide their sample numbers; the callout text also runs over the top crossbar
+          (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Branches (strokeWidth=2.5), leaf dots (size=140), threshold line,
-          and annotation all clearly visible
+        comment: 2.5 px branches and leaf dots clearly visible; legend circles match
+          the dots
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette used; green/lavender/blue combination is CVD-safe;
-          amber threshold perceptually distinct
+        comment: Imprint green, lavender, blue differ in lightness; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas gate passed; good utilization; leaf labels at y=305/320
-          create slightly tight bottom margin
+        comment: Fills the canvas; legend beside the plot; balanced margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Distance (Ward's method)' descriptive with methodology; no
-          X-axis label is correct for dendrogram
+        comment: Y title 'Distance (Ward's method)' names the measure
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Setosa=#009E73; Versicolor=#C475FD (pos 2); Virginica=#4467A3
-          (pos 3); backgrounds #FAF8F1/#1A1A17; all chrome theme-adaptive'
+        comment: Imprint positions 1-3; amber anchor and muted grey used in their
+          semantic roles; correct backgrounds in both themes
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Per-segment branch coloring, interactive legend, annotation, amber
-          threshold — clearly above default 4; publication-quality for first attempt
+        comment: Style-guide baseline with theme tokens and a subtitle; the threshold
+          line and callout are excluded additions and earn nothing
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Dashed grid (gridDash=[3,5], gridOpacity=0.12), view border removed,
-          styled legend frame; well-refined
+        comment: Baseline grid and frame only; dots over labels and the callout over
+          a branch keep it at the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: Color-coded clusters + amber threshold + annotation 'Setosa diverges'
-          creates clear narrative; interactive filtering supports exploration
+        comment: The cut line and callout carry the story and are excluded additions
+          on a -basic spec, so no credit
     spec_compliance:
-      score: 15
+      score: 11
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct dendrogram using scipy.cluster.hierarchy with Ward's method
+        passed: false
+        comment: Correct dendrogram, but a dashed cut/threshold line with its label
+          and a 'Setosa diverges' callout are added on a -basic spec (C4, defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: features matrix, labels, linkage_matrix all present; 15 items within
-          10-50 range; iris example
+        comment: Merges at their distances, ticked height axis, leaves in tree order
+          on a baseline
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: X=hierarchical leaf positions, Y=Ward's linkage distance; all 15
-          samples present
+        passed: false
+        comment: 'Branch colors are assigned by Z row index to dendrogram icoord order,
+          which differ, so links are mis-colored: a green crossbar inside the Versicolor/Virginica
+          subtree, a lavender link among Setosa (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'dendrogram-basic · python · altair · anyplot.ai' correct;
-          species legend with Imprint colors correct
+        comment: Mandated title; species legend keys the leaf dots and labels; the
+          threshold line has a direct label
     data_quality:
       score: 15
       max: 15
@@ -166,22 +168,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows hierarchical structure, cluster coloring, cross-species merges,
-          threshold, leaf labels, interactive filtering
+        comment: Nested low merges, a mid merge and a late top merge
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris flower measurements — real-world, canonical ML dataset, neutral
-          biological domain
+        comment: Iris measurements, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 15 samples (5 per species) within 10-50 recommendation; Ward's distances
-          accurate for iris feature space
+        comment: Ward distances computed by scipy from 15 Iris flowers
     code_quality:
       score: 10
       max: 10
@@ -191,55 +190,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script, no functions or classes; logical sections: tokens,
-          data, clustering, segments, chart, save'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fixed index subset of deterministic iris dataset; no random elements
+        comment: Deterministic Iris subset
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, altair, pandas, PIL, scipy.cluster.hierarchy,
-          sklearn.datasets'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI; segment coloring loop is necessarily complex but handled
-          cleanly; sys.path fix documented
+        comment: scipy for the clustering; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with pad-to-target and plot-{THEME}.html;
-          no bare plot.png
+        comment: Saves plot-{THEME}.png (with the fit block) and .html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: 'Expert: alt.layer (7 elements), encoding type annotations, alt.value(),
-          alt.Scale domain/range, configure_* for chrome'
+        comment: Layered chart with encodings and configure_*, but leaf labels are
+          mark_text pinned at a pixel y=alt.value(305) instead of an axis
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: 'Interactive alt.selection_point(bind=''legend'') with alt.condition
-          opacity is standout Altair; HTML export; branch tooltips; minor reduction:
-          no Vega-Lite transforms'
+        comment: Legend-bound selection_point with alt.condition opacity; branch tooltips
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 16010
+    code: criterion_below
+    note: '#16010 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-05 0 < 1: Saves plot-{THEME}.png and .html with the current
+      API, but the library prompt''s mandatory fit-to-canvas block after the PNG save
+      is missing (defect line). Do not score lower than the live version on them.'
 impl_tags:
   dependencies:
   - scipy
