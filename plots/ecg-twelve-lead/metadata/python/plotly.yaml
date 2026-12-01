@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: ecg-twelve-lead
 created: '2026-03-19T20:06:39Z'
-updated: '2026-12-01T14:22:56Z'
+updated: '2026-12-01T14:32:35Z'
 generated_by: claude-sonnet
-workflow_run: 46665129658
+workflow_run: 46666973270
 issue: 4554
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,99 +12,77 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelv
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/ecg-twelve-lead/python/plotly/plot-dark.html
-quality_score: 82
+quality_score: 89
 review:
   strengths:
   - Standard clinical 3x4 lead order (I/aVR/V1/V4, II/aVL/V2/V5, III/aVF/V3/V6) with
-    every strip labeled, plus a full-width Lead II rhythm strip through make_subplots
+    bold lead labels, plus a full-width Lead II rhythm strip through make_subplots
     colspan.
+  - 'True 25 mm/s, 10 mm/mV paper: subplot spacing is derived from pixels per mm so
+    every 1 mm cell is square in all 13 strips, and the rhythm strip runs 11.7 s at
+    the panels'' scale.'
   - 'ECG ruling drawn with plotly''s native minor-gridline API: 0.04 s / 0.1 mV minor
     and 0.2 s / 0.5 mV major lines on pink paper in light and a muted red ruling on
     the dark surface.'
+  - Standard 5 mm wide 1 mV calibration step at the start of every strip, measurable
+    against the ruling.
   - 'Lead-specific synthetic morphology at plausible amplitudes: inverted aVR, rS
     complexes in V1-V2, R 1.2 mV, P 0.15 mV, T 0.3 mV in lead II at 75 bpm.'
-  - 'Theme tokens threaded through every text element; both renders fully legible,
-    single trace in Imprint green #009E73.'
   - Hovertemplates with lead, time and voltage in the interactive HTML.
   weaknesses:
-  - 'SC-02 (both): grid cells are not square and the strips do not share one scale:
-    in the 3x4 panels 1 mm of time spans about 1.3x the height of 1 mm of voltage,
-    and in the rhythm strip about 4.4x, so the strip is stretched about 4.5x horizontally
-    against the panels and the subtitle''s ''25 mm/s, 10 mm/mV'' is not what the ruling
-    shows (C2, C3) → equal pixels per mm on both axes in every subplot (cell aspect
-    1:1). Likely cause: the panel sizes come from row_heights=[0.23]*3+[0.31] and
-    the colspan=4 rhythm strip, not from the x and y ranges; pin the aspect with yaxis
-    scaleanchor to the x axis and scaleratio 0.4 (0.04 s per 0.1 mV) and size rows
-    and columns to it.'
-  - 'SC-02 (both): the 1 mV calibration pulse is 0.02 s (0.5 mm) wide, so in the twelve
-    panels it renders as a solid bar, not a rectangular step that reads against the
-    ruling (C3) → the standard 0.2 s (5 mm) wide step (+0.18 s). Likely cause: CAL_WIDTH
-    = 0.02.'
-  - 'VQ-01 (both): tick labels at 9 px are below plotly''s 10 px reference and read
-    small beside the 12 px axis titles → 10 px (+1 px). Likely cause: tickfont size=9
-    in update_xaxes/update_yaxes.'
-  - 'CQ-04 (code): the r_ratio values for V3-V6 (0.3 to 1.0) do nothing: the per-beat
-    loop runs for them but only adds the rS component when r_ratio < 0, so the four
-    entries and their loop iterations are dead → drop r_ratio for V3-V6, or apply
-    it. Likely cause: the r_ratio > 0 branch was never written.'
-  - 'DE-01 (both): the lead labels ask for ''Arial Black'', which the renderer lacks,
-    so they fall back to a serif face that clashes with the sans-serif title, subtitle
-    and ticks → a sans family that is installed (e.g. the layout font, bold). Likely
-    cause: fig.update_annotations(font={''family'': ''Arial Black''}).'
-  - 'Suggestion: the gap between the title and the context strip is wider than the
-    one between the strip and the first lead labels; closing it would tighten the
-    header.'
+  - 'Suggestion: the 3x4 panels all show 0-2.5 s; showing consecutive 2.5 s windows
+    per column, as a clinical printout does, would read more like a real 12-lead sheet.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white page (#FAF8F1); each strip sits on a pale pink ECG-paper fill with salmon minor (1 mm) and darker red major (5 mm) ruling.
-      Chrome: centered dark title 'ecg-twelve-lead · python · plotly · anyplot.ai', grey context strip 'HR 75 bpm · Normal Sinus Rhythm · 25 mm/s, 10 mm/mV', lead labels I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6 above the 3x4 panels in a serif fallback face, 'Lead II — Rhythm Strip' over the full-width bottom strip; mV ticks and title on the first panel and the strip, Time (s) ticks 0-2.4 under the strip. All text readable.
-      Data: green #009E73 traces, three beats per strip, aVR mostly downward, deep S in V1-V2; a dark grey 1 mV calibration pulse at the left of every strip (a narrow bar in the panels, a thin step in the rhythm strip). Grid cells are visibly wider than tall, strongly so in the rhythm strip.
+      Background: warm off-white page (#FAF8F1); every strip sits on pale pink ECG paper (#FFF5F0) with salmon 1 mm minor and darker red 5 mm major ruling; the cells are square.
+      Chrome: centered dark title 'ecg-twelve-lead · python · plotly · anyplot.ai', grey context strip 'HR 75 bpm · Normal Sinus Rhythm · 25 mm/s, 10 mm/mV' directly below, bold sans lead labels I, aVR, V1, V4 / II, aVL, V2, V5 / III, aVF, V3, V6 above the 3x4 panels, 'Lead II — Rhythm Strip' over the full-width bottom strip; mV ticks and title on the first panel and the strip, Time (s) labels 0-11 at whole seconds under the strip. All text readable.
+      Data: #009E73 traces, three beats per panel and fifteen in the 11.7 s rhythm strip; aVR mostly downward, deep S in V1-V2; a dark grey 5 mm wide 1 mV rectangular calibration step at the left of every strip.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) page and panels, with a muted red ruling that stays visible and subordinate.
+      Background: warm near-black (#1A1A17) page and panels with a muted red ruling that stays visible and subordinate.
       Chrome: title, lead labels and axis titles in light ink, ticks and context strip in soft grey; no dark-on-dark text.
-      Data: the same #009E73 traces as the light render; calibration pulses in light grey. Same layout and cell proportions as the light render.
+      Data: the same #009E73 traces as the light render; calibration steps in light grey; same layout and square cells.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All text readable in both themes; tick labels at 9 px sit below plotly's
-          10 px reference and read small beside the 12 px axis titles (defect line)
+        passed: true
+        comment: All text set explicitly (title 17, lead labels 13 bold, axis titles
+          12, ticks 10, context 11) and readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; lead labels, subtitle and panels well separated
+        comment: No collisions; lead labels, context strip and panels well separated
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1.6/1.9 px green traces stand clear of the ruling in both themes;
+        comment: 1.6/1.9 px green traces stand clear of the dense ruling in both themes;
           calibration pulses visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single green trace on pink/dark-red ruling, high contrast, no red-green
-          signal
+        comment: Single green trace on pink / muted red ruling, high contrast, no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, the 3x4 grid plus rhythm strip fills the canvas, nothing
-          clipped
+        comment: 3200x1800; 3x4 grid plus full-width rhythm strip fills the canvas,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -116,35 +94,37 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Trace #009E73; page #FAF8F1/#1A1A17; pink paper fill and muted red
+        comment: 'Trace #009E73; page #FAF8F1 / #1A1A17; pink paper and muted red
           dark ruling are spec-mandated ECG paper'
     design_excellence:
-      score: 10
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
-        passed: true
-        comment: Baseline; clinical context strip is offset by lead labels falling
-          back to a serif face beside the sans title and ticks (defect line)
+        passed: false
+        comment: Bold sans lead labels in one family with the title, a muted context
+          strip under the title as a second level, pixel geometry that keeps the paper
+          truly to scale
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Per-theme tuned minor/major ruling opacities and a zero line; tick
-          labels only on the two reference panels to keep the grid clean
+        passed: false
+        comment: Per-theme tuned minor/major opacities and zero line; tick labels
+          only on the two reference panels; rhythm-strip ticks at every 5 mm with
+          labels only at whole seconds
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Taller rhythm-strip row anchors the layout; HR 75 bpm / Normal Sinus
-          Rhythm context strip frames the reading
+        passed: false
+        comment: Rhythm strip as the anchoring full-width row; HR 75 bpm / Normal
+          Sinus Rhythm / 25 mm/s, 10 mm/mV context frames the reading
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -155,26 +135,26 @@ review:
         comment: Correct 12-lead ECG display
       - id: SC-02
         name: Required Features
-        score: 2
+        score: 4
         max: 4
-        passed: false
-        comment: 'C1 and C4 met, C5 rhythm strip drawn and labeled; C2 square cells
-          and C3 shared 25 mm/s, 10 mm/mV scale are missed: panel cells about 1.3:1,
-          rhythm-strip cells about 4.4:1, the strip stretched about 4.5x against the
-          panels (defect line)'
+        passed: true
+        comment: 'C1 3x4 order and labels, C2 square 1 mm/5 mm cells, C3 5 mm wide
+          1 mV step with a shared 25 mm/s, 10 mm/mV scale, C4 P-QRS-T in every lead,
+          C5 full-width Lead II strip on the same scale: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on x, mV on y, all samples shown at their values
+        comment: Time on x, mV on y, all samples at their values; y range -1.1..1.5
+          mV holds the deepest S (V1/V2 about -1.0) and tallest R (V4 about 1.3)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; single series, every strip labeled with its
-          lead name
+        comment: Exact mandated title; single series, every strip labeled; rhythm
+          strip labeled Lead II
     data_quality:
       score: 15
       max: 15
@@ -184,7 +164,7 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 12 leads, lead-specific morphology (aVR inverted, rS in V1-V2),
+        comment: All 12 leads with lead-specific morphology (aVR inverted, rS in V1-V2),
           rhythm strip, calibration
       - id: DQ-02
         name: Realistic Context
@@ -197,10 +177,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked in code and on the rhythm strip axis: P 0.15 mV, R 1.2 mV,
-          S -0.25 mV, T 0.3 mV in lead II; RR 0.8 s = 75 bpm'
+        comment: 'Checked in code and on the rhythm-strip axis: lead II P 0.15 mV,
+          R 1.2 mV, S -0.25 mV, T 0.3 mV, RR 0.8 s = 75 bpm; no Check values in the
+          spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -208,7 +189,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, no functions or classes
+        comment: Top to bottom, no functions or classes; one lambda passed to for_each_annotation
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -223,11 +204,10 @@ review:
         comment: os, numpy, pandas, go, make_subplots all used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: r_ratio values for V3-V6 are set but the loop does nothing for r_ratio
-          >= 0 (defect line)
+        passed: true
+        comment: Appropriate complexity; the r_ratio branch now runs only for V1-V2
       - id: CQ-05
         name: Output & API
         score: 1
@@ -235,31 +215,32 @@ review:
         passed: true
         comment: plot-{THEME}.png and .html via current API
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: make_subplots with colspan specs for the rhythm strip, go.Scatter
-          traces, update_xaxes/update_yaxes per subplot
+        passed: false
+        comment: make_subplots with colspan specs and shared vertical/horizontal spacing
+          derived from the scale, per-subplot update_xaxes/update_yaxes
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
-        passed: true
-        comment: Native axis minor-gridline API (minor dtick/gridcolor) draws the
-          1 mm / 5 mm ruling; hovertemplates in the HTML
+        passed: false
+        comment: Native minor-gridline API (minor dtick/gridcolor) draws the 1 mm
+          / 5 mm ruling; per-lead hovertemplates in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T14:18:53Z'
+  rendered_at: '2026-12-01T14:28:41Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
+  - manual-ticks
   - annotations
   - hover-tooltips
   - html-export
@@ -268,4 +249,5 @@ impl_tags:
   - iteration-over-groups
   dataprep: []
   styling:
+  - publication-ready
   - grid-styling
