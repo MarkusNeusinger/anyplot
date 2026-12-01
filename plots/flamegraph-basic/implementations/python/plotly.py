@@ -1,11 +1,12 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-08
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-11-30
 """
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -17,16 +18,25 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint warm trio (semantic exception: flame graphs conventionally use warm colors).
-# Hot path uses matte red as the "alert / bottleneck" semantic anchor; non-hot bars
-# alternate ochre and amber for high-contrast neighbour differentiation.
-HOT_COLOR = "#AE3030"  # Imprint matte red — semantic anchor for bottleneck
-OCHRE = "#BD8233"  # Imprint ochre
-AMBER = "#DDCC77"  # Imprint amber semantic anchor (warning)
-BAR_EDGE = PAGE_BG  # subtle inter-bar separation against page surface
+# Imprint palette (canonical order)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — simulated CPU profiling: web request handler stack samples
-# Format: (semicolon_stack_path, self_samples)
+# Warm flame-graph colors from the Imprint palette (semantic exception: flame graphs use
+# yellows, oranges and reds): amber, ochre, matte red. Label ink follows the bar, not the theme.
+WARM = ["#DDCC77", IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]]
+WARM_LABEL = ["#1A1A17", "#1A1A17", "#F0EFE8"]
+BAR_EDGE = PAGE_BG  # hairline separation between neighbouring frames
+
+# Constants
+LABEL_FONT = "Consolas, Monaco, monospace"
+SEP = ";"  # frame separator of the call-stack paths
+
+FUNCTION = "Function"  # role: function
+STACK = "Call stack"  # role: stack
+SAMPLES = "Samples"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
+# Simulated CPU profile of a web request handler: semicolon-delimited stacks, self samples.
 raw_stacks = [
     ("main", 0),
     ("main;process_request", 0),
@@ -58,166 +68,105 @@ raw_stacks = [
     ("main;log_metrics", 25),
     ("main;log_metrics;serialize", 15),
 ]
+df = pd.DataFrame(
+    {
+        FUNCTION: [stack.split(";")[-1] for stack, _ in raw_stacks],
+        STACK: [stack for stack, _ in raw_stacks],
+        SAMPLES: [samples for _, samples in raw_stacks],
+    }
+)
 
-stack_self = dict(raw_stacks)
+# Plot
+# Inclusive samples of every frame (self + all descendants); ancestors missing from df are added.
+table = df.dropna(subset=[STACK])
+self_samples = dict(zip(table[STACK], table[SAMPLES].fillna(0), strict=True))
+frames = {SEP.join(stack.split(SEP)[: i + 1]) for stack in self_samples for i in range(stack.count(SEP) + 1)}
+inclusive = {
+    frame: sum(v for s, v in self_samples.items() if s == frame or s.startswith(frame + SEP)) for frame in frames
+}
+total = max(inclusive.values())
 
-# Collect all stacks (including intermediate ancestors that may have no self samples)
-all_stacks = set()
-for stack, _ in raw_stacks:
-    parts = stack.split(";")
-    for i in range(len(parts)):
-        all_stacks.add(";".join(parts[: i + 1]))
+# Children sorted alphabetically (flame-graph convention); x positions via an iterative DFS
+children = {}
+for frame in frames:
+    if frame.count(SEP):
+        children.setdefault(frame.rsplit(SEP, 1)[0], []).append(frame)
+for kids in children.values():
+    kids.sort(key=lambda s: s.split(SEP)[-1])
 
-# Inclusive samples = self + sum of all descendants
-inclusive = {}
-for stack in all_stacks:
-    total = stack_self.get(stack, 0)
-    prefix = stack + ";"
-    for other, samples in stack_self.items():
-        if other.startswith(prefix) and samples > 0:
-            total += samples
-    inclusive[stack] = total
+roots = sorted(f for f in frames if not f.count(SEP))
+bars = []  # (x_start, width, depth, function, samples, stack)
+work = [(root, 0.0) for root in reversed(roots)]
+while work:
+    frame, x_start = work.pop()
+    bars.append((x_start, inclusive[frame] / total, frame.count(SEP), frame.split(SEP)[-1], inclusive[frame], frame))
+    child_x = x_start
+    for child in children.get(frame, []):
+        work.append((child, child_x))
+        child_x += inclusive[child] / total
+max_depth = max(bar[2] for bar in bars)
 
-total_samples = inclusive["main"]
+# Adjacent frames differ in color: cycle amber / ochre / red by left-to-right rank within a depth
+color_index = {}
+for depth in range(max_depth + 1):
+    row = sorted((bar[0], bar[5]) for bar in bars if bar[2] == depth)
+    for rank, (_x, frame) in enumerate(row):
+        color_index[frame] = (rank + depth) % len(WARM)
 
-# Build children map and sort siblings alphabetically (flame graph convention)
-children_map = {}
-for stack in all_stacks:
-    parts = stack.split(";")
-    if len(parts) > 1:
-        parent = ";".join(parts[:-1])
-        children_map.setdefault(parent, []).append(stack)
-
-for parent in children_map:
-    children_map[parent].sort(key=lambda s: s.split(";")[-1])
-
-# Assign x positions iteratively (DFS via worklist)
-bars = []
-work_stack = [("main", 0.0)]
-while work_stack:
-    stack, x_start = work_stack.pop()
-    width = inclusive[stack] / total_samples
-    depth = stack.count(";")
-    func_name = stack.split(";")[-1]
-    bars.append((x_start, width, depth, func_name, inclusive[stack], stack))
-    if stack in children_map:
-        child_x = x_start
-        for child in reversed(children_map[stack]):
-            child_width = inclusive[child] / total_samples
-            work_stack.append((child, child_x))
-            child_x += child_width
-
-# Identify hot path: widest bar at each depth
-hot_path_stacks = set()
-depth_bars = {}
-for _, _, depth, _, samples, stack in bars:
-    if depth not in depth_bars or samples > depth_bars[depth][1]:
-        depth_bars[depth] = (stack, samples)
-for stack, _ in depth_bars.values():
-    hot_path_stacks.add(stack)
-
-max_depth = max(b[2] for b in bars)
-
-# Color assignment: hot path -> matte red; others alternate ochre/amber so neighbours
-# at the same depth never share a color (deterministic by sibling x-position rank).
-sibling_rank = {}
-by_depth = {}
-for x_start, _w, depth, _f, _s, stack in bars:
-    by_depth.setdefault(depth, []).append((x_start, stack))
-for items in by_depth.values():
-    items.sort()
-    for rank, (_x, stack) in enumerate(items):
-        sibling_rank[stack] = rank
-
-# Plot — group bars by color into batched horizontal-bar traces (idiomatic Plotly)
-groups = {"hot": [], "ochre": [], "amber": []}
-for x_start, width, depth, func_name, samples, stack in bars:
-    if stack in hot_path_stacks:
-        key = "hot"
-    elif sibling_rank[stack] % 2 == 0:
-        key = "ochre"
-    else:
-        key = "amber"
-    groups[key].append((x_start, width, depth, func_name, samples, stack))
-
-color_for = {"hot": HOT_COLOR, "ochre": OCHRE, "amber": AMBER}
-legend_label = {"hot": "Hot path (widest at depth)", "ochre": "", "amber": ""}
-
-bar_height = 0.98  # flame-graph convention: depth rows touch; BAR_EDGE provides hairline separation
 fig = go.Figure()
-
-# Only "Hot path" appears in legend — ochre/amber alternation is decorative, not semantic
-show_in_legend = {"hot": True, "ochre": False, "amber": False}
-
-for key in ("ochre", "amber", "hot"):
-    group = groups[key]
-    if not group:
-        continue
-    widths = [g[1] for g in group]
-    bases = [g[0] for g in group]
-    depths = [g[2] for g in group]
-    hover_texts = [
-        f"<b>{g[3]}</b><br>Stack: {g[5]}<br>Samples: {g[4]} ({g[1] * 100:.1f}%)<extra></extra>" for g in group
-    ]
+for idx, color in enumerate(WARM):
+    group = [bar for bar in bars if color_index[bar[5]] == idx]
     fig.add_trace(
         go.Bar(
-            x=widths,
-            y=depths,
-            base=bases,
+            x=[bar[1] for bar in group],
+            y=[bar[2] for bar in group],
+            base=[bar[0] for bar in group],
             orientation="h",
-            marker={"color": color_for[key], "line": {"color": BAR_EDGE, "width": 0.6}},
-            width=bar_height,
-            name=legend_label[key],
-            showlegend=show_in_legend[key],
-            hovertemplate=hover_texts,
+            marker={"color": color, "line": {"color": BAR_EDGE, "width": 0.6}},
+            width=0.98,
+            showlegend=False,
+            hovertemplate=[
+                f"<b>{bar[3]}</b><br>{STACK}: {bar[5]}<br>{SAMPLES}: {bar[4]} ({bar[1] * 100:.1f}%)<extra></extra>"
+                for bar in group
+            ],
         )
     )
 
-# Function-name labels — strict pixel-fit gate so labels never overflow bar bounds.
-# Logical canvas = 800 px × scale 4 = 3200 px. Inner plot width = 800 - margin.l - margin.r.
-# At 13 px monospace, each glyph is ~7.8 logical px; drop the label if even a 3-char + ellipsis
-# truncation would not fit — the hover tooltip already carries the full function name.
-INNER_PLOT_PX = 800 - 80 - 40
-PX_PER_CHAR = 7.8
-MIN_FIT_CHARS = 4
-
-for x_start, width, depth, func_name, _samples, stack in bars:
-    bar_px = INNER_PLOT_PX * width
-    max_chars = int(bar_px / PX_PER_CHAR)
-    if max_chars < MIN_FIT_CHARS:
+# In-bar labels: drop or ellipsize so text never leaves its bar (hover carries the full name)
+MARGIN = {"l": 80, "r": 40, "t": 60, "b": 70}
+inner_px = 800 - MARGIN["l"] - MARGIN["r"]
+px_per_char = 7.8
+for x_start, width, depth, func_name, _samples, frame in bars:
+    max_chars = int(inner_px * width / px_per_char)
+    if max_chars < 4:
         continue
-    if len(func_name) <= max_chars:
-        display_text = func_name
-    else:
-        display_text = func_name[: max_chars - 1] + "…"
-    is_hot = stack in hot_path_stacks
-    font_color = "#F0EFE8" if is_hot else INK
+    text = func_name if len(func_name) <= max_chars else func_name[: max_chars - 1] + "…"
     fig.add_annotation(
         x=x_start + width / 2,
         y=depth,
-        text=f"<b>{display_text}</b>" if is_hot else display_text,
+        text=text,
         showarrow=False,
-        font={"size": 13, "color": font_color, "family": "Consolas, Monaco, monospace"},
-        xanchor="center",
-        yanchor="middle",
+        font={"size": 13, "color": WARM_LABEL[color_index[frame]], "family": LABEL_FONT},
     )
 
-# Style
-title_text = "flamegraph-basic · python · plotly · anyplot.ai"
 fig.update_layout(
     autosize=False,
-    title={"text": title_text, "font": {"size": 16, "color": INK}, "x": 0.5, "xanchor": "center"},
+    title={
+        "text": "flamegraph-basic · python · plotly · anyplot.ai",
+        "font": {"size": 16, "color": INK},
+        "x": 0.5,
+        "xanchor": "center",
+    },
     barmode="overlay",
     bargap=0,
-    hovermode="closest",
     hoverlabel={
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
-        "font": {"family": "Consolas, Monaco, monospace", "size": 12, "color": INK},
+        "font": {"family": LABEL_FONT, "size": 12, "color": INK},
         "align": "left",
     },
     xaxis={
-        "title": {"text": "Proportion of Total Samples", "font": {"size": 12, "color": INK}},
+        "title": {"text": "Share of total samples", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "range": [0, 1],
         "tickformat": ".0%",
@@ -226,7 +175,7 @@ fig.update_layout(
         "linecolor": INK_SOFT,
     },
     yaxis={
-        "title": {"text": "Stack Depth (root → leaf)", "font": {"size": 12, "color": INK}},
+        "title": {"text": "Stack depth (root → leaf)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "dtick": 1,
         "range": [-0.6, max_depth + 0.6],
@@ -234,28 +183,14 @@ fig.update_layout(
         "zeroline": False,
         "linecolor": INK_SOFT,
     },
-    legend={
-        "bgcolor": "rgba(0,0,0,0)",
-        "bordercolor": "rgba(0,0,0,0)",
-        "borderwidth": 0,
-        "font": {"size": 10, "color": INK_SOFT},
-        "orientation": "h",
-        "x": 0.99,
-        "xanchor": "right",
-        "y": 1.02,
-        "yanchor": "bottom",
-        "itemclick": False,
-        "itemdoubleclick": False,
-    },
-    margin={"l": 80, "r": 40, "t": 90, "b": 60},
+    margin=MARGIN,
     paper_bgcolor=PAGE_BG,
     plot_bgcolor=PAGE_BG,
     font={"color": INK},
 )
 
-# Save — hard target 3200×1800 (landscape): width=800, height=450, scale=4
+# Save: landscape 3200 x 1800
 fig.write_image(f"plot-{THEME}.png", width=800, height=450, scale=4)
-# Interactive HTML: cleaner Plotly modebar — drop selection tools that don't apply to flame graphs
 fig.write_html(
     f"plot-{THEME}.html",
     include_plotlyjs="cdn",

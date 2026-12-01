@@ -2,107 +2,107 @@ library: pygal
 language: python
 specification_id: spectrum-nmr
 created: '2026-03-09T12:52:06Z'
-updated: '2026-06-03T12:23:46Z'
+updated: '2026-11-30T20:39:56Z'
 generated_by: claude-sonnet
-workflow_run: 26883037268
+workflow_run: 46507419463
 issue: 4676
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/pygal/plot-dark.html
-quality_score: 87
+quality_score: 86
 review:
   strengths:
-  - Physically accurate Lorentzian peak shapes with correct 1H NMR multiplet patterns
-    (1:2:1 triplet, 1:3:3:1 quartet) — the data model is genuinely correct, not just
-    decorative
-  - 'Perfect Imprint palette usage: spectrum in brand green (#009E73) first, peak
-    markers use positions 2-5 in order'
-  - Full spec compliance including reversed x-axis with abs-value formatter, TMS reference,
-    and all ethanol 1H NMR peaks labeled
-  - Theme-adaptive chrome works correctly in both renders — no dark-on-dark or light-on-light
-    failures
-  - 'Excellent code quality: seeded, clean imports, flat structure, elegant loop for
-    peak annotation'
+  - 'Physically grounded Lorentzian line shapes: 1:2:1 CH3 triplet and 1:3:3:1 CH2
+    quartet that now render symmetric because the full 6000-point grid is plotted'
+  - Integrals in ethanol's 3:2:1 proton ratio (CH3:CH2:OH), computed from heights
+    and widths in the data code
+  - 'Reversed chemical-shift axis done the pygal way: negated x values with an abs()
+    x_value_formatter, so 12 ppm sits on the left and TMS at the right end'
+  - Per-point label dicts with print_labels=True place short ppm labels beside each
+    peak, clear of every trace in both themes
+  - Theme tokens threaded through the pygal Style including guide_stroke_color, so
+    the y grid stays visible on the dark surface; Imprint colors identical across
+    renders
+  - Interactive HTML with tooltip_fancy_mode; the functional-group names live in the
+    series titles shown on hover
   weaknesses:
-  - Peak inline label font (38px CSS override) is slightly small for the 3200x1800
-    canvas — borderline at mobile-scaled display; consider raising to 44-48px
-  - OH singlet (2.61 ppm) and TMS (0.00 ppm) peak markers land at nearly the same
-    intensity (~0.30 vs ~0.30), placing labels at the same vertical height in the
-    lower-right corner; slight crowding — consider adjusting label y-offsets or using
-    a connector line to separate them
+  - 'Suggestion: the functional-group assignment (CH3, CH2, OH, TMS) now appears only
+    on hover; a second, smaller label line under each ppm value would carry it into
+    the static render without crossing neighboring peaks.'
+  - 'Suggestion: pygal''s full-height zero guide at 0 ppm runs through the TMS peak;
+    hiding it would let the reference line stand alone at the right end.'
+  - 'Suggestion: y tick labels mix ''0'' and ''1'' with one-decimal values; a fixed
+    one-decimal y_labels format would align them.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "Ethanol 1H NMR · spectrum-nmr · python · pygal · anyplot.ai" in dark ink, clearly readable. Axis labels "Chemical Shift (ppm)" and "Intensity (a.u.)" with units, readable. Tick labels on both axes visible and legible. Y-axis grid lines subtle.
-      Data: Main spectrum line in brand green (#009E73) — first Imprint palette color. Four peak markers: lavender (#C475FD) for TMS, blue (#4467A3) for CH3 triplet, ochre (#BD8233) for OH singlet, matte red (#AE3030) for CH2 quartet. Lorentzian peaks clearly visible with proper multiplet structure.
-      Legibility verdict: PASS — all text elements readable against light background. Minor crowding of OH singlet and TMS labels in lower-right area (both peaks near intensity 0.30).
+      Background: warm off-white #FAF8F1 on canvas and plot area.
+      Chrome: title "Ethanol ¹H NMR · spectrum-nmr · python · pygal · anyplot.ai" in dark ink, about 74 % of the width. Axis titles "Chemical Shift (ppm)" and "Intensity (a.u.)". Reversed x ticks 12.0 to 0.0, y ticks 0 to 1.1, all one size. Subtle dotted y grid, no x grid; a thin grey zero guide at 0 ppm. All text readable.
+      Data: one continuous brand-green (#009E73) trace on a flat low-noise baseline. CH2 quartet at 3.69 ppm (outer lines about 0.18, inner about 0.52, symmetric), OH singlet at 2.61 (about 0.44), CH3 triplet at 1.18 (outer about 0.52 both sides, center about 1.01), TMS singlet at 0 (0.30). Markers red (CH2), ochre (OH), blue (CH3), lavender (TMS), each with a bold dark ppm label to its lower right: 3.69, 2.61, 1.18, 0.00, none touching a trace or the zero line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title, axis labels, and tick labels flip to light ink (~#F0EFE8 range), all clearly readable against the dark background. No dark-on-dark failures detected. Grid lines are subtle and visible.
-      Data: Spectrum line remains brand green (#009E73), identical to light render. All four peak marker colors (lavender, blue, ochre, matte red) are identical to light render — only chrome flipped. Brand green reads well on dark background.
-      Legibility verdict: PASS — all text elements readable against dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and peak labels in light ink, all clearly readable; no dark-on-dark text. Dotted y grid and zero guide muted but visible.
+      Data: the same green trace and the same marker colors as the light render; label placement identical.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels clearly sized and readable in both
-          themes. Peak inline labels at 38px CSS override are slightly small for 3200x1800
-          — readable but borderline at mobile-scaled display.
+        comment: Title 66 px, ticks 48 px, axis titles and bold 46 px peak labels
+          all clearly readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Mostly clean. OH singlet (2.61 ppm) and TMS (0.00 ppm) markers land
-          at nearly identical intensities (~0.30-0.32), placing labels at same vertical
-          height in lower-right; slight crowding but no pixel-level overlap.
+        comment: Short ppm-only labels sit clear of every trace and of the zero line
+          in both themes
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spectrum line crisp at stroke_width=4; peak marker dots (dots_size=14)
-          are prominent and clearly distinguishable from baseline.
+        comment: Continuous 4 px trace clearly visible; 14 px peak markers prominent
+          in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; redundant encoding via peak labels means
-          color is not the sole distinguishing signal.
+        comment: Single green trace; marker colors are not the only carrier of meaning
+          (each is directly labeled)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Generous right margin (300px) provides
-          space for labels. Proportions well balanced.
+        comment: Plot area fills the 3200x1800 canvas; nothing cut off; title about
+          74 % of the width
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: x_title='Chemical Shift (ppm)' and y_title='Intensity (a.u.)' both
-          include units. Title includes spec-id, language, library, anyplot.ai.
+        comment: Chemical Shift (ppm) and Intensity (a.u.), descriptive with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Main spectrum uses #009E73 (brand green, position 1). Peak markers
-          use positions 2-5 in order. Backgrounds are #FAF8F1 light / #1A1A17 dark.'
+        comment: 'Trace #009E73, markers follow Imprint order; #FAF8F1 / #1A1A17 backgrounds;
+          theme-correct chrome'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,25 +110,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above default (4). Professional scientific styling with Imprint palette,
-          multi-color peak annotations, and physically accurate Lorentzian lineshapes.
-          Limited room for additional sophistication given the scientific chart type.
+        comment: Bold peak labels set apart from the regular tick text, descriptive
+          'Ethanol 1H NMR' title prefix; a hierarchy slightly above the baseline
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: true
+        comment: Y-only dotted grid and hidden axis lines are the style-guide baseline;
+          nothing beyond it
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Above default (2). CSS injection for transparent axis spine, y-only
-          guide lines appropriate for spectra, generous right margin for label breathing
-          room. Pygal's limited styling API constrains further refinement.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: Above default (2). Colored peak markers with functional-group labels
-          guide the viewer through chemical assignments. Reversed x-axis follows NMR
-          convention.
+        comment: Colored markers at each signal's maximum give the eye four anchor
+          points beyond the labels the Notes require
     spec_compliance:
       score: 15
       max: 15
@@ -138,29 +135,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: XY line chart correctly implements an NMR spectrum.
+        comment: Continuous NMR spectrum trace
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis reversed, realistic multiplet splitting (1:2:1 triplet, 1:3:3:1
-          quartet), peak labels with ppm values, TMS reference at 0 ppm, clean low-noise
-          baseline.
+        comment: Reversed axis, labeled shifts, TMS reference, clean baseline; triplet
+          1:2:1 and quartet 1:3:3:1 render symmetric (C3 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Chemical shift on x (reversed), intensity on y, full 0-12 ppm range
-          shown.
+        comment: Full 0-12 ppm range on a reversed axis; markers at trace maxima;
+          y axis from 0
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title follows {Descriptive Title} · {spec-id} · {language} · {library}
-          · anyplot.ai format. No legend needed; peak assignments via inline labels.
+        comment: Correct title with descriptive prefix; no legend needed (single trace,
+          markers directly labeled)
     data_quality:
       score: 15
       max: 15
@@ -170,23 +166,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All standard ethanol 1H NMR features: CH3 triplet, CH2 quartet,
-          OH singlet, TMS reference. Lorentzian lineshapes and correct J-coupling
-          splittings.'
+        comment: Singlet, triplet, quartet and the TMS reference all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ethanol 1H NMR is a canonical, neutral chemistry textbook example.
-          Chemical shift values and relative peak intensities are physically accurate.
+        comment: Ethanol 1H NMR, a neutral textbook case
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-12 ppm covers standard 1H NMR window. Intensity normalized to ~1.0
-          with realistic relative heights reflecting proton count.
+        comment: 'Checked: TMS 0, CH3 1.18, OH 2.61, CH2 3.69 ppm on the axis; integrals
+          CH3:CH2:OH = 0.020:0.013:0.0067 = 3:2:1 in the code; J about 0.07 ppm'
     code_quality:
       score: 10
       max: 10
@@ -196,34 +189,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat script; only the short lorentz() helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before noise generation.
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pygal, pygal.style.Style — all used.
+        comment: os, numpy, pandas, pygal, Style all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Elegant Lorentzian peak generation; CSS inline injection appropriate
-          for pygal; peak loop is clean.
+        comment: Multiplets built in two zip loops; no hand-rolled replacement for
+          an available call
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly.
+        comment: plot-{THEME}.png and plot-{THEME}.html, current pygal 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -231,23 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: pygal.XY for scatter/line, Style object for all theming, x_value_formatter
-          for abs-value axis display, stroke_style for line width, render_to_png +
-          render() for HTML.
+        comment: pygal.XY with a full Style object, x_value_formatter for the reversed
+          axis, per-point value dicts with labels
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Interactive HTML export (pygal's signature feature), tooltip_fancy_mode=True,
-          print_labels=True for inline labels, CSS injection for spine transparency.
+        comment: print_labels for per-point text and tooltip_fancy_mode in the interactive
+          HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-11-30T20:36:12Z'
 impl_tags:
   dependencies: []
   techniques:
+  - annotations
+  - hover-tooltips
   - html-export
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep: []
-  styling: []
+  styling:
+  - publication-ready

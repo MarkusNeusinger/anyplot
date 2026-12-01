@@ -1,7 +1,7 @@
 """ anyplot.ai
 swimmer-clinical-timeline: Swimmer Plot for Clinical Trial Timelines
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 88/100 | Created: 2026-06-08
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
@@ -32,47 +32,6 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"
 
-ARM_COLORS = {
-    "Arm A (Standard)": IMPRINT_PALETTE[0],  # brand green — first series
-    "Arm B (Experimental)": IMPRINT_PALETTE[1],  # lavender
-}
-
-EVENT_STYLES = {
-    "partial_response": {"marker": "^", "color": IMPRINT_PALETTE[3], "size": 90, "label": "Partial Response"},
-    "complete_response": {"marker": "*", "color": IMPRINT_PALETTE[2], "size": 150, "label": "Complete Response"},
-    "progressive_disease": {"marker": "D", "color": IMPRINT_PALETTE[4], "size": 75, "label": "Progression"},
-    "adverse_event": {"marker": "X", "color": ANYPLOT_AMBER, "size": 75, "label": "Adverse Event"},
-}
-
-# Data — Phase II oncology trial, 25 patients across two treatment arms
-np.random.seed(42)
-n_patients = 25
-arms = ["Arm A (Standard)"] * 13 + ["Arm B (Experimental)"] * 12
-durations = np.concatenate([np.random.uniform(4, 22, 13), np.random.uniform(3, 18, 12)])
-ongoing_mask = np.random.random(n_patients) < 0.28
-
-patient_ids = [f"PT-{i + 1:03d}" for i in range(n_patients)]
-
-# Sort longest bar at top (highest y index)
-order = np.argsort(durations)[::-1]
-sorted_ids = [patient_ids[i] for i in order]
-sorted_dur = durations[order]
-sorted_arms = [arms[i] for i in order]
-sorted_ongoing = ongoing_mask[order]
-
-# Generate clinical events for each patient
-events = []
-event_types = list(EVENT_STYLES.keys())
-event_probs = [0.50, 0.30, 0.35, 0.25]
-
-for idx, (dur, _arm, _ongoing) in enumerate(zip(sorted_dur, sorted_arms, sorted_ongoing, strict=False)):
-    for etype, prob in zip(event_types, event_probs, strict=False):
-        if np.random.random() < prob:
-            t = np.random.uniform(1.0, dur * 0.85)
-            events.append({"patient_idx": idx, "time": t, "event_type": etype})
-
-events_df = pd.DataFrame(events) if events else pd.DataFrame(columns=["patient_idx", "time", "event_type"])
-
 # Apply seaborn theme
 sns.set_theme(
     style="ticks",
@@ -91,52 +50,100 @@ sns.set_theme(
     },
 )
 
-# Plot — landscape 3200×1800 px (8 in × 4.5 in @ 400 dpi)
+# Constants
+EVENT_STYLES = {
+    "Partial Response": {"marker": "^", "color": IMPRINT_PALETTE[3], "size": 90},
+    "Complete Response": {"marker": "*", "color": IMPRINT_PALETTE[2], "size": 150},
+    "Progression": {"marker": "D", "color": IMPRINT_PALETTE[4], "size": 75},
+    "Adverse Event": {"marker": "X", "color": ANYPLOT_AMBER, "size": 75},
+}
+
+# Columns: set these to your table's column names
+PATIENT = "Patient"  # role: patient_id
+DURATION = "Time on Study (months)"  # role: duration
+ARM = "Treatment arm"  # role: group
+ONGOING = "Still on treatment"  # role: extra
+EVENT = "Event"  # role: events
+EVENT_TIME = "Event time (months)"  # role: extra
+
+# Data: Phase II oncology trial, 25 patients across two treatment arms.
+# One row per patient event; a patient without events keeps one row with empty event columns.
+np.random.seed(42)
+n_patients = 25
+arms = ["Arm A (Standard)"] * 13 + ["Arm B (Experimental)"] * 12
+durations = np.concatenate([np.random.uniform(4, 22, 13), np.random.uniform(3, 18, 12)])
+ongoing_mask = np.random.random(n_patients) < 0.28
+event_probs = {"Partial Response": 0.50, "Complete Response": 0.30, "Progression": 0.35, "Adverse Event": 0.25}
+
+records = []
+for i in np.argsort(durations)[::-1]:
+    patient = {PATIENT: f"PT-{i + 1:03d}", DURATION: durations[i], ARM: arms[i], ONGOING: bool(ongoing_mask[i])}
+    rows = []
+    for etype, prob in event_probs.items():
+        if np.random.random() < prob:
+            rows.append({**patient, EVENT: etype, EVENT_TIME: np.random.uniform(1.0, durations[i] * 0.85)})
+    records.extend(rows or [{**patient, EVENT: np.nan, EVENT_TIME: np.nan}])
+df = pd.DataFrame(records).sort_values(PATIENT, kind="stable", ignore_index=True)
+
+# Plot: reads only df and the constants above
+patients = df.drop_duplicates(PATIENT).sort_values(DURATION, ascending=False, ignore_index=True)
+n_patients = len(patients)
+row_of = {pid: row for row, pid in enumerate(patients[PATIENT])}
+# Longest bar at the top: the highest row index
+y_rows = n_patients - 1 - np.arange(n_patients)
+arms = list(df[ARM].unique())
+arm_colors = dict(zip(arms, IMPRINT_PALETTE, strict=False))
+
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-# Horizontal bars
+# Horizontal bars, one per patient, coloured by treatment arm
 bar_height = 0.55
-for idx, (dur, arm, ongoing) in enumerate(zip(sorted_dur, sorted_arms, sorted_ongoing, strict=False)):
-    color = ARM_COLORS[arm]
-    ax.barh(idx, dur, height=bar_height, color=color, alpha=0.82, left=0, zorder=2)
-    if ongoing:
+for y, dur, arm, ongoing in zip(y_rows, patients[DURATION], patients[ARM], patients[ONGOING], strict=True):
+    color = arm_colors[arm]
+    ax.barh(y, dur, height=bar_height, color=color, alpha=0.82, left=0, edgecolor="none", zorder=2)
+    if pd.notna(ongoing) and ongoing:
         ax.annotate(
             "",
-            xy=(dur + 0.95, idx),
-            xytext=(dur + 0.08, idx),
+            xy=(dur + 0.95, y),
+            xytext=(dur + 0.08, y),
             arrowprops={"arrowstyle": "-|>", "color": color, "lw": 1.6, "mutation_scale": 11},
             zorder=3,
         )
 
-# Event markers — sns.scatterplot for seaborn idiomatic usage
-for etype, style in EVENT_STYLES.items():
-    mask = events_df["event_type"] == etype
-    if mask.sum() > 0:
-        sns.scatterplot(
-            data=events_df[mask],
-            x="time",
-            y="patient_idx",
-            ax=ax,
-            marker=style["marker"],
-            color=style["color"],
-            s=style["size"],
-            zorder=5,
-            edgecolor=PAGE_BG,
-            linewidth=0.5,
-            legend=False,
-        )
+# Event markers: one scatterplot call, event type encoded by hue, style and size
+events = df.dropna(subset=[EVENT])
+# Known event types keep their style; any other event type in the table gets a fallback
+event_styles = {}
+for k, name in enumerate(events[EVENT].unique()):
+    fallback = {"marker": "o", "color": IMPRINT_PALETTE[(k + 3) % len(IMPRINT_PALETTE)], "size": 75}
+    event_styles[name] = EVENT_STYLES.get(name, fallback)
+sns.scatterplot(
+    x=events[EVENT_TIME],
+    y=events[PATIENT].map(lambda pid: y_rows[row_of[pid]]),
+    hue=events[EVENT],
+    style=events[EVENT],
+    size=events[EVENT],
+    palette={name: st["color"] for name, st in event_styles.items()},
+    markers={name: st["marker"] for name, st in event_styles.items()},
+    sizes={name: st["size"] for name, st in event_styles.items()},
+    ax=ax,
+    zorder=5,
+    edgecolor=PAGE_BG,
+    linewidth=0.5,
+    legend=False,
+)
 
 # Axes styling
-ax.set_yticks(range(n_patients))
-ax.set_yticklabels(sorted_ids)
-ax.set_xlabel("Time on Study (months)", fontsize=10, color=INK)
+ax.set_yticks(y_rows)
+ax.set_yticklabels(patients[PATIENT])
+ax.set_xlabel(DURATION, fontsize=10, color=INK)
 ax.set_ylabel("")
-ax.set_xlim(0, sorted_dur.max() + 2.8)
+ax.set_xlim(0, patients[DURATION].max() + 2.8)
 ax.set_ylim(-0.65, n_patients - 0.35)
 
 ax.tick_params(axis="x", which="both", length=0, labelsize=8, colors=INK_SOFT)
-ax.tick_params(axis="y", which="both", length=0, labelsize=7.5, colors=INK_SOFT)
+ax.tick_params(axis="y", which="both", length=0, labelsize=8, colors=INK_SOFT)
 
 # Title
 title = "swimmer-clinical-timeline · python · seaborn · anyplot.ai"
@@ -153,14 +160,14 @@ ax.xaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK, zorder=0)
 ax.set_axisbelow(True)
 
 # Storytelling annotation — median duration comparison between arms
-arm_a_med = np.median([sorted_dur[i] for i, arm in enumerate(sorted_arms) if "Arm A" in arm])
-arm_b_med = np.median([sorted_dur[i] for i, arm in enumerate(sorted_arms) if "Arm B" in arm])
+medians = patients.groupby(ARM, sort=False)[DURATION].median()
+median_text = "  |  ".join(f"{arm.split(' (')[0]}: {med:.1f} mo" for arm, med in medians.items())
 ax.text(
     0.98,
-    0.97,
-    f"Median duration — Arm A: {arm_a_med:.1f} mo  |  Arm B: {arm_b_med:.1f} mo",
+    0.60,
+    f"Median duration — {median_text}",
     transform=ax.transAxes,
-    fontsize=7,
+    fontsize=8,
     color=INK_MUTED,
     ha="right",
     va="top",
@@ -168,7 +175,7 @@ ax.text(
 )
 
 # Legend — treatment arms + event types + ongoing indicator
-arm_handles = [mpatches.Patch(color=ARM_COLORS[arm], alpha=0.82, label=arm) for arm in ARM_COLORS]
+arm_handles = [mpatches.Patch(color=arm_colors[arm], alpha=0.82, label=arm) for arm in arms]
 event_handles = [
     Line2D(
         [0],
@@ -179,9 +186,9 @@ event_handles = [
         markersize=7,
         markeredgewidth=0.5,
         markeredgecolor=PAGE_BG,
-        label=style["label"],
+        label=name,
     )
-    for style in EVENT_STYLES.values()
+    for name, style in event_styles.items()
 ]
 ongoing_handle = Line2D(
     [0],
@@ -196,7 +203,7 @@ ongoing_handle = Line2D(
 
 legend = ax.legend(
     handles=arm_handles + event_handles + [ongoing_handle],
-    fontsize=7,
+    fontsize=8,
     loc="lower right",
     ncol=2,
     framealpha=0.92,

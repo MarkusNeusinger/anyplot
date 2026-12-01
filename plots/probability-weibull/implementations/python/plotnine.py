@@ -1,7 +1,7 @@
 """ anyplot.ai
 probability-weibull: Weibull Probability Plot for Reliability Analysis
-Library: plotnine 0.15.5 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-07
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-11-30
 """
 
 import os
@@ -30,13 +30,11 @@ from plotnine import (  # noqa: E402
     geom_line,
     geom_point,
     geom_ribbon,
-    geom_segment,
     ggplot,
     guide_legend,
     guides,
     labs,
     scale_color_manual,
-    scale_fill_manual,
     scale_shape_manual,
     scale_x_log10,
     scale_y_continuous,
@@ -59,44 +57,60 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 FIT_COLOR = IMPRINT_PALETTE[2]  # blue — Weibull regression line & band
 CHAR_COLOR = IMPRINT_PALETTE[4]  # matte red — characteristic life focal point
 
-# Data — turbine blade fatigue-life: 25 failures + 7 censored
+# Constants
+CHAR_PROB = 0.632  # cumulative failure probability at the characteristic life eta
+PROB_LEVELS = [0.01, 0.05, 0.10, 0.20, 0.40, CHAR_PROB, 0.80, 0.90, 0.99]  # y-axis ticks
+BREAK_STEPS = [1, 2, 3, 5, 7]  # leading digits of the time-axis ticks
+
+# Columns: set these to your table's column names
+TIME = "Time to Failure (hours)"  # role: time_to_failure
+IS_CENSORED = "Right-censored"  # role: is_censored
+PROB = "Cumulative Failure Probability"  # role: cumulative_probability
+STATUS = "Observation"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lifetimes.csv")
+# Turbine blade fatigue-life: 25 failures + 7 censored
 np.random.seed(42)
-n_failures = 25
-n_censored = 7
+failure_times = np.sort(stats.weibull_min.rvs(c=2.8, scale=5000, size=25))
+censored_times = np.sort(stats.uniform.rvs(loc=1000, scale=5000, size=7))
+df = pd.DataFrame(
+    {
+        TIME: np.concatenate([failure_times, censored_times]),
+        IS_CENSORED: [False] * len(failure_times) + [True] * len(censored_times),
+    }
+)
+df = df.sort_values(TIME, ignore_index=True)
 
-failure_times = np.sort(stats.weibull_min.rvs(c=2.8, scale=5000, size=n_failures))
-censored_times = np.sort(stats.uniform.rvs(loc=1000, scale=5000, size=n_censored))
+# Plot
+censored = df[IS_CENSORED].fillna(False).to_numpy(dtype=bool)
+df[STATUS] = np.where(censored, "Censored", "Failure")
+n_failures = int((~censored).sum())
+n_censored = int(censored.sum())
 
-all_times = np.concatenate([failure_times, censored_times])
-is_failure = np.array([True] * n_failures + [False] * n_censored)
-
-sort_idx = np.argsort(all_times)
-all_times = all_times[sort_idx]
-is_failure = is_failure[sort_idx]
-
-failure_order = np.cumsum(is_failure)
-median_rank = np.where(is_failure, (failure_order - 0.3) / (n_failures + 0.4), np.nan)
-weibull_y = np.where(is_failure, np.log(-np.log(1 - median_rank)), np.nan)
-
-df = pd.DataFrame({"time": all_times, "weibull_y": weibull_y, "status": np.where(is_failure, "Failure", "Censored")})
+# Median-rank plotting positions (i - 0.3) / (n + 0.4) on the linearised Weibull scale ln(-ln(1 - F))
+failure_order = np.cumsum(~censored)
+df[PROB] = np.where(censored, np.nan, (failure_order - 0.3) / (n_failures + 0.4))
+weibull_y = np.log(-np.log(1 - df[PROB]))
 
 # Weibull regression on ln(time) vs ln(-ln(1-F))
-failures_df = df[df["status"] == "Failure"].dropna()
-log_times = np.log(failures_df["time"].values)
-slope, intercept, r_value, _, _ = stats.linregress(log_times, failures_df["weibull_y"].values)
+is_fail = ~censored
+log_times = np.log(df.loc[is_fail, TIME].to_numpy())
+failure_y = weibull_y[is_fail].to_numpy()
+slope, intercept, r_value, _, _ = stats.linregress(log_times, failure_y)
 beta = slope
 eta = np.exp(-intercept / beta)
 
 # Fitted line and 95% prediction band (in raw time units for scale_x_log10)
-log_time_range = np.linspace(np.log(all_times.min() * 0.7), np.log(all_times.max() * 1.3), 200)
+t_min, t_max = df[TIME].min() * 0.7, df[TIME].max() * 1.3
+log_time_range = np.linspace(np.log(t_min), np.log(t_max), 200)
 fitted_y = beta * log_time_range + intercept
 
-n_fit = len(failures_df)
+n_fit = len(log_times)
 x_mean = log_times.mean()
 x_ss = ((log_times - x_mean) ** 2).sum()
-residuals = failures_df["weibull_y"].values - (beta * log_times + intercept)
+residuals = failure_y - (beta * log_times + intercept)
 mse = (residuals**2).sum() / (n_fit - 2)
-se_pred = np.sqrt(mse * (1 + 1 / n_fit + (log_time_range - x_mean) ** 2 / x_ss))
+se_pred = np.sqrt(mse * (1 + 1 / max(n_fit, 1) + (log_time_range - x_mean) ** 2 / x_ss))
 t_crit = stats.t.ppf(0.975, n_fit - 2)
 
 fit_df = pd.DataFrame(
@@ -109,28 +123,25 @@ fit_df = pd.DataFrame(
 )
 
 # Y-axis: Weibull probability scale (linearised CDF)
-prob_levels = np.array([0.01, 0.05, 0.10, 0.20, 0.40, 0.632, 0.80, 0.90, 0.99])
+prob_levels = np.array(PROB_LEVELS)
 weibull_ticks = np.log(-np.log(1 - prob_levels))
 prob_labels = [f"{p * 100:.1f}%".replace(".0%", "%") for p in prob_levels]
 
 # X-axis breaks (raw time, scale_x_log10 handles the transform)
-x_tick_values = [1000, 2000, 3000, 5000, 7000, 10000]
+decades = range(int(np.floor(np.log10(t_min))), int(np.ceil(np.log10(t_max))) + 1)
+x_tick_values = [m * 10**d for d in decades for m in BREAK_STEPS if t_min <= m * 10**d <= t_max]
 x_labels = [f"{v:,}" for v in x_tick_values]
 
-# Reference values
-ref_y = np.log(-np.log(1 - 0.632))  # ≈ 0: characteristic life on Weibull y-scale
+# Reference value: characteristic life on the Weibull y-scale (ln(-ln(1 - 0.632)) is about 0)
+ref_y = np.log(-np.log(1 - CHAR_PROB))
 
-# Scatter dataframes (raw time units)
-failures_plot = failures_df[["time", "weibull_y"]].assign(Status="Failure")
-censored_plot = df[df["status"] == "Censored"][["time"]].assign(weibull_y=weibull_ticks[0] + 0.18, Status="Censored")
-scatter_df = pd.concat([failures_plot, censored_plot], ignore_index=True)
-
+# Scatter dataframe: failures at their plotting position, censored in a row above the lowest tick
+scatter_df = df[[TIME, STATUS]].assign(weibull_y=np.where(censored, weibull_ticks[0] + 0.18, weibull_y))
 highlight_df = pd.DataFrame({"time": [eta], "weibull_y": [ref_y]})
 
 # Annotation positions in data space (time units for x; Weibull-y for y)
-# Shift further right to avoid crowding with high-probability scatter points
-annot_time = eta * 1.55
-annot_y = ref_y + 0.42
+annot_time = eta * 1.12
+annot_y = ref_y - 0.55
 
 plot = (
     ggplot()
@@ -139,34 +150,40 @@ plot = (
     # Weibull regression line
     + geom_line(fit_df, aes(x="time", y="weibull_y"), color=FIT_COLOR, size=0.9, alpha=0.85)
     # 63.2% horizontal reference (dashed guide)
-    + geom_segment(
-        aes(x=x_tick_values[0] * 0.75, xend=eta, y=ref_y, yend=ref_y),
+    + annotate(
+        "segment",
+        x=fit_df["time"].min(),
+        xend=eta,
+        y=ref_y,
+        yend=ref_y,
         linetype="dashed",
         color=INK_MUTED,
         size=0.35,
         alpha=0.65,
     )
     # Vertical drop guide to x-axis
-    + geom_segment(
-        aes(x=eta, xend=eta, y=weibull_ticks[0] - 0.1, yend=ref_y),
+    + annotate(
+        "segment",
+        x=eta,
+        xend=eta,
+        y=weibull_ticks[0] - 0.1,
+        yend=ref_y,
         linetype="dashed",
         color=INK_MUTED,
         size=0.35,
         alpha=0.65,
     )
     # Failure and censored data points
-    + geom_point(
-        scatter_df, aes(x="time", y="weibull_y", color="Status", shape="Status"), size=2.8, alpha=0.82, stroke=0.3
-    )
+    + geom_point(scatter_df, aes(x=TIME, y="weibull_y", color=STATUS, shape=STATUS), size=2.8, alpha=0.82, stroke=0.3)
     # Characteristic life diamond marker
     + geom_point(
         highlight_df,
         aes(x="time", y="weibull_y"),
         color=CHAR_COLOR,
         fill=CHAR_COLOR,
-        size=4.5,
+        size=3,
         shape="D",
-        alpha=0.95,
+        alpha=0.6,
         show_legend=False,
     )
     # Eta annotation label
@@ -175,15 +192,19 @@ plot = (
         x=annot_time,
         y=annot_y,
         label=f"η = {eta:,.0f} hrs (63.2%)",
-        size=3.5,
+        size=8,
         ha="left",
         color=CHAR_COLOR,
         fontweight="bold",
         fontstyle="italic",
     )
     # Thin connector from annotation to diamond
-    + geom_segment(
-        aes(x=annot_time * 0.98, xend=eta * 1.02, y=annot_y - 0.10, yend=ref_y + 0.05),
+    + annotate(
+        "segment",
+        x=annot_time * 0.98,
+        xend=eta * 1.02,
+        y=annot_y + 0.12,
+        yend=ref_y - 0.06,
         color=CHAR_COLOR,
         size=0.28,
         alpha=0.50,
@@ -194,7 +215,7 @@ plot = (
         x=x_tick_values[0] * 1.06,
         y=weibull_ticks[-2] + 0.22,
         label=f"β = {beta:.2f}  ·  η = {eta:,.0f} hrs  ·  R² = {r_value**2:.3f}",
-        size=3.5,
+        size=8,
         ha="left",
         va="top",
         color=FIT_COLOR,
@@ -203,24 +224,19 @@ plot = (
     # Scales — Imprint palette: failures=green (first), censored=lavender (second)
     + scale_color_manual(
         values={"Failure": IMPRINT_PALETTE[0], "Censored": IMPRINT_PALETTE[1]},
-        name="Observation",
+        name=STATUS,
         limits=["Failure", "Censored"],
     )
-    + scale_shape_manual(values={"Failure": "o", "Censored": "^"}, name="Observation", limits=["Failure", "Censored"])
-    + scale_fill_manual(
-        values={"Failure": IMPRINT_PALETTE[0], "Censored": IMPRINT_PALETTE[1]},
-        name="Observation",
-        limits=["Failure", "Censored"],
-    )
+    + scale_shape_manual(values={"Failure": "o", "Censored": "^"}, name=STATUS, limits=["Failure", "Censored"])
     # scale_x_log10: idiomatic plotnine/ggplot2 log axis (no manual ln transform needed)
     + scale_x_log10(breaks=x_tick_values, labels=x_labels)
     + scale_y_continuous(breaks=weibull_ticks.tolist(), labels=prob_labels)
     + guides(color=guide_legend(override_aes={"size": 3.5, "alpha": 1}))
     + labs(
-        x="Time to Failure (hours)",
-        y="Cumulative Failure Probability",
-        title="probability-weibull · plotnine · anyplot.ai",
-        caption="Turbine blade fatigue-life — 25 failures, 7 censored observations",
+        x=TIME,
+        y=PROB,
+        title="probability-weibull · python · plotnine · anyplot.ai",
+        caption=f"Turbine blade fatigue-life — {n_failures} failures, {n_censored} censored observations",
     )
     + theme_minimal(base_family="sans-serif")
     + theme(

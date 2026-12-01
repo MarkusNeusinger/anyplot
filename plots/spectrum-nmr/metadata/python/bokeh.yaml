@@ -12,97 +12,99 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/bokeh/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Perfect canvas dimensions (3200×1800) with CDP viewport override preventing headless
-    Chrome shrink bug
-  - 'Full spec compliance: reversed x-axis, all NMR splitting patterns, peak labels
-    with chemical group names and shift values, TMS dashed reference'
-  - Scientifically accurate ethanol 1H NMR with correct chemical shifts and J-coupling
-    constants
-  - All font sizes explicitly set with length-aware title scaling formula; both themes
-    fully readable
-  - 'Clean, idiomatic Bokeh usage: ColumnDataSource, HoverTool vline mode, varea fill,
-    Span model — distinctive library features used well'
+  - 'Ethanol spectrum true to the chemistry: 1:2:1 triplet at 1.18 ppm, 1:3:3:1 quartet
+    at 3.69 ppm, OH singlet at 2.61 ppm and the TMS singlet at 0 ppm, all sharp and
+    resolved on a flat baseline'
+  - Reversed ppm axis and two-line peak labels that name each proton group and its
+    multiplicity above its shift value
+  - 'Idiomatic Bokeh: a ColumnDataSource feeds line and varea by field name; Span
+    and Label are layout models'
+  - HoverTool in vline mode reports group, shift and intensity in the HTML view
+  - Theme tokens threaded through every chrome element; both renders readable
   weaknesses:
-  - Region shading fill_alpha=0.06 is nearly invisible in dark mode — increase to
-    0.08-0.10 for dark renders
-  - 'DE-01: Design is above defaults but missing intentional visual hierarchy that
-    would rate strong design — adding region labels or differentiating shading per
-    functional group would lift this'
-  - 'DE-03: Storytelling could be strengthened by adding a brief annotation note or
-    more prominent visual emphasis on the tallest peak'
-  - 'LM-02: Group proximity logic in ColumnDataSource groups array could be more precise
-    for adjacent regions'
+  - 'DE-02 (dark): a thin gray box encloses the plot area at its top and right edges
+    in the dark render, against the L-shaped frame rule → no top or right border,
+    as in the light render. Likely cause: the headless-Chrome page background not
+    set to PAGE_BG, leaving a border around the canvas.'
+  - 'VQ-01 (both): the four peak labels are set at 22pt, well below the 34pt tick
+    labels, and read small for the key annotations of the plot → about 30-34pt (+8
+    to +12 pt). Likely cause: Label text_font_size="22pt".'
+  - 'SC-03 (both): the y axis runs to 1.45 while the tallest line peaks at 1.0 and
+    the highest label ends near 1.12, leaving the top fifth of the plot empty → end
+    the range just above the labels, about 1.2 (-0.25). Likely cause: p.y_range.end
+    = 1.45 * top.'
+  - 'Suggestion: region shading at alpha 0.06 is barely visible on the dark page;
+    a stronger alpha would keep the grouping visible.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct
-      Chrome: Title "¹H NMR Spectrum of Ethanol · spectrum-nmr · python · bokeh · anyplot.ai" bold dark ink ~80% width (expected for long title). Axis labels "Chemical Shift (ppm)" and "Intensity (a.u.)" in dark ink. Tick labels in INK_SOFT dark gray. All readable.
-      Data: Single spectrum line + filled area in brand green #009E73. Subtle green region shading (alpha=0.06) behind peaks. Dashed vertical TMS reference at 0 ppm. Four peak annotation labels (CH₂ quartet, OH singlet, CH₃ triplet, TMS) in dark bold text above peaks.
+      Background: warm off-white #FAF8F1 across canvas and plot area.
+      Chrome: bold title "¹H NMR Spectrum of Ethanol · spectrum-nmr · python · bokeh · anyplot.ai" at about 70% width in dark ink; italic axis titles "Chemical Shift (ppm)" and "Intensity (a.u.)"; gray tick labels; x axis reversed 12 to 0; faint horizontal grid only; L-shaped frame. All readable.
+      Data: one #009E73 trace with a light green fill below it; quartet near 3.69, singlet at 2.61, triplet at 1.18, TMS singlet at 0 with a dashed muted vertical line; four faint green shaded bands behind the signals; bold dark two-line labels (group and ppm) above each signal at a small size.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct
-      Chrome: Title, axis labels, tick labels all in light cream (#F0EFE8 / #B8B7B0) — clearly readable against dark background. No dark-on-dark failures. Subtle y-axis grid lines visible.
-      Data: Spectrum line and filled area remain identical brand green #009E73 — unchanged from light render. Dashed TMS reference visible. Region shading very subtle (alpha=0.06 on dark bg) but present. Peak annotation labels in light cream.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light cream, tick labels in light gray, faint grid; no dark-on-dark text; a thin gray box encloses the plot area at the top and right edges.
+      Data: trace and fill in the same #009E73 as the light render; shaded bands very faint; peak labels in light cream and readable.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 47pt (length-scaled), axis
-          labels 42pt, tick labels 34pt, annotations 22pt. Both themes fully readable.'
+        comment: All sizes set explicitly (title 47pt length-scaled, axis titles 42pt,
+          ticks 34pt), readable in both themes; the peak labels at 22pt read small
+          beside the 34pt ticks (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Peak annotation labels positioned above peaks with clear separation.
-          No collisions in either render.
+        comment: No text collides with text or data; every peak label clears its peak
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6000-point dense spectral data correctly rendered as line+area, not
-          scatter. Line width 2.5 appropriate. Filled area alpha=0.12 adds depth.
+        comment: 6000-point trace as a 2.5 px line over a 0.12-alpha fill; every multiplet
+          line is visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Single-series brand green #009E73. Strong contrast on both surfaces.
-          CVD-safe.'
+        comment: Single green series, strong contrast on both surfaces, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800 confirmed. CDP viewport override prevents 1800->1661
-          shrink bug. min_border values adequate. No clipping.
+        comment: 3200x1800, plot fills the canvas, nothing cut off, balanced axis
+          labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift (ppm) and Intensity (a.u.) — both descriptive with
-          units.
+        comment: Chemical Shift (ppm) and Intensity (a.u.), both with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Single series #009E73. Backgrounds #FAF8F1/#1A1A17. All chrome tokens
-          theme-adaptive. Both renders compliant.'
+        comment: 'Trace #009E73, backgrounds #FAF8F1 / #1A1A17, all chrome from theme
+          tokens'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,26 +112,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: filled area, region shading, dashed TMS reference,
-          good typography. Not quite strong design — could differentiate region shading
-          per functional group.'
+        comment: 'Beyond baseline: two-line bold peak labels naming the group and
+          multiplicity over the shift, green fill under the trace, dashed muted TMS
+          span'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: L-shaped frame, x-grid disabled, y-grid alpha=0.12, minor ticks disabled.
-          Region shading fill_alpha=0.06 nearly invisible in dark mode.
+        passed: false
+        comment: x-grid off and a faint y-grid chosen for a spectrum; the dark render
+          shows a gray box around the plot area at its top and right (defect line)
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good storytelling: labeled peaks with chemical group names and shift
-          values guide viewer through ethanol structure. Regional shading provides
-          context.'
+        comment: Region shading groups each multiplet into one signal, and the labels
+          name the proton group, guiding the eye through the ethanol structure beyond
+          the required ppm labels
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,30 +139,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct NMR spectrum: intensity vs chemical shift line plot with
-          reversed x-axis.'
+        comment: 'Correct NMR spectrum: one continuous intensity trace against ppm'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Reversed x-axis, splitting patterns (singlet/triplet/quartet), peak
-          labels with ppm values, TMS reference with dashed line, clean baseline all
-          present.
+        comment: Reversed x axis (C1), sharp resolved peaks on a flat baseline (C2),
+          1:2:1 triplet and 1:3:3:1 quartet symmetric and evenly spaced (C3), every
+          signal labelled with its shift (C4), TMS singlet at 0 ppm at the right end
+          (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: x=chemical shift ppm, y=intensity a.u., x-range correctly reversed
-          (12.0, -0.5). All peaks visible.
+        comment: x = ppm reversed 12 to -0.5, y = intensity from zero; the y axis
+          runs to 1.45 while the tallest line is 1.0 and the highest label ends near
+          1.12 (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: 1H NMR Spectrum of Ethanol · spectrum-nmr · python · bokeh
-          · anyplot.ai — correct format. No legend needed (single series).'
+        comment: Title in the mandated format with a descriptive prefix; single series
+          needs no legend, the shaded regions are named by their peak labels
     data_quality:
       score: 15
       max: 15
@@ -170,23 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All splitting patterns: singlet (OH), triplet (CH3 1:2:1), quartet
-          (CH2 1:3:3:1), TMS reference. Lorentzian lineshapes, J-coupling, baseline
-          noise.'
+        comment: Singlet, triplet, quartet and the TMS reference all shown with Lorentzian
+          line shapes
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Synthetic 1H NMR of ethanol — classic, neutral, scientifically standard
-          textbook example.
+        comment: Ethanol 1H NMR, the textbook neutral example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CH3 1.18 ppm, CH2 3.69 ppm, OH 2.61 ppm, TMS 0.00 ppm — all factually
-          correct. J-coupling 0.07 (~7 Hz) appropriate for vicinal H-H coupling.
+        comment: 'Checked in code and render: CH3 1.18, OH 2.61, CH2 3.69, TMS 0.00
+          ppm; intensities 1:2:1 and 1:3:3:1; J = 0.07 ppm (7 Hz at 100 MHz)'
     code_quality:
       score: 10
       max: 10
@@ -196,56 +197,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports -> data -> figure -> chrome -> save. No functions
-          or classes.'
+        comment: 'Reads top to bottom: imports, data, plot, save; no functions or
+          classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before noise generation.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. sys/os/pathlib/time all necessary for the execution
-          pattern.
+        comment: Every import used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-structured. sys.path manipulation necessary and documented.
-          Title fontsize scaling formula appropriate.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Current Bokeh 3.x API
-          throughout.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the current Bokeh
+          3 API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource for all data, figure() with constructor config,
-          add_layout() for Span and Label, HoverTool with vline mode, output_file()/save().
-          Textbook idiomatic Bokeh.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: varea (Bokeh-specific area fill), Span model, Label models for annotations,
-          HoverTool vline with rich tooltip (group/shift/intensity). Interactive HTML
-          is Bokeh's key strength, used meaningfully.
+        comment: ColumnDataSource feeding line and varea by field name, Span and Label
+          added as layout models, figure() configured in the constructor
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: varea fill under the trace and a HoverTool in vline mode reading
+          group, shift and intensity from the source in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15461
+    code: no_defect_improvement
+    note: '#15461 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies:
   - selenium

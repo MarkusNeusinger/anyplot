@@ -1,12 +1,13 @@
 """ anyplot.ai
 funnel-meta-analysis: Meta-Analysis Funnel Plot for Publication Bias
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 88/100 | Updated: 2026-06-10
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-11-30
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -30,31 +31,63 @@ FUNNEL_LINE_95 = "rgba(68,103,163,0.45)" if THEME == "light" else "rgba(68,103,1
 FUNNEL_FILL_99 = "rgba(68,103,163,0.05)" if THEME == "light" else "rgba(68,103,163,0.08)"
 FUNNEL_LINE_99 = "rgba(68,103,163,0.18)" if THEME == "light" else "rgba(68,103,163,0.30)"
 
-# Data: 15 RCTs comparing drug vs placebo — log odds ratios and standard errors
-np.random.seed(42)
+# Column constants
+STUDY = "Study"  # role: study
+EFFECT_SIZE = "Log Odds Ratio"  # role: effect_size
+STD_ERROR = "Standard Error"  # role: std_error
 
-studies = [
-    "Adams et al. 2016",
-    "Baker et al. 2017",
-    "Chen et al. 2017",
-    "Davis & Park 2018",
-    "Evans et al. 2018",
-    "Fischer 2019",
-    "Gupta et al. 2019",
-    "Harris et al. 2020",
-    "Ibrahim et al. 2020",
-    "Jensen & Liu 2021",
-    "Kim et al. 2021",
-    "Lambert et al. 2022",
-    "Morales et al. 2022",
-    "Nielsen 2023",
-    "Olsen et al. 2023",
-]
+# Constants
+NULL_EFFECT = 0.0  # no effect on the log odds ratio scale
+Z_95 = 1.96
+Z_99 = 2.576
 
-log_or = np.array(
-    [-0.52, -0.38, -0.71, -0.15, -0.45, -0.63, -0.29, -0.55, -0.42, -0.33, -0.80, -0.48, -0.36, -0.61, -0.10]
+# Data: replace this block with your own table, for example df = pd.read_csv("studies.csv")
+# 15 RCTs comparing drug vs placebo — log odds ratios and standard errors
+df = pd.DataFrame(
+    {
+        STUDY: [
+            "Adams et al. 2016",
+            "Baker et al. 2017",
+            "Chen et al. 2017",
+            "Davis & Park 2018",
+            "Evans et al. 2018",
+            "Fischer 2019",
+            "Gupta et al. 2019",
+            "Harris et al. 2020",
+            "Ibrahim et al. 2020",
+            "Jensen & Liu 2021",
+            "Kim et al. 2021",
+            "Lambert et al. 2022",
+            "Morales et al. 2022",
+            "Nielsen 2023",
+            "Olsen et al. 2023",
+        ],
+        EFFECT_SIZE: [
+            -0.68,
+            -0.3,
+            -0.66,
+            -0.34,
+            -0.46,
+            -0.78,
+            -0.22,
+            -0.55,
+            -0.58,
+            -0.3,
+            -0.8,
+            -0.4,
+            -0.44,
+            -0.52,
+            -0.16,
+        ],
+        STD_ERROR: [0.18, 0.25, 0.12, 0.30, 0.20, 0.15, 0.28, 0.17, 0.22, 0.26, 0.11, 0.19, 0.24, 0.14, 0.35],
+    }
 )
-std_error = np.array([0.18, 0.25, 0.12, 0.30, 0.20, 0.15, 0.28, 0.17, 0.22, 0.26, 0.11, 0.19, 0.24, 0.14, 0.35])
+
+# Plot
+df = df.dropna(subset=[EFFECT_SIZE, STD_ERROR])
+studies = df[STUDY].to_numpy()
+log_or = df[EFFECT_SIZE].to_numpy(dtype=float)
+std_error = df[STD_ERROR].to_numpy(dtype=float)
 
 # Inverse-variance weights and pooled effect
 weights = 1.0 / std_error**2
@@ -66,16 +99,16 @@ w_norm = weights / weights.max()
 marker_sizes = 14 + w_norm * 20  # 14–34 px range
 
 # Classify studies inside vs outside the 95% funnel
-outside_funnel = np.abs(log_or - pooled_effect) > 1.96 * std_error
+outside_funnel = np.abs(log_or - pooled_effect) > Z_95 * std_error
 inside_funnel = ~outside_funnel
 
 # Funnel boundary lines
 se_max = max(std_error) * 1.1
 se_range = np.linspace(0, se_max, 200)
-upper_95 = pooled_effect + 1.96 * se_range
-lower_95 = pooled_effect - 1.96 * se_range
-upper_99 = pooled_effect + 2.576 * se_range
-lower_99 = pooled_effect - 2.576 * se_range
+upper_95 = pooled_effect + Z_95 * se_range
+lower_95 = pooled_effect - Z_95 * se_range
+upper_99 = pooled_effect + Z_99 * se_range
+lower_99 = pooled_effect - Z_99 * se_range
 
 # Build figure
 fig = go.Figure()
@@ -111,7 +144,7 @@ fig.add_trace(
 # Null effect dashed reference line
 fig.add_trace(
     go.Scatter(
-        x=[0, 0],
+        x=[NULL_EFFECT, NULL_EFFECT],
         y=[0, se_max],
         mode="lines",
         line={"color": INK_SOFT, "width": 1.5, "dash": "dash"},
@@ -154,7 +187,7 @@ if inside_funnel.any():
                 "size": marker_sizes[inside_funnel],
                 "symbol": "circle",
                 "color": BRAND,
-                "line": {"color": "#006B4E", "width": 1.5},
+                "line": {"color": PAGE_BG, "width": 1.5},
                 "opacity": 0.88,
             },
             text=hover_inside,
@@ -186,7 +219,7 @@ if outside_funnel.any():
                 "size": marker_sizes[outside_funnel],
                 "symbol": "diamond",
                 "color": RED,
-                "line": {"color": "#7A1F1F", "width": 1.5},
+                "line": {"color": PAGE_BG, "width": 1.5},
                 "opacity": 0.88,
             },
             text=hover_outside,
@@ -216,17 +249,17 @@ fig.update_layout(
         "yanchor": "top",
     },
     xaxis={
-        "title": {"text": "Log Odds Ratio", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": EFFECT_SIZE, "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
         "linewidth": 1,
         "showline": True,
         "zeroline": False,
-        "range": [-1.15, 0.55],
+        "range": [log_or.min() - 0.35, max(log_or.max(), NULL_EFFECT) + 0.55],
     },
     yaxis={
-        "title": {"text": "Standard Error", "font": {"size": 12, "color": INK}, "standoff": 10},
+        "title": {"text": STD_ERROR, "font": {"size": 12, "color": INK}, "standoff": 10},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "gridcolor": GRID,
         "linecolor": INK_SOFT,
@@ -241,13 +274,13 @@ fig.update_layout(
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
         "font": {"size": 10, "color": INK_SOFT},
-        "x": 0.02,
+        "x": 0.99,
         "y": 0.98,
-        "xanchor": "left",
+        "xanchor": "right",
         "yanchor": "top",
     },
     hovermode="closest",
-    margin={"l": 80, "r": 40, "t": 80, "b": 60},
+    margin={"l": 80, "r": 40, "t": 60, "b": 60},
 )
 
 # Direction annotations
@@ -257,7 +290,7 @@ fig.add_annotation(
     y=se_max * 0.96,
     text="← Favors Treatment",
     showarrow=False,
-    font={"size": 11, "color": BRAND},
+    font={"size": 11, "color": INK_MUTED},
     xanchor="left",
 )
 fig.add_annotation(
@@ -273,7 +306,7 @@ fig.add_annotation(
 # Pooled and null labels near top of chart (where SE ≈ 0)
 fig.add_annotation(
     x=pooled_effect + 0.03,
-    y=0.005,
+    y=se_max * 0.015,
     text=f"Pooled ({pooled_effect:.2f})",
     showarrow=False,
     font={"size": 10, "color": BLUE},
@@ -281,19 +314,19 @@ fig.add_annotation(
     yanchor="top",
 )
 fig.add_annotation(
-    x=0.03,
-    y=0.005,
+    x=NULL_EFFECT - 0.03,
+    y=se_max * 0.015,
     text="Null (0)",
     showarrow=False,
     font={"size": 10, "color": INK_MUTED},
-    xanchor="left",
+    xanchor="right",
     yanchor="top",
 )
 
 # CI boundary labels — solid background for readability against funnel fill
 ci_label_se = se_max * 0.58
 fig.add_annotation(
-    x=pooled_effect + 1.96 * ci_label_se + 0.03,
+    x=pooled_effect + Z_95 * ci_label_se + 0.03,
     y=ci_label_se,
     text="95% CI",
     showarrow=False,
@@ -303,7 +336,7 @@ fig.add_annotation(
     xanchor="left",
 )
 fig.add_annotation(
-    x=pooled_effect + 2.576 * ci_label_se + 0.03,
+    x=pooled_effect + Z_99 * ci_label_se + 0.03,
     y=ci_label_se,
     text="99% CI",
     showarrow=False,

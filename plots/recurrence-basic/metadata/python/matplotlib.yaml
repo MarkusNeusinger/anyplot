@@ -2,137 +2,128 @@ library: matplotlib
 language: python
 specification_id: recurrence-basic
 created: '2026-03-14T22:47:20Z'
-updated: '2026-06-10T02:50:54Z'
+updated: '2026-11-30T23:07:49Z'
 generated_by: claude-sonnet
-workflow_run: 27249111242
+workflow_run: 46532676836
 issue: 4592
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Lorenz attractor ODE via solve_ivp with proper time-delay embedding (Takens dim=3,
-    τ=5) — scientifically accurate and reproducible
-  - 'Binary colormap uses Imprint brand green #009E73 against PAGE_BG — correct for
-    recurrence plot; single data element needs no legend'
-  - Regime annotations with elevated background boxes (ELEVATED_BG / INK_SOFT adaptive)
-    guide interpretation of periodic transient block and chaotic region
-  - RR=15.0% statistic computed and displayed with branded styling in corner box
-  - 'Both themes render correctly: chrome adapts fully (title, axis labels, tick labels,
-    spines, annotation boxes), data color stays constant #009E73'
-  - 'Perfect spec compliance: square 2400×2400 canvas, aspect=equal, time-delay embedding,
-    Euclidean distance, binary threshold, prominent diagonal'
+  - Binary recurrence matrix drawn with ax.imshow through a two-step ListedColormap([PAGE_BG,
+    BRAND]) and BoundaryNorm, interpolation='none' and origin='lower', so every recurrent
+    pair is a crisp Imprint-green cell on the theme page in both renders
+  - 'Faithful method: Lorenz x-component integrated with solve_ivp, Takens time-delay
+    embedding (dim=3, tau=5), Euclidean cdist and a percentile threshold; the main
+    diagonal, its mirror symmetry, diagonal line segments, laminar bands and the transient
+    block all show'
+  - Square 2400x2400 canvas with aspect='equal' and the axes filling it; title, italic
+    parameter subtitle, axis titles and ticks at the style-guide sizes with theme
+    tokens, readable in both themes
+  - 'Basic variant respected: a single recurrence matrix with no callouts, statistics
+    or reference layers'
+  - 'Adaptable structure: column-role constants and a Data block ending in df, with
+    the embedding, distances and threshold derived from df below it'
   weaknesses:
-  - Annotation text at fontsize=8 in both annotation boxes — borderline readable at
-    mobile scale (~400 px); raise to fontsize=9 for safety
-  - All four spines retained — appropriate for image/matrix plots but removing top+right
-    spines would improve visual refinement; consider keeping all four but lightening
-    the top+right spine color to INK_SOFT at lower linewidth
-  - 'LM-02 not fully maxed: scipy is an external dependency for ODE and distance computation;
-    matplotlib-specific distinctive features (BoundaryNorm+ListedColormap binary colormap)
-    are present but limited to that one element'
+  - 'Suggestion: the two FuncFormatter(lambda x, _: f"{int(x)}") calls reproduce what
+    the default ScalarFormatter already prints for integer tick positions; dropping
+    them would shorten the tick block.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct, not pure white
-      Chrome: title "recurrence-basic · python · matplotlib · anyplot.ai" at top in dark ink, fully readable; italic subtitle "Lorenz Attractor x-component | dim=3, τ=5, ε=percentile(15%)" in INK_MUTED; axis labels "Time Index" (both axes) in dark INK at 10pt; tick labels 0–400 at 8pt INK_SOFT — all readable
-      Data: brand green #009E73 recurrent points on warm off-white background; prominent lower-left periodic transient block; diagonal clearly visible; scattered diagonal-band pattern in chaotic region
-      Annotations: "periodic transient" and "chaotic regime" boxes with ELEVATED_BG fill and INK_SOFT border — text at fontsize=8, readable at full resolution but borderline at mobile scale; curved arrow for chaotic regime annotation
-      RR=15.0% stat box in bottom-right corner, brand green bold text on ELEVATED_BG
-      Legibility verdict: PASS (all elements readable at full resolution; annotation text marginally small)
+      Background: warm off-white, matches #FAF8F1 on the page and inside the axes; not pure white
+      Chrome: title "recurrence-basic · python · matplotlib · anyplot.ai" near the top in dark ink at 12 pt; italic muted subtitle "Lorenz x-component | dim=3, τ=5, ε=percentile(15%)"; "Time index" on both axes at 10 pt; ticks 0–400 every 100 with minor ticks at 50, 8 pt in INK_SOFT; all four spines in INK_SOFT framing the matrix — all readable
+      Data: a 490×490 binary recurrence matrix in brand green #009E73 on the page color; the main diagonal runs unbroken corner to corner, the pattern mirrors across it; a dense transient block at 0–125, laminar horizontal and vertical bands (≈150, 320, 355, 385, 440), many short diagonal segments and checkerboard patches in the chaotic part; neither nearly full nor nearly empty
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct, not pure black
-      Chrome: title in light-colored text (F0EFE8), fully visible; subtitle in muted light text; axis labels and tick labels in light tones (B8B7B0 range) — all clearly readable against dark background; no dark-on-dark failures observed
-      Data: brand green #009E73 identical to light render — confirmed; periodic block, diagonal, chaotic scatter all visible; green has excellent contrast against near-black background
-      Annotation boxes: elevated dark background #242420 with lighter border and light text — readable
-      RR box: green text on dark elevated background — visible
-      Legibility verdict: PASS — all text elements are light-colored against dark background; no dark-on-dark failures
+      Background: warm near-black, matches #1A1A17; not pure black
+      Chrome: title in near-white #F0EFE8, subtitle in muted light grey, axis titles light, tick labels and spines light grey #B8B7B0 — no dark-on-dark anywhere
+      Data: the recurrence cells are the same #009E73 as in the light render, with identical structure; green contrasts well on the dark page
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis labels 10pt, ticks 8pt all readable in both themes;
-          annotation text at fontsize=8 is borderline at mobile scale
+        comment: All sizes explicit and at the style-guide references (title 12, axis
+          titles 10, ticks 8, subtitle 9); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements; annotations well-positioned in unoccupied
-          regions
+        comment: No text collides with text or data; nothing drawn over the matrix
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Brand green points on PAGE_BG have excellent contrast; diagonal and
-          block structures clearly visible in both themes
+        comment: One cell per pair at interpolation='none'; diagonal segments and
+          blocks are crisp at full size
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Binary colormap: single Imprint green on background; sufficient
-          contrast in both themes'
+        comment: Binary green-on-page encoding, strong luminance contrast in both
+          themes, no hue-only distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400×2400 square canvas correct for symmetric matrix; canvas gate
-          passed; proportions balanced
+        comment: Square matrix on the square canvas; subplots_adjust lets the axes
+          fill it with balanced margins; title and subtitle close above the plot
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes labeled Time Index; suptitle in correct format; informative
-          subtitle with embedding parameters
+        comment: '''Time index'' on both axes as the Notes ask; a sample index has
+          no physical unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Recurrent points use #009E73 (Imprint position 1); backgrounds #FAF8F1/#1A1A17
-          correct; binary colormap appropriate for this plot type'
+        comment: 'Recurrent cells #009E73 in both renders; backgrounds #FAF8F1 / #1A1A17;
+          chrome theme-correct'
     design_excellence:
-      score: 12
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Custom binary colormap with brand green; regime annotations with
-          styled boxes; RR statistic display; clean typography hierarchy — above default
-          but not maximum sophistication
+        comment: 'The style-guide baseline: Imprint green, theme tokens, explicit
+          sizes; the italic muted parameter subtitle is a small hierarchy, nothing
+          decided clearly beyond it'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
         passed: true
-        comment: Minor ticks added for detail; no grid (appropriate for image plot);
-          annotation boxes with elevated background; all four spines retained (standard
-          for matrix plots but limits refinement score)
+        comment: 'Baseline: four spines frame the enclosed matrix (the style guide''s
+          exception), no grid, minor ticks; nothing beyond'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Regime annotations identify key structural features; RR=15% quantifies
-          density; visual distinction between periodic block and chaotic scatter guides
-          viewer; clear narrative of Lorenz dynamics
+        comment: Data displayed, the reader finds the transient block and chaotic
+          texture alone; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -142,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct recurrence plot: binary threshold, symmetric matrix, square
-          with equal aspect'
+        comment: Standard thresholded recurrence plot, single matrix, no excluded
+          layers (C5 met)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Time-delay embedding (Takens dim=3 delay=5), Euclidean distance via
-          cdist, binary threshold via percentile, main diagonal present
+        comment: Takens embedding, Euclidean distance, binary threshold, square equal-aspect
+          plot, diagonal filled and mirrored, structure neither full nor empty (C1–C3);
+          C4 not applicable
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes are time indices; aspect=equal; 500 points within 200-1000
-          spec range
+        comment: Both axes are the embedded time index 0–489; extent equals the data;
+          round ticks every 100
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: suptitle matches exact format; no legend appropriate for binary single-series
-          colormap
+        comment: Mandated title exact; binary single-color encoding needs no legend
+          (N/A)
     data_quality:
       score: 15
       max: 15
@@ -174,23 +166,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Lorenz attractor canonical example; time-delay embedding; percentile
-          threshold; RR stat; periodic transient and chaotic regime both visible
+        comment: Shows determinism (diagonal segments), laminar bands and a block
+          from the transient, i.e. all structures the Description names
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor is the canonical nonlinear recurrence plot example;
-          dim=3 delay=5 are scientifically standard parameters; 15th percentile threshold
-          is in typical range
+        comment: Lorenz attractor x-component, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 500 points within spec range; RR=15% typical for Lorenz; tick spacing
-          100 appropriate for 0-470 range
+        comment: 'Checked: matrix symmetric in both renders, diagonal complete, 500
+          samples → 490 embedded states (500 − 2·5) matching the axis extent, ε as
+          the 15th percentile matching the subtitle constant; no Check values in the
+          spec'
     code_quality:
       score: 10
       max: 10
@@ -200,66 +192,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; clear linear procedural structure
+        comment: Top to bottom; only the ODE lambda passed to solve_ivp and formatter
+          lambdas
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic Lorenz ODE with fixed initial conditions — reproducible
-          without seed
+        comment: Deterministic ODE with fixed initial conditions
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 7 imports used: os, matplotlib.pyplot, matplotlib.ticker, numpy,
-          matplotlib.colors (BoundaryNorm/ListedColormap), scipy.integrate, scipy.spatial.distance'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean organization; no fake UI; appropriate complexity for a recurrence
-          plot
+        comment: cdist and np.percentile do the computation; nothing written out that
+          a call provides
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches=tight on savefig; current
-          matplotlib 3.10 API
+        comment: Saves plot-{THEME}.png at 2400×2400, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses ax.imshow (Axes method); BoundaryNorm+ListedColormap for binary
-          colormap; MultipleLocator+FuncFormatter for tick control; origin=lower for
-          correct matrix orientation
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: BoundaryNorm+ListedColormap binary colormap is a matplotlib-specific
-          technique; minor tick locators; ax.annotate with connectionstyle arc; scipy
-          used as external dependency limiting native matplotlib showcase
+        comment: Axes-level imshow with origin='lower', interpolation='none', aspect='equal';
+          MultipleLocator major/minor tick control beyond the mandated setup
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: ListedColormap + BoundaryNorm for an exact two-class mapping is a
+          matplotlib colors idiom; otherwise generic
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T23:03:31Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
   - manual-ticks
   patterns:
   - data-generation
   - matrix-construction
-  dataprep:
-  - binning
+  - explicit-figure
+  dataprep: []
   styling:
-  - custom-colormap
+  - publication-ready

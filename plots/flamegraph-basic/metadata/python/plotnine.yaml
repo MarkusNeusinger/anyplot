@@ -2,149 +2,128 @@ library: plotnine
 language: python
 specification_id: flamegraph-basic
 created: '2026-03-14T20:27:02Z'
-updated: '2026-06-08T20:58:41Z'
-generated_by: claude-opus
-workflow_run: 27165064565
+updated: '2026-11-30T22:59:47Z'
+generated_by: claude-sonnet
+workflow_run: 46531607655
 issue: 4665
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - 'Excellent data storytelling: the hottest call path (main → request_handler →
-    route_dispatch → query_database → execute_sql → fetch_rows) is outlined with a
-    bold ink stroke and explicitly explained by the upper-right annotation — eye lands
-    on the bottleneck immediately.'
-  - 'Clean grammar-of-graphics composition: layered geom_rect (one for fills, one
-    filtered to the hot path for outline), geom_text for in-bar labels, theme_void()
-    for chartjunk-free chrome — pure plotnine idiom.'
-  - Width-encoded sample counts computed precisely with children laid out within each
-    parent's extent — siblings sum to parent width, no gaps, no overflow.
-  - Theme-adaptive chrome wired through correctly — PAGE_BG / INK / INK_SOFT tokens
-    cascade to background, title, bar text, legend frame, ticks, annotation, and even
-    the bar separator color.
-  - 'Dark-mode label contrast handled smartly: scale_color_identity + per-row label_color
-    flips text to dark INK on the lightest amber bars (samples < 200) where cream-on-amber
-    would be borderline — addresses attempt-1 feedback.'
-  - Stack-trace count (59 unique traces) is now comfortably inside the spec's 50–500
-    floor — addresses attempt-1 DQ-01 weakness.
-  - Annotation lifted to max_depth + 1.1 with ylim extended to max_depth + 1.3 — gives
-    the meta line breathing room above the topmost bar (addresses attempt-1 DE-02
-    weakness).
-  - Realistic, neutral CPU-profiling scenario (web request handling) with sensible
-    totals (1,000 samples) and a believable hierarchy.
-  - 'VQ-07 deviation is now explicitly documented in the file header with a clear
-    rationale: spec mandates a warm palette, all three stops are Imprint palette members
-    (#DDCC77, #BD8233, #AE3030).'
+  - Every callee sits directly on its caller and within its width; depth and parent
+    derived with vectorised pandas string ops on the semicolon stacks
+  - Labels are drawn only where the name fits its bar, so no text spills into a neighbour
+  - Warm fill scaled to samples from Imprint amber, ochre and matte red, with page-colored
+    separators keeping siblings distinct in both themes
+  - 'Pure plotnine grammar: geom_rect + geom_text with label colors carried as data
+    through scale_color_identity, theme_void for an axis-free flame graph'
   weaknesses:
-  - 'VQ-07 — continuous fill uses a custom 3-stop warm gradient (#DDCC77 → #BD8233
-    → #AE3030) via scale_fill_gradientn rather than the canonical imprint_seq (green→blue)
-    or imprint_div (red↔mid↔blue). All three stops are Imprint members and the deviation
-    is documented as a deliberate semantic exception (spec mandates warm yellows/oranges/reds),
-    but the style guide''s continuous-cmap rule is strict — net 1/2.'
-  - LM-01 / LM-02 — sys.path manipulation at module load to dodge the script-vs-package
-    name collision is a necessary workaround but slightly muddies the idiomatic-plotnine
-    read. Consider renaming the file artifact upstream (out of scope here, just a
-    note for the catalog).
+  - 'VQ-01 (light): the dark #1A1A17 labels on the two reddest fills, main on #AE3030
+    (about 2.7:1) and request_handler on about #B55032 (about 3.5:1), read weakly
+    while the dark render prints them cream → cream #F0EFE8 on every fill at or above
+    0.7 of the total in both themes (5.6:1 and 4.4:1). Likely cause: LABEL_COLOR defaults
+    to the theme''s INK, which is dark in the light theme, instead of a fixed cream
+    for the red end.'
+  - 'Suggestion: the fit threshold (0.0078 × name length) also drops render_template,
+    whose name would just fit its 110-sample bar.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — confirmed correct (not pure white, not dark).
-      Chrome: bold dark title "flamegraph-basic · python · plotnine · anyplot.ai" centered at top in INK #1A1A17, clearly visible. Upper-right meta annotation "Total: 1,000 samples  ·  outlined = hottest call path" in INK_SOFT #4A4A44 gray, readable. Bottom-centered horizontal "Samples" colorbar with bold INK title and INK_SOFT tick labels 100 / 500 / 1000. theme_void() correctly drops all axis chrome (flame graphs use no x/y axes).
-      Data: 7-row stacked flame graph as a pyramid — bottom row "main" in matte red #AE3030 (1,000 samples), "request_handler" red one level up, "route_dispatch" + "gc_collect" + "logging" in ochre, then progressively narrower amber #DDCC77 leaves at the top. 59 unique stack frames laid out left-to-right by sample count within each parent's extent. The hottest call path (main → request_handler → route_dispatch → query_database → execute_sql → fetch_rows) is overlaid with a thick dark INK stroke, drawing the eye straight to the bottleneck. Bar text in dark INK throughout — well-contrasted against every fill. Narrow bars correctly suppress their labels via the width-fraction gate.
-      Legibility verdict: PASS — every text element (title, meta annotation, in-bar labels, colorbar title + ticks) is sharply readable on the off-white surface.
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: bold dark title "flamegraph-basic · python · plotnine · anyplot.ai" centered at top; horizontal "Samples" colorbar at bottom center with dark bold title and grey ticks 100 / 500 / 1000. No axes (theme_void). All readable.
+      Data: 8-row flame graph, root "main" (matte red) full width at the bottom, "request_handler" red-orange, "route_dispatch" ochre, light-tan query_database, then amber frames up to the top row. Siblings separated by thin page-colored lines; flat stretches where a frame has nothing above it. Bold dark labels inside the bars wide enough (main, request_handler, gc_collect, logging, parse_headers, parse_body, route_dispatch, decode_json, query_database, execute_sql, fetch_rows), each inside its own bar. The dark labels on the matte-red main and red-orange request_handler bars read weakly (about 2.7:1 and 3.5:1).
+      Legibility verdict: PASS with weak-contrast labels on main and request_handler (VQ-01 deduction)
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — confirmed correct (not pure black, not light).
-      Chrome: title and "Samples" legend title flip to cream INK #F0EFE8 and remain crisply legible. Upper-right meta annotation and colorbar tick numbers in INK_SOFT #B8B7B0 — soft cream/gray, fully readable. Hot-path outline stroke flips to cream so it stays visible against the warm fills. No dark-on-dark failures anywhere.
-      Data: identical 59-frame warm gradient — amber #DDCC77 → ochre #BD8233 → matte red #AE3030. Only the chrome flipped; data colors match the light render exactly (Imprint slots 1–7 invariance respected). The label-color logic kicks in correctly: amber leaves (samples < 200 — parse_headers, decode_json, verify_token, fetch_rows, mark_sweep, render_template, etc.) carry dark #1A1A17 text (high contrast); the deeper ochre / red bars (route_dispatch, request_handler, main, query_database) carry cream INK #F0EFE8 text (high contrast). This addresses the attempt-1 cream-on-amber borderline-contrast weakness.
-      Legibility verdict: PASS — both polarities of label coloring tested by eye, both readable; no "dark-on-dark" or "light-on-light" failures.
-
-    Canvas: both renders measured 3200×1800 px — landscape canvas gate passes cleanly, no /tmp/anyplot-canvas-gate.txt sentinel written.
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title and colorbar title cream, ticks light grey; readable, no dark-on-dark.
+      Data: fills identical to the light render; separators are now the dark page color. main and request_handler labels are cream on the red fills (5.6:1, 4.4:1); route_dispatch, query_database and every amber label are dark on their light fills. All labels read well.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: Light render fully legible; dark render fixed by amber-bar dark-INK
-          label rule. Minor residual risk on smallest amber leaves but bold weight
-          + dark text keeps them readable.
+        passed: false
+        comment: Title, colorbar and every amber/ochre label readable in both themes;
+          dark labels now follow the fill in the dark render too. In the light render
+          the dark main (2.7:1) and request_handler (3.5:1) labels on the red fills
+          read weakly (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Width-fraction gate suppresses labels on narrow bars; no text/data
-          collisions.
+        comment: Every in-bar label sits inside its own bar; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bars visually distinct via gradient; hot-path outline stands out;
-          annotation now has breathing room.
+        comment: All 59 frames visible; page-colored separators split siblings in
+          both themes; colorbar visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm gradient is single-polarity ordinal — no red/green confusion;
-          sequential luminance reads CVD-safe.
+        comment: Luminance ramp amber to red; width carries the value, no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 confirmed (figsize 8×4.5 @ dpi=400). Title ~60% width,
-          no overflow, ylim has annotation headroom.
+        comment: Flame stack spans the full width, colorbar centered below; nothing
+          cut off; 3200x1800 both renders
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: theme_void() is correct for flame graphs (x is alphabetical, y is
-          depth — neither needs an axis title).
+        comment: N/A axes (theme_void; the spec draws axes only if wanted); colorbar
+          titled Samples
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 'Custom 3-stop warm gradient (#DDCC77/#BD8233/#AE3030) instead of
-          imprint_seq/imprint_div. Mitigated: all stops are Imprint members, spec
-          mandates warm palette, deviation is now documented in file header. Net 1/2.'
+        passed: true
+        comment: 'The warm yellow-orange-red palette the Notes require, built from
+          Imprint members (amber #DDCC77, ochre #BD8233, matte red #AE3030); #FAF8F1
+          / #1A1A17 surfaces; fills identical across themes'
     design_excellence:
-      score: 16
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Warm gradient + theme_void + hot-path outline = intentional, polished
-          look — above default but not maximal.
+        comment: 'Style-guide baseline: bold labels, compact title, nothing beyond
+          it'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
         passed: true
-        comment: theme_void removes spines/grids/axes; generous whitespace; subtle
-          separator (BAR_EDGE = PAGE_BG) between siblings.
+        comment: Separators and row gaps are what C2/C3 ask; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 6
+        score: 3
         max: 6
         passed: true
-        comment: Hot-path stroke + meta annotation creates an unmistakable focal point
-          — exactly what flame graphs are for.
+        comment: Fill redundantly scaled to samples so the heavy base frames read
+          hot red and the leaves fade to amber, a heat hierarchy the Notes do not
+          prescribe
     spec_compliance:
       score: 15
       max: 15
@@ -154,29 +133,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct flame-graph layout: stacked horizontal bars, bottom-to-top
-          caller-callee.'
+        comment: Single-profile flame graph, root at bottom; no hot path, reference
+          line or callout
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Stacked depth rows, width ∝ samples, no sibling gaps, in-bar labels
-          with fits-gate, warm palette.
+        comment: C1 depth rows with callees on their callers, C2 width proportional
+          with adjacent siblings, C3 warm palette with separators, C4 in-bar labels
+          only where they fit, C5 single profile
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Children laid out within parent extent — siblings always sum to parent
-          width.
+        comment: Each frame starts at its parent's left edge, width = samples; children
+          never exceed parent
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'flamegraph-basic · python · plotnine · anyplot.ai'.
-          Colorbar legend correctly labeled 'Samples'.
+        comment: Title flamegraph-basic · python · plotnine · anyplot.ai; colorbar
+          Samples keys the fill
     data_quality:
       score: 15
       max: 15
@@ -186,20 +166,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 59 unique stack traces — comfortably inside the 50–500 spec range.
-          Addresses attempt-1 weakness (27 → 59).
+        comment: 7 depth levels, wide and narrow frames, ragged towers and flat stretches
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web request handling stack — neutral, plausible, immediately recognizable.
+        comment: Web request handler profile with parsing, DB, templating, GC and
+          logging frames
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Total 1,000 samples with sensible distribution across hierarchies.
+        comment: 59 unique stacks (spec 50-500); checked that each parent's children
+          sum to at most its samples (route_dispatch 460 of 480, execute_sql 145 of
+          160, query_database 235 of 250); no Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -209,37 +191,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes; straight-through data → positions → records
-          → plot.
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic dict-literal data; no RNG needed.
+        comment: Deterministic literal data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports. The sys.path manipulation is a necessary plotnine-name-collision
-          workaround, not import bloat.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: 'Clear separation: tokens, data, positions, hot-path detection, dataframe,
-          plot. No fake UI.'
+        comment: Vectorised depth/parent derivation with pandas str ops; one short
+          layout loop
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png via plot.save with explicit dpi/width/height/units.
-          Current plotnine 0.15 API.
+        comment: plot.save to plot-{THEME}.png at 3200x1800, current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -247,29 +226,29 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Pure grammar of graphics — ggplot + layered geom_rect + geom_text
-          + scale_fill_gradientn + scale_color_identity + theme_void. No matplotlib
-          escape hatches.
+        comment: 'Grammar of graphics: geom_rect with aes-mapped extents plus geom_text,
+          label colors carried as data through scale_color_identity'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
         passed: true
-        comment: 'Uses plotnine-flavored: scale_fill_gradientn (3-stop), scale_color_identity
-          (per-row label color), theme_void, annotate, coord_cartesian — all distinctly
-          grammar-of-graphics.'
+        comment: scale_fill_gradientn with Imprint stops producing a native colorbar
+          guide from the mapped fill
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T22:56:45Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
   - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
-  dataprep: []
+  dataprep:
+  - cumulative-sum
   styling:
-  - minimal-chrome
   - custom-colormap
-  - gradient-fill
+  - edge-highlighting

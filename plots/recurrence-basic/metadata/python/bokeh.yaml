@@ -2,150 +2,123 @@ library: bokeh
 language: python
 specification_id: recurrence-basic
 created: '2026-03-14T22:46:47Z'
-updated: '2026-06-10T02:56:19Z'
+updated: '2026-11-30T23:23:22Z'
 generated_by: claude-sonnet
-workflow_run: 27249327066
+workflow_run: 46534765619
 issue: 4592
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/recurrence-basic/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - Perfect theme-adaptive chrome — both light (#FAF8F1) and dark (#1A1A17) renders
-    are correctly themed with warm backgrounds, appropriate INK/INK_SOFT text tokens,
-    and all axis/tick labels readable in both themes.
-  - 'Correct Imprint sequential colormap (brand green #009E73 → blue #4467A3) applied
-    via LinearColorMapper to the continuous distance matrix — proper imprint_seq usage
-    for single-polarity continuous data.'
-  - 'Highly idiomatic Bokeh: figure.image() + LinearColorMapper + ColorBar + HoverTool
-    with invisible-scatter overlay + styled Label annotations — demonstrates deep
-    library knowledge and correctly leverages Bokeh-specific APIs.'
-  - 'Scientifically sound implementation: Lorenz attractor (σ=10, ρ=28, β=8/3) with
-    standard parameters, time-delay embedding (dim=3, τ=5) per Takens'' theorem, 10th-percentile
-    distance threshold — all per spec.'
-  - Educational annotations ('Laminar regime', 'Deterministic diagonals' at 45° rotation,
-    threshold info) add genuine storytelling value; rotated diagonal annotation cleverly
-    aligns with the main diagonal direction.
-  - Clean, KISS-structured code with all font sizes explicitly set (title 50pt, axis
-    labels 42pt, tick labels 34pt) and correct sys.path workaround documented.
-  - Both HTML and PNG outputs correctly generated; HTML preserves working HoverTool
-    interactivity via CDN export.
+  - 'Correct Imprint imprint_seq fields ramp with the theme''s own stops (light: pale
+    mint to brand green to deep blue to dark violet; dark: dark olive to brand green
+    to pale blue), sampled to 256 even steps with the library prompt''s ramp_color
+    helper for bokeh''s LinearColorMapper; blocks, diagonals and laminar bands read
+    with strong contrast in both renders.'
+  - 'Idiomatic bokeh raster pipeline: p.image() with a LinearColorMapper shared by
+    a right-hand ColorBar (BasicTicker, ''Normalized distance'' title).'
+  - HoverTool over an invisible scatter grid exposes time i, time j, normalized distance
+    and the thresholded 'Recurrent' flag in the HTML output, which is library-native
+    interactivity.
+  - 'Scientifically sound data: Lorenz system at sigma=10, rho=28, beta=8/3, time-delay
+    embedding (dim 3, delay 5) and Euclidean distances, as the spec''s Notes ask.'
+  - 'Clean basic variant: a single distance matrix with no callouts, threshold lines
+    or statistics; theme tokens threaded through title, axis labels, ticks, outline
+    and colorbar text.'
   weaknesses:
-  - Recurrence threshold annotation uses 24pt which is slightly smaller than the other
-    annotation labels (28pt) and may be hard to read when the PNG is scaled to mobile
-    width (~400px) — consider raising to 28pt for consistency.
-  - '''Laminar regime'' annotation is placed at generic coordinates (x=200, y=260)
-    without pointing to a clearly visible laminar state feature in the continuous-distance
-    render — laminar states (vertical/horizontal low-distance bands) are not prominently
-    distinguishable in the normalized colormap output; consider moving the label closer
-    to an actual visible vertical or horizontal band, or adding an arrow/pointer.'
-  - 'DQ-01: The continuous distance matrix reduces the visual prominence of diagonal-line
-    and vertical/horizontal-line features compared to the binary recurrence plot —
-    while the spec explicitly allows this variant, the annotated features (''Laminar
-    regime'', ''Deterministic diagonals'') are subtle at the rendered scale and may
-    be hard to identify by a viewer without prior knowledge.'
-  - 'DE-01: The plot design, while professionally executed, is not yet at FiveThirtyEight-level
-    sophistication — the annotations lack directional pointers and the overall layout
-    could benefit from bolder visual hierarchy.'
+  - 'Suggestion: a short colorbar caption naming the threshold ε (as in the hover''s
+    ''Recurrent'' flag) would tie the continuous scale to the standard thresholded
+    reading.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, no pure white visible.
-      Chrome: Title "recurrence-basic · python · bokeh · anyplot.ai" at top in dark ink, clearly readable. X-axis label "Time Index (Lorenz x-component, dt=0.01)" and matching Y-axis label both dark and readable. Tick labels (0–400) in dark secondary ink, clearly visible. Colorbar on right with "Normalized Distance" title (vertical) and 0.2–1.0 tick labels — readable. Outline box in INK_SOFT.
-      Data: Continuous-distance recurrence matrix rendered using Imprint sequential colormap — brand green (#009E73) at low distance (≈0) to blue (#4467A3) at high distance (≈1). The Lorenz attractor structure is visible as block patterns indicating regime changes. A subtle main diagonal (d=0, greenest pixels) is present bottom-left to top-right. Three Label annotations visible: "Recurrence threshold ε = 6.8 (10th percentile)" top-left (24pt), "Laminar regime" center-left (28pt), "Deterministic diagonals" lower-left rotated 45° (28pt), all with elevated-background fills.
-      Legibility verdict: PASS — all title, axis label, tick label, and annotation text is clearly readable against the light background. No light-on-light issues.
+      Background: warm off-white #FAF8F1 page and plot area; no pure white.
+      Chrome: bold dark title "recurrence-basic · python · bokeh · anyplot.ai" top-left; italic axis titles "Time index i (sample)" / "Time index j (sample)" in dark ink; ticks 0-400 in INK_SOFT; INK_SOFT outline; vertical colorbar on the right titled "Normalized distance", ticks 0-1. All readable.
+      Data: 490x490 continuous distance matrix in the light imprint_seq fields ramp, pale mint (small distance) through brand green #009E73 to deep blue / dark violet (large). The pale zero-distance main diagonal runs from the bottom-left (0,0) to the top-right (n,n) along its whole length, and the pattern is mirrored across it. Checkerboard blocks of pale mint, parallel short diagonal segments and thin horizontal/vertical bands are clearly visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, no pure black visible.
-      Chrome: Title in light (#F0EFE8) ink, clearly readable against dark background. Axis labels in same light ink, readable. Tick labels in secondary light ink (#B8B7B0), clearly visible. Colorbar labels light-colored and readable. No dark-on-dark failures observed — all text uses INK/INK_SOFT tokens that adapt correctly to dark theme.
-      Data: Data colors appear identical to the light render — same Imprint sequential colormap (green→blue gradient). The block-structure patterns and the recurrence matrix look identical to the light render with only chrome flipped. Annotation labels appear with dark elevated-background fills (#242420), text in light ink — readable.
-      Legibility verdict: PASS — all text is clearly readable against the dark background. No dark-on-dark failures found. Data colors confirmed identical to light render (only chrome flipped).
+      Background: warm near-black #1A1A17; no pure black.
+      Chrome: title and axis titles in light ink #F0EFE8, ticks and colorbar labels in #B8B7B0; all readable, no dark-on-dark text.
+      Data: the same matrix with the dark imprint_seq fields stops, dark olive (small distance) through brand green to pale blue (large); the main diagonal and recurrent blocks are dark on green, again bottom-left to top-right. Continuous ramp correctly uses the dark stops; structure as distinct as in light.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 50pt, axis labels 42pt, tick
-          labels 34pt, annotations 28/24pt). Proportions well-balanced. Threshold
-          annotation at 24pt is slightly small at mobile scale.
+        comment: Title 50pt, axis titles 42pt, ticks 34pt, colorbar 34/30pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements — annotations are well-spaced, tick
-          labels don't collide.
+        comment: No text collisions; nothing drawn over the matrix
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Continuous-distance raster image fills the full plot area; color
-          gradient clearly visible.
+        comment: Raster fills the plot area; diagonal lines, blocks and laminar bands
+          distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue imprint_seq is CVD-safe; no red-green dependency.
+        comment: Lightness-ordered sequential ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400×2400 canvas correct for symmetric matrix. min_border
-          values ensure no clipping. Colorbar and plot area well-proportioned.
+        comment: Square 2400x2400 canvas; matrix and colorbar use it well; nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axes: ''Time Index (Lorenz x-component, dt=0.01)''. Colorbar:
-          ''Normalized Distance''. Title exact spec format.'
+        comment: '''Time index i (sample)'' / ''Time index j (sample)''; colorbar
+          ''Normalized distance'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'IMPRINT_SEQ256 correctly built from #009E73→#4467A3 applied as LinearColorMapper.
-          Backgrounds #FAF8F1/#1A1A17 correct. Theme chrome adapts correctly in both
-          renders.'
+        comment: 'imprint_seq fields stops per theme; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above well-configured defaults: correct Imprint colormap, thoughtful
-          annotations with background fills, theme-adaptive chrome. Not yet FiveThirtyEight-level
-          — annotations lack directional pointers.'
+        passed: false
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid fully removed, colorbar cleanly styled (no border line), margins
-          explicitly set. Outline box retained (appropriate for image plots). More
-          than minimal defaults.
+        passed: false
+        comment: Grid removed, outline kept; the baseline, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Three annotations guide the viewer: threshold info, laminar state
-          label, and rotated diagonal annotation. ''Deterministic diagonals'' at 45°
-          rotation is particularly clever. ''Laminar regime'' position is generic.'
+        passed: false
+        comment: Data displayed, no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -155,56 +128,51 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct recurrence/distance matrix plot type implemented.
+        comment: Distance-based recurrence plot, the variant the Notes allow; no unasked
+          layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Time-delay embedding (dim=3, τ=5), Euclidean distances, continuous
-          distance variant (allowed by spec), square plot, axes as time indices, diagonal
-          present.
+        comment: Time-delay embedding, Euclidean distance, square equal axes, filled
+          diagonal, color bar naming the distance
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both axes correctly show time indices 0–N. Square symmetric matrix
-          correctly rendered with row-flip for visual orientation.
+        comment: Main diagonal i=j runs bottom-left to top-right; both axes increase
+          from 0 and every cell sits at its (i, j)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'recurrence-basic · python · bokeh · anyplot.ai'. No
-          legend needed (single continuous colorbar).
+        comment: Exact mandated title; colorbar titled
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows block structures (regime changes), main diagonal, and annotates
-          diagonal/laminar features. The continuous distance variant makes individual
-          diagonal lines and laminar-state bands less visually prominent than a binary
-          version.
+        comment: Diagonal segments, laminar bands and block structure all present
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lorenz attractor is the canonical real-world example for nonlinear
-          dynamics — ideal, neutral, scientifically credible.
+        comment: Lorenz attractor x-component, the spec's own example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Standard Lorenz parameters (σ=10, ρ=28, β=8/3), 500 embedded points
-          appropriate, 10th-percentile threshold is a documented best practice.
+        comment: Standard Lorenz parameters (10, 28, 8/3), 500 samples (490 embedded)
+          inside the 200-1000 range; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -214,72 +182,66 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → data → embedding → distance matrix → plot
-          → save. No functions or classes.'
+        comment: Top to bottom; only the library prompt's ramp_color helper
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set at top of script.
+        comment: Deterministic Euler integration
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: io, os, sys, time, numpy, PIL.Image, bokeh.io/models/plotting/resources,
-          selenium.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. sys.path workaround is documented and necessary.
-          HoverTool is legitimate for Bokeh (interactive library). No fake functionality.
+        comment: Vectorised embedding and distances; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly. Uses current
-          Bokeh API.
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Bokeh usage: figure.image() for raster, LinearColorMapper
-          + ColorBar as layout element, HoverTool with renderers=[invisible_scatter]
-          (canonical pattern for image hover), ColumnDataSource for tooltip data,
-          Label with angle/background_fill, CDN resources.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Invisible-scatter + HoverTool overlay for image interactivity is
-          a distinctively Bokeh pattern not easily replicated elsewhere. HTML export
-          with working tooltips is a Bokeh-exclusive strength. LinearColorMapper +
-          ColorBar API is Bokeh-specific.
+        comment: image glyph with a LinearColorMapper shared with ColorBar(BasicTicker),
+          ColumnDataSource-driven HoverTool
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: HoverTool on an invisible scatter grid makes the raster inspectable
+          in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T23:20:03Z'
 impl_tags:
   dependencies:
   - selenium
   - pillow
   techniques:
   - colorbar
-  - annotations
   - hover-tooltips
   - html-export
   patterns:
   - data-generation
-  - matrix-construction
-  - columndatasource
   dataprep:
+  - time-delay-embedding
+  - distance-matrix
   - normalization
   styling:
   - custom-colormap

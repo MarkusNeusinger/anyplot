@@ -12,43 +12,47 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/area-elev
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/area-elevation-profile/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 80
 review:
   strengths:
-  - Beautiful gradient terrain silhouette using imprint_seq (brand green → blue) via
-    banded fill_between loops — sophisticated and visually striking
-  - Well-managed landmark annotation staggering avoids overlap across the dense 0–30
-    km cluster (Sonnalm pushed to 42pt offset)
-  - 'All theme tokens wired correctly: INK, INK_SOFT, INK_MUTED, ELEVATED_BG flip
-    correctly between light and dark; brand green profile line identical across both
-    renders'
-  - 'All required spec features present: filled silhouette, labeled start/end points,
-    6 intermediate landmark annotations with vertical marker lines, and vertical exaggeration
-    note'
-  - Perfect code structure (KISS), reproducible seed, clean imports, correct canvas
-    (3200×1800) without bbox_inches=tight
+  - Gradient terrain silhouette built from banded fill_between under a brand-green
+    profile line
+  - All theme tokens flip correctly; chrome readable in both themes
+  - 'Every required feature present: start/end labels with elevations, six landmarks
+    with vertical lines meeting the profile, exaggeration note, units'
+  - Gipfelkreuz label raised as a deliberate focal summit
   weaknesses:
-  - Landmark marker dots (markersize=5) are slightly small for a 3200×1800 canvas
-    — markersize=7–8 would give them more presence without cluttering
-  - Profile line linewidth=2.0 is just below the recommended 2.5–3 range; a minor
-    increase would improve prominence
-  - 120 km is unusually long for a presented hiking trail — clearer framing as a multi-day
-    alpine tour would strengthen DQ-03 plausibility
+  - 'VQ-02 (both): the labels ''Sonnalm 1503 m'', ''Talbach 1367 m'' and ''Alpstadt
+    1293 m'' sit on the rising or falling profile line (the elevation line runs through
+    the value line of each) → clear of the line by a few points. Likely cause: the
+    fixed 12 pt vertical offset of annotate on a steep slope.'
+  - 'VQ-07 (both): the elevation fill uses a two-stop #009E73 → #4467A3 blend at alpha
+    0.9, the same in both themes, not imprint_seq → the theme''s imprint_seq fields
+    stops (light: #66E2B2/0, #009E73/0.369, #024582/0.803, #351E45/1; dark: #404C02/0,
+    #009E73/0.487, #CDD9FF/1), drawn opaque. Likely cause: LinearSegmentedColormap.from_list
+    with [IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]].'
+  - 'DQ-03 (both): the note says ''Vertical exaggeration ≈ 10×'' but the drawn axes
+    give about 29× (7.1 in for 120 km against 3.6 in for ~2040 m) → state the value
+    the axes produce. Likely cause: a hard-coded note string.'
+  - 'DQ-03 (both): ''Gipfelkreuz'' (summit cross) is placed at 55 km, about 2 km and
+    ~60 m below the ~2290 m summit at ~53 km → place the summit landmarks at the local
+    maximum. Likely cause: fixed landmark km values not derived from the terrain.'
+  - 'Suggestion: slightly larger landmark dots would give the markers more presence.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "Alpine Trail Profile · area-elevation-profile · python · matplotlib · anyplot.ai" is dark (#1A1A17), occupies ~75% of plot width, readable. Axis labels "Distance (km)" and "Elevation (m)" dark, fontsize 10. Tick labels in INK_SOFT dark tone, fontsize 8. All text clearly readable against light surface.
-      Data: Gradient terrain silhouette fills from #009E73 (brand green, bottom) through to #4467A3 (blue, top peaks) using imprint_seq. Profile line in #009E73 sits on top. Eight landmarks annotated with bold text and dashed vertical lines (INK_SOFT, alpha=0.4). Vertical exaggeration note (≈10×) in ELEVATED_BG bbox at lower right.
-      Legibility verdict: PASS — all text readable, no light-on-light issues.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Alpine Trail Profile · area-elevation-profile · python · matplotlib · anyplot.ai' dark ink; axis titles 'Distance (km)' / 'Elevation (m)' and ticks (0–120 km, 750–2500 m) readable; subtle grid; top/right spines removed.
+      Data: #009E73 profile line over a green-to-blue gradient silhouette filled down to 600 m; 8 small black landmark dots with dashed vertical lines and bold labels (Bergdorf 1351 m … Alpstadt 1293 m); Gipfelkreuz label raised; note 'Vertical exaggeration ≈ 10×' at lower right. Labels Sonnalm, Talbach and Alpstadt touch the profile line.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title and axis labels render in #F0EFE8 (light cream), clearly readable against dark surface. Tick labels in #B8B7B0 (INK_SOFT dark), readable. Grid lines subtle. Exaggeration note box uses #242420 (ELEVATED_BG dark) with #B8B7B0 border — visible and appropriate.
-      Data: Gradient silhouette colors are identical to light render (#009E73 → #4467A3). Profile line identical brand green. Landmark annotation text in #F0EFE8 (INK dark), white circle markers (INK dark = #F0EFE8) visible against dark background. No dark-on-dark text issues detected.
-      Legibility verdict: PASS — all text readable on dark surface, theme adaptation correct throughout.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink for title, axis titles and ticks; readable; no dark-on-dark text.
+      Data: line and fill colors identical to the light render; landmark dots and labels in light ink; note box in #242420.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -56,82 +60,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title dynamic, labels 10pt, ticks
-          8pt, annotations 9pt); theme-adaptive INK/INK_SOFT tokens used; well-proportioned
-          in both renders
+        comment: All sizes set explicitly (title 11 pt, axis titles 10 pt, ticks 8
+          pt, landmark labels 9 pt bold); readable in both themes
       - id: VQ-02
         name: No Overlap
+        score: 4
+        max: 6
+        passed: false
+        comment: Landmark labels 'Sonnalm 1503 m', 'Talbach 1367 m' and 'Alpstadt
+          1293 m' sit on the profile line (defect line)
+      - id: VQ-03
+        name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Landmark staggering (Sonnalm at 42pt offset, Gipfelkreuz at 28pt)
-          prevents overlaps in the 0-30km cluster; all labels readable
-      - id: VQ-03
-        name: Element Visibility
-        score: 5
-        max: 6
-        passed: true
-        comment: Profile line and gradient fill clearly visible; landmark marker dots
-          (markersize=5) slightly small for 3200×1800 canvas; linewidth=2.0 just below
-          recommended 2.5
+        comment: Profile line, gradient fill, landmark dots and dashed marker lines
+          clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq (brand green → blue) is CVD-safe; brand green #009E73
-          has good contrast on both surfaces'
+        comment: Green-to-blue fill and ink-colored labels; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200×1800). subplots_adjust(left=0.09,right=0.98,top=0.91,bottom=0.12)
-          gives balanced margins; y_max+350 buffer accommodates annotations without
-          crowding
+        comment: Canvas gate passed (3200x1800); the drawing fills the canvas with
+          balanced margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Distance (km)'', Y: ''Elevation (m)'' — both descriptive with
-          units'
+        comment: '''Distance (km)'' and ''Elevation (m)'' with units'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Profile line #009E73 (brand green, first series). Gradient fill
-          uses imprint_seq (LinearSegmentedColormap from #009E73 to #4467A3). Light
-          bg #FAF8F1, dark bg #1A1A17. All chrome theme-adaptive.'
+        passed: false
+        comment: 'Backgrounds and chrome correct per theme, line #009E73; the fill
+          ramp is a two-stop #009E73 -> #4467A3 blend, not the imprint_seq stops (defect
+          line)'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Gradient terrain silhouette is visually sophisticated and above typical
-          defaults; landmark annotations with staggered positioning add professional
-          polish; clear focal hierarchy on Gipfelkreuz
+        comment: 'Gradient terrain silhouette with an ink-dot + bold two-line label
+          hierarchy over a quiet grid: a deliberate look beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed; y-only grid at alpha=0.15 is subtle; subplots_adjust
-          for precise margins; exaggeration note with ELEVATED_BG bbox is a refined
-          detail
+        comment: Faint dashed marker lines at alpha 0.4, a muted italic exaggeration
+          note in an elevated box, end labels set inward of their ends
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Landmark annotations narrate the journey from Bergdorf to Alpstadt;
-          Gipfelkreuz pushed up as visual focal point; gradient fill reinforces elevation
-          concept; clear alpine narrative
+        comment: Gipfelkreuz label deliberately raised as the focal summit of the
+          route
     spec_compliance:
       score: 15
       max: 15
@@ -141,31 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct area elevation profile: filled silhouette + profile line
-          combination'
+        comment: Filled elevation profile along a transect
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Filled area ✓, start/end labeled ✓, 6 intermediate landmarks ✓, vertical
-          marker lines ✓, vertical exaggeration note ✓
+        comment: 'Filled silhouette, start/end names + elevations, 6 intermediate
+          landmarks with vertical lines, exaggeration note, units on both axes: all
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=distance (0–120 km), Y=elevation (m); all 480 sample points visible
+        comment: Distance on x, elevation on y, all 480 samples drawn at their values;
+          landmark markers sit on the profile
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Alpine Trail Profile · area-elevation-profile · python
-          · matplotlib · anyplot.ai'' matches {Descriptive Title} · {spec-id} · {lang}
-          · {lib} · anyplot.ai format. No legend needed (single-series).'
+        comment: Title 'Alpine Trail Profile · area-elevation-profile · python · matplotlib
+          · anyplot.ai'; single series, no legend needed (N/A)
     data_quality:
-      score: 14
+      score: 13
       max: 15
       items:
       - id: DQ-01
@@ -173,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple peaks and valleys, varied elevation changes, mixed terrain
-          with summits/passes/settlements — all elevation profile aspects covered
+        comment: Several summits, passes and valleys with varied climbs and descents;
+          start, end and intermediate landmarks
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic alpine hiking trail with German place names; neutral topic;
-          plausible elevation range 800–2400m for alpine terrain
+        comment: Fictional alpine trail with plausible German place names; neutral
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 2
         max: 4
-        passed: true
-        comment: Elevation values and terrain shape plausible; 120 km total distance
-          is unusually long for a hiking trail (typically 10–30 km) but plausible
-          as a multi-day alpine tour
+        passed: false
+        comment: 'Checked: the note says ''≈ 10×'' but the axes give ~29× (7.1 in
+          for 120 km vs 3.6 in for ~2040 m); ''Gipfelkreuz'' sits ~2 km and ~60 m
+          below the summit (defect lines)'
     code_quality:
       score: 10
       max: 10
@@ -199,54 +194,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → Data → Plot → Save, no functions or classes
+        comment: Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: Seeded random generator
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys (path manipulation), matplotlib.pyplot,
-          numpy, LinearSegmentedColormap'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Gradient fill loop is necessarily verbose for the technique; label
-          config as tuple list is clean; no fake functionality
+        comment: Banded fill_between gradient is the usual matplotlib approach; nothing
+          a named call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png; no bbox_inches='tight'; uses Axes methods
-          throughout
+        comment: Saves plot-{THEME}.png with current API
     library_mastery:
-      score: 8
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Uses Axes API (ax.plot, ax.fill_between, ax.annotate, ax.text), LinearSegmentedColormap,
-          subplots_adjust — all idiomatic matplotlib patterns
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Banded fill_between loop for gradient terrain silhouette is a distinctive
-          matplotlib technique not easily replicated elsewhere; transAxes for positioned
-          annotation is library-specific
+        comment: Axes API (fill_between, plot, annotate with offset points, transAxes
+          text)
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: true
+        comment: Banded fill_between gradient only; nothing distinctive beyond the
+          mandate
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15630
+    code: criterion_below
+    note: '#15630 was kept because it scored below the live version''s re-score on
+      these criteria: DE-03 2 < 3: Landmarks narrate the route; the raised Gipfelkreuz
+      label comes from the crowding rule, not a chosen focal point. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
