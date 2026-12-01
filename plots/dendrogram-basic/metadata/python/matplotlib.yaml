@@ -2,49 +2,42 @@ library: matplotlib
 language: python
 specification_id: dendrogram-basic
 created: '2025-12-23T10:00:50Z'
-updated: '2026-06-18T04:07:17Z'
+updated: '2026-12-01T18:33:58Z'
 generated_by: claude-sonnet
-workflow_run: 27735654971
+workflow_run: 46715084163
 issue: 986
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Perfect Imprint palette application: brand green first cluster, canonical order
-    for second and third, with INK_SOFT above-threshold color creating natural visual
-    hierarchy between within-cluster and between-cluster topology.'
-  - LineCollection post-processing for rounded caps and thick lines — visually polished
-    technique that lifts the dendrogram well above scipy/matplotlib defaults.
-  - 'Fully theme-adaptive: all chrome tokens (INK, INK_SOFT, PAGE_BG) correctly flip
-    between light and dark without any dark-on-dark failures.'
-  - Iris dataset with realistic species-level measurement noise provides scientifically
-    meaningful clustering that accurately reflects known iris taxonomy.
-  - color_threshold computed programmatically from sorted distances — robust approach
-    that correctly splits exactly 3 clusters regardless of random seed.
+  - Uses scipy's dendrogram with ax=, set_link_color_palette, color_threshold and
+    above_threshold_color, so cluster coloring comes from the library rather than
+    hand-drawn links
+  - Restyles the returned LineCollection artists (2.5 pt, round caps and joins) for
+    a heavier, cleaner tree in both themes
+  - 'Fully theme-adaptive chrome: PAGE_BG, INK and INK_SOFT flip between renders,
+    and the inter-cluster links follow INK_SOFT so they stay visible on dark'
+  - Merge heights read directly off a 0-based Ward distance axis with a y-only grid;
+    leaf order comes from the tree with no crossings
   weaknesses:
-  - 'DE-01 could reach 6+ with one additional polish element: a subtle species-group
-    annotation above each cluster (text labels Setosa, Versicolor, Virginica at the
-    top of each sub-tree) would make the storytelling explicit and push aesthetic
-    sophistication to publication-ready.'
-  - 'LM-02: The LineCollection technique is impressive but the implementation could
-    further demonstrate matplotlib distinctiveness by using ax.axhline to draw the
-    color threshold line explicitly, making the visual cut visible to the reader.'
+  - 'Suggestion: a horizontal orientation would let the leaf names read without the
+    45° rotation, as the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title 'Iris Flower Clustering · dendrogram-basic · matplotlib · anyplot.ai' at fontsize=12 in #1A1A17 — clearly readable at ~75% canvas width. X-axis label 'Iris Sample' and Y-axis label 'Ward Linkage Distance' both at fontsize=10 in #1A1A17 — clearly readable. Rotated 45° leaf labels and Y-axis tick labels at fontsize=8 in #4A4A44 (INK_SOFT) — all readable. Top/right spines removed; remaining at 0.6 linewidth. Subtle horizontal grid at alpha=0.15.
-      Data: Three clusters color-coded with Imprint palette — Setosa (green #009E73), Versicolor (lavender #C475FD), Virginica (blue #4467A3). Above-threshold merge links in dark gray (#4A4A44). Lines at 2.5pt with rounded caps/joins.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Iris Flower Clustering · dendrogram-basic · python · matplotlib · anyplot.ai' in dark ink at about 70 % of the width; axis titles 'Iris Sample' and 'Ward Linkage Distance' in dark ink; y ticks 0-10 and 15 leaf labels rotated 45° in INK_SOFT gray, all readable. Top/right spines removed, subtle horizontal grid.
+      Data: vertical dendrogram with 2.5 pt round-capped links; Setosa subtree #009E73, Versicolor #C475FD, Virginica #4467A3; the two inter-cluster merges (~4 and ~10) in dark gray #4A4A44.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title and axis labels in cream/off-white (#F0EFE8) — clearly readable against dark background. Rotated leaf labels and tick labels in #B8B7B0 (INK_SOFT dark) — all readable, no dark-on-dark failures. Above-threshold links now in light gray (#B8B7B0) — visible against dark background. Subtle grid lines visible.
-      Data: Cluster colors IDENTICAL to light render — Setosa green #009E73, Versicolor lavender #C475FD, Virginica blue #4467A3. Only chrome elements flipped.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis titles in cream #F0EFE8, ticks and leaf labels in light gray #B8B7B0; no dark-on-dark text; grid subtle but visible.
+      Data: cluster colors identical to the light render (green, lavender, blue); inter-cluster links flip to light gray #B8B7B0 and stay clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -56,51 +49,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=12, labels=10, ticks=8, leaf=8).
-          Proportions well-balanced in both themes.
+        comment: All font sizes explicit (title 11, axis titles 10, ticks/leaves 8);
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 15 rotated leaf labels at 45° clearly spaced and non-overlapping.
+        comment: 15 leaf labels rotated 45° with clear spacing; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Dendrogram lines at 2.5pt with rounded caps prominently visible in
-          both renders.
+        comment: Links at 2.5 pt with round caps, prominent in both renders
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Three distinct Imprint hues (green/lavender/blue) with strong CVD
-          separability.
+        comment: Green / lavender / blue clusters are CVD-separable; neutral ink for
+          upper links
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Landscape 3200x1800 confirmed. subplots_adjust provides generous
-          balanced margins. Plot fills ~65% of canvas area.
+        comment: Landscape 3200x1800; tree fills the canvas with balanced margins,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Ward Linkage Distance' descriptive with linkage method. X-axis
-          'Iris Sample' clear.
+        comment: '''Ward Linkage Distance'' names the measure; ''Iris Sample'' for
+          the leaves'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First cluster #009E73, second #C475FD, third #4467A3 — canonical
-          Imprint order. Backgrounds #FAF8F1/#1A1A17. All chrome theme-adaptive.'
+        comment: 'Clusters #009E73, #C475FD, #4467A3 in Imprint order; backgrounds
+          #FAF8F1/#1A1A17; chrome flips correctly'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -108,25 +100,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above configured-default quality. Intentional color threshold separates
-          cluster branches from inter-cluster merges. Thick rounded-cap lines are
-          polished. Not at publication level.
+        comment: 'Beyond baseline: heavier 2.5 pt links with round caps/joins give
+          the tree a deliberate weight against thin 0.6 pt spines'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: L-shaped spines at 0.6 linewidth, subtle grid at alpha=0.15, set_axisbelow,
-          subplots_adjust, cap/join style customization. Meaningfully above library
-          defaults.
+        comment: y-only grid chosen to read merge heights; round joins clean up the
+          link corners
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Color threshold technique creates visual hierarchy: colored sub-trees
-          encode cluster membership, gray above-threshold links encode between-cluster
-          structure. Reader grasps setosa distinctness immediately.'
+        comment: Inter-cluster links set in neutral ink rather than a palette color,
+          so the three colored species subtrees are the focal layer
     spec_compliance:
       score: 15
       max: 15
@@ -136,28 +125,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct dendrogram from scipy.cluster.hierarchy.
+        comment: Correct vertical dendrogram, single tree, cluster coloring as the
+          Notes allow, no cut line
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: scipy linkage, dendrogram plot, proportional branch heights, leaf
-          labels, 15 samples within spec range.
+        comment: 'C1 merge heights at distances, C2 readable height axis, C3 one labeled
+          leaf per item on a common baseline, C4 single tree with no extras: all met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X-axis sample names, Y-axis Ward linkage distance, all 15 leaves
-          visible.
+        comment: Heights proportional to Ward distances from 0; leaf order from the
+          tree with no crossings
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches {Descriptive Title} · {spec-id} · {library} · anyplot.ai
-          format. No legend needed.
+        comment: Title 'Iris Flower Clustering · dendrogram-basic · python · matplotlib
+          · anyplot.ai' follows the format; no legend needed (cluster colors match
+          the leaf names)
     data_quality:
       score: 15
       max: 15
@@ -167,22 +158,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all dendrogram aspects: merge tree, proportional branch heights,
-          varying intra-cluster compactness, leaf labels, multiple distance levels.'
+        comment: Shows tight within-species merges, a mid-level Versicolor/Virginica
+          merge (~4) and a late Setosa merge (~10)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Iris flower measurements: classic, neutral, scientific dataset.
-          Three species with realistic measurement distributions.'
+        comment: 'Iris measurements with species-level means and spreads: neutral
+          and plausible'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Ward linkage distances 0-10 realistic for normalized iris data. Setosa
-          separation at ~10 vs versicolor/virginica at ~4 reflects known species structure.
+        comment: Ward distances 0-10 consistent with 4 cm-scale features; no Check
+          values in the spec's Notes
     code_quality:
       score: 10
       max: 10
@@ -192,59 +183,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: imports -> constants -> data -> linkage -> plot -> style ->
-          save. No functions or classes.'
+        comment: 'Top to bottom: imports, theme tokens, Data block ending in df, Plot,
+          save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, matplotlib.pyplot, numpy, LineCollection,
-          scipy.cluster.hierarchy.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. isinstance(child, LineCollection) post-processing
-          is elegant. No over-engineering.
+        comment: Linkage and dendrogram from scipy calls; no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with dpi=400, no bbox_inches=tight.
+        comment: Saves plot-{THEME}.png at dpi=400; current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Expert usage of set_link_color_palette, color_threshold, above_threshold_color,
-          leaf_rotation, leaf_font_size. Correct Axes-based matplotlib pattern.
+        comment: scipy dendrogram drawn into the Axes (ax=), set_link_color_palette,
+          color_threshold and above_threshold_color, leaf_rotation/leaf_font_size
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: Post-processing LineCollection children via ax.get_children() to
-          apply set_linewidths, set_capstyle, set_joinstyle is genuinely distinctive
-          matplotlib rendering-pipeline knowledge.
+        comment: Restyles the LineCollection artists the dendrogram returns (set_linewidths,
+          set_capstyle, set_joinstyle) through the artist API
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T18:31:01Z'
 impl_tags:
   dependencies:
   - scipy
-  techniques:
-  - manual-ticks
+  techniques: []
   patterns:
   - data-generation
   - iteration-over-groups
@@ -252,5 +242,5 @@ impl_tags:
   dataprep:
   - hierarchical-clustering
   styling:
+  - publication-ready
   - grid-styling
-  - edge-highlighting
