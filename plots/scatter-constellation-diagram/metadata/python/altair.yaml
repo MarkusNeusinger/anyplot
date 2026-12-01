@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: scatter-constellation-diagram
 created: '2026-03-17T23:22:50Z'
-updated: '2026-12-01T18:23:39Z'
+updated: '2026-12-01T18:31:37Z'
 generated_by: claude-sonnet
-workflow_run: 46712583640
+workflow_run: 46714454801
 issue: 4562
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,57 +12,39 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-c
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 89
 review:
   strengths:
   - Equal, symmetric domains via shared alt.Scale objects keep the 16-QAM geometry
     true and centred on the origin
-  - Received symbols sit at their own generated I/Q values, forming natural noise
-    clouds around each ideal cross
-  - 'Theme-adaptive chrome threaded through configure_axis/title/legend: correct #FAF8F1
-    / #1A1A17 pages and readable text in both renders'
-  - fit autosize fills the square canvas, with the legend inset into the empty corner
-    of the axes
-  - Nearest-point hover selection with alt.condition and detailed tooltips adds real
-    inspection value in the HTML output
-  - EVM computed from the data and shown as a bold monospace instrument-style readout
+  - Received symbols sit at their own generated I/Q values, forming one noise cloud
+    around each opaque red ideal cross
+  - Error-magnitude ramp built as a piecewise alt.Scale over the imprint_seq marks
+    stops per theme with interpolate='rgb'
+  - Decision boundaries bounded with mark_rule x/x2 and y/y2 so the band above the
+    constellation stays clear for the monospace EVM readout
+  - EVM computed from the data and consistent with the 20 dB link (9.9%)
+  - Nearest-point hover selection with alt.condition and detailed tooltips adds inspection
+    value in the HTML output
   weaknesses:
-  - 'VQ-02 (both): the ''EVM = 14.0%'' label at about (1.8..3.8, 4.3) is crossed by
-    the dashed decision boundary at I = 2 and touches the one at I = 4 → no line through
-    the text; stop the vertical boundary rules at the outer boundary (|Q| <= 4) so
-    the band above is empty, or place the label where no rule runs. Likely cause:
-    boundary_v spans y = ±edge (±4.99) while df_evm sits at y = limit*0.82 inside
-    that span.'
-  - 'VQ-03 (dark): the ideal crosses render #AE3030 at the mark''s default opacity
-    0.7, a dim dark red (about 2.5:1) on #1A1A17 that blurs into the green clouds
-    → fully opaque crosses (opacity 1). Likely cause: mark_point(size=400, filled=False,
-    strokeWidth=3.5) without opacity.'
-  - 'VQ-07 (both): the error-magnitude ramp is a two-stop #009E73 → #4467A3 ramp,
-    identical in both themes → imprint_seq marks stops: light (0 #009E73, 0.687 #024582,
-    1 #351E45), dark (0 #6F7E20, 0.21 #009E73, 1 #CDD9FF). Likely cause: alt.Scale(range=[SEQ_LOW,
-    SEQ_HIGH]) instead of domain/range stops per theme.'
-  - 'DQ-03 (code): SNR_DB = 20 but noise_std = sqrt(Es/SNR) is applied to each of
-    I and Q, so the total noise power is 2·Es/SNR (effective SNR ≈ 17 dB, EVM 14.0%
-    instead of ≈ 10% at 20 dB) → per-component std sqrt(Es / (2·SNR)) (−29 %). Likely
-    cause: the noise_std formula.'
   - 'Suggestion: the outer dashed lines at ±4 are not decision boundaries between
-    neighbouring points; the 16 regions could be bounded by the inner lines at 0 and
+    neighbouring points; the regions could be bounded by the inner lines at 0 and
     ±2 only.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, correct; canvas filled edge to edge by the fit autosize.
-      Chrome: bold dark title "scatter-constellation-diagram · python · altair · anyplot.ai" at about 77% of the width; "In-Phase (I)" and "Quadrature (Q)" in dark ink; ticks -5..5 in INK_SOFT; "Error Mag." gradient legend (0.0 to 1.1) inset top-left in an elevated frame. All readable.
-      Data: 16 matte-red (#AE3030) crosses on the ±1/±3 grid; 1000 dots (size 60, opacity 0.55) colored #009E73 -> #4467A3 by error magnitude, forming a cloud around each cross; grey dashed decision lines at 0, ±2, ±4; "EVM = 14.0%" in bold monospace top right, crossed by the I = 2 dashed line.
+      Background: warm off-white #FAF8F1; square 2400x2400 canvas filled by the fit autosize.
+      Chrome: bold dark title 'scatter-constellation-diagram · python · altair · anyplot.ai' at about 77% of the width; axis titles 'In-Phase (I)' and 'Quadrature (Q)' in dark ink; ticks -5..5 in INK_SOFT on both axes; 'Error Mag.' gradient legend (0.0 to 0.8) inset top-left in an elevated #FFFDF6 frame; 'EVM = 9.9%' in bold monospace top right in the empty band above the constellation. All readable.
+      Data: 16 opaque matte-red (#AE3030) cross markers on the ±1/±3 grid; 1000 dots (size 60, opacity 0.55) colored by error magnitude along the light imprint_seq marks ramp (#009E73 → #024582 → #351E45), forming a tight cloud around each cross; grey dashed decision lines at 0, ±2, ±4, bounded to the ±4 square.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, correct.
-      Chrome: title, axis titles and ticks in light ink (#F0EFE8 / #B8B7B0); legend frame #242420 with light text; no dark-on-dark text anywhere.
-      Data: dot and cross colors identical to the light render (the ramp does not switch to dark stops); dots clearly visible, the 0.7-opacity red crosses read dim but recognizable; brand green visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and EVM in light ink #F0EFE8, ticks in #B8B7B0; legend frame #242420 with light text; no dark-on-dark text anywhere.
+      Data: crosses the same #AE3030 as light and clearly visible; dots use the dark imprint_seq marks stops (#6F7E20 → #009E73 → #CDD9FF), so the continuous ramp correctly flips; brand green prominent; dashed lines subtle but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -71,54 +53,51 @@ review:
         max: 8
         passed: true
         comment: All sizes set explicitly (title 17, axis titles 14, ticks 12, legend
-          12, EVM 16 at scale 4), above the altair prompt's references; readable in
-          both themes.
+          12, EVM 16 at scale 4); readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: The EVM label is crossed by the dashed decision boundary at I = 2
-          and touches the one at I = 4 (defect line). No other text collisions.
+        comment: Boundary rules stop at |I|,|Q| = 4, so the EVM readout and the inset
+          legend sit in an empty band; no text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Received dots at size 60 / opacity 0.55 read well in both themes;
-          the ideal crosses keep the mark's default 0.7 opacity and read dim dark
-          red on the dark page (defect line).
+        comment: 1000 dots at size 60 / opacity 0.55 suit the density; opaque red
+          crosses read clearly in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'Green-to-blue ramp plus red crosses that differ by shape: no red-green
-          sole signal.'
+        comment: Red crosses differ from the green-blue dots by shape; the sequential
+          ramp orders by lightness
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: fit autosize fills the 2400x2400 canvas; square view gives true geometry;
-          nothing cut off.
+        comment: fit autosize fills the 2400x2400 canvas; square view; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: In-Phase (I) and Quadrature (Q) exactly as the spec asks; I/Q are
-          unitless normalized amplitudes.
+        comment: In-Phase (I) and Quadrature (Q) exactly as the spec asks; normalized
+          amplitudes are unitless
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds and chrome correct in both themes, but the error ramp
-          is a two-stop #009E73 -> #4467A3 ramp shared by both themes, not the imprint_seq
-          marks stops (defect line).'
+        comment: 'Error ramp uses the imprint_seq marks stops per theme with interpolate=''rgb'';
+          matte red #AE3030 as the reference anchor; #FAF8F1 / #1A1A17 pages'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -126,22 +105,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Monospace bold EVM readout as an instrument-style metric and a deliberate
-          red-reference / green-cloud hierarchy go beyond the baseline.
+        comment: Bold monospace EVM readout in instrument style and a red-reference
+          / green-cloud hierarchy go beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: Color legend inset into the empty top-left corner of the axes instead
-          of a side column; no grid, only the decision lines.
+        comment: Legend inset into the empty top-left corner; no grid, decision lines
+          only, stopping at the outer boundary so the band above stays clean for the
+          readout
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The EVM readout is the focal metric, and the error coloring draws
-          the eye to the stray symbols near the boundaries.
+        comment: The EVM readout is the focal metric; the error ramp pulls the eye
+          to the stray, high-error symbols
     spec_compliance:
       score: 15
       max: 15
@@ -151,31 +131,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct I/Q constellation scatter for 16-QAM.
+        comment: I/Q constellation scatter for 16-QAM
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: '16-QAM, large ideal crosses, semi-transparent received dots, dashed
-          decision boundaries, equal aspect ratio, origin-centred symmetric limits,
-          required axis labels, EVM annotation: C1-C5 all present.'
+        comment: '16-QAM, large crosses, semi-transparent dots, dashed decision boundaries,
+          equal aspect, symmetric limits, required axis labels, EVM label: C1-C5 all
+          met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: I on x, Q on y, all symbols at their own generated values (no jitter/snap),
-          symmetric +/-5.25 domain with readable integer ticks.
+        comment: I on x, Q on y, every symbol at its own value; symmetric +/-5.25
+          domain with integer ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format; the continuous color legend titled 'Error
-          Mag.' explains the dot color.
+        comment: Mandated title; color legend 'Error Mag.' keys the dot color
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -183,22 +162,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows 16 clouds, strays across boundaries and the error spread; all
-          aspects of the type.
+        comment: 16 clouds, strays near boundaries, error spread
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 16-QAM over an AWGN link is the canonical, neutral telecom scenario.
+        comment: '16-QAM over an AWGN link at 20 dB SNR: canonical, neutral'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Checked: grid at +/-1, +/-3 (correct); EVM 14.0% matches the drawn
-          spread, but the code labels the link SNR_DB = 20 while the noise it adds
-          gives about 17 dB (defect line).'
+        comment: 'Checked: ideal grid at +/-1, +/-3; per-component noise std sqrt(Es/(2*SNR))
+          gives EVM 9.9%, matching the expected ~10% at 20 dB and the drawn spread'
     code_quality:
       score: 10
       max: 10
@@ -208,33 +185,31 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> constants -> Data -> Plot -> Save, top to bottom, no functions
-          or classes.
+        comment: Imports -> constants -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42).
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Concise; boundaries derived from the ideal levels; no fake UI.
+        comment: Boundaries and EVM derived from the data; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current Altair
-          6 API.
+        comment: plot-{THEME}.png and plot-{THEME}.html, current Altair 6 API
     library_mastery:
       score: 7
       max: 10
@@ -244,21 +219,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'alt.layer composition over shared alt.Scale objects, mark_rule with
-          x2/y2, configure_* chrome, autosize fit: idiomatic beyond the mandated save
-          recipe.'
+        comment: alt.layer over shared alt.Scale objects, mark_rule with x2/y2 for
+          bounded rules, configure_* chrome
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: alt.selection_point(on='pointerover', nearest=True) driving alt.condition
-          size/opacity plus rich tooltips — Vega-Lite's declarative interaction model
-          in the HTML.
+        comment: 'alt.selection_point(on=''pointerover'', nearest=True) driving alt.condition
+          size/opacity plus tooltips: Vega-Lite''s declarative interaction'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T18:19:23Z'
+  rendered_at: '2026-12-01T18:27:50Z'
 impl_tags:
   dependencies:
   - pillow
@@ -267,12 +240,12 @@ impl_tags:
   - colorbar
   - annotations
   - hover-tooltips
+  - custom-colormap
   - html-export
   patterns:
   - data-generation
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - custom-colormap
+  - publication-ready
   - minimal-chrome
