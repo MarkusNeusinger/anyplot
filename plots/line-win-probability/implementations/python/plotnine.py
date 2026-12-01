@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-win-probability: Win Probability Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -57,6 +57,7 @@ PERIOD_LABELS = ["Kickoff", "Q2", "Halftime", "Q4", "Final"]  # period markers, 
 FIELD_GOAL, TOUCHDOWN = 3, 7  # points a scoring event is worth
 SURGE_SHARE = 0.75  # the decisive-moment search starts at this share of the game
 SURGE_HALF_WIDTH = 6  # plays on either side of the decisive event
+LABEL_DY = 0.07  # label offset from its marker, in probability
 
 # Columns: set these to your table's column names
 PLAY = "Game Progression"  # role: game_time
@@ -90,9 +91,9 @@ for i in range(1, n_plays):
 win_prob = np.clip(win_prob, 0.04, 0.96)
 
 # The game ends with the home side pulling away to a 78 % finish
-for i in range(n_plays - 8, n_plays):
-    t = (i - (n_plays - 8)) / 7.0
-    win_prob[i] = win_prob[n_plays - 9] * (1 - t) + 0.78 * t
+for i in range(n_plays - 6, n_plays):
+    t = (i - (n_plays - 6)) / 5.0
+    win_prob[i] = win_prob[n_plays - 7] * (1 - t) + 0.78 * t
 
 df = pd.DataFrame(
     {
@@ -130,17 +131,6 @@ points = np.where(event_df["label"].str.startswith("FG"), FIELD_GOAL, TOUCHDOWN)
 is_home = event_df["label"].str.endswith("Home").to_numpy()
 home_score, away_score = int(points[is_home].sum()), int(points[~is_home].sum())
 
-# Annotation positioning: alternate offset direction for closely-spaced events
-y_offsets = []
-for k, (play, prob) in enumerate(zip(event_df[PLAY], event_df[WIN_PROB], strict=True)):
-    base = 0.12 if prob > MIDLINE else -0.12
-    if k > 0 and play - event_df[PLAY].iloc[k - 1] < 22:
-        prev_y = y_offsets[-1]
-        if (prev_y > event_df[WIN_PROB].iloc[k - 1]) == (base > 0):
-            base = -base
-    y_offsets.append(float(np.clip(prob + base, 0.07, 0.93)))
-event_df["label_y"] = y_offsets
-
 # Decisive moment: the largest late-game swing in the home side's favour
 swing = event_df[WIN_PROB] - df[WIN_PROB].shift(1).reindex(event_df[PLAY]).to_numpy()
 late = (event_df[PLAY] >= plays.min() + SURGE_SHARE * (plays.max() - plays.min())) & (swing > 0)
@@ -148,6 +138,10 @@ highlight_df = pd.DataFrame(columns=["xmin", "xmax", "ymin", "ymax", "alpha"], d
 if late.any():
     centre = event_df.loc[swing[late].idxmax(), PLAY]
     highlight_df.loc[0] = [centre - SURGE_HALF_WIDTH, centre + SURGE_HALF_WIDTH, MIDLINE, probs.max(), 0.12]
+
+# Annotation positioning: a label sits above its marker after a rise and below it after a drop
+rising = (swing > 0).to_numpy()
+event_df["label_y"] = np.clip(event_df[WIN_PROB] + np.where(rising, LABEL_DY, -LABEL_DY), 0.05, 0.95)
 
 # Period boundaries: evenly spaced markers over the game
 quarter_breaks = np.linspace(plays.min(), plays.max(), len(PERIOD_LABELS))
@@ -184,8 +178,8 @@ plot = (
     + geom_line(aes(x=PLAY, y=WIN_PROB), data=df, color=INK, size=1.2)
     # Scoring event markers
     + geom_point(aes(x=PLAY, y=WIN_PROB), data=event_df, color=INK, fill=ELEVATED_BG, size=4, stroke=0.8, shape="o")
-    # Event annotation labels (size in mm; 4mm ≈ 11pt — visibly larger than tick labels)
-    + geom_text(aes(x=PLAY, y="label_y", label="label"), data=event_df, size=4, fontweight="bold", color=INK_SOFT)
+    # Event annotation labels (size in points, level with the tick labels)
+    + geom_text(aes(x=PLAY, y="label_y", label="label"), data=event_df, size=8, fontweight="bold", color=INK_SOFT)
     # Scales
     + scale_fill_manual(values={home_label: IMPRINT_PALETTE[0], away_label: IMPRINT_PALETTE[4]})
     + scale_x_continuous(breaks=quarter_breaks, labels=PERIOD_LABELS, expand=(0.03, 2))
@@ -200,7 +194,7 @@ plot = (
         x=plays.min() + 2.5 * x_pad,
         y=0.06,
         label=f"Final: {home_team} {home_score} – {away_team} {away_score}",
-        size=3.5,
+        size=8,
         fill=ELEVATED_BG,
         color=INK,
         fontweight="bold",
