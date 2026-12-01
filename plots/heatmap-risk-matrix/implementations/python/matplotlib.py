@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
-Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 83/100 | Updated: 2026-06-20
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-01
 """
 
 import os
@@ -17,6 +17,7 @@ import matplotlib.patches as mpatches
 import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 
@@ -33,52 +34,77 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution semantic anchor
 
-# Data
+# Constants
+LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]  # rating 1..5
+IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]  # rating 1..5
+ZONES = [("Low (1–4)", 2), ("Medium (5–9)", 7), ("High (10–16)", 13), ("Critical (20–25)", 22)]  # label, sample score
+
+# Columns: set these to your table's column names
+RISK = "Risk"  # role: risk_name
+LIKELIHOOD = "Likelihood"  # role: likelihood
+IMPACT = "Impact"  # role: impact
+CATEGORY = "Category"  # role: category
+JITTER_X = "Jitter x"  # role: extra
+JITTER_Y = "Jitter y"  # role: extra
+LABEL_DX = "Label dx"  # role: extra
+LABEL_DY = "Label dy"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("risks.csv")
 np.random.seed(42)
-
-likelihood_labels = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]
-impact_labels = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]
-
-risk_scores = np.array([[1, 2, 3, 4, 5], [2, 4, 6, 8, 10], [3, 6, 9, 12, 15], [4, 8, 12, 16, 20], [5, 10, 15, 20, 25]])
-
-risks = [
-    ("Supply Chain\nDisruption", 4, 4, "Operational"),
-    ("Data Breach", 3, 5, "Technical"),
-    ("Budget\nOverrun", 4, 3, "Financial"),
-    ("Key Staff\nTurnover", 3, 3, "Operational"),
-    ("Regulatory\nChange", 2, 4, "Financial"),
-    ("Server\nOutage", 3, 4, "Technical"),
-    ("Scope\nCreep", 4, 2, "Operational"),
-    ("Vendor\nFailure", 2, 3, "Financial"),
-    ("Cyber\nAttack", 2, 5, "Technical"),
-    ("Market\nShift", 3, 2, "Financial"),
-    ("Power\nFailure", 1, 4, "Technical"),
-    ("Deadline\nSlip", 5, 2, "Operational"),
-    ("Equipment\nWear", 1, 1, "Operational"),
-    ("Minor\nDelay", 2, 1, "Financial"),
+# (risk, likelihood, impact, category, label dx, label dy); label offsets keep crowded cells readable
+rows = [
+    ("Supply Chain\nDisruption", 4, 4, "Operational", -0.25, 0.28),
+    ("Data Breach", 3, 5, "Technical", 0.0, 0.28),
+    ("Budget\nOverrun", 4, 3, "Financial", 0.0, -0.28),
+    ("Key Staff\nTurnover", 3, 3, "Operational", -0.18, -0.28),
+    ("Regulatory\nChange", 2, 4, "Financial", -0.10, -0.28),
+    ("Server\nOutage", 3, 4, "Technical", 0.16, -0.28),
+    ("Scope\nCreep", 4, 2, "Operational", 0.0, 0.28),
+    ("Vendor\nFailure", 2, 3, "Financial", 0.0, 0.28),
+    ("Cyber\nAttack", 2, 5, "Technical", 0.0, 0.28),
+    ("Market\nShift", 3, 2, "Financial", 0.0, -0.28),
+    ("Power\nFailure", 1, 4, "Technical", 0.0, 0.28),
+    ("Deadline\nSlip", 5, 2, "Operational", 0.0, 0.28),
+    ("Equipment\nWear", 1, 1, "Operational", 0.0, 0.26),
+    ("Minor\nDelay", 2, 1, "Financial", 0.0, 0.26),
 ]
+jitter = np.random.uniform(-0.15, 0.15, (len(rows), 2))
+df = pd.DataFrame(
+    {
+        RISK: [r[0] for r in rows],
+        LIKELIHOOD: [r[1] for r in rows],
+        IMPACT: [r[2] for r in rows],
+        CATEGORY: [r[3] for r in rows],
+        JITTER_X: jitter[:, 0],
+        JITTER_Y: jitter[:, 1],
+        LABEL_DX: [r[4] for r in rows],
+        LABEL_DY: [r[5] for r in rows],
+    }
+)
+
+# Plot: reads only df and the constants above
+n_lik, n_imp = len(LIKELIHOOD_LEVELS), len(IMPACT_LEVELS)
+max_score = n_lik * n_imp
 
 # Risk colormap: Imprint green (low) → amber → ochre → matte red (critical)
-cmap = LinearSegmentedColormap.from_list("risk_matrix", ["#009E73", ANYPLOT_AMBER, "#BD8233", "#AE3030"], N=256)
+cmap = LinearSegmentedColormap.from_list(
+    "risk_matrix", [IMPRINT_PALETTE[0], ANYPLOT_AMBER, IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]], N=256
+)
 
-# Category colors — Imprint palette positions 1→3 in first-appearance order
-category_order = ["Operational", "Technical", "Financial"]
-category_colors = {
-    "Operational": IMPRINT_PALETTE[0],  # #009E73 green
-    "Technical": IMPRINT_PALETTE[1],  # #C475FD lavender
-    "Financial": IMPRINT_PALETTE[2],  # #4467A3 blue
-}
+# Category colors — Imprint palette positions in first-appearance order
+categories = list(df[CATEGORY].drop_duplicates())
+category_colors = {cat: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, cat in enumerate(categories)}
 
-# Plot — square canvas (2400×2400 px)
+# Square canvas (2400×2400 px)
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 fig.subplots_adjust(left=0.17, right=0.83, top=0.92, bottom=0.24)
 
 # Draw cells with rounded rectangles; score in bottom-left corner to reduce crowding
-for i in range(5):
-    for j in range(5):
-        score = risk_scores[i, j]
-        color = cmap(score / 25.0)
+for i in range(n_lik):
+    for j in range(n_imp):
+        score = (i + 1) * (j + 1)
+        color = cmap(score / max_score)
         rect = mpatches.FancyBboxPatch(
             (j, i), 1, 1, boxstyle="round,pad=0.02", facecolor=color, edgecolor=PAGE_BG, linewidth=2.5
         )
@@ -107,31 +133,10 @@ for xs, ys in zone_boundaries:
     ax.plot(xs, ys, color="white", linewidth=2.0, linestyle="--", alpha=0.65, zorder=3)
 
 # Risk markers with jitter
-jitter_offsets = np.random.uniform(-0.15, 0.15, (len(risks), 2))
-
-label_offsets = {
-    # Likely row × Minor col: above (no one else above here)
-    "Scope\nCreep": (0.0, 0.28, "bottom"),
-    # Likely row × Moderate col: below (avoids Supply Chain above at right)
-    "Budget\nOverrun": (0.0, -0.28, "top"),
-    # Likely row × Major col: above-left, stays within Major column
-    "Supply Chain\nDisruption": (-0.25, 0.28, "bottom"),
-    # Possible row × Minor col: below (avoids Scope Creep above in same column)
-    "Market\nShift": (0.0, -0.28, "top"),
-    # Possible row × Moderate col: below-left (away from Market Shift at x=1.5)
-    "Key Staff\nTurnover": (-0.18, -0.28, "top"),
-    # Possible row × Major col: below-right
-    "Server\nOutage": (0.16, -0.28, "top"),
-    # Unlikely row × Major col: below-left
-    "Regulatory\nChange": (-0.10, -0.28, "top"),
-    "Equipment\nWear": (0.0, 0.26, "bottom"),
-    "Minor\nDelay": (0.0, 0.26, "bottom"),
-}
-
-for idx, (name, lik, imp, cat) in enumerate(risks):
-    x = (imp - 1) + 0.5 + jitter_offsets[idx, 0]
-    y = (lik - 1) + 0.5 + jitter_offsets[idx, 1]
-    score = lik * imp
+for _, row in df.astype({LIKELIHOOD: float, IMPACT: float}).iterrows():
+    x = (row[IMPACT] - 1) + 0.5 + row[JITTER_X]
+    y = (row[LIKELIHOOD] - 1) + 0.5 + row[JITTER_Y]
+    score = row[LIKELIHOOD] * row[IMPACT]
     msize = 18 if score >= 20 else (15 if score >= 10 else (12 if score >= 5 else 10))
 
     ax.plot(
@@ -139,33 +144,34 @@ for idx, (name, lik, imp, cat) in enumerate(risks):
         y,
         "o",
         markersize=msize,
-        color=category_colors[cat],
+        color=category_colors[row[CATEGORY]],
         markeredgecolor="white",
         markeredgewidth=2.0,
         zorder=5,
         alpha=0.92,
     )
 
-    if name in label_offsets:
-        dx, dy, va = label_offsets[name]
-        lx, ly = x + dx, y + dy
-    else:
-        lx, ly, va = x, y + 0.28, "bottom"
-
     label = ax.text(
-        lx, ly, name, ha="center", va=va, fontsize=7, fontweight="bold", color=INK, zorder=6, linespacing=0.85
+        x + row[LABEL_DX],
+        y + row[LABEL_DY],
+        row[RISK],
+        ha="center",
+        va="top" if row[LABEL_DY] < 0 else "bottom",
+        fontsize=7,
+        fontweight="bold",
+        color=INK,
+        zorder=6,
+        linespacing=0.85,
     )
     label.set_path_effects([pe.withStroke(linewidth=4.0, foreground=PAGE_BG)])
 
 # Style
-ax.set_xlim(0, 5)
-ax.set_ylim(0, 5)
-ax.set_xticks([0.5, 1.5, 2.5, 3.5, 4.5])
-ax.set_xticklabels(impact_labels, fontsize=8, color=INK_SOFT)
-ax.set_yticks([0.5, 1.5, 2.5, 3.5, 4.5])
-ax.set_yticklabels(likelihood_labels, fontsize=8, color=INK_SOFT)
-ax.set_xlabel("Impact", fontsize=10, labelpad=10, color=INK)
-ax.set_ylabel("Likelihood", fontsize=10, labelpad=10, color=INK)
+ax.set_xlim(0, n_imp)
+ax.set_ylim(0, n_lik)
+ax.set_xticks(np.arange(n_imp) + 0.5, IMPACT_LEVELS, fontsize=8, color=INK_SOFT)
+ax.set_yticks(np.arange(n_lik) + 0.5, LIKELIHOOD_LEVELS, fontsize=8, color=INK_SOFT)
+ax.set_xlabel(IMPACT, fontsize=10, labelpad=10, color=INK)
+ax.set_ylabel(LIKELIHOOD, fontsize=10, labelpad=10, color=INK)
 ax.tick_params(axis="both", length=0, colors=INK_SOFT)
 
 title = "heatmap-risk-matrix · python · matplotlib · anyplot.ai"
@@ -189,25 +195,20 @@ cat_handles = [
         markeredgewidth=1.5,
         label=cat,
     )
-    for cat in category_order
+    for cat in categories
 ]
-zone_info = [
-    ("Low (1–4)", cmap(2 / 25.0)),
-    ("Medium (5–9)", cmap(7 / 25.0)),
-    ("High (10–16)", cmap(13 / 25.0)),
-    ("Critical (20–25)", cmap(22 / 25.0)),
-]
+zone_info = [(label, cmap(score / max_score)) for label, score in ZONES]
 zone_handles = [
     mpatches.Patch(facecolor=color, edgecolor=INK_MUTED, linewidth=0.5, label=label) for label, color in zone_info
 ]
 
 leg1 = ax.legend(
     handles=cat_handles,
-    title="Category",
+    title=CATEGORY,
     fontsize=8,
     title_fontsize=9,
     loc="upper left",
-    bbox_to_anchor=(0.0, -0.08),
+    bbox_to_anchor=(0.0, -0.115),
     ncols=3,
     frameon=True,
     handletextpad=0.5,
@@ -225,7 +226,7 @@ leg2 = ax.legend(
     fontsize=8,
     title_fontsize=9,
     loc="upper left",
-    bbox_to_anchor=(0.0, -0.18),
+    bbox_to_anchor=(0.0, -0.225),
     ncols=4,
     frameon=True,
     handletextpad=0.5,
