@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -60,28 +60,30 @@ elevation += 500 * np.sin(distance * np.pi / 30 + 1.2) ** 2
 elevation += 250 * np.sin(distance * np.pi / 15 + 0.5)
 elevation += np.cumsum(np.random.randn(num_points) * 3)
 elevation += np.random.randn(num_points) * 15
-elevation = np.convolve(elevation, np.ones(5) / 5, mode="same")
+elevation = pd.Series(elevation).rolling(5, center=True, min_periods=1).mean().to_numpy()
 elevation = np.clip(elevation, 600, 2800)
 
 names, kinds = [None] * num_points, [None] * num_points
+# Summits sit on the highest sample within +-6 km of their nominal position
 for name, km, kind in [
-    ("Grindelwald", 0.0, "town"),
-    ("Bachsee Lake", 18.0, "lake"),
-    ("Faulhorn Summit", 35.0, "summit"),
-    ("Schynige Platte", 55.0, "plateau"),
-    ("Kleine Scheidegg", 75.0, "pass"),
-    ("Männlichen Summit", 95.0, "summit"),
-    ("Wengen", 120.0, "town"),
+    ("Trailhead", 0.0, "town"),
+    ("Tarn Lake", 18.0, "lake"),
+    ("North Summit", 35.0, "summit"),
+    ("Meadow Plateau", 55.0, "plateau"),
+    ("Saddle Pass", 75.0, "pass"),
+    ("East Summit", 95.0, "summit"),
+    ("Village", 120.0, "town"),
 ]:
-    row = int(np.abs(distance - km).argmin())
+    near = np.abs(distance - km) <= (6 if kind == "summit" else 0.5)
+    row = int(np.where(near, elevation, -np.inf).argmax()) if kind == "summit" else int(np.abs(distance - km).argmin())
     names[row], kinds[row] = name, kind
 
 df = pd.DataFrame(
     {
         DISTANCE: distance,
         ELEVATION: elevation,
-        START_NAME: "Grindelwald",
-        END_NAME: "Wengen",
+        START_NAME: "Trailhead",
+        END_NAME: "Village",
         LANDMARK: names,
         LANDMARK_TYPE: kinds,
     }
@@ -99,24 +101,11 @@ y_min = np.floor(df[ELEVATION].min() / 100) * 100
 y_max = df[ELEVATION].max() * 1.05
 exaggeration = (VIEW_H_PX / (y_max - y_min)) / (VIEW_W_PX / ((x_max - x_min) * 1000))
 
-# Terrain silhouette: green at the valley floor fading to blue at the peaks
+# Terrain silhouette: translucent Imprint green fill under a solid profile line
 area = (
     alt.Chart(df)
     .mark_area(
-        clip=True,
-        line={"color": IMPRINT_PALETTE[0], "strokeWidth": 2.5},
-        color=alt.Gradient(
-            gradient="linear",
-            stops=[
-                alt.GradientStop(color="rgba(0,158,115,0.05)", offset=0),
-                alt.GradientStop(color="rgba(0,158,115,0.28)", offset=0.35),
-                alt.GradientStop(color="rgba(68,103,163,0.65)", offset=1),
-            ],
-            x1=1,
-            x2=1,
-            y1=1,
-            y2=0,
-        ),
+        clip=True, line={"color": IMPRINT_PALETTE[0], "strokeWidth": 2.5}, color=IMPRINT_PALETTE[0], fillOpacity=0.3
     )
     .encode(
         x=alt.X(D, type="quantitative", title=DISTANCE, scale=alt.Scale(domain=[x_min, x_max])),
@@ -158,13 +147,13 @@ lm_mid_high = lm_mid[lm_mid[ELEVATION] >= split]
 text_style = {"fontSize": 12, "fontWeight": "bold", "lineBreak": "\n", "lineHeight": 16, "color": INK}
 text_enc = {"x": alt.X(D, type="quantitative"), "y": alt.Y(E, type="quantitative"), "text": "label:N"}
 
-label_start = alt.Chart(lm_start).mark_text(align="left", dx=8, dy=-55, **text_style).encode(**text_enc)
+label_start = alt.Chart(lm_start).mark_text(align="left", dx=8, dy=-110, **text_style).encode(**text_enc)
 label_end = alt.Chart(lm_end).mark_text(align="right", dx=-10, dy=-55, **text_style).encode(**text_enc)
-label_mid_low = alt.Chart(lm_mid_low).mark_text(align="center", dy=-68, **text_style).encode(**text_enc)
+label_mid_low = alt.Chart(lm_mid_low).mark_text(align="center", dy=-80, **text_style).encode(**text_enc)
 label_mid_high = alt.Chart(lm_mid_high).mark_text(align="center", dy=-35, **text_style).encode(**text_enc)
 
 # Style
-title = "Bernese Oberland Trail · area-elevation-profile · python · altair · anyplot.ai"
+title = "Alpine Ridge Trail · area-elevation-profile · python · altair · anyplot.ai"
 title_fontsize = round(16 * 67 / len(title)) if len(title) > 67 else 16
 subtitle = f"{x_max - x_min:.0f} km hiking transect from {df[START_NAME].iloc[0]} to {df[END_NAME].iloc[0]}  ·  Vertical exaggeration ~{exaggeration:.0f}×"
 
