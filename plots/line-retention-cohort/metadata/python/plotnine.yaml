@@ -2,147 +2,131 @@ library: plotnine
 language: python
 specification_id: line-retention-cohort
 created: '2026-03-16T20:44:50Z'
-updated: '2026-06-20T03:42:42Z'
+updated: '2026-12-01T20:46:06Z'
 generated_by: claude-sonnet
-workflow_run: 27858655149
+workflow_run: 46740125611
 issue: 4572
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - 'Progressive visual encoding: older cohorts rendered with lower alpha (0.6→1.0)
-    and thinner lines (1.0→2.0), clearly emphasising the most recent cohort.'
-  - Ribbon between oldest and newest cohort (geom_ribbon) elegantly highlights the
-    retention improvement gap with minimal visual noise.
-  - 20% threshold reference line with italic annotation provides meaningful business
-    context inline.
-  - Endpoint labels at week 12 for each cohort allow quick reading of final retention
-    values; stagger logic prevents overlap for the two closest lines.
-  - Legend correctly includes cohort size (n=X,XXX) per spec, using override_aes to
-    show clean line swatches.
-  - Theme-adaptive chrome correctly flips between light (#FAF8F1) and dark (#1A1A17)
-    backgrounds with appropriate text/grid color tokens in both renders.
-  - Imprint palette used in correct canonical order (green→lavender→blue→ochre→red)
-    for all five cohorts.
-  - 'Idiomatic plotnine: scale_alpha_identity() + scale_size_identity() pattern avoids
-    redundant scale legends; inherit_aes=False on geom_ribbon is correct.'
+  - Every cohort curve starts at 100% at week 0 and the y axis runs 0-100% with gridlines,
+    as the Notes ask
+  - Older cohorts drawn fainter and thinner through scale_alpha_identity/scale_size_identity,
+    still distinguishable in both themes
+  - 'Legend entries carry label and cohort size (''May 2025 (n=1,455)'') in data order
+    with Jan 2025 on #009E73'
+  - Dashed 20% threshold line drawn behind the curves with a direct label
+  - Shaded ribbon between the oldest and newest cohort with an 'Improvement gap' callout
+    placed in open space makes the cohort gain the focal point
+  - 'Theme chrome correct in both renders: light ink on #1A1A17, dark ink on #FAF8F1,
+    elevated legend panel'
   weaknesses:
-  - 'DE-01 / DE-02: Refinement is good but not at publication-ready level — top/right
-    spines are removed via theme_minimal but explicit element_blank() calls for spines
-    would make intent clearer; the ribbon fill is quite faint (alpha=0.08) and could
-    be slightly stronger (0.12) to read better on dark background.'
-  - 'VQ-01 minor: The ''Improvement\ngap'' callout box label (size=3.0mm ≈ 8.5pt)
-    and ''20% threshold'' annotation (size=2.5mm ≈ 7pt) are the smallest text elements;
-    consider bumping to 3.2mm and 2.8mm respectively for better mobile readability.'
-  - 'VQ-02 minor: The two lowest endpoint labels at week 12 (''19%'' and ''17%'')
-    sit very close to the 20% threshold dashed line; the stagger offsets (±3.0 units)
-    help but the combined cluster is still slightly crowded in the lower right area.'
-  - 'LM-02: The guide_legend(override_aes) customisation is plotnine-idiomatic but
-    is a generic ggplot2 pattern; no plotnine-exclusive feature (e.g. facet_wrap,
-    stat_smooth, coord_flip) is leveraged.'
+  - 'VQ-01 (both): the ''20% threshold'' label that keys the reference line is set
+    at size 3.4, well below the 8 pt tick labels, and reads small → about the tick
+    size (size ≈ 8 pt, roughly +4). Likely cause: annotate(''text'', ..., size=3.4).'
+  - 'Suggestion: the endpoint percentages (size 3.6) and the ''Improvement gap'' label
+    (size 3.8) could be raised toward the 8 pt tick size so the values read at a glance.'
+  - 'Suggestion: the y range ends at 108% plus expansion, leaving an empty band above
+    100%; capping the limit at 100 would match the spec''s 0-100% axis more tightly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) across the full canvas — correct theme surface.
-      Chrome: Title "line-retention-cohort · python · plotnine · anyplot.ai" bold at 12pt in dark ink (#1A1A17), spans ~72% of width — fully readable. Y-axis label "Retained Users (%)" and X-axis label "Weeks Since Signup" in dark ink at 10pt, clearly readable. Tick labels (0–12 on X; 0%–100% on Y) at 8pt in INK_SOFT (#4A4A44) — all visible. Legend "Cohort" header in bold, five entries with n-counts, readable at 8pt. Horizontal dashed reference line at 20% with small italic "20% threshold" annotation visible. "Improvement\ngap" callout box at the center of the ribbon — small but legible.
-      Data: Five cohort lines using Imprint palette in canonical order: Jan 2025 = #009E73 (green, thinnest/most faded), Feb 2025 = #C475FD (lavender), Mar 2025 = #4467A3 (blue), Apr 2025 = #BD8233 (ochre), May 2025 = #AE3030 (red, boldest/full opacity). All start at 100% at week 0, decay to week 12 endpoints (17%, 19%, 34%, 40%, 57%). Green ribbon between Jan and May curves visible at low alpha. Endpoint percentage labels on right margin.
-      Legibility verdict: PASS — all text readable, no light-on-light failures.
+      Background: warm off-white #FAF8F1 across canvas and panel.
+      Chrome: bold dark title 'line-retention-cohort · python · plotnine · anyplot.ai' (~61% width), axis titles 'Weeks Since Signup' / 'Retained Users (%)' in dark ink, ticks 0-12 and 0%-100% in soft ink, faint horizontal gridlines only, L-shaped axis lines; legend 'Cohort' on an elevated off-white panel at right. All readable; the italic '20% threshold' and the endpoint percentages are small.
+      Data: five cohort lines with markers in Imprint order — Jan 2025 #009E73 (thinnest, faintest), Feb #C475FD, Mar #4467A3, Apr #BD8233, May #AE3030 (boldest); all start at 100% at week 0 and decay to 17/19/34/40/57% at week 12; faint green ribbon between Jan and May with an 'Improvement gap' box at week 9; dark dashed 20% line behind the curves.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) across the full canvas — correct dark theme surface.
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark background. Axis labels and tick labels in INK_SOFT (#B8B7B0) — all visible. Legend background uses ELEVATED_BG (#242420), slightly lighter than page background, with light-colored text — readable. Y-axis gridlines subtle but visible (light color, alpha=0.15). "20% threshold" annotation and "Improvement\ngap" callout visible. No dark-on-dark failures detected.
-      Data: All five cohort data colors identical to light render — green, lavender, blue, ochre, red in canonical Imprint palette order. Ribbon fill still visible as a subtle green tint against the dark background. Endpoint labels in INK_SOFT visible.
-      Legibility verdict: PASS — no dark-on-dark failures; all critical text readable against dark background.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks in light grey, subtle gridlines, light axis lines; legend on a #242420 panel with light text. No dark-on-dark text.
+      Data: identical categorical colors to the light render; ribbon reads as a dark green tint; dashed 20% line in light grey; the faint Jan 2025 green line remains distinguishable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: 'All font sizes explicitly set (title 12pt, axis 10pt, tick 8pt,
-          legend 8pt). Readable in both themes. Minor: tertiary annotation text (2.5–3.0mm)
-          is small but acceptable.'
+        passed: false
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend 8 pt set explicitly
+          and readable in both themes; the '20% threshold' key label at size 3.4 reads
+          small beside the 8 pt ticks (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'Generally clean. Slight crowding in lower-right: endpoint labels
-          17% and 19% near the 20% threshold annotation; stagger logic helps but cluster
-          is tight.'
+        comment: No text collides with text or data marks; the curves meeting at week
+          0 is the expected bunching (C6)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines and points well-adapted to density (65 data points, 5 series).
-          Progressive line widths (1.0–2.0) and alpha (0.6–1.0) provide excellent
-          differentiation.
+        comment: '13 points per cohort at size 2.5 with lines 1.0-2.0 wide: well adapted;
+          legend swatches visible in both themes'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; redundant encoding via line width and
-          alpha adds further distinguishability.
+        comment: Imprint hues plus a width/opacity ramp; good contrast on both surfaces
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Plot fills canvas well (landscape 3200x1800). Legend positioned right
-          with appropriate padding. All elements within bounds.
+        comment: Plot area and right-hand legend fill the landscape canvas with balanced
+          margins
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Retained Users (%)'' and ''Weeks Since Signup'' — descriptive
-          with units.'
+        comment: '''Weeks Since Signup'' and ''Retained Users (%)'' — descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). All 5 series follow Imprint
-          canonical order. Background #FAF8F1 light / #1A1A17 dark. Theme-adaptive
-          chrome correct in both renders.'
+        comment: 'Canonical Imprint order, Jan 2025 = #009E73; #FAF8F1 / #1A1A17 backgrounds;
+          chrome theme-correct in both renders'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: progressive alpha+size encoding is intentional and
-          effective. Ribbon addition, threshold line, and endpoint labels show design
-          thought clearly above library defaults.'
+        comment: 'Typographic hierarchy decided for the chart: bold ink title, italic
+          muted threshold label, soft-ink endpoint values, elevated legend panel'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: X-axis grid removed, Y-axis grid only at alpha=0.15,
-          legend background set, axis lines explicit. theme_minimal base plus meaningful
-          customisations.'
+        comment: y-only grid chosen for reading retention levels, x expansion reserved
+          for endpoint values, closest endpoint labels staggered apart, callout placed
+          in open space inside the ribbon
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Clear visual hierarchy — newest cohort boldest, oldest faded. Ribbon
-          and improvement gap label tell the story of retention improvement. 20% benchmark
-          adds business context.
+        comment: 'Own focal point: shaded oldest-to-newest ribbon labelled ''Improvement
+          gap'' plus endpoint retention values make the cohort-over-cohort gain the
+          story'
     spec_compliance:
       score: 15
       max: 15
@@ -152,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: multi-series line chart with 5 cohort retention curves.'
+        comment: Multi-cohort retention line chart, correct type
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: 100% start enforced, legend with n=,
-          Y-axis 0-100%, X-axis = weeks since signup, decreasing opacity/width for
-          older cohorts, horizontal dashed threshold at 20%.'
+        comment: 'All Notes bullets met: 100% start, legend with label and n, 0-100%
+          y with gridlines, weeks since signup on x, older cohorts fainter/thinner,
+          dashed 20% line behind the curves (C1-C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X = weeks since signup (0–12), Y = retention % (0–100). Correct mapping.
+        comment: x = weeks, y = retention %, marks at their values; y axis 0-100%
+          with readable round ticks (C3)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-retention-cohort · python · plotnine · anyplot.ai''
-          — correct format. Legend labels: ''Jan 2025 (n=1,245)'' etc. matching spec
-          example exactly.'
+        comment: Title in the mandated format; legend entries 'Jan 2025 (n=1,245)';
+          threshold line directly labelled
     data_quality:
       score: 15
       max: 15
@@ -184,23 +168,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: exponential decay with plateau, 5 cohorts with
-          varying decay rates, clear cohort-over-cohort improvement trend, realistic
-          noise.'
+        comment: Five cohorts with clearly different decay rates and plateaus, a crossing
+          of the threshold, steep early drop then flattening
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly SaaS product cohorts (Jan–May 2025), realistic user counts
-          (1,102–1,455), realistic retention decay. Neutral business context.
+        comment: Monthly SaaS signup cohorts Jan-May 2025 with plausible sizes 1,102-1,455
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention 17%–57% at 12 weeks is realistic for SaaS. Cohort sizes
-          plausible. Plateau values (8%–30%) reflect realistic long-term retention.
+        comment: 'Checked: every curve at 100% at week 0 (render and code), week-12
+          values 17-57% plausible for consumer/SaaS retention'
     code_quality:
       score: 10
       max: 10
@@ -210,62 +192,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports → data → plot → save. No classes or functions.'
+        comment: Imports -> tokens -> data -> plot -> save, all top level
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All plotnine imports used. No unused imports.
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. The stagger logic and ribbon construction are justified
-          by spec complexity.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400. No deprecated API usage.
+        comment: plot.save('plot-{THEME}.png', dpi=400, 8x4.5 in); current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: 'Expert plotnine usage: scale_alpha_identity() + scale_size_identity()
-          for pre-computed aesthetics, inherit_aes=False on geom_ribbon, guide_legend(override_aes),
-          annotate(''label'') callout.'
+        comment: 'Idiomatic grammar: scale_alpha_identity/scale_size_identity for
+          precomputed aesthetics, geom_ribbon with inherit_aes=False from a pivoted
+          frame, guide_legend(override_aes)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Uses plotnine-specific grammar patterns (geom_ribbon, scale_*_identity,
-          guide overrides) but doesn't leverage uniquely plotnine features like faceting
-          or stats.
+        passed: false
+        comment: Identity scales and override_aes are ggplot-grammar features beyond
+          the mandated baseline, but nothing uniquely plotnine
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T20:42:23Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   patterns:
   - data-generation
+  - long-to-wide
+  - iteration-over-groups
   dataprep:
   - cumulative-sum
   styling:
   - alpha-blending
-  - grid-styling
+  - publication-ready

@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-retention-cohort: User Retention Curve by Cohort
-Library: altair 6.2.1 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-06-20
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -26,12 +26,21 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — positions 1→5 for five cohorts
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+# Imprint palette: all eight positions, one per cohort in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — monthly signup cohorts tracked weekly for 12 weeks
+# Constants
+TARGET = 20  # retention threshold (%) drawn as the dashed reference line
+SHAPES = ["circle", "square", "cross", "diamond", "triangle-up", "triangle-down", "diamond", "square"]
+
+# Columns: set these to your table's column names
+WEEK = "Weeks Since Signup"  # role: time_period
+RETENTION = "Retention (%)"  # role: retention_rate
+COHORT = "Cohort"  # role: cohort
+COHORT_SIZE = "Cohort size (users)"  # role: cohort_size
+
+# Data: replace this block with your own table, for example df = pd.read_csv("retention.csv")
 np.random.seed(42)
-
 cohorts = {
     "Jan 2025": {"size": 1245, "half_life": 3.5},
     "Feb 2025": {"size": 1102, "half_life": 4.0},
@@ -39,49 +48,66 @@ cohorts = {
     "Apr 2025": {"size": 1510, "half_life": 5.5},
     "May 2025": {"size": 1423, "half_life": 6.2},
 }
-
 weeks = np.arange(0, 13)
 rows = []
-for i, (cohort_label, info) in enumerate(cohorts.items()):
+for cohort_name, info in cohorts.items():
     retention = 100 * np.exp(-weeks / info["half_life"])
     noise = np.concatenate([[0], np.cumsum(np.random.randn(12) * 1.5)])
     retention = np.clip(retention + noise, 5, 100)
     retention[0] = 100.0
-    legend_label = f"{cohort_label} (n={info['size']:,})"
     for w, r in zip(weeks, retention, strict=True):
-        rows.append({"Week": w, "Retention (%)": round(r, 1), "Cohort": legend_label, "order": i})
-
+        rows.append({WEEK: w, RETENTION: round(r, 1), COHORT: cohort_name, COHORT_SIZE: info["size"]})
 df = pd.DataFrame(rows)
 
-cohort_labels = list(df["Cohort"].unique())
-order_domain = list(range(5))
-opacity_range = [0.60, 0.70, 0.80, 0.90, 1.0]
-width_range = [1.8, 2.4, 3.0, 3.6, 4.2]
-size_range = [60, 90, 120, 150, 180]
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+LABEL = "Cohort label"
+ORDER = "Cohort rank"
+df[LABEL] = [f"{c} (n={s:,})" for c, s in zip(df[COHORT], df[COHORT_SIZE], strict=True)]
+labels = list(df[LABEL].unique())
+n = len(labels)
+df[ORDER] = df[LABEL].map({label: i for i, label in enumerate(labels)})
+ranks = list(range(n))
+opacity_range = list(np.linspace(0.60, 1.0, n))
+width_range = list(np.linspace(1.8, 4.2, n))
+size_range = list(np.linspace(60, 180, n))
+week_domain = [df[WEEK].min(), df[WEEK].max()]
+
+wk, ret, lab, rank = (c.translate(ESCAPE) for c in (WEEK, RETENTION, LABEL, ORDER))
+tooltip = [
+    alt.Tooltip(lab, type="nominal", title=COHORT),
+    alt.Tooltip(wk, type="quantitative", title=WEEK),
+    alt.Tooltip(ret, type="quantitative", title=RETENTION),
+]
 
 # Interactive hover highlight
-highlight = alt.selection_point(fields=["Cohort"], on="pointerover", empty=False)
+highlight = alt.selection_point(fields=[LABEL], on="pointerover", empty=False)
 
-# Reference line at 20% retention threshold
-threshold_df = pd.DataFrame({"y": [20]})
-threshold = alt.Chart(threshold_df).mark_rule(strokeDash=[8, 6], strokeWidth=2, color=INK_MUTED).encode(y="y:Q")
+# Reference line at the retention threshold, drawn first so the curves sit above it
+threshold_df = pd.DataFrame({RETENTION: [TARGET]})
+threshold = (
+    alt.Chart(threshold_df)
+    .mark_rule(strokeDash=[8, 6], strokeWidth=2, color=INK_MUTED)
+    .encode(y=alt.Y(ret, type="quantitative"))
+)
 threshold_label = (
     alt.Chart(threshold_df)
-    .mark_text(text="20% Target", align="left", dx=5, dy=-12, fontSize=13, fontWeight="bold", color=INK_MUTED)
-    .encode(x=alt.value(20), y="y:Q")
+    .mark_text(text=f"{TARGET}% Target", align="left", dx=5, dy=-12, fontSize=13, fontWeight="bold", color=INK_MUTED)
+    .encode(x=alt.value(20), y=alt.Y(ret, type="quantitative"))
 )
 
 # Axis encodings
-x_enc = alt.X("Week:Q", title="Weeks Since Signup", scale=alt.Scale(domain=[0, 12]), axis=alt.Axis(tickMinStep=1))
-y_enc = alt.Y("Retention (%):Q", title="Retention (%)", scale=alt.Scale(domain=[0, 100]), axis=alt.Axis(format=".0f"))
+x_enc = alt.X(wk, type="quantitative", title=WEEK, scale=alt.Scale(domain=week_domain), axis=alt.Axis(tickMinStep=1))
+y_enc = alt.Y(ret, type="quantitative", title=RETENTION, scale=alt.Scale(domain=[0, 100]), axis=alt.Axis(format=".0f"))
 color_enc = alt.Color(
-    "Cohort:N",
-    scale=alt.Scale(domain=cohort_labels, range=IMPRINT_PALETTE),
-    sort=cohort_labels,
-    legend=alt.Legend(title="Cohort", symbolStrokeWidth=3, symbolSize=150),
+    lab,
+    type="nominal",
+    scale=alt.Scale(domain=labels, range=IMPRINT_PALETTE),
+    sort=labels,
+    legend=alt.Legend(title=COHORT, symbolStrokeWidth=3, symbolSize=150),
 )
 
-# Lines with graduated width and opacity — newer cohorts thicker and more opaque
+# Lines with graduated width and opacity: newer cohorts thicker and more opaque
 lines = (
     alt.Chart(df)
     .mark_line()
@@ -92,40 +118,39 @@ lines = (
         strokeWidth=alt.condition(
             highlight,
             alt.value(6),
-            alt.StrokeWidth("order:O", scale=alt.Scale(domain=order_domain, range=width_range), legend=None),
+            alt.StrokeWidth(rank, type="ordinal", scale=alt.Scale(domain=ranks, range=width_range), legend=None),
         ),
         opacity=alt.condition(
             highlight,
             alt.value(1.0),
-            alt.Opacity("order:O", scale=alt.Scale(domain=order_domain, range=opacity_range), legend=None),
+            alt.Opacity(rank, type="ordinal", scale=alt.Scale(domain=ranks, range=opacity_range), legend=None),
         ),
-        detail="Cohort:N",
-        tooltip=["Cohort:N", "Week:Q", "Retention (%):Q"],
+        detail=alt.Detail(lab, type="nominal"),
+        tooltip=tooltip,
     )
     .add_params(highlight)
 )
 
-# Points with graduated size + distinct shapes for CVD accessibility
-shape_range = ["circle", "square", "cross", "diamond", "triangle-up"]
+# Points with graduated size and a distinct shape per cohort for color-vision accessibility
 points = (
     alt.Chart(df)
     .mark_point(filled=True)
     .encode(
-        x="Week:Q",
-        y="Retention (%):Q",
-        color=alt.Color("Cohort:N", scale=alt.Scale(domain=cohort_labels, range=IMPRINT_PALETTE), legend=None),
-        shape=alt.Shape("Cohort:N", scale=alt.Scale(domain=cohort_labels, range=shape_range), legend=None),
+        x=alt.X(wk, type="quantitative"),
+        y=alt.Y(ret, type="quantitative"),
+        color=alt.Color(lab, type="nominal", scale=alt.Scale(domain=labels, range=IMPRINT_PALETTE), legend=None),
+        shape=alt.Shape(lab, type="nominal", scale=alt.Scale(domain=labels, range=SHAPES), legend=None),
         opacity=alt.condition(
             highlight,
             alt.value(1.0),
-            alt.Opacity("order:O", scale=alt.Scale(domain=order_domain, range=opacity_range), legend=None),
+            alt.Opacity(rank, type="ordinal", scale=alt.Scale(domain=ranks, range=opacity_range), legend=None),
         ),
         size=alt.condition(
             highlight,
             alt.value(200),
-            alt.Size("order:O", scale=alt.Scale(domain=order_domain, range=size_range), legend=None),
+            alt.Size(rank, type="ordinal", scale=alt.Scale(domain=ranks, range=size_range), legend=None),
         ),
-        tooltip=["Cohort:N", "Week:Q", "Retention (%):Q"],
+        tooltip=tooltip,
     )
 )
 
@@ -133,8 +158,10 @@ title_str = "line-retention-cohort · python · altair · anyplot.ai"
 chart = (
     alt.layer(threshold, threshold_label, lines, points)
     .properties(
-        width=607,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             title_str,
@@ -157,6 +184,7 @@ chart = (
         labelFontSize=10,
         titleFontSize=12,
     )
+    .configure_axisX(grid=False)
     .configure_legend(
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
@@ -168,19 +196,15 @@ chart = (
     .configure_title(color=INK)
 )
 
-# Save — landscape canvas target: 3200 × 1800
+# Save: landscape canvas 3200 × 1800
 TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")

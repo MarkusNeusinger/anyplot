@@ -2,48 +2,45 @@ library: altair
 language: python
 specification_id: line-retention-cohort
 created: '2026-03-16T20:46:06Z'
-updated: '2026-06-20T03:42:08Z'
+updated: '2026-12-01T20:43:50Z'
 generated_by: claude-sonnet
-workflow_run: 27858608592
+workflow_run: 46739686532
 issue: 4572
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/altair/plot-dark.html
-quality_score: 93
+quality_score: 88
 review:
   strengths:
-  - 'Excellent Altair usage: declarative interactive selection (alt.selection_point
-    + alt.condition) across three encoding channels simultaneously (strokeWidth, opacity,
-    size) — distinctively Vega-Lite pattern not easily replicated in static libraries'
-  - Graduated visual hierarchy (older cohorts thinner and more transparent) directly
-    implements the spec requirement for de-emphasizing older cohorts
-  - Distinct marker shapes (circle, square, cross, diamond, triangle-up) provide CVD-safe
-    redundant encoding beyond what the spec requires
-  - Narrative subtitle 'Newer cohorts retain better — product improvements are working'
-    elevates the chart from data display to data storytelling
-  - Perfect theme adaptation across both renders — all chrome tokens correctly threaded
-    through title, ticks, grid, legend, and view background
-  - The 20% reference line with text label is elegantly implemented using a separate
-    mark_rule + mark_text layer composition
+  - 'alt.selection_point on pointerover with alt.condition drives strokeWidth, opacity
+    and size together: a declarative hover highlight in the HTML, with tooltips'
+  - Layer composition (rule + text + line + point) in one alt.layer, with the threshold
+    rule drawn first so the curves sit above it
+  - Graduated width and opacity keep older cohorts subordinate yet distinguishable
+    in both themes, as the Notes suggest
+  - A distinct marker shape per cohort pairs with the Imprint colors, so the cohorts
+    stay apart without color
+  - autosize fit fills the 3200x1800 canvas with title, legend and labels inside it
+  - Y-only grid at 15% opacity and no axis domain, per the style guide's line-chart
+    rule
   weaknesses:
-  - X-axis gridlines are present alongside Y-axis gridlines; for a line chart the
-    style guide recommends Y-axis-only grid — add configure_axisX(grid=False) to remove
-    X-axis grid for a cleaner look (DE-02)
+  - 'Suggestion: give the legend a little inner padding (alt.Legend padding) so the
+    ''Cohort'' title and the symbols do not sit flush against the frame''s left edge.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "line-retention-cohort · python · altair · anyplot.ai" in bold dark text spans ~70% of plot width (expected for 67-char mandated title). Subtitle "Newer cohorts retain better — product improvements are working" in softer dark text below. X-axis label "Weeks Since Signup" and Y-axis label "Retention (%)" both clearly readable. Tick labels on both axes clearly visible. Legend on the right with cohort label + n= sizes in dark text on light elevated background.
-      Data: 5 cohort lines in Imprint palette order: #009E73 (Jan 2025), #C475FD (Feb 2025), #4467A3 (Mar 2025), #BD8233 (Apr 2025), #AE3030 (May 2025). First series is brand green #009E73. Graduated line widths (1.8–4.2) and opacities (0.60–1.0) emphasize newer cohorts. Distinct marker shapes (circle, square, cross, diamond, triangle-up). Dashed reference line at 20% clearly labeled "20% Target".
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas.
+      Chrome: bold dark title 'line-retention-cohort · python · altair · anyplot.ai' (~45% of width) over a grey subtitle 'Newer cohorts retain better — product improvements are working'; axis titles 'Weeks Since Signup' and 'Retention (%)' in dark bold; tick labels 0-12 and 0-100 in soft grey; horizontal gridlines only, subtle; framed legend 'Cohort' on the right on the elevated fill. All readable.
+      Data: five cohort lines with markers: Jan #009E73 circles, Feb #C475FD squares, Mar #4467A3 crosses, Apr #BD8233 diamonds, May #AE3030 triangles; older cohorts thinner and fainter. All start at 100 at week 0 and decay to 5-15 by week 12; Feb flattens at 5 from week 8. Grey dashed rule at 20 with a bold '20% Target' label at the left.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title, subtitle, axis labels, tick labels, and legend all rendered in light text (INK=#F0EFE8, INK_SOFT=#B8B7B0). All clearly readable against the dark background. No dark-on-dark failures observed. Legend box uses elevated dark background (#242420) with light stroke. Grid lines subtle but visible.
-      Data: All five data colors identical to light render — #009E73, #C475FD, #4467A3, #BD8233, #AE3030 are theme-independent. Brand green #009E73 clearly visible on dark surface. Graduated widths/opacities and marker shapes preserved identically.
-      Legibility verdict: PASS — all text readable, chrome correctly flipped for dark theme
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend in light ink; legend on the #242420 elevated fill with a light frame; gridlines subtle; no dark-on-dark text.
+      Data: the same five Imprint colors and shapes as the light render; the fainter older lines (Jan green, Mar blue) read darker on the dark page but stay distinct; the dashed 20% rule is light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -54,81 +51,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, subtitle=12, axis=12, ticks=10,
-          legend=10). Title spans ~70% of plot width — expected for 67-char mandated
-          title. Axis labels balanced. No overflow in either theme.
+        comment: Title 16, subtitle 12, axis titles 12, ticks and legend 10 at the
+          library reference sizes; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data overlap. Legend cleanly positioned
-          to the right. Lines converge at week 0 but markers remain distinguishable.
+        comment: No text collisions; the curves bunch at week 0 and cross later, which
+          C6 permits.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Graduated line widths (1.8–4.2px) and marker sizes (60–180 area units)
-          with distinct shapes. All cohorts clearly visible at medium data density
-          (5 × 13 = 65 points).
+        comment: 65 points with filled markers 60-180 and lines 1.8-4.2 px; the faintest
+          cohort (Jan, 0.6 opacity) is still clearly visible on both surfaces; legend
+          glyphs match the marks.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 5 Imprint palette colors plus 5 distinct marker shapes provide strong
-          CVD-safe redundant encoding.
+        comment: Five Imprint colors plus a distinct shape per cohort; no red-green
+          as sole signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Chart fills ~60% of the 3200x1800 canvas with balanced margins. Legend
-          adjacent to data. Correct padding implementation applied.
+        comment: 'autosize fit: the chart fills the 3200x1800 canvas with title, legend
+          and labels inside; nothing clipped.'
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '"Weeks Since Signup" (X) and "Retention (%)" (Y) — both descriptive
-          with appropriate units.'
+        comment: '''Weeks Since Signup'' and ''Retention (%)'', descriptive with unit.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct. Subsequent positions match Imprint
-          canonical order through slot 5. Backgrounds #FAF8F1/#1A1A17 correct. Both
-          theme chromes correct.'
+        comment: 'Imprint in canonical order from #009E73; backgrounds #FAF8F1 / #1A1A17;
+          data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: graduated line widths/opacities for cohort emphasis,
-          distinct marker shapes, narrative subtitle, reference line annotation, Imprint
-          palette. Clearly above defaults but not yet FiveThirtyEight publication-level.'
+        comment: 'A deliberate hierarchy: bold title over a softer narrative subtitle,
+          bold muted ''20% Target'' label, shapes paired with colors.'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good refinement: domain=False removes axis lines, gridOpacity=0.15
-          very subtle, strokeWidth=0 removes view border. Deduction: both X and Y
-          gridlines present — Y-axis-only preferred for line charts.'
+        comment: Y-only grid as the style guide asks for line charts, axis domain
+          removed, integer week ticks (tickMinStep=1), target label set clear above
+          its line at the left.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Narrative subtitle explicitly frames the insight. Graduated visual
-          emphasis directs eye to newest cohort. The 20% reference line provides contextual
-          benchmarking. Good visual hierarchy.
+        comment: Narrative subtitle chosen beyond the Notes frames the cohort-over-cohort
+          improvement; graduated emphasis itself is the Notes' suggestion.
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +130,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: multi-cohort retention line chart with all curves starting
-          at 100%.'
+        comment: Multi-cohort retention line chart; the dashed 20% threshold and the
+          graduated opacity/width are both layers the Notes allow.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: 5 cohorts, 13 time points each, legend
-          with label+size, Y-axis 0-100%, 20% dashed reference line, graduated opacity/width
-          for cohort ordering.'
+        comment: 'All Notes and C1-C5 met: every curve starts at 100% at week 0, legend
+          ''Jan 2025 (n=1,245)'', y 0-100 with gridlines, x in weeks since signup,
+          threshold line behind the curves, older cohorts fainter but distinguishable
+          in both themes.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: Weeks Since Signup (0-12); Y: Retention (%) 0-100. Correct exponential
-          decay with all curves starting at 100%.'
+        comment: x = weeks 0-12, y fixed 0-100; marks at their data values, straight
+          segments, no displacement.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-retention-cohort · python · altair · anyplot.ai''.
-          Legend labels: ''Jan 2025 (n=1,245)'' etc. — exact format specified in spec.'
+        comment: Title 'line-retention-cohort · python · altair · anyplot.ai'; legend
+          title 'Cohort' with label and size per entry, shapes and colors match the
+          marks.
     data_quality:
       score: 15
       max: 15
@@ -171,24 +165,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 cohorts with different retention profiles, clear cohort-over-cohort
-          improvement trend, realistic noise, curves crossing 20% at different time
-          points.
+        comment: 'Five cohorts, 13 weekly points, steep early drop into a plateau,
+          crossings and differing decay rates: all aspects of the type shown.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly SaaS product cohorts (Jan-May 2025) tracked weekly for 12
-          weeks. Cohort sizes 1,102-1,510 realistic. Neutral business analytics scenario.
+        comment: 'Monthly signup cohorts Jan-May 2025 tracked weekly, sizes 1,102-1,510:
+          plausible, neutral product analytics.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention 0-100%. Weekly time units appropriate. Cohort sizes realistic
-          for SaaS. Decay rates produce plausible retention at week 12 (5-15% range
-          realistic for monthly cohorts).
+        comment: Retention 100% at week 0 decaying to 5-15% by week 12 is plausible
+          for a consumer product; no Check values in the Notes. Feb's floor at 5%
+          is a plateau the spec permits.
     code_quality:
       score: 10
       max: 10
@@ -198,69 +191,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports → theme tokens → data generation → encodings
-          → chart composition → save. No functions or classes.'
+        comment: 'Linear: imports, theme tokens, constants, data, plot, save; no functions
+          or classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before any random operations.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, altair, numpy, pandas, PIL.Image.'
+        comment: os, sys, altair, numpy, pandas, PIL all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Altair-idiomatic code with appropriate complexity. sys.path
-          manipulation is a known shadowing-prevention pattern. No over-engineering.
+        comment: Appropriate complexity; column constants escaped once; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Altair 6.x
-          API. Canvas resize-and-pad pattern correctly implemented.
+        comment: plot-{THEME}.png at scale_factor 4 plus the canvas block, and plot-{THEME}.html;
+          Altair 6 API.
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert use of Altair''s declarative grammar: alt.selection_point(),
-          alt.condition() for conditional encodings, alt.layer() for composition,
-          proper :Q/:O/:N encoding types, configure_axis/view/legend/title.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'Interactive hover selection via alt.selection_point() with alt.condition()
-          changing strokeWidth, opacity, and size simultaneously — distinctively Vega-Lite
-          declarative interaction. Layer composition with rule+text+line+point is
-          distinctively Altair. Slight deduction: the interactive highlight is only
-          fully demonstrable in HTML, not the static PNG.'
+        comment: 'Declarative layering (alt.layer of rule, text, line, point), alt.condition
+          on a selection, typed encodings, configure_* for chrome: beyond the mandated
+          baseline.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: 'alt.selection_point on pointerover driving strokeWidth, opacity
+          and size at once: a Vega-Lite declarative interaction in the HTML, plus
+          tooltips.'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T20:40:20Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
-  - annotations
   patterns:
   - data-generation
   - iteration-over-groups
-  dataprep:
-  - cumulative-sum
+  dataprep: []
   styling:
   - alpha-blending
+  - publication-ready
