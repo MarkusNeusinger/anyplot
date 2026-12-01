@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -32,7 +32,6 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 # Constants
 MARKERS = ["s", "X", "^", "h", "D", "P", "v", "<"]  # one marker shape per event type, in category order
 SUCCESS = "Successful"  # outcome value drawn opaque and large; any other outcome is drawn faded
-CROWDED_X = 75  # beyond this pitch position (m) the attacking third is crowded, so fewer arrows are drawn
 
 # Columns: set these to your table's column names
 X = "x"  # role: x
@@ -108,6 +107,9 @@ sns.set_theme(
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400)
 fig.set_facecolor(PAGE_BG)
 ax.set_facecolor(PITCH_BG)
+
+# Pitch surface (axis("off") hides the axes patch, so the surface is drawn explicitly)
+ax.add_patch(patches.Rectangle((0, 0), 105, 68, facecolor=PITCH_BG, edgecolor="none", zorder=0))
 
 # Pitch markings
 lw = 1.5
@@ -196,29 +198,28 @@ sns.scatterplot(
     markers=marker_map,
     palette=palette,
     s=65,
-    alpha=0.38,
-    edgecolor=PAGE_BG,
-    linewidth=0.4,
+    alpha=0.6,
+    edgecolor=INK_SOFT,
+    linewidth=0.6,
     legend=False,
     ax=ax,
     zorder=5,
 )
 
-# Directional arrows for successful passes and shots (those with an end position);
-# sparse sample, with fewer arrows in the crowded attacking third
-df_arr = df_success[df_success[END_X].notna()]
-df_arr_sparse = pd.concat(
-    [
-        df_arr[df_arr[X] <= CROWDED_X].sample(frac=0.40, random_state=42),
-        df_arr[df_arr[X] > CROWDED_X].sample(frac=0.20, random_state=42),
-    ]
-)
-for _, row in df_arr_sparse.iterrows():
+# Directional arrows for every pass and shot with an end position
+df_arr = df.dropna(subset=[X, Y, END_X, END_Y])
+for _, row in df_arr.iterrows():
     ax.annotate(
         "",
         xy=(row[END_X], row[END_Y]),
         xytext=(row[X], row[Y]),
-        arrowprops={"arrowstyle": "->", "color": palette[row[EVENT_TYPE]], "lw": 0.8, "alpha": 0.45},
+        arrowprops={
+            "arrowstyle": "->",
+            "color": palette[row[EVENT_TYPE]],
+            "lw": 0.7,
+            "alpha": 0.6 if row[OUTCOME] == SUCCESS else 0.35,
+            "mutation_scale": 6,
+        },
         zorder=4,
     )
 
