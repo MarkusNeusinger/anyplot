@@ -12,50 +12,44 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 94
+quality_score: 87
 review:
   strengths:
-  - 'Hits every spec requirement: 10 stacked lithology layers with 5 distinct FGDC-style
-    hatch patterns (circles=conglomerate, dots=sandstone, diagonals=siltstone, dashes=shale,
-    brick=limestone), formation names labelled right, italic period labels with bracket
-    lines on the left, solid layer boundaries, a wavy red unconformity surface, and
-    a Depth (m) scale increasing downward.'
-  - 'First categorical series is brand green #009E73 (conglomerate); remaining lithologies
-    use canonical Imprint hues (ochre sandstone, lavender siltstone, muted gray shale,
-    blue limestone). Backgrounds are correct #FAF8F1 / #1A1A17 and only chrome flips
-    between renders.'
-  - 'Sophisticated design: block width encodes grain size with an explanatory ''grain
-    size: fine to coarse'' arrow, subtle alternating period-band shading, removed
-    top/right/bottom spines, faint y-grid (alpha 0.12), and a well-framed lithology
-    legend with theme-adaptive frame.'
-  - 'Realistic, neutral data: real US Great Plains formations (Ogallala, Arikaree,
-    Niobrara, Dakota, Morrison, Entrada) with correct Miocene-through-Jurassic ages
-    and plausible 12-25 m thicknesses over a 0-200 m section.'
-  - 'Clean, deterministic, KISS code: no functions/classes, hardcoded data (fully
-    reproducible, no RNG needed), all imports used, idiomatic mpatches.Rectangle/hatching
-    and manually-constructed legend handles; canvas is exactly 3200x1800.'
+  - 'All spec features present: 10 stacked layers to scale on a downward depth axis,
+    5 FGDC-like hatches (circles, stipple, diagonals, dashes, grid-bricks), formation
+    names right, italic period labels with brackets left, solid boundaries and a wavy
+    unconformity at 72 m'
+  - 'Grain-size profile column width with a ''grain size: fine → coarse'' guide, a
+    convention the spec allows'
+  - Real, correctly ordered US Great Plains formations with correct period assignments;
+    the unconformity sits at the real Eocene/Cretaceous gap
+  - Theme tokens threaded through every element; both renders fully readable, categorical
+    colors identical across themes
   weaknesses:
-  - Layout leaves a large empty horizontal band between the formation labels and the
-    far-right legend; pulling the legend inward or widening the column area would
-    use the canvas more efficiently (minor VQ-05).
-  - Code comment on the subplots line says 'square canvas' while the implementation
-    correctly uses landscape figsize=(8, 4.5) -> 3200x1800; harmless but the comment
-    should be corrected to avoid confusion in future edits.
-  - The grain-size-as-block-width encoding is clever but non-standard for stratigraphic
-    columns; the explanatory arrow mitigates this, but a reader could briefly misread
-    varying widths as a data artifact rather than a designed channel.
+  - 'VQ-05 (both): an empty band of about 170 px (about 9 % of the width) sits between
+    the depth axis and the longest period label ''Cretaceous'', and the legend floats
+    about 230 px right of the formation labels → pull the left x-limit in so the period
+    labels sit near the depth axis and bring the legend closer to the labels. Likely
+    cause: ax.set_xlim(-5.0, 14.2) and bbox_to_anchor=(0.72, 0.5).'
+  - 'CQ-04 (code): comments contradict the code: line 53 calls the landscape figsize=(8,
+    4.5) canvas a ''square canvas'', and lines 23 and 135 call lithology_order ''grain-size
+    order'' (coarse → fine) while it lists limestone (grain 2.3) after siltstone and
+    shale → correct or remove the comments, or sort the legend by the grain value.
+    Likely cause: comments left from an earlier layout.'
+  - 'Suggestion: an offset brick hatch would read closer to the standard limestone
+    symbol than the ''+'' grid.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), confirmed — not pure white.
-      Chrome: dark title "column-stratigraphic · python · matplotlib · anyplot.ai" centered at top; "Depth (m)" y-axis label and 0-200 m tick labels in soft ink, fully readable; italic period labels (Miocene/Oligocene/Eocene/Cretaceous/Jurassic) and formation names (Ogallala Fm … Entrada Fm) clearly legible; faint horizontal grid visible but subtle. All text readable. PASS.
-      Data: first layer (conglomerate) is brand green #009E73 with circle hatch; sandstone ochre w/ dots, siltstone lavender w/ diagonals, shale muted gray w/ dashes, limestone blue w/ brick hatch; red wavy unconformity line + italic "unconformity" label at ~72 m; grain-size arrow up top. First series confirmed #009E73.
-      Legibility verdict: PASS.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'column-stratigraphic · python · matplotlib · anyplot.ai' dark and centered; 'Depth (m)' and 0-200 ticks in soft ink; italic period labels (Miocene, Oligocene, Eocene, Cretaceous, Jurassic) with brackets on the left; formation names (Ogallala Fm … Entrada Fm) on the right; framed 'Lithology' legend far right (order: Conglomerate, Sandstone, Siltstone, Shale, Limestone); faint horizontal grid. All readable.
+      Data: conglomerate #009E73 with circles, sandstone ochre with stipple, siltstone lavender with diagonals, shale muted gray with dashes, limestone blue with a grid-brick hatch; widths follow grain size; red wavy unconformity with label at 72 m; grain-size arrow above.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), confirmed — not pure black.
-      Chrome: title, axis label, ticks, period labels and formation names all in light ink (#F0EFE8 / #B8B7B0) and clearly readable against the dark surface; no dark-on-dark failures; grid lines subtle but present; legend frame uses elevated dark bg with light text.
-      Data: identical Imprint hues to the light render (green/ochre/lavender/gray/blue with the same hatches); unconformity stays red #AE3030 and remains visible; only chrome flipped. Data colors confirmed identical.
-      Legibility verdict: PASS.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis label, ticks, period and formation labels in light ink; legend on elevated dark frame with light text; grid subtle. No dark-on-dark text.
+      Data: same green/ochre/lavender/blue as light; shale takes the dark muted anchor (light gray) and hatches turn light; unconformity red stays visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -66,75 +60,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Font sizes explicitly set (formations 10pt, ages 10pt, Depth label
-          11pt, ticks 9pt, length-scaled title); all readable in both themes.
+        comment: All sizes set explicitly (title 12, axis label 11, formations/ages
+          10, ticks/legend 9, annotations 8); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; formation labels sit clear of the column,
-          legend isolated.
+        comment: No text collisions; 'unconformity' label sits cleanly between Chadron
+          Fm and Niobrara Fm
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Blocks prominent, hatches and the red unconformity line clearly visible
-          in both renders.
+        comment: Blocks, hatches, brackets and the wavy unconformity line clearly
+          visible in both renders; legend swatches match the blocks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hatch patterns give redundant (CVD-safe) encoding beyond color; no
-          red-green sole signal.
+        comment: Hatch patterns carry lithology independently of hue
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
         passed: true
-        comment: Exactly 3200x1800, gate passed, nothing clipped; minor empty band
-          between labels and far-right legend.
+        comment: Empty band between depth axis and period labels; legend floats right
+          (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) carries units; x-axis intentionally unlabelled (ticks off)
-          which is appropriate.
+        comment: '''Depth (m)'' with units; no x-axis by design'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint hues throughout; backgrounds #FAF8F1/#1A1A17
-          correct; both renders theme-correct.'
+        comment: 'Conglomerate #009E73 first; Imprint members with semantic reassignment
+          (sand ochre, carbonate blue, mudrock muted anchor); backgrounds #FAF8F1/#1A1A17'
     design_excellence:
-      score: 16
+      score: 14
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 6
         max: 8
         passed: true
-        comment: Custom Imprint palette, FGDC-like hatching, period bands, brackets,
-          grain-size width channel — clearly intentional.
+        comment: 'Beyond baseline: grain-size profile widths with a ''fine → coarse''
+          guide, italic period labels with brackets, alternating period bands, elevated
+          legend frame'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: Top/right/bottom spines removed, subtle grid (alpha 0.12) and period
-          shading (alpha 0.045), generous whitespace.
+        comment: Bottom spine and x ticks removed for a schematic column, aligned
+          brackets and bands, labels on a shared x anchor
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: Clear focal column, red unconformity highlight, period grouping;
-          grain-size width is a slightly unconventional extra channel.
+        comment: Red wavy unconformity is a chosen focal point; period bands group
+          the column into eras
     spec_compliance:
       score: 15
       max: 15
@@ -144,29 +137,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical stratigraphic column with stacked patterned layers — exactly
-          the spec.
+        comment: Stacked vertical stratigraphic column, grain-size profile width (allowed
+          by C1)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 5 distinct hatch patterns, formation labels, age labels, depth scale,
-          solid boundaries, wavy unconformity all present.
+        comment: 5 distinct hatches, formation names right, ages left, depth axis
+          in m increasing downward, solid boundaries, wavy unconformity; C1-C5 all
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth increases downward; top/bottom mapped to block extents; all
-          10 layers shown.
+        comment: Each block spans exactly top-bottom; ticks every 25 m
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly 'column-stratigraphic · python · matplotlib · anyplot.ai';
-          legend labels match lithologies.
+        comment: Correct title; 'Lithology' legend with readable entries; unconformity
+          directly labelled, width keyed by the grain-size guide
     data_quality:
       score: 15
       max: 15
@@ -176,23 +169,25 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple lithologies, formations, ages, varying thickness, and an
-          unconformity — full feature spread.
+        comment: 10 layers, 5 lithologies, recurring sandstone/shale/limestone/siltstone,
+          unequal thicknesses, an unconformity, 5 periods
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real US Great Plains formations with correct geological ages; neutral
-          and plausible.
+        comment: Real Great Plains formations, neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-200 m section with realistic 12-25 m layer thicknesses.
+        comment: 'Checked: formation-age pairs (Ogallala Miocene … Entrada Jurassic)
+          and stratigraphic order (Carlile over Greenhorn over Dakota) are correct;
+          unconformity at the Eocene/Cretaceous gap (72 m); thicknesses schematic
+          but plausible'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,49 +195,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: Linear script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data; no RNG.
+        comment: Deterministic table
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, mpatches, plt, numpy all used.
+        comment: os, mpatches, plt, numpy all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Clean and well-commented, no fake UI; one stale 'square canvas' comment.
+        comment: Comments contradict the code (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with correct facecolor; no bbox_inches='tight'.
-    library_features:
-      score: 9
+        comment: plot-{THEME}.png, current API
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Axes methods, mpatches, proper hatching/legend handle construction.
+        comment: Correct Axes/patch API; Rectangle patches rather than ax.bar(bottom=,
+          hatch=)
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Patch hatching, manual legend handles, annotate arrows — distinctive
-          matplotlib patch work.
+        passed: false
+        comment: ax.annotate arrowprops guide and hatched mpatches.Patch proxy legend
+          handles; hatching itself is what the Notes ask for
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15849
+    code: no_visible_improvement
+    note: '#15849 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
