@@ -1,7 +1,7 @@
 """ anyplot.ai
 bode-basic: Bode Plot for Frequency Response
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-17
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -31,47 +31,53 @@ COLOR_MAIN = IMPRINT_PALETTE[0]  # brand green — main frequency response line
 COLOR_GM = IMPRINT_PALETTE[3]  # ochre — gain margin annotation
 COLOR_PM = IMPRINT_PALETTE[2]  # blue — phase margin annotation
 
-# Data: 3rd-order system G(s) = 500 / ((s+20)(s²+2s+25))
-# Complex poles (wn=5, ζ=0.2) → resonance peak; stable with GM≈5 dB, PM≈18°
-num = [500.0]
-den = np.polymul([1, 20], [1, 2.0, 25])
-system = signal.TransferFunction(num, den)
+# Constants
+GAIN_REF_DB = 0  # the 0 dB line a Bode plot is read against
+PHASE_REF_DEG = -180  # the phase line that defines the phase margin
 
+# Columns: set these to your table's column names
+FREQUENCY = "Frequency (Hz)"  # role: frequency_hz
+MAGNITUDE = "Magnitude (dB)"  # role: magnitude_db
+PHASE = "Phase (°)"  # role: phase_deg
+
+# Data: replace this block with your own table, for example df = pd.read_csv("response.csv")
+# 3rd-order system G(s) = 500 / ((s+20)(s²+2s+25)): complex poles (wn=5, ζ=0.2) give the resonance peak
+system = signal.TransferFunction([500.0], np.polymul([1, 20], [1, 2.0, 25]))
 omega = np.logspace(-1, 2.5, 500)
-_, mag, phase_deg = signal.bode(system, omega)
-frequency_hz = omega / (2 * np.pi)
+_, mag_db, phase_deg = signal.bode(system, omega)
+df = pd.DataFrame({FREQUENCY: omega / (2 * np.pi), MAGNITUDE: mag_db, PHASE: phase_deg})
 
-df_mag = pd.DataFrame({"frequency_hz": frequency_hz, "magnitude_db": mag})
-df_phase = pd.DataFrame({"frequency_hz": frequency_hz, "phase_deg": phase_deg})
+# Plot: reads only df and the constants above
+frequency_hz = df[FREQUENCY].to_numpy()
+mag = df[MAGNITUDE].to_numpy()
+phase = df[PHASE].to_numpy()
 
-# Gain crossover: where magnitude = 0 dB
-zero_crossings = np.where(np.diff(np.sign(mag)))[0]
-if len(zero_crossings) > 0:
-    idx_gc = zero_crossings[0]
-    t = abs(mag[idx_gc]) / (abs(mag[idx_gc]) + abs(mag[idx_gc + 1]))
-    freq_gc = frequency_hz[idx_gc] + t * (frequency_hz[idx_gc + 1] - frequency_hz[idx_gc])
-    phase_at_gc = phase_deg[idx_gc] + t * (phase_deg[idx_gc + 1] - phase_deg[idx_gc])
-    phase_margin = 180 + phase_at_gc
-else:
-    freq_gc = None
-    phase_margin = None
 
-# Phase crossover: where phase = -180°
-phase_crossings = np.where(np.diff(np.sign(phase_deg + 180)))[0]
-if len(phase_crossings) > 0:
-    idx_pc = phase_crossings[0]
-    t_pc = abs(phase_deg[idx_pc] + 180) / (abs(phase_deg[idx_pc] + 180) + abs(phase_deg[idx_pc + 1] + 180))
-    freq_pc = frequency_hz[idx_pc] + t_pc * (frequency_hz[idx_pc + 1] - frequency_hz[idx_pc])
-    mag_at_pc = mag[idx_pc] + t_pc * (mag[idx_pc + 1] - mag[idx_pc])
-    gain_margin = -mag_at_pc
-else:
-    freq_pc = None
-    gain_margin = None
+def crossing(values, target):
+    """Frequency and interpolated index fraction where values first cross target, else None."""
+    hits = np.where(np.diff(np.sign(values - target)))[0]
+    if len(hits) == 0:
+        return None
+    i = hits[0]
+    t = abs(values[i] - target) / (abs(values[i] - target) + abs(values[i + 1] - target))
+    return i, t, frequency_hz[i] + t * (frequency_hz[i + 1] - frequency_hz[i])
+
+
+gc = crossing(mag, GAIN_REF_DB)  # gain crossover
+pc = crossing(phase, PHASE_REF_DEG)  # phase crossover
+if gc is not None:
+    i, t, freq_gc = gc
+    phase_at_gc = phase[i] + t * (phase[i + 1] - phase[i])
+    phase_margin = phase_at_gc - PHASE_REF_DEG
+if pc is not None:
+    i, t, freq_pc = pc
+    mag_at_pc = mag[i] + t * (mag[i + 1] - mag[i])
+    gain_margin = GAIN_REF_DB - mag_at_pc
 
 # Theme-adaptive chrome
 anyplot_theme = theme(  # noqa: F405
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),  # noqa: F405
-    panel_background=element_rect(fill=PAGE_BG),  # noqa: F405
+    panel_background=element_rect(fill=PAGE_BG, size=0),  # noqa: F405
     panel_grid_major=element_line(color=RULE, size=0.3),  # noqa: F405
     panel_grid_minor=element_blank(),  # noqa: F405
     panel_border=element_blank(),  # noqa: F405
@@ -83,29 +89,30 @@ anyplot_theme = theme(  # noqa: F405
 )
 
 # --- Magnitude plot ---
+mag_low = mag.min()
+mag_span = mag.max() - mag_low
 mag_plot = (
-    ggplot(df_mag, aes(x="frequency_hz", y="magnitude_db"))  # noqa: F405
+    ggplot(df, aes(x=FREQUENCY, y=MAGNITUDE))  # noqa: F405
     + geom_line(  # noqa: F405
         color=COLOR_MAIN,
         size=1.0,
         tooltips=layer_tooltips()  # noqa: F405
-        .format("frequency_hz", ".3f")
-        .format("magnitude_db", ".1f")
-        .line("Freq: @frequency_hz Hz")
-        .line("Mag: @magnitude_db dB"),
+        .line(f"Freq: @{{{FREQUENCY}}} Hz")
+        .line(f"Mag: @{{{MAGNITUDE}}} dB"),
     )
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.5, linetype="dashed")  # noqa: F405
+    + geom_hline(yintercept=GAIN_REF_DB, color=INK_SOFT, size=0.5, linetype="dashed")  # noqa: F405
     + scale_x_log10()  # noqa: F405
-    + scale_y_continuous(limits=[-35, max(mag) + 5])  # noqa: F405
-    + labs(x="", y="Magnitude (dB)", title="bode-basic · python · letsplot · anyplot.ai")  # noqa: F405
+    + scale_y_continuous(limits=[mag_low - 0.05 * mag_span, mag.max() + 0.08 * mag_span])  # noqa: F405
+    + labs(x="", title="bode-basic · python · letsplot · anyplot.ai")  # noqa: F405
     + anyplot_theme
-    + ggsize(800, 216)  # noqa: F405
 )
 
-if freq_pc is not None:
-    gm_seg = pd.DataFrame({"x": [freq_pc], "y": [mag_at_pc], "xend": [freq_pc], "yend": [0.0]})
-    gm_pts = pd.DataFrame({"x": [freq_pc, freq_pc], "y": [0.0, mag_at_pc]})
-    gm_label = pd.DataFrame({"x": [freq_pc * 3.5], "y": [mag_at_pc - 4], "label": [f"GM = {gain_margin:.1f} dB"]})
+if pc is not None:
+    gm_seg = pd.DataFrame({"x": [freq_pc], "y": [mag_at_pc], "xend": [freq_pc], "yend": [GAIN_REF_DB]})
+    gm_pts = pd.DataFrame({"x": [freq_pc, freq_pc], "y": [GAIN_REF_DB, mag_at_pc]})
+    gm_label = pd.DataFrame(
+        {"x": [freq_pc * 3.5], "y": [mag_at_pc - 0.1 * mag_span], "label": [f"GM = {gain_margin:.1f} dB"]}
+    )
     mag_plot = (
         mag_plot
         + geom_vline(xintercept=freq_pc, color=COLOR_GM, size=0.4, linetype="dotted", alpha=0.6)  # noqa: F405
@@ -113,14 +120,14 @@ if freq_pc is not None:
             aes(x="x", y="y", xend="xend", yend="yend"),  # noqa: F405
             data=gm_seg,
             color=COLOR_GM,
-            size=2.5,
-            arrow=arrow(type="closed", length=7, ends="both"),  # noqa: F405
+            size=0.7,
+            arrow=arrow(type="closed", length=5, ends="both"),  # noqa: F405
         )
-        + geom_point(aes(x="x", y="y"), data=gm_pts, color=COLOR_GM, size=8, shape=18)  # noqa: F405
+        + geom_point(aes(x="x", y="y"), data=gm_pts, color=COLOR_GM, size=4, shape=18)  # noqa: F405
         + geom_label(  # noqa: F405
             aes(x="x", y="y", label="label"),  # noqa: F405
             data=gm_label,
-            size=18,
+            size=5,
             color=COLOR_GM,
             fill=ELEVATED_BG,
             label_padding=0.3,
@@ -129,39 +136,31 @@ if freq_pc is not None:
         )
     )
 
-if freq_gc is not None:
-    gc_mag_pt = pd.DataFrame({"x": [freq_gc], "y": [0.0]})
-    mag_plot = mag_plot + geom_point(  # noqa: F405
-        aes(x="x", y="y"),  # noqa: F405
-        data=gc_mag_pt,
-        color=COLOR_PM,
-        size=8,
-        shape=18,  # noqa: F405
-    )
+if gc is not None:
+    gc_mag_pt = pd.DataFrame({"x": [freq_gc], "y": [GAIN_REF_DB]})
+    mag_plot = mag_plot + geom_point(aes(x="x", y="y"), data=gc_mag_pt, color=COLOR_PM, size=4, shape=18)  # noqa: F405
 
 # --- Phase plot ---
 phase_plot = (
-    ggplot(df_phase, aes(x="frequency_hz", y="phase_deg"))  # noqa: F405
+    ggplot(df, aes(x=FREQUENCY, y=PHASE))  # noqa: F405
     + geom_line(  # noqa: F405
         color=COLOR_MAIN,
         size=1.0,
         tooltips=layer_tooltips()  # noqa: F405
-        .format("frequency_hz", ".3f")
-        .format("phase_deg", ".1f")
-        .line("Freq: @frequency_hz Hz")
-        .line("Phase: @phase_deg°"),
+        .line(f"Freq: @{{{FREQUENCY}}} Hz")
+        .line(f"Phase: @{{{PHASE}}}°"),
     )
-    + geom_hline(yintercept=-180, color=INK_SOFT, size=0.5, linetype="dashed")  # noqa: F405
+    + geom_hline(yintercept=PHASE_REF_DEG, color=INK_SOFT, size=0.5, linetype="dashed")  # noqa: F405
     + scale_x_log10()  # noqa: F405
-    + labs(x="Frequency (Hz)", y="Phase (°)")  # noqa: F405
     + anyplot_theme
-    + ggsize(800, 216)  # noqa: F405
 )
 
-if freq_gc is not None:
-    pm_seg = pd.DataFrame({"x": [freq_gc], "y": [phase_at_gc], "xend": [freq_gc], "yend": [-180.0]})
-    pm_pts = pd.DataFrame({"x": [freq_gc, freq_gc], "y": [-180.0, phase_at_gc]})
-    pm_label = pd.DataFrame({"x": [freq_gc * 2.5], "y": [phase_at_gc + 12], "label": [f"PM = {phase_margin:.1f}°"]})
+if gc is not None:
+    pm_seg = pd.DataFrame({"x": [freq_gc], "y": [phase_at_gc], "xend": [freq_gc], "yend": [PHASE_REF_DEG]})
+    pm_pts = pd.DataFrame({"x": [freq_gc, freq_gc], "y": [PHASE_REF_DEG, phase_at_gc]})
+    pm_label = pd.DataFrame(
+        {"x": [freq_gc * 2.5], "y": [phase_at_gc + 0.07 * np.ptp(phase)], "label": [f"PM = {phase_margin:.1f}°"]}
+    )
     phase_plot = (
         phase_plot
         + geom_vline(xintercept=freq_gc, color=COLOR_PM, size=0.4, linetype="dotted", alpha=0.6)  # noqa: F405
@@ -169,14 +168,14 @@ if freq_gc is not None:
             aes(x="x", y="y", xend="xend", yend="yend"),  # noqa: F405
             data=pm_seg,
             color=COLOR_PM,
-            size=2.5,
-            arrow=arrow(type="closed", length=7, ends="both"),  # noqa: F405
+            size=0.7,
+            arrow=arrow(type="closed", length=5, ends="both"),  # noqa: F405
         )
-        + geom_point(aes(x="x", y="y"), data=pm_pts, color=COLOR_PM, size=8, shape=18)  # noqa: F405
+        + geom_point(aes(x="x", y="y"), data=pm_pts, color=COLOR_PM, size=4, shape=18)  # noqa: F405
         + geom_label(  # noqa: F405
             aes(x="x", y="y", label="label"),  # noqa: F405
             data=pm_label,
-            size=18,
+            size=5,
             color=COLOR_PM,
             fill=ELEVATED_BG,
             label_padding=0.3,
@@ -185,21 +184,16 @@ if freq_gc is not None:
         )
     )
 
-if freq_pc is not None:
-    pc_phase_pt = pd.DataFrame({"x": [freq_pc], "y": [-180.0]})
-    phase_plot = phase_plot + geom_point(  # noqa: F405
-        aes(x="x", y="y"),  # noqa: F405
-        data=pc_phase_pt,
-        color=COLOR_GM,
-        size=8,
-        shape=18,  # noqa: F405
-    )
+if pc is not None:
+    pc_phase_pt = pd.DataFrame({"x": [freq_pc], "y": [PHASE_REF_DEG]})
+    phase_plot = phase_plot + geom_point(aes(x="x", y="y"), data=pc_phase_pt, color=COLOR_GM, size=4, shape=18)  # noqa: F405
 
-# Combine panels vertically; override the wrapper background so the inter-panel
-# gap matches PAGE_BG instead of defaulting to white in dark mode
-combined = ggbunch(  # noqa: F405
-    plots=[mag_plot, phase_plot], regions=[(0, 0, 1, 0.48, 0, 0), (0, 0.52, 1, 0.48, 0, 0)]
-) + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))  # noqa: F405
+# Combine panels vertically; the composite carries the page color so the inter-panel gap and edges are not white
+combined = (
+    ggbunch(plots=[mag_plot, phase_plot], regions=[(0, 0, 1, 0.48, 0, 0), (0, 0.52, 1, 0.48, 0, 0)])  # noqa: F405
+    + ggsize(800, 450)  # noqa: F405
+    + theme(plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG))  # noqa: F405
+)
 
-ggsave(combined, f"plot-{THEME}.png", path=".", w=3200, h=1800, unit="px")
+ggsave(combined, f"plot-{THEME}.png", path=".", scale=4)
 ggsave(combined, f"plot-{THEME}.html", path=".")
