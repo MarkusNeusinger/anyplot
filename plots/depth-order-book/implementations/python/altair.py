@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 depth-order-book: Order Book Depth Chart
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 88/100 | Updated: 2026-12-01
@@ -124,11 +124,17 @@ if any(bid_like) and not all(bid_like):
     low_ask = min(p[PRICE].min() for p, b in zip(frames, bid_like, strict=True) if not b)
     mid_price = (top_bid + low_ask) / 2
     spread = low_ask - top_bid
-    mid_df = pd.DataFrame({PRICE: [mid_price], "label_y": [y_max * 0.96]})
+    mid_df = pd.DataFrame(
+        {PRICE: [mid_price], "label_y": [y_max * 0.96], "rule_top": [y_max * 0.95], "rule_base": [0.0]}
+    )
     layers.append(
         alt.Chart(mid_df)
         .mark_rule(strokeDash=[5, 3], strokeWidth=1.5, color=INK_MUTED, opacity=0.8)
-        .encode(x=alt.X(PRICE.translate(ESCAPE), type="quantitative", scale=alt.Scale(domain=x_domain)))
+        .encode(
+            x=alt.X(PRICE.translate(ESCAPE), type="quantitative", scale=alt.Scale(domain=x_domain)),
+            y=alt.Y("rule_base", type="quantitative", scale=alt.Scale(domain=[0, y_max])),
+            y2="rule_top",
+        )
     )
     layers.append(
         alt.Chart(mid_df)
