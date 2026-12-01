@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 89/100 | Updated: 2026-12-01
@@ -133,12 +133,13 @@ patient_points = (
 # Callout at the latest visit: the percentile curve nearest to the patient's last weight
 last = df.dropna(subset=[PATIENT_VALUE]).iloc[-1]
 closest = (df.loc[df[AGE] == last[AGE], PERCENTILES] - last[PATIENT_VALUE]).abs().idxmin(axis=1).iloc[0]
-callout_df = pd.DataFrame({PATIENT_AGE: [last[PATIENT_AGE]], PATIENT_VALUE: [last[PATIENT_VALUE]]})
-callout_df["label"] = f"Patient A · ≈ {closest}"
+# Placed in the empty upper-left corner, clear of every curve
+callout_df = pd.DataFrame({AGE: [df[AGE].min() + 0.5], MEASUREMENT: [y_high - 0.6]})
+callout_df["label"] = f"Patient A · ≈ {closest} at {last[PATIENT_AGE]:.0f} months"
 callout = (
     alt.Chart(callout_df)
-    .mark_text(align="right", dx=-8, dy=-14, fontSize=11, fontWeight="bold", font=FONT)
-    .encode(x=patient_x, y=patient_y, text="label:N", color=alt.value(PATIENT_COLOR))
+    .mark_text(align="left", baseline="top", fontSize=12, fontWeight="bold", font=FONT)
+    .encode(x=x_enc, y=y_enc(MEASUREMENT), text="label:N", color=alt.value(PATIENT_COLOR))
 )
 
 chart = (
