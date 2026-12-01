@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -6,15 +6,13 @@ Quality: 84/100 | Updated: 2026-12-01
 
 import os
 import time
-from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, LinearColorMapper, Span
+from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem, Span
 from bokeh.plotting import figure
-from bokeh.transform import transform
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -26,25 +24,7 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Continuous ramp (marks: colored points on the page), sampled at 256 even steps for LinearColorMapper
-SEQ_MARKS = (
-    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
-    if THEME == "light"
-    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
-)
-
-
-def ramp_color(stops, t):
-    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
-    t = min(max(t, 0.0), 1.0)
-    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
-    share = (t - p0) / (p1 - p0)
-    return "#" + "".join(
-        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
-    )
-
-
-IMPRINT_SEQ256 = [ramp_color(SEQ_MARKS, k / 255) for k in range(256)]
+BRAND = "#009E73"  # Imprint palette position 1
 
 # Columns: set these to your table's column names
 I_PHASE = "In-Phase (I)"  # role: i
@@ -77,7 +57,6 @@ ideal = df[[IDEAL_I, IDEAL_Q]].drop_duplicates()
 max_amplitude = np.hypot(ideal[IDEAL_I], ideal[IDEAL_Q]).max()
 evm_percent = np.sqrt((df[ERROR] ** 2).mean()) / max_amplitude * 100
 limit = max(ideal[IDEAL_I].abs().max(), ideal[IDEAL_Q].abs().max()) * 1.5
-color_mapper = LinearColorMapper(palette=IMPRINT_SEQ256, low=0, high=float(np.nanpercentile(df[ERROR], 95)))
 
 # Figure — square canvas (2400×2400) with equal aspect ratio for constellation geometry
 title = "scatter-constellation-diagram · python · bokeh · anyplot.ai"
@@ -137,17 +116,9 @@ for column, dimension in ((IDEAL_I, "height"), (IDEAL_Q, "width")):
             )
         )
 
-# Received symbols — color-coded by error magnitude using Imprint sequential cmap
+# Received symbols — Imprint brand green, small and semi-transparent
 received_source = ColumnDataSource(df)
-rx_renderer = p.scatter(
-    x=I_PHASE,
-    y=Q_PHASE,
-    source=received_source,
-    size=16,
-    alpha=0.45,
-    color=transform(ERROR, color_mapper),
-    line_color=None,
-)
+rx_renderer = p.scatter(x=I_PHASE, y=Q_PHASE, source=received_source, size=16, alpha=0.45, color=BRAND, line_color=None)
 
 # Ideal constellation points — Imprint matte red as semantic reference marker
 ideal_source = ColumnDataSource(ideal)
@@ -158,7 +129,7 @@ ideal_renderer = p.scatter(
 # Legend
 legend = Legend(
     items=[
-        LegendItem(label="Received Symbols (error magnitude)", renderers=[rx_renderer]),
+        LegendItem(label="Received Symbols", renderers=[rx_renderer]),
         LegendItem(label="Ideal 16-QAM Points", renderers=[ideal_renderer]),
     ],
     location="bottom_right",
