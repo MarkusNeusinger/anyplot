@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 82/100 | Updated: 2026-12-01
@@ -60,21 +60,18 @@ TRACE_ID = "trace_id"  # role: trace_id
 # Simulated NRZ signal, folded into a 2-UI window
 rng = np.random.default_rng(42)
 rows = []
+time_axis = np.linspace(0.5, 2.5, 2 * SAMPLES_PER_UI)  # bit boundaries sit at 1 and 2, so edges cross at 0.5 and 1.5 UI
 for trace in range(N_TRACES):
-    bits = rng.integers(0, 2, N_BITS + 1)
-    signal = np.zeros(N_BITS * SAMPLES_PER_UI)
-    t_local = np.linspace(0, 1, SAMPLES_PER_UI)
-    for i in range(N_BITS):
+    bits = rng.integers(0, 2, N_BITS)
+    window = np.full(time_axis.size, float(bits[0]))
+    for boundary in range(1, N_BITS):
         jitter = rng.normal(0, JITTER_SIGMA)
-        if bits[i] != bits[i + 1]:
-            edge = 1 / (1 + np.exp(-12 * (t_local - jitter)))  # band-limited sigmoid edge
-            signal[i * SAMPLES_PER_UI : (i + 1) * SAMPLES_PER_UI] = edge if bits[i + 1] > bits[i] else 1 - edge
-        else:
-            signal[i * SAMPLES_PER_UI : (i + 1) * SAMPLES_PER_UI] = float(bits[i + 1])
-    signal += rng.normal(0, NOISE_SIGMA, signal.size)
-    start = SAMPLES_PER_UI // 2
-    window = signal[start : start + 2 * SAMPLES_PER_UI]
-    rows.append(pd.DataFrame({TRACE_ID: trace, TIME: np.linspace(0, 2, window.size), VOLTAGE: window}))
+        step = float(bits[boundary] - bits[boundary - 1])
+        window += step / (
+            1 + np.exp(-12 * (time_axis - boundary - jitter))
+        )  # band-limited sigmoid centred on the boundary
+    window += rng.normal(0, NOISE_SIGMA, window.size)
+    rows.append(pd.DataFrame({TRACE_ID: trace, TIME: time_axis - 0.5, VOLTAGE: window}))
 df = pd.concat(rows, ignore_index=True)
 
 # Plot
@@ -174,13 +171,12 @@ p.add_layout(
 )
 p.add_layout(
     Label(
-        x=(eye_left + eye_right) / 2,
+        x=eye_mid_t + 0.04,
         y=eye_mid_v - 0.12,
         text=f"Eye Width: {eye_width:.2f} UI",
         text_color=BRAND,
         text_font_size="26pt",
         text_font_style="bold",
-        text_align="center",
         background_fill_color=ELEVATED_BG,
         background_fill_alpha=0.90,
     )
