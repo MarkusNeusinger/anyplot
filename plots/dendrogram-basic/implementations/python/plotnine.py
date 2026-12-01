@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -30,7 +30,7 @@ from plotnine import (
     theme,
     theme_minimal,
 )
-from scipy.cluster.hierarchy import dendrogram, linkage
+from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
 from sklearn.datasets import load_iris
 
 
@@ -54,7 +54,8 @@ PETAL_LENGTH = "Petal length (cm)"  # role: extra
 PETAL_WIDTH = "Petal width (cm)"  # role: extra
 
 # Constants
-MIXED = "Mixed species"  # label of branches that join more than one group
+CUT_SHARE = 0.7  # clusters are the subtrees below this share of the root merge height (scipy default)
+BETWEEN = "Between clusters"  # label of the merges above the cut
 
 # Data: replace this block with your own table, for example df = pd.read_csv("samples.csv")
 iris = load_iris()
@@ -74,22 +75,28 @@ df = pd.DataFrame(
 
 # Plot: reads only df and the constants above
 labels = df[SAMPLE].tolist()
-groups = df[SPECIES].unique().tolist()
-group_of = dict(zip(labels, df[SPECIES], strict=True))
+n = len(labels)
 
 # Hierarchical clustering with Ward's method on the numeric feature columns
 linkage_matrix = linkage(df.drop(columns=[SAMPLE, SPECIES]).to_numpy(), method="ward")
 dend = dendrogram(linkage_matrix, labels=labels, no_plot=True)
 
-# Branch colors: a subtree that holds one group takes its color, otherwise it is "mixed"
-color_map = {g: IMPRINT_PALETTE[i] for i, g in enumerate(groups)}
-color_map[MIXED] = INK_MUTED
-n = len(labels)
-node_groups = {i: {group_of[lbl]} for i, lbl in enumerate(labels)}
+# Clusters: cut the tree at CUT_SHARE of the root merge height (no cut line is drawn);
+# numbered in leaf order so the left-most cluster takes the first palette position
+cut_height = CUT_SHARE * linkage_matrix[:, 2].max()
+cluster_of_leaf = fcluster(linkage_matrix, t=cut_height, criterion="distance")
+cluster_order = list(dict.fromkeys(cluster_of_leaf[dend["leaves"]]))
+cluster_name = {c: f"Cluster {k + 1}" for k, c in enumerate(cluster_order)}
+color_map = {name: IMPRINT_PALETTE[k] for k, name in enumerate(cluster_name.values())}
+color_map[BETWEEN] = INK_MUTED
+
+# Each merge takes its cluster's name below the cut and BETWEEN above it
+first_leaf = dict(enumerate(range(n)))
 merge_types = []
 for i, row in enumerate(linkage_matrix):
-    node_groups[n + i] = node_groups[int(row[0])] | node_groups[int(row[1])]
-    merge_types.append(next(iter(node_groups[n + i])) if len(node_groups[n + i]) == 1 else MIXED)
+    first_leaf[n + i] = first_leaf[int(row[0])]
+    below = row[2] <= cut_height
+    merge_types.append(cluster_name[cluster_of_leaf[first_leaf[n + i]]] if below else BETWEEN)
 
 # Map each drawn link back to its merge through the merge height
 height_to_merge = {}
@@ -99,22 +106,15 @@ for i, h in enumerate(linkage_matrix[:, 2]):
 segments = []
 for xs, ys in zip(dend["icoord"], dend["dcoord"], strict=True):
     btype = merge_types[height_to_merge[round(max(ys), 10)].pop(0)]
-    for k in range(3):
+    for k in range(len(xs) - 1):
         segments.append({"x": xs[k], "xend": xs[k + 1], "y": ys[k], "yend": ys[k + 1], "branch_type": btype})
 
-category_order = [*groups, MIXED]
+category_order = [*cluster_name.values(), BETWEEN]
 segments_df = pd.DataFrame(segments)
 segments_df["branch_type"] = pd.Categorical(segments_df["branch_type"], categories=category_order, ordered=True)
 
-# Leaf labels below the baseline, colored by group; scipy places leaves at 5, 15, 25, ...
-label_df = pd.DataFrame(
-    {
-        "x": [(i + 1) * 10 - 5 for i in range(n)],
-        "label": dend["ivl"],
-        "y": 0.0,
-        "branch_type": pd.Categorical([group_of[lbl] for lbl in dend["ivl"]], categories=category_order, ordered=True),
-    }
-)
+# Leaf labels below the baseline in ink; scipy places leaves at 5, 15, 25, ...
+label_df = pd.DataFrame({"x": [(i + 1) * 10 - 5 for i in range(n)], "label": dend["ivl"], "y": 0.0})
 
 # Title: scale fontsize for title length (67-char baseline at 12pt)
 title = "Iris Species Clustering · dendrogram-basic · python · plotnine · anyplot.ai"
@@ -132,16 +132,16 @@ plot = (
     ggplot()
     + geom_segment(aes(x="x", xend="xend", y="y", yend="yend", color="branch_type"), data=segments_df, size=1.2)
     + geom_text(
-        aes(x="x", y="y", label="label", color="branch_type"),
+        aes(x="x", y="y", label="label"),
         data=label_df,
+        color=INK,
         angle=45,
         ha="right",
         va="top",
         size=6.5,
         nudge_y=-y_max * 0.02,
-        show_legend=False,
     )
-    + scale_color_manual(values=color_map, name="Branch type")
+    + scale_color_manual(values=color_map, name="Branches")
     + scale_x_continuous(breaks=[], expand=(0, 0))
     + scale_y_continuous(breaks=np.arange(0, y_max, 2).tolist(), expand=(0, 0))
     + coord_cartesian(xlim=(x_min, x_max), ylim=(-y_max * 0.19, y_max))
