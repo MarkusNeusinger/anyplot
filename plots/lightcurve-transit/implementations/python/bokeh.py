@@ -1,7 +1,7 @@
 """anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Quality: pending | Updated: 2026-06-20
 """
 
 import os
