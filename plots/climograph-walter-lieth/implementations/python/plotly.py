@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
