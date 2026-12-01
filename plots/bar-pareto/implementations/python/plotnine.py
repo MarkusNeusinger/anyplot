@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: plotnine 0.15.7 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-20
@@ -11,6 +11,7 @@ import sys
 sys.path = [p for p in sys.path if os.path.abspath(p) != os.getcwd()]
 
 import pandas as pd
+from matplotlib.ticker import NullLocator
 from plotnine import (
     aes,
     annotate,
@@ -43,66 +44,75 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 VITAL_COLOR = "#009E73"  # Imprint position 1 — vital few (highest-impact complaints)
 CUMLINE_COLOR = "#C475FD"  # Imprint position 2 — cumulative percentage line
 
-# Data — call-centre complaint categories, Q1 (9 categories)
-categories = [
-    "Billing Error",
-    "Technical Issue",
-    "Account Access",
-    "Product Defect",
-    "Late Delivery",
-    "Missing Item",
-    "Price Dispute",
-    "Policy Question",
-    "Other",
-]
-counts = [245, 198, 156, 123, 89, 67, 45, 28, 14]
+# Constants
+THRESHOLD = 80  # the 80/20 reference line, in percent
 
-df = pd.DataFrame({"category": categories, "count": counts})
-df = df.sort_values("count", ascending=False).reset_index(drop=True)
-df["category"] = pd.Categorical(df["category"], categories=df["category"], ordered=True)
+# Columns: set these to your table's column names
+CATEGORY = "Complaint Category"  # role: category
+COUNT = "Complaint Count"  # role: count
 
-# Cumulative percentage scaled to primary y-axis
-total = df["count"].sum()
-df["cum_pct"] = df["count"].cumsum() / total * 100
-max_count = df["count"].max()
+# Data: replace this block with your own table, for example df = pd.read_csv("complaints.csv")
+df = pd.DataFrame(
+    {
+        CATEGORY: [
+            "Billing Error",
+            "Technical Issue",
+            "Account Access",
+            "Product Defect",
+            "Late Delivery",
+            "Missing Item",
+            "Price Dispute",
+            "Policy Question",
+            "Other",
+        ],
+        COUNT: [245, 198, 156, 123, 89, 67, 45, 28, 14],
+    }
+)
+
+# Plot: reads only df and the constants above
+CUM_SCALED = "cum_scaled"  # cumulative percent, scaled onto the count axis
+CUM_LABEL = "cum_label"
+GROUP = "group"
+
+df = df.sort_values(COUNT, ascending=False).reset_index(drop=True)
+df[CATEGORY] = pd.Categorical(df[CATEGORY], categories=df[CATEGORY], ordered=True)
+
+cum_pct = df[COUNT].cumsum() / df[COUNT].sum() * 100
+max_count = df[COUNT].max()
 scale_factor = max_count / 100
-df["cum_scaled"] = df["cum_pct"] * scale_factor
+df[CUM_SCALED] = cum_pct * scale_factor
+df[CUM_LABEL] = cum_pct.map(lambda v: f"{v:.0f}%")
 
-# Vital few (all bars where cumulative % before them is < 80%) vs useful many
-df["vital"] = df["cum_pct"].shift(1, fill_value=0) < 80
-df["bar_fill"] = df["vital"].map({True: "vital", False: "useful"})
-
-# Cumulative percentage labels
-df["pct_label"] = df["cum_pct"].apply(lambda v: f"{v:.0f}%")
+# Vital few: every bar that starts below the threshold; the rest are the useful many
+df[GROUP] = (cum_pct.shift(1, fill_value=0) < THRESHOLD).map({True: "Vital Few", False: "Useful Many"})
 
 y_max = max_count * 1.15
 title = "bar-pareto · python · plotnine · anyplot.ai"
 
-# Plot
 plot = (
-    ggplot(df, aes(x="category"))
-    + geom_bar(aes(y="count", fill="bar_fill"), stat="identity", width=0.7)
+    ggplot(df, aes(x=CATEGORY))
+    + geom_bar(aes(y=COUNT, fill=GROUP), stat="identity", width=0.7)
     + scale_fill_manual(
-        values={"vital": VITAL_COLOR, "useful": INK_MUTED},
-        breaks=["vital", "useful"],
-        labels=["Vital Few", "Useful Many"],
-        name="",
+        values={"Vital Few": VITAL_COLOR, "Useful Many": INK_MUTED}, breaks=["Vital Few", "Useful Many"], name=""
     )
-    + geom_line(aes(y="cum_scaled", group=1), color=CUMLINE_COLOR, size=1.2)
-    + geom_point(aes(y="cum_scaled"), color=CUMLINE_COLOR, fill=PAGE_BG, size=3, stroke=1.2)
+    + geom_line(aes(y=CUM_SCALED, group=1), color=CUMLINE_COLOR, size=1.2)
+    + geom_point(aes(y=CUM_SCALED), color=CUMLINE_COLOR, fill=PAGE_BG, size=3, stroke=1.2)
     + geom_text(
-        aes(y="cum_scaled", label="pct_label"),
-        size=3.5,
-        va="bottom",
-        nudge_y=10,
-        color=CUMLINE_COLOR,
-        fontweight="bold",
+        aes(y=CUM_SCALED, label=CUM_LABEL), size=5, va="bottom", nudge_y=14, color=CUMLINE_COLOR, fontweight="bold"
     )
-    + geom_hline(yintercept=80 * scale_factor, linetype="dashed", color=INK_MUTED, size=0.6)
-    + annotate("text", x=0.5, y=80 * scale_factor + 10, label="80% threshold", size=3, color=INK_MUTED, ha="left")
-    + scale_y_continuous(name="Complaint Count", expand=(0, 0, 0.08, 0), limits=(0, y_max))
+    + geom_hline(yintercept=THRESHOLD * scale_factor, linetype="dashed", color=INK_MUTED, size=0.6)
+    + annotate(
+        "text",
+        x=len(df) + 0.4,
+        y=THRESHOLD * scale_factor + 10,
+        label=f"{THRESHOLD}% threshold",
+        size=4.5,
+        color=INK_MUTED,
+        ha="right",
+    )
+    + scale_y_continuous(name=COUNT, expand=(0, 0, 0.08, 0), limits=(0, y_max))
     + scale_x_discrete(expand=(0.05, 0.6))
-    + labs(x="Complaint Category", title=title)
+    + labs(x=CATEGORY, title=title)
     + theme_minimal(base_size=10)
     + theme(
         figure_size=(8, 4.5),
@@ -117,13 +127,14 @@ plot = (
         axis_ticks=element_blank(),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG),
-        legend_position=(0.87, 0.72),
+        legend_position=(0.74, 0.52),
         legend_direction="vertical",
         legend_background=element_rect(fill=PAGE_BG, color=INK_SOFT, size=0.3),
         legend_text=element_text(size=8, color=INK_SOFT),
         legend_title=element_blank(),
         legend_key=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_margin=0.02,
+        plot_margin_right=0.13,
     )
 )
 
@@ -132,15 +143,17 @@ fig = plot.draw()
 ax = fig.axes[0]
 
 ax2 = ax.twinx()
-ax2.set_ylim(0, y_max / scale_factor)
+ymin, ymax = ax.get_ylim()
+ax2.set_ylim(ymin / scale_factor, ymax / scale_factor)
 ax2.set_yticks([0, 20, 40, 60, 80, 100])
 ax2.set_yticklabels([f"{t}%" for t in [0, 20, 40, 60, 80, 100]], fontsize=8, color=INK_SOFT)
 ax2.tick_params(axis="y", length=0, pad=3)
+ax2.set_ylabel("Cumulative Percentage", fontsize=10, color=INK, labelpad=8)
 for spine in ax2.spines.values():
     spine.set_visible(False)
 
 # Adjust layout so secondary y-axis fits within canvas without bbox_inches='tight'
-fig.subplots_adjust(right=0.87)
+ax.yaxis.set_minor_locator(NullLocator())
 
 # Save — figure_size=(8, 4.5) dpi=400 → 3200×1800 px; no bbox_inches='tight'
 fig.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
