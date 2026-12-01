@@ -42,8 +42,9 @@ jobs:
           echo "should_run=true" >> $GITHUB_OUTPUT
 
       # Claude credentials: the repository variable CLAUDE_AUTH picks one mode
-      # per run, and every Claude step below reads this step's outputs, so a
-      # new mode changes only this step. Unset or `subscription`:
+      # per run, and every Claude step below reads this step's outputs (a mode
+      # with its own secret also stands in their inputs, since an output can't
+      # carry a secret). Unset or `subscription`:
       # CLAUDE_CODE_OAUTH_TOKEN, as before; `subscription-2`: a second
       # account's CLAUDE_CODE_OAUTH_TOKEN_2; `api`: ANTHROPIC_API_KEY; `oidc`:
       # workload identity federation with the four CLAUDE_WIF_* variables,

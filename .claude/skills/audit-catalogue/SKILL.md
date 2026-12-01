@@ -74,10 +74,12 @@ merged pair is verified on the live site: code, image and rating (step 9).
    print it.
 4. Read the pipeline's auth mode: `gh variable get CLAUDE_AUTH -R MarkusNeusinger/anyplot`.
    Under `oidc` or `api`, the round's reviews and repairs cost API credits and
-   stop at the workspace's spend limit. Under `subscription`, every review and
-   repair, this session and its fix delegates share the owner's 5-hour window;
+   stop at the workspace's spend limit. Under `subscription` or
+   `subscription-2`, the reviews and repairs spend that account's 5-hour
+   window, which this session and its fix delegates share when they run on the
+   same account (ask the owner which one the mode means);
    on 2026-11-08 that window ran out at 02:16 UTC, next to daily-regen's 02:17
-   UTC tick, and paused 42 reviews. With `subscription`, keep adopt lines small
+   UTC tick, and paused 42 reviews. With a shared account, keep adopt lines small
    and away from 02:17 UTC.
 5. Confirm the round's extent with the owner before you start, as options
    (AskUserQuestion): the sources, the filters (a library, a spec list), the
@@ -239,7 +241,8 @@ the spec, a held pair, a rebuild instead of a port).
    - Render and check each file with `check_fix.py --render`, look at both
      PNGs, and do not push.
 
-   Under `CLAUDE_AUTH=subscription`, a usage limit stops the delegates too.
+   When the pipeline runs on this session's account, a usage limit stops the
+   delegates too.
    One commit per spec is the resume point: `git -C <worktree> log --oneline origin/main..`
    shows what is done; brief a delegate on the rest after the reset.
 4. Check every package yourself before anything leaves:

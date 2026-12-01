@@ -1206,7 +1206,8 @@ change: the aliases `sonnet` and `opus` resolve to the same models on the API.
 
 Every job that runs Claude starts with the step "Resolve Claude credentials".
 It turns `CLAUDE_AUTH` into a mode, and every Claude step reads the step's
-outputs, so a new mode changes only that step. Each Claude step gets exactly
+outputs. A mode with its own secret also stands in the inputs of the Claude
+steps, because an output can't carry a secret. Each Claude step gets exactly
 one credential and leaves the others empty, because an API key or an OAuth
 token silently shadows federation, and the action doesn't document which of
 the two wins. The step stops the job with an error in these cases, and never
@@ -1321,12 +1322,18 @@ Switch with one command. Each takes effect with the next job that starts.
   `gh variable set CLAUDE_AUTH --body api`
 - Subscription: `gh variable set CLAUDE_AUTH --body subscription`, or
   `gh variable delete CLAUDE_AUTH`
-- Second subscription: in a terminal of your own, signed in to that account,
-  run `claude setup-token` once and store the token with
+- Second subscription: sign in to that account at claude.ai in your browser
+  first, because the browser's session decides which account the token belongs
+  to, whatever account Claude Code uses. Then, in a terminal of your own, run
+  `claude setup-token` once and store the token with
   `gh secret set CLAUDE_CODE_OAUTH_TOKEN_2`, which prompts for the value. Then
   switch with `gh variable set CLAUDE_AUTH --body subscription-2`, and back
   with `--body subscription`. Never run `claude setup-token` inside a Claude
   Code session: it prints the token, which then stands in the transcript.
+
+A running job keeps the credential it resolved at its start; the retries,
+reviews, and follow-ups it dispatches start new jobs and take the new one. A
+switch doesn't wake the pull requests that a usage limit paused.
 
 To check a switch, open the next Claude run: the step "Resolve Claude
 credentials" logs `Claude credentials: <mode>`, and the cost line in the job

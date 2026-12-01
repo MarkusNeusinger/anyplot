@@ -582,7 +582,7 @@ def test_summary_never_fails_without_a_cost(tmp_path, execution):
 
 
 @pytest.mark.parametrize("case", sorted(LIMIT_FIXTURES))
-@pytest.mark.parametrize("mode", ["subscription", "oidc", "api"])
+@pytest.mark.parametrize("mode", ["subscription", "subscription-2", "oidc", "api"])
 def test_summary_detects_a_spend_or_usage_limit(tmp_path, case, mode):
     result, summary, outputs = _summary(tmp_path, LIMIT_FIXTURES[case], mode)
     assert result.returncode == 0
@@ -601,8 +601,9 @@ def test_summary_detects_refused_credentials_with_api_and_oidc(tmp_path, case, m
 
 
 @pytest.mark.parametrize("case", sorted(AUTH_FIXTURES))
-def test_the_subscription_keeps_its_handling_of_refused_credentials(tmp_path, case):
-    assert _summary(tmp_path, AUTH_FIXTURES[case], "subscription")[2] == NOT_STOPPED
+@pytest.mark.parametrize("mode", ["subscription", "subscription-2"])
+def test_the_subscriptions_keep_their_handling_of_refused_credentials(tmp_path, case, mode):
+    assert _summary(tmp_path, AUTH_FIXTURES[case], mode)[2] == NOT_STOPPED
 
 
 def test_a_limit_wins_over_its_status_code(tmp_path):
@@ -703,6 +704,7 @@ GENERATION_ENV = {
     ("mode", "reason", "why"),
     [
         ("subscription", "limit", "Claude spend/usage limit reached"),
+        ("subscription-2", "limit", "Claude spend/usage limit reached"),
         ("oidc", "limit", "Claude spend/usage limit reached"),
         ("oidc", "auth", "Claude credentials refused"),
     ],
