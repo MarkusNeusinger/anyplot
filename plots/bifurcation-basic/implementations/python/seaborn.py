@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: seaborn 0.13.2 | Python 3.13.13
 Quality: 91/100 | Updated: 2026-06-17
@@ -21,7 +21,21 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Data — Logistic map: x(n+1) = r * x(n) * (1 - x(n))
+# Imprint palette — canonical order, first series always #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+STABLE_END = 3.0  # logistic map: the fixed point loses stability, period doubling starts
+CHAOS_START = 3.57  # accumulation point where the cascade runs into chaos
+BIFURCATIONS = {"Period-2": 3.0, "Period-4": 3.449, "Period-8": 3.544}  # known period-doubling points
+
+# Columns: set these to your table's column names
+PARAMETER = "Growth Rate (r)"  # role: parameter
+STATE = "Steady-State Population (x)"  # role: state
+REGIME = "Regime"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("orbit.csv")
+# Logistic map x(n+1) = r * x(n) * (1 - x(n)): discard 300 transient steps, keep the next 200.
 r_values = np.linspace(2.5, 4.0, 5000)
 transient = 300
 n_plot = 200
@@ -41,16 +55,17 @@ for r in r_values:
         idx += 1
 
 # Classify the route to chaos for color storytelling.
-regime = np.where(r_all < 3.0, "Stable", np.where(r_all < 3.57, "Period-Doubling", "Chaos"))
+regime = np.where(r_all < STABLE_END, "Stable", np.where(r_all < CHAOS_START, "Period-Doubling", "Chaos"))
 
-df = pd.DataFrame({"r": r_all, "x": x_all, "Regime": regime})
+df = pd.DataFrame({PARAMETER: r_all, STATE: x_all, REGIME: regime})
 
+# Plot
 # Imprint palette — semantic mapping: stable→brand green (calm), chaos→matte red
 # (semantic anchor for the extreme/disordered regime), period-doubling→blue between.
 palette = {
-    "Stable": "#009E73",  # Imprint position 1 (brand) — first series
-    "Period-Doubling": "#4467A3",  # Imprint position 3 (blue)
-    "Chaos": "#AE3030",  # Imprint position 5 (matte red, semantic: chaotic/extreme)
+    "Stable": IMPRINT_PALETTE[0],  # Imprint position 1 (brand) — first series
+    "Period-Doubling": IMPRINT_PALETTE[2],  # Imprint position 3 (blue)
+    "Chaos": IMPRINT_PALETTE[4],  # Imprint position 5 (matte red, semantic: chaotic/extreme)
 }
 regime_order = ["Stable", "Period-Doubling", "Chaos"]
 
@@ -70,7 +85,7 @@ sns.set_theme(
     },
 )
 
-g = sns.JointGrid(data=df, x="r", y="x", ratio=8, space=0.06, marginal_ticks=False)
+g = sns.JointGrid(data=df, x=PARAMETER, y=STATE, ratio=8, space=0.06, marginal_ticks=False)
 g.figure.set_size_inches(8, 4.5)  # × dpi 400 → 3200 × 1800 px
 g.figure.set_dpi(400)
 g.figure.set_facecolor(PAGE_BG)
@@ -82,11 +97,11 @@ g.ax_marg_y.set_facecolor(PAGE_BG)
 # Main plot: density-aware scatter per regime. The stable branch has few unique
 # points per r → larger markers; the chaotic fan is dense → tiny markers + alpha.
 for regime_name, marker_s, marker_alpha in [("Stable", 2.0, 0.85), ("Period-Doubling", 0.5, 0.55), ("Chaos", 0.5, 0.5)]:
-    subset = df[df["Regime"] == regime_name]
+    subset = df[df[REGIME] == regime_name]
     sns.scatterplot(
         data=subset,
-        x="r",
-        y="x",
+        x=PARAMETER,
+        y=STATE,
         color=palette[regime_name],
         s=marker_s,
         alpha=marker_alpha,
@@ -99,9 +114,9 @@ for regime_name, marker_s, marker_alpha in [("Stable", 2.0, 0.85), ("Period-Doub
 
 # Marginal KDE on the y-axis: per-regime density of steady-state values.
 for regime_name in regime_order:
-    subset = df[df["Regime"] == regime_name]
+    subset = df[df[REGIME] == regime_name]
     sns.kdeplot(
-        y=subset["x"], color=palette[regime_name], fill=True, alpha=0.22, linewidth=1.5, ax=g.ax_marg_y, clip=(0, 1)
+        y=subset[STATE], color=palette[regime_name], fill=True, alpha=0.22, linewidth=1.5, ax=g.ax_marg_y, clip=(0, 1)
     )
 
 # Remove the x-marginal — uniform r sampling adds no density insight.
@@ -110,13 +125,11 @@ g.ax_marg_x.set_visible(False)
 # Annotate key period-doubling bifurcation points. Labels sit in the empty upper
 # band and are spread horizontally (Period-2/4 share the gap before r≈3.45, Period-8
 # to the right) so no two label boxes intersect and none collide with the legend.
-bifurcation_points = [
-    (3.0, "Period-2\nr ≈ 3.0", 3.02, 0.96, "left"),
-    (3.449, "Period-4\nr ≈ 3.449", 3.43, 0.96, "right"),
-    (3.544, "Period-8\nr ≈ 3.544", 3.60, 0.96, "left"),
-]
+label_x = {"Period-2": (3.02, "left"), "Period-4": (3.43, "right"), "Period-8": (3.60, "left")}
+bifurcation_points = [(r_bif, f"{name}\nr ≈ {r_bif}", *label_x[name]) for name, r_bif in BIFURCATIONS.items()]
 
-for r_bif, label, x_text, y_text, ha in bifurcation_points:
+for r_bif, label, x_text, ha in bifurcation_points:
+    y_text = 0.96
     ax.axvline(r_bif, color=INK, linewidth=0.8, linestyle="--", alpha=0.3)
     ax.annotate(
         label,
@@ -131,9 +144,9 @@ for r_bif, label, x_text, y_text, ha in bifurcation_points:
 
 # Style
 ax.set_title("bifurcation-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=10)
-ax.set_xlabel("Growth Rate (r)", fontsize=10, color=INK)
-ax.set_ylabel("Steady-State Population (x)", fontsize=10, color=INK)
-ax.set_xlim(2.5, 4.0)
+ax.set_xlabel(PARAMETER, fontsize=10, color=INK)
+ax.set_ylabel(STATE, fontsize=10, color=INK)
+ax.set_xlim(df[PARAMETER].min(), df[PARAMETER].max())
 ax.set_ylim(0, 1)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 sns.despine(ax=ax)
@@ -153,7 +166,7 @@ handles = [
     )
     for name in regime_order
 ]
-legend = ax.legend(handles=handles, title="Regime", loc="upper left", fontsize=8, title_fontsize=9, framealpha=0.9)
+legend = ax.legend(handles=handles, title=REGIME, loc="upper left", fontsize=8, title_fontsize=9, framealpha=0.9)
 legend.get_frame().set_facecolor(ELEVATED_BG)
 legend.get_frame().set_edgecolor(INK_SOFT)
 legend.get_title().set_color(INK)
