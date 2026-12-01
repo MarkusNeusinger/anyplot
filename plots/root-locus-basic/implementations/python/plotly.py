@@ -1,7 +1,7 @@
 """ anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -26,7 +26,7 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 
 # Constants
 DAMPING_RATIOS = [0.2, 0.4, 0.6, 0.8]  # reference rays of constant damping ratio
-ARROW_POSITIONS = [0.3, 0.65]  # share of each branch (in order of gain) that carries a direction arrow
+ARROW_POSITIONS = [0.3, 0.65]  # share of each branch's path length inside the view that carries a direction arrow
 
 # Columns: set these to your table's column names
 REAL = "Real axis (σ)"  # role: real
@@ -147,14 +147,21 @@ for i, (name, rows) in enumerate(branches):
         )
     )
     for frac in ARROW_POSITIONS:
-        idx = int(len(rows) * frac)
-        dx = rows[REAL][idx + 5] - rows[REAL][idx]
-        dy = rows[IMAG][idx + 5] - rows[IMAG][idx]
+        in_view = (rows[REAL].abs() <= limit) & (rows[IMAG].abs() <= limit)
+        seen = rows[in_view].reset_index(drop=True)
+        if len(seen) < 2:
+            continue
+        steps = np.hypot(np.diff(seen[REAL]), np.diff(seen[IMAG]))
+        arc = np.concatenate([[0], np.cumsum(steps)])
+        idx = max(min(int(np.searchsorted(arc, arc[-1] * frac)), len(seen) - 6), 0)
+        x0, y0 = seen[REAL][idx], seen[IMAG][idx]
+        dx = seen[REAL].iloc[-1 if len(seen) < 6 else idx + 5] - x0
+        dy = seen[IMAG].iloc[-1 if len(seen) < 6 else idx + 5] - y0
         norm = np.hypot(dx, dy)
         if norm > 1e-6:
             fig.add_annotation(
-                x=rows[REAL][idx],
-                y=rows[IMAG][idx],
+                x=x0,
+                y=y0,
                 ax=-dx / norm * 25,
                 ay=dy / norm * 25,
                 xref="x",
@@ -177,7 +184,9 @@ fig.add_trace(
         mode="markers+text",
         marker={"symbol": "x-thin", "size": 16, "color": INK, "line": {"width": 3, "color": INK}},
         text=pole_labels,
-        textposition="top center",
+        textposition=[
+            "top right" if abs(x) < 1e-9 else "top center" for x in poles[REAL]
+        ],  # keep labels off the jω axis line,
         textfont={"size": 10, "color": INK},
         name="Open-loop poles",
         hovertemplate="Pole at s = %{x:.1f}<extra></extra>",
