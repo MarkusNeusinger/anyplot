@@ -1,13 +1,14 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 83/100 | Created: 2026-06-15
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 
 # Prevent the local pygal.py from shadowing the installed pygal package
@@ -25,90 +26,101 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic: green for bids (buy), red for asks (sell)
-BID_COLOR = "#009E73"
-ASK_COLOR = "#AE3030"
+# Imprint palette; semantic exception: green for bids (buy), red for asks (sell)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BID_COLOR = IMPRINT_PALETTE[0]
+ASK_COLOR = IMPRINT_PALETTE[4]
 
-# Data — synthetic BTC/USD order book snapshot, mid price $60,000
+# Columns: set these to your table's column names
+PRICE = "Price (USD)"  # role: price
+QUANTITY = "Quantity (BTC)"  # role: quantity
+SIDE = "Side"  # role: side
+
+# Data: replace this block with your own table, for example df = pd.read_csv("order_book.csv")
+# Synthetic BTC/USD order book snapshot, mid price $60,000, $10 tick, 50 levels per side
 np.random.seed(42)
 n_levels = 50
 tick = 10
-
-bid_prices = np.array([59_995 - i * tick for i in range(n_levels)])
-ask_prices = np.array([60_005 + i * tick for i in range(n_levels)])
 
 bid_qtys = np.random.exponential(scale=2.5, size=n_levels) + 0.3
 ask_qtys = np.random.exponential(scale=2.5, size=n_levels) + 0.3
 
 # Order walls at key price levels
-bid_qtys[9] *= 6
-bid_qtys[24] *= 8
-bid_qtys[38] *= 5
-ask_qtys[11] *= 7
-ask_qtys[27] *= 9
-ask_qtys[41] *= 4
+bid_qtys[[9, 24, 38]] *= [6, 8, 5]
+ask_qtys[[11, 27, 41]] *= [7, 9, 4]
 
-# Cumulative volume from best price outward
-bid_cum = np.cumsum(bid_qtys)
-ask_cum = np.cumsum(ask_qtys)
+df = pd.DataFrame(
+    {
+        PRICE: np.concatenate([59_995 - np.arange(n_levels) * tick, 60_005 + np.arange(n_levels) * tick]),
+        QUANTITY: np.concatenate([bid_qtys, ask_qtys]),
+        SIDE: ["bid"] * n_levels + ["ask"] * n_levels,
+    }
+)
 
-# Reverse bids for left-to-right layout (worst → best price, descending cumulative)
-bid_px = bid_prices[::-1]
-bid_cq = bid_cum[::-1]
-ask_px = ask_prices
-ask_cq = ask_cum
+# Plot: reads only df and the constants above
+# Cumulative volume from the best price outward, per side
+# Sides are split at the median price, so the code does not depend on the labels in the side column
+book = df.dropna(subset=[PRICE]).copy()
+book[QUANTITY] = book[QUANTITY].fillna(0.0)
+split = book[PRICE].median()
+bids = book[book[PRICE] < split].sort_values(PRICE, ascending=False)
+asks = book[book[PRICE] >= split].sort_values(PRICE, ascending=True)
+bid_px = bids[PRICE].to_numpy()
+ask_px = asks[PRICE].to_numpy()
+bid_cum = bids[QUANTITY].cumsum().to_numpy()
+ask_cum = asks[QUANTITY].cumsum().to_numpy()
 
-# Max cumulative volume and mid-price annotation data
-max_vol = max(float(bid_cq[0]), float(ask_cq[-1]))
-mid_price = 60_000
-mid_line = [(mid_price, 0.0), (mid_price, max_vol * 1.05)]
+mid_price = (bid_px[0] + ask_px[0]) / 2
+spread = ask_px[0] - bid_px[0]
+max_vol = max(bid_cum[-1], ask_cum[-1])
 
-# Biggest bid wall: bid_qtys[24] *= 8 at price 59755.
-# Visual step (drop) appears at bid_px[26]=59765; top of the step is bid_cq[25]=bid_cum[24].
-bid_wall_price = int(bid_px[26])  # 59765
-bid_wall_vol = float(bid_cq[25])  # bid_cum[24] — height at the top of the 8× drop
+# Bid staircase, left (worst price) to right (best price): the height at a price
+# is the volume resting at that price or better
+bid_step = []
+for k in range(len(bid_px) - 1, -1, -1):
+    bid_step.append((float(bid_px[k]), float(bid_cum[k])))
+    bid_step.append((float(bid_px[k]), float(bid_cum[k - 1]) if k > 0 else 0.0))
 
-# Biggest ask wall: ask_qtys[27] *= 9 at price 60275.
-# Visual step (rise) at ask_px[27]=60275; peak is ask_cq[27]=ask_cum[27].
-ask_wall_price = int(ask_px[27])  # 60275
-ask_wall_vol = float(ask_cq[27])  # ask_cum[27] — height at the top of the 9× rise
+# Ask staircase, left (best price) to right (worst price)
+ask_step = [(float(ask_px[0]), 0.0)]
+for k in range(len(ask_px)):
+    ask_step.append((float(ask_px[k]), float(ask_cum[k])))
+    if k < len(ask_px) - 1:
+        ask_step.append((float(ask_px[k + 1]), float(ask_cum[k])))
 
-# Build bid staircase (descending from left/worst to right/best, close to zero at mid)
-bid_step = [(int(bid_px[0]), float(bid_cq[0]))]
-for i in range(1, len(bid_px)):
-    bid_step.append((int(bid_px[i]), float(bid_cq[i - 1])))
-    bid_step.append((int(bid_px[i]), float(bid_cq[i])))
-bid_step.append((int(bid_px[-1]) + 1, 0.0))
+# Largest resting order on each side, marked where its step tops out
+bid_wall = int(np.argmax(bids[QUANTITY].to_numpy()))
+ask_wall = int(np.argmax(asks[QUANTITY].to_numpy()))
+bid_wall_dot = {
+    "value": (float(bid_px[bid_wall]), float(bid_cum[bid_wall])),
+    "label": f"{bids[QUANTITY].iloc[bid_wall]:.0f} BTC",
+}
+ask_wall_dot = {
+    "value": (float(ask_px[ask_wall]), float(ask_cum[ask_wall])),
+    "label": f"{asks[QUANTITY].iloc[ask_wall]:.0f} BTC",
+}
 
-# Build ask staircase (ascending from left/best to right/worst, open from zero at mid)
-ask_step = [(int(ask_px[0]) - 1, 0.0), (int(ask_px[0]), 0.0), (int(ask_px[0]), float(ask_cq[0]))]
-for i in range(1, len(ask_px)):
-    ask_step.append((int(ask_px[i]), float(ask_cq[i - 1])))
-    ask_step.append((int(ask_px[i]), float(ask_cq[i])))
-
-# Title — 67 chars → no scaling needed
+# Style
 title = "BTC/USD Order Book · depth-order-book · python · pygal · anyplot.ai"
-n_chars = len(title)
-ratio = 67 / n_chars if n_chars > 67 else 1.0
-title_fontsize = max(44, round(66 * ratio))
 
-# Style — 5 colors: Bids, Asks, Mid-price line, Bid Wall dot, Ask Wall dot
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
     colors=(BID_COLOR, ASK_COLOR, INK_MUTED, BID_COLOR, ASK_COLOR),
     opacity=0.5,
     opacity_hover=0.85,
-    title_font_size=title_fontsize,
-    label_font_size=56,
-    major_label_font_size=44,
+    title_font_size=66,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=3.0,
-    dots_size=12,
+    dots_size=40,
 )
 
 # Chart
@@ -120,29 +132,27 @@ chart = pygal.XY(
     show_x_guides=False,
     show_y_guides=True,
     x_label_rotation=30,
+    legend_at_bottom=True,
+    legend_at_bottom_columns=5,
     style=custom_style,
     title=title,
-    x_title="Price (USD)",
+    x_title=PRICE,
     y_title="Cumulative Volume (BTC)",
 )
 
 chart.add("Bids", bid_step)
 chart.add("Asks", ask_step)
-# Dashed vertical line at mid price — highlights the bid-ask spread gap
+# Dashed vertical line at the mid price, centered in the bid-ask spread gap
 chart.add(
-    "Mid $60,000 · Spread $10",
-    mid_line,
+    f"Mid ${mid_price:,.0f} (Δ${spread:,.0f})",
+    [(float(mid_price), 0.0), (float(mid_price), float(max_vol) * 1.05)],
     fill=False,
     show_dots=False,
     stroke_style={"width": 3, "dasharray": "12,6", "linecap": "round"},
 )
-# Dot callouts at the largest liquidity walls for storytelling
-chart.add(
-    "8× Bid Wall", [{"value": (bid_wall_price, bid_wall_vol), "label": "8×"}], fill=False, show_dots=True, stroke=False
-)
-chart.add(
-    "9× Ask Wall", [{"value": (ask_wall_price, ask_wall_vol), "label": "9×"}], fill=False, show_dots=True, stroke=False
-)
+# Dot callouts at the largest resting order on each side
+chart.add("Bid wall", [bid_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30)
+chart.add("Ask wall", [ask_wall_dot], fill=False, show_dots=True, stroke=False, dots_size=30)
 
 # Save
 chart.render_to_png(f"plot-{THEME}.png")
