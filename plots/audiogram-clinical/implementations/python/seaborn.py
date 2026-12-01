@@ -1,7 +1,7 @@
 """ anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import pandas as pd
 import seaborn as sns
+from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.transforms import blended_transform_factory
 
 
@@ -26,14 +27,18 @@ RIGHT_COLOR = "#AE3030"  # Imprint matte red
 LEFT_COLOR = "#4467A3"  # Imprint blue
 
 # Constants
-BANDS = [  # severity bands: dB HL lo, hi, fill color, label
-    (-10, 25, "#009E73", "Normal"),
-    (25, 40, "#99B314", "Mild"),
-    (40, 55, "#BD8233", "Moderate"),
-    (55, 70, "#DDCC77", "Mod. Severe"),
-    (70, 90, "#AE3030", "Severe"),
-    (90, 120, "#954477", "Profound"),
+# Imprint diverging marks ramp (green = normal, matte red = profound); the severity bands are its ordered steps
+DIV_MARKS = [(0.0, "#009E73"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#AE3030")]
+imprint_div = LinearSegmentedColormap.from_list("imprint_div", DIV_MARKS)
+BANDS = [  # severity bands: dB HL lo, hi, label
+    (-10, 25, "Normal"),
+    (25, 40, "Mild"),
+    (40, 55, "Moderate"),
+    (55, 70, "Mod. Severe"),
+    (70, 90, "Severe"),
+    (90, 120, "Profound"),
 ]
+BAND_COLORS = [imprint_div(i / (len(BANDS) - 1)) for i in range(len(BANDS))]
 BAND_ALPHA = 0.09 if THEME == "light" else 0.16
 Y_MIN, Y_MAX = BANDS[0][0], BANDS[-1][1]  # clinical dB HL range
 
@@ -82,7 +87,7 @@ ax.set_facecolor(PAGE_BG)
 fig.subplots_adjust(left=0.11, right=0.80, top=0.92, bottom=0.12)
 
 # Severity band fills (drawn first, behind everything)
-for y_lo, y_hi, color, _ in BANDS:
+for (y_lo, y_hi, _), color in zip(BANDS, BAND_COLORS, strict=True):
     ax.axhspan(y_lo, y_hi, alpha=BAND_ALPHA, color=color, zorder=0)
 
 # Log x-scale and inverted y-axis
@@ -130,7 +135,7 @@ ax.yaxis.grid(True, alpha=0.15, linewidth=0.8, color=INK)
 
 # Severity band labels in right margin
 trans = blended_transform_factory(ax.transAxes, ax.transData)
-for y_lo, y_hi, _, label in BANDS:
+for y_lo, y_hi, label in BANDS:
     ax.text(
         1.04,
         (y_lo + y_hi) / 2,
@@ -138,7 +143,7 @@ for y_lo, y_hi, _, label in BANDS:
         transform=trans,
         va="center",
         ha="left",
-        fontsize=7,
+        fontsize=8,
         color=INK_MUTED,
         style="italic",
         clip_on=False,
