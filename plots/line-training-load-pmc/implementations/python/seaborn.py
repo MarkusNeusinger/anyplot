@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -105,18 +105,10 @@ tss = np.array(tss_values)
 alpha_ctl = 1 - np.exp(-1 / 42)
 alpha_atl = 1 - np.exp(-1 / 7)
 
-ctl = np.zeros(n_days)
-atl = np.zeros(n_days)
-tsb = np.zeros(n_days)
-ctl[0] = tss[0]
-atl[0] = tss[0]
-
-for i in range(1, n_days):
-    tsb[i] = ctl[i - 1] - atl[i - 1]
-    ctl[i] = ctl[i - 1] + (tss[i] - ctl[i - 1]) * alpha_ctl
-    atl[i] = atl[i - 1] + (tss[i] - atl[i - 1]) * alpha_atl
-
-df = pd.DataFrame({DATE: dates, TSS: tss, CTL: ctl, ATL: atl, TSB: tsb})
+df = pd.DataFrame({DATE: dates, TSS: tss})
+df[CTL] = df[TSS].ewm(alpha=alpha_ctl, adjust=False).mean()
+df[ATL] = df[TSS].ewm(alpha=alpha_atl, adjust=False).mean()
+df[TSB] = (df[CTL] - df[ATL]).shift().fillna(0.0)  # previous-day form
 
 # Plot: reads only df and the constants above
 dates = df[DATE]
@@ -139,10 +131,19 @@ ax2.axhline(0, color=INK_SOFT, linewidth=0.8, alpha=0.55, zorder=3)
 
 # Layer 3 — CTL and ATL smoothed lines via seaborn
 sns.lineplot(
-    data=df_lines, x=DATE, y=LOAD, hue=METRIC, palette={CTL: CTL_COLOR, ATL: ATL_COLOR}, linewidth=2.5, ax=ax1, zorder=5
+    data=df_lines,
+    x=DATE,
+    y=LOAD,
+    hue=METRIC,
+    palette={CTL: CTL_COLOR, ATL: ATL_COLOR},
+    linewidth=2.5,
+    legend=False,
+    ax=ax1,
+    zorder=5,
 )
-if ax1.get_legend() is not None:
-    ax1.get_legend().remove()
+# ax2 (twinx) draws above ax1 by default; lift ax1 so the lines sit over the TSB fills
+ax1.set_zorder(ax2.get_zorder() + 1)
+ax1.patch.set_visible(False)
 
 # Explicit ylim with headroom so phase labels have a clear slot above bars
 y_data_max = max(df[TSS].max(), df[ATL].max())
