@@ -2,126 +2,121 @@ library: plotnine
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:17:02Z'
-updated: '2026-06-16T19:25:43Z'
-generated_by: claude-opus
-workflow_run: 27641907271
+updated: '2026-12-01T12:27:31Z'
+generated_by: claude-sonnet
+workflow_run: 46645293825
 issue: 4587
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 83
 review:
   strengths:
-  - 'Layered grammar-of-graphics composition: KS 95% confidence ribbon behind the
-    data, dashed 45-degree reference line, and deviation-colored points read as a
-    clear visual hierarchy.'
-  - 'Correct P-P plot semantics: both axes 0-1, square canvas with coord_fixed(ratio=1)
-    preserving the diagonal''s meaning, empirical CDF i/(n+1) vs fitted normal CDF.'
-  - 'Continuous color encoded with the Imprint sequential ramp (#009E73 brand green
-    -> #4467A3 blue) on deviation magnitude - palette-compliant and CVD-safe.'
-  - 'Strong theme adaptation: warm off-white (#FAF8F1) and warm near-black (#1A1A17)
-    backgrounds, all chrome legible in both renders, data colors identical across
-    themes.'
-  - Effective data storytelling - the S-curve departure is highlighted with an arrow
-    annotation and the manufacturing batch-variation context, guiding the reader to
-    the focal point.
-  - 'Clean KISS script: flat top-level code, np.random.seed(42), no unused imports,
-    saves plot-{THEME}.png.'
+  - 'Clean basic P-P plot: 200 points at i/(n+1) empirical vs fitted-normal theoretical
+    CDF, the S-shaped batch-variation departure readable on its own without any callout'
+  - The 45-degree reference is drawn as a geom_line over the 0-1 grid, so it runs
+    exactly corner to corner of the unit square, dashed in INK_MUTED and distinct
+    from the brand-green points in both themes
+  - The optional KS envelope is a geom_ribbon at alpha 0.12 with its own data layer,
+    clearly fainter than the points as the Notes ask
+  - coord_fixed(ratio=1) with 0-1 limits on both scales keeps the square plot area
+    so the diagonal keeps its meaning; the square 2400x2400 canvas is well used
+  - 'Theme tokens threaded through title, axis titles, tick labels, grid and backgrounds:
+    both renders read cleanly'
   weaknesses:
-  - The colorbar legend frame (INK_SOFT border) reads slightly heavy as a box, especially
-    in the light render - a thinner or borderless frame would feel more refined.
-  - Annotation text sizes are on the small side (the '95% KS confidence band' label
-    at size=2.9mm is faint, particularly on the dark surface) - bumping to ~3.2-3.5mm
-    would improve mobile legibility.
-  - The '<- S-curve reveals batch variation' annotation sits close to the data band
-    near x=0.6; verify it never collides with points at smaller render widths.
+  - 'Suggestion: the Reference distribution column is carried in df but the CDF is
+    hard-wired to stats.norm; reading the distribution name from df would make the
+    data block fully drive the plot.'
+  - 'Suggestion: a slightly lighter dashed reference line weight could let the densest
+    green runs near the diagonal read more cleanly.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), not pure white. Correct.
-      Chrome: bold dark title "pp-basic · python · plotnine · anyplot.ai" fully visible above the panel; dark axis titles "Theoretical Cumulative Probability (Normal CDF)" and "Empirical Cumulative Probability"; dark tick labels 0.0-1.0 on both axes; subtle low-opacity grid. All readable. Colorbar legend (lower-right) has elevated #FFFDF6 fill with a soft gray border, green->blue gradient swatch and tick labels 0.01-0.05.
-      Data: ~200 points along the diagonal, colored by |emp - theo| deviation using the Imprint sequential ramp (brand green #009E73 near zero -> blue #4467A3 for larger departures). Dashed muted-gray 45-degree reference line; muted-gray KS confidence ribbon behind points. Italic context note top-left and bold S-curve arrow annotation mid-plot.
+      Background: warm off-white #FAF8F1 across canvas and panel, not pure white.
+      Chrome: bold dark title "pp-basic · python · plotnine · anyplot.ai" centered at the top (~60% width); dark axis titles "Theoretical Cumulative Probability (Normal CDF)" and "Empirical Cumulative Probability"; soft dark-grey ticks 0.0-1.0 on both axes; subtle low-alpha major grid, no minor grid, no spines. All readable.
+      Data: 200 brand-green #009E73 points (single series) from (0,0) to (1,1), snaking above the diagonal in the center (max ~+0.06 near x=0.52) and below it around x=0.8-0.88; dashed grey 45-degree line exactly corner to corner; faint grey KS ribbon (±0.096) clipped to the unit square behind the points. No legend (single series), no annotations.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), not pure black. Correct.
-      Chrome: light/off-white title, axis titles, and tick labels all clearly readable against the dark surface - no dark-on-dark failures. Grid is subtle light lines. Colorbar legend uses elevated #242420 fill with soft border; legend title and ticks light and readable.
-      Data: identical data colors to the light render (green->blue sequential ramp), confirming only chrome flipped. Dashed light-gray reference line and darker-gray KS ribbon. Annotations remain readable (the faint "95% KS confidence band" label is the dimmest element but still legible).
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: off-white title and axis titles, light-grey tick labels, faint light grid; no dark-on-dark text anywhere.
+      Data: points the identical #009E73 as in the light render; dashed reference line flips to light grey and stays clearly visible; KS ribbon a slightly lighter grey band, still fainter than the points.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title/axes/ticks readable in both themes; small annotation sizes
-          (esp. KS-band label on dark) cost 1pt
+        comment: Title 12 pt bold, axis titles 10 pt, ticks 8 pt, all readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions; legend sits in empty
-          lower-right
+        comment: No text collisions; point overlap only in dense runs, alpha 0.85
+          keeps them distinguishable
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 200 points at size 2.8 alpha 0.85 - medium density, clearly visible
+        comment: 200 points at size 2.8 suit the medium density; reference line and
+          ribbon visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green->blue sequential, CVD-safe, good contrast
+        comment: Single green series against grey line and ribbon; no color-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, coord_fixed preserves diagonal, nothing clipped
-          (gate passed)
+        comment: Square 2400x2400, square panel fills the canvas, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with distribution context
+        comment: Descriptive probability axis titles naming the Normal CDF reference
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq ramp; backgrounds #FAF8F1/#1A1A17 correct in both renders'
+        comment: 'Single series #009E73; backgrounds #FAF8F1/#1A1A17; chrome theme-correct'
     design_excellence:
-      score: 15
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: Layered, intentional, palette-driven; legend box slightly heavy
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 2
         max: 6
-        passed: true
-        comment: Minimal theme, subtle grid, generous whitespace
+        passed: false
+        comment: Spine and grid rules met, minor grid removed; nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Deviation color + arrow annotation create a clear focal point
+        passed: false
+        comment: Data displayed with the allowed envelope; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -131,27 +126,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-P plot (CDF vs CDF)
+        comment: Correct basic P-P plot, one sample vs one distribution, only the
+          diagonal and the allowed envelope
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 0-1 axes, 45-deg line, square aspect, i/(n+1) plotting position,
-          fitted normal CDF, S-shape visible
+        comment: 0-1 axes, 45-degree line corner to corner, square aspect, i/(n+1),
+          fitted normal CDF; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Theoretical on x, empirical on y, full range shown
+        comment: Theoretical on x, empirical on y, every point at its computed values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches spec-id · python · plotnine · anyplot.ai; legend labels
-          clear
+        comment: Mandated title; legend N/A for a single series
     data_quality:
       score: 15
       max: 15
@@ -161,19 +156,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows good-fit center and S-shaped tail departure
+        comment: Shows close fit at the ends and S-shaped departures in the middle
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Steel-rod tensile strength QC - plausible and neutral
+        comment: Steel-rod tensile strength QC with a batch-variation mixture, plausible
+          and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Cumulative probabilities in 0-1 as required
+        comment: n=200 in the 50-500 range; MPa values plausible; probabilities 0-1.
+          No Check values in the Notes
     code_quality:
       score: 10
       max: 10
@@ -183,7 +180,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions/classes
+        comment: Flat imports -> data -> plot -> save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -201,41 +198,46 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: stats.norm.cdf for the CDF, no hand-rolled algorithm
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save
-    library_features:
-      score: 9
+        comment: plot.save to plot-{THEME}.png at 6x6 in, 400 dpi
+    library_mastery:
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: Idiomatic ggplot grammar with layered geoms and theme()
+        comment: Layered grammar with per-layer data, the library prompt's pattern
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: geom_ribbon, geom_abline, coord_fixed, scale_color_gradient, annotate
+        passed: false
+        comment: geom_ribbon with its own envelope data frame for the optional band,
+          a grammar-of-graphics layer idiom
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T12:24:07Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - colorbar
-  - annotations
-  - layer-composition
+  - reference-line
+  - confidence-band
   patterns:
   - data-generation
-  dataprep: []
+  - layered-composition
+  dataprep:
+  - cdf
+  - sorting
   styling:
-  - custom-colormap
+  - minimal-chrome
   - alpha-blending
-  - publication-ready
