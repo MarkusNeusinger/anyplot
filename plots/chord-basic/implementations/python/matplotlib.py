@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: 85/100 | Created: 2026-12-01
+Quality: 87/100 | Created: 2026-12-01
 """
 
 import os
@@ -73,8 +73,8 @@ for i in range(n):
 # Plot — square canvas (2400x2400) for the circular chart
 fig, ax = plt.subplots(figsize=(6, 6), dpi=400, subplot_kw={"aspect": "equal"})
 fig.set_facecolor(PAGE_BG)
-ax.set_xlim(-1.6, 1.6)
-ax.set_ylim(-1.6, 1.6)
+ax.set_xlim(-1.6, 1.4)
+ax.set_ylim(-1.5, 1.5)
 ax.set_facecolor(PAGE_BG)
 ax.axis("off")
 
@@ -93,13 +93,9 @@ for i in range(n):
 
     # Label placement — color-coordinated with the entity arc
     mid = np.radians((theta1 + theta2) / 2)
-    lx, ly = (radius + 0.13) * np.cos(mid), (radius + 0.13) * np.sin(mid)
+    lx, ly = (radius + 0.1) * np.cos(mid), (radius + 0.1) * np.sin(mid)
     mid_deg = np.degrees(mid) % 360
-    ha = (
-        "center"
-        if mid_deg < 15 or mid_deg > 345 or 165 < mid_deg < 195
-        else ("right" if 90 < mid_deg < 270 else "left")
-    )
+    ha = "center" if 75 < mid_deg < 105 or 255 < mid_deg < 285 else ("right" if 90 < mid_deg < 270 else "left")
     ax.text(lx, ly, entities[i], fontsize=12, fontweight="bold", ha=ha, va="center", color=colors[i])
 
 # Track angular position within each arc for chord placement
@@ -186,5 +182,5 @@ title = "Continental Migration · chord-basic · python · matplotlib · anyplot
 title_fs = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 ax.set_title(title, fontsize=title_fs, fontweight="medium", pad=10, color=INK)
 
-fig.subplots_adjust(left=0.04, right=0.96, top=0.92, bottom=0.04)
+fig.subplots_adjust(left=0.0, right=1.0, top=0.94, bottom=0.0)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
