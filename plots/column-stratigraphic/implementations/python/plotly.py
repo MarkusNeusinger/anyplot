@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: plotly 6.8.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-17
@@ -6,6 +6,7 @@ Quality: 91/100 | Updated: 2026-06-17
 
 import os
 
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -18,73 +19,105 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 INK_RGB = "26,26,23" if THEME == "light" else "240,239,232"
 
-# Constant data-mark styling (kept identical across themes so the column reads the same)
-PATTERN_FG = "rgba(26,26,23,0.5)"
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+PATTERN_FG = "rgba(26,26,23,0.5)"  # pattern strokes and bar edges stay identical across themes
 BAR_EDGE = "rgba(26,26,23,0.55)"
-
-# Data - synthetic sedimentary section based on Western Interior Seaway formations
-layers = [
-    {"top": 0, "bottom": 15, "lithology": "Sandstone", "formation": "Dakota Fm", "age": "Late Cretaceous"},
-    {"top": 15, "bottom": 30, "lithology": "Shale", "formation": "Graneros Sh", "age": "Late Cretaceous"},
-    {"top": 30, "bottom": 50, "lithology": "Limestone", "formation": "Greenhorn Ls", "age": "Late Cretaceous"},
-    {"top": 50, "bottom": 62, "lithology": "Shale", "formation": "Carlile Sh", "age": "Late Cretaceous"},
-    {"top": 62, "bottom": 78, "lithology": "Siltstone", "formation": "Niobrara Fm", "age": "Late Cretaceous"},
-    {"top": 78, "bottom": 100, "lithology": "Limestone", "formation": "Fort Hays Ls", "age": "Late Cretaceous"},
-    {"top": 100, "bottom": 125, "lithology": "Sandstone", "formation": "Fox Hills Ss", "age": "Maastrichtian"},
-    {"top": 125, "bottom": 148, "lithology": "Conglomerate", "formation": "Lance Fm", "age": "Maastrichtian"},
-    {"top": 148, "bottom": 170, "lithology": "Shale", "formation": "Fort Union Fm", "age": "Paleocene"},
-    {"top": 170, "bottom": 195, "lithology": "Sandstone", "formation": "Wasatch Fm", "age": "Eocene"},
-]
-
-# Lithology fills from the Imprint palette (canonical order, brand green first),
-# each paired with a distinct fill pattern approximating FGDC/USGS map symbols.
-lithology_styles = {
-    "Sandstone": {"color": "#009E73", "pattern_shape": ".", "pattern_size": 9},
-    "Shale": {"color": "#C475FD", "pattern_shape": "-", "pattern_size": 7},
-    "Limestone": {"color": "#4467A3", "pattern_shape": "+", "pattern_size": 9},
-    "Siltstone": {"color": "#BD8233", "pattern_shape": "/", "pattern_size": 7},
-    "Conglomerate": {"color": "#2ABCCD", "pattern_shape": "x", "pattern_size": 11},
+# Lithology symbols approximating FGDC/USGS map symbols: (fill pattern, pattern size, Imprint color position)
+LITHOLOGY_STYLE = {
+    "Sandstone": (".", 9, 0),
+    "Shale": ("-", 7, 1),
+    "Limestone": ("+", 9, 2),
+    "Siltstone": ("/", 7, 3),
+    "Conglomerate": ("x", 11, 5),
 }
+FALLBACK_SHAPES = ["|", "\\", "."]
+BAR_X = 1.0  # schematic column position and width
+BAR_WIDTH = 0.6
+AGE_ALPHA_START = 0.035  # age shading deepens with each younger period (top -> bottom)
+AGE_ALPHA_STEP = 0.025
 
-# Subtle theme-adaptive shading deepens with each younger period (top -> bottom)
-age_alpha = {"Late Cretaceous": 0.035, "Maastrichtian": 0.06, "Paleocene": 0.085, "Eocene": 0.11}
+# Columns: set these to your table's column names
+TOP = "Top (m)"  # role: top
+BOTTOM = "Bottom (m)"  # role: bottom
+LITHOLOGY = "Lithology"  # role: lithology
+FORMATION = "Formation"  # role: formation
+AGE = "Age"  # role: age
+
+# Data: replace this block with your own table, for example df = pd.read_csv("section.csv")
+# Synthetic sedimentary section based on Western Interior Seaway formations
+df = pd.DataFrame(
+    {
+        TOP: [0, 15, 30, 50, 62, 78, 100, 125, 148, 170],
+        BOTTOM: [15, 30, 50, 62, 78, 100, 125, 148, 170, 195],
+        LITHOLOGY: [
+            "Sandstone",
+            "Shale",
+            "Limestone",
+            "Shale",
+            "Siltstone",
+            "Limestone",
+            "Sandstone",
+            "Conglomerate",
+            "Shale",
+            "Sandstone",
+        ],
+        FORMATION: [
+            "Dakota Fm",
+            "Graneros Sh",
+            "Greenhorn Ls",
+            "Carlile Sh",
+            "Niobrara Fm",
+            "Fort Hays Ls",
+            "Fox Hills Ss",
+            "Lance Fm",
+            "Fort Union Fm",
+            "Wasatch Fm",
+        ],
+        AGE: ["Late Cretaceous"] * 6 + ["Maastrichtian"] * 2 + ["Paleocene", "Eocene"],
+    }
+)
 
 # Plot
+# Fill style per lithology: known symbols first, then a pattern and palette color by order of appearance
+styles = {}
+for i, lithology in enumerate(df[LITHOLOGY].drop_duplicates()):
+    shape, size, color_pos = LITHOLOGY_STYLE.get(lithology, (FALLBACK_SHAPES[i % len(FALLBACK_SHAPES)], 9, i))
+    styles[lithology] = {
+        "color": IMPRINT_PALETTE[color_pos % len(IMPRINT_PALETTE)],
+        "pattern": {"shape": shape, "size": size, "solidity": 0.6, "fgcolor": PATTERN_FG},
+    }
+
+
+# Consecutive layers of one age form a period group
+age_groups = df.groupby(AGE, sort=False).agg(top=(TOP, "min"), bottom=(BOTTOM, "max")).reset_index()
+depth_min, depth_max = df[TOP].min(), df[BOTTOM].max()
+pad = (depth_max - depth_min) * 0.015
+shade_x0, shade_x1 = BAR_X - 0.38, BAR_X + 0.38
+
 fig = go.Figure()
 
-# Group consecutive layers by age for boundary markers and left-side labels
-age_groups = []
-current_age = layers[0]["age"]
-current_top = layers[0]["top"]
-prev_bottom = layers[0]["bottom"]
-for layer in layers:
-    if layer["age"] != current_age:
-        age_groups.append({"age": current_age, "top": current_top, "bottom": prev_bottom})
-        current_age = layer["age"]
-        current_top = layer["top"]
-    prev_bottom = layer["bottom"]
-age_groups.append({"age": current_age, "top": current_top, "bottom": prev_bottom})
-
 # Subtle age-period background shading
-for group in age_groups:
+for i, group in age_groups.iterrows():
     fig.add_shape(
         type="rect",
-        x0=0.62,
-        x1=1.38,
+        x0=shade_x0,
+        x1=shade_x1,
         y0=group["top"],
         y1=group["bottom"],
-        fillcolor=f"rgba({INK_RGB},{age_alpha.get(group['age'], 0.04)})",
+        fillcolor=f"rgba({INK_RGB},{AGE_ALPHA_START + AGE_ALPHA_STEP * i:.3f})",
         line={"width": 0},
         layer="below",
     )
 
 # Age boundary lines (heavier dotted lines at period transitions)
-for i in range(1, len(age_groups)):
-    boundary_depth = age_groups[i]["top"]
+for boundary_depth in age_groups["top"].iloc[1:]:
     fig.add_shape(
         type="line",
-        x0=0.62,
-        x1=1.38,
+        x0=shade_x0,
+        x1=shade_x1,
         y0=boundary_depth,
         y1=boundary_depth,
         line={"color": INK_SOFT, "width": 2, "dash": "dot"},
@@ -92,35 +125,26 @@ for i in range(1, len(age_groups)):
     )
 
 # Layer bars
-for layer in layers:
-    style = lithology_styles[layer["lithology"]]
-    thickness = layer["bottom"] - layer["top"]
-    mid_depth = (layer["top"] + layer["bottom"]) / 2
+for _, layer in df.iterrows():
+    style = styles[layer[LITHOLOGY]]
+    thickness = layer[BOTTOM] - layer[TOP]
+    mid_depth = (layer[TOP] + layer[BOTTOM]) / 2
 
     fig.add_trace(
         go.Bar(
-            x=[1],
+            x=[BAR_X],
             y=[thickness],
-            base=layer["top"],
+            base=layer[TOP],
             orientation="v",
-            marker={
-                "color": style["color"],
-                "pattern": {
-                    "shape": style["pattern_shape"],
-                    "size": style["pattern_size"],
-                    "solidity": 0.6,
-                    "fgcolor": PATTERN_FG,
-                },
-                "line": {"color": BAR_EDGE, "width": 1.5},
-            },
-            width=0.6,
+            marker={"color": style["color"], "pattern": style["pattern"], "line": {"color": BAR_EDGE, "width": 1.5}},
+            width=BAR_WIDTH,
             showlegend=False,
             hovertemplate=(
-                f"<b>{layer['formation']}</b><br>"
-                f"Lithology: {layer['lithology']}<br>"
-                f"Depth: {layer['top']}-{layer['bottom']} m<br>"
+                f"<b>{layer[FORMATION]}</b><br>"
+                f"{LITHOLOGY}: {layer[LITHOLOGY]}<br>"
+                f"Depth: {layer[TOP]}-{layer[BOTTOM]} m<br>"
                 f"Thickness: {thickness} m<br>"
-                f"Age: {layer['age']}"
+                f"{AGE}: {layer[AGE]}"
                 "<extra></extra>"
             ),
         )
@@ -128,9 +152,9 @@ for layer in layers:
 
     # Formation name + lithology label (right of the column)
     fig.add_annotation(
-        x=1.46,
+        x=shade_x1 + 0.08,
         y=mid_depth,
-        text=f"<b>{layer['formation']}</b><br><i>{layer['lithology']}</i>",
+        text=f"<b>{layer[FORMATION]}</b><br><i>{layer[LITHOLOGY]}</i>",
         showarrow=False,
         font={"size": 11, "color": INK},
         xanchor="left",
@@ -138,12 +162,11 @@ for layer in layers:
     )
 
 # Age period labels on the left side
-for group in age_groups:
-    mid = (group["top"] + group["bottom"]) / 2
+for _, group in age_groups.iterrows():
     fig.add_annotation(
-        x=0.54,
-        y=mid,
-        text=f"<b>{group['age']}</b>",
+        x=shade_x0 - 0.08,
+        y=(group["top"] + group["bottom"]) / 2,
+        text=f"<b>{group[AGE]}</b>",
         showarrow=False,
         font={"size": 11, "color": INK_SOFT},
         xanchor="right",
@@ -151,21 +174,12 @@ for group in age_groups:
     )
 
 # Legend for lithology types with pattern swatches
-for lithology, style in lithology_styles.items():
+for lithology, style in styles.items():
     fig.add_trace(
         go.Bar(
             x=[None],
             y=[None],
-            marker={
-                "color": style["color"],
-                "pattern": {
-                    "shape": style["pattern_shape"],
-                    "size": style["pattern_size"],
-                    "solidity": 0.6,
-                    "fgcolor": PATTERN_FG,
-                },
-                "line": {"color": BAR_EDGE, "width": 1},
-            },
+            marker={"color": style["color"], "pattern": style["pattern"], "line": {"color": BAR_EDGE, "width": 1}},
             name=lithology,
             showlegend=True,
         )
@@ -183,7 +197,7 @@ fig.update_layout(
     yaxis={
         "title": {"text": "Depth (m)", "font": {"size": 12, "color": INK}},
         "tickfont": {"size": 10, "color": INK_SOFT},
-        "range": [198, -3],
+        "range": [depth_max + pad, depth_min - pad],
         "dtick": 20,
         "gridcolor": GRID,
         "gridwidth": 1,
@@ -191,14 +205,20 @@ fig.update_layout(
         "linecolor": INK_SOFT,
         "side": "left",
     },
-    xaxis={"showticklabels": False, "showgrid": False, "zeroline": False, "range": [0.3, 2.2], "fixedrange": True},
+    xaxis={
+        "showticklabels": False,
+        "showgrid": False,
+        "zeroline": False,
+        "range": [BAR_X - 0.7, BAR_X + 1.2],
+        "fixedrange": True,
+    },
     plot_bgcolor=PAGE_BG,
     paper_bgcolor=PAGE_BG,
     font={"color": INK},
     barmode="overlay",
     bargap=0,
     legend={
-        "title": {"text": "<b>Lithology</b>", "font": {"size": 13, "color": INK}},
+        "title": {"text": f"<b>{LITHOLOGY}</b>", "font": {"size": 13, "color": INK}},
         "font": {"size": 11, "color": INK_SOFT},
         "x": 0.99,
         "y": 0.99,
