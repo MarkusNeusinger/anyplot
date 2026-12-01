@@ -2,140 +2,136 @@ library: chartjs
 language: javascript
 specification_id: feynman-basic
 created: '2026-06-03T06:22:14Z'
-updated: '2026-06-03T06:52:53Z'
+updated: '2026-12-01T15:01:39Z'
 generated_by: claude-sonnet
-workflow_run: 26866910639
+workflow_run: 46672848785
 issue: 4667
-language_version: 22.22.3
-library_version: 4.4.7
+language_version: 22.23.5
+library_version: 4.6.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/chartjs/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/chartjs/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/chartjs/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/chartjs/plot-dark.html
-quality_score: 88
+quality_score: 79
 review:
   strengths:
-  - 'All four Feynman particle line types implemented with distinct line styles: solid
-    with directional arrows for fermions, wavy for photons, curly/looped for gluons,
-    dashed for scalar bosons'
-  - Full Imprint palette applied semantically — each particle type mapped to a unique
-    palette color (#009E73 fermion, lavender photon, blue gluon, ochre boson)
-  - Two complete, textbook-accurate QFT processes side by side (e+e- → γ* → μ+μ- and
-    H → bb̄g)
-  - 'Excellent CVD accessibility through redundant encoding: shape/style AND color
-    distinguish particle types'
-  - Perfect Chart.js plugin usage with beforeDraw/afterDraw lifecycle hooks and getPixelForValue()
-    coordinate mapping
-  - Axes completely hidden for clean diagram aesthetic; time-direction arrow provides
-    spatial context
+  - 'All four line styles in one gg → H → γγ diagram: straight arrowed fermions, wavy
+    photons, curly gluons and a dashed Higgs, distinguishable by shape alone'
+  - Fermion arrows circulate consistently around both top-quark triangles, so the
+    flow runs unbroken through every vertex
+  - Particle labels colored to their lines and placed beside their own edge; vertex
+    dots flip ink between themes
+  - Exact Imprint mapping (#009E73 fermions first) with correct theme chrome in both
+    renders
   weaknesses:
-  - Helper functions (fermionLine, photonLine, gluonLine, bosonLine) add structural
-    complexity beyond KISS — acceptable given the bespoke drawing requirements, but
-    worth noting
-  - Right side of the diagram (H → bb̄g process) is slightly cramped with three particles
-    fanning out from V4, causing some labels (b, g) to land close to the right canvas
-    edge — consider shifting V3/V4 leftward to give more breathing room
-  - The time indicator label is italic 15px which may be very small at 400px mobile
-    scale — consider increasing to 17-18px
-  - LM-02 score limited because most of the actual drawing uses raw Canvas 2D API
-    rather than Chart.js-native constructs
+  - 'LM-01, LM-02 (code): every propagator, vertex dot and particle label is painted
+    by the feynmanPlugin afterDraw hook (lines 151-204) with raw canvas calls, beside
+    a transparent placeholder dataset at line 215 that only spans the scales → hand
+    the straight fermion and dashed Higgs segments and the vertex points to Chart.js
+    as line/scatter datasets (borderDash for the Higgs, pointRadius for the vertices)
+    so the library draws the data. Likely cause: the whole diagram drawn in a plugin
+    instead of datasets.'
+  - 'CQ-01 (code): the helpers fermionLine, photonLine, gluonLine and bosonLine (lines
+    65-142, about 75 lines) together hold all of the mark drawing, photonLine and
+    gluonLine at about 22 lines each, so the drawing is a builder in parts → keep
+    only the wave and loop path formulas as short helpers and write the stroke calls
+    at the top level of the drawing step. Likely cause: one drawing function per particle
+    type.'
+  - 'Suggestion: a small line-style key (fermion, photon, gluon, scalar boson), which
+    the spec allows, would help readers new to the notation.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "feynman-basic · javascript · chartjs · anyplot.ai" in dark ink at top center, occupying ~65% of canvas width. No axis labels or tick labels (intentionally hidden). "time" label in italic inkSoft at bottom center with dashed arrow.
-      Data: Two Feynman processes separated by a dashed vertical grey divider. Left: e+e- → γ* → μ+μ- — solid green fermion lines with directional arrows meeting at black vertex dots, wavy lavender photon line between vertices, particle labels (e⁻, e⁺, μ⁻, μ⁺, γ*) in matching colors. Right: H → bb̄g — dashed ochre Higgs boson line, solid green fermion b-quark lines with arrows, curly blue gluon line from V4, labels (H, b, g, b̄) in palette colors.
-      Legibility verdict: PASS — all text clearly readable against the warm off-white background, no light-on-light failures.
+      Background: warm off-white #FAF8F1, no axes or grid.
+      Chrome: title 'feynman-basic · javascript · chartjs · anyplot.ai' in dark ink at top center; italic soft-ink 'time' caption under a dashed left-to-right arrow at the bottom. All readable.
+      Data: symmetric bow-tie gg → H → γγ. Two curly blue gluons (g) enter the left top-quark triangle; three green fermion edges (t) with arrows circulating around the triangle; a dashed ochre Higgs (H) joins it to the right triangle; three green t edges circulate there; two wavy lavender photons (γ) leave. Six black vertex dots where lines meet. First series is #009E73.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title in light ink, clearly readable. "time" label in light inkSoft. Vertex dots render as white circles (t.ink adapts to light in dark mode) — all correct theme adaptation.
-      Data: Identical data colors to light render — fermion green #009E73, photon lavender, gluon blue, boson ochre all unchanged. Only chrome (background, text, vertex dots) flipped for dark theme.
-      Legibility verdict: PASS — all text clearly readable against the near-black background. No dark-on-dark failures observed. Brand green #009E73 remains clearly visible.
+      Background: warm near-black #1A1A17.
+      Chrome: title in light ink, 'time' caption and arrow in light soft ink; no dark-on-dark text.
+      Data: identical line and label colors to the light render (green, lavender, blue, ochre); vertex dots flip to light ink. Brand green clearly visible; blue g labels readable.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Font sizes explicitly set throughout (title 22px, particle labels
-          20px bold, time label 15px italic). All readable in both themes. Minor deduction:
-          time label at 15px italic is slightly small at mobile scale.'
+        comment: 'Title 22 px, particle labels bold 20 px, time label italic 18 px
+          (CSS, rendered at 2x); all readable in both themes, including the blue g
+          labels on #1A1A17'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text elements in either render. Particle labels carefully
-          offset from lines.
+        comment: No text collides with lines, dots or other text; every t label sits
+          clear of its triangle edge
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All four particle line types clearly distinguishable. Line width
-          3.5 appropriate. Vertex dots visible in both themes.
+        comment: 3.5 px lines, 6 px vertex dots and filled arrowheads visible in both
+          themes; vertex dots flip ink to stay visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Four distinct hues from Imprint palette plus redundant line-style
-          encoding (solid/wavy/curly/dashed) — excellent CVD safety.
+        comment: Particle types told apart by line shape (straight, wavy, curly, dashed)
+          as well as hue, so no hue is the sole signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas gate passed. Good canvas utilization. Minor deduction: right
-          H→bb̄g process slightly cramped, labels near right canvas edge.'
+        comment: The bow-tie diagram spans the canvas width and height with balanced
+          margins; nothing overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title correctly formatted. No traditional axis labels (appropriate
-          for diagram). Time-direction arrow provides spatial context.
+        comment: Mandated title present; time direction labeled; no data axes needed
+          (C6)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Fermion → palette[0] #009E73, photon → palette[1], gluon → palette[2],
-          boson → palette[3]. Background #FAF8F1 / #1A1A17 correct. Data colors identical
-          between renders. Chrome adapts correctly.'
+        comment: 'Fermion #009E73 (position 1), photon #C475FD, gluon #4467A3, Higgs
+          #BD8233 in Imprint order; backgrounds #FAF8F1 / #1A1A17; data colors identical
+          in both renders'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: four custom rendering algorithms for distinct particle
-          types, semantic Imprint palette mapping, clean physics diagram aesthetic
-          with no axes/grid. Clearly above defaults. Not quite publication-ready due
-          to slight right-side crowding.'
+        comment: Particle labels colored to match their lines, a deliberate typographic
+          hierarchy (bold labels, italic soft time caption) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Axes completely hidden (display: false), no grid, clean pageBg fill,
-          tasteful dashed divider between processes. Well-refined for the diagram
-          type.'
+        comment: Each label placed beside the midpoint of its own edge, outside the
+          triangles; external labels aligned with line ends; generous symmetric whitespace
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Two contrasting QFT processes side by side tell a clear physics story.
-          Time direction indicator guides the viewer. Particle flow traceable via
-          arrows. Good visual hierarchy.
+        passed: false
+        comment: 'Default: the symmetric layout follows the spec''s Notes; no hierarchy
+          chosen beyond them'
     spec_compliance:
       score: 15
       max: 15
@@ -145,27 +141,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Feynman diagram with all four particle line types.
+        comment: Correct Feynman diagram; one process, no unasked layers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features present: solid+arrow fermions, wavy photon, curly
-          gluon, dashed boson, vertex dots, particle labels, time axis.'
+        comment: All four line styles in one diagram (C1), fermion arrows around each
+          loop (C2), dots at all six vertices and a label on every line (C3), labeled
+          left-to-right time (C4), no excluded layers (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Both QFT processes correctly visualized with proper particle directions.
+        comment: All 11 propagators meet exactly at their vertex dots; positions schematic
+          as the spec allows
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''feynman-basic · javascript · chartjs · anyplot.ai''. No
-          legend (appropriate — particle types labeled directly on lines).'
+        comment: Title 'feynman-basic · javascript · chartjs · anyplot.ai'; every
+          line directly labeled with its particle symbol, so no key is needed
     data_quality:
       score: 15
       max: 15
@@ -175,21 +173,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four particle types shown in two distinct complete QFT processes.
+        comment: 'Shows every aspect: four propagator types, two closed fermion loops,
+          internal and external lines'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: e+e- → γ* → μ+μ- (Drell-Yan) and H → bb̄g (Higgs decay) are real,
-          textbook-standard processes. Neutral scientific context.
+        comment: gg → H → γγ, the Higgs discovery channel, exactly as the spec's example;
+          neutral science
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 4 vertices, 10 propagators — within spec range (2-6 vertices, 3-10
-          propagators). Physics correct.
+        comment: 6 vertices and 11 propagators, the spec example's counts; top-quark
+          loops with consistent circulation; no Check values in the Notes
     code_quality:
       score: 9
       max: 10
@@ -199,59 +198,61 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Multiple helper functions defined (arrowHead, fermionLine, photonLine,
-          gluonLine, bosonLine). Acceptable given bespoke canvas drawing requirements,
-          but adds structural complexity.
+        comment: fermionLine/photonLine/gluonLine/bosonLine (lines 65-142) together
+          hold all of the mark drawing, gluonLine and photonLine well past a few lines
+          (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hard-coded coordinate data, fully deterministic.
+        comment: Hard-coded schematic coordinates, fully deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: No imports at all — uses Chart.js and ANYPLOT_TOKENS globals only.
+        comment: No imports; Chart.js and ANYPLOT_TOKENS globals only
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriate complexity for the visualization. No over-engineering.
+        comment: No dead code; no available call replaces the wave and loop formulas
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Chart.js 4.4.7 API used correctly. Output handled by harness.
+        comment: 'Mount-node contract respected, animation: false, Chart.js 4 API'
     library_mastery:
-      score: 7
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 0
         max: 5
-        passed: true
-        comment: Correct use of Chart.js plugin lifecycle (beforeDraw/afterDraw),
-          getPixelForValue() coordinate mapping, scatter chart as coordinate substrate.
-          Creative idiomatic approach.
+        passed: false
+        comment: 'The file draws the data: an inline plugin paints every line, dot
+          and label beside a hidden two-point placeholder dataset (defect line)'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 0
         max: 5
-        passed: true
-        comment: Uses Chart.js plugin registration API and getPixelForValue() which
-          are Chart.js-specific. However, most custom drawing relies on Canvas 2D
-          API rather than Chart.js-native constructs.
+        passed: false
+        comment: The file draws the data, so no Library Mastery points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a19fee942a
+  rendered_at: '2026-12-01T14:57:37Z'
+  drawn_by_file: file
 impl_tags:
   dependencies: []
   techniques:
-  - html-export
   - annotations
+  - bezier-curves
+  - html-export
   patterns:
   - iteration-over-groups
   dataprep: []
