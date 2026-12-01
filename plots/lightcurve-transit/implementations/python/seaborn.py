@@ -1,7 +1,7 @@
 """ anyplot.ai
 lightcurve-transit: Astronomical Light Curve
-Library: seaborn 0.13.2 | Python 3.13.14
-Quality: 87/100 | Updated: 2026-06-20
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
@@ -20,8 +20,9 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
 # Imprint palette — canonical order, position 1 always first series
-DATA_COLOR = "#009E73"  # position 1, brand green — observed flux
-MODEL_COLOR = "#C475FD"  # position 2, lavender — transit model
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+DATA_COLOR = IMPRINT_PALETTE[0]  # brand green — observed flux
+MODEL_COLOR = IMPRINT_PALETTE[1]  # lavender — transit model
 
 sns.set_theme(
     style="ticks",
@@ -40,53 +41,63 @@ sns.set_theme(
     },
 )
 
-# Data — wider transit (0.032), 400 pts, u1=0.5/u2=0.3 limb darkening for visual independence
+# Columns: set these to your table's column names
+TIME = "Orbital Phase"  # role: time
+FLUX = "Relative Flux"  # role: flux
+FLUX_ERR = "Flux uncertainty"  # role: flux_err
+MODEL_FLUX = "Transit model flux"  # role: model_flux
+PERIOD = "Orbital period (days)"  # role: period
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
+# Phase-folded transit: 400 measurements (1.2% depth, quadratic limb darkening u1=0.5, u2=0.3)
+# plus 2000 model-only rows (no measurement) that give the model curve its smooth shape
 np.random.seed(42)
-
 n_points = 400
-phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
-
-transit_center = 0.5
-transit_width = 0.032
-transit_depth = 0.012
+transit_center, transit_width, transit_depth = 0.5, 0.032, 0.012
 u1, u2 = 0.5, 0.3
 
-z = np.abs(phase - transit_center) / transit_width
-dip = np.where(z < 1.0, np.sqrt(np.clip(1.0 - z**2, 0, None)), 0.0)
-limb = 1.0 - u1 * (1 - dip) - u2 * (1 - dip) ** 2
-model_flux = 1.0 - transit_depth * dip * limb
 
+def transit_model(t):
+    z = np.abs(t - transit_center) / transit_width
+    dip = np.where(z < 1.0, np.sqrt(np.clip(1.0 - z**2, 0, None)), 0.0)
+    limb = 1.0 - u1 * (1 - dip) - u2 * (1 - dip) ** 2
+    return 1.0 - transit_depth * dip * limb
+
+
+phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
+model_flux = transit_model(phase)
 flux_err = np.random.uniform(0.0008, 0.0015, n_points)
 flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
-residuals = flux - model_flux
+phase_dense = np.linspace(0.0, 1.0, 2000)
+df = pd.DataFrame(
+    {
+        TIME: np.concatenate([phase, phase_dense]),
+        FLUX: np.concatenate([flux, np.full(2000, np.nan)]),
+        FLUX_ERR: np.concatenate([flux_err, np.full(2000, np.nan)]),
+        MODEL_FLUX: np.concatenate([model_flux, transit_model(phase_dense)]),
+        PERIOD: 3.52,
+    }
+)
 
-phase_model = np.linspace(0.0, 1.0, 2000)
-z_model = np.abs(phase_model - transit_center) / transit_width
-dip_model = np.where(z_model < 1.0, np.sqrt(np.clip(1.0 - z_model**2, 0, None)), 0.0)
-limb_model = 1.0 - u1 * (1 - dip_model) - u2 * (1 - dip_model) ** 2
-model_smooth = 1.0 - transit_depth * dip_model * limb_model
-
-# Phase binning — 40 bins × ~10 pts each for seaborn statistical aggregation
+# Plot: reads only df and the constants above
+# Phase binning: 40 bins x ~10 points each for seaborn's statistical aggregation
 n_bins = 40
 phase_edges = np.linspace(0.0, 1.0, n_bins + 1)
 phase_centers = 0.5 * (phase_edges[:-1] + phase_edges[1:])
-bin_idx = np.clip(np.digitize(phase, phase_edges) - 1, 0, n_bins - 1)
+bin_center = phase_centers[np.clip(np.digitize(df[TIME], phase_edges) - 1, 0, n_bins - 1)]
+residuals = df[FLUX] - df[MODEL_FLUX]
+model_curve = df.sort_values(TIME)
 
-df = pd.DataFrame(
-    {"phase": phase, "phase_bin": phase_centers[bin_idx], "flux": flux, "flux_err": flux_err, "residuals": residuals}
-)
-df_model = pd.DataFrame({"phase": phase_model, "flux": model_smooth})
-
-# Plot — landscape canvas: figsize=(8, 4.5) × dpi=400 → 3200×1800 px
+# Landscape canvas: figsize=(8, 4.5) × dpi=400 → 3200×1800 px
 fig, (ax_main, ax_resid) = plt.subplots(
     2, 1, figsize=(8, 4.5), dpi=400, height_ratios=[3, 1], sharex=True, gridspec_kw={"hspace": 0.05}, facecolor=PAGE_BG
 )
 
 # Main panel: error bars (visible precision layer behind scatter)
 ax_main.errorbar(
-    df["phase"],
-    df["flux"],
-    yerr=df["flux_err"],
+    df[TIME],
+    df[FLUX],
+    yerr=df[FLUX_ERR],
     fmt="none",
     ecolor=DATA_COLOR,
     elinewidth=0.7,
@@ -97,23 +108,13 @@ ax_main.errorbar(
 
 # Main panel: individual scatter (faint texture showing raw data density)
 sns.scatterplot(
-    data=df,
-    x="phase",
-    y="flux",
-    color=DATA_COLOR,
-    s=12,
-    alpha=0.22,
-    edgecolor="none",
-    ax=ax_main,
-    zorder=2,
-    legend=False,
+    data=df, x=TIME, y=FLUX, color=DATA_COLOR, s=16, alpha=0.32, edgecolor="none", ax=ax_main, zorder=2, legend=False
 )
 
 # Main panel: phase-binned mean with 95% CI band — seaborn statistical aggregation
 sns.lineplot(
-    data=df,
-    x="phase_bin",
-    y="flux",
+    x=bin_center,
+    y=df[FLUX],
     color=DATA_COLOR,
     estimator="mean",
     errorbar=("ci", 95),
@@ -125,19 +126,25 @@ sns.lineplot(
 
 # Main panel: transit model curve
 sns.lineplot(
-    data=df_model, x="phase", y="flux", color=MODEL_COLOR, linewidth=2.5, ax=ax_main, zorder=4, label="Transit model"
+    data=model_curve,
+    x=TIME,
+    y=MODEL_FLUX,
+    color=MODEL_COLOR,
+    linewidth=2.5,
+    ax=ax_main,
+    zorder=4,
+    label="Transit model",
 )
 
 # Residuals panel: scatter points
 sns.scatterplot(
-    data=df, x="phase", y="residuals", color=DATA_COLOR, s=20, alpha=0.40, edgecolor="none", ax=ax_resid, legend=False
+    x=df[TIME], y=residuals, color=DATA_COLOR, s=20, alpha=0.40, edgecolor="none", ax=ax_resid, legend=False
 )
 
 # Residuals panel: phase-binned mean ± SD band — shows absence of systematic residual structure
 sns.lineplot(
-    data=df,
-    x="phase_bin",
-    y="residuals",
+    x=bin_center,
+    y=residuals,
     color=DATA_COLOR,
     estimator="mean",
     errorbar="sd",
@@ -149,12 +156,14 @@ sns.lineplot(
 ax_resid.axhline(0, color=MODEL_COLOR, linewidth=1.5, linestyle="--", alpha=0.7, zorder=3)
 
 # Transit depth annotation — highlights key scientific measurement
-transit_min = model_smooth.min()
+transit_min = df[MODEL_FLUX].min()
+transit_at = df[TIME][df[MODEL_FLUX].idxmin()]
 ax_main.annotate(
-    f"Transit depth {transit_depth * 100:.1f}%",
-    xy=(transit_center, transit_min),
-    xytext=(transit_center + 0.14, transit_min - 0.0012),
-    fontsize=8,
+    f"Transit depth {(df[MODEL_FLUX].max() - transit_min) * 100:.1f}%",
+    xy=(transit_at, transit_min),
+    xytext=(55, -14),
+    textcoords="offset points",
+    fontsize=9,
     color=MODEL_COLOR,
     fontweight="medium",
     arrowprops={"arrowstyle": "->", "color": MODEL_COLOR, "lw": 1.2},
@@ -165,7 +174,7 @@ ax_main.annotate(
 
 # Style — main panel
 ax_main.set_facecolor(PAGE_BG)
-ax_main.set_ylabel("Relative Flux", fontsize=10, color=INK)
+ax_main.set_ylabel(FLUX, fontsize=10, color=INK)
 ax_main.set_title(
     "lightcurve-transit · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", color=INK, pad=8
 )
@@ -176,7 +185,7 @@ ax_main.legend(fontsize=8, frameon=True, loc="lower left")
 
 # Style — residuals panel
 ax_resid.set_facecolor(PAGE_BG)
-ax_resid.set_xlabel("Orbital Phase", fontsize=10, color=INK)
+ax_resid.set_xlabel(TIME, fontsize=10, color=INK)
 ax_resid.set_ylabel("Residuals", fontsize=10, color=INK)
 ax_resid.tick_params(axis="both", labelsize=8, colors=INK_SOFT)
 ax_resid.yaxis.grid(True, alpha=0.15, linewidth=0.6, color=INK)
@@ -186,7 +195,7 @@ ax_resid.set_xlim(0.0, 1.0)
 sns.despine(ax=ax_main)
 sns.despine(ax=ax_resid)
 
-fig.subplots_adjust(left=0.09, right=0.97, top=0.92, bottom=0.12)
+fig.subplots_adjust(left=0.11, right=0.97, top=0.92, bottom=0.12)
 
 # Save — no bbox_inches='tight' (seaborn canvas contract: figsize × dpi = exact pixel target)
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
