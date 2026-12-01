@@ -2,120 +2,120 @@ library: plotly
 language: python
 specification_id: burndown-sprint
 created: '2026-06-14T22:35:35Z'
-updated: '2026-06-14T22:57:23Z'
+updated: '2026-12-01T11:00:14Z'
 generated_by: claude-sonnet
-workflow_run: 27514041275
+workflow_run: 46630922955
 issue: 8654
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Complete spec compliance — all required features implemented: step series (shape=''hv''),
-    ideal burndown reference line (dashed), weekend shading via add_vrect(), scope
-    change annotation via add_vline(), and ahead/behind-schedule fill zones using
-    closed Scatter polygons'
-  - Excellent data quality — realistic 10-working-day sprint with 40 SP initial scope,
-    meaningful +8 SP scope change on day 4, and data spanning both ahead-of-schedule
-    (days 1-3) and behind-schedule (days 4-end) periods
-  - 'Perfect Imprint palette compliance — brand green #009E73 for the main series,
-    semantic red #AE3030 for scope change (appropriate risk anchor), amber fill for
-    behind-schedule zone, full theme-adaptive chrome in both renders with no dark-on-dark
-    or light-on-light failures'
-  - 'Idiomatic Plotly usage — leverages plotly-specific high-level APIs: add_vrect()
-    for weekend shading, add_vline() with annotation for scope change, line shape=''hv''
-    for discrete step series, and fill=''toself'' closed polygon traces for the clipped
-    ahead/behind fill zones'
+  - Actual remaining work drawn as a native hv step series (line shape='hv') with
+    size-12 markers that stand out on the 12 sparse days, against a muted dashed ideal
+    line computed from the total scope
+  - Weekend band and scope-change lines are derived from the data (day_of_week, non-zero
+    scope_change rows) through plotly's add_vrect/add_vline with built-in annotation
+    parameters, so they follow any user table
+  - 'Semantic Imprint colors: brand green for the actual series and the ahead zone,
+    the amber anchor for the behind zone, Imprint red for the scope event; theme chrome
+    correct in both renders'
+  - All text sized explicitly; the scope label in INK on an elevated box stays readable
+    on both pages
   weaknesses:
-  - Markers slightly small (size=8 plotly units → 32 px rendered) for a sparse 12-point
-    dataset — with <50 data points the style guide calls for larger prominent markers;
-    increase to size=12-14
-  - Annotation font sizes are small (9 px for 'Weekend' label, 10 px for 'Scope +8
-    SP') — at mobile widths these become borderline readable; increase both to 11-12
-    px
-  - 'DE-01 not at top-tier polish: the L-shaped frame (showline=True on both axes)
-    is heavier than needed for this clean chart — consider hiding both axis lines
-    (showline=False) for a fully minimal look, and add a light top-margin to prevent
-    the title feeling cramped against the vrect annotation'
-  - 'LM-02 opportunity: the implementation uses plotly-specific shape APIs well, but
-    could lean into Plotly''s hover tooltip customisation (hovertemplate with story-point
-    context) as a distinctive feature that no static library can offer'
+  - 'SC-03 (both): the ahead/behind fill polygons join the daily values with straight
+    diagonals while the actual series is an hv step, and switch zones only at day
+    points, not where the step crosses the ideal line — e.g. the amber zone rises
+    diagonally from Jan 8 to 38 at Jan 9 while the step is still at 30, and from Jan
+    9 to Jan 10 slopes down while the step holds 38, leaving its top corner unshaded
+    → trace both zones on the step path (line.shape=''hv'' on the fill traces or duplicated
+    x points) and split them at the step/ideal crossings. Likely cause: fill_x/ahead_fill_y/behind_fill_y
+    built from the daily points only (lines 63–70).'
+  - 'SC-04 (both): the green (ahead) and amber (behind) shading has no legend entry
+    or label, so the reader must infer which tint means what → give both fill traces
+    a legend name (''Ahead of schedule'', ''Behind schedule'') or a direct label.
+    Likely cause: showlegend=False on both fill traces (lines 100, 114).'
+  - 'VQ-03 (dark): the ahead-of-schedule fill rgba(0,158,115,0.15) is nearly invisible
+    on #1A1A17 (the Jan 7–8 zone reads as a faint dark teal) → raise its alpha in
+    the dark theme (about 0.30) so it stays as visible as the amber zone. Likely cause:
+    one AHEAD_FILL alpha for both themes (line 36).'
+  - 'Suggestion: a hovertemplate on the actual series (remaining points, delta to
+    ideal) would add plotly-native context in the HTML view.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — matches the required light surface exactly.
-      Chrome: Title "burndown-sprint · python · plotly · anyplot.ai" in dark ink (#1A1A17) at top-left; X-axis label "Sprint Day" and Y-axis label "Remaining Story Points" in matching dark ink; tick labels in secondary ink (#4A4A44). All chrome elements clearly readable against the light background.
-      Data: Step series (actual remaining work) in brand green #009E73 with circle markers — correct first-series color. Dashed gray ideal burndown line in INK_SOFT (#4A4A44). Subtle green tint fill for ahead-of-schedule zone (visible in days 1-3). Amber tint fill for behind-schedule zone (visible days 4-10, a larger region). Red dotted vertical line at Jan 9 with "Scope +8 SP" annotation in #AE3030 (semantic red). Gray weekend band (Jan 11-13) with small "Weekend" label.
-      Legend: Top-right box with elevated background #FFFDF6 showing "Ideal burndown" (dashed) and "Remaining story points" (green line+marker).
-      Legibility verdict: PASS — all text readable at full resolution. Annotation fonts (9-10px → 36-40px rendered) are the smallest elements and are readable at desktop size but may be marginal on mobile.
+      Background: warm off-white #FAF8F1 for paper and plot area.
+      Chrome: title "burndown-sprint · python · plotly · anyplot.ai" top-left in dark ink; axis titles "Sprint Day" / "Remaining Story Points" and tick labels (Jan 06 … Jan 16, 0–40 by 5) in dark/soft ink; subtle horizontal grid only; L-shaped axis lines. Legend top right on an elevated box: "Ideal burndown" (dashed) and "Remaining Story Points" (green line + marker). All readable.
+      Data: green #009E73 hv step series with size-12 markers from 40 down to 0; dark grey dashed ideal line 40→0; light green tint where actual is below ideal (Jan 7–8, Jan 15–16), amber tint where above (Jan 8–15); light grey weekend band Jan 11–13 labelled "Weekend" over the flat 30-point stretch; red dotted vertical line at Jan 9 with a boxed "Scope +8 SP" label at the jump 30→38. Fill polygons use diagonals between days rather than the step path.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — matches the required dark surface exactly.
-      Chrome: Title, axis labels, and tick labels flip to light ink (#F0EFE8 / #B8B7B0) — clearly readable against the dark background. No dark-on-dark failures detected.
-      Data: Step series remains in brand green #009E73 — identical to the light render as required. Ideal burndown dashed line in #B8B7B0 (INK_SOFT dark). Ahead-of-schedule fill is a faint green tint (barely visible due to small zone size). Behind-schedule amber fill renders as an olive/khaki tone against the dark background — the fill color (#DDCC77 at 28% alpha) takes on a muted brownish-olive appearance on the dark surface, which is slightly less distinct than on light but still communicates "behind schedule" region. Red scope-change line and annotation remain clearly visible.
-      Legibility verdict: PASS — all text elements readable against the dark background. Data colors identical to light render. No dark-on-dark issues.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and tick labels in light ink; grid subtle; legend box #242420 with light text. No dark-on-dark text.
+      Data: step series, markers and red scope line identical in color to the light render; ideal line flips to light grey; amber zone renders as olive on the dark page; the green ahead zone is barely visible (faint dark teal); weekend band is a slightly lighter grey with a readable "Weekend" label; "Scope +8 SP" in light ink on the elevated box.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title 16px, axis labels 12px, tick
-          labels 10px — well proportioned and readable at full resolution. Minor deduction:
-          annotation texts at 9-10px are marginal on mobile.'
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, legend
+          10, both annotations 12); the scope label is in INK on an elevated box and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data elements in either render.
+        comment: No text collides with text or data; the legend sits in empty space
+          top right
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Step line at 3.5 width is prominent. Markers at size=8 (32px rendered)
-          are visible but slightly small for a 12-point sparse dataset; size=12-14
-          would be more optimal.
+        comment: 12 markers at size 12 on a 3.5 px step line are prominent; the green
+          ahead-of-schedule fill at 0.15 alpha almost vanishes on the dark page (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green and amber fill zones distinguishable; dashed ideal line clearly
-          distinct from solid actual line. Imprint palette is CVD-safe.
+        comment: Ahead/behind zones differ in hue and luminance and in position relative
+          to the dashed line; not red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Balanced margins, plot fills ~65%
-          of canvas. No clipping.
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Remaining Story Points'' and ''Sprint Day'' are descriptive; story
-          points is self-describing as the unit.'
+        comment: '''Remaining Story Points'' carries its unit; ''Sprint Day'' over
+          a date axis'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) correct. Semantic red #AE3030
-          for scope change risk annotation. Amber fill for behind-schedule zone. Full
-          theme-adaptive chrome in both renders. Background #FAF8F1 light / #1A1A17
-          dark.'
+        comment: 'Actual series #009E73, scope line Imprint red #AE3030, behind fill
+          on the amber anchor #DDCC77; #FAF8F1 / #1A1A17 backgrounds with theme-correct
+          chrome in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -123,26 +123,25 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above a configured library default: the ahead/behind fill zones
-          add intentional semantic color hierarchy. Not yet at strong-design level
-          — axis lines could be removed for a cleaner minimal frame.'
+        comment: Semantic color assignment decided for this chart (green tint ahead,
+          amber tint behind, red scope event) with a muted dashed ideal line; typography
+          stays at the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Y-axis grid only (no X grid), L-shaped frame (mirror=False), legend
-          with elevated background, subtle weekend fill. Good refinement visible.
+        comment: Grid density chosen for the chart (y grid only, no x grid), legend
+          placed in the empty upper-right corner on an elevated box without a frame
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color-coded fill zones (green=ahead, amber=behind) create clear visual
-          hierarchy letting the viewer immediately read schedule health. Scope change
-          annotation explains the mid-sprint jump. Above default storytelling.
+        comment: A 'Weekend' label inside the band explains the flat stretch without
+          a trip to the legend; the rest of the hierarchy is what the Notes prescribe
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -150,31 +149,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct burndown chart: step series (shape=''hv'') for actual remaining
-          work, straight dashed reference line for ideal burndown.'
+        comment: 'Sprint burndown: hv step series against a straight dashed ideal
+          line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: step series, ideal reference line (dashed, distinct),
-          weekend shading, scope change marker with annotation, legend, Y-axis starts
-          at 0.'
+        comment: C1 step series from 40 on a zero-based axis; C2 dashed ideal 40→0
+          in the legend; C3 weekend band Jan 11–13 over the flat segment; C4 dotted
+          scope line with '+8 SP' at the Jan 9 jump; C5 ahead/behind through color
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X-axis is sprint timeline, Y-axis is remaining story points. All
-          data visible and correctly mapped.
+        passed: false
+        comment: Axes correct, but the ahead/behind fill polygons join the daily values
+          with diagonals while the actual series is a step, so the shaded zones show
+          values the series does not have (defect line)
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title 'burndown-sprint · python · plotly · anyplot.ai' matches exact
-          required format. Legend labels 'Ideal burndown' and 'Remaining story points'
-          are descriptive and correct.
+        passed: false
+        comment: Title format correct and legend entries readable, but the green and
+          amber shading has no key (defect line)
     data_quality:
       score: 15
       max: 15
@@ -184,24 +183,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Covers all burndown aspects: step series, ideal line, ahead-of-schedule
-          zone (days 1-3), behind-schedule zone (days 4-10), scope change event, weekend,
-          and completion at 0.'
+        comment: Ahead early, a scope jump, a stalled weekend, a long behind stretch,
+          a crossing back and completion at zero
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic 10-working-day sprint (Jan 6-17 2025) with 40 SP initial
-          scope, +8 SP scope addition on day 4, burning to 0 by end of sprint. Neutral
-          software development context.
+        comment: Two-week software sprint in story points, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 40 SP for a 2-week sprint is realistic. +8 SP scope change (~20%)
-          is plausible. Completing all work by sprint end is a valid scenario.
+        comment: 'Checked: scope 40 SP at Jan 6, ideal reaches 0 on Jan 17 (computed
+          from remaining[0]), +8 SP on Jan 9 = 4th working day as in the spec example,
+          30→38 consistent with +8 added; Jan 11/12 are Sat/Sun'
     code_quality:
       score: 10
       max: 10
@@ -211,36 +208,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → tokens → data → figure construction
-          → save. No functions or classes.'
+        comment: Top to bottom, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data — no random seed needed.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, pandas, plotly.graph_objects — all used. sys.path manipulation
-          is necessary and intentional.
+        comment: os, sys, pandas, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code. The closed polygon fill computation is somewhat
-          complex but well-commented. No fake UI elements.
+        comment: Weekend band and scope lines derived from df; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Plotly API.
+        comment: plot-{THEME}.png and plot-{THEME}.html, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -248,27 +242,27 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Uses high-level plotly APIs: add_vrect(), add_vline() with annotation,
-          go.Scatter with fill=''toself'' for polygon zones. The closed polygon approach
-          for clipped fill zones is a valid but verbose pattern; fill=''tonexty''
-          could be simpler in some cases.'
+        comment: add_vrect/add_vline with their built-in annotation_* parameters instead
+          of separate shapes and annotations; line shape='hv' for the step
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: 'Uses plotly-specific features: add_vrect(), add_vline() with annotation
-          styling, line shape=''hv'' for step series, HTML output. However, the custom
-          hovertemplate opportunity (unique to interactive Plotly) is not leveraged.'
+        comment: Plotly's vline/vrect helpers with attached annotations are library-specific;
+          no hovertemplate or other interactive refinement
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T10:56:04Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - layer-composition
   - html-export
-  - hover-tooltips
   patterns:
-  - data-generation
+  - iteration-over-groups
   dataprep:
   - time-series
   styling:
