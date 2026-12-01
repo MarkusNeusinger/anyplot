@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: line-training-load-pmc
 created: '2026-06-13T20:33:38Z'
-updated: '2026-12-01T09:56:11Z'
+updated: '2026-12-01T10:04:09Z'
 generated_by: claude-sonnet
-workflow_run: 46620246124
+workflow_run: 46621690922
 issue: 8646
 language_version: 3.14.10
 library_version: 3.11.2
@@ -16,7 +16,7 @@ quality_score: 85
 review:
   strengths:
   - 'All four PMC components in one chart: smooth lagging CTL, spiky dashed ATL, two-tone
-    TSB band on a secondary axis with a zero line, and subordinate daily TSS bars'
+    TSB band on a secondary axis with a zero line, and daily TSS bars'
   - Semantic Imprint colors as the spec suggests (blue fitness, lavender fatigue,
     green fresh, matte red fatigued), identical in both themes with fully theme-tokenized
     chrome
@@ -24,33 +24,35 @@ review:
     hidden) so the TSB band sits behind the load lines
   - fill_between(where=..., interpolate=True) splits the TSB band exactly at zero,
     and Patch proxies merge both axes into one legend
-  - Daily TSS bar alpha tuned per theme so the raw-input layer stays visible but quiet
-    on the dark page
-  - 'Realistic periodized data: 3:1 mesocycles, Sunday rest zeros, two stage races
-    and a 21-day taper, with CTL/ATL/TSB derived by the standard formulas'
+  - CTL/ATL computed with pandas ewm(alpha, adjust=False) and TSB with shift(1), from
+    a zero baseline
+  - Realistic periodized data (3:1 mesocycles, Sunday rest zeros, two stage races,
+    21-day taper) with CTL/ATL/TSB derived by the standard formulas
   weaknesses:
-  - 'VQ-02 (both): the 8 pt Race 1, Race 2 and Taper labels at y=0.02 of the axes
-    sit directly on the daily TSS bars, so the text is printed over data marks → place
-    them where no bars are (e.g. just above the plot area at the top of each event
-    line). Likely cause: ax1.text(event_date, 0.02, ...) with transform=ax1.get_xaxis_transform().'
-  - 'CQ-04 (code): lines 78-86 write out the CTL/ATL exponential recursion and the
-    previous-day TSB loop that pandas computes → df[TSS].ewm(alpha=1/42, adjust=False).mean()
-    (and alpha=1/7), with TSB as (ctl - atl).shift(1), starting from a zero baseline.
-    Likely cause: hand-written EWMA loop.'
+  - 'VQ-02 (both): the upper-left legend box (framealpha 0.9) sits inside the data
+    area over the 140-200 load band and covers the top of the Race 1 TSS bars (about
+    145-165) and the Race 1 event line → keep the legend off the marks, e.g. outside
+    the axes (bbox_to_anchor above the plot or below the x axis). Likely cause: ax1.legend(loc="upper
+    left", framealpha=0.9) inside the axes.'
+  - 'SC-02 (both): the daily TSS bars share the 0-200 load axis and rise to about
+    196, as tall as or taller than the CTL/ATL lines, so they do not sit near the
+    bottom as the Notes and C3 ask → confine the TSS layer to about the lower third
+    of the plot (e.g. a hidden third y axis with ylim 0 to about 3x max TSS, or small
+    light points). Likely cause: ax1.bar(df[DATE], df[TSS]) on the same axis as CTL/ATL.'
   - 'Suggestion: during the Feb-May build the red TSB fill, the TSS bars and the dashed
     ATL line stack in the same band; a lighter negative-form fill would let the lines
     lead.'
   image_description: |-
     Light render (plot-light.png):
       Background: Warm off-white #FAF8F1, not pure white.
-      Chrome: Title "line-training-load-pmc · python · matplotlib · anyplot.ai" in dark ink at the top; x-axis "Date" with monthly ticks Jan 2026-Jul 2026; left y "Training Load (TSS / CTL / ATL)" 0-200; right y "Form / TSB" -40..40 with a zero line. Two-column legend top left on an elevated off-white frame. All text dark on light and readable; Race 1 / Race 2 / Taper labels in muted gray at the bottom, over the TSS bars.
-      Data: CTL solid blue #4467A3 rising from ~0 to ~100 then easing in the taper; ATL dashed lavender #C475FD spiking above and below CTL; TSB as a translucent band, matte red #AE3030 below zero for most of the build and green #009E73 above zero in recovery weeks and the taper; daily TSS as light gray thin bars; faint green taper span and dotted race lines.
+      Chrome: Title "line-training-load-pmc · python · matplotlib · anyplot.ai" in dark ink; event labels Race 1, Race 2, Taper in muted gray above the top of the plot frame; x axis "Date" with monthly ticks Jan-Jul 2026; left y "Training Load (TSS / CTL / ATL)" 0-200; right y "Form / TSB" -40..40 with a zero line. Two-column legend top left on an elevated off-white frame over the upper data area. All text dark on light and readable.
+      Data: CTL solid blue #4467A3 rising from ~0 to ~100 then easing in the taper; ATL dashed lavender #C475FD spiking above and below CTL; TSB translucent band, matte red below zero through most of the build, green #009E73 above zero in recovery weeks and the taper; daily TSS as light gray thin bars up to ~196; faint green taper span and dotted race lines.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: Warm near-black #1A1A17, not pure black.
-      Chrome: Title, axis titles in light ink; ticks and legend text in light gray #B8B7B0 — all readable, no dark-on-dark. Legend frame on #242420 with a light edge.
-      Data: Line, fill and taper colors identical to the light render (blue, lavender, green, matte red); TSB fills read as deep green and maroon; TSS bars mid-gray (alpha 0.32), clearly visible but subordinate. Event labels in light muted gray over the bars, readable.
+      Chrome: Title and axis titles in light ink; ticks, legend and event labels in light gray, all readable; no dark-on-dark. Legend frame on #242420 with a light edge.
+      Data: Line, fill and taper colors identical to the light render; TSB fills read as deep green and maroon; TSS bars mid-gray (alpha 0.32), visible but quieter than the lines.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -62,53 +64,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks and legend 8 pt, event labels
-          8 pt (at the tick-label reference); all readable in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and event labels 8
+          pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: The Race 1 / Race 2 / Taper labels sit on top of the daily TSS bars
-          at the bottom of the plot (defect line); no text-on-text collisions
+        passed: false
+        comment: No text collisions; event labels now sit above the plot clear of
+          the bars; the legend box covers the top of the Race 1 TSS bars (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: CTL solid 2.5, ATL dashed 2.0, TSB fills at alpha 0.28, TSS bars
-          subordinate but visible in both themes (dark alpha raised to 0.32); legend
-          glyphs match the marks
+        comment: CTL solid 2.5, ATL dashed 2.0, TSB fills alpha 0.28, TSS bars subordinate
+          in both themes; legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Red/green TSB fills are also separated by position above/below the
-          zero line; CTL/ATL differ in hue and line style
+        comment: Red/green TSB also separated by position above/below zero; CTL/ATL
+          differ in hue and line style
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, plot fills the canvas with room for both y-axis titles;
-          nothing clipped
+        comment: 3200x1800, plot fills the canvas, room for both y-axis titles and
+          the event labels; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Date; Training Load (TSS / CTL / ATL); Form / TSB — each axis says
-          what it carries
+        comment: Date; Training Load (TSS / CTL / ATL); Form / TSB
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Imprint blue #4467A3 / lavender #C475FD for CTL/ATL as the spec
-          suggests, semantic green #009E73 / matte red #AE3030 for positive/negative
-          form, neutral INK_MUTED bars; #FAF8F1 / #1A1A17 backgrounds; data colors
-          identical across themes'
+        comment: 'Imprint blue/lavender for CTL/ATL as the spec suggests, semantic
+          green #009E73 / matte red #AE3030 for form; correct theme backgrounds; data
+          colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -118,27 +117,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Clear layer hierarchy chosen by the file: bold solid CTL over dashed
-          ATL, TSB fills pushed behind the lines via twin-axis z-order, raw TSS as
-          a quiet neutral layer'
+        comment: 'Layer hierarchy chosen by the file: bold solid CTL over dashed ATL,
+          TSB pushed behind via twin-axis z-order, neutral quiet TSS layer'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Bar alpha tuned per theme so the raw layer reads equally in both,
-          legend on an elevated surface; the mid-season build gets busy with fills,
-          bars and lines stacked
+        comment: Per-theme TSS bar alpha, elevated legend surface, event labels set
+          above the plot frame; the mid-season build stays busy
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: The data itself tells a periodized build with two stage races and
-          a taper that turns form positive; a modest focal point at the end of the
-          block
+        comment: Periodized data with a taper that turns form positive gives a modest
+          focal point at the end of the block
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,16 +142,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Performance Management Chart with CTL/ATL lines, two-tone TSB band
-          and daily TSS bars
+        comment: 'Performance Management Chart: CTL/ATL lines, two-tone TSB band,
+          daily TSS bars'
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All Notes and A-good-version bullets met: smoother lagging CTL,
-          two-tone TSB with zero line on a secondary axis, light TSS bars at the bottom,
-          legend for all four, each axis labelled'
+        passed: false
+        comment: Lines, two-tone TSB with zero line on a secondary axis, legend and
+          axis labels met; TSS bars reach the full load scale instead of sitting near
+          the bottom (defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -169,7 +165,7 @@ review:
         max: 3
         passed: true
         comment: Exact mandated title; legend names Fitness (CTL), Fatigue (ATL),
-          Daily TSS, Form > 0 / Form < 0; event lines and taper span directly labelled
+          Daily TSS, Form > 0 / Form < 0
     data_quality:
       score: 15
       max: 15
@@ -179,8 +175,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Rising CTL, spiky ATL above and below CTL, TSB on both sides of zero,
-          rest-day zeros in TSS
+        comment: Rising lagging CTL, spiky ATL above and below CTL, TSB on both sides
+          of zero, rest-day zeros
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -194,10 +190,10 @@ review:
         max: 4
         passed: true
         comment: No Check values in the spec; checked CTL peaks near 100, ATL up to
-          ~138, TSB about -45 to +35, TSS 0-196 — plausible for a trained cyclist;
-          TSB computed from previous-day CTL-ATL as the Data section says
+          ~138, TSB about -45 to +35, TSS 0-196; TSB from previous-day CTL-ATL as
+          the Data asks
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -220,11 +216,10 @@ review:
         comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: Lines 78-86 write out the EWMA recursion that pandas ewm computes
-          (defect line)
+        passed: true
+        comment: EWMA via pandas ewm(adjust=False) and shift(1); nothing to remove
       - id: CQ-05
         name: Output & API
         score: 1
@@ -240,20 +235,19 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: twinx with set_zorder + patch.set_visible(False) to put the TSB axis
-          behind the lines, mdates MonthLocator/DateFormatter
+        comment: twinx with set_zorder + patch.set_visible(False), mdates MonthLocator/DateFormatter,
+          pandas ewm
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: true
-        comment: fill_between(where=..., interpolate=True) for the two-tone band split
-          exactly at zero, Patch proxy handles merged into one legend across twin
-          axes
+        comment: fill_between(where=..., interpolate=True) splits the band exactly
+          at zero; Patch proxies merge both axes into one legend
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T09:52:04Z'
+  rendered_at: '2026-12-01T10:00:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -263,10 +257,10 @@ impl_tags:
   - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - time-series
   - rolling-window
   styling:
   - alpha-blending
   - grid-styling
-  - minimal-chrome
