@@ -134,6 +134,7 @@ chart = pygal.XY(
     x_label_rotation=30,
     legend_at_bottom=True,
     legend_at_bottom_columns=5,
+    legend_box_size=40,
     style=custom_style,
     title=title,
     x_title=PRICE,
