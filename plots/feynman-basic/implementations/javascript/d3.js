@@ -102,28 +102,39 @@ defs.append("marker").attr("id", "arrow-t")
   .attr("orient", "auto").attr("markerUnits", "userSpaceOnUse")
   .append("polygon").attr("points", "0 0, 10 3.5, 0 7").attr("fill", t.inkSoft);
 
-// Draws one line in the style of its particle type; the fermion arrow sits at the midpoint
-function drawLine(sel, type, [x1, y1], [x2, y2], sw) {
+// Lines to draw: the diagram's propagators (full size), then one key sample per line type
+const lY = height * 0.9;
+const lx0 = width * 0.42;
+const lines = [
+  ...data.map((d) => ({ type: d[KIND], p1: pos.get(d[FROM]), p2: pos.get(d[TO]), key: false })),
+  ...LEGEND.map(({ type }, i) => {
+    const x = lx0 + i * width * 0.13;
+    return { type, p1: [x, lY], p2: [x + 56, lY], key: true };
+  }),
+];
+
+// Each line in the style of its particle type; the fermion arrow sits at the midpoint
+for (const { type, p1: [x1, y1], p2: [x2, y2], key } of lines) {
+  const sw = key ? 3 : SW;
   const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
   if (type === "fermion") {
-    sel.append("line").attr("x1", x1).attr("y1", y1).attr("x2", mx).attr("y2", my)
+    svg.append("line").attr("x1", x1).attr("y1", y1).attr("x2", mx).attr("y2", my)
       .attr("stroke", COLORS.fermion).attr("stroke-width", sw).attr("marker-end", "url(#arrow-f)");
-    sel.append("line").attr("x1", mx).attr("y1", my).attr("x2", x2).attr("y2", y2)
+    svg.append("line").attr("x1", mx).attr("y1", my).attr("x2", x2).attr("y2", y2)
       .attr("stroke", COLORS.fermion).attr("stroke-width", sw);
   } else if (type === "photon") {
-    sel.append("path").attr("d", wavyPath(x1, y1, x2, y2, sw === SW ? 7 : 3, sw === SW ? 13 : 7))
+    svg.append("path").attr("d", wavyPath(x1, y1, x2, y2, key ? 3 : 7, key ? 7 : 13))
       .attr("stroke", COLORS.photon).attr("stroke-width", sw).attr("fill", "none");
   } else if (type === "gluon") {
-    sel.append("path").attr("d", gluonPath(x1, y1, x2, y2, sw === SW ? 6 : 3, sw === SW ? 15 : 9))
+    svg.append("path").attr("d", gluonPath(x1, y1, x2, y2, key ? 3 : 6, key ? 9 : 15))
       .attr("stroke", COLORS.gluon).attr("stroke-width", sw).attr("fill", "none");
   } else {
-    sel.append("line").attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
+    svg.append("line").attr("x1", x1).attr("y1", y1).attr("x2", x2).attr("y2", y2)
       .attr("stroke", COLORS.boson).attr("stroke-width", sw).attr("stroke-dasharray", "16,9");
   }
 }
 
-// Propagators, then particle labels
-data.forEach((d) => drawLine(svg, d[KIND], pos.get(d[FROM]), pos.get(d[TO]), SW));
+// Particle labels
 data.forEach((d) => {
   const [x1, y1] = pos.get(d[FROM]);
   const [x2, y2] = pos.get(d[TO]);
@@ -147,12 +158,9 @@ svg.append("line")
 svg.append("text").attr("x", width * 0.3 + 14).attr("y", tY + 6)
   .attr("fill", t.inkSoft).style("font-size", "22px").text("time");
 
-// Legend — one sample per line type
-const lY = height * 0.9;
-const lx0 = width * 0.42;
-LEGEND.forEach(({ type, text }, i) => {
+// Legend text — the samples are drawn with the lines above
+LEGEND.forEach(({ text }, i) => {
   const x = lx0 + i * width * 0.13;
-  drawLine(svg, type, [x, lY], [x + 56, lY], 3);
   svg.append("text").attr("x", x + 56 + 10).attr("y", lY + 6)
     .attr("fill", t.inkSoft).style("font-size", "20px").text(text);
 });
