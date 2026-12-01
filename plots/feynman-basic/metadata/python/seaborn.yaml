@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 80
+quality_score: 81
 review:
   strengths:
   - Wavy photon lines built from a perpendicular sinusoidal offset and drawn with
@@ -36,7 +36,7 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
       Chrome: title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai' in dark ink at about 70 % width; muted grey time arrow with italic 'time' below; hairline separator above a #FFFDF6 key card with thin dark border; all text readable
-      Data: green #009E73 fermion lines with arrowheads (e- in -> v1 -> v2 -> e- out), lavender #C475FD wavy photon legs into v1 and out of v2, two green vertex dots with page-colored rim; labels e-, γ, 'e- (virtual)' in line colors; key shows fermion, photon, gluon (blue coils) and scalar boson (ochre dashed)
+      Data: green #009E73 fermion lines with arrowheads (e- in -> v1 -> v2 -> e- out), lavender #C475FD wavy photon legs into v1 and out of v2, two green vertex dots with a white rim; labels e-, gamma and 'e- (virtual)' in line colors; key shows fermion, photon, gluon (blue coils) and scalar boson (ochre dashed)
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -86,7 +86,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: N/A for data axes (axes off); time direction labelled
+        comment: N/A for data axes (axes off, permitted by C6); time direction labelled
       - id: VQ-07
         name: Palette Compliance
         score: 2
@@ -103,15 +103,14 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Particle symbols typeset in LaTeX in their own line color, color-matched
-          bold key names on an elevated card
+        comment: Particle symbols typeset in LaTeX in their own line color; bold color-matched
+          key names on an elevated card
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Mirror-symmetric legs, muted time arrow that recedes, key on an elevated
-          card
+        comment: Muted time arrow that recedes; mirror-symmetric legs
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -134,15 +133,14 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Solid arrowed fermions, wavy photons, vertex dots, every propagator
-          labelled, time direction, line-style key
+        comment: Solid arrowed fermions, wavy photons, vertex dots with lines meeting
+          at them, every propagator labelled, time direction, line-style key
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Schematic positions; lines meet the vertex dots; time runs left to
-          right
+        comment: Schematic positions; time runs left to right
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -151,17 +149,17 @@ review:
         comment: Title 'Compton Scattering · feynman-basic · python · seaborn · anyplot.ai'
           correct; key names every line style
     data_quality:
-      score: 11
+      score: 12
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 3
+        score: 4
         max: 6
         passed: false
         comment: Compton process draws only fermion and photon lines; gluon and scalar
-          boson only in the key, so C1 'all four types in the one diagram' is not
-          shown (defect line)
+          boson appear only in the key, so C1 'all four types in the one diagram'
+          is not shown (defect line)
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -232,10 +230,13 @@ review:
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
   rendered_at: '2026-11-30T19:25:46Z'
   last_kept:
-    pr: 15953
-    code: no_defect_improvement
-    note: '#15953 was kept because none of its visible changes fixed a defect the
-      review named or a property the spec asks for.'
+    pr: 16055
+    code: regression
+    note: '#16055 was kept because the review found it worse than the live version
+      here: The predecessor''s lines all met exactly at their vertex dots (C3); the
+      new gluon lines end about 0.3 units to one side of their vertex, leaving a small
+      hook beside the dot (top-left and bottom-left ve. Keep these as the live version
+      has them.'
 impl_tags:
   dependencies: []
   techniques:
