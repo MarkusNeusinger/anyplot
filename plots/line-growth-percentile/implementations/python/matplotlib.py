@@ -1,7 +1,7 @@
-""" anyplot.ai
+"""anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-20
+Quality: 89/100 | Updated: 2026-12-01
 """
 
 import os
@@ -16,6 +16,7 @@ if sys.path and sys.path[0] != "":
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
+import pandas as pd
 
 
 # Theme-adaptive chrome — Imprint palette design system
@@ -30,29 +31,54 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BLUE = IMPRINT_PALETTE[2]  # #4467A3 — Imprint blue, position 3; boys-blue semantic exception
 
-# --- Data ---
-# Synthetic WHO-like weight-for-age reference for boys 0–36 months
-age_months = np.arange(0, 37, 1)
-median_weight = 3.3 + 0.7 * age_months - 0.009 * age_months**2 + 0.00007 * age_months**3
-sd = 0.35 + 0.025 * age_months
+# Constants
+INFANCY_END = 12  # months; the first year of life is shaded as the infancy phase
+TICK_STEP = 3  # months between labelled age ticks
 
-z_scores = {"P3": -1.881, "P10": -1.282, "P25": -0.674, "P50": 0.0, "P75": 0.674, "P90": 1.282, "P97": 1.881}
-percentiles = {label: median_weight + z * sd for label, z in z_scores.items()}
+# Columns: set these to your table's column names
+AGE = "Age (months)"  # role: age_months
+WEIGHT = "Weight (kg)"  # role: measurement
+PERCENTILES = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]  # role: percentile_
+PATIENT_AGE = "Patient age (months)"  # role: patient_age
+PATIENT_WEIGHT = "Patient weight (kg)"  # role: patient_value
 
-# Patient: large-for-gestational-age (LGA) boy normalizing toward the median.
-# z-score trajectory: z=1.0 at birth (≈P84) → z=0.0 at 36 months (P50).
-# Computed via: patient = median(t) + z(t) * sd(t), z(t) = 1 – t/36.
-patient_ages = np.array([0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36])
-patient_weights = np.array([3.7, 4.4, 5.0, 6.4, 7.6, 9.4, 11.0, 12.4, 13.8, 16.2, 18.3, 20.1])
+# Data: replace this block with your own table, for example df = pd.read_csv("growth.csv")
+# Synthetic WHO-like weight-for-age reference for boys 0-36 months, plus one patient's visits
+months = np.arange(0, 37)
+median_weight = 3.3 + 4.48 * (1 - np.exp(-months / 5)) + 0.1857 * months
+sd = 0.4 + 0.035 * months
+z_scores = [-1.881, -1.282, -0.674, 0.0, 0.674, 1.282, 1.881]
+
+# Patient: large-for-gestational-age (LGA) boy normalizing toward the median,
+# z-score falling from 1.0 at birth to 0.0 at 36 months; weighed at well-child visits
+visit_months = [0, 1, 2, 4, 6, 9, 12, 15, 18, 24, 30, 36]
+visit_z = 1 - np.array(visit_months) / 36
+visit_weights = np.round(median_weight[visit_months] + visit_z * sd[visit_months], 1)
+
+df = pd.DataFrame({AGE: months})
+for label, z in zip(PERCENTILES, z_scores, strict=True):
+    df[label] = np.round(median_weight + z * sd, 2)
+df[PATIENT_AGE] = np.where(np.isin(months, visit_months), months, np.nan)
+df[PATIENT_WEIGHT] = np.nan
+df.loc[visit_months, PATIENT_WEIGHT] = visit_weights
+
+# Plot: reads only df and the constants above
+age = df[AGE].to_numpy()
+visits = df.dropna(subset=[PATIENT_AGE, PATIENT_WEIGHT])
+mid = len(PERCENTILES) // 2
+age_end = np.nanmax(age)
+top = float(np.nanmax(df[PERCENTILES].to_numpy()))
 
 # --- Canvas: landscape 3200×1800 px — prompts/library/matplotlib.md "Canvas" ---
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
+ax.set_xlim(np.nanmin(age) - 0.5, age_end)
+ax.set_ylim(0, top + 2.5)
 
 # --- Developmental phase shading (axvspan — distinctive matplotlib feature) ---
-ax.axvspan(0, 12, color=INK, alpha=0.04, linewidth=0, zorder=0)
+ax.axvspan(np.nanmin(age), INFANCY_END, color=INK, alpha=0.04, linewidth=0, zorder=0)
 ax.text(
-    6,
+    (np.nanmin(age) + INFANCY_END) / 2,
     0.025,
     "Infancy",
     transform=ax.get_xaxis_transform(),
@@ -63,46 +89,43 @@ ax.text(
     style="italic",
 )
 
-# --- Percentile bands: Imprint #4467A3 at varied alpha (boys-blue semantic exception) ---
-band_pairs = [("P3", "P10"), ("P10", "P25"), ("P25", "P75"), ("P75", "P90"), ("P90", "P97")]
-band_alphas = [0.30, 0.20, 0.12, 0.20, 0.30]
+# --- Percentile bands: Imprint #4467A3, graduated alpha by distance from the median (boys-blue semantic exception) ---
+for i in range(len(PERCENTILES) - 1):
+    alpha = 0.12 + 0.09 * (abs(i + 0.5 - mid) - 0.5)
+    ax.fill_between(age, df[PERCENTILES[i]], df[PERCENTILES[i + 1]], color=BLUE, alpha=alpha, linewidth=0)
 
-for (lower, upper), alpha in zip(band_pairs, band_alphas, strict=True):
-    ax.fill_between(age_months, percentiles[lower], percentiles[upper], color=BLUE, alpha=alpha, linewidth=0)
-
-# --- Percentile curves ---
-percentile_labels = ["P3", "P10", "P25", "P50", "P75", "P90", "P97"]
-line_widths = [0.7, 0.7, 1.0, 2.5, 1.0, 0.7, 0.7]
-line_styles = ["--", "--", "-", "-", "-", "--", "--"]
-curve_alphas = [0.55, 0.65, 0.80, 1.0, 0.80, 0.65, 0.55]
-
-for label, lw, ls, alpha in zip(percentile_labels, line_widths, line_styles, curve_alphas, strict=True):
-    ax.plot(age_months, percentiles[label], linewidth=lw, linestyle=ls, color=BLUE, alpha=alpha)
+# --- Percentile curves: the median is thickest, the outer curves thin and dashed ---
+for i, label in enumerate(PERCENTILES):
+    dist = abs(i - mid)
+    ax.plot(
+        age,
+        df[label],
+        linewidth=[2.5, 1.0, 0.7, 0.7][min(dist, 3)],
+        linestyle="-" if dist < 2 else "--",
+        color=BLUE,
+        alpha=[1.0, 0.80, 0.65, 0.55][min(dist, 3)],
+    )
 
 # --- Percentile labels on right margin with collision avoidance ---
 # Prevents compression when adjacent percentile curves are close at the chart edge.
-pct_y_true = {label: float(percentiles[label][-1]) for label in percentile_labels}
-sorted_pct = sorted(percentile_labels, key=lambda lbl: pct_y_true[lbl])
+min_sep = 0.045 * ax.get_ylim()[1]  # kg between adjacent labels (≈ label height at fontsize=8)
+label_y = {}
+prev = None
+for label in sorted(PERCENTILES, key=lambda lbl: df[lbl].iloc[-1]):
+    y = float(df[label].iloc[-1])
+    if prev is not None and label_y[prev] + min_sep > y:
+        y = label_y[prev] + min_sep
+    label_y[label] = y
+    prev = label
 
-MIN_SEP = 1.0  # minimum kg between adjacent labels (≈ label height at fontsize=8)
-pct_y_adj: dict[str, float] = {}
-prev_label = None
-for label in sorted_pct:
-    y = pct_y_true[label]
-    if prev_label is not None and pct_y_adj[prev_label] + MIN_SEP > y:
-        y = pct_y_adj[prev_label] + MIN_SEP
-    pct_y_adj[label] = y
-    prev_label = label
-
-for label in percentile_labels:
-    fw = "bold" if label == "P50" else "normal"
-    fs = 9 if label == "P50" else 8
+for i, label in enumerate(PERCENTILES):
     ax.annotate(
         label,
-        xy=(36, pct_y_true[label]),
-        xytext=(36.6, pct_y_adj[label]),
-        fontsize=fs,
-        fontweight=fw,
+        xy=(age_end, label_y[label]),
+        xytext=(6, 0),
+        textcoords="offset points",
+        fontsize=9 if i == mid else 8,
+        fontweight="bold" if i == mid else "normal",
         color=BLUE,
         va="center",
         ha="left",
@@ -111,8 +134,8 @@ for label in percentile_labels:
 
 # --- Patient trajectory: LGA normalization ---
 ax.plot(
-    patient_ages,
-    patient_weights,
+    visits[PATIENT_AGE],
+    visits[PATIENT_WEIGHT],
     marker="o",
     markersize=5.5,
     linewidth=2.0,
@@ -125,10 +148,12 @@ ax.plot(
 )
 
 # --- Clinical annotations — both in INK_SOFT, avoiding red-green CVD pairing ---
+first, last = visits.iloc[0], visits.iloc[-1]
 ax.annotate(
     "High birth weight (LGA)",
-    xy=(0, patient_weights[0]),
-    xytext=(3.0, patient_weights[0] + 1.5),
+    xy=(first[PATIENT_AGE], first[PATIENT_WEIGHT]),
+    xytext=(14, 110),
+    textcoords="offset points",
     fontsize=8,
     color=INK_SOFT,
     arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "lw": 1.0, "connectionstyle": "arc3,rad=0.25"},
@@ -139,8 +164,9 @@ ax.annotate(
 
 ax.annotate(
     "Normalized to P50",
-    xy=(36, patient_weights[-1]),
-    xytext=(26, patient_weights[-1] - 4.0),
+    xy=(last[PATIENT_AGE], last[PATIENT_WEIGHT]),
+    xytext=(-85, -48),
+    textcoords="offset points",
     fontsize=8,
     color=INK_SOFT,
     arrowprops={"arrowstyle": "-|>", "color": INK_SOFT, "lw": 1.0, "connectionstyle": "arc3,rad=-0.25"},
@@ -156,17 +182,13 @@ fig.suptitle(title, fontsize=title_fontsize, fontweight="medium", color=INK, y=0
 
 ax.set_title("Weight-for-Age, Boys, 0–36 months  •  WHO Growth Standards", fontsize=8, color=INK_MUTED, pad=5)
 
-ax.set_xlabel("Age (months)", fontsize=10, color=INK)
-ax.set_ylabel("Weight (kg)", fontsize=10, color=INK)
+ax.set_xlabel(AGE, fontsize=10, color=INK)
+ax.set_ylabel(WEIGHT, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
 
-ax.set_xlim(-0.5, 36)
-ax.set_xticks(np.arange(0, 37, 3))
+ax.set_xticks(np.arange(np.nanmin(age), age_end + 1, TICK_STEP))
 ax.xaxis.set_minor_locator(ticker.MultipleLocator(1))
 ax.tick_params(axis="x", which="minor", length=2, width=0.4, colors=INK_SOFT)
-
-y_max = float(percentiles["P97"][-1]) + 2.5
-ax.set_ylim(0, y_max)
 
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
