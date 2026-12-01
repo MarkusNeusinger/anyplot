@@ -913,6 +913,7 @@ jobs:
           PR_NUM: ${{ steps.check.outputs.pr_number }}
           QUALITY_SCORE: ${{ steps.quality.outputs.score }}
           PREV_QUALITY: ${{ steps.issue.outputs.prev_quality }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           BODY="## :white_check_mark: ${LIBRARY} Complete
 
@@ -935,9 +936,13 @@ jobs:
           **Preview:** [light](https://storage.googleapis.com/anyplot-images/plots/${SPEC_ID}/${LANGUAGE}/${LIBRARY}/plot-light.png) · [dark](https://storage.googleapis.com/anyplot-images/plots/${SPEC_ID}/${LANGUAGE}/${LIBRARY}/plot-dark.png)
 
           ---
-          :robot: *[impl-merge](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})*"
+          :robot: *[impl-merge](${RUN_URL})*"
 
-          gh issue comment "$ISSUE" --body "$BODY"
+          # The pair is merged and promoted by now. A comment GitHub refuses
+          # must not skip the close and the sync below, nor end the run red as
+          # if the pair were half live.
+          gh issue comment "$ISSUE" --body "$BODY" \
+            || echo "::warning::Could not comment on issue #${ISSUE}; PR #${PR_NUM} is merged and its images are promoted"
 
       - name: Close issue if all libraries done
         if: steps.check.outputs.should_run == 'true' && steps.issue.outputs.number != ''
