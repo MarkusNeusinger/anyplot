@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: altair 6.2.1 | Python 3.13.14
 Quality: 86/100 | Updated: 2026-06-21
@@ -9,7 +9,6 @@ import os
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
 THEME = os.getenv("ANYPLOT_THEME", "light")
@@ -27,7 +26,19 @@ COLOR_UP = "#009E73"  # Imprint pos 1: brand green
 COLOR_DOWN = "#AE3030"  # Imprint pos 5: matte red (semantic anchor for loss/down)
 COLOR_LOESS = "#BD8233"  # Imprint pos 4: ochre (diagnostic overlay)
 
-# Data — simulated RNA-seq differential expression results
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+FC_THRESHOLD = 1.0  # |log2 fold change| of 2-fold change, drawn as dashed lines
+N_LABELED = 3  # top genes labeled on each side
+
+# Columns: set these to your table's column names
+MEAN_EXPRESSION = "Mean Expression (A)"  # role: mean_expression
+LOG_FOLD_CHANGE = "Log₂ Fold Change (M)"  # role: log_fold_change
+SIGNIFICANT = "Significant"  # role: significant
+GENE_NAME = "Gene"  # role: gene_name
+
+# Data: replace this block with your own table, for example df = pd.read_csv("deseq2_results.csv")
 np.random.seed(42)
 n_genes = 15000
 
@@ -54,72 +65,79 @@ significant[up_idx] = True
 significant[down_idx] = True
 
 gene_names = [f"Gene{i}" for i in range(n_genes)]
-
-# Label top DE genes spread across the expression range
 top_up_sorted = up_idx[np.argsort(-log_fold_change[up_idx])]
 top_down_sorted = down_idx[np.argsort(log_fold_change[down_idx])]
-up_names = ["BRCA1", "MYC", "EGFR"]
-down_names = ["PTEN", "RB1", "KRAS"]
 label_idx = np.concatenate([top_up_sorted[:3], top_down_sorted[:3]])
-example_names = up_names + down_names
-for i, idx in enumerate(label_idx):
-    gene_names[idx] = example_names[i]
+for name, idx in zip(["BRCA1", "MYC", "EGFR", "PTEN", "RB1", "KRAS"], label_idx, strict=True):
+    gene_names[idx] = name
 
 df = pd.DataFrame(
     {
-        "mean_expression": mean_expression,
-        "log_fold_change": log_fold_change,
-        "significant": significant,
-        "gene_name": gene_names,
+        MEAN_EXPRESSION: mean_expression,
+        LOG_FOLD_CHANGE: log_fold_change,
+        SIGNIFICANT: significant,
+        GENE_NAME: gene_names,
     }
 )
+
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+X_FIELD = MEAN_EXPRESSION.translate(ESCAPE)
+Y_FIELD = LOG_FOLD_CHANGE.translate(ESCAPE)
+GENE_FIELD = GENE_NAME.translate(ESCAPE)
+
 df["status"] = np.where(
-    ~df["significant"], "Not significant", np.where(df["log_fold_change"] > 0, "Upregulated", "Downregulated")
+    ~df[SIGNIFICANT], "Not significant", np.where(df[LOG_FOLD_CHANGE] > 0, "Upregulated", "Downregulated")
+)
+df_nonsig = df[~df[SIGNIFICANT]]
+df_sig = df[df[SIGNIFICANT]]
+
+# Label the most extreme significant genes on each side; nudge close neighbours apart (labels only)
+df_labels = pd.concat(
+    [df_sig.nlargest(N_LABELED, LOG_FOLD_CHANGE), df_sig.nsmallest(N_LABELED, LOG_FOLD_CHANGE)]
+).sort_values(MEAN_EXPRESSION)
+df_labels = df_labels.reset_index(drop=True)
+df_labels["label_y"] = df_labels[LOG_FOLD_CHANGE]
+for i in range(1, len(df_labels)):
+    close_x = abs(df_labels.loc[i, MEAN_EXPRESSION] - df_labels.loc[i - 1, MEAN_EXPRESSION]) < 1.5
+    close_y = abs(df_labels.loc[i, "label_y"] - df_labels.loc[i - 1, "label_y"]) < 0.8
+    if close_x and close_y:
+        df_labels.loc[i, "label_y"] += 0.9 * (1 if df_labels.loc[i, LOG_FOLD_CHANGE] > 0 else -1)
+
+# Background shading between the fold-change thresholds
+fc_band = (
+    alt.Chart(pd.DataFrame({"lo": [-FC_THRESHOLD], "hi": [FC_THRESHOLD]}))
+    .mark_rect(color=INK_SOFT, opacity=0.11)
+    .encode(y="lo:Q", y2="hi:Q")
 )
 
-df_labels = df.loc[df["gene_name"].isin(example_names)].copy()
-df_labels = df_labels.sort_values("mean_expression").reset_index(drop=True)
-df_labels["label_x"] = df_labels["mean_expression"].values
-df_labels["label_y"] = df_labels["log_fold_change"].values
-for i in range(1, len(df_labels)):
-    if abs(df_labels.loc[i, "label_x"] - df_labels.loc[i - 1, "label_x"]) < 1.5:
-        if abs(df_labels.loc[i, "label_y"] - df_labels.loc[i - 1, "label_y"]) < 0.8:
-            df_labels.loc[i, "label_y"] += 0.9 * (1 if df_labels.loc[i, "log_fold_change"] > 0 else -1)
-
-df_nonsig = df[~df["significant"]].copy()
-df_sig = df[df["significant"]].copy()
-
-# Background shading for ±1 FC region
-fc_band_data = pd.DataFrame({"y": [-1], "y2": [1]})
-fc_band = alt.Chart(fc_band_data).mark_rect(color=INK_SOFT, opacity=0.11).encode(y="y:Q", y2="y2:Q")
-
-# Non-significant points — small, faint, muted
+# Non-significant points: small, faint, muted
 points_nonsig = (
     alt.Chart(df_nonsig)
     .mark_point(filled=True, size=15, opacity=0.2, strokeWidth=0, color=INK_MUTED)
     .encode(
-        x=alt.X("mean_expression:Q", title="Mean Expression (A)"),
-        y=alt.Y("log_fold_change:Q", title="Log₂ Fold Change (M)"),
+        x=alt.X(X_FIELD, type="quantitative", title=MEAN_EXPRESSION),
+        y=alt.Y(Y_FIELD, type="quantitative", title=LOG_FOLD_CHANGE),
         tooltip=[
-            alt.Tooltip("gene_name:N", title="Gene"),
-            alt.Tooltip("mean_expression:Q", title="Mean Expr", format=".2f"),
-            alt.Tooltip("log_fold_change:Q", title="Log₂ FC", format=".2f"),
+            alt.Tooltip(GENE_FIELD, type="nominal", title=GENE_NAME),
+            alt.Tooltip(X_FIELD, type="quantitative", title=MEAN_EXPRESSION, format=".2f"),
+            alt.Tooltip(Y_FIELD, type="quantitative", title=LOG_FOLD_CHANGE, format=".2f"),
         ],
     )
 )
 
 # Hover highlight for significant genes
-highlight = alt.selection_point(on="pointerover", fields=["gene_name"], empty=False)
+highlight = alt.selection_point(on="pointerover", fields=[GENE_NAME], empty=False)
 
-# Significant points with color + shape redundant encoding for accessibility
+# Significant points: color + shape redundant encoding for accessibility
 color_scale = alt.Scale(domain=["Upregulated", "Downregulated"], range=[COLOR_UP, COLOR_DOWN])
 shape_scale = alt.Scale(domain=["Upregulated", "Downregulated"], range=["triangle-up", "triangle-down"])
 points_sig = (
     alt.Chart(df_sig)
     .mark_point(filled=True, stroke=PAGE_BG, strokeWidth=0.5)
     .encode(
-        x=alt.X("mean_expression:Q"),
-        y=alt.Y("log_fold_change:Q"),
+        x=alt.X(X_FIELD, type="quantitative"),
+        y=alt.Y(Y_FIELD, type="quantitative"),
         color=alt.Color(
             "status:N",
             scale=color_scale,
@@ -130,19 +148,19 @@ points_sig = (
         shape=alt.Shape("status:N", scale=shape_scale, legend=None),
         size=alt.condition(highlight, alt.value(100), alt.value(50)),
         tooltip=[
-            alt.Tooltip("gene_name:N", title="Gene"),
-            alt.Tooltip("mean_expression:Q", title="Mean Expr", format=".2f"),
-            alt.Tooltip("log_fold_change:Q", title="Log₂ FC", format=".2f"),
+            alt.Tooltip(GENE_FIELD, type="nominal", title=GENE_NAME),
+            alt.Tooltip(X_FIELD, type="quantitative", title=MEAN_EXPRESSION, format=".2f"),
+            alt.Tooltip(Y_FIELD, type="quantitative", title=LOG_FOLD_CHANGE, format=".2f"),
             alt.Tooltip("status:N", title="Status"),
         ],
     )
     .add_params(highlight)
 )
 
-# Reference lines
+# Reference lines: no change and the fold-change thresholds
 zero_line = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color=INK, strokeWidth=1.5, opacity=0.7).encode(y="y:Q")
 fc_thresholds = (
-    alt.Chart(pd.DataFrame({"y": [-1, 1]}))
+    alt.Chart(pd.DataFrame({"y": [-FC_THRESHOLD, FC_THRESHOLD]}))
     .mark_rule(color=INK_SOFT, strokeWidth=1.5, strokeDash=[6, 4], opacity=0.6)
     .encode(y="y:Q")
 )
@@ -150,24 +168,26 @@ fc_thresholds = (
 # LOESS trend to reveal expression-dependent bias
 loess_line = (
     alt.Chart(df)
-    .transform_loess("mean_expression", "log_fold_change", bandwidth=0.3)
+    .transform_loess(X_FIELD, Y_FIELD, bandwidth=0.3)
     .mark_line(color=COLOR_LOESS, strokeWidth=2.5, opacity=0.75)
-    .encode(x="mean_expression:Q", y="log_fold_change:Q")
+    .encode(x=alt.X(X_FIELD, type="quantitative"), y=alt.Y(Y_FIELD, type="quantitative"))
 )
 
-# Gene labels for top DE genes
+# Gene labels for the top DE genes
 labels = (
     alt.Chart(df_labels)
-    .mark_text(fontSize=10, fontStyle="italic", fontWeight="bold", color=INK, dy=-12, align="center")
-    .encode(x="label_x:Q", y="label_y:Q", text="gene_name:N")
+    .mark_text(fontSize=12, fontStyle="italic", fontWeight="bold", color=INK, dy=-12, align="center")
+    .encode(x=alt.X(X_FIELD, type="quantitative"), y=alt.Y("label_y:Q"), text=alt.Text(GENE_FIELD, type="nominal"))
 )
 
-# Compose chart — landscape canvas: width=620, height=320 → pads to 3200×1800 after save
+# Style
 chart = (
     (fc_band + zero_line + fc_thresholds + points_nonsig + points_sig + loess_line + labels)
     .properties(
-        width=620,
-        height=320,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
         title=alt.Title(
             "ma-differential-expression · python · altair · anyplot.ai",
@@ -209,19 +229,6 @@ chart = (
     .interactive()
 )
 
-# Save PNG then pad to exact 3200×1800 target (vl-convert adds title/axis padding outside width/height)
-TW, TH = 3200, 1800
+# Save
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")
-
 chart.save(f"plot-{THEME}.html")
