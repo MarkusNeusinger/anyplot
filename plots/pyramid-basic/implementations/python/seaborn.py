@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 pyramid-basic: Basic Pyramid Chart
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-01
@@ -48,7 +48,7 @@ GENDER = "Gender"  # role: extra
 POPULATION = "Population (thousands)"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("population.csv")
-# One row per category, categories from top to bottom; one column per side.
+# One row per category, categories in ascending order (drawn bottom to top); one column per side.
 df = pd.DataFrame(
     {
         AGE_GROUP: ["0-9", "10-19", "20-29", "30-39", "40-49", "50-59", "60-69", "70-79", "80+"],
@@ -87,6 +87,8 @@ ax.tick_params(axis="both", labelsize=9)
 
 # One symmetric scale; tick labels show magnitudes on both sides
 ax.set_xlim(-limit, limit)
+# Categorical y puts the first row on top; flip so ages ascend from bottom to top
+ax.invert_yaxis()
 ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{abs(v):,.0f}"))
 
 # Central axis and x-only grid
@@ -96,7 +98,7 @@ ax.set_axisbelow(True)
 
 sns.despine(ax=ax, top=True, right=True)
 
-legend = ax.legend(title=GENDER, fontsize=9, title_fontsize=10, loc="lower right")
+legend = ax.legend(title=GENDER, fontsize=9, title_fontsize=10, loc="upper right")
 legend.get_frame().set_facecolor(ELEVATED_BG)
 legend.get_frame().set_edgecolor(INK_SOFT)
 legend.get_title().set_color(INK)
