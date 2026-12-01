@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 curve-power-duration: Mean-Maximal Power Duration Curve
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: pending | Created: 2026-06-13
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
