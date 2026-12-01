@@ -2,9 +2,9 @@ library: letsplot
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:52:45Z'
-updated: '2026-11-30T21:45:02Z'
+updated: '2026-12-01T08:30:53Z'
 generated_by: claude-sonnet
-workflow_run: 46518338703
+workflow_run: 46606666392
 issue: 4668
 language_version: 3.14.10
 library_version: 4.11.0
@@ -12,36 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probabili
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/letsplot/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Correct Weibull probability paper: log time axis and ln(-ln(1-F)) probability
     axis with probability-labelled ticks (1% to 99%, 63.2% marked), so the fit is
     a straight line in both renders'
+  - 'Plotting positions use Bernard''s median rank on Johnson''s adjusted ranks, so
+    the suspended units are accounted for: the failures now track the fitted line
+    up to about 95% and the fit recovers beta 3.23 / eta 7946 h against the generating
+    3.2 / 8000 h'
   - 'Failures as filled #009E73 circles and censored units as hollow #C475FD rings:
     color plus shape redundancy, readable in both themes'
-  - Fitted line annotated with beta = 2.74 and eta = 9037 hrs; the blue crosshair
-    and diamond sit exactly where the line crosses the dashed 63.2% reference, so
-    the annotated eta agrees with the line
-  - Legend placed in the empty lower-right corner of the panel, clear of data and
-    axis text
-  - Theme tokens threaded through every chrome element; no dark-on-dark or light-on-light
-    text
+  - Fitted line annotated with beta and eta; the blue crosshair and diamond sit where
+    the line crosses the dashed 63.2% reference, and the eta label now sits clear
+    of the vertical lines to the right of the intersection
+  - Legend placed in the empty lower-right corner of the panel and the parameter block
+    in the empty upper-left, clear of data and axis text
   - 'Idiomatic lets-plot layering: color and shape scales sharing one name merge into
     a single legend, inherit_aes=False for the auxiliary layers, one theme() object'
   weaknesses:
-  - 'VQ-02 (both): the dotted vertical eta line and the blue vertical crosshair segment
-    run through the middle of the ''η = 9037 hrs (63.2%)'' label, striking through
-    ''9037'' and ''63.2'' → keep the label clear of both lines, e.g. hjust=0 with
-    the label starting just right of the eta line. Likely cause: df_eta_label at x=log_eta
-    with hjust=0.5.'
-  - 'DQ-03 (both): plotting positions use the failure count i over n = 33 units including
-    the 8 suspensions, so the last failure reaches only about 74% and the late failures
-    sag below the fit; the fit lands at beta 2.74 / eta 9037 h against the generating
-    3.2 / 8000 h → adjusted ranks for suspended data (Johnson''s adjusted order number
-    in Bernard''s formula), which lift the late failures and bring beta closer to
-    3.2. Likely cause: failure_rank = np.cumsum(~is_censored) divided by len(times)
-    + 0.4.'
   - 'Suggestion: eta is stated twice (parameter block and crosshair label); one of
     the two could carry only the parameter.'
   - 'Suggestion: the x axis extends past 10,000 h with no further labelled tick; a
@@ -51,17 +41,17 @@ review:
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across canvas and panel.
       Chrome: title "probability-weibull · python · letsplot · anyplot.ai" top-left in dark ink at about half the width; axis titles "Time to Failure (hours)" and "Cumulative Failure Probability" in dark ink; tick labels 2,000-10,000 and 1%-99% (63.2% included) in INK_SOFT; subtle gray major grid; legend "Observation" (Failure, Censored) in an elevated box in the empty lower-right corner. All readable.
-      Data: 25 filled #009E73 failure circles and 8 hollow #C475FD censored rings; near-black fitted line from about 1,500 h to 16,000 h; dashed gray 63.2% reference; dotted vertical at eta; blue #4467A3 crosshair + diamond at the intersection with label "η = 9037 hrs (63.2%)", which the dotted line crosses; bold parameter block "β = 2.74 / η = 9037 hrs / R² = 0.9530" top-left.
+      Data: 25 filled #009E73 failure circles and 8 hollow #C475FD censored rings along a near-black fitted line from about 1,500 h to 16,000 h; the failures follow the line up to about 95% at ~11,500 h; dashed gray 63.2% reference; dotted vertical at eta; blue #4467A3 crosshair + diamond at the intersection near 8,000 h; bold blue label "η = 7946 hrs (63.2%)" below-right of the intersection, clear of both vertical lines; bold parameter block "β = 3.23 / η = 7946 hrs / R² = 0.9810" top-left.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink, tick labels in light gray INK_SOFT, grid subtle; legend box in dark elevated #242420 with light text. No dark-on-dark text; the blue eta label is dimmer but readable.
+      Chrome: title and axis titles in light ink, tick labels in light gray INK_SOFT, grid subtle; legend box in dark elevated #242420 with light text. No dark-on-dark text; the bold blue eta label is dimmer than on light but readable.
       Data: identical categorical colors (#009E73 failures, #C475FD censored rings, #4467A3 crosshair); fitted line flips to near-white and stays prominent.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -73,18 +63,18 @@ review:
           readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Dotted eta line and crosshair strike through the eta label (defect
-          line)
+        passed: true
+        comment: No text collisions; the eta label sits right of the dotted eta line
+          and the crosshair
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: Size-5 markers suit 33 points; hollow rings and legend glyphs visible
-          in both themes
+          in both themes; overlap of a ring with a failure is permitted by the spec
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -165,7 +155,7 @@ review:
         passed: true
         comment: 'Title in the mandated format; legend Observation: Failure / Censored'
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -182,12 +172,12 @@ review:
         comment: Bearing wear-out fatigue with suspended units, plausible hours
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: eta label 9037 agrees with the line''s 63.2% crossing;
-          plotting positions ignore the suspensions in the rank, so the top failure
-          reaches only ~74% (defect line)'
+        passed: true
+        comment: 'Checked: eta label 7946 agrees with the line''s 63.2% crossing near
+          the 8,000 tick; beta 3.23 / eta 7946 h close to the generating 3.2 / 8000
+          h; adjusted ranks lift the top failure to about 95%'
     code_quality:
       score: 10
       max: 10
@@ -215,7 +205,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fit via stats.linregress; no hand-rolled algorithm
+        comment: Fit via stats.linregress; no available call replaces the rank computation
       - id: CQ-05
         name: Output & API
         score: 1
@@ -244,7 +234,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-aca0a6acca
-  rendered_at: '2026-11-30T21:41:04Z'
+  rendered_at: '2026-12-01T08:27:51Z'
 impl_tags:
   dependencies:
   - scipy
@@ -252,8 +242,10 @@ impl_tags:
   - annotations
   - custom-legend
   - html-export
+  - layer-composition
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - regression
   styling:
