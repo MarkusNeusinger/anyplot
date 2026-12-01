@@ -1,7 +1,7 @@
 """anyplot.ai
 line-cycle-seasonal: Cycle Plot (Seasonal Subseries)
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 79/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
