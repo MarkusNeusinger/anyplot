@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 chord-basic: Basic Chord Diagram
 Library: matplotlib 3.11.2 | Python 3.14.10
-Quality: pending | Created: 2026-12-01
+Quality: 87/100 | Created: 2026-12-01
 """
 
 import os
