@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: stereonet-equal-area
 created: '2026-03-15T23:00:08Z'
-updated: '2026-12-01T13:16:53Z'
+updated: '2026-12-01T13:30:23Z'
 generated_by: claude-sonnet
-workflow_run: 46652452080
+workflow_run: 46654856495
 issue: 4576
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,56 +12,45 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/stereonet
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/stereonet-equal-area/python/altair/plot-dark.html
-quality_score: 82
+quality_score: 88
 review:
   strengths:
-  - 'Correct equal-area radial mapping (√2·sin(θ/2)) and great circles computed in
-    3-D: each arc runs between its strike ends, bowed toward its dip direction, steep
-    faults and joints nearly straight, gentle bedding near the rim'
+  - 'Poles plotted opposite the dip direction (trend = strike − 90°) with the equal-area
+    radius √2·sin(θ/2): Bedding poles NW near the center, Fault poles SW and Joint
+    poles on the N rim'
+  - Great circles computed in 3-D, each running between its strike ends and bowed
+    toward its dip direction, steep joints nearly straight through the center
   - Kamb (1959) counting-circle density in sigma units with contourpy iso-lines clipped
-    to the primitive
-  - Density contours in neutral ink with stroke width rising with level, reading apart
-    from the feature colors in both themes
-  - 'Imprint palette in canonical order with Bedding #009E73, full theme-adaptive
+    to the primitive, drawn in neutral ink with level-weighted strokes so they read
+    apart from the feature colors in both themes
+  - 'Imprint palette in canonical order with Bedding #009E73 and full theme-adaptive
     chrome; categorical colors identical in both renders'
-  - Primitive circle with 10° ticks (longer every 30°), N/E/S/W labels, subtle equal-area
-    net grid behind the data
-  - Layered Altair composition with shared scales and a legend-bound selection_point
-    plus tooltips for the HTML view
+  - Layered Altair composition with shared scales, detail+order channels for polylines
+    and a legend-bound selection_point plus tooltips for the HTML view
   weaknesses:
-  - 'SC-03, SC-02 (both): every pole is plotted at its dip direction instead of 180°
-    from it — e.g. the Bedding set (strike ~45°, dip ~35°, dipping SE) has its poles
-    in the SE quadrant at r≈0.43 though they should plunge ~55° toward ~315° (NW);
-    the Fault poles (dip direction ~40°) sit on the NE rim instead of the SW rim,
-    and the Joint poles (dip direction ~180°) on the S rim instead of the N rim, so
-    the Kamb contours are mirrored too (C3) → pole trend = dip direction + 180°. Likely
-    cause: pole_trend = strike + π/2 (the dip direction); use strike − π/2, i.e. (strike_rad
-    + 3π/2) % 2π.'
-  - 'VQ-02 (both): the ''μ 90°/80°'' mean label is drawn on top of the Joint pole
-    cluster and its cross marker, and ''μ 43°/33°'' runs across a contour line → place
-    the labels in empty net space clear of poles and contours (at least a marker diameter
-    away). Likely cause: the radial offset (min(norm + 0.30, 0.86·R_PRIM)) is capped
-    so near-rim clusters keep their label inside the cluster.'
-  - 'Suggestion: smooth the Kamb grid (finer counting grid or interpolation before
-    contourpy) so the contours lose their stair-stepped edges and the small fragment
-    between the clusters.'
+  - 'Suggestion: smooth the Kamb density grid (a finer counting grid or interpolation
+    before contourpy) so the contours lose their stair-stepped edges and the small
+    fragment left of center between the Bedding and Fault clusters.'
+  - 'Suggestion: the mean labels now sit 0.55 east of their cross markers, so ''μ
+    312°/69°'' floats near the net center far from the Fault cluster; a short leader
+    or a label in the feature color would tie each label to its set.'
   - 'Suggestion: a short note of the contour interval (e.g. ''2σ contour interval'')
     in the subtitle would let a reader quantify the density lines.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: bold dark title 'stereonet-equal-area · python · altair · anyplot.ai' with soft-gray subtitle 'Lower-Hemisphere Equal-Area (Schmidt) Projection'; dark primitive circle with 10° ticks (longer every 30°), bold N/E/S/W labels; framed legend 'Feature type' top-right. All text readable.
-      Data: Bedding poles #009E73 in a cluster SE of center, Fault poles lavender #C475FD on the NE, Joint poles blue #4467A3 on the S rim; faint great circles in the feature colors; Kamb contours in dark neutral ink with heavier strokes at higher levels; cross markers and 'μ strike/dip' labels; the 'μ 90°/80°' label overlaps the joint poles. Poles sit on the dip side of their arcs (mirrored).
+      Chrome: bold dark title 'stereonet-equal-area · python · altair · anyplot.ai' with soft-gray subtitle 'Lower-Hemisphere Equal-Area (Schmidt) Projection'; dark primitive circle with ticks every 10° (longer every 30°), bold N/E/S/W labels outside the rim; framed legend 'Feature type' top-right. All text readable.
+      Data: Bedding poles #009E73 clustered NW of center, Fault poles #C475FD in the SW near the rim, Joint poles #4467A3 on the N rim; faint great circles in the feature colors (bedding arcs NE-SW bowed SE, joint arcs nearly E-W through the center); Kamb contours in dark neutral ink, heavier toward the cores, closing around the three clusters; cross markers at each set mean with 'μ strike/dip' labels in empty net space; thin gray 30°/60° circles and N-S/E-W lines behind the data.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, primitive circle, ticks, cardinal labels and legend text all flipped to light ink; legend on elevated #242420. No dark-on-dark text.
-      Data: pole and great-circle colors identical to the light render; contours flip to light ink. Brand green clearly visible.
+      Chrome: title, subtitle, primitive circle, ticks, cardinal labels, mean labels and legend text all in light ink; legend on elevated #242420. No dark-on-dark text.
+      Data: pole and great-circle colors identical to the light render; contours flip to light ink; grid stays subtle. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -69,35 +58,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title, subtitle, N/E/S/W, legend and mean labels readable in both
-          themes; sizes set explicitly
+        comment: Title, subtitle, N/E/S/W, legend and mean labels set explicitly and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
-        passed: false
-        comment: The 'μ 90°/80°' label sits on top of the joint poles and its cross
-          marker; 'μ 43°/33°' crosses a contour line (defect line)
+        passed: true
+        comment: Mean labels now sit in empty net space clear of poles and contours;
+          arc and pole crossings are permitted by the spec
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Poles prominent at size 130 with page-colored outline; great circles
-          faint but visible; legend glyphs match the marks
+        comment: 65 poles at size 130 with a page-colored outline; great circles faint
+          but visible in both themes; legend glyphs match the poles
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint colors plus neutral-ink contours; no red-green signal
+        comment: Imprint green/lavender/blue plus neutral-ink contours; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400, net fills most of the square, legend top-right clear of
-          the net; nothing clipped
+        comment: 2400x2400, net fills the square, legend top-right clear of the net,
+          nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -110,8 +100,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Bedding #009E73 first, canonical Imprint order; contours in neutral
-          ink; #FAF8F1 / #1A1A17 backgrounds'
+        comment: 'Bedding #009E73 first, canonical Imprint order, identical in both
+          themes; #FAF8F1 / #1A1A17 backgrounds'
     design_excellence:
       score: 11
       max: 20
@@ -121,15 +111,14 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Contours in neutral ink with stroke width rising with sigma level
-          set the density layer apart from the categorical colors; title/subtitle
-          hierarchy
+        comment: Neutral-ink contours with stroke width rising with sigma level set
+          the density layer apart from the categorical colors; title/subtitle hierarchy
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: Great circles faded behind the poles, page-colored outlines on poles,
+        comment: Great circles faded behind the poles, page-colored pole outlines,
           framed elevated legend; contours remain stair-stepped
       - id: DE-03
         name: Data Storytelling
@@ -138,7 +127,7 @@ review:
         passed: false
         comment: Level-weighted contours draw the eye to the cluster cores
     spec_compliance:
-      score: 11
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -149,18 +138,18 @@ review:
         comment: Lower-hemisphere Schmidt net with great circles, poles and Kamb contours
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed: poles are not on the side opposite the dip direction
-          (defect line); C1, C2, C4, C5 met'
+        passed: true
+        comment: 'C1-C5 met: N label and 10-degree ticks, correct arcs, poles opposite
+          the dip direction, legend and subtle grid, Kamb contours inside the primitive'
       - id: SC-03
         name: Data Mapping
-        score: 0
+        score: 3
         max: 3
-        passed: false
-        comment: Every pole is plotted at its dip direction instead of 180° from it,
-          so all 65 poles are mirrored through the center (defect line)
+        passed: true
+        comment: 'Poles at trend = strike - 90 deg: Bedding (dip SE) poles NW at r~0.4,
+          Fault poles SW near the rim, Joint poles on the N rim'
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -176,8 +165,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Gentle, steep and near-vertical sets show poles near center and rim,
-          steep arcs near center and gentle ones near rim
+        comment: 'Gentle, steep and near-vertical sets: poles near center and rim,
+          steep arcs through the center and gentle ones near the rim'
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,7 +178,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Strikes 0-360, dips 0-90, 65 measurements within the 30-200 range
+        comment: 65 measurements within 30-200; checked Bedding 45/35 poles at r~0.4
+          of the primitive (expected sqrt2*sin(17.5)=0.43) and mean label 43/33 against
+          the generated values
     code_quality:
       score: 10
       max: 10
@@ -232,9 +223,9 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: false
+        passed: true
         comment: Declarative layered composition with shared scales/encodings, detail+order
-          channels for polylines, configure_legend
+          channels for polylines, autosize fit, configure_legend
       - id: LM-02
         name: Distinctive Features
         score: 3
@@ -245,7 +236,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T13:13:11Z'
+  rendered_at: '2026-12-01T13:25:57Z'
 impl_tags:
   dependencies:
   - pillow
@@ -259,8 +250,8 @@ impl_tags:
   - iteration-over-groups
   - matrix-construction
   dataprep:
-  - normalization
+  - binning
   styling:
-  - alpha-blending
   - minimal-chrome
-  - grid-styling
+  - alpha-blending
+  - edge-highlighting
