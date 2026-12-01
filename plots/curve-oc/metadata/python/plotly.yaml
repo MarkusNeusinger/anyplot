@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:36:21Z'
-updated: '2026-12-01T21:49:27Z'
+updated: '2026-12-01T21:58:55Z'
 generated_by: claude-sonnet
-workflow_run: 46751149715
+workflow_run: 46753581128
 issue: 4553
 language_version: 3.14.10
 library_version: 7.1.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
   - 'All five characteristic properties are met: three plans named in a legend with
@@ -27,27 +27,23 @@ review:
   - 'Plotly interactivity: unified x hover with per-trace hovertemplates and spike
     lines on both axes in the HTML output.'
   weaknesses:
-  - 'VQ-05 (both): an empty band of about 12 % of the canvas height sits between the
-    title and the top of the plot area, so the drawing does not use the top of the
-    canvas → shrink it by about half (−50 to −70 px at 800x450). Likely cause: margin
-    t=80 together with title y=0.97 and yaxis range up to 1.12.'
   - 'Suggestion: label the three curves directly at their mid-fall points so the comparison
     reads without the legend.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 for page and plot area.
-      Chrome: centered title 'curve-oc · python · plotly · anyplot.ai' in dark ink; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance' in dark ink; tick labels 0.00–0.20 and 0–1 in INK_SOFT; bold 'AQL=0.02' and 'LTPD=0.08' labels just above y=1; legend top right on an elevated panel with title 'Sampling Plans'. All readable.
-      Data: solid green #009E73 n=50 c=1, dashed lavender #C475FD n=100 c=2, dotted blue #4467A3 n=150 c=3; pale green producer-risk fill between the n=50 curve and 1.0 ending on the AQL line; pale red consumer-risk fill under the n=50 curve from LTPD on; green diamond at (0.02, 0.736) labelled 'α=0.264' top-right, red diamond at (0.08, 0.083) labelled 'β=0.083'. Dashed grey reference lines at 0.02 and 0.08.
+      Chrome: centered title 'curve-oc · python · plotly · anyplot.ai' in dark ink sitting close above the plot area; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance' in dark ink; tick labels 0.00–0.20 and 0–1 in INK_SOFT; bold 'AQL=0.02' and 'LTPD=0.08' labels just above y=1; legend top right on an elevated panel titled 'Sampling Plans'. All readable.
+      Data: solid green #009E73 n=50 c=1, dashed lavender #C475FD n=100 c=2, dotted blue #4467A3 n=150 c=3; pale green producer-risk fill between the n=50 curve and 1.0 ending on the AQL line; pale red consumer-risk fill under the n=50 curve from LTPD on; green diamond at (0.02, 0.736) labelled 'α=0.264', red diamond at (0.08, 0.083) labelled 'β=0.083'. Dashed grey reference lines at 0.02 and 0.08.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles and ticks in light ink; reference labels and legend text in light grey; legend panel dark elevated with a light border. No dark-on-dark text.
-      Data: curve colors identical to the light render; producer fill a clearly visible deep green and consumer fill a visible deep red (alpha 0.30); diamonds and colored α/β labels identical; brand green reads well.
+      Chrome: title, axis titles and ticks in light ink; reference labels and legend text light grey; legend panel dark elevated with a light border. No dark-on-dark text.
+      Data: curve colors identical to the light render; producer fill a visible deep green and consumer fill a visible deep red (alpha 0.30); diamonds and colored α/β labels identical; brand green reads well.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -62,28 +58,28 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: α label sits top-right of its diamond, clear of the AQL line and
-          curves; β label, reference labels and legend collide with nothing
+        comment: α label sits top-right of its diamond clear of the AQL line and curves;
+          β label, AQL/LTPD labels and legend collide with nothing
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Three 3 px lines with solid/dash/dot; risk fills at 0.15 light /
-          0.30 dark are visible in both renders, legend swatches match
+        comment: Three 3 px lines with solid/dash/dot; risk fills at alpha 0.15 light
+          / 0.30 dark visible in both renders; legend swatches match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Line styles carry the plan identity redundantly to color; risk fills
+        comment: Line styles carry plan identity redundantly to color; risk fills
           named in the legend
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Empty band between title and plot top (defect line); otherwise 3200x1800,
+        passed: true
+        comment: Title close above the plot area; plot fills the 3200x1800 canvas;
           nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
@@ -109,15 +105,15 @@ review:
         max: 8
         passed: false
         comment: Risk labels and diamonds colored to match their shaded regions; bold
-          small-caps-style reference labels set above the plot area in INK_SOFT; legend
-          on an elevated surface
+          reference labels set above the plot area in INK_SOFT; legend on an elevated
+          surface
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
-        comment: y-only grid at 0.5 px; AQL/LTPD labels lifted above y=1 so they never
-          cross curves; theme-specific fill alpha chosen for the dark page
+        comment: AQL/LTPD labels lifted above y=1 so they never cross curves; theme-specific
+          fill alpha chosen for the dark page; diamonds outlined in page color
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -147,14 +143,14 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Grid includes AQL and LTPD exactly, so the producer shading ends
-          on the AQL line and the diamonds sit on the curve; x 0–0.20, y 0–1
+        comment: Grid includes AQL and LTPD exactly so shading ends on the lines and
+          diamonds sit on the curve; x 0–0.20, y 0–1; no spline overshoot
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title curve-oc · python · plotly · anyplot.ai; legend titled 'Sampling
+        comment: Title 'curve-oc · python · plotly · anyplot.ai'; legend titled 'Sampling
           Plans' with plan names and named risk fills
     data_quality:
       score: 15
@@ -179,8 +175,9 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: binom.cdf(1,50,0.02)=0.736 → α=0.264 and binom.cdf(1,50,0.08)=0.083
-          → β=0.083, both computed, not placed; no Check values in the Notes'
+        comment: 'Checked: P(accept | n=50, c=1, p=0.02)=0.736 → α=0.264 and P(accept
+          | p=0.08)=0.083 → β=0.083, both computed from binom.cdf, not placed; no
+          Check values in the Notes'
     code_quality:
       score: 10
       max: 10
@@ -209,7 +206,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Tidy df, groupby loop, risk readings taken from the df curve
+        comment: Tidy df, groupby loop, risk readings interpolated from the df curve
       - id: CQ-05
         name: Output & API
         score: 1
@@ -237,7 +234,7 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T21:45:36Z'
+  rendered_at: '2026-12-01T21:55:50Z'
 impl_tags:
   dependencies:
   - scipy
