@@ -1,12 +1,13 @@
 """ anyplot.ai
 depth-order-book: Order Book Depth Chart
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 90/100 | Created: 2026-06-15
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -23,85 +24,95 @@ GRID = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 BID_COLOR = "#009E73"  # Imprint position 1 — buy-side
 ASK_COLOR = "#AE3030"  # Imprint matte-red semantic anchor — sell-side
 
+# Columns: set these to your table's column names
+PRICE = "Price (USD)"  # role: price
+QUANTITY = "Quantity (BTC)"  # role: quantity
+SIDE = "Side"  # role: side
+CUMULATIVE = "Cumulative Volume (BTC)"  # role: extra
+
 # Data: BTC/USD synthetic order book snapshot
+# Replace this block with your own table, for example df = pd.read_csv("order_book.csv")
 np.random.seed(42)
-MID_PRICE = 60_000.0
-SPREAD = 12.0
-N_LEVELS = 50
-TICK = 8.0
-
-best_bid = MID_PRICE - SPREAD / 2  # 59994.0
-best_ask = MID_PRICE + SPREAD / 2  # 60006.0
-
-bid_prices = np.array([best_bid - i * TICK for i in range(N_LEVELS)])
-ask_prices = np.array([best_ask + i * TICK for i in range(N_LEVELS)])
-
-bid_qtys = np.random.exponential(0.4, N_LEVELS) + 0.04 * np.arange(N_LEVELS)
-ask_qtys = np.random.exponential(0.4, N_LEVELS) + 0.04 * np.arange(N_LEVELS)
+n_levels = 50
+tick = 8.0
+levels = np.arange(n_levels)
+bid_prices = 60_000.0 - 6.0 - levels * tick
+ask_prices = 60_000.0 + 6.0 + levels * tick
+bid_qtys = np.random.exponential(0.4, n_levels) + 0.04 * levels
+ask_qtys = np.random.exponential(0.4, n_levels) + 0.04 * levels
 
 # Synthetic order walls: support ~$200 below mid, resistance ~$150 above
 bid_qtys[25:27] += 7.5
 ask_qtys[19:21] += 9.0
 
-bid_cumulative = np.cumsum(bid_qtys)
-ask_cumulative = np.cumsum(ask_qtys)
-
-# Step-chart arrays — bids: ascending price (worst→best), descending cumulative
-bid_x = bid_prices[::-1]
-bid_y = bid_cumulative[::-1]
-# asks: ascending price (best→worst), ascending cumulative
-ask_x = ask_prices
-ask_y = ask_cumulative
-
-y_max = max(bid_cumulative[-1], ask_cumulative[-1]) * 1.10
-
-# Wall coordinates for annotations
-support_x = bid_prices[25]
-support_y = bid_cumulative[25]
-resist_x = ask_prices[19]
-resist_y = ask_cumulative[19]
-
-title = "BTC/USD Order Book · depth-order-book · python · plotly · anyplot.ai"
+df = pd.DataFrame(
+    {
+        PRICE: np.concatenate([bid_prices, ask_prices]),
+        QUANTITY: np.concatenate([bid_qtys, ask_qtys]),
+        SIDE: ["bid"] * n_levels + ["ask"] * n_levels,
+    }
+)
 
 # Plot
+# Each side accumulates from its best price (nearest the mid price) outward; the side nearer the low prices is the bid
 fig = go.Figure()
+best_prices = []
+curves = []
+for side, rows in df.groupby(SIDE, sort=False):
+    is_bid = rows[PRICE].mean() <= df[PRICE].mean()
+    rows = rows.sort_values(PRICE, ascending=not is_bid)  # best price first
+    cumulative = rows[QUANTITY].cumsum()
+    best_prices.append(rows[PRICE].iloc[0])
+    curves.append((is_bid, rows, cumulative))
 
-# Bid area — green step fill
-fig.add_trace(
-    go.Scatter(
-        x=bid_x,
-        y=bid_y,
-        name="Bid (Buy)",
-        mode="lines",
-        line=dict(color=BID_COLOR, width=2.5, shape="hv"),
-        fill="tozeroy",
-        fillcolor="rgba(0,158,115,0.18)",
+    color = BID_COLOR if is_bid else ASK_COLOR
+    fill = "rgba(0,158,115,0.18)" if is_bid else "rgba(174,48,48,0.18)"
+    # Step curves run in ascending price order
+    order = slice(None, None, -1) if is_bid else slice(None)
+    fig.add_trace(
+        go.Scatter(
+            x=rows[PRICE].iloc[order],
+            y=cumulative.iloc[order],
+            name="Bid (Buy)" if is_bid else "Ask (Sell)",
+            mode="lines",
+            line=dict(color=color, width=2.5, shape="hv"),
+            fill="tozeroy",
+            fillcolor=fill,
+        )
     )
-)
 
-# Ask area — red step fill
-fig.add_trace(
-    go.Scatter(
-        x=ask_x,
-        y=ask_y,
-        name="Ask (Sell)",
-        mode="lines",
-        line=dict(color=ASK_COLOR, width=2.5, shape="hv"),
-        fill="tozeroy",
-        fillcolor="rgba(174,48,48,0.18)",
+mid_price = (min(best_prices) + max(best_prices)) / 2
+spread = max(best_prices) - min(best_prices)
+y_max = max(c.max() for _, _, c in curves) * 1.10
+title = "BTC/USD Order Book · depth-order-book · python · plotly · anyplot.ai"
+
+# Order walls: the level holding the largest resting order on each side
+for is_bid, rows, cumulative in curves:
+    wall = rows[QUANTITY].to_numpy().argmax()
+    color = BID_COLOR if is_bid else ASK_COLOR
+    fig.add_annotation(
+        x=rows[PRICE].iloc[wall],
+        y=cumulative.iloc[wall],
+        text="Support Wall" if is_bid else "Resistance Wall",
+        showarrow=True,
+        arrowhead=2,
+        arrowcolor=color,
+        arrowwidth=1.5,
+        font=dict(size=11, color=color),
+        ax=90 if is_bid else -90,
+        ay=-90,
     )
-)
 
 # Mid-price dashed vertical line
 fig.add_shape(
-    type="line", x0=MID_PRICE, y0=0, x1=MID_PRICE, y1=y_max, line=dict(color=INK_SOFT, width=1.5, dash="dash")
+    type="line", x0=mid_price, y0=0, x1=mid_price, y1=y_max, line=dict(color=INK_SOFT, width=1.5, dash="dash")
 )
 
 # Mid-price annotation box
 fig.add_annotation(
-    x=MID_PRICE,
+    x=mid_price,
     y=y_max * 0.92,
-    text=f"Mid: {MID_PRICE:,.0f}  |  Spread: {SPREAD:.0f}",
+    text=f"Mid: {mid_price:,.0f}  |  Spread: {spread:.0f}",
     showarrow=False,
     font=dict(size=10, color=INK),
     align="center",
@@ -111,34 +122,6 @@ fig.add_annotation(
     borderpad=5,
 )
 
-# Support wall label
-fig.add_annotation(
-    x=support_x,
-    y=support_y,
-    text="Support Wall",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=BID_COLOR,
-    arrowwidth=1.5,
-    font=dict(size=9, color=BID_COLOR),
-    ax=-55,
-    ay=-35,
-)
-
-# Resistance wall label
-fig.add_annotation(
-    x=resist_x,
-    y=resist_y,
-    text="Resistance Wall",
-    showarrow=True,
-    arrowhead=2,
-    arrowcolor=ASK_COLOR,
-    arrowwidth=1.5,
-    font=dict(size=9, color=ASK_COLOR),
-    ax=55,
-    ay=-35,
-)
-
 # Style
 fig.update_layout(
     autosize=False,
@@ -146,7 +129,7 @@ fig.update_layout(
     plot_bgcolor=PAGE_BG,
     title=dict(text=title, font=dict(size=16, color=INK), x=0.5, xanchor="center"),
     xaxis=dict(
-        title=dict(text="Price (USD)", font=dict(size=12, color=INK)),
+        title=dict(text=PRICE, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         tickprefix="$",
         tickformat=",.0f",
@@ -157,7 +140,7 @@ fig.update_layout(
         showline=True,
     ),
     yaxis=dict(
-        title=dict(text="Cumulative Volume (BTC)", font=dict(size=12, color=INK)),
+        title=dict(text=CUMULATIVE, font=dict(size=12, color=INK)),
         tickfont=dict(size=10, color=INK_SOFT),
         gridcolor=GRID,
         linecolor=INK_SOFT,
