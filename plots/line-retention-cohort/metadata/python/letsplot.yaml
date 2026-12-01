@@ -12,42 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-rete
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/letsplot/plot-dark.html
-quality_score: 88
+quality_score: 81
 review:
   strengths:
-  - Correct Imprint palette with progressive line widths creating visual hierarchy
-    (Jan thinnest → May boldest)
-  - Direct endpoint percentage labels at week 12 with overlap prevention — reduces
-    legend lookup cognitive load
-  - 'Spec fully compliant: all curves start at 100%, dashed 20% reference line, cohort
-    sizes in legend, Y-only subtle grid'
-  - Theme-adaptive chrome correctly wired throughout — dark render is fully legible
-    with no dark-on-dark failures
-  - letsplot interactive HTML output with per-layer tooltip configuration via layer_tooltips()
-  - 'Perfect canvas: 800×450 + scale=4 = 3200×1800, passes dimension gate'
+  - 'Imprint palette in canonical order with #009E73 first, identical in both themes;
+    theme-adaptive chrome fully legible on #FAF8F1 and #1A1A17'
+  - Direct endpoint retention values in each cohort's color with a minimum vertical
+    gap, readable without the legend
+  - 'Spec features met: every curve at 100% at week 0, legend ''Jan 2025 (n=1,245)'',
+    0–100% y gridlines, thinner older cohorts, dashed 20% threshold'
+  - layer_tooltips() gives formatted cohort/week/retention tooltips in the interactive
+    HTML
+  - Subtle y-only grid
   weaknesses:
-  - Endpoint labels for 12%, 15%, 17% at week 12 are tightly grouped despite min_gap=5
-    — consider increasing min_gap to 7-8 or nudging labels horizontally away from
-    the line endpoints more aggressively
-  - DE-01 could reach publication-level by adding a brief subtitle describing the
-    improving retention trend (or using a text annotation near the May 2025 line to
-    call out the top performer)
-  - 'LM-02: the loop-per-cohort pattern for progressive line widths is functional
-    but letsplot supports geom_ribbon and layer-composition patterns that could add
-    confidence bands or area fills unique to the library'
+  - 'DE-02 (both): the panel is enclosed by a box on all four sides though a line
+    chart needs no enclosed panel, short of the style guide''s L-shaped baseline →
+    remove top and right edges. Likely cause: panel_background=element_rect(fill=PAGE_BG)
+    without size=0 draws lets-plot''s default stroke.'
+  - 'SC-02 (both): the dashed 20% reference line is drawn on top of the curves — its
+    dashes cross over the Feb and Mar lines near weeks 9–11 — while the spec''s C5
+    asks for it behind the curves → draw it beneath the lines. Likely cause: geom_hline
+    is added after the geom_line and geom_point layers.'
+  - 'SC-03 (both): the x axis runs to about 15.5 weeks while the data ends at week
+    12 and the endpoint labels end near week 13.3, leaving an empty strip of about
+    15 % of the panel width → limit near 13.5–14 weeks (about −1.5 weeks). Likely
+    cause: scale_x_continuous limits=[0, week_max * 1.29] (a typed 15.5 in the older
+    code).'
+  - 'VQ-01 (both): the ''20% target'' annotation renders at about 70 % of the tick-label
+    height in muted ink and reads small beside the 10 pt ticks → tick-label size (about
+    +1 mm, geom_text size≈4.5). Likely cause: geom_text size=3.5.'
+  - 'Suggestion: draw all cohorts with one geom_line mapping line width to the cohort
+    (scale_size_manual) instead of one layer per cohort.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Title "line-retention-cohort · python · letsplot · anyplot.ai" bold and centered at ~70% plot width — well-proportioned. Y-axis label "Retained Users (%)" and X-axis label "Weeks Since Signup" in dark ink, clearly readable. Tick labels dark (INK_SOFT), all fully legible.
-      Data: 5 retention curves from 100% at week 0 decaying to 12-31% by week 12. Jan 2025 (#009E73 green, thinnest), Feb 2025 (#C475FD purple), Mar 2025 (#4467A3 blue), Apr 2025 (#BD8233 ochre), May 2025 (#AE3030 red, boldest). Dashed horizontal reference at 20% with "20% target" annotation. Percentage labels at right (12%, 15%, 17%, 23%, 31%) color-coded per cohort. Points plotted at each week interval.
-      Legend: Right side, box with light elevated background and border, cohort names with sample sizes in "(n=X,XXX)" format.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures.
+      Background: warm off-white #FAF8F1 across canvas and panel, a dark box drawn on all four sides of the panel
+      Chrome: bold title 'line-retention-cohort · python · letsplot · anyplot.ai' (~58 % width), axis titles 'Weeks Since Signup' / 'Retained Users (%)', dark tick labels, subtle horizontal gridlines only; legend at right on an elevated box listing 'Jan 2025 (n=1,245)' … 'May 2025 (n=1,425)'
+      Data: five curves from 100 % at week 0 to 12–31 % at week 12: Jan #009E73 (thinnest), Feb #C475FD, Mar #4467A3, Apr #BD8233, May #AE3030 (thickest); dots at each week; colored endpoint labels 31/23/17/15/12 %; grey dashed 20 % line with a small muted '20% target' label, drawn over the curves
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title and all axis/tick labels rendered in light text (F0EFE8 / B8B7B0 tokens). Legend text light, legend box uses elevated dark (#242420) fill. Grid lines subtle on dark surface. All text clearly legible.
-      Data: Data colors IDENTICAL to light render — green, purple, blue, ochre, red cohort lines unchanged. Dashed reference line and endpoint percentage labels all visible. Brand green #009E73 (Jan 2025) clearly visible on dark background.
-      Legibility verdict: PASS — no dark-on-dark failures detected, all chrome elements theme-correct.
+      Background: warm near-black #1A1A17, grey box on all four sides of the panel
+      Chrome: title, axis titles and ticks in light ink, legend text light on the #242420 legend box, grid subtle; no dark-on-dark text
+      Data: same five cohort colors as the light render, endpoint labels in cohort colors, light dashed 20 % line; brand green clearly visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 29
@@ -58,55 +65,53 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16pt bold, axis 12pt, ticks
-          10pt, legend 10pt, annotations 3.5-4mm). Good proportions overall; endpoint
-          label cluster at 12-17% range is tight but non-overlapping.
+        comment: Title 16 pt bold, axis titles 12 pt, ticks and legend 10 pt, readable
+          in both themes; the muted '20% target' annotation renders visibly smaller
+          than the tick labels (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlap. Overlap prevention logic (min_gap=5) successfully
-          spread the endpoint percentage labels. Legend does not overlap data.
+        comment: No text collisions; endpoint labels spaced at least 5 points apart
+          and clear of the dashed line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 65 data points (5 cohorts × 13 weeks) at medium density. Lines size=1.0-3.0
-          progressive widths, points size=2.5, alpha=0.85-0.9. All elements clearly
-          visible.
+        comment: 65 points on lines 1.0–3.0 wide; all curves and markers visible in
+          both themes, legend glyphs match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-optimized. Progressive line widths add redundant
-          encoding. All 5 cohorts distinguishable.
+        comment: Imprint hues plus direct endpoint labels and width ranking; no color-only
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 px (800×450 × scale=4). Canvas gate passed. Plot occupies
-          ~75% of canvas with balanced margins. Legend well-placed at right.
+        comment: 3200×1800, plot and right-side legend use the canvas; nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y: ''Retained Users (%)'' — descriptive with units. X: ''Weeks Since
-          Signup'' — descriptive. Title format correct.'
+        comment: '''Weeks Since Signup'' and ''Retained Users (%)'' — descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). Multi-series follows Imprint
-          canonical order. Backgrounds #FAF8F1 / #1A1A17. Theme chrome adapts correctly
-          in both renders.'
+        comment: 'First cohort #009E73, then canonical Imprint order; #FAF8F1 / #1A1A17
+          backgrounds; identical data colors in both renders'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
@@ -114,27 +119,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Above well-configured default. Intentional visual hierarchy through
-          progressive line widths (older cohorts thinner), direct endpoint labels,
-          business-context reference line. Not yet at FiveThirtyEight publication
-          level.
+        comment: Endpoint values set in each cohort's own color and a muted-ink threshold
+          label give a clear text hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 1
         max: 6
-        passed: true
-        comment: Y-only grid (X grid suppressed), panel border removed, subtle 0.15
-          opacity grid, custom legend background. Good refinement level above defaults.
+        passed: false
+        comment: Four-sided panel box where the plot type needs none (defect line);
+          endpoint labels placed at the line ends partly offset it
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Progressive widths make the May 2025 (newest) cohort the visual focal
-          point. 20% target dashed line creates a clear performance benchmark. Endpoint
-          labels deliver the takeaway immediately.
+        comment: Direct final-week values make the improving cohort ordering readable
+          without the legend
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -142,56 +144,53 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart with multiple retention curves.
+        comment: Multi-cohort retention line chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: All curves start at 100% at week 0, distinct colors, legend with
-          n= sizes, Y-axis 0-100% with gridlines, X-axis is time since signup, thinner
-          lines for older cohorts, 20% dashed reference line.
+        comment: 'All curves start at 100%, cohort legend with n=, 0–100% y with gridlines,
+          time-since-signup x, thinner older cohorts; C5 missed: the dashed reference
+          line is drawn over the curves (defect line)'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: X = Weeks Since Signup, Y = Retention %, Color = Cohort. All axes
-          correct.
+        comment: x and y correct, marks at their values; x axis runs to 15.5 weeks,
+          well past data and labels (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''line-retention-cohort · python · letsplot · anyplot.ai''
-          — exact format. Legend: ''Jan 2025 (n=1,245)'' format as specified.'
+        comment: Exact mandated title; legend 'Jan 2025 (n=1,245)' etc.
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: '5 cohorts (spec: 3-6 ✓), 12 weeks (spec: 6-12 ✓). Shows improving
-          retention trend across cohorts. Some cohorts close together in the middle
-          range.'
+        comment: 5 cohorts × 13 weekly points, decay curves that separate by cohort
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly signup cohorts with named months (Jan–May 2025), realistic
-          cohort sizes (1102–1510). Product analytics context is real and neutral.
+        comment: Monthly product signup cohorts Jan–May 2025 with sizes 1,102–1,510;
+          neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Retention 12-31% at 12 weeks is realistic for SaaS. Improving decay
-          rates (0.18→0.10) reflect plausible onboarding improvements. All constraints
-          satisfied.
+        comment: Week-12 retention 12–31%, plausible for a consumer app; checked all
+          curves read 100% at week 0 in the render and code (retention[0]=100). No
+          Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -201,53 +200,57 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → data → plot → save. No functions or classes.
+        comment: Imports → constants → data → plot → save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot — all used.
+        comment: os, numpy, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Loop over cohorts for progressive line widths is justified (letsplot
-          lacks per-group aesthetic mapping for size). Overlap prevention logic is
-          clear.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current letsplot API.
+        comment: ggsave plot-{THEME}.png (scale=4) and .html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: 'Uses grammar-of-graphics idiom correctly: ggplot() + geom_* + scale_*
-          + theme(). Proper use of aes() mappings and fixed aesthetics.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses layer_tooltips().line() for interactive tooltip configuration
-          in HTML output — a letsplot-specific API. HTML export via ggsave(.html)
-          is letsplot-distinctive.
+        comment: Grammar-of-graphics layers, scale_color_manual, theme(); default
+          level
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: layer_tooltips() with formatted per-layer tooltip lines in the HTML
+          output
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  last_kept:
+    pr: 16080
+    code: no_defect_improvement
+    note: '#16080 was kept because none of its visible changes fixed a defect the
+      review named or a property the spec asks for.'
 impl_tags:
   dependencies: []
   techniques:
