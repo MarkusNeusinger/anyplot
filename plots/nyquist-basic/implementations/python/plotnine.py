@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 nyquist-basic: Nyquist Plot for Control Systems
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-01
@@ -29,6 +29,7 @@ from plotnine import (
     geom_path,
     geom_point,
     geom_segment,
+    geom_text,
     geom_vline,
     ggplot,
     guide_legend,
@@ -136,8 +137,8 @@ arrows = pd.DataFrame(arrow_rows)
 
 # Callout anchors (right-aligned text), as offsets from the points they name
 cp_text = (CRITICAL_POINT[0] - 7 * unit, CRITICAL_POINT[1])
-pc_text = (G[pc].real - 8 * unit, G[pc].imag + 22 * unit)
-gc_text = (G[gc].real - 8 * unit, G[gc].imag - 16 * unit)
+pc_text = (G[pc].real - 7 * unit, G[pc].imag + 11 * unit)
+gc_text = (G[gc].real - 4 * unit, G[gc].imag - 5 * unit)
 
 plot = (
     ggplot()
@@ -200,6 +201,7 @@ plot = (
         color=IMPRINT_PALETTE[2],
         size=8,
         ha="right",
+        va="top",
         fontweight="bold",
     )
     + annotate(
@@ -210,11 +212,13 @@ plot = (
         color=IMPRINT_PALETTE[3],
         size=8,
         ha="right",
+        va="bottom",
         fontweight="bold",
     )
+    + geom_text(freq_points, aes(x="lx", y="ly", label="label"), color=INK_MUTED, size=8)
     + coord_fixed(ratio=1, xlim=xlim, ylim=ylim)
     + labs(title="nyquist-basic · python · plotnine · anyplot.ai", x=REAL, y=IMAGINARY)
-    + guides(color=guide_legend(title="Frequency Response", override_aes={"size": 2}))
+    + guides(color=guide_legend(title="Frequency Response", override_aes={"size": 1}))
     + theme_minimal()
     + theme(
         figure_size=(6, 6),
@@ -233,9 +237,5 @@ plot = (
         legend_key=element_rect(fill=ELEVATED_BG, color="none"),
     )
 )
-
-# Frequency labels (muted ink, size in mm per plotnine convention)
-for _, row in freq_points.iterrows():
-    plot = plot + annotate("text", x=row["lx"], y=row["ly"], label=row["label"], color=INK_MUTED, size=8)
 
 plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
