@@ -1,7 +1,7 @@
 """ anyplot.ai
 sparkline-basic: Basic Sparkline
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -21,6 +21,7 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 # Imprint palette — first series is ALWAYS brand green
 BRAND = "#009E73"  # brand green — the sparkline line
 LOW = "#AE3030"  # matte red — semantic anchor for the low point
+HIGH = "#C475FD"  # Imprint position 2 — the high point, distinct from the line
 
 # Columns: set these to your table's column names
 DAY = "Day"  # role: extra
@@ -85,11 +86,11 @@ for ax, name in zip(g.axes.flat, order, strict=True):
 
     ax.fill_between(x, np.nanmin(y), y, color=BRAND, alpha=0.12, linewidth=0)
 
-    # Highlight min (red), max (brand green), and the current value
+    # Highlight min (red), max (purple), and the current value (ink)
     i_min, i_max = int(np.nanargmin(y)), int(np.nanargmax(y))
     ax.scatter(i_min, y[i_min], color=LOW, s=42, zorder=5, edgecolors=PAGE_BG, linewidths=1.2)
-    ax.scatter(i_max, y[i_max], color=BRAND, s=42, zorder=5, edgecolors=PAGE_BG, linewidths=1.2)
-    ax.scatter(x[-1], y[-1], color=BRAND, s=60, zorder=6, edgecolors=PAGE_BG, linewidths=1.4)
+    ax.scatter(i_max, y[i_max], color=HIGH, s=42, zorder=5, edgecolors=PAGE_BG, linewidths=1.2)
+    ax.scatter(x[-1], y[-1], color=INK, s=60, zorder=6, edgecolors=PAGE_BG, linewidths=1.4)
 
     # Breathing room above/below the trace
     y_lo, y_hi = np.nanmin(y), np.nanmax(y)
@@ -100,30 +101,17 @@ for ax, name in zip(g.axes.flat, order, strict=True):
     # Metric label (top-left) — the only text chrome a sparkline keeps
     ax.set_title(name, loc="left", fontsize=9, fontweight="bold", color=INK, pad=4)
 
-    # Current value + trend delta vs. start (arrow makes direction explicit)
-    last = y[-1]
-    delta = (last - y[0]) / y[0] * 100
-    arrow, dcolor = ("▲", BRAND) if delta >= 0 else ("▼", LOW)
+    # Last value beside the line (Tufte's convention)
     ax.text(
         0.99,
         0.93,
-        f"{prefix}{last:,.1f}{suffix}",
+        f"{prefix}{y[-1]:,.1f}{suffix}",
         transform=ax.transAxes,
         ha="right",
         va="top",
         fontsize=10,
         fontweight="bold",
         color=INK,
-    )
-    ax.text(
-        0.99,
-        0.60,
-        f"{arrow} {abs(delta):.1f}%",
-        transform=ax.transAxes,
-        ha="right",
-        va="top",
-        fontsize=8.5,
-        color=dcolor,
     )
 
     # Pure sparkline: remove all remaining axes chrome
