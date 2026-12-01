@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -85,7 +85,7 @@ bands = (
     .encode(
         y=alt.Y("y:Q", scale=y_scale),
         y2="y2:Q",
-        color=alt.Color(
+        fill=alt.Fill(
             "label:N", scale=alt.Scale(domain=band_data["label"].tolist(), range=IMPRINT_PALETTE), legend=None
         ),
     )
@@ -106,7 +106,7 @@ band_labels = (
 selection = alt.selection_point(fields=[EAR_F], bind="legend")
 
 color_scale_ears = alt.Scale(domain=ear_domain, range=[RIGHT_COLOR, LEFT_COLOR])
-shape_scale_ears = alt.Scale(domain=ear_domain, range=["circle", "cross"])
+shape_scale_ears = alt.Scale(domain=ear_domain, range=["circle", "M-1,-1L1,1M-1,1L1,-1"])
 
 legend_cfg = alt.Legend(
     title="",
@@ -126,13 +126,13 @@ lines_layer = (
     .encode(
         x=alt.X(FREQ_F, type="quantitative", scale=x_scale, axis=x_axis),
         y=alt.Y(LEVEL_F, type="quantitative", scale=y_scale, axis=y_axis),
-        color=alt.Color(EAR_F, type="nominal", scale=color_scale_ears, legend=None),
+        color=alt.Color(EAR_F, type="nominal", scale=color_scale_ears, legend=legend_cfg),
         detail=alt.Detail(EAR_F, type="nominal"),
         opacity=alt.condition(selection, alt.value(1.0), alt.value(0.2)),
     )
 )
 
-# Markers: circle (O) for the right ear, cross (X) for the left ear
+# Markers: circle (O) for the right ear, diagonal cross (X) path for the left ear
 points_layer = (
     alt.Chart(long_df)
     .mark_point(size=200, strokeWidth=2.5, filled=False)
@@ -140,7 +140,7 @@ points_layer = (
         x=alt.X(FREQ_F, type="quantitative", scale=x_scale),
         y=alt.Y(LEVEL_F, type="quantitative", scale=y_scale),
         color=alt.Color(EAR_F, type="nominal", scale=color_scale_ears, legend=legend_cfg),
-        shape=alt.Shape(EAR_F, type="nominal", scale=shape_scale_ears, legend=None),
+        shape=alt.Shape(EAR_F, type="nominal", scale=shape_scale_ears, legend=legend_cfg),
         opacity=alt.condition(selection, alt.value(1.0), alt.value(0.2)),
         tooltip=[
             alt.Tooltip(FREQ_F, type="quantitative", title=FREQUENCY),
@@ -153,7 +153,6 @@ points_layer = (
 
 chart = (
     alt.layer(bands, band_labels, lines_layer, points_layer)
-    .resolve_scale(color="independent")
     .properties(
         width=600,
         height=600,
