@@ -12,124 +12,124 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-para
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-parametric/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - LineCollection with set_array creates a smooth gradient along the parametric curves
-    — the idiomatic matplotlib approach for this exact plot type
-  - 'Full spec compliance: both required curve types (Lissajous x=sin(3t)/y=sin(2t)
-    and Archimedean spiral x=t·cos(t)/y=t·sin(t)) with exact formulas from the specification'
-  - Semantic start/end markers with redundant shape encoding (circle=start, square=end)
-    ensure CVD-safe direction tracking independent of color
-  - Complete and correct theme adaptation — all chrome elements flip properly between
-    light and dark renders; no dark-on-dark failures observed
-  - Colorbar outline removal and elevated legend frames show genuine visual refinement
-    above library defaults
+  - LineCollection with set_array colors each curve per segment by t, the idiomatic
+    matplotlib route to a gradient along a line
+  - Axis titles state each panel's coordinate functions, so the formulas are readable
+    off the chart
+  - Start and end are told apart by shape (circle, square) and by green/red go-stop
+    semantics
+  - Legend entries give the concrete parameter values (t = 0, 2π, 4π)
   weaknesses:
-  - Annotation text at fontsize=7 and colorbar labels at fontsize=7–8 are too small
-    for mobile readability — at ~400px width these render at ~5 px, becoming illegible;
-    increase annotation text to at least 9pt and colorbar label/tick fontsize to 9–10pt
+  - 'VQ-02 (both): each panel''s start/end legend sits on the data and hides part
+    of the Lissajous lower-right lobe and of the spiral''s outer turn → place the
+    legend outside the curves (e.g. one figure legend below the panels). Likely cause:
+    ax.legend(loc="lower right") on each axes.'
+  - 'VQ-07 (both): the gradient uses the retired two-stop imprint_seq #009E73 → #4467A3,
+    the same in both themes → the imprint_seq marks stops of each theme (light #009E73
+    / #024582 / #351E45, dark #6F7E20 / #009E73 / #CDD9FF). Likely cause: LinearSegmentedColormap.from_list
+    with two fixed colors.'
+  - 'VQ-01 (both): color bar tick labels and callout text at 7 pt read small beside
+    the 8 pt axis ticks → at least 8 pt (+1 pt), color bar titles 10 pt (+2 pt). Likely
+    cause: cb.ax.tick_params(labelsize=7), annotate fontsize=7, set_label fontsize=8.'
+  - 'VQ-05 (both): an empty band of about 13 % of the canvas height sits between the
+    suptitle and the panel titles → let the width-bound equal-aspect panels use that
+    height. Likely cause: tight_layout(rect=[0, 0, 1, 0.94]) centring the equal-aspect
+    axes vertically.'
+  - 'CQ-04 (code): lines 53-96 and 98-142 repeat the same LineCollection, markers,
+    color bar and annotation code per panel → remove the duplicate by looping over
+    the two curves. Likely cause: each panel written out separately.'
+  - 'Suggestion: the self-intersection callout text sits on the Lissajous curve; place
+    it in an empty area.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct; not pure white, not dark.
-      Chrome: Figure title "line-parametric · python · matplotlib · anyplot.ai" in dark INK (#1A1A17) at top — readable. Panel titles "Lissajous Figure" and "Archimedean Spiral" in dark medium-weight text — readable. Axis labels (formula-style: "x(t) = sin(3t)", etc.) in dark INK — readable. Tick labels in INK_SOFT (#4A4A44) — readable. Colorbar labels at fontsize=7–8 are small but visible at this resolution. Annotation italic text at fontsize=7 is visible at desktop scale.
-      Data: Both curves rendered with imprint_seq colormap (green #009E73 → blue #4467A3) gradient encoding parameter t. Start marker = green circle (#009E73), End marker = red square (#AE3030) — clearly distinct with redundant shape encoding. Start of spiral correctly at origin (green), end at outer edge (red). Self-intersection annotation with arrow correctly identifies the Lissajous crossing at origin.
-      Legibility verdict: PASS — all primary text (title, axis labels, ticks, legend) readable at desktop scale; annotation text at 7pt and colorbar labels at 7–8pt would become unreadable at ~400px mobile width.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: suptitle "line-parametric · python · matplotlib · anyplot.ai" in dark ink; panel titles "Lissajous Figure" and "Archimedean Spiral"; axis titles naming the coordinate functions (x(t) = sin(3t), y(t) = sin(2t), x(t) = t · cos(t), y(t) = t · sin(t)); color bars "Parameter t (rad)" with 7 pt ticks; a framed legend in the lower right of each panel (Start (t = 0), End (t = 2π) / End (t = 4π)); 7 pt italic callouts "Self-intersection at origin (3:2 ratio)" and "Radius grows linearly with t". No spines, subtle grid. An empty band lies between the suptitle and the panels. All text readable, the 7 pt color bar ticks and callouts read small.
+      Data: 2.5 pt LineCollections colored by t on a two-stop ramp from #009E73 to #4467A3, the same in both themes; equal aspect. Start green circle and end red square at the true first and last points. The Lissajous legend box covers part of the lower-right lobe; the spiral legend covers part of the outer turn.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct; not pure black, not light.
-      Chrome: Figure title in light cream INK (#F0EFE8) — clearly readable against dark background. Panel titles in light text — readable. Axis labels in light INK — readable. Tick labels in INK_SOFT (#B8B7B0) — readable. No dark-on-dark failures observed. Legend frames use elevated dark background (#242420) with INK_SOFT edge — properly themed.
-      Data: imprint_seq gradient colors are identical to the light render — only chrome has flipped. Brand green #009E73 clearly visible on start markers and at the beginning of both curve gradients. Red #AE3030 end markers clearly visible against the dark surface.
-      Legibility verdict: PASS — all primary text readable against dark background; same annotation/colorbar small-text caveat as light render applies.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: titles, axis titles, ticks, color bar labels, legend text and callouts in light ink; legend boxes on the elevated #242420 shade. No dark-on-dark text.
+      Data: the same #009E73 → #4467A3 ramp as the light render (no dark-theme stops); start and end marker colors identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
         passed: true
-        comment: Font sizes explicitly set throughout; primary text (title 12pt, axis
-          labels 10pt, ticks 8pt, legend 8pt) readable in both themes. Annotation
-          text at 7pt and colorbar labels at 7–8pt are too small for mobile readability
-          (~400px width → ~5px, illegible).
+        comment: Sizes explicit; color bar ticks and callouts at 7 pt read small beside
+          the 8 pt axis ticks (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 3
         max: 6
-        passed: true
-        comment: No overlapping elements; annotation text and legend are adjacent
-          in lower-right of left panel but do not collide.
+        passed: false
+        comment: Both per-panel legends sit on the curves and hide parts of them (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Gradient curves clearly visible; start/end markers at size=7 well-proportioned
-          for these plots; both colorbars legible.
+        comment: 2.5 pt lines and 7 pt markers clearly visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe imprint_seq (green→blue) colormap; start/end distinction
-          uses redundant shape encoding (circle vs square) alongside semantic green/red
-          colors.
+        comment: Start/end differ in shape as well as color
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Canvas gate passed; dual-panel 16:9 landscape layout well-proportioned;
-          no clipping at any edge; colorbars fit within canvas with all tick labels
-          visible.
+        passed: false
+        comment: Empty band between the suptitle and the panels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Formula-based axis labels (x(t)=sin(3t), y(t)=t·sin(t), etc.) are
-          descriptive and accurate; figure title in correct format; colorbar labeled
-          'Parameter t (rad)'.
+        comment: Axis titles state the coordinate functions; color bar 'Parameter
+          t (rad)' with unit
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq (green #009E73 → blue #4467A3) for continuous t data;
-          start marker = #009E73 (brand position 1); end marker = #AE3030 (semantic
-          red anchor for ''stop''); light bg #FAF8F1 and dark bg #1A1A17 correct in
-          both renders; data colors identical across themes.'
+        passed: false
+        comment: 'The retired two-stop imprint_seq (#009E73 → #4467A3, same in both
+          themes) instead of the theme''s marks stops (defect line); chrome and backgrounds
+          correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above ''configured defaults'' level: LineCollection gradient, semantic
-          marker shapes/colors, styled colorbars, and annotation callouts show intentional
-          design. Not yet at FiveThirtyEight-level publication quality.'
+        comment: Style-guide baseline; nothing decided beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: All spines removed (not just top/right), colorbar outlines hidden,
-          legend frames elevated with ELEVATED_BG fill — solid refinement above library
-          defaults.
+        comment: Spines removed and color bar outlines hidden, but legends placed
+          over the data
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Gradient encodes traversal direction; semantic green circle (start)
-          / red square (end) guide the viewer; annotations explain mathematical properties
-          (self-intersection, spiral growth). Visual hierarchy is clear.
+        comment: Callouts point at the self-intersection and the linear radius growth
     spec_compliance:
       score: 15
       max: 15
@@ -139,31 +139,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Parametric curve plot with gradient-colored LineCollection — correct
-          chart type for spec.
+        comment: Parametric curves as gradient LineCollections
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Equal aspect ratio (ax.set_aspect('equal')); imprint_seq gradient
-          for direction; two curve types (Lissajous + Archimedean spiral); start/end
-          markers with legend; 1000-point density for smooth rendering.
+        comment: Equal aspect, gradient with a color bar naming t, both curves titled,
+          start/end markers on the true endpoints, 1000 points each
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Lissajous x=sin(3t)/y=sin(2t) and spiral x=t·cos(t)/y=t·sin(t) match
-          spec examples exactly; axes show full data range with appropriate margins.
+        comment: x/y correct, axes fitted, round ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Figure title 'line-parametric · python · matplotlib · anyplot.ai'
-          in correct format; legend labels 'Start (t=0)'/'End (t=2π)' and 'Start (t=0)'/'End
-          (t=4π)' correctly identify endpoints.
+        comment: Title format correct; legend entries give concrete t values
     data_quality:
       score: 15
       max: 15
@@ -173,25 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows closed parametric curve (Lissajous with self-intersection)
-          and open curve (Archimedean spiral), gradient direction, start/end marking,
-          and mathematical annotations.
+        comment: Closed self-intersecting and open curve, direction, start and end
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Lissajous figures (physics/signal analysis) and Archimedean spiral
-          (mathematics/engineering) are real, well-known, neutral mathematical objects.
+        comment: The two classical curves the spec asks for
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Lissajous bounded in [-1,1]×[-1,1] with 2π period; spiral in ~[-12,12]×[-12,12]
-          for 4π parameter range — correct mathematical scales.
+        comment: 'Checked: Lissajous within ±1 with crossing at the origin; spiral
+          ends at (4π, 0) ≈ (12.57, 0)'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -199,57 +191,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat sequential structure: import → tokens → data → figure → panels
-          → styling → save. Single panel_info loop avoids repetition without over-engineering.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — no random elements; data is computed from np.linspace
-          and mathematical functions.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; sys path manipulation is necessary and documented
-          to prevent the file from shadowing the matplotlib package.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Clean LineCollection segment construction; panel_info loop removes
-          repetition; no fake interactivity; appropriate complexity for the visualization.
+        passed: false
+        comment: The two panel blocks duplicate each other (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400; no bbox_inches='tight'; current
-          matplotlib API used throughout.
+        comment: plot-{THEME}.png at dpi=400
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Axes methods throughout; LineCollection is the canonical matplotlib
-          approach for gradient-colored line segments; colorbar attached correctly
-          to axes.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: LineCollection with set_array for per-segment coloring is a distinctively
-          matplotlib technique; LinearSegmentedColormap.from_list for custom gradient;
-          colorbar outline visibility control — all leverage matplotlib-specific APIs.
+        comment: Axes API, fig.colorbar per axes, annotate with arrowprops
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: LineCollection with set_array for per-segment color mapping
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 16182
+    code: regression
+    note: '#16182 was kept because the review found it worse than the live version
+      here: Axis titles lost the coordinate functions: ''x(t) = sin(3t)'', ''y(t)
+      = t · sin(t)'' became the generic ''x(t)'' / ''y(t)'' (x and y axis titles of
+      both panels, both renders); Legend entries lost their concrete parameter values:
+      ''Start (t = 0)'' / ''End (t = 2π)'' / ''End (t = 4π)'' became ''Start (t =
+      t_min)'' / ''End (t = t_max)'' with raw identifiers (start/end legend, both
+      rende. Keep these as the live version has them.'
 impl_tags:
   dependencies: []
   techniques:
