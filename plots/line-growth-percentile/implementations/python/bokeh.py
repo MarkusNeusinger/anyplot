@@ -1,7 +1,7 @@
 """anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 93/100 | Updated: 2026-06-20
+Quality: pending | Updated: 2026-06-20
 """
 
 import base64
