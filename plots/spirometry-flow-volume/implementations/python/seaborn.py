@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 87/100 | Updated: 2026-12-01
@@ -197,6 +197,7 @@ ax.text(
     color=INK,
     verticalalignment="bottom",
     horizontalalignment="right",
+    multialignment="left",
     bbox=props,
     family="monospace",
     zorder=6,
