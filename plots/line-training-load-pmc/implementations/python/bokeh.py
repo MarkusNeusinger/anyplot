@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 90/100 | Created: 2026-06-13
@@ -39,12 +39,23 @@ CTL_COLOR = "#4467A3"  # blue — fitness / chronic load
 ATL_COLOR = "#C475FD"  # lavender — fatigue / acute load
 TSB_TIRED = "#AE3030"  # matte red — negative form (fatigued)
 
-# Data: 180-day cycling training block
+# Constants
+TAPER_DAYS = 21  # the closing days of the season in which load is progressively reduced
+DAY_MS = 86_400_000  # bokeh datetime axes count milliseconds
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+TSS = "Daily TSS"  # role: tss
+CTL = "Fitness (CTL)"  # role: extra
+ATL = "Fatigue (ATL)"  # role: extra
+TSB = "Form (TSB)"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("training.csv")
 np.random.seed(42)
 n_days = 180
 dates = pd.date_range(start="2025-01-06", periods=n_days, freq="D")
 
-# Generate realistic TSS: 3-week build + 1-week recovery cycles, taper at end
+# Realistic TSS: 3-week build + 1-week recovery cycles, taper at the end
 tss = np.zeros(n_days)
 for i in range(n_days):
     week = i // 7
@@ -61,7 +72,7 @@ for i in range(n_days):
 
     tss[i] = max(0, base + np.random.normal(0, 8))
 
-# Three-week taper before target race
+# Three-week taper before the target race
 tss[n_days - 21 : n_days - 10] *= 0.55
 tss[n_days - 10 :] *= 0.25
 
@@ -80,13 +91,15 @@ for i in range(1, n_days):
 
 # TSB = previous-day CTL minus previous-day ATL
 tsb = np.zeros(n_days)
-for i in range(1, n_days):
-    tsb[i] = ctl[i - 1] - atl[i - 1]
+tsb[1:] = ctl[:-1] - atl[:-1]
 
-# Split TSB for two-toned fill
-tsb_pos = np.where(tsb >= 0, tsb, 0.0)
-tsb_neg = np.where(tsb < 0, tsb, 0.0)
-zeros = np.zeros(n_days)
+df = pd.DataFrame({DATE: dates, TSS: tss, CTL: ctl, ATL: atl, TSB: tsb})
+
+# Plot: reads only df and the constants above
+FRESH, TIRED, ZERO = "tsb_fresh", "tsb_tired", "zero"
+df[FRESH] = df[TSB].clip(lower=0)
+df[TIRED] = df[TSB].clip(upper=0)
+df[ZERO] = 0.0
 
 # Title — length-scaled font (baseline 50pt for ~67 chars)
 title = "Cycling Season PMC · line-training-load-pmc · python · bokeh · anyplot.ai"
@@ -99,7 +112,7 @@ p = figure(
     width=3200,
     height=1800,
     x_axis_type="datetime",
-    y_range=Range1d(start=0, end=165),
+    y_range=Range1d(start=0, end=df[[TSS, CTL, ATL]].max().max() * 1.1),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=200,
@@ -108,10 +121,11 @@ p = figure(
 )
 
 # Secondary y-axis for TSB (right side)
-p.extra_y_ranges = {"tsb": Range1d(start=-80, end=80)}
+tsb_limit = df[TSB].abs().max() * 1.35
+p.extra_y_ranges = {"tsb": Range1d(start=-tsb_limit, end=tsb_limit)}
 tsb_axis = LinearAxis(
     y_range_name="tsb",
-    axis_label="Form (TSB)",
+    axis_label=TSB,
     axis_label_text_font_size="42pt",
     axis_label_text_color=INK,
     major_label_text_font_size="34pt",
@@ -123,16 +137,14 @@ tsb_axis = LinearAxis(
 p.add_layout(tsb_axis, "right")
 
 # ColumnDataSource
-source = ColumnDataSource(
-    data={"dates": dates, "tss": tss, "ctl": ctl, "atl": atl, "tsb_pos": tsb_pos, "tsb_neg": tsb_neg, "zeros": zeros}
-)
+source = ColumnDataSource(df)
 
 # Draw order: TSB areas → zero reference → TSS bars → CTL line → ATL line
 # TSB positive area (fresh / green) — first series, always Imprint position 1
 p.varea(
-    x="dates",
-    y1="zeros",
-    y2="tsb_pos",
+    x=DATE,
+    y1=ZERO,
+    y2=FRESH,
     source=source,
     y_range_name="tsb",
     fill_color=TSB_FRESH,
@@ -142,9 +154,9 @@ p.varea(
 
 # TSB negative area (fatigued / red)
 p.varea(
-    x="dates",
-    y1="tsb_neg",
-    y2="zeros",
+    x=DATE,
+    y1=TIRED,
+    y2=ZERO,
     source=source,
     y_range_name="tsb",
     fill_color=TSB_TIRED,
@@ -153,39 +165,38 @@ p.varea(
 )
 
 # TSB = 0 reference line (no legend entry — structural chrome)
-p.line(x="dates", y="zeros", source=source, y_range_name="tsb", line_color=INK_SOFT, line_width=1.5, line_dash="dashed")
+p.line(x=DATE, y=ZERO, source=source, y_range_name="tsb", line_color=INK_SOFT, line_width=1.5, line_dash="dashed")
 
 # Daily TSS bars — subordinate raw input
-day_ms = 86_400_000
 p.vbar(
-    x="dates",
-    top="tss",
+    x=DATE,
+    top=TSS,
     bottom=0,
-    width=day_ms * 0.60,
+    width=DAY_MS * 0.60,
     source=source,
     fill_color=INK_MUTED,
     fill_alpha=0.28,
     line_color=None,
-    legend_label="Daily TSS",
+    legend_label=TSS,
 )
 
 # CTL line — fitness / chronic load
-p.line(x="dates", y="ctl", source=source, line_color=CTL_COLOR, line_width=5.0, legend_label="Fitness (CTL)")
+p.line(x=DATE, y=CTL, source=source, line_color=CTL_COLOR, line_width=5.0, legend_label=CTL)
 
 # ATL line — fatigue / acute load
-p.line(x="dates", y="atl", source=source, line_color=ATL_COLOR, line_width=5.0, legend_label="Fatigue (ATL)")
+p.line(x=DATE, y=ATL, source=source, line_color=ATL_COLOR, line_width=5.0, legend_label=ATL)
 
 # Taper region annotation — final 21 days where load was progressively reduced
 # Draws attention to the race-preparation narrative (DE-03 storytelling)
-taper_start_ms = float(dates[n_days - 21].value) / 1_000_000  # ns → ms (bokeh datetime axis unit)
-taper_end_ms = float(dates[-1].value) / 1_000_000 + 86_400_000  # include last day
+taper_start_ms = float(df[DATE].iloc[-min(TAPER_DAYS, len(df))].value) / 1_000_000  # ns → ms (bokeh datetime axis unit)
+taper_end_ms = float(df[DATE].iloc[-1].value) / 1_000_000 + DAY_MS  # include last day
 taper_box = BoxAnnotation(
     left=taper_start_ms, right=taper_end_ms, fill_color=INK_MUTED, fill_alpha=0.07, line_color=None
 )
 p.add_layout(taper_box)
 taper_label = Label(
     x=taper_start_ms,
-    y=152,
+    y=p.y_range.end * 0.92,
     text="  Taper",
     text_color=INK_SOFT,
     text_font_size="28pt",
@@ -205,7 +216,7 @@ p.title.text_font_size = title_size
 p.title.text_color = INK
 p.title.text_font_style = "bold"
 
-p.xaxis.axis_label = "Date"
+p.xaxis.axis_label = DATE
 p.xaxis.axis_label_text_font_size = "42pt"
 p.xaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_font_size = "34pt"
@@ -214,7 +225,7 @@ p.xaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.xaxis.minor_tick_line_color = None
 
-p.yaxis.axis_label = "Load (CTL / ATL / TSS)"
+p.yaxis[0].axis_label = "Load (CTL / ATL / TSS)"
 p.yaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_color = INK
 p.yaxis.major_label_text_font_size = "34pt"
@@ -261,6 +272,10 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Paint the browser page in the page colour so the canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
