@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -75,15 +75,10 @@ for i in range(n_days - 21, n_days):
     tss[i] = max(0.0, tss[i] * (1.0 - 0.65 * factor))
 
 # EWMA: CTL (42-day), ATL (7-day); TSB = previous-day CTL − ATL
-ctl = np.zeros(n_days)
-atl = np.zeros(n_days)
-tsb = np.zeros(n_days)
-ctl[0] = tss[0] / 42.0
-atl[0] = tss[0] / 7.0
-for i in range(1, n_days):
-    tsb[i] = ctl[i - 1] - atl[i - 1]
-    ctl[i] = tss[i] / 42.0 + ctl[i - 1] * (1.0 - 1.0 / 42.0)
-    atl[i] = tss[i] / 7.0 + atl[i - 1] * (1.0 - 1.0 / 7.0)
+tss_from_zero = pd.Series(np.concatenate([[0.0], tss]))  # leading zero = zero baseline
+ctl = tss_from_zero.ewm(alpha=1 / 42, adjust=False).mean().to_numpy()[1:]
+atl = tss_from_zero.ewm(alpha=1 / 7, adjust=False).mean().to_numpy()[1:]
+tsb = pd.Series(ctl - atl).shift(1, fill_value=0.0).to_numpy()
 
 events = [None] * n_days
 events[41], events[119], events[n_days - 21] = "Race 1", "Race 2", "Taper"
@@ -125,7 +120,7 @@ for k, (event_date, label) in enumerate(zip(marked[DATE], marked[EVENT], strict=
     )
     ax1.text(
         event_date,
-        0.02,
+        1.01,
         label,
         fontsize=8,
         color=INK_MUTED,
@@ -139,7 +134,7 @@ title = "line-training-load-pmc · python · matplotlib · anyplot.ai"
 n = len(title)
 title_fs = max(8, round(12 * 67 / n)) if n > 67 else 12
 
-ax1.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=10)
+ax1.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=20)
 ax1.set_xlabel(DATE, fontsize=10, color=INK)
 ax1.set_ylabel("Training Load (TSS / CTL / ATL)", fontsize=10, color=INK)
 ax1.tick_params(axis="both", labelsize=8, colors=INK_SOFT, labelcolor=INK_SOFT)
@@ -177,7 +172,7 @@ leg.get_frame().set_edgecolor(INK_SOFT)
 plt.setp(leg.get_texts(), color=INK_SOFT)
 
 # Layout — space for twin y-axis labels on both sides
-fig.subplots_adjust(left=0.09, right=0.91, top=0.91, bottom=0.13)
+fig.subplots_adjust(left=0.09, right=0.91, top=0.87, bottom=0.13)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
