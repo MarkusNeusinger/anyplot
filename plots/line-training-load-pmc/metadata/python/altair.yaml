@@ -2,105 +2,106 @@ library: altair
 language: python
 specification_id: line-training-load-pmc
 created: '2026-06-13T20:48:05Z'
-updated: '2026-06-13T21:04:59Z'
+updated: '2026-12-01T10:05:06Z'
 generated_by: claude-sonnet
-workflow_run: 27478325826
+workflow_run: 46621720895
 issue: 8646
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-training-load-pmc/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 88
 review:
   strengths:
-  - Semantically justified Imprint palette assignment matching domain conventions
-    (blue=fitness, lavender=fatigue, green=fresh, red=fatigued)
-  - Clean two-panel layout separating smooth PMC trends from raw TSS bars
-  - TSB two-toned fill (green above zero, red below) immediately communicates athlete
-    form state
-  - Realistic 180-day synthetic training block with 3:1 build:recovery mesocycle structure
-  - Theme-adaptive chrome correctly implemented in both renders with no dark-on-dark
-    failures
-  - PAD-only canvas logic correctly sizes PNG without cropping
+  - 'Native per-channel legends (fill, stroke, color) give each PMC component its
+    own correct glyph: area swatches for both form colors, solid/dashed stroke samples,
+    a bar swatch for TSS'
+  - Two-toned TSB area anchored with alt.Y2(datum=0) and a visible dashed zero rule,
+    readable in both themes
+  - Semantic Imprint assignment (blue fitness, lavender fatigue, green fresh, red
+    fatigued) and theme-correct chrome in both renders
+  - Two-panel vconcat with one unique month tick per month keeps the raw TSS input
+    subordinate to the smoothed trends
+  - Realistic 180-day block with standard EWMA CTL/ATL and previous-day TSB, seeded
+    and in a replaceable Data block
+  - HTML output has tooltips on the lines and bars
   weaknesses:
-  - X-axis tick format %b %Y with auto tick density causes duplicate adjacent month
-    labels (Jan 2025 appearing twice in sequence) — add tickCount=month to show each
-    month exactly once
-  - Legend symbols for Form (TSB) and Daily TSS render as lines rather than area swatch
-    and bar because they use dummy NaN entries in the line-mark layer — misleads about
-    actual mark types
+  - 'Suggestion: the empty area under the three legend boxes could be reduced by placing
+    the legends in one horizontal row above the top panel, letting the plot widen.'
+  - 'Suggestion: the entries ''Form (TSB) above zero'' / ''below zero'' repeat the
+    legend title; ''Fresh (above 0)'' / ''Fatigued (below 0)'' would read faster.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "line-training-load-pmc · python · altair · anyplot.ai" in dark ink, readable. Y-axis label "Load / Form" and "TSS" readable. X-axis label "Date" readable. Tick labels in INK_SOFT (#4A4A44) — all readable against light background. Minor issue: auto tick density with %b %Y format produces duplicate month labels (e.g. "Jan 2025" twice). Grid lines at 10% opacity are subtle and do not compete with data.
-      Data: CTL = solid blue line (#4467A3) rising from ~52 to ~85. ATL = dashed lavender line (#C475FD) volatile between ~50–110. TSB+ = green fills (#009E73) above zero. TSB− = red fills (#AE3030) below zero. TSS bars = muted gray (INK_MUTED) in bottom panel. First categorical series in the legend is brand green #009E73 (TSB positive, valid semantic assignment). Dashed zero reference line visible.
+      Background: warm off-white #FAF8F1.
+      Chrome: left-anchored title "line-training-load-pmc · python · altair · anyplot.ai" in dark ink at about 65 % of the width. Axis titles 'Load / Form', 'TSS' and 'Date' are bold dark ink. Tick labels are INK_SOFT and readable. The x-axis has one horizontal tick per month (Feb–Jul 2025). Grid lines are subtle. Three framed legend boxes ('Form (TSB)', 'Load', 'Raw input') sit on the right.
+      Data: CTL is a solid blue #4467A3 line rising 52→84. ATL is a dashed lavender #C475FD line (55–110) that spikes above CTL. TSB is a two-toned area anchored at zero: brand green #009E73 above, matte red #AE3030 below, with a dashed zero rule. Daily TSS is shown as thin muted grey bars in the bottom panel (0–205). Legend glyphs match the marks.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface
-      Chrome: Title and all axis labels render in light off-white tones (#F0EFE8 / #B8B7B0). No dark-on-dark failures observed. Tick labels clearly visible against dark background. Legend box uses elevated dark surface (#242420). Grid lines remain subtle.
-      Data: Colors identical to light render — CTL blue, ATL lavender-dashed, TSB green/red fills, TSS muted bars. Brand green #009E73 visible against near-black surface. Data identity across themes confirmed.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend text are light (#F0EFE8 / #B8B7B0) and fully readable, with no dark-on-dark. The legend boxes are on the elevated #242420 surface with light borders. The grid is subtle but visible.
+      Data: categorical colors are identical to the light render (blue CTL, lavender ATL, green/red form, which reads deeper through fill opacity on the dark page but stays recognizable). The TSS bars use the dark-theme muted neutral. The zero rule is visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Font sizes explicitly set; all text readable in both themes. Minor:
-          x-axis %b %Y format with auto tick density produces duplicate month labels
-          (Jan 2025 twice in sequence).'
+        comment: 'Explicit sizes: ticks 11, axis titles 13, legend 11/12, title 24.
+          All text is readable in both themes and the X and Y axes are balanced.'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Duplicate month-year tick labels crowd x-axis slightly; -30deg rotation
-          prevents true overlap.
+        comment: No text collisions. The three legend boxes stack cleanly and the
+          month ticks are horizontal and unique.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: CTL/ATL lines clear at strokeWidth=2.8; TSB areas at opacity=0.42;
-          TSS bars at width=2, opacity=0.55; zero reference dashed line visible.
+        comment: CTL and ATL lines at 3 px. The 180 TSS bars are thin and at 0.6 opacity.
+          Legend glyphs (area swatches, stroke samples, bar swatch) match their marks
+          in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Dashed ATL provides redundant encoding vs solid CTL; green/red TSB
-          fills distinguishable by fill shape as well as hue.
+        comment: Blue solid vs lavender dashed lines differ in hue and dash. The green/red
+          form fills are also separated by position above and below the zero line.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; two-panel layout fills space well; no clipping
-          or overflow.
+        comment: The drawing fills the canvas with the legend column beside it. The
+          canvas gate passed.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Load / Form, Date, TSS are descriptive for this domain; title format
-          correct.
+        comment: '''Load / Form'', ''TSS'' and ''Date'' are descriptive. TSS is the
+          unit of the load scores.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Semantic exception valid (spec specifies blue=fitness, purple=fatigue);
-          TSB+ = #009E73, TSB- = #AE3030; backgrounds and chrome theme-correct in
-          both renders.'
+        comment: 'Imprint semantic assignment: CTL #4467A3 blue and ATL #C475FD lavender,
+          as the spec asks. Form uses #009E73 above zero and #AE3030 below. TSS is
+          muted neutral. Backgrounds are #FAF8F1 and #1A1A17 with correct chrome.'
     design_excellence:
-      score: 13
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -108,26 +109,26 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Thoughtful semantic color assignments demonstrate domain awareness.
-          Two-panel layout cleanly separates signal from raw input. Above generic
-          defaults but conventional for PMC chart type.
+        comment: 'Beyond the baseline: legends grouped by role (''Form (TSB)'', ''Load'',
+          ''Raw input'') in elevated boxes, and a left-anchored title sized for its
+          length.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Grid opacity=0.10 very subtle; view stroke=None removes borders;
-          clean panel separation. Legend box adds minor visual weight.
+        comment: 'Beyond the baseline: one tick per month, horizontal and unique.
+          The bars panel is tight under the load panel (spacing 8) with a shared date
+          axis. Legend padding and symbol sizes are tuned.'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Two-toned TSB fill immediately communicates form state; rising CTL
-          trend vs ATL oscillation tells the progressive overload story; clear visual
-          hierarchy.
+        comment: 'Self-chosen hierarchy: thick solid CTL against dashed ATL puts fitness
+          first. The raw TSS is pushed into a muted sub-panel.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -135,30 +136,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct PMC chart: CTL/ATL smooth lines + two-toned TSB filled area
-          + daily TSS bars on shared date x-axis.'
+        comment: 'PMC: CTL/ATL lines, two-toned TSB area on zero baseline, daily TSS
+          bars on a shared date axis.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: CTL line, ATL line, TSB two-toned fill with zero baseline, TSS bars,
-          zero reference dashed line, secondary TSS panel all present.
+        comment: All Notes and C1–C5 are met. CTL is smoother and lags ATL. TSB is
+          two-toned with a visible dashed zero rule. TSS bars sit at the bottom. The
+          legend covers all four series. The shared axis is labeled 'Load / Form'.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Date on x-axis; Load/Form on top panel y-axis; TSS on bottom panel
-          y-axis; all 180 days visible.
+        comment: Dates on x and all 180 days shown. Marks sit at their values. The
+          TSS axis starts at 0 and the month ticks are readable.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: 'Title format correct. Legend labels correct but symbols mislead:
-          Form (TSB) and Daily TSS show as line symbols because they use dummy NaN
-          entries in the line layer, not as area swatch and bar.'
+        passed: true
+        comment: 'Title has the correct format. Every encoding is keyed: both form
+          fills, both lines with their dash, and the TSS bar.'
     data_quality:
       score: 15
       max: 15
@@ -168,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 180-day block shows 3:1 build:recovery mesocycles; TSS 0 to 200+;
-          CTL rising 52-85; ATL oscillating; TSB shows positive and negative periods.
+        comment: Shows 3:1 build/recovery mesocycles, form swinging positive in recovery
+          weeks, ATL spiking above CTL, and CTL rising.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Realistic endurance athlete training scenario; seed-reproducible;
-          neutral, non-controversial domain.
+        comment: A 180-day endurance training block with plausible weekly structure
+          (long Saturday, easy Sunday).
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CTL 52-85 realistic for trained cyclist; ATL 60-110 appropriate for
-          described mesocycle; TSS 0-200+ matches cycling training literature.
+        comment: 'Checked in code: CTL/ATL use EWMA with alpha = 1−exp(−1/42) and
+          1−exp(−1/7), and TSB is previous-day CTL−ATL, as the Data section says.
+          Values read off the axis: CTL 52→84, ATL 55–110, TSB −25…+16, TSS 0–205.
+          All plausible.'
     code_quality:
       score: 10
       max: 10
@@ -193,36 +196,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat script: imports -> data -> chart layers -> compose -> save.
-          No functions or classes.'
+        comment: Flat Imports → Data → Plot → Save with no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before synthetic data generation.
+        comment: np.random.default_rng(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, sys, altair, numpy, pandas, PIL — all actively used.
+        comment: os, sys, altair, numpy, pandas and PIL are all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Pythonic code; sys.path cleanup justified; appropriate complexity
-          for multi-layer composition.
+        comment: Complexity is appropriate. The seeded EWMA loop starts from given
+          values, which ewm(adjust=False) does not reproduce directly.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; PAD-only logic correctly
-          handles undersized renders.
+        comment: Saves plot-{THEME}.png (fit block) and plot-{THEME}.html with the
+          current API.
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -230,26 +232,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: alt.layer() for multi-mark composition, alt.vconcat() for panel layout,
-          proper encoding types (:T :Q :N), alt.Y2() for area anchoring, alt.condition()
-          for conditional strokeDash — correct and idiomatic.
+        comment: Long-form melt into one stroke-encoded series and alt.layer + alt.vconcat
+          composition. alt.Y2(datum=0) anchors the area, and field names are escaped.
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
         passed: true
-        comment: alt.Y2(datum=0) for TSB area anchoring is Altair-specific; alt.condition()
-          for conditional dash encoding; alt.layer() + vconcat() composition is distinctively
-          Vega-Lite. Dummy-NaN legend trick is creative if imperfect.
+        comment: Separate fill, stroke and color channels give three native Vega-Lite
+          legends with their own symbol types. strokeDash has a scale, and HTML tooltips
+          are present.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T10:01:07Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
   - layer-composition
+  - subplots
   - hover-tooltips
   - html-export
-  - custom-legend
   patterns:
   - data-generation
   - wide-to-long
@@ -257,3 +261,4 @@ impl_tags:
   - time-series
   styling:
   - alpha-blending
+  - grid-styling
