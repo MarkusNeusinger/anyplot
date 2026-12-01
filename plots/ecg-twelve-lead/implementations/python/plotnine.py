@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 ecg-twelve-lead: ECG/EKG 12-Lead Waveform Display
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
