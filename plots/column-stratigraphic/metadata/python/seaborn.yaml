@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:54:50Z'
-updated: '2026-12-01T14:02:20Z'
+updated: '2026-12-01T14:17:57Z'
 generated_by: claude-sonnet
-workflow_run: 46660460213
+workflow_run: 46663081129
 issue: 4573
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,116 +12,103 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-st
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 76
+quality_score: 83
 review:
   strengths:
   - Six distinct hatch patterns (stipple sandstone, dashed shale, grid limestone,
     diagonal siltstone, clast-circle conglomerate, cross-hatched dolomite) exceed
-    the 5-pattern minimum, recur identically (sandstone, shale, limestone at several
-    depths) and stay visible in both themes because the hatch color follows INK
-  - Layers sit at their true depth coordinates (barh centred on mid-depth with height
-    = thickness) on a downward-increasing 0–180 m left axis, with solid ink boundaries
-    and wavy matte-red unconformities at the three period changes
-  - Period brackets and faint per-period tint bands make every age label attributable
-    to its exact depth interval; formation names sit beside each layer at 8 pt
+    the 5-pattern minimum, recur identically and stay visible in both themes because
+    the hatch color follows INK
+  - The column is a seaborn histplot with one bin per layer (bins from the layer tops,
+    weights = column width, hue = lithology, multiple='stack'), so every block spans
+    exactly its true top to bottom depth on the downward 0-180 m axis
+  - Period brackets and faint per-period tints carried across the age and column panels
+    make every age label attributable to its exact depth interval
   - Unconformities are derived from the data (period change between consecutive rows)
-    rather than hardcoded, and the lithology hatch map falls back to spare hatches
-    for unknown rock types
-  - 'Theme tokens threaded through every chrome element: no dark-on-dark text, elevated
-    legend frame, identical lithology colors across both renders'
+    and drawn as wavy reserved-red lines with legible 8 pt ink labels in both themes
+  - Clearly fictional member names with standard lithology abbreviations (Ss, Sh,
+    Ls, Slt, Cgl, Dol) on a plausible Cretaceous-to-Permian sequence
   weaknesses:
-  - 'VQ-01 (dark): the three unconformity labels (''Cretaceous–Jurassic'', ''Jurassic–Triassic'',
-    ''Triassic–Permian'') are 6 pt bold italic #AE3030 on the #242420 label box and
-    read faint against it, also below the 8 pt reference → 8 pt (+2 pt) with a text
-    color that contrasts with the box in both themes (for example INK on ELEVATED_BG,
-    keeping the red for the wavy line). Likely cause: fontsize=6, color=UNCONF_RED
-    with bbox facecolor=ELEVATED_BG (lines 166–178).'
-  - 'VQ-02 (both): the descenders of the ''Thickness (m)'' axis title touch the top
-    border of the Lithology legend frame → clear it by at least 4 px. Likely cause:
-    fig.subplots_adjust(bottom=0.18) leaves too little room above the figure legend
-    anchored at bbox_to_anchor=(0.53, 0.005).'
-  - 'DQ-02 (both): real formation names carry invented lithologies and thicknesses
-    — Niobrara Fm drawn as 13 m of siltstone (it is a chalk/limestone unit far thicker),
-    Morrison Fm as conglomerate — so real names read as wrong facts → either give
-    the real formations their actual dominant lithologies, or use clearly fictional
-    member names for the synthetic section. Likely cause: the FORMATION list paired
-    with the LITHOLOGY list in the data block.'
-  - 'LM-01 (code): the stratigraphic column, the plot''s main content, is drawn by
-    matplotlib ax.barh in lines 131–142 (plus ax.text and ax.plot for labels and unconformities);
-    seaborn only draws the unrequested thickness strip panel (sns.stripplot, lines
-    221–236) → seaborn has no call that takes the layers as depth-interval blocks,
-    so the column stays the file''s own drawing and earns no Library Mastery. Likely
-    cause: the column built from per-row matplotlib barh calls.'
-  - 'Suggestion: the ''Layer Thickness'' strip panel repeats what the column already
-    shows to scale; dropping it would free width for a wider column and larger formation
-    labels.'
+  - 'VQ-02 (both): the boxed 8 pt unconformity labels sit on the column and cover
+    its hatching: ''Triassic–Permian'' hides about a third of the 22 m Brightwater
+    Sh layer, ''Jurassic–Triassic'' the base of Vermil Ss, and ''Cretaceous–Jurassic''
+    the base of Orrin Ls while overhanging both column edges → place each label off
+    the column at its unconformity depth (for example left of the column or after
+    the formation name on the right) so no layer is covered. Likely cause: ax.text
+    at x=col_width/2, depth - 0.009*total_depth, with an opaque ELEVATED_BG bbox (lines
+    179–191).'
   - 'Suggestion: a brick-like hatch for limestone (offset rectangles) would match
     the FGDC symbol more closely than the ''+++'' grid.'
+  - 'Suggestion: the ''Layer Thickness'' strip panel repeats what the column already
+    shows to scale; dropping it would free width for a wider column.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the figure and all three panels.
-      Chrome: title "column-stratigraphic · python · seaborn · anyplot.ai" in dark ink, ~63% of width, fully on canvas. "Depth (m)" y-axis title and 0–180 tick labels (step 20) in soft ink on the left; italic period labels (Late Cretaceous, Late/Middle Jurassic, Late Triassic, Early Permian) with ink brackets. Formation names (Dakota Fm … Kaibab Fm) at 8 pt right of each layer. Right panel "Layer Thickness" strip plot with lithology tick labels and "Thickness (m)" axis title whose descenders touch the legend frame. Bottom-centred "Lithology" legend with six hatched swatches on an elevated off-white frame.
-      Data: one 10-layer column 0–180 m, depth downward. Sandstone #009E73 stipple, Shale #C475FD dashes, Limestone #4467A3 grid, Siltstone #BD8233 diagonals, Conglomerate #2ABCCD circles, Dolomite #954477 cross-hatch; black ink boundaries. Three wavy #AE3030 unconformity lines at 100, 140, 162 m with small red italic labels on off-white boxes. Faint per-period tints; Early Permian tint is a faint red. Diamonds (size 10) in the strip panel, the 22 m ones now clear of the right edge.
-      Legibility verdict: PASS — all text readable on the light surface.
+      Chrome: title "column-stratigraphic · python · seaborn · anyplot.ai" in dark ink (~63% width), fully on canvas. "Depth (m)" axis title and 0–180 ticks (step 20) on the left; italic period labels (Late Cretaceous, Late/Middle Jurassic, Late Triassic, Early Permian) with ink brackets; formation names (Ridgeline Ss … Corbin Dol) at 8 pt right of each layer; "Layer Thickness" strip panel with lithology tick labels and "Thickness (m)" axis title, now clear of the bottom-centred "Lithology" legend (six hatched swatches, elevated off-white frame). All text readable.
+      Data: one 10-layer column 0–180 m, depth downward, drawn by sns.histplot. Sandstone #009E73 stipple, Shale #C475FD dashes, Limestone #4467A3 grid, Siltstone #BD8233 diagonals, Conglomerate #2ABCCD circles, Dolomite #954477 cross-hatch; black ink boundaries. Wavy #AE3030 unconformities at 100, 140, 162 m with bold italic 8 pt ink labels on off-white boxes that sit over the column and cover part of the hatching (Brightwater Sh most). Faint per-period tints. Diamond markers (size 10) in the strip panel.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17 across the figure and panels.
-      Chrome: title, axis titles, period and formation labels in light ink; ticks in soft light ink; legend text light on the #242420 frame — no dark-on-dark text in chrome. Exception: the 6 pt red unconformity labels on their #242420 boxes are low-contrast and hard to read.
-      Data: lithology fills identical to the light render (same six Imprint colors), hatches and boundaries flip to light ink, red unconformity lines unchanged; brand green clearly visible. Strip-plot diamonds carry light outlines.
-      Legibility verdict: PASS with one weak element — unconformity labels read faint (VQ-01 deduction).
+      Chrome: title, axis titles, period, formation and unconformity labels in light ink; ticks in soft light ink; legend text light on the #242420 frame — no dark-on-dark text anywhere; the unconformity labels are light ink on #242420 boxes and read clearly.
+      Data: lithology fills identical to the light render (same six Imprint colors); hatches and boundaries flip to light ink; red wavy lines unchanged; brand green clearly visible; diamonds carry light outlines.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 5
+        score: 8
         max: 8
         passed: true
-        comment: Sizes explicitly set; formation names 8 pt; the 6 pt red unconformity
-          labels read faint on their dark boxes in the dark render (defect line)
+        comment: All text explicitly sized (title 14, axis titles 9-10, ticks/formation/age/unconformity
+          labels 8 pt) and readable in both themes; unconformity labels now ink on
+          an elevated box
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 4
         max: 6
         passed: true
-        comment: '''Thickness (m)'' axis-title descenders touch the legend frame (defect
-          line); no other collisions'
+        comment: The boxed unconformity labels sit on the column and cover the hatching
+          of Brightwater Sh, Vermil Ss and Orrin Ls (defect line); no text-text collisions,
+          legend clear of the Thickness axis title
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hatches, boundaries and size-10 diamonds clearly visible in both
-          themes; legend swatches match the column
+        comment: Hatches, layer boundaries, wavy lines and size-10 diamonds clearly
+          visible in both themes; legend swatches match the column fills and hatches
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hatch patterns encode lithology redundantly to color; CVD-safe Imprint
-          colors
+        comment: Lithology is encoded redundantly by hatch pattern; Imprint colors
+          CVD-safe
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800; panels fill the canvas; narrow column with labels beside
-          it is permitted by the spec
+        comment: 3200x1800, three panels plus bottom legend use the canvas; nothing
+          cut off; narrow column with labels beside it is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m), Thickness (m) with units
+        comment: Depth (m) and Thickness (m) with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First lithology #009E73, Imprint order skipping the red reserved
-          for unconformities; correct backgrounds; colors identical across themes'
+          for unconformities; #FAF8F1 / #1A1A17 backgrounds; fills identical across
+          themes'
     design_excellence:
       score: 11
       max: 20
@@ -131,22 +118,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Period brackets plus matching tint bands across the age and column
-          panels, elevated legend frame — a typographic hierarchy beyond the baseline
+        comment: 'Period brackets with matching faint per-period tints across age
+          and column panels, italic period typography, elevated legend frame: a hierarchy
+          beyond the baseline'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Brackets aligned to the interval ends, tints carried across panels,
-          unconformity labels boxed; spacing otherwise baseline
+        comment: Brackets inset to the exact interval ends and tints carried across
+          panels; spacing otherwise baseline, wide empty gap between formation names
+          and the thickness panel
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Unconformities chosen as the focal point in reserved red with period-pair
-          labels; the thickness panel adds little
+        comment: 'Unconformities chosen as the focal point: reserved red wavy lines
+          with period-pair labels derived from the data'
     spec_compliance:
       score: 15
       max: 15
@@ -156,29 +145,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical stratigraphic column, depth increasing downward
+        comment: Single vertical stratigraphic column, depth increasing downward
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'C1–C5 all met: to-scale blocks, 6 distinct patterns, formation labels
-          right, age labels left with brackets, solid boundaries and wavy unconformities'
+        comment: 'C1-C5 met: to-scale blocks on a 0-180 m downward axis, 6 distinct
+          patterns recurring identically, formation names right, age labels left with
+          brackets, solid boundaries and wavy unconformities'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Layers span top to bottom at true depths; 0–180 m axis covers all
-          data
+        comment: Each histogram bin spans exactly a layer's top to bottom; axis covers
+          0-180 m
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title; Lithology legend decodes every pattern
+        comment: Mandated title; Lithology legend decodes every fill and hatch
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -186,21 +176,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Recurring lithologies, unequal thicknesses, multiple periods, unconformities
+        comment: Recurring lithologies, unequal thicknesses, four periods, three unconformities
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Real formation names paired with invented lithologies/thicknesses
-          (defect line)
+        comment: Clearly fictional member names (Ridgeline Ss, Corbin Dol) with standard
+          abbreviations on a plausible Cretaceous-over-Permian sequence
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: 0–180 m section, 13–22 m layers, depth ticks every 20 m
-          — plausible; no Check values in the spec'
+        comment: 'Checked: 0-180 m section, 13-22 m layers read off the thickness
+          axis match BOTTOM-TOP, depth ticks every 20 m; no Check values in the spec'
     code_quality:
       score: 10
       max: 10
@@ -210,7 +200,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear Imports → Data → Plot → Save, no functions or classes
+        comment: Linear Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,55 +212,54 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used
+        comment: All imports used (mcolors for the hatch lookup)
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: No fake UI, no hand-rolled computation a call replaces
+        comment: No fake UI, nothing an available call computes is written out
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png, default bbox
+        comment: Saves plot-{THEME}.png with default bbox, current seaborn 0.13 API
     library_mastery:
-      score: 0
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 0
+        score: 3
         max: 5
-        passed: false
-        comment: 'The file draws the data: the column is matplotlib barh; seaborn
-          only draws the unrequested side strip panel (defect line)'
+        passed: true
+        comment: 'seaborn draws the data: sns.histplot with per-layer bins, weights
+          and hue stacking builds the column, sns.stripplot the thickness panel; hatches
+          are then set patch by patch, so no higher'
       - id: LM-02
         name: Distinctive Features
-        score: 0
+        score: 1
         max: 5
         passed: false
-        comment: The file draws the data (drawing route)
+        comment: Generic usage; nothing beyond what a matplotlib bar call would give
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T13:58:23Z'
-  drawn_by_file: file
+  rendered_at: '2026-12-01T14:13:53Z'
 impl_tags:
   dependencies: []
   techniques:
-  - patches
-  - subplots
   - annotations
+  - subplots
   - custom-legend
   - manual-ticks
   patterns:
-  - groupby-aggregation
-  - iteration-over-groups
   - explicit-figure
-  dataprep: []
+  - iteration-over-groups
+  dataprep:
+  - groupby-aggregation
+  - binning
   styling:
+  - publication-ready
   - alpha-blending
-  - edge-highlighting
-  - grid-styling
