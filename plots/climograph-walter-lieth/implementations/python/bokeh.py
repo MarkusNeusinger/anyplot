@@ -1,24 +1,19 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 91/100 | Created: 2026-06-15
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
-import io
+import math
 import os
-import sys
 import time
 from pathlib import Path
 
-
-# Remove current dir from sys.path so bokeh.py doesn't shadow the bokeh package
-sys.path = [p for p in sys.path if p != "" and not (os.path.isfile(os.path.join(p, "bokeh.py")) if p else False)]
-
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
-from bokeh.models import CustomJSTickFormatter, FixedTicker, Label, LinearAxis, Range1d, Span
+from bokeh.models import FixedTicker, Label, LinearAxis, Range1d, Span
 from bokeh.plotting import figure
-from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -29,74 +24,107 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
-INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — semantic assignments for Walter-Lieth
-TEMP_COLOR = "#AE3030"  # matte red (heat / temperature)
-PRECIP_COLOR = "#4467A3"  # blue (water / precipitation)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+TEMP_COLOR = IMPRINT_PALETTE[4]  # semantic: red for heat
+PRECIP_COLOR = IMPRINT_PALETTE[2]  # semantic: blue for water
 
-# Data — Mediterranean coastal station "Valora" (fictional), 1991-2020 normals
-STATION_NAME = "Valora"
-ELEVATION_M = 85
-temperature = np.array([9.2, 10.1, 12.5, 15.3, 18.9, 23.5, 26.8, 27.1, 23.8, 18.5, 13.2, 10.0])
-precipitation = np.array([62.0, 48.0, 41.0, 38.0, 26.0, 8.0, 3.0, 5.0, 28.0, 65.0, 72.0, 71.0])
+# Constants
+MM_PER_DEG = 2.0  # Walter-Lieth scaling: 10 °C line up with 20 mm
+TEMP_STEP = 10  # tick spacing of the temperature axis (°C)
 
-annual_mean_temp = temperature.mean()
-annual_total_precip = precipitation.sum()
+# Columns: set these to your table's column names
+MONTH = "Month"  # role: month
+TEMPERATURE = "Temperature (°C)"  # role: temperature
+PRECIPITATION = "Precipitation (mm)"  # role: precipitation
+STATION = "Station"  # role: station_name
+ELEVATION = "Elevation (m)"  # role: elevation
+PERIOD = "Normals period"  # role: extra
 
-# Walter-Lieth scaling: 10 deg-C <-> 20 mm  =>  temp-scale precip = precip / 2
-x_idx = np.arange(12, dtype=float)
-temp_equiv = precipitation / 2.0  # precipitation mapped to left (temp) axis
+# Data: replace this block with your own table, for example df = pd.read_csv("climate_normals.csv")
+# Mediterranean coastal station "Valora" (fictional), 1991-2020 normals
+df = pd.DataFrame(
+    {
+        MONTH: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        TEMPERATURE: [9.2, 10.1, 12.5, 15.3, 18.9, 23.5, 26.8, 27.1, 23.8, 18.5, 13.2, 10.0],
+        PRECIPITATION: [62.0, 48.0, 41.0, 38.0, 26.0, 8.0, 3.0, 5.0, 28.0, 65.0, 72.0, 71.0],
+        STATION: "Valora",
+        ELEVATION: 85,
+        PERIOD: "1991-2020",
+    }
+)
 
-# Fine interpolation for smooth fill polygons at curve crossings
-x_fine = np.linspace(0, 11, 1200)
+# Plot: reads only df and the constants above
+months = df[MONTH].astype(str).tolist()
+temperature = df[TEMPERATURE].to_numpy(dtype=float)
+precipitation = df[PRECIPITATION].to_numpy(dtype=float)
+x_idx = np.arange(len(df), dtype=float)
+temp_equiv = precipitation / MM_PER_DEG  # precipitation mapped onto the temperature axis
+
+# Fine interpolation so the fills switch exactly where the curves cross
+x_fine = np.linspace(x_idx[0], x_idx[-1], 100 * len(df))
 temp_fine = np.interp(x_fine, x_idx, temperature)
 tequiv_fine = np.interp(x_fine, x_idx, temp_equiv)
-
-# Humid fill: where temp_equiv > temp (precipitation curve above temperature line)
-humid_mask = tequiv_fine > temp_fine
+humid_mask = tequiv_fine > temp_fine  # precipitation curve above the temperature line
+arid_mask = temp_fine > tequiv_fine  # temperature line above the precipitation curve
 y1_humid = np.where(humid_mask, tequiv_fine, temp_fine)
-y2_humid = temp_fine
-
-# Arid fill: where temp > temp_equiv (temperature line above precipitation curve)
-arid_mask = temp_fine > tequiv_fine
 y1_arid = np.where(arid_mask, temp_fine, tequiv_fine)
-y2_arid = tequiv_fine
 
-# Axis ranges — left (temperature) and right (precipitation = 2x temperature)
-T_MIN, T_MAX = -5.0, 40.0
-P_MIN, P_MAX = T_MIN * 2, T_MAX * 2  # -10, 80 mm
+# Axis ranges: left in °C, right at twice the scale; room below zero for labels and frost, above for the header
+top_data = np.nanmax([np.nanmax(temperature), np.nanmax(temp_equiv)])
+low_data = np.nanmin([np.nanmin(temperature), np.nanmin(temp_equiv), 0.0])
+t_max = math.ceil(top_data * 1.12 / TEMP_STEP) * TEMP_STEP
+t_min = math.floor((low_data - 5) / 5) * 5
+left_ticks = list(np.arange(math.ceil(t_min / TEMP_STEP) * TEMP_STEP, t_max + 1, TEMP_STEP))
+x_pad = 0.5
+
+
+def run_center(mask):
+    """Centre (in month units) of the longest stretch where mask is True, or None."""
+    best, start = None, None
+    for i, flag in enumerate([*mask, False]):
+        if flag and start is None:
+            start = i
+        elif not flag and start is not None:
+            if best is None or i - start > best[1] - best[0]:
+                best = (start, i)
+            start = None
+    return None if best is None else float(x_fine[best[0] : best[1]].mean())
+
+
+station_header = (
+    f"{df[STATION].iloc[0]}  ·  {df[ELEVATION].iloc[0]:.0f} m a.s.l.  ·  "
+    f"T = {np.nanmean(temperature):.1f}°C  ·  "
+    f"P = {np.nansum(precipitation):.0f} mm/yr  ·  {df[PERIOD].iloc[0]}"
+)
 
 # Title length scaling
 title_str = "climograph-walter-lieth · python · bokeh · anyplot.ai"
-n = len(title_str)
-ratio = 67 / n if n > 67 else 1.0
+ratio = 67 / len(title_str) if len(title_str) > 67 else 1.0
 title_size = f"{max(34, round(50 * ratio))}pt"
 
-# Build figure
 p = figure(
     width=3200,
     height=1800,
-    x_range=Range1d(-0.5, 11.5),
-    y_range=Range1d(T_MIN, T_MAX),
+    x_range=Range1d(x_idx[0] - x_pad, x_idx[-1] + x_pad),
+    y_range=Range1d(t_min, t_max),
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=200,
     min_border_top=110,
     min_border_right=230,
 )
-
-# Theme
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
 p.outline_line_color = None
 
-# Precipitation right axis (range 2x the temperature range for 1:2 Walter-Lieth scaling)
-p.extra_y_ranges = {"precip": Range1d(P_MIN, P_MAX)}
+# Right axis: precipitation at 2x the temperature scale, ticks aligned with the left ones
+p.extra_y_ranges = {"precip": Range1d(t_min * MM_PER_DEG, t_max * MM_PER_DEG)}
 right_ax = LinearAxis(
     y_range_name="precip",
-    axis_label="Precipitation (mm)",
-    ticker=FixedTicker(ticks=[0, 20, 40, 60, 80]),
+    axis_label=PRECIPITATION,
+    ticker=FixedTicker(ticks=[t * MM_PER_DEG for t in left_ticks]),
     axis_label_text_font_size="42pt",
     axis_label_text_color=PRECIP_COLOR,
     major_label_text_font_size="34pt",
@@ -107,32 +135,25 @@ right_ax = LinearAxis(
 )
 p.add_layout(right_ax, "right")
 
-# Humid fill (blue — precipitation curve above temperature line)
-# Higher alpha in dark theme to compensate for low contrast on near-black background
-HUMID_ALPHA = 0.32 if THEME == "dark" else 0.20
-ARID_ALPHA = 0.38 if THEME == "dark" else 0.20
-p.varea(x=x_fine, y1=y1_humid, y2=y2_humid, fill_color=PRECIP_COLOR, fill_alpha=HUMID_ALPHA)
+# Fills: stronger alpha on the dark page to keep them visible
+humid_alpha = 0.32 if THEME == "dark" else 0.20
+arid_alpha = 0.38 if THEME == "dark" else 0.20
+p.varea(x=x_fine, y1=y1_humid, y2=temp_fine, fill_color=PRECIP_COLOR, fill_alpha=humid_alpha)
+p.varea(x=x_fine, y1=y1_arid, y2=tequiv_fine, fill_color=TEMP_COLOR, fill_alpha=arid_alpha)
 
-# Arid fill (red — temperature line above precipitation curve)
-p.varea(x=x_fine, y1=y1_arid, y2=y2_arid, fill_color=TEMP_COLOR, fill_alpha=ARID_ALPHA)
-
-# Precipitation line (plotted in temperature-scale units on left axis)
-p.line(x=x_idx, y=temp_equiv, line_color=PRECIP_COLOR, line_width=5, legend_label="Precipitation (mm)")
-
-# Temperature line
-p.line(x=x_idx, y=temperature, line_color=TEMP_COLOR, line_width=5, legend_label="Temperature (°C)")
-
-# Dots on lines for month markers
+# Curves (precipitation drawn in temperature-scale units on the left axis)
+p.line(x=x_idx, y=temp_equiv, line_color=PRECIP_COLOR, line_width=5, legend_label=PRECIPITATION)
+p.line(x=x_idx, y=temperature, line_color=TEMP_COLOR, line_width=5, legend_label=TEMPERATURE)
 p.scatter(x=x_idx, y=temperature, fill_color=TEMP_COLOR, line_color=PAGE_BG, size=16)
 p.scatter(x=x_idx, y=temp_equiv, fill_color=PRECIP_COLOR, line_color=PAGE_BG, size=16)
 
 # Zero-degree reference line
 p.add_layout(Span(location=0, dimension="width", line_color=INK_SOFT, line_width=2, line_dash="dashed"))
 
-# Frost indicator — blue blocks below x-axis for months with mean temp < 0
-for i, t in enumerate(temperature):
+# Frost indicator: blocks below the baseline for months with a mean below 0 °C
+for x, t in zip(x_idx, temperature, strict=True):
     if t < 0:
-        p.varea(x=[i - 0.45, i + 0.45], y1=[T_MIN, T_MIN], y2=[0.0, 0.0], fill_color=PRECIP_COLOR, fill_alpha=0.45)
+        p.varea(x=[x - 0.45, x + 0.45], y1=[t_min, t_min], y2=[0.0, 0.0], fill_color=PRECIP_COLOR, fill_alpha=0.45)
 
 # Title
 p.title.text = title_str
@@ -140,17 +161,11 @@ p.title.text_font_size = title_size
 p.title.text_color = INK
 p.title.text_font_style = "bold"
 
-# Station metadata annotation — placed inside the plot at the top center
-# (the area above y≈28°C in summer months is free of data in a Mediterranean chart)
-station_header = (
-    f"{STATION_NAME}  ·  {ELEVATION_M} m a.s.l.  ·  "
-    f"T = {annual_mean_temp:.1f}°C  ·  "
-    f"P = {annual_total_precip:.0f} mm/yr  ·  1991-2020"
-)
+# Station header at the top left of the plot
 p.add_layout(
     Label(
-        x=0.1,
-        y=37.0,
+        x=x_idx[0] + 0.1,
+        y=t_max - 3,
         text=station_header,
         text_font_size="32pt",
         text_color=INK,
@@ -162,19 +177,37 @@ p.add_layout(
     )
 )
 
-# Left axis (temperature — colored red to match line)
-p.yaxis.axis_label = "Temperature (°C)"
-p.yaxis.axis_label_text_font_size = "42pt"
-p.yaxis.axis_label_text_color = TEMP_COLOR
-p.yaxis.major_label_text_font_size = "34pt"
-p.yaxis.major_label_text_color = TEMP_COLOR
-p.yaxis.axis_line_color = TEMP_COLOR
-p.yaxis.major_tick_line_color = TEMP_COLOR
-p.yaxis.minor_tick_line_color = TEMP_COLOR
-p.yaxis.ticker = FixedTicker(ticks=[0, 10, 20, 30, 40])
+# Period labels at the centre of the longest humid and arid stretches
+for mask, text, color in ((humid_mask, "humid", PRECIP_COLOR), (arid_mask, "arid", TEMP_COLOR)):
+    center = run_center(mask)
+    if center is not None:
+        p.add_layout(
+            Label(
+                x=center,
+                y=t_min + 1.5,
+                text=text,
+                text_font_size="30pt",
+                text_color=color,
+                text_alpha=0.70,
+                text_font_style="italic",
+                text_align="center",
+            )
+        )
 
-# X-axis (months)
-p.xaxis.axis_label = "Month"
+# Left axis (temperature, red like its line)
+left_ax = p.yaxis[0]
+left_ax.axis_label = TEMPERATURE
+left_ax.axis_label_text_font_size = "42pt"
+left_ax.axis_label_text_color = TEMP_COLOR
+left_ax.major_label_text_font_size = "34pt"
+left_ax.major_label_text_color = TEMP_COLOR
+left_ax.axis_line_color = TEMP_COLOR
+left_ax.major_tick_line_color = TEMP_COLOR
+left_ax.minor_tick_line_color = TEMP_COLOR
+left_ax.ticker = FixedTicker(ticks=left_ticks)
+
+# X axis (months)
+p.xaxis.axis_label = MONTH
 p.xaxis.axis_label_text_font_size = "42pt"
 p.xaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_font_size = "34pt"
@@ -182,22 +215,14 @@ p.xaxis.major_label_text_color = INK_SOFT
 p.xaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.xaxis.minor_tick_line_color = INK_SOFT
-p.xaxis.ticker = FixedTicker(ticks=list(range(12)))
-p.xaxis.formatter = CustomJSTickFormatter(
-    code="""
-    const labels = ['Jan','Feb','Mar','Apr','May','Jun',
-                    'Jul','Aug','Sep','Oct','Nov','Dec'];
-    return (tick >= 0 && tick <= 11) ? labels[tick] : '';
-"""
-)
+p.xaxis.ticker = FixedTicker(ticks=list(x_idx))
+p.xaxis.major_label_overrides = dict(enumerate(months))
 
 # Grid
-p.xgrid.grid_line_color = INK
-p.xgrid.grid_line_alpha = 0.10
-p.xgrid.grid_line_width = 1
-p.ygrid.grid_line_color = INK
-p.ygrid.grid_line_alpha = 0.10
-p.ygrid.grid_line_width = 1
+for grid in (p.xgrid, p.ygrid):
+    grid.grid_line_color = INK
+    grid.grid_line_alpha = 0.10
+    grid.grid_line_width = 1
 
 # Legend
 p.legend.location = "top_right"
@@ -205,55 +230,37 @@ p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 40
+p.legend.label_standoff = 16
 p.legend.padding = 20
 p.legend.spacing = 14
-
-# Humid/arid period labels inside plot (bottom center)
-p.add_layout(
-    Label(
-        x=2.8,
-        y=T_MIN + 1.5,
-        text="humid",
-        text_font_size="30pt",
-        text_color=PRECIP_COLOR,
-        text_alpha=0.70,
-        text_font_style="italic",
-    )
-)
-p.add_layout(
-    Label(
-        x=5.6,
-        y=T_MIN + 1.5,
-        text="arid",
-        text_font_size="30pt",
-        text_color=TEMP_COLOR,
-        text_alpha=0.70,
-        text_font_style="italic",
-    )
-)
 
 # Save interactive HTML
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot via Selenium — window taller than target so browser overhead
-# does not clip the figure; PIL crops to the exact 3200x1800 canvas.
-FIG_W, FIG_H = 3200, 1800
-WIN_W, WIN_H = FIG_W, FIG_H + 200
+# Screenshot via headless Chrome at the exact canvas size
+W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={WIN_W},{WIN_H}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(WIN_W, WIN_H)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw = driver.get_screenshot_as_png()
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-Image.open(io.BytesIO(raw)).crop((0, 0, FIG_W, FIG_H)).save(f"plot-{THEME}.png")
