@@ -1,10 +1,12 @@
 """ anyplot.ai
 heatmap-cohort-retention: Cohort Retention Heatmap
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 88/100 | Updated: 2026-06-20
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
+import math
 import os
+from itertools import pairwise
 
 import numpy as np
 import pandas as pd
@@ -13,32 +15,46 @@ from lets_plot import *
 
 LetsPlot.setup_html()
 
-# Theme tokens — Imprint palette, theme-adaptive chrome
+# Theme tokens
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
-ANYPLOT_AMBER = "#DDCC77"  # caution/attention accent (outside categorical pool)
+ANYPLOT_AMBER = "#DDCC77"  # caution accent (outside the categorical pool)
 
-# Data — monthly SaaS cohort retention over 10 months
+# Imprint sequential ramp for fields (cells that fill the plot), low -> high, per theme
+SEQ_FIELDS = (
+    [(0.0, "#66E2B2"), (0.369, "#009E73"), (0.803, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#404C02"), (0.487, "#009E73"), (1.0, "#CDD9FF")]
+)
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    if not math.isfinite(t):
+        return "none"  # a missing value draws nothing, never the low end
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
+# Columns: set these to your table's column names
+COHORT = "Signup cohort"  # role: cohort
+PERIOD = "Months since signup"  # role: period
+RETENTION = "Retention (%)"  # role: retention_rate
+COHORT_SIZE = "Cohort size (users)"  # role: cohort_size
+
+# Data: replace this block with your own table, for example df = pd.read_csv("retention.csv")
 np.random.seed(42)
-cohort_labels = [
-    "Jan 2024",
-    "Feb 2024",
-    "Mar 2024",
-    "Apr 2024",
-    "May 2024",
-    "Jun 2024",
-    "Jul 2024",
-    "Aug 2024",
-    "Sep 2024",
-    "Oct 2024",
-]
-n_cohorts = len(cohort_labels)
+cohort_names = [f"{m} 2024" for m in ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct"]]
 n_periods = 10
-cohort_sizes = np.random.randint(800, 2500, n_cohorts)
+cohort_sizes = np.random.randint(800, 2500, len(cohort_names))
 
 # Distinct per-cohort profiles for visible variation across rows
 cohort_profiles = [
@@ -54,64 +70,77 @@ cohort_profiles = [
     np.array([100.0, 63, 48, 40, 35, 31, 28, 26, 24, 23]),  # Oct - steady
 ]
 
-# Triangular retention matrix — earlier cohorts have more observed periods
+# Triangular retention table: earlier cohorts have more observed periods
 rows = []
-for i in range(n_cohorts):
-    available_periods = n_periods - i
+for i, name in enumerate(cohort_names):
     prev_retention = 100.0
-    for j in range(available_periods):
+    for j in range(n_periods - i):
         if j == 0:
             retention = 100.0
         else:
             noise = np.random.uniform(-1.5, 1.5)
-            retention = np.clip(cohort_profiles[i][j] + noise, 5, 100)
-            retention = min(retention, prev_retention - 0.5)
+            retention = min(np.clip(cohort_profiles[i][j] + noise, 5, 100), prev_retention - 0.5)
         prev_retention = retention
-        rows.append(
-            {
-                "cohort": f"{cohort_labels[i]} (n={cohort_sizes[i]:,})",
-                "period": f"Month {j}",
-                "period_num": j,
-                "retention": round(retention, 1),
-            }
-        )
-
+        rows.append({COHORT: name, COHORT_SIZE: int(cohort_sizes[i]), PERIOD: j, RETENTION: round(float(retention), 1)})
 df = pd.DataFrame(rows)
 
-# Categorical ordering for correct axis display (newest cohort at top)
-cohort_order = [f"{c} (n={s:,})" for c, s in zip(cohort_labels, cohort_sizes, strict=False)]
-period_order = [f"Month {j}" for j in range(n_periods)]
-df["cohort"] = pd.Categorical(df["cohort"], categories=cohort_order[::-1], ordered=True)
-df["period"] = pd.Categorical(df["period"], categories=period_order, ordered=True)
+# Plot: reads only df and the constants above
+# Cohort labels carry the size; newest cohort at the top, month labels in numeric order
+cohorts = list(dict.fromkeys(df[COHORT]))
+sizes = df.groupby(COHORT, sort=False)[COHORT_SIZE].first()
+cohort_order = [f"{c} (n={sizes[c]:,})" for c in cohorts]
+periods = sorted(df[PERIOD].unique())
+period_order = [f"Month {p}" for p in periods]
 
-# Cell labels with adaptive text contrast
-# imprint_seq: low=#009E73 (green) → high=#4467A3 (blue)
-# Both are mid-dark; near-white text suits high-retention cells, INK suits low-retention
-df["label"] = df["retention"].apply(lambda v: f"{v:.0f}%")
-df["use_dark_text"] = df["retention"] < 50
-df_dark_text = df[df["use_dark_text"]].copy()
-df_light_text = df[~df["use_dark_text"]].copy()
-
-# Month 1 subset — highlight critical first-month churn across all cohorts
-df_drop = df[df["period_num"] == 1].copy()
-
-# Tooltips
-tile_tooltips = (
-    layer_tooltips().format("retention", ".1f").line("@cohort").line("@period | Retention: @retention%").min_width(220)
+plot_df = df.copy()
+plot_df["cohort_label"] = pd.Categorical(
+    [f"{c} (n={sizes[c]:,})" for c in plot_df[COHORT]], categories=cohort_order[::-1], ordered=True
 )
+plot_df["period_label"] = pd.Categorical([f"Month {p}" for p in plot_df[PERIOD]], categories=period_order, ordered=True)
+plot_df["label"] = plot_df[RETENTION].map(lambda v: f"{v:.0f}%")
 
-# Title: 57 chars; square canvas (600px base) is narrower than landscape (800px),
-# so scale the 16px baseline by 600/800 to avoid overflow on the right edge
+# Cell text takes the ink that reads on the cell's own ramp color
+RETENTION_MAX = 100.0  # retention is a percentage
+
+
+def rel_luminance(hexcolor):
+    """WCAG relative luminance of a #RRGGBB color."""
+    r, g, b = (int(hexcolor[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in (r, g, b)]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def text_on(value):
+    """Dark or light ink, whichever has the higher WCAG contrast on the cell's ramp color."""
+    fill = ramp_color(SEQ_FIELDS, value / RETENTION_MAX)
+    if fill == "none":
+        return INK
+    lum = rel_luminance(fill)
+    contrast_dark = (lum + 0.05) / (rel_luminance("#1A1A17") + 0.05)
+    contrast_light = (rel_luminance("#F0EFE8") + 0.05) / (lum + 0.05)
+    return "#1A1A17" if contrast_dark >= contrast_light else "#F0EFE8"
+
+
+plot_df["text_color"] = plot_df[RETENTION].map(text_on)
+
+# Highlight the period right after the largest average drop in retention (month 1 churn)
+mean_by_period = df.groupby(PERIOD)[RETENTION].mean().sort_index()
+drop_period = mean_by_period.diff().idxmin() if len(mean_by_period) > 1 else None
+plot_drop = plot_df[plot_df[PERIOD] == drop_period]
+
+tile_tooltips = layer_tooltips().line("@cohort_label").line("@period_label | Retention: @label").min_width(220)
+
+# Title: square canvas (600px base) is narrower than landscape (800px), so scale the 16px baseline
 title = "heatmap-cohort-retention · python · letsplot · anyplot.ai"
-n = len(title)
-ratio = 67 / n if n > 67 else 1.0
+ratio = 67 / len(title) if len(title) > 67 else 1.0
 title_fontsize = max(round(16 * ratio * (600 / 800)), 11)
 
-# Theme-adaptive chrome — standard scale-based sizes per default-style-guide.md
 anyplot_theme = theme(
     plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-    panel_background=element_rect(fill=PAGE_BG),
+    panel_background=element_rect(fill=PAGE_BG, size=0),
     panel_grid=element_blank(),
+    axis_ticks=element_blank(),
+    axis_line=element_blank(),
     plot_title=element_text(size=title_fontsize, color=INK, face="bold"),
     plot_subtitle=element_text(size=10, color=INK_MUTED, face="italic"),
     axis_title=element_text(size=12, color=INK),
@@ -121,14 +150,13 @@ anyplot_theme = theme(
     legend_title=element_text(size=12, color=INK, face="bold"),
 )
 
-# Plot
 plot = (
-    ggplot(df, aes(x="period", y="cohort", fill="retention"))
+    ggplot(plot_df, aes(x="period_label", y="cohort_label", fill=RETENTION))
     + geom_tile(tooltips=tile_tooltips, color=PAGE_BG, size=0.3, width=0.98, height=0.98)
-    # Orange borders highlight the critical Month 1 churn drop across all cohorts
+    # Amber borders mark the period of the largest churn across all cohorts
     + geom_tile(
-        aes(x="period", y="cohort"),
-        data=df_drop,
+        aes(x="period_label", y="cohort_label"),
+        data=plot_drop,
         fill="rgba(0,0,0,0)",
         color=ANYPLOT_AMBER,
         size=2.8,
@@ -136,30 +164,26 @@ plot = (
         height=0.98,
         tooltips="none",
     )
-    + geom_text(
-        aes(x="period", y="cohort", label="label"), data=df_light_text, color="#F0EFE8", size=4, fontface="bold"
-    )
-    + geom_text(aes(x="period", y="cohort", label="label"), data=df_dark_text, color=INK, size=4, fontface="bold")
-    # Imprint sequential colormap: green→blue (single-polarity retention scale)
-    + scale_fill_gradient(
-        low="#009E73",
-        high="#4467A3",
-        limits=[0, 100],
-        name="Retention %",
+    + geom_text(aes(x="period_label", y="cohort_label", label="label", color="text_color"), size=5, fontface="bold")
+    + scale_color_identity()
+    + scale_fill_gradientn(
+        colors=[ramp_color(SEQ_FIELDS, k / 255) for k in range(256)],
+        limits=[0, max(RETENTION_MAX, df[RETENTION].max())],
+        name=RETENTION,
         breaks=[0, 25, 50, 75, 100],
         labels=["0%", "25%", "50%", "75%", "100%"],
     )
     + labs(
-        x="Months Since Signup",
-        y="Signup Cohort",
+        x=PERIOD,
+        y=COHORT,
         title=title,
-        subtitle="Month 1 critical churn highlighted — largest retention drop across all cohorts",
+        subtitle=f"Largest average retention drop highlighted: Month {drop_period}, across all cohorts",
     )
     + theme_minimal()
     + anyplot_theme
     + ggsize(600, 600)
 )
 
-# Save — square canvas: ggsize(600, 600) × scale=4 → 2400×2400 px
+# Save: square canvas, ggsize(600, 600) x scale 4 = 2400 x 2400 px
 ggsave(plot, f"plot-{THEME}.png", path=".", scale=4)
 ggsave(plot, f"plot-{THEME}.html", path=".")

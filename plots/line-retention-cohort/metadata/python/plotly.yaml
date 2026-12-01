@@ -12,44 +12,49 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-rete
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-retention-cohort/python/plotly/plot-dark.html
-quality_score: 90
+quality_score: 81
 review:
   strengths:
-  - Correct Imprint palette in canonical order with theme-adaptive chrome across both
-    renders
-  - Intentional temporal hierarchy via varying line width (1.8–3.0) and opacity (0.55–1.0)
-    so May 2025 stands out as most recent cohort
-  - 'All five required spec features implemented: 100% start, legend with n-counts,
-    0–100% y-range, weekly x-axis, 20% dashed reference line'
-  - Perfect spec and data quality — 5 realistic cohorts with improving retention plateaus,
-    seed-reproducible noise, and correctly formatted legend labels
-  - 'Plotly-idiomatic layer composition: separate fill traces (mode=none, fill=tozeroy)
-    stacked under the line+marker traces; add_hline convenience API for the reference
-    line; HTML + PNG dual output'
+  - Imprint palette in canonical order (#009E73 first) with theme-adaptive chrome;
+    both renders readable
+  - Older cohorts drawn thinner and fainter (width 1.8→3.0, opacity 0.55→1.0) as the
+    Notes suggest, all still distinguishable in both themes
+  - Legend labels in the requested form "Jan 2025 (n=1,245)", y axis fixed 0–100 %
+    with percent ticks and subtle gridlines
+  - Plotly-native interactive HTML with hover per cohort and hoverinfo="skip" on the
+    fill traces so hover reads only the curves
+  - Clear linear flow with the cohort parameters in one dict and the curves built
+    in one loop
   weaknesses:
-  - 'DE-01 moderate: Fill areas overlap into a heavy pinkish-mauve region in both
-    renders — reduce fill alpha or use toself (each cohort fills its own area rather
-    than to zero) to lessen visual noise and improve cohort area differentiation'
-  - 'DE-02: Plotly default axis-line visibility (showline=True) leaves all four plot
-    borders active; removing top/right axis lines via xaxis/yaxis showline + mirror=False
-    would improve visual refinement'
-  - 'LM-01: Using graph_objects manually where plotly.express px.line with color sequence
-    and a secondary traces approach would be more high-level and idiomatic'
+  - 'VQ-02 (both): the "20% threshold" annotation text is crossed by the heavy x-axis
+    zeroline at week 0, which cuts between "thre" and "shold" → place the label clear
+    of the x=0 line (e.g. annotation_position="top right" or anchored past week 0).
+    Likely cause: add_hline annotation_position="top left" on an x-axis whose zeroline
+    sits inside the plot.'
+  - 'SC-02 (both): the dashed 20 % threshold line is drawn above the cohort curves,
+    crossing the Apr 2025 markers at weeks 10–12, while the spec''s C5 asks for it
+    behind the curves → draw it below the traces. Likely cause: fig.add_hline without
+    layer="below" (plotly shapes default to layer="above").'
+  - 'Suggestion: the five tozeroy fills stack into one muddy mauve mass that tints
+    the lower curves; dropping them or keeping only the newest cohort''s fill would
+    let the line colors read truer.'
+  - 'Suggestion: hide the x-axis zeroline (zeroline=False) so the week-0 vertical
+    rule does not double the left axis line.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface, not pure white.
-      Chrome: Title "line-retention-cohort · python · plotly · anyplot.ai" in dark ink, clearly readable, spans ~65% of canvas width at fontsize=16. Y-axis label "Retained Users (%)" and x-axis label "Weeks Since Signup" in dark ink at fontsize=12, well-balanced. Tick labels in muted ink (#4A4A44) at fontsize=10 — all fully readable. "20% threshold" annotation in INK_SOFT at fontsize=10 — readable. Legend in elevated-bg box (#FFFDF6) with INK_SOFT text, all entries visible.
-      Data: Five cohort lines from (0,100%) to (12, 8–26%). Colors in canonical Imprint order: Jan 2025=#009E73 (green), Feb 2025=#C475FD (lavender), Mar 2025=#4467A3 (blue), Apr 2025=#BD8233 (ochre), May 2025=#AE3030 (matte red). Line widths 1.8→3.0 and opacities 0.55→1.0 progressively emphasize the most recent cohort. Fill areas (tozeroy) create a layered semi-transparent region that blends into a pinkish-mauve tone. Horizontal dashed line at 20%.
-      Legibility verdict: PASS — all text elements readable against warm off-white background; no light-on-light failure.
+      Background: warm off-white #FAF8F1.
+      Chrome: title "line-retention-cohort · python · plotly · anyplot.ai" in dark ink, axis titles in dark ink, ticks/legend/annotation in INK_SOFT — all readable. Legend box on #FFFDF6 with a thin border, top right.
+      Data: five cohort lines with markers from 100 % at week 0 to 9–26 % at week 12: Jan #009E73, Feb #C475FD, Mar #4467A3, Apr #BD8233, May #AE3030, older ones thinner/fainter; stacked tozeroy fills form a mauve area; dashed INK_SOFT 20 % threshold line with a "20% threshold" label that the x=0 zeroline crosses.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface.
-      Chrome: Title in light ink (#F0EFE8), clearly readable against dark background. Axis labels and tick labels in muted light (#B8B7B0), clearly visible. Legend box in elevated dark bg (#242420) with light-muted text — all entries readable. "20% threshold" annotation text is light-colored and readable. No dark-on-dark failures observed.
-      Data: All five cohort colors are identical to the light render (#009E73, #C475FD, #4467A3, #BD8233, #AE3030) — only chrome flipped. Brand green #009E73 (Jan 2025) remains clearly visible. Dashed reference line is now rendered in INK_SOFT light (#B8B7B0), clearly visible.
-      Legibility verdict: PASS — all text elements readable against warm near-black background; theme adaptation is correct.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks/legend in #B8B7B0, legend box #242420 — all readable, no dark-on-dark.
+      Data: same five categorical colors as the light render; fills blend to a dark maroon; Jan green dimmer at 0.55 opacity but visible; dashed threshold line light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 29
       max: 30
       items:
       - id: VQ-01
@@ -57,82 +62,72 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16, axis labels=12, tick labels=10,
-          legend=10). Well-proportioned in both renders, no overflow, balanced axes.
+        comment: Title 16, axis titles 12, ticks/legend/annotation 10 at the plotly
+          reference sizes; readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: No overlapping text or data elements in either render. Legend positioned
-          top-right away from data area.
+        passed: false
+        comment: The "20% threshold" annotation is crossed by the x=0 zeroline (defect
+          line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines and markers clearly visible at all density levels. Marker sizes
-          7-11px scale with cohort index. Line widths 1.8-3.0 appropriate for 5 series.
+        comment: 13 points per cohort with 7–11 px markers; lines 1.8–3.0 px visible
+          in both themes; legend glyphs match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Redundant encoding via line width and
-          opacity differences adds distinguishability beyond hue alone.
+        comment: Imprint colors plus width/opacity redundancy
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape canvas. Plot fills approximately 75-80% of canvas.
-          Margins explicitly set (l=80, r=40, t=80, b=60). No content cut off at any
-          edge.
+        comment: 3200×1800, plot fills the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Retained Users (%)'' with units. X-axis: ''Weeks Since
-          Signup''. Title follows required format.'
+        comment: Weeks Since Signup; Retained Users (%)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Jan 2025 = #009E73 (brand green). Next 4 in canonical
-          Imprint order. Backgrounds #FAF8F1 (light) / #1A1A17 (dark). Chrome fully
-          theme-adaptive.'
+        comment: 'Jan 2025 #009E73, then canonical Imprint order; #FAF8F1 / #1A1A17
+          backgrounds; categorical colors identical across themes'
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above defaults: intentional temporal hierarchy via opacity+linewidth
-          progression, subtle fill areas, theme-adaptive chrome. Not quite FiveThirtyEight
-          level but clearly design-intentional.'
+        passed: false
+        comment: Style-guide baseline; the stacked fills add a muddy mauve mass rather
+          than refinement
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Y-axis-only grid (subtle), elevated legend with border, fill areas.
-          Top/right axis lines still active via showline=True — removing them would
-          polish further.
+        passed: false
+        comment: Spine and grid rules met; heavy x zeroline doubles the left axis
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear visual hierarchy: May 2025 (most recent) is thickest and most
-          opaque, guiding viewer to the improving trend. 20% threshold line provides
-          business context.'
+        passed: false
+        comment: Recency emphasis is the hierarchy the Notes prescribe; nothing beyond
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,29 +135,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct line chart with multiple cohort curves.
+        comment: Multi-cohort retention line chart
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features: 100% start, legend with n-counts, 0-100% y-range
-          with gridlines, weekly x-axis, opacity/width hierarchy, 20% dashed reference
-          line.'
+        passed: false
+        comment: 'C1–C4 met; C5 missed: the dashed threshold line is drawn above the
+          curves (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Weeks Since Signup (0-12), Y=Retained Users (%). All cohorts start
-          at 100% at time 0.
+        comment: x weeks 0–12, y 0–100 %, all curves start at 100 %, marks at their
+          values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'line-retention-cohort · python · plotly · anyplot.ai' correct.
-          Legend shows 'Jan 2025 (n=1,245)' format as specified.
+        comment: Mandated title; legend gives label and n per cohort
     data_quality:
       score: 15
       max: 15
@@ -172,23 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 5 cohorts with distinct plateau levels showing improving retention.
-          Exponential decay pattern with realistic noise. Some cohorts cross 20% threshold,
-          some stay above it.
+        comment: Steep early decay into plateaus, crossings near the threshold, improving
+          cohorts
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Monthly SaaS cohorts Jan-May 2025 with realistic sizes (1,102-1,510).
-          Improving retention across cohorts is a credible product narrative.
+        comment: Monthly product signup cohorts with 1,102–1,510 users
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 8-21% long-term retention plateaus realistic for SaaS. Decay rates
-          appropriate. Seed-reproducible noise at sigma=1.2%.
+        comment: Plateaus 8–21 % plausible for weekly retention; no Check values in
+          the spec
     code_quality:
       score: 10
       max: 10
@@ -198,55 +189,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear flow: imports → tokens → data → traces → layout → save.
-          No functions or classes.'
+        comment: 'Top to bottom: tokens, data dicts, plot loop, layout, save; no functions'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects — all used. No unused imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. RGB hex conversion for fill colors is necessary
-          given plotly's rgba() requirement.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (3200x1800) and plot-{THEME}.html. Current
-          API.
+        comment: plot-{THEME}.png and .html, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Correct go.Scatter patterns, add_hline convenience API, update_layout,
-          write_image+write_html. Manual graph_objects rather than the higher-level
-          px.line approach.
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Interactive HTML output (plotly's core differentiator), layer composition
-          via separate fill/line traces (plotly pattern), add_hline with annotation
-          API.
+        passed: false
+        comment: go.Scatter traces, add_hline, update_layout — standard usage
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Interactive HTML with hoverinfo='skip' on the fill traces so hover
+          targets only the curves
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 16073
+    code: no_visible_improvement
+    note: '#16073 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
