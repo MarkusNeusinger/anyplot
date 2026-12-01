@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 87/100 | Created: 2026-06-14
@@ -6,15 +6,9 @@ Quality: 87/100 | Created: 2026-06-14
 
 import os
 import re
-import sys
-
-
-# Remove script directory from sys.path to avoid self-import (file is named pygal.py)
-_here = os.path.dirname(os.path.abspath(__file__))
-if _here in sys.path:
-    sys.path.remove(_here)
 
 import cairosvg
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -27,22 +21,34 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 WEEKEND_FILL = INK  # subtle non-working-day band
 SCOPE_COLOR = "#C475FD"  # Imprint violet — scope-change annotation
 
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_NEUTRAL = INK  # reference lines / baseline (theme-adaptive)
 
 title = "burndown-sprint · python · pygal · anyplot.ai"
 
-# Data — 2-week sprint: 10 working days + 1 Sat/Sun weekend block
-x_labels = ["Start", "Mon", "Tue", "Wed*", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
-# Ideal burndown: 4 pts/working day from 40 → 0; flat on Sat and Sun
-ideal = [40, 36, 32, 28, 24, 20, 20, 20, 16, 12, 8, 4, 0]
-# Actual remaining: scope change on Wed* (day 3) pushes line above ideal mid-sprint
-actual = [40, 36, 30, 32, 27, 22, 22, 22, 16, 10, 5, 2, 0]
+# Columns: set these to your table's column names
+DAY = "Sprint Day"  # role: day
+REMAINING = "Remaining Story Points"  # role: remaining
+IDEAL = "Ideal Story Points"  # role: ideal
+SCOPE_CHANGE = "Scope Change (pts)"  # role: scope_change
+WEEKEND = "Weekend"  # role: extra
 
-# Overlay landmark indices in x_labels
-WEEKEND_START_IDX = 6  # Sat
-WEEKEND_END_IDX = 7  # Sun
-SCOPE_CHANGE_IDX = 3  # Wed*
+# Data: replace this block with your own table, for example df = pd.read_csv("sprint.csv")
+# 2-week sprint: 40 points over 10 working days, a +8 point scope addition on Wed*
+df = pd.DataFrame(
+    {
+        DAY: ["Start", "Mon", "Tue", "Wed*", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"],
+        REMAINING: [40, 36, 30, 32, 27, 22, 22, 22, 16, 10, 5, 2, 0],
+        IDEAL: [40, 36, 32, 28, 24, 20, 20, 20, 16, 12, 8, 4, 0],
+        SCOPE_CHANGE: [0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        WEEKEND: [False, False, False, False, False, False, True, True, False, False, False, False, False],
+    }
+)
+
+# Plot: reads only df and the constants above
+weekend_idx = df.index[df[WEEKEND]].tolist()
+scope_idx = df.index[df[SCOPE_CHANGE] != 0].tolist()
+scope_label = f"Scope +{df[SCOPE_CHANGE].max():g} pts"
 
 custom_style = Style(
     background=PAGE_BG,
@@ -50,79 +56,72 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=(IMPRINT_PALETTE[0], ANYPLOT_NEUTRAL),
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=[IMPRINT_PALETTE[0], ANYPLOT_NEUTRAL],
     title_font_size=66,
-    label_font_size=56,
-    major_label_font_size=44,
+    label_font_size=48,
+    major_label_font_size=48,
     legend_font_size=44,
     value_font_size=36,
     stroke_width=4,
 )
 
+weekend_names = " / ".join(df.loc[weekend_idx, DAY])
 chart = pygal.Line(
     width=3200,
     height=1800,
     style=custom_style,
     title=title,
-    x_title="Sprint Day  (* Wed = scope +8 pts  |  Sat–Sun = weekend)",
-    y_title="Remaining Story Points",
+    x_title=f"{DAY}  (* = {scope_label.lower()}  |  {weekend_names} = weekend)",
+    y_title=REMAINING,
     show_x_guides=False,
     show_y_guides=True,
     show_dots=True,
     dots_size=8,
     stroke=True,
     x_label_rotation=0,
+    range=(0, df[[REMAINING, IDEAL]].to_numpy().max() * 1.05),
 )
 
-chart.x_labels = x_labels
-chart.add("Actual", actual, stroke_style={"width": 5})
-chart.add("Ideal", ideal, stroke_style={"width": 3, "dasharray": "8, 6"})
+chart.x_labels = df[DAY].tolist()
+chart.add("Actual", df[REMAINING].tolist(), stroke_style={"width": 5})
+chart.add("Ideal", df[IDEAL].tolist(), stroke_style={"width": 3, "dasharray": "8, 6"})
 
-# Render to SVG then post-process: inject weekend band + scope-change marker
+# Render to SVG, then add the weekend band and the scope-change marker on top of pygal's drawing
 svg_str = chart.render().decode("utf-8")
 
-# Extract x-coordinates from data-point circle elements (plot-group local space)
+# x positions of the data points (plot-group local space), one per row of df
 cx_vals = sorted(
     {int(round(float(m.group(1)))) for m in re.finditer(r"<circle\b[^>]+\bcx=[\"']([^\"']+)[\"']", svg_str)}
-)  # 13 unique positions, one per x_label
-
-# Estimate plot area height from maximum cy of data circles
+)
 cy_vals = [float(m.group(1)) for m in re.finditer(r"<circle\b[^>]+\bcy=[\"']([^\"']+)[\"']", svg_str)]
-plot_height = int(max(cy_vals) + 80) if cy_vals else 1380
+plot_height = int(round(max(cy_vals)))  # the zero line: overlays stop at the x axis
+step = cx_vals[1] - cx_vals[0]
 
-# Build SVG overlay elements (injected before the first data series group)
 overlays = []
-if len(cx_vals) >= 13:
-    step = cx_vals[1] - cx_vals[0]
-
-    # Weekend shading band: covers from midpoint before Sat to midpoint after Sun
-    wx_left = cx_vals[WEEKEND_START_IDX] - step // 2
-    wx_right = cx_vals[WEEKEND_END_IDX] + step // 2
+if weekend_idx:
+    wx_left = cx_vals[weekend_idx[0]] - step // 2
+    wx_right = cx_vals[weekend_idx[-1]] + step // 2
     overlays.append(
         f'<rect x="{wx_left}" y="0" width="{wx_right - wx_left}" '
-        f'height="{plot_height}" fill="{WEEKEND_FILL}" fill-opacity="0.07" stroke="none"/>'
+        f'height="{plot_height}" fill="{WEEKEND_FILL}" fill-opacity="0.12" stroke="none"/>'
     )
-
-    # Scope-change vertical dashed marker at Wed* (index 3)
-    sx = cx_vals[SCOPE_CHANGE_IDX]
+for i in scope_idx:
+    sx = cx_vals[i]
     overlays.append(
         f'<line x1="{sx}" y1="0" x2="{sx}" y2="{plot_height}" '
         f'stroke="{SCOPE_COLOR}" stroke-width="4" stroke-dasharray="14,7" opacity="0.85"/>'
     )
-    # Inline annotation label near the top of the marker line
     overlays.append(
         f'<text x="{sx + 14}" y="54" fill="{SCOPE_COLOR}" '
         f'font-family="sans-serif" font-size="38" font-weight="600" opacity="0.9">'
-        f"Scope +8 pts</text>"
+        f"{scope_label}</text>"
     )
 
-if overlays:
-    # Insert inside the plot group, immediately before the first data series
-    for marker in ('<g class="series serie-0', '<g class="series '):
-        pos = svg_str.find(marker)
-        if pos >= 0:
-            svg_str = svg_str[:pos] + "\n".join(overlays) + "\n" + svg_str[pos:]
-            break
+# Insert inside the plot group, immediately before the first data series
+pos = svg_str.find('<g class="series ')
+svg_str = svg_str[:pos] + "\n".join(overlays) + "\n" + svg_str[pos:]
 
 output_bytes = svg_str.encode("utf-8")
 cairosvg.svg2png(bytestring=output_bytes, write_to=f"plot-{THEME}.png")
