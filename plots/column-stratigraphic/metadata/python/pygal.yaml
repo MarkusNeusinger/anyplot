@@ -2,53 +2,46 @@ library: pygal
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:57:51Z'
-updated: '2026-06-17T01:10:12Z'
-generated_by: claude-opus
-workflow_run: 27658269519
+updated: '2026-12-01T14:10:41Z'
+generated_by: claude-sonnet
+workflow_run: 46663394025
 issue: 4573
-language_version: 3.13.13
-library_version: 3.1.0
+language_version: 3.14.10
+library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/pygal/plot-dark.html
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - Authentic FGDC/USGS-style lithology fill patterns (stipple dots, brick, dashes,
-    pebble outlines, rhombs) hand-injected into the SVG <defs> — 7 distinct rock types,
-    each visually unambiguous and identical across light and dark themes
-  - 'Imprint palette used correctly: first lithology (sandstone) = brand green #009E73,
-    with the matte-red semantic anchor deliberately skipped; pattern + hue give redundant
-    CVD-safe encoding'
-  - Depth axis reads 0 at top -> 135 m at bottom (depth-increasing-downward convention
-    satisfied), with a clear 'Depth (m)' caption and tick scale
-  - Period brackets on the far left group consecutive same-age layers (Eocene -> Triassic)
-    and formation labels with thickness sit to the right via subtle leader lines —
-    strong data storytelling and clean visual hierarchy
-  - 'Theme adaptation is flawless: warm off-white #FAF8F1 / warm near-black #1A1A17
-    chrome flips perfectly while data colors stay constant; all text legible in both
-    renders'
-  - Creative repurposing of pygal StackedBar + Style with retained interactive HTML
-    output; monospace typography reinforces the technical geological-log aesthetic
+  - Seven FGDC-style lithology patterns (stipple sandstone, brick limestone, dashed
+    shale, broken-dash siltstone, pebble conglomerate, laminated mudstone, rhomb dolomite),
+    patterned alike wherever a lithology recurs
+  - Full-opacity Imprint fills, identical in both themes and in every recurrence of
+    a lithology
+  - Depth axis increases downward 0-135 m via pygal y_labels value/label dicts, with
+    a 'Depth (m)' caption; layer heights to scale
+  - Formation names with thickness on leader lines to the right and bracketed period
+    intervals on the left, each attributable to its layers
+  - pygal StackedBar keeps interactive SVG tooltips (formation + lithology) in the
+    HTML output
   weaknesses:
-  - The mandated title renders fairly large (~85% canvas width) on the 2400 px square
-    canvas at fontsize 66 — expected for the long mandated title and within tolerance,
-    but a slightly smaller title fontsize would leave more breathing room at the top
-  - Implementation relies on regex parsing and string-replacement of pygal's generated
-    SVG to place patterns, labels and brackets — robust here, but tightly coupled
-    to pygal's current SVG output structure
+  - 'Suggestion: mark one unconformity with a wavy boundary line, as the Notes allow,
+    to show a typical stratigraphic break.'
+  - 'Suggestion: the ''Period'' header also covers epochs (Eocene, Paleocene) — ''Age''
+    would be more accurate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (~#FAF8F1), no pure white.
-      Chrome: dark monospace title "column-stratigraphic · python · pygal · anyplot.ai" fully visible at top; "Period" and "Depth (m)" headers in bold dark ink; depth ticks 0/25/50/75/100/125/135 readable; formation labels (Red Mesa Fm ... Crystal Ridge Fm) with thickness in m to the right; rotated period names (Eocene ... Triassic) on far left with bracket markers; bottom legend lists 7 lithologies with pattern swatches. All text clearly readable.
-      Data: 10 stacked layers filling distinct FGDC-style patterns; first lithology sandstone = brand green #009E73; shale lavender, limestone blue, siltstone ochre, conglomerate rose, mudstone cyan, dolomite lime. Layer boundaries are solid lines.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'column-stratigraphic · python · pygal · anyplot.ai' in dark ink; bold 'Period' and 'Depth (m)' headers; depth ticks 0/25/50/75/100/125/135 at one size; formation names (Red Mesa Fm … Crystal Ridge Fm) with thickness in m on leader lines to the right; rotated period names (Eocene … Triassic) with brackets on the left; two-row bottom legend of 7 lithology swatches at 44 px. All text readable.
+      Data: 10 stacked layers at full opacity with darkened hatch patterns (stipple, dashes, bricks, broken dashes, pebbles, laminations, rhombs) over Imprint hues, sandstone = #009E73; recurring lithologies show identical tones; solid dark boundaries between layers.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (~#1A1A17), no pure black.
-      Chrome: title and all axis/period/formation/legend text flipped to light ink (#F0EFE8 / muted), all clearly readable — no dark-on-dark failures.
-      Data: lithology fill colors and patterns are identical to the light render; only the chrome flips. Brand green #009E73 reads well on the dark surface.
+      Background: warm near-black #1A1A17.
+      Chrome: title, headers, ticks, formation, period and legend text in light ink; no dark-on-dark text; layer boundaries in light ink.
+      Data: the same fills and patterns as the light render, identical colors (only chrome flips); every pattern visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -60,65 +53,73 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Large monospace text crisp and readable in both themes
+        comment: Title, ticks, formation, period and legend labels (44 px) readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Formation labels offset with leader lines; legend and brackets collision-free
+        comment: Formation labels on leader lines, period brackets, depth ticks and
+          legend are collision-free
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 7 distinct fill patterns each clearly visible
+        comment: All seven lithology patterns visible in the column and in the legend
+          swatches in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette + redundant pattern encoding, CVD-safe
+        comment: Pattern plus hue double encoding; no red-green sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square, nothing clipped, balanced margins
+        comment: 2400x2400 square; column, side labels and legend fill the canvas
+          without crowding or overflow
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) axis caption + Period header; correct title format
+        comment: '''Depth (m)'' caption with units and a ''Period'' header'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series brand green; theme-correct backgrounds both renders
+        comment: 'Full-opacity Imprint fills per lithology (sandstone #009E73), identical
+          in both themes and wherever a lithology recurs; backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 16
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Custom FGDC lithology patterns, monospace geological-log styling
+        passed: false
+        comment: Monospace geological-log typography with a two-level label hierarchy
+          (formation in INK, thickness in INK_SOFT) beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: No chartjunk, subtle leader lines, generous whitespace
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Period brackets and top-down depth narrative guide the viewer
+        passed: false
+        comment: Leader lines from the column edge, period brackets aligned to layer
+          boundaries, grid removed for a clean schematic column
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Per-layer thickness annotations and grouped period brackets guide
+          reading the sequence; no single focal point
     spec_compliance:
       score: 15
       max: 15
@@ -128,26 +129,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct stratigraphic column
+        comment: Stratigraphic column of stacked layer blocks
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Patterns (7), formation names, ages, thickness scale, solid boundaries,
-          depth-down
+        comment: 7 FGDC-style patterns, depth increasing downward, formation names
+          right, period labels left, depth scale in m, solid boundaries (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Thickness->layer height, depth axis correct
+        comment: Each layer spans its top to bottom depth to scale; ticks 0-135 m
+          readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; lithology legend labels match
+        comment: Title format correct; lithology legend matches the patterns
     data_quality:
       score: 15
       max: 15
@@ -157,19 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All stratigraphic aspects shown
+        comment: 10 layers of unequal thickness, recurring sandstone/shale/limestone,
+          7 lithologies, 6 age intervals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Plausible neutral synthetic sedimentary section
+        comment: Plausible fictional formation names and a correctly ordered age succession
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-135 m, sensible layer thicknesses
+        comment: Layer thicknesses 8-18 m over a 135 m section, read off the axis;
+          the spec has no Check values
     code_quality:
       score: 10
       max: 10
@@ -179,7 +183,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level script, no functions/classes
+        comment: Top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -191,37 +195,41 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, re, sys, cairosvg, pygal all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Complex SVG work justified by pygal pattern limits
+        comment: SVG post-processing adds patterns pygal lacks; nothing an available
+          call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html
-    library_features:
-      score: 7
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: pygal StackedBar + Style used idiomatically with SVG post-processing
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Retains interactive HTML; repurposes StackedBar with injected SVG
-          patterns
+        passed: false
+        comment: pygal StackedBar with Style and y_labels value/label dicts for the
+          inverted depth axis; patterns injected by string replacement
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Interactive SVG tooltips retained; nothing beyond the library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T14:07:29Z'
 impl_tags:
   dependencies:
   - cairosvg
@@ -235,4 +243,3 @@ impl_tags:
   dataprep: []
   styling:
   - publication-ready
-  - edge-highlighting
