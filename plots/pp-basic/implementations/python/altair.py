@@ -1,7 +1,7 @@
 """ anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
-Library: altair 6.2.1 | Python 3.13.13
-Quality: 93/100 | Updated: 2026-06-16
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -10,7 +10,6 @@ from statistics import NormalDist
 import altair as alt
 import numpy as np
 import pandas as pd
-from PIL import Image
 
 
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
@@ -21,107 +20,76 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint sequential cmap for continuous deviation (brand green -> blue)
-IMPRINT_SEQ = ["#009E73", "#4467A3"]
-ALERT = "#AE3030"  # matte red — semantic anchor for worst fit / max deviation
+# Imprint palette (canonical order, position 1 is the brand green)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — clinical trial: blood pressure measurements vs normal reference
+# Columns: set these to your table's column names
+OBSERVED = "Systolic blood pressure (mmHg)"  # role: observed
+DISTRIBUTION = "Theoretical distribution"  # role: theoretical_distribution
+
+# Data: replace this block with your own table, for example df = pd.read_csv("blood_pressure.csv")
 np.random.seed(42)
 observed = np.concatenate([np.random.normal(50, 10, 160), np.random.exponential(5, 40) + 55])
-observed_sorted = np.sort(observed)
-n = len(observed_sorted)
+df = pd.DataFrame({OBSERVED: observed, DISTRIBUTION: "Normal"})
 
-mu = float(observed_sorted.mean())
-sigma = float(observed_sorted.std())
-dist = NormalDist(mu, sigma)
-empirical_cdf = np.arange(1, n + 1) / (n + 1)
-theoretical_cdf = np.array([dist.cdf(x) for x in observed_sorted])
-deviation = np.abs(empirical_cdf - theoretical_cdf)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+X_TITLE = "Theoretical CDF (Normal)"
+Y_TITLE = "Empirical CDF"
 
-# Mark the point of maximum deviation for annotation
-max_dev_idx = int(np.argmax(deviation))
+sample = np.sort(df[OBSERVED].dropna().to_numpy())
+n = len(sample)
+dist = NormalDist(float(sample.mean()), float(sample.std()))
+pp = pd.DataFrame({X_TITLE: [dist.cdf(x) for x in sample], Y_TITLE: np.arange(1, n + 1) / (n + 1), OBSERVED: sample})
 
-df = pd.DataFrame({"Theoretical CDF (Normal)": theoretical_cdf, "Empirical CDF": empirical_cdf, "Deviation": deviation})
-
+# Reference line of perfect fit and the Kolmogorov-Smirnov envelope (+-1.36/sqrt(n)) around it
 ref_df = pd.DataFrame({"x": [0, 1], "y": [0, 1]})
-
-# Confidence band around diagonal (± ~1.36/√n Kolmogorov-Smirnov bound)
 ks_bound = 1.36 / np.sqrt(n)
 band_x = np.linspace(0, 1, 50)
 band_df = pd.DataFrame(
     {"x": band_x, "y_lo": np.clip(band_x - ks_bound, 0, 1), "y_hi": np.clip(band_x + ks_bound, 0, 1)}
 )
 
-# Max deviation annotation label
-max_dev_df = pd.DataFrame(
-    {
-        "x": [theoretical_cdf[max_dev_idx]],
-        "y": [empirical_cdf[max_dev_idx]],
-        "label": [f"Max deviation: {deviation[max_dev_idx]:.3f}"],
-    }
-)
-
-# Interactive selection — hovering highlights nearby points (Altair-distinctive)
 hover = alt.selection_point(on="pointerover", nearest=True, empty=False)
 
-# Plot layers
-band = (
-    alt.Chart(band_df).mark_area(opacity=0.12, color=INK_MUTED).encode(x=alt.X("x:Q"), y=alt.Y("y_lo:Q"), y2="y_hi:Q")
-)
+band = alt.Chart(band_df).mark_area(opacity=0.12, color=INK_MUTED).encode(x="x:Q", y="y_lo:Q", y2="y_hi:Q")
 
 reference_line = (
     alt.Chart(ref_df).mark_line(strokeDash=[8, 6], strokeWidth=2.5, color=INK_SOFT).encode(x="x:Q", y="y:Q")
 )
 
+x_scale = alt.Scale(domain=[0, 1], nice=False)
 points = (
-    alt.Chart(df)
-    .mark_circle(stroke=PAGE_BG, strokeWidth=0.8)
+    alt.Chart(pp)
+    .mark_circle(color=IMPRINT_PALETTE[0], stroke=PAGE_BG, strokeWidth=0.8)
     .encode(
-        x=alt.X("Theoretical CDF (Normal):Q", scale=alt.Scale(domain=[0, 1]), title="Theoretical CDF (Normal)"),
-        y=alt.Y("Empirical CDF:Q", scale=alt.Scale(domain=[0, 1]), title="Empirical CDF"),
-        color=alt.Color(
-            "Deviation:Q",
-            scale=alt.Scale(range=IMPRINT_SEQ, domain=[0, float(deviation.max())]),
-            legend=alt.Legend(title="Deviation", orient="bottom-right", direction="vertical", gradientLength=120),
-        ),
-        size=alt.condition(
-            hover, alt.value(260), alt.Size("Deviation:Q", scale=alt.Scale(range=[55, 200]), legend=None)
-        ),
-        opacity=alt.condition(hover, alt.value(1.0), alt.value(0.7)),
-        strokeWidth=alt.condition(hover, alt.value(1.8), alt.value(0.8)),
+        x=alt.X(X_TITLE.translate(ESCAPE), type="quantitative", scale=x_scale, title=X_TITLE),
+        y=alt.Y(Y_TITLE.translate(ESCAPE), type="quantitative", scale=x_scale, title=Y_TITLE),
+        size=alt.condition(hover, alt.value(220), alt.value(90)),
+        opacity=alt.condition(hover, alt.value(1.0), alt.value(0.75)),
         tooltip=[
-            alt.Tooltip("Theoretical CDF (Normal):Q", format=".3f"),
-            alt.Tooltip("Empirical CDF:Q", format=".3f"),
-            alt.Tooltip("Deviation:Q", format=".4f", title="Abs. Deviation"),
+            alt.Tooltip(OBSERVED.translate(ESCAPE), type="quantitative", format=".1f", title=OBSERVED),
+            alt.Tooltip(X_TITLE.translate(ESCAPE), type="quantitative", format=".3f", title=X_TITLE),
+            alt.Tooltip(Y_TITLE.translate(ESCAPE), type="quantitative", format=".3f", title=Y_TITLE),
         ],
     )
     .add_params(hover)
 )
 
-# Highlight max-deviation point with contrasting ring
-max_point = (
-    alt.Chart(max_dev_df).mark_point(size=380, stroke=ALERT, strokeWidth=2.5, filled=False).encode(x="x:Q", y="y:Q")
-)
-
-max_label = (
-    alt.Chart(max_dev_df)
-    .mark_text(align="left", dx=14, dy=-12, fontSize=13, fontWeight="bold", color=ALERT)
-    .encode(x="x:Q", y="y:Q", text="label:N")
-)
-
 chart = (
-    (band + reference_line + points + max_point + max_label)
+    (band + reference_line + points)
     .properties(
-        width=480,
-        height=480,
+        width=600,
+        height=600,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding=10,
         background=PAGE_BG,
-        padding={"left": 0, "right": 0, "top": 0, "bottom": 0},
         title=alt.Title(
             "pp-basic · python · altair · anyplot.ai",
             fontSize=16,
             fontWeight="bold",
             color=INK,
-            subtitle="Blood pressure normality check — points colored by deviation from perfect fit",
+            subtitle=f"{DISTRIBUTION}: {df[DISTRIBUTION].iloc[0]} fitted to {OBSERVED}",
             subtitleFontSize=11,
             subtitleColor=INK_SOFT,
         ),
@@ -138,32 +106,7 @@ chart = (
         domain=False,
         ticks=False,
     )
-    .configure_legend(
-        titleFontSize=10,
-        labelFontSize=10,
-        titleColor=INK,
-        labelColor=INK_SOFT,
-        fillColor=ELEVATED_BG,
-        strokeColor=INK_SOFT,
-        padding=10,
-        cornerRadius=4,
-    )
 )
 
-# Save — square target 2400×2400 (P-P plot keeps a square data region for the 45° diagonal)
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 chart.save(f"plot-{THEME}.html")
-
-# Pad the saved PNG up to the exact 2400×2400 target (vl-convert pads outside width/height).
-TW, TH = 2400, 2400
-_img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
-    _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
-    _canvas.save(f"plot-{THEME}.png")

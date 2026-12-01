@@ -2,133 +2,130 @@ library: plotnine
 language: python
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:19:37Z'
-updated: '2026-06-15T05:39:32Z'
+updated: '2026-12-01T12:21:42Z'
 generated_by: claude-sonnet
-workflow_run: 27524695959
+workflow_run: 46644231646
 issue: 8659
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Correct canonical periodic table geometry with f-block detached at display rows
-    8.5/9.5 — the right coordinate approach for plotnine
-  - Luminance-adaptive tile text color (dark/light based on tile brightness) correctly
-    ensures legibility across the full colormap range
-  - 'Perfect palette compliance: uses imprint_seq (#009E73 → #4467A3) for continuous
-    data and fully theme-adaptive chrome throughout'
-  - scale_color_identity for pre-computed text colors is an advanced, idiomatic plotnine
-    technique showing library mastery
-  - 'Complete spec coverage: symbol, atomic number, EN value per tile; NA grey tiles;
-    colorbar; group/period reference labels — all present'
+  - 'Canonical layout derived from the data: group/period place every element, the
+    f-block is detected from atomic-number ranges and set 2.5 rows below with a visible
+    gap, and * placeholders hold group 3 in periods 6 and 7'
+  - Exact imprint_seq field stops per theme via scale_fill_gradientn(values=..., na_value=...),
+    mint to violet on light and olive to pale blue on dark
+  - 'Clear tile typography: bold symbol centred, atomic number top-left, value below,
+    with ink chosen per tile by WCAG contrast and passed through scale_color_identity'
+  - Missing values (noble gases, Lr, superheavies) drawn as theme-adaptive grey tiles
+    outside the ramp, preserving the table's silhouette
+  - Real Pauling electronegativity reference data, values verified (F 3.98, Fr 0.70,
+    Au 2.54)
   weaknesses:
-  - No visual hierarchy beyond the colormap gradient — no callouts, group-family shading,
-    or emphasis elements to guide the viewer toward the key periodic trend (EN rises
-    toward F, drops toward Fr); adding an annotation for max/min EN or subtle family
-    outlines would elevate DE-01 and DE-03
-  - Group/period reference labels at size=1.5 mm are near the legibility floor; increase
-    to 1.8–2.0 mm for better readability at intermediate display sizes
-  - Importing matplotlib.colors.LinearSegmentedColormap for the text-color luminance
-    computation introduces a matplotlib dependency; the luminance formula could be
-    computed directly on hex RGB values without the cmap object
+  - 'VQ-01 (both): the colorbar tick labels ''1'', ''2'', ''3'' render at about 24
+    px tall, below the style guide''s 8 pt legend-text reference (about 40 px) and
+    small beside the 7-8 pt group numbers → 8 pt (+2 pt). Likely cause: legend_text=element_text(size=6).'
+  - 'Suggestion: the colorbar tick marks are pale grey and nearly vanish across the
+    light ramp; ink-colored ticks would read better.'
+  - 'Suggestion: drop the unused IMPRINT_PALETTE constant; the plot is continuous.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "heatmap-periodic-table · python · plotnine · anyplot.ai" in dark ink (#1A1A17), clearly readable at ~15pt. Group numbers 1–18 above main table in INK_SOFT (#4A4A44). Period numbers 1–7 to the left in INK_SOFT. Colorbar on right with title "Pauling Electronegativity" in INK (#1A1A17) and tick labels in INK_SOFT. All chrome elements readable.
-      Data: Full 118-element periodic table. Main table 18 groups × 7 periods. Lanthanides row 8.5, actinides row 9.5, detached below. Tiles colored with imprint_seq gradient: brand green #009E73 (low EN, alkali metals, lower-left) grading to blue #4467A3 (high EN, halogens, upper-right). Noble gases and placeholders shown as warm grey (#E0DFD8). Each tile shows element symbol (bold, center), atomic number (top-left, small), and EN value (bottom center, smaller). Text color luminance-adapted (dark text on green tiles, light text on blue tiles).
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1, correct.
+      Chrome: title 'heatmap-periodic-table · python · plotnine · anyplot.ai' in dark ink across ~70 % of the width; group numbers 1-18 above and period numbers 1-7 left of the table in INK_SOFT, clearly readable; colorbar on the right in an elevated panel with thin border, two-line title 'Pauling / electronegativity', ticks 1/2/3 readable but small; tick marks pale grey.
+      Data: 18x7 main grid filling the canvas height, lanthanide and actinide rows set apart below with a gap; * placeholder tiles at group 3 of periods 6/7. Tiles colored with the light imprint_seq field ramp: pale mint (Fr, Cs, K) through brand green #009E73 (transition metals) to deep blue (N, O, Cl) and violet (F). Grey #E0DFD8 tiles for He, Ne, Ar, Rn, Lr and the superheavies. Each tile: atomic number top-left, bold symbol centred, value below; light ink on the dark blue/violet tiles (C, N, O, F, Cl, Br, Kr, I, Xe, W, Au, Pb), dark ink elsewhere.
+      Legibility verdict: PASS - nothing light-on-light; colorbar ticks small.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black.
-      Chrome: Title in light cream (#F0EFE8), clearly readable against dark background. Group numbers 1–18 in INK_SOFT dark token (#B8B7B0), subtle but visible. Period numbers 1–7 in #B8B7B0 similarly visible. Colorbar title and ticks readable in light text. Legend background at elevated #242420 with INK_SOFT border. No dark-on-dark failures detected.
-      Data: Data colors are identical to the light render — the imprint_seq gradient (green → blue) is unchanged between themes. NA tiles shift to #2C2C28 (dark-appropriate grey) with #B8B7B0 text. Tile text color computation yields appropriate light/dark text per tile luminance.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17, correct.
+      Chrome: title in light cream; group/period numbers in light grey, readable; colorbar panel #242420 with light border, title and ticks in light text; no dark-on-dark.
+      Data: same layout; tiles use the dark imprint_seq field stops (dark olive for alkali metals -> brand green -> pale blue for F, O, N), as intended for a continuous field; NA tiles #2C2C28 with light grey text. Light ink on olive/dark-green tiles, dark ink on brand-green and pale-blue tiles - no dark-on-dark text.
+      Legibility verdict: PASS.
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: true
-        comment: Title/symbols/atomic numbers readable at full res. EN values and
-          group/period labels (1.5mm) borderline at mobile scale but acceptable at
-          intended display resolution.
+        passed: false
+        comment: Title, bold tile symbols (~8 pt), atomic numbers and values (~5 pt,
+          smaller as the spec asks), group/period numbers (7 pt) all read in both
+          themes, ink switches with tile luminance; colorbar tick labels at 6 pt read
+          small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Tile text properly spaced with nudge offsets; group and period labels
-          occupy own whitespace. No collisions.
+        comment: No text collides; atomic number, symbol and value stack cleanly inside
+          each tile
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 118 tiles visible with clear gradient. NA/grey tiles preserve
-          canonical table silhouette.
+        comment: All 118 tiles plus the two * placeholders visible with an even small
+          gap; colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Sequential green→blue gradient is CVD-safe. Luminance-based tile
-          text switching ensures contrast across full range.
+        comment: Sequential ramp varies in lightness as well as hue; no red-green
+          signal; NA grey distinct
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 landscape (gate passed). Title ~60% width at 15pt. Colorbar
-          right-positioned. F-block rows separated. No overflow/clipping.
+        comment: Table fills the canvas height under the title with the colorbar to
+          the right; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title matches mandated format. Colorbar labeled 'Pauling Electronegativity'.
-          Group and period reference numbers present.
+        comment: Colorbar titled 'Pauling electronegativity' (dimensionless scale);
+          group and period numbers label the grid
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Continuous data uses imprint_seq (#009E73 → #4467A3). Backgrounds
-          #FAF8F1/#1A1A17. Chrome fully theme-adaptive.'
+        comment: 'Exact imprint_seq field stops per theme (light mint->green->blue->violet,
+          dark olive->green->pale blue); backgrounds #FAF8F1/#1A1A17; theme-adaptive
+          chrome'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above default: luminance-based tile text computation is sophisticated;
-          f-block coordinate trick (rows 8.5/9.5) elegant; custom title font scaling.
-          Not top tier — no emphasis elements or group-family callouts.'
+        passed: false
+        comment: 'A three-level tile typography chosen for this chart: bold centred
+          symbol, small corner atomic number, small value below'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: theme_void() correct for this layout. Tile gap 0.92 gives breathing
-          room. Legend has elevated background. Slightly above default.
+        passed: false
+        comment: theme_void with group and period index numbers as the only guides,
+          consistent 0.92 tile gap, elevated colorbar panel
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Canonical periodic table layout inherently encodes family membership
-          and trend direction. Above default but no added callouts or annotations
-          to actively guide the viewer.
+        passed: false
+        comment: Data displayed; no hierarchy chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct periodic table heatmap in canonical 18x7 layout with detached
-          f-block rows.
+        comment: Periodic-table heatmap in the canonical 18x7 layout with detached
+          f-block rows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required: equal-sized tiles with gap, f-block separation, sequential
-          colormap, symbol+atomic number+EN per tile, luminance-adaptive text, NA
-          as grey tiles, labeled colorbar.'
+        comment: 'C1-C5 met: canonical layout with group-3 gap, equal square tiles,
+          symbol prominent with atomic number top-left and value below, sequential
+          ramp with labeled colorbar, greyed NA tiles'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: group→x, display_row→y (reversed), Pauling EN→fill. Full 118-element
-          dataset with correct placement.
+        comment: group->x, period->row, f-block 2.5 rows below, value->fill; colorbar
+          ticks 1/2/3
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exactly matches mandated format. Colorbar labeled with property
-          name.
+        comment: Mandated title exactly; colorbar title is reader text
     data_quality:
       score: 15
       max: 15
@@ -171,22 +167,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full element set with symbol, atomic number, EN value per tile. NA
-          coverage correct.
+        comment: All 118 elements, NA tiles, f-block rows, trend and anomalies (Au,
+          W, Pb) visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Pauling electronegativity values are accurate standard reference
-          data. Scientifically neutral.
+        comment: Real Pauling electronegativity data; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: EN range 0.70–3.98 matches known Pauling scale. Colorbar range reflects
-          actual data.
+        comment: 'Checked F 3.98, O 3.44, H 2.20, Au 2.54, Cs 0.79, Fr 0.70 against
+          the Pauling scale: correct'
     code_quality:
       score: 10
       max: 10
@@ -196,61 +191,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes. Linear procedural structure. Data as inline
-          list of tuples.
+        comment: Top to bottom; one short luminance helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded reference data, no random elements.
+        comment: Deterministic reference data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports verified used. matplotlib.colors for luminance computation;
-          all plotnine imports confirmed used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Luminance formula compact and correct. fmt:off/on guards data block.
-          Placeholder elements handled cleanly.
+        comment: Layout derived from group/period and F_BLOCK; compact contrast-based
+          ink choice
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot.save(f'plot-{THEME}.png', dpi=400, width=8, height=4.5, units='in')
-          — correct format.
-    library_features:
-      score: 8
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in)
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: 'Fully idiomatic: geom_tile, scale_fill_gradient, scale_color_identity
-          for pre-computed colors, coord_fixed, scale_y_reverse, inherit_aes=False
-          for secondary annotation layers.'
+        passed: false
+        comment: geom_tile + layered geom_text, coord_fixed, scale_y_reverse with
+          expand, inherit_aes=False reference layers, scale_fill_gradientn with stop
+          values and na_value
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Good use of scale_color_identity and multiple geom_text layers.
-          Slight deduction: luminance computation imports matplotlib.colors rather
-          than staying within plotnine''s abstraction.'
+        passed: false
+        comment: scale_color_identity carries the precomputed per-tile ink as an aesthetic
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T12:18:17Z'
 impl_tags:
-  dependencies:
-  - matplotlib
+  dependencies: []
   techniques:
   - colorbar
+  - annotations
   - layer-composition
   patterns: []
   dataprep:
