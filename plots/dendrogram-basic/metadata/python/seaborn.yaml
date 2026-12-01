@@ -12,153 +12,151 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/dendrogra
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/dendrogram-basic/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 67
 review:
   strengths:
-  - Excellent use of seaborn clustermap with row_colors for species annotation — a
-    distinctly seaborn feature
-  - Y-axis labels colored by species create immediate visual mapping between dendrogram
-    structure and taxonomy
-  - 'Correct Imprint palette: imprint_seq for heatmap continuous data, species colors
-    from positions 1-3'
-  - Complete theme adaptation with all chrome tokens set correctly for both light
-    and dark renders
-  - Ward linkage method with iris dataset produces scientifically meaningful clustering
-    showing species separation
-  - Species legend well-positioned outside heatmap to avoid data overlap
+  - Ward clustering of the iris samples shows the species structure clearly
+  - Theme tokens threaded through title, labels, ticks and legend frame in both renders
   weaknesses:
-  - 30 y-axis labels at 8pt produce a very tight layout — labels are readable but
-    spacing is at the minimum; a slightly smaller sample count (e.g. 8 per species
-    = 24 total) or smaller fontsize would give more breathing room
-  - Blue (#4467A3) text labels for Virginica samples have lower luminance contrast
-    against the dark background (#1A1A17) — estimated ~3:1 ratio, below WCAG AA; consider
-    using INK_SOFT token instead of species color for tick label coloring on dark
-    theme
-  - Colorbar positioned on the left (seaborn default) is functional but unconventional;
-    right-side placement would match standard data-vis conventions
+  - 'VQ-02 (both): the Species legend sits on top of six Setosa leaf labels (Setosa-9,
+    -6, -10, -1, -7, -2), which cannot be read; the ''Feature Value'' label touches
+    the row tree''s top link and the column tree''s top link touches the title → no
+    text under other elements. Likely cause: legend bbox_to_anchor=(1.02, 1.0) on
+    the heatmap axes and clustermap''s default colorbar slot.'
+  - 'VQ-05 (both): colorbar and its label crammed into the top-left corner, title
+    squeezed against the column tree, ~170 px empty band at the bottom → a layout
+    that gives the tree the canvas. Likely cause: clustermap dendrogram_ratio/cbar_pos
+    defaults with suptitle y=0.99.'
+  - 'VQ-01 (dark): Virginica leaf labels in #4467A3 on #1A1A17 (about 3:1) read dim
+    beside the other labels → INK_SOFT labels. Likely cause: tick labels recolored
+    with species_colors.'
+  - 'VQ-06 (both): colorbar label ''Feature Value'' gives no unit → ''Measurement
+    (cm)''. Likely cause: cbar_kws label.'
+  - 'VQ-07 (both): heatmap uses a two-stop #009E73→#4467A3 ramp identical in both
+    themes, not imprint_seq with the theme''s stops. Likely cause: LinearSegmentedColormap.from_list
+    with two colors.'
+  - 'SC-01 (both): clustermap attaches a heatmap, a second (column) tree and a row-color
+    strip, which the basic variant excludes (C4) → a single dendrogram. Likely cause:
+    sns.clustermap.'
+  - 'SC-02 (both): no height axis, so merge distances cannot be read off (C2) → a
+    ticked axis labeled with the linkage distance. Likely cause: clustermap hides
+    the dendrogram axes.'
+  - 'Suggestion: the colorbar on the right would match common conventions.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) - correct
-      Chrome: Title "dendrogram-basic · python · seaborn · anyplot.ai" at top in dark INK color, readable. Axis labels "Iris Features" (x) and "Iris Samples (by Species)" (y, right side) in dark INK. Tick labels at 8pt in INK_SOFT. Colorbar label "Feature Value" rotated on left.
-      Data: Heatmap uses imprint_seq (green #009E73 → blue #4467A3) for feature values. Species colors: Setosa=#009E73 (green), Versicolor=#C475FD (purple), Virginica=#4467A3 (blue) - correct Imprint positions 1-3. Row color strip visible on left. Y-axis labels colored by species. Dendrograms on left and top in INK_SOFT color.
-      Legibility verdict: PASS - all text readable, title fits within canvas (~65% width)
+      Background: warm off-white #FAF8F1.
+      Chrome: 2400x2400 seaborn clustermap; title at top touches the column dendrogram's top link; colorbar with 'Feature Value' crammed into the top-left corner, its label touching the row tree; heatmap x labels 'Sepal Length' etc. rotated, 'Iris Features' and 'Iris Samples (by Species)' axis titles; Species legend at upper right covering six Setosa leaf labels.
+      Data: row dendrogram (30 samples) on the left with no height axis, column dendrogram on top, a row-color strip and a 30x4 heatmap in a two-stop green-to-blue ramp; leaf labels colored by species.
+      Legibility verdict: FAIL - Setosa-9/6/10/1/7/2 labels hidden behind the legend.
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) - correct
-      Chrome: Title visible in light INK color (#F0EFE8). Axis labels and tick labels in light INK_SOFT (#B8B7B0). Dendrogram lines in lighter gray tone. Legend box has elevated dark background (#242420).
-      Data: Heatmap colors identical to light render (imprint_seq green→blue). Species colors identical. Row color strip identical. Y-axis labels still colored by species - Setosa/Versicolor labels readable; Virginica blue (#4467A3) labels have slightly lower contrast on dark background.
-      Legibility verdict: PASS with note - Virginica blue labels (#4467A3 on #1A1A17) have ~3:1 contrast ratio, below WCAG AA. Text is still visible but not ideal for accessibility.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink title and labels; legend on #242420 still covers the Setosa labels; Virginica labels in #4467A3 read dim.
+      Data: same species and heatmap colors as light.
+      Legibility verdict: FAIL - hidden Setosa labels; low-contrast Virginica labels.
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 20
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
         score: 7
         max: 8
-        passed: true
-        comment: All font sizes explicitly set (title=12, labels=10, ticks=8). Well-proportioned.
-          Tiny deduction for 30 labels at 8pt being tight.
+        passed: false
+        comment: 'Virginica leaf labels in #4467A3 bold read dim on the #1A1A17 background
+          (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 1
         max: 6
-        passed: true
-        comment: 30 y-axis labels are close but readable without overlap. Minor crowding
-          deduction.
+        passed: false
+        comment: Species legend covers six Setosa leaf labels; 'Feature Value' touches
+          the row-tree link; column-tree link touches the title (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Heatmap cells clearly visible, dendrograms clear in both themes,
-          row color strip visible.
+        comment: Links, cells and color strip visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Minor note on Virginica blue contrast
-          in dark mode but not critical.
+        comment: Imprint hues CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: 2400x2400 square canvas filled well by the clustermap layout. Clean
-          balanced margins.
+        passed: false
+        comment: Colorbar crammed into the top-left corner, title squeezed against
+          the column tree, empty band at the bottom (defect line)
       - id: VQ-06
         name: Axis Labels & Title
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Iris Features (x), Iris Samples by Species (y), Feature Value (colorbar)
-          - all descriptive.
+        passed: false
+        comment: Colorbar label 'Feature Value' carries no unit (defect line)
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'imprint_seq for continuous heatmap. Species colors from Imprint
-          positions 1-3. Backgrounds #FAF8F1/#1A1A17.'
+        passed: false
+        comment: Heatmap uses a two-stop green-to-blue ramp, identical in both themes,
+          not imprint_seq with the theme's stops (defect line)
     design_excellence:
-      score: 13
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: 'Above well-configured default: species-colored y-axis labels, row
-          color strip, imprint_seq heatmap, clean theme adaptation. Not quite FiveThirtyEight
-          level but clearly intentional design.'
+        passed: false
+        comment: Style-guide baseline; colored labels belong to excluded additions
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle cell borders (linewidths=0.5), no unnecessary grid, clean
-          dendrograms. Good but not perfect refinement.
+        passed: false
+        comment: Nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Colored y-axis labels + row color strip create clear visual hierarchy
-          showing species clusters. Dendrogram structure immediately shows species
-          separation.
+        passed: false
+        comment: Species strip and colored labels are excluded additions; no credit
     spec_compliance:
-      score: 15
+      score: 10
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 2
         max: 5
-        passed: true
-        comment: Correct dendrogram via seaborn clustermap with hierarchical clustering.
+        passed: false
+        comment: clustermap attaches a heatmap, a second (column) tree and a row-color
+          strip, all excluded by C4 (defect line)
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 2
         max: 4
-        passed: true
-        comment: Ward linkage, proportional branch heights, labels for each item,
-          row and column clustering shown.
+        passed: false
+        comment: No height axis, so merge distances cannot be read (C2 missed) (defect
+          line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Features (iris measurements) correctly mapped, labels correctly assigned.
+        comment: Tree heights proportional; leaves mapped correctly
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''dendrogram-basic · python · seaborn · anyplot.ai''. Species
-          legend correctly labeled.'
+        comment: Title in the mandated format; legend matches species
     data_quality:
       score: 15
       max: 15
@@ -168,22 +166,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all dendrogram aspects: hierarchical structure, merge distances,
-          species clustering, feature heatmap.'
+        comment: Full tree with species structure
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Iris dataset - well-known scientific dataset, neutral, real-world
-          botanical measurements.
+        comment: Iris, neutral and real
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 10 samples per species (30 total) - appropriate for readable dendrogram.
-          Realistic iris measurements.
+        comment: Real iris measurements
     code_quality:
       score: 10
       max: 10
@@ -193,52 +188,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean: imports → tokens → data → plot → save. No functions or classes.'
+        comment: Top to bottom, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) and random_state=42 on sample().
+        comment: Seeded
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. os, matplotlib.pyplot, numpy, pandas, seaborn,
-          LinearSegmentedColormap.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Pythonic, appropriate complexity, no fake UI elements.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png, no bbox_inches='tight', dpi=400.
+        comment: plot-{THEME}.png, square canvas
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Expert use of seaborn's clustermap high-level API with row_colors,
-          dendrogram_ratio, cbar_kws parameters.
+        passed: false
+        comment: 'Default: sns.clustermap draws the trees; its heatmap and row_colors
+          are excluded additions and earn no credit'
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: row_colors for species annotation strip and dendrogram_ratio control
-          are distinctly seaborn features. Colored row annotations are not easily
-          replicated without seaborn.
+        passed: false
+        comment: 'Default: row_colors and dendrogram_ratio serve excluded additions'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
+  last_kept:
+    pr: 16013
+    code: criterion_below
+    note: '#16013 was kept because it scored below the live version''s re-score on
+      these criteria: LM-01 0 < 3: The file draws the data: scipy''s dendrogram draws
+      every link; seaborn only themes, loads data and despines (defect line); LM-02
+      0 < 1: The file draws the data, so no Library Mastery points. Do not score lower
+      than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
