@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -29,6 +29,7 @@ from plotnine import (
     ggplot,
     labs,
     scale_color_manual,
+    scale_fill_manual,
     scale_x_continuous,
     theme,
     theme_minimal,
@@ -88,9 +89,24 @@ weekend_df = pd.DataFrame(
 # Scope-change days: where the total scope shifts
 scope_df = df[df[SCOPE_CHANGE] != 0]
 
-# Behind/ahead-of-schedule ribbon: fills gap between actual and ideal lines
-ribbon_df = pd.DataFrame(
-    {DAY_NO: df[DAY_NO], "ymin": np.minimum(df[REMAINING], df[IDEAL]), "ymax": np.maximum(df[REMAINING], df[IDEAL])}
+# Behind/ahead-of-schedule ribbon: follows the step path on a fine grid, one fill per state
+BEHIND, AHEAD = "Behind schedule", "Ahead of schedule"
+grid = np.linspace(0, len(df) - 1, 600)
+actual_grid = df[REMAINING].to_numpy()[np.floor(grid + 1e-9).astype(int).clip(max=len(df) - 1)]
+ideal_grid = np.interp(grid, df[DAY_NO], df[IDEAL])
+ribbon_df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                DAY_NO: grid,
+                "ymin": np.where(state, np.minimum(actual_grid, ideal_grid), ideal_grid),
+                "ymax": np.where(state, np.maximum(actual_grid, ideal_grid), ideal_grid),
+                SERIES: label,
+            }
+        )
+        for label, state in ((BEHIND, actual_grid > ideal_grid), (AHEAD, actual_grid < ideal_grid))
+        if state.any()
+    ]
 )
 
 ticks = df[df[DAY].dt.day_of_week.isin(TICK_WEEKDAYS)]
@@ -108,8 +124,8 @@ plot = (
     + geom_rect(
         data=weekend_df, mapping=aes(xmin="xmin", xmax="xmax", ymin="ymin", ymax="ymax"), fill=INK_MUTED, alpha=0.15
     )
-    # Behind/ahead-of-schedule ribbon: translucent fill shows the gap
-    + geom_ribbon(data=ribbon_df, mapping=aes(x=DAY_NO, ymin="ymin", ymax="ymax"), fill=ANYPLOT_AMBER, alpha=0.12)
+    # Behind/ahead-of-schedule ribbon: translucent fill between the step path and the ideal line
+    + geom_ribbon(data=ribbon_df, mapping=aes(x=DAY_NO, ymin="ymin", ymax="ymax", fill=SERIES), alpha=0.3)
     # Ideal burndown: straight dashed reference from total scope to 0
     + geom_line(data=ideal_df, mapping=aes(x=DAY_NO, y=REMAINING, color=SERIES), linetype="dashed", size=0.9)
     # Actual burndown: step series (work completed in discrete chunks)
@@ -133,6 +149,9 @@ plot = (
         breaks=["Actual Remaining", "Ideal Burndown"],
         name="",
     )
+    + scale_fill_manual(
+        values={BEHIND: ANYPLOT_AMBER, AHEAD: IMPRINT_PALETTE[2]}, breaks=ribbon_df[SERIES].unique().tolist(), name=""
+    )
     + scale_x_continuous(breaks=x_breaks, labels=x_labels)
     # Clip view so the weekend rect stays within the axes
     + coord_cartesian(xlim=(-0.5, len(df) - 0.5), ylim=(0, y_max))
@@ -150,7 +169,8 @@ plot = (
         axis_title=element_text(color=INK, size=10),
         axis_text=element_text(color=INK_SOFT, size=8),
         plot_title=element_text(color=INK, size=12),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
+        legend_background=element_rect(fill=ELEVATED_BG, color="none"),
+        legend_key=element_rect(fill=ELEVATED_BG, color="none"),
         legend_text=element_text(color=INK_SOFT, size=8),
         legend_title=element_blank(),
         legend_position="bottom",
@@ -164,7 +184,7 @@ for _, row in scope_df.iterrows():
         x=row[DAY_NO] - 0.2,
         y=top + 0.5,
         label=f"Scope\n+{row[SCOPE_CHANGE]:g} pts",
-        color=ANYPLOT_AMBER,
+        color=INK_SOFT,
         size=9,
         ha="right",
         va="top",
