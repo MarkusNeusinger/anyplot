@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 heatmap-risk-matrix: Risk Assessment Matrix (Probability vs Impact)
 Library: matplotlib 3.11.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -14,11 +14,9 @@ while _d in sys.path:
     sys.path.remove(_d)
 
 import matplotlib.patches as mpatches
-import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 
 
@@ -37,7 +35,13 @@ ANYPLOT_AMBER = "#DDCC77"  # warning / caution semantic anchor
 # Constants
 LIKELIHOOD_LEVELS = ["Rare", "Unlikely", "Possible", "Likely", "Almost\nCertain"]  # rating 1..5
 IMPACT_LEVELS = ["Negligible", "Minor", "Moderate", "Major", "Catastrophic"]  # rating 1..5
-ZONES = [("Low (1–4)", 2), ("Medium (5–9)", 7), ("High (10–16)", 13), ("Critical (20–25)", 22)]  # label, sample score
+# Risk zones: label, highest score in the zone, cell color (green → amber → ochre → red), text color on that fill
+ZONES = [
+    ("Low (1–4)", 4, IMPRINT_PALETTE[0], "#1A1A17"),
+    ("Medium (5–9)", 9, ANYPLOT_AMBER, "#1A1A17"),
+    ("High (10–16)", 16, IMPRINT_PALETTE[3], "#1A1A17"),
+    ("Critical (20–25)", 25, IMPRINT_PALETTE[4], "#FFFFFF"),
+]
 
 # Columns: set these to your table's column names
 RISK = "Risk"  # role: risk_name
@@ -46,29 +50,26 @@ IMPACT = "Impact"  # role: impact
 CATEGORY = "Category"  # role: category
 JITTER_X = "Jitter x"  # role: extra
 JITTER_Y = "Jitter y"  # role: extra
-LABEL_DX = "Label dx"  # role: extra
-LABEL_DY = "Label dy"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("risks.csv")
 np.random.seed(42)
-# (risk, likelihood, impact, category, label dx, label dy); label offsets keep crowded cells readable
 rows = [
-    ("Supply Chain\nDisruption", 4, 4, "Operational", -0.25, 0.28),
-    ("Data Breach", 3, 5, "Technical", 0.0, 0.28),
-    ("Budget\nOverrun", 4, 3, "Financial", 0.0, -0.28),
-    ("Key Staff\nTurnover", 3, 3, "Operational", -0.18, -0.28),
-    ("Regulatory\nChange", 2, 4, "Financial", -0.10, -0.28),
-    ("Server\nOutage", 3, 4, "Technical", 0.16, -0.28),
-    ("Scope\nCreep", 4, 2, "Operational", 0.0, 0.28),
-    ("Vendor\nFailure", 2, 3, "Financial", 0.0, 0.28),
-    ("Cyber\nAttack", 2, 5, "Technical", 0.0, 0.28),
-    ("Market\nShift", 3, 2, "Financial", 0.0, -0.28),
-    ("Power\nFailure", 1, 4, "Technical", 0.0, 0.28),
-    ("Deadline\nSlip", 5, 2, "Operational", 0.0, 0.28),
-    ("Equipment\nWear", 1, 1, "Operational", 0.0, 0.26),
-    ("Minor\nDelay", 2, 1, "Financial", 0.0, 0.26),
+    ("Supply Chain\nDisruption", 4, 4, "Operational"),
+    ("Data Breach", 3, 5, "Technical"),
+    ("Budget\nOverrun", 4, 3, "Financial"),
+    ("Key Staff\nTurnover", 3, 3, "Operational"),
+    ("Regulatory\nChange", 2, 4, "Financial"),
+    ("Server\nOutage", 3, 4, "Technical"),
+    ("Scope\nCreep", 4, 2, "Operational"),
+    ("Vendor\nFailure", 2, 3, "Financial"),
+    ("Cyber\nAttack", 2, 5, "Technical"),
+    ("Market\nShift", 3, 2, "Financial"),
+    ("Power\nFailure", 1, 4, "Technical"),
+    ("Deadline\nSlip", 5, 2, "Operational"),
+    ("Equipment\nWear", 1, 1, "Operational"),
+    ("Minor\nDelay", 2, 1, "Financial"),
 ]
-jitter = np.random.uniform(-0.15, 0.15, (len(rows), 2))
+jitter = np.random.uniform(-1, 1, (len(rows), 2)) * [0.05, 0.03]
 df = pd.DataFrame(
     {
         RISK: [r[0] for r in rows],
@@ -77,19 +78,11 @@ df = pd.DataFrame(
         CATEGORY: [r[3] for r in rows],
         JITTER_X: jitter[:, 0],
         JITTER_Y: jitter[:, 1],
-        LABEL_DX: [r[4] for r in rows],
-        LABEL_DY: [r[5] for r in rows],
     }
 )
 
 # Plot: reads only df and the constants above
 n_lik, n_imp = len(LIKELIHOOD_LEVELS), len(IMPACT_LEVELS)
-max_score = n_lik * n_imp
-
-# Risk colormap: Imprint green (low) → amber → ochre → matte red (critical)
-cmap = LinearSegmentedColormap.from_list(
-    "risk_matrix", [IMPRINT_PALETTE[0], ANYPLOT_AMBER, IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]], N=256
-)
 
 # Category colors — Imprint palette positions in first-appearance order
 categories = list(df[CATEGORY].drop_duplicates())
@@ -100,70 +93,58 @@ fig, ax = plt.subplots(figsize=(6, 6), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 fig.subplots_adjust(left=0.17, right=0.83, top=0.92, bottom=0.24)
 
-# Draw cells with rounded rectangles; score in bottom-left corner to reduce crowding
+# Cells: one fill per risk zone, so the cells and the Risk Level legend agree; score in the top-left corner
+zone_grid = np.zeros((n_lik, n_imp), dtype=int)
 for i in range(n_lik):
     for j in range(n_imp):
         score = (i + 1) * (j + 1)
-        color = cmap(score / max_score)
-        rect = mpatches.FancyBboxPatch(
-            (j, i), 1, 1, boxstyle="round,pad=0.02", facecolor=color, edgecolor=PAGE_BG, linewidth=2.5
+        zone_grid[i, j] = next(k for k, zone in enumerate(ZONES) if score <= zone[1])
+        _, _, fill, ink = ZONES[zone_grid[i, j]]
+        ax.add_patch(
+            mpatches.FancyBboxPatch(
+                (j, i), 1, 1, boxstyle="round,pad=0.02", facecolor=fill, edgecolor=PAGE_BG, linewidth=2.5
+            )
         )
-        ax.add_patch(rect)
-        score_color = INK if score < 10 else "white"
-        ax.text(
-            j + 0.13,
-            i + 0.12,
-            str(score),
-            ha="left",
-            va="bottom",
-            fontsize=10,
-            fontweight="bold",
-            color=score_color,
-            alpha=0.58,
-            zorder=3,
-        )
+        ax.text(j + 0.09, i + 0.92, str(score), ha="left", va="top", fontsize=9, fontweight="bold", color=ink, zorder=3)
 
-# Zone boundary dashed lines
-zone_boundaries = [
-    ([0, 1, 2, 3, 4, 5], [4, 3, 2, 1, 1, 1]),
-    ([0, 1, 2, 3, 4, 5], [5, 5, 4, 3, 2, 2]),
-    ([2, 3, 4, 5], [5, 5, 5, 4]),
-]
-for xs, ys in zone_boundaries:
-    ax.plot(xs, ys, color="white", linewidth=2.0, linestyle="--", alpha=0.65, zorder=3)
+# Zone boundaries: dashed lines along the cell edges where the zone changes
+for i in range(n_lik):
+    for j in range(n_imp):
+        if j + 1 < n_imp and zone_grid[i, j] != zone_grid[i, j + 1]:
+            ax.plot([j + 1, j + 1], [i, i + 1], color=INK, linewidth=2.0, linestyle="--", zorder=4)
+        if i + 1 < n_lik and zone_grid[i, j] != zone_grid[i + 1, j]:
+            ax.plot([j, j + 1], [i + 1, i + 1], color=INK, linewidth=2.0, linestyle="--", zorder=4)
 
-# Risk markers with jitter
+# Risk markers with slight jitter, labels below the marker inside the cell
 for _, row in df.astype({LIKELIHOOD: float, IMPACT: float}).iterrows():
-    x = (row[IMPACT] - 1) + 0.5 + row[JITTER_X]
-    y = (row[LIKELIHOOD] - 1) + 0.5 + row[JITTER_Y]
+    cx, cy = row[IMPACT] - 0.5, row[LIKELIHOOD] - 0.5
     score = row[LIKELIHOOD] * row[IMPACT]
-    msize = 18 if score >= 20 else (15 if score >= 10 else (12 if score >= 5 else 10))
+    zone_ink = next((zone[3] for zone in ZONES if score <= zone[1]), ZONES[-1][3])
+    msize = 17 if score >= 20 else (15 if score >= 10 else (13 if score >= 5 else 11))
 
     ax.plot(
-        x,
-        y,
+        cx + row[JITTER_X],
+        cy + 0.1 + row[JITTER_Y],
         "o",
         markersize=msize,
         color=category_colors[row[CATEGORY]],
         markeredgecolor="white",
         markeredgewidth=2.0,
         zorder=5,
-        alpha=0.92,
     )
-
-    label = ax.text(
-        x + row[LABEL_DX],
-        y + row[LABEL_DY],
+    ax.text(
+        cx,
+        cy - 0.14,
         row[RISK],
         ha="center",
-        va="top" if row[LABEL_DY] < 0 else "bottom",
-        fontsize=7,
+        va="top",
+        fontsize=6.5,
         fontweight="bold",
-        color=INK,
+        color=zone_ink,
         zorder=6,
-        linespacing=0.85,
+        linespacing=1.1,
+        clip_on=True,
     )
-    label.set_path_effects([pe.withStroke(linewidth=4.0, foreground=PAGE_BG)])
 
 # Style
 ax.set_xlim(0, n_imp)
@@ -188,7 +169,7 @@ cat_handles = [
         [0],
         [0],
         marker="o",
-        color="w",
+        linestyle="none",
         markerfacecolor=category_colors[cat],
         markersize=9,
         markeredgecolor="white",
@@ -197,9 +178,8 @@ cat_handles = [
     )
     for cat in categories
 ]
-zone_info = [(label, cmap(score / max_score)) for label, score in ZONES]
 zone_handles = [
-    mpatches.Patch(facecolor=color, edgecolor=INK_MUTED, linewidth=0.5, label=label) for label, color in zone_info
+    mpatches.Patch(facecolor=fill, edgecolor=INK_MUTED, linewidth=0.5, label=label) for label, _, fill, _ in ZONES
 ]
 
 leg1 = ax.legend(
