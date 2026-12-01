@@ -58,7 +58,16 @@ const innerRadius = 14;
 const rowTotal = (row) => SPEED_BINS.reduce((sum, bin) => sum + row[bin], 0);
 const domainMax = Math.ceil(d3.max(windData, rowTotal) / 20) * 20;
 
-const angle = d3.scaleBand().domain(DIRECTIONS).range([0, 2 * Math.PI]).paddingInner(0.18);
+// Outer padding is half the inner padding, so the step is exactly 2π/16; the range
+// starts half a sector early so each bar is centered on its compass bearing (N at top).
+const PAD = 0.18;
+const halfSector = Math.PI / DIRECTIONS.length;
+const angle = d3
+  .scaleBand()
+  .domain(DIRECTIONS)
+  .range([-halfSector, 2 * Math.PI - halfSector])
+  .paddingInner(PAD)
+  .paddingOuter(PAD / 2);
 const radius = d3.scaleRadial().domain([0, domainMax]).range([innerRadius, outerRadius]);
 const seqColor = d3.interpolateRgbBasis(t.seq);
 const binColor = (k) => seqColor(k / (SPEED_BINS.length - 1));
