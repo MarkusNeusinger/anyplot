@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-17
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Legend, LegendItem
 from bokeh.plotting import figure
@@ -32,21 +33,31 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — first series ALWAYS #009E73
-BRAND = "#009E73"  # measured loop (the patient)
-PREDICTED = "#4467A3"  # predicted normal reference loop
-ACCENT_PEF = "#AE3030"  # matte-red focal anchor for Peak Expiratory Flow
-ACCENT_FEV1 = "#BD8233"  # ochre focal for FEV1 landmark
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # measured loop (the patient)
+PREDICTED = IMPRINT_PALETTE[2]  # predicted normal reference loop
+ACCENT_PEF = IMPRINT_PALETTE[4]  # matte-red focal anchor for Peak Expiratory Flow
+ACCENT_FEV1 = IMPRINT_PALETTE[3]  # ochre focal for FEV1 landmark
 
-# Data — Spirometry flow-volume loop (measured vs predicted normal)
-np.random.seed(42)
+# Constants
+FLOW_LABEL = "Flow (L/s)"  # y-axis title the spec mandates for both limbs
+FEV1_SHARE = 3.3 / 4.2  # FEV1 as a share of FVC (clinical FEV1/FVC ratio)
+
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXP = "Expiratory flow (L/s)"  # role: flow_expiratory
+FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
+
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
 n_points = 160
 
-# Clinical landmarks for a mildly-obstructed adult
+# Clinical landmarks for an adult with a mildly reduced loop
 fvc_measured = 4.2  # forced vital capacity (L)
 pef_measured = 9.5  # peak expiratory flow (L/s)
-fev1_measured = 3.3  # volume exhaled in 1 s (L)
-
 fvc_predicted = 4.8
 pef_predicted = 10.8
 
@@ -60,52 +71,66 @@ flow_exp = np.where(t_exp <= pef_fraction, rise, decline)
 flow_exp = np.maximum(flow_exp, 0.0)
 flow_exp[t_exp > pef_fraction] *= 1 - 0.15 * ((t_exp[t_exp > pef_fraction] - pef_fraction) / (1 - pef_fraction)) ** 2
 
-# Inspiratory limb (measured): symmetric U-shape below zero
-volume_insp = np.linspace(fvc_measured, 0, n_points)
-t_insp = np.linspace(0, 1, n_points)
-peak_insp_flow = -6.5
-flow_insp = peak_insp_flow * np.sin(np.pi * t_insp)
+# Inspiratory limb (measured): symmetric U-shape below zero, on the same volume grid
+flow_insp = -6.5 * np.sin(np.pi * volume_exp / fvc_measured)
 
-# Predicted normal — expiratory limb
-volume_pred_exp = np.linspace(0, fvc_predicted, n_points)
-t_pred_exp = volume_pred_exp / fvc_predicted
+# Predicted normal: expiratory limb
+volume_pred = np.linspace(0, fvc_predicted, n_points)
+t_pred = volume_pred / fvc_predicted
 pef_frac_pred = 0.10
-rise_pred = pef_predicted * np.sin(np.pi / 2 * t_pred_exp / pef_frac_pred)
-decline_pred = pef_predicted * (1 - (t_pred_exp - pef_frac_pred) / (1 - pef_frac_pred))
-flow_pred_exp = np.where(t_pred_exp <= pef_frac_pred, rise_pred, decline_pred)
+rise_pred = pef_predicted * np.sin(np.pi / 2 * t_pred / pef_frac_pred)
+decline_pred = pef_predicted * (1 - (t_pred - pef_frac_pred) / (1 - pef_frac_pred))
+flow_pred_exp = np.where(t_pred <= pef_frac_pred, rise_pred, decline_pred)
 flow_pred_exp = np.maximum(flow_pred_exp, 0.0)
-flow_pred_exp[t_pred_exp > pef_frac_pred] *= (
-    1 - 0.12 * ((t_pred_exp[t_pred_exp > pef_frac_pred] - pef_frac_pred) / (1 - pef_frac_pred)) ** 2
+flow_pred_exp[t_pred > pef_frac_pred] *= (
+    1 - 0.12 * ((t_pred[t_pred > pef_frac_pred] - pef_frac_pred) / (1 - pef_frac_pred)) ** 2
 )
 
-# Predicted normal — inspiratory limb
-volume_pred_insp = np.linspace(fvc_predicted, 0, n_points)
-peak_insp_pred = -7.5
-flow_pred_insp = peak_insp_pred * np.sin(np.pi * t_insp)
+# Predicted normal: inspiratory limb
+flow_pred_insp = -7.5 * np.sin(np.pi * volume_pred / fvc_predicted)
 
-# Close each loop into a single connected path
-volume_measured = np.concatenate([volume_exp, volume_insp])
-flow_measured = np.concatenate([flow_exp, flow_insp])
-volume_predicted = np.concatenate([volume_pred_exp, volume_pred_insp])
-flow_predicted = np.concatenate([flow_pred_exp, flow_pred_insp])
+df = pd.DataFrame(
+    {
+        VOLUME: volume_exp,
+        FLOW_EXP: flow_exp,
+        FLOW_INSP: flow_insp,
+        VOLUME_PRED: volume_pred,
+        FLOW_PRED_EXP: flow_pred_exp,
+        FLOW_PRED_INSP: flow_pred_insp,
+    }
+)
 
-source_measured = ColumnDataSource(data={"volume": volume_measured, "flow": flow_measured})
-source_predicted = ColumnDataSource(data={"volume": volume_predicted, "flow": flow_predicted})
+# Plot: reads only df and the constants above
+fvc = df[VOLUME].max()
+fvc_pred = df[VOLUME_PRED].max()
+pef = df[FLOW_EXP].max()
+fev1 = fvc * FEV1_SHARE
+
+# Close each loop into one connected path: expiration out, inspiration back
+loop_measured = {
+    VOLUME: np.concatenate([df[VOLUME], df[VOLUME][::-1]]),
+    FLOW_LABEL: np.concatenate([df[FLOW_EXP], df[FLOW_INSP][::-1]]),
+}
+loop_predicted = {
+    VOLUME: np.concatenate([df[VOLUME_PRED], df[VOLUME_PRED][::-1]]),
+    FLOW_LABEL: np.concatenate([df[FLOW_PRED_EXP], df[FLOW_PRED_INSP][::-1]]),
+}
+source_measured = ColumnDataSource(loop_measured)
+source_predicted = ColumnDataSource(loop_predicted)
 
 # Landmark points on the measured curve
-pef_idx = int(np.argmax(flow_exp))
-pef_volume = volume_exp[pef_idx]
-pef_flow = flow_exp[pef_idx]
-fev1_idx = int(np.argmin(np.abs(volume_exp - fev1_measured)))
-fev1_flow = flow_exp[fev1_idx]
+pef_idx = int(np.nanargmax(df[FLOW_EXP]))
+pef_volume = df[VOLUME].iloc[pef_idx]
+pef_flow = df[FLOW_EXP].iloc[pef_idx]
+fev1_idx = int(np.nanargmin(np.abs(df[VOLUME] - fev1)))
+fev1_flow = df[FLOW_EXP].iloc[fev1_idx]
 
-# Plot
 p = figure(
     width=3200,
     height=1800,
     title="spirometry-flow-volume · python · bokeh · anyplot.ai",
-    x_axis_label="Volume (L)",
-    y_axis_label="Flow (L/s)",
+    x_axis_label=VOLUME,
+    y_axis_label=FLOW_LABEL,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
@@ -114,20 +139,24 @@ p = figure(
 )
 
 # Diagnostic gap: shade between measured and predicted expiratory limbs
-pred_exp_interp = np.interp(volume_exp, volume_pred_exp, flow_pred_exp)
-patch_vol = np.concatenate([volume_exp, volume_exp[::-1]])
-patch_flow = np.concatenate([flow_exp, pred_exp_interp[::-1]])
+pred_exp_interp = np.interp(df[VOLUME], df[VOLUME_PRED], df[FLOW_PRED_EXP])
+patch_vol = np.concatenate([df[VOLUME], df[VOLUME][::-1]])
+patch_flow = np.concatenate([df[FLOW_EXP], pred_exp_interp[::-1]])
 p.patch(x=patch_vol, y=patch_flow, fill_color=BRAND, fill_alpha=0.10, line_color=None)
 
 # Zero-flow reference line
 p.line(
-    x=[-0.2, max(fvc_measured, fvc_predicted) + 0.3], y=[0, 0], line_color=INK_MUTED, line_width=2, line_dash="dotted"
+    x=[-0.05 * max(fvc, fvc_pred), max(fvc, fvc_pred) * 1.06],
+    y=[0, 0],
+    line_color=INK_MUTED,
+    line_width=2,
+    line_dash="dotted",
 )
 
 # Predicted normal loop (dashed, background)
 r_pred = p.line(
-    x="volume",
-    y="flow",
+    x=VOLUME,
+    y=FLOW_LABEL,
     source=source_predicted,
     line_color=PREDICTED,
     line_width=5,
@@ -136,7 +165,7 @@ r_pred = p.line(
 )
 
 # Measured loop (solid, foreground)
-r_meas = p.line(x="volume", y="flow", source=source_measured, line_color=BRAND, line_width=6)
+r_meas = p.line(x=VOLUME, y=FLOW_LABEL, source=source_measured, line_color=BRAND, line_width=6)
 
 # PEF focal marker + label
 p.scatter(x=[pef_volume], y=[pef_flow], size=26, fill_color=ACCENT_PEF, line_color=PAGE_BG, line_width=4)
@@ -144,41 +173,37 @@ p.add_layout(
     Label(
         x=pef_volume,
         y=pef_flow,
-        text=f"PEF = {pef_measured:.1f} L/s",
+        text=f"PEF = {pef:.1f} L/s",
         text_font_size="30pt",
         text_color=ACCENT_PEF,
         text_font_style="bold",
-        x_offset=24,
-        y_offset=18,
+        x_offset=60,
+        y_offset=-200,
     )
 )
 
 # FEV1 marker + label
-p.scatter(x=[fev1_measured], y=[fev1_flow], size=22, fill_color=ACCENT_FEV1, line_color=PAGE_BG, line_width=4)
+p.scatter(x=[fev1], y=[fev1_flow], size=22, fill_color=ACCENT_FEV1, line_color=PAGE_BG, line_width=4)
 p.add_layout(
     Label(
-        x=fev1_measured,
+        x=fev1,
         y=fev1_flow,
-        text=f"FEV1 = {fev1_measured:.1f} L",
+        text=f"FEV1 = {fev1:.1f} L",
         text_font_size="30pt",
         text_color=ACCENT_FEV1,
         text_font_style="bold",
-        x_offset=22,
-        y_offset=-44,
+        x_offset=-10,
+        text_align="right",
+        y_offset=-90,
     )
 )
 
 # Clinical values box — placed in the empty upper region, clear of both limbs
-clinical_text = (
-    f"FVC = {fvc_measured:.1f} L\n"
-    f"FEV1 = {fev1_measured:.1f} L\n"
-    f"FEV1/FVC = {fev1_measured / fvc_measured:.0%}\n"
-    f"PEF = {pef_measured:.1f} L/s"
-)
+clinical_text = f"FVC = {fvc:.1f} L\nFEV1 = {fev1:.1f} L\nFEV1/FVC = {fev1 / fvc:.0%}\nPEF = {pef:.1f} L/s"
 p.add_layout(
     Label(
-        x=3.0,
-        y=9.6,
+        x=fvc * 0.71,
+        y=pef * 1.01,
         text=clinical_text,
         text_font_size="28pt",
         text_color=INK,
@@ -210,7 +235,9 @@ legend = Legend(
 p.add_layout(legend)
 
 # Hover tool — Bokeh's interactive inspection (retained in the HTML artifact)
-p.add_tools(HoverTool(tooltips=[("Volume", "@volume{0.2f} L"), ("Flow", "@flow{0.2f} L/s")], mode="mouse"))
+p.add_tools(
+    HoverTool(tooltips=[(VOLUME, f"@{{{VOLUME}}}{{0.2f}}"), (FLOW_LABEL, f"@{{{FLOW_LABEL}}}{{0.2f}}")], mode="mouse")
+)
 
 # Style — theme-adaptive chrome
 p.title.text_font_size = "50pt"
@@ -261,6 +288,9 @@ driver.execute_cdp_cmd(
     "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
 driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
