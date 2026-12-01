@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: calibration-beer-lambert
 created: '2026-03-09T10:49:21Z'
-updated: '2026-11-30T19:46:16Z'
+updated: '2026-11-30T19:53:34Z'
 generated_by: claude-sonnet
-workflow_run: 46497559729
+workflow_run: 46499068977
 issue: 4410
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,7 +12,7 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/calibrati
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/calibration-beer-lambert/python/altair/plot-dark.html
-quality_score: 87
+quality_score: 89
 review:
   strengths:
   - 'Library draws every layer: transform_regression for the fit line, mark_area with
@@ -21,31 +21,30 @@ review:
     with balanced margins'
   - 'Clear two-color hierarchy within Imprint: green standards and band, ochre diamond,
     dashed projections and bold read-out label for the unknown'
-  - 'Theme-adaptive chrome correct in both renders; all text readable on #FAF8F1 and
-    #1A1A17'
+  - Prediction band named by a direct green label at its right end, so every encoding
+    is explained without a legend box
   - Declarative hover highlighting (selection_point + alt.condition) and tooltips
     for the HTML view
-  - Scale limits, label positions and the prediction interval are derived from the
-    data (scipy t quantile, column constants, escaped fields)
+  - Scale limits, label positions and the prediction interval derived from the data
+    (scipy t quantile, column constants, escaped fields)
   weaknesses:
-  - 'SC-04 (both): the shaded band has no key or direct label, so a reader cannot
-    tell it is the 95 % prediction interval → name it (e.g. a short label at the band''s
-    right end or in the equation text). Likely cause: no text mark or legend entry
-    for the band layer.'
   - 'Suggestion: the four spaces between the equation and R² collapse to one in the
     render (''+ 0.0024 R² = 0.9993''); a separator such as ''·'' or a second line
     would read cleaner.'
+  - 'Suggestion: the regression line stops at the last standard (14 mg/L) while the
+    band runs on to about 15 mg/L; computing the line over the same x range as the
+    band would make the band''s right end sit around a line.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; the chart fills it with small balanced margins.
-      Chrome: bold dark title 'calibration-beer-lambert · python · altair · anyplot.ai' at top centre; bold dark axis titles 'Concentration (mg/L)' and 'Absorbance'; soft-ink tick labels 0–14 (step 1) and 0.0–0.7 (step 0.1); thin L-shaped axes, no grid. All readable.
-      Data: 8 green #009E73 standards (blank at 0 included) with page-colored outlines on a green regression line inside a light-green prediction band that widens slightly toward the ends; an ochre #BD8233 diamond on the line at 0.38 absorbance with dashed ochre lines to both axes and a bold ochre label 'Unknown (8.3 mg/L)' above-left; the equation 'y = 0.0453x + 0.0024 R² = 0.9993' in soft ink in the lower-right.
+      Chrome: bold dark title 'calibration-beer-lambert · python · altair · anyplot.ai' at top centre; bold dark axis titles 'Concentration (mg/L)' and 'Absorbance'; soft-ink tick labels 0-14 (step 1) and 0.0-0.7 (step 0.1); thin L-shaped axes, no grid. All readable.
+      Data: 8 green #009E73 standards (blank at 0 included) with page-colored outlines on a green regression line inside a light-green prediction band that widens slightly toward the ends; bold green label '95% prediction interval' above the band's right end; an ochre #BD8233 diamond on the line at 0.38 absorbance with dashed ochre lines to both axes and a bold ochre label 'Unknown (8.3 mg/L)' above-left; the equation 'y = 0.0453x + 0.0024 R² = 0.9993' in soft ink lower-right.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
       Chrome: title and axis titles in light ink, tick labels in light soft ink, axis lines light grey; no dark-on-dark text anywhere.
-      Data: identical green standards/line and ochre unknown marks as the light render; the band reads as a dark-green band, still visible; marker outlines take the dark page color. Equation in light soft ink.
+      Data: identical green standards, line and band label and ochre unknown marks as the light render; the band reads as a dark-green band, still visible; marker outlines take the dark page color. Equation in light soft ink.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,30 +56,30 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, both
-          annotations 12); every text readable in both themes, axis titles and tick
-          labels balanced.
+        comment: 'All sizes set explicitly (title 16, axis titles 12, ticks 10, annotations
+          12); every text readable on #FAF8F1 and #1A1A17, axis titles and ticks balanced.'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the unknown label sits above-left of the diamond
-          clear of the band, the equation sits in the empty lower-right.'
+        comment: 'No collisions: the unknown label sits above-left of the diamond,
+          the equation in the free lower-right, the band label above the band''s right
+          end below nothing else.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 8 standards at size 200 with a page-colored outline suit the sparse
-          data; band visible in both themes; ochre diamond distinct.
+        comment: 8 sparse standards at size 200 with page-colored outlines; band visible
+          in both themes; ochre diamond distinct from the circles.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs ochre differ in luminance and the unknown also differs by
-          shape (diamond vs circle).
+        comment: Green vs ochre differ in luminance, and the unknown also differs
+          by shape (diamond vs circle).
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -93,16 +92,16 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: '''Concentration (mg/L)'' with unit, ''Absorbance'' as the spec asks.'
+        comment: '''Concentration (mg/L)'' with unit; ''Absorbance'' as the spec asks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Standards #009E73 (Imprint 1), unknown #BD8233 (Imprint 4); backgrounds
-          #FAF8F1 / #1A1A17; chrome theme-correct in both renders.'
+        comment: 'Standards, line and band #009E73 (Imprint 1), unknown #BD8233 (Imprint
+          4), identical in both themes; backgrounds #FAF8F1 / #1A1A17; chrome theme-correct.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
@@ -111,16 +110,16 @@ review:
         max: 8
         passed: true
         comment: 'Beyond baseline: a deliberate two-color hierarchy (green calibration,
-          ochre unknown with matching bold label), equation set in INK_SOFT as secondary
-          text.'
+          ochre unknown with a matching bold read-out), equation set in INK_SOFT as
+          secondary text.'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
         passed: true
-        comment: 'Beyond baseline: thin 0.6 domain/ticks, no grid for a sparse fit,
-          label placement chosen clear of the band and line, equation placed in the
-          free corner.'
+        comment: 'Beyond baseline: thin 0.6 domain and ticks, no grid for a sparse
+          fit, page-colored marker outlines, labels placed in free areas clear of
+          the band and line.'
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -129,7 +128,7 @@ review:
         comment: The read-out label states the derived concentration (8.3 mg/L) at
           the focal point, making the determination the story.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -137,14 +136,14 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Scatter of standards + regression line + band + unknown projection:
-          correct type.'
+        comment: 'Scatter of standards with regression line, prediction band and unknown
+          projection: correct type.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and C1–C4 present: equation and R2 on plot, prediction
+        comment: 'All Notes and C1-C4 present: equation and R² on plot, prediction
           band behind line and markers, unknown on the line with dashed lines to both
           axes, unit on x.'
       - id: SC-03
@@ -152,15 +151,15 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: x/y correct, axes fitted with a small margin below zero, round ticks
-          every 1 mg/L and 0.1 absorbance.
+        comment: x/y correct, axes fitted with a small margin, round ticks every 1
+          mg/L and 0.1 absorbance.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the shaded prediction band has no key or label
-          (defect line).
+        passed: true
+        comment: Title format correct; the band is directly labelled '95% prediction
+          interval' and the unknown is labelled; single series otherwise.
     data_quality:
       score: 15
       max: 15
@@ -170,22 +169,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Blank, linear range, slight scatter, prediction band and unknown
-          read-out all shown.
+        comment: Blank at zero, linear range, slight scatter, band widening toward
+          the ends, unknown read-out all shown.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: UV-Vis spectrophotometric calibration, a real neutral lab scenario.
+        comment: UV-Vis spectrophotometric calibration standards, a real neutral lab
+          scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
         comment: 'Checked: slope 0.0453 vs epsilon*l = 0.045 (line 39); intercept
-          0.0024; unknown (0.38-0.0024)/0.0453 = 8.34 mg/L matches the 8.3 read off
-          the x axis; t quantile from scipy for n-2 df.'
+          0.0024; unknown (0.38-0.0024)/0.0453 = 8.34 mg/L, matching the 8.3 read
+          off the x axis; t quantile from scipy with n-2 df. No Check values in the
+          spec.'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +196,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-to-bottom, no functions or classes.
+        comment: Top to bottom, no functions or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,8 +214,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate; closed-form slope/intercept is a handful of lines (no
-          deduction).
+        comment: Appropriate; the closed-form slope and intercept are a handful of
+          lines (no deduction).
       - id: CQ-05
         name: Output & API
         score: 1
@@ -230,27 +231,26 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Layered charts with shared scales, transform_regression, declarative
-          tooltips, configure_* chrome.
+        comment: Layered charts on shared scales, transform_regression for the fit
+          line, mark_area with y/y2 for the band, declarative tooltips.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: 'selection_point(pointerover, nearest) driving alt.condition marker
-          size, plus .interactive() pan/zoom in the HTML: Vega-Lite-specific declarative
-          interaction.'
+        comment: 'selection_point(on=''pointerover'', nearest=True) driving alt.condition
+          marker size, plus .interactive() pan/zoom: Vega-Lite declarative interaction.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-11-30T19:42:03Z'
+  rendered_at: '2026-11-30T19:50:17Z'
 impl_tags:
   dependencies:
   - scipy
   - pillow
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
   - hover-tooltips
   - html-export
   patterns:

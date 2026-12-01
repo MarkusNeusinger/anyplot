@@ -12,119 +12,117 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 83
 review:
   strengths:
-  - 'Complete spec compliance: all NMR features implemented (reversed x-axis, four
-    multiplets with correct splitting patterns, TMS reference, labeled peaks, clean
-    baseline)'
-  - Physically accurate synthetic data — Lorentzian peak shapes with correct multiplicities
-    and realistic J-coupling constants
-  - Both light and dark themes render correctly with proper chrome token adaptation
-    (no dark-on-dark failures)
-  - 'Domain-appropriate design: removing y-axis tick labels, dashed vertical guides
-    at peak centers, subtle area fill — publication-quality aesthetic'
-  - 'Excellent data quality: ethanol is the canonical 1H NMR teaching example with
-    well-known, verifiable chemical shifts'
+  - 'Realistic ethanol spectrum: Lorentzian 1:2:1 triplet and 1:3:3:1 quartet with
+    evenly spaced, resolved lines and a sharp TMS singlet at the right end of the
+    reversed axis'
+  - 'Clean NMR chrome in both themes: y ticks removed for arbitrary units, subtle
+    x grid, theme-token text throughout'
+  - Idiomatic plotnine layering with per-layer data frames and inherit_aes=False
   weaknesses:
-  - The "baseline" italic annotation (size=2.5mm, ~7pt) is very small and may become
-    illegible at mobile scale (~400px width) — consider increasing to size=3.0mm or
-    removing
-  - 'DE-02 could be pushed further: the bottom x-axis spine line could be removed
-    for an even cleaner open-baseline look typical of printed NMR spectra, and the
-    area fill alpha could be slightly increased (0.12–0.15) for better visibility
-    in the dark render'
-  - panel_grid_major_x=element_line(alpha=0.15) — alpha may not be an element_line
-    parameter in all plotnine versions; using an rgba hex color would be more robust
+  - 'VQ-01 (both): the peak labels render at about 3.5 pt (TMS label about 3 pt, ''baseline''
+    note about 2.5 pt), far below the 8 pt tick-label reference, and read small although
+    they carry the plot''s key values → about 8 pt (+4.5 pt). Likely cause: geom_text
+    size=3.5 / size=3.0 and annotate size=2.5 are passed as points, not mm.'
+  - 'SC-03 (both): the peak markers sit at hand-typed heights (peak_y 1.40 and 1.05)
+    that miss the line tops: the CH₃ centre line pokes above its dot and the CH₂ dot
+    floats below its inner lines → place each marker at a line''s actual maximum,
+    computed from the data. Likely cause: the peak_y list in labels_df.'
+  - 'Suggestion: drop the italic ''baseline'' note; the flat trace already shows the
+    baseline.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct
-      Chrome: Title "¹H NMR of Ethanol · spectrum-nmr · python · plotnine · anyplot.ai" in dark ink, fully readable. X-axis label "Chemical Shift (ppm)" and Y-axis label "Intensity" in dark ink, readable. X-axis tick labels (5.0, 4.5, ..., 0.0) in dark soft ink, readable. Y-axis tick labels hidden (correct for NMR arbitrary units). Peak annotation labels (CH₃ triplet/1.18 ppm, CH₂ quartet/3.69 ppm, OH singlet/2.61 ppm, TMS/0.00) in dark ink, readable. Baseline italic annotation in muted ink, small but visible.
-      Data: Brand green (#009E73) spectral line with Lorentzian peaks. Subtle area fill in same green at alpha=0.08. Circle markers at peak annotation points. Dashed vertical reference lines at peak centers in brand green at alpha=0.12. All data elements clearly distinguishable from warm off-white background.
-      Legibility verdict: PASS
+      Background: warm off-white #FAF8F1.
+      Chrome: title '¹H NMR of Ethanol · spectrum-nmr · python · plotnine · anyplot.ai' in dark ink; x-axis 'Chemical Shift (ppm)' with ticks 5.0 to 0.0 every 0.5, reversed; 'Intensity' y title in muted ink, no y ticks; subtle vertical grid. Peak labels (CH₂ quartet 3.69 ppm, OH singlet 2.61 ppm, CH₃ triplet 1.18 ppm) bold dark but very small; TMS 0.00 label and italic 'baseline' note even smaller.
+      Data: one #009E73 trace with faint green area fill, a 1:3:3:1 quartet near 3.69, singlet at 2.61, 1:2:1 triplet at 1.18, TMS singlet at 0; green dots on each labelled peak with dotted leaders, faint dashed green guides at the three main peaks. The CH₃ centre line pokes above its dot; the CH₂ dot sits below the inner line tops.
+      Legibility verdict: PASS (peak labels small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct
-      Chrome: Title in near-white (#F0EFE8), fully readable against dark background. Axis labels "Chemical Shift (ppm)" and "Intensity" in near-white, readable. Tick labels in soft near-white (#B8B7B0), readable. Peak annotation labels rendered in near-white/light text, readable. No dark-on-dark failures detected — all text elements properly adapted to dark theme.
-      Data: Brand green (#009E73) spectral line and area fill — identical to light render, data colors unchanged. All peaks clearly visible against dark background.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis title and peak labels in light ink, ticks in soft light grey, no dark-on-dark text; grid subtle.
+      Data: the same #009E73 trace, markers and guides as the light render.
+      Legibility verdict: PASS (peak labels small)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: All primary text readable in both themes. Tertiary baseline annotation
-          at 2.5mm is borderline small for mobile scale.
+        comment: Title, axis titles and ticks readable in both themes; the peak labels
+          (geom_text size 3.5), the TMS label (3.0) and the 'baseline' note (2.5)
+          render far below the 8 pt tick-label reference (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data collisions. Annotation leader lines well-spaced.
+        comment: No text collides with text or with the trace; leader lines clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Spectral line, markers, area fill all clearly visible in both themes.
+        comment: Trace at size 1.0 with markers at the labelled peaks, clearly visible
+          on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series using brand green, inherently CVD-safe.
+        comment: Single brand-green series, CVD-safe, strong contrast on both backgrounds
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas correct. Title ~70% width as expected. No clipping.
+        comment: 3200x1800, spectrum fills the panel, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift (ppm) with units, Intensity appropriate for NMR. Title
-          has descriptive prefix.
+        comment: '''Chemical Shift (ppm)'' with unit; ''Intensity'' in arbitrary units,
+          which the spec permits'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. Backgrounds #FAF8F1 light / #1A1A17 dark.
-          Both renders correct.'
+        comment: '#009E73 series; #FAF8F1 / #1A1A17 backgrounds; chrome from theme
+          tokens in both renders'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Professional NMR aesthetic with Lorentzian peaks, area fill, dashed
-          vertical guides, leader line annotations. Above generic defaults.
+        comment: Bold main peak labels against a muted, lighter TMS label; faint area
+          fill under the trace
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Top/right spines removed, y-axis ticks hidden, subtle grid. Could
-          go further by removing bottom spine.
+        comment: Y ticks and y axis line removed for arbitrary units, dotted leader
+          lines from peak to label, faint dashed peak guides
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Clear focal hierarchy with labeled peak annotations. Reversed x-axis
-          signals domain awareness. TMS de-emphasized appropriately.
+        comment: Assigned multiplets emphasized, TMS reference de-emphasized as a
+          secondary marker
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -132,29 +130,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct NMR spectrum: intensity vs. chemical shift with reversed
-          x-axis.'
+        comment: 'NMR spectrum: one continuous trace of intensity against reversed
+          chemical shift'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis reversed, correct splitting patterns, peak labels, TMS reference,
-          clean baseline.
+        comment: Reversed x axis (C1), sharp resolved lines (C2), 1:2:1 triplet and
+          1:3:3:1 quartet (C3), labelled peaks (C4), TMS at 0 ppm at the right end
+          (C5)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
         passed: true
-        comment: Chemical shift on x (0-5 ppm reversed), intensity on y, all four
-          peak groups visible.
+        comment: 'Peak markers at hand-typed heights (1.40, 1.05) miss the line tops:
+          the CH3 centre line pokes above its dot, the CH2 dot floats between its
+          lines (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct with descriptive prefix. No legend needed for
-          single-series.
+        comment: Title '¹H NMR of Ethanol · spectrum-nmr · python · plotnine · anyplot.ai';
+          single series, no legend needed (N/A)
     data_quality:
       score: 15
       max: 15
@@ -164,22 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All NMR features: multiplets, TMS, baseline noise, area fill, vertical
-          guides, annotated assignments.'
+        comment: Singlet, triplet, quartet and reference singlet with baseline between
+          signals
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ethanol is canonical, neutral. Chemical shifts and J-coupling physically
-          accurate.
+        comment: Ethanol, the canonical 1H NMR example
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-5 ppm range correct for ethanol. 6000 data points for sharp resolution.
-          Lorentzian shapes physically motivated.
+        comment: Spec has no Check values; checked shifts 1.18 (CH3), 2.61 (OH), 3.69
+          (CH2), 0.00 (TMS) against the axis and the data code; 0.07 ppm spacing is
+          ~7 Hz at 100 MHz
     code_quality:
       score: 10
       max: 10
@@ -189,34 +189,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural code, no functions or classes.
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) for baseline noise.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All 20 plotnine imports used; numpy, pandas, os, sys all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean layer composition, separate DataFrames for annotation groups.
-          No fake UI.
+        comment: Plain layer composition, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png with dpi=400, width=8, height=4.5, units=in.
+        comment: Saves plot-{THEME}.png at 8x4.5 in, dpi=400, current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -224,16 +223,24 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Correct inherit_aes=False, scale_x_reverse, coord_cartesian, scale_y_continuous(breaks=[]).
-          Minor sys.path hack is inelegant.
+        comment: Grammar layering with per-layer data and inherit_aes=False, scale_x_reverse,
+          coord_cartesian(expand=False), scale_y_continuous(breaks=[])
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: 'Six geom layers composed: area+vline+line+point+segment+text. Demonstrates
-          plotnine composability and grammar-of-graphics strength.'
+        passed: false
+        comment: geom_area + geom_vline + geom_line + geom_point + geom_segment +
+          geom_text composed from separate data frames — grammar-of-graphics layer
+          composition
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 15458
+    code: no_visible_improvement
+    note: '#15458 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:

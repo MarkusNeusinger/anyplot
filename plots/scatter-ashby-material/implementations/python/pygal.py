@@ -1,10 +1,12 @@
 """ anyplot.ai
 scatter-ashby-material: Ashby Material Selection Chart
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 84/100 | Updated: 2026-06-03
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-11-30
 """
 
+import math
 import os
+import re
 import sys
 
 
@@ -13,11 +15,9 @@ import sys
 _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if os.path.abspath(p) != _script_dir and p != ""]
 
-import math
-import xml.etree.ElementTree as ET
-
 import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 from scipy.spatial import ConvexHull
@@ -29,82 +29,149 @@ PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — canonical order, first 7 slots for 7 material families
-IMPRINT_PALETTE = (
-    "#009E73",  # Metals — brand green
-    "#C475FD",  # Ceramics — lavender
-    "#4467A3",  # Polymers — blue
-    "#BD8233",  # Composites — ochre
-    "#AE3030",  # Elastomers — matte red
-    "#2ABCCD",  # Foams — cyan
-    "#954477",  # Natural Materials — rose
-    "#99B314",  # (palette slot 8, unused)
+# Imprint palette: all eight positions, one per material family in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+GUIDE_INDICES = (0.01, 0.0001)  # constant-E/rho guide lines (GPa per kg/m³)
+
+# Columns: set these to your table's column names
+MATERIAL = "Material"  # role: material
+FAMILY = "Family"  # role: family
+DENSITY = "Density (kg/m³)"  # role: property_x
+MODULUS = "Young's Modulus (GPa)"  # role: property_y
+
+# Data: replace this block with your own table, for example df = pd.read_csv("materials.csv")
+rng = np.random.default_rng(42)
+catalogue = [
+    ("Metals", "Steel", 7850, 200),
+    ("Metals", "Aluminium", 2700, 69),
+    ("Metals", "Titanium", 4500, 116),
+    ("Metals", "Copper", 8900, 117),
+    ("Metals", "Nickel", 8900, 200),
+    ("Metals", "Cast iron", 7130, 108),
+    ("Metals", "Magnesium", 1740, 45),
+    ("Metals", "Tungsten", 19300, 411),
+    ("Metals", "Brass", 8500, 100),
+    ("Metals", "Bronze", 8800, 110),
+    ("Metals", "Ductile iron", 7200, 170),
+    ("Metals", "Stainless steel", 7900, 193),
+    ("Metals", "Inconel", 8440, 205),
+    ("Metals", "Zinc", 7300, 50),
+    ("Ceramics", "Alumina", 3950, 370),
+    ("Ceramics", "Silicon carbide", 3210, 450),
+    ("Ceramics", "Zirconia", 5680, 200),
+    ("Ceramics", "Silicon nitride", 3180, 310),
+    ("Ceramics", "Boron carbide", 2520, 460),
+    ("Ceramics", "Glass", 2500, 70),
+    ("Ceramics", "Concrete", 2400, 65),
+    ("Ceramics", "Mullite", 3580, 300),
+    ("Ceramics", "Tungsten carbide", 15600, 680),
+    ("Ceramics", "Titanium carbide", 4930, 450),
+    ("Polymers", "HDPE", 960, 1.1),
+    ("Polymers", "Polypropylene", 910, 1.5),
+    ("Polymers", "Nylon 6", 1140, 2.8),
+    ("Polymers", "PET", 1190, 3.1),
+    ("Polymers", "Polycarbonate", 1200, 2.4),
+    ("Polymers", "PVC", 1370, 2.8),
+    ("Polymers", "ABS", 1050, 2.3),
+    ("Polymers", "PMMA", 1300, 3.6),
+    ("Polymers", "Polystyrene", 1050, 3.2),
+    ("Polymers", "Epoxy", 1400, 3.3),
+    ("Polymers", "PTFE", 2170, 0.5),
+    ("Polymers", "Phenolic", 1250, 3.5),
+    ("Composites", "CFRP", 1550, 140),
+    ("Composites", "GFRP", 2000, 40),
+    ("Composites", "Aramid/epoxy", 1380, 76),
+    ("Composites", "Carbon/PEEK", 1600, 70),
+    ("Composites", "Glass mat", 1900, 25),
+    ("Composites", "Boron/epoxy", 2100, 210),
+    ("Composites", "Al-SiC", 2900, 120),
+    ("Composites", "Paper laminate", 1100, 8),
+    ("Elastomers", "Natural rubber", 930, 0.003),
+    ("Elastomers", "Neoprene", 1100, 0.007),
+    ("Elastomers", "Polyurethane", 1240, 0.005),
+    ("Elastomers", "Butyl rubber", 920, 0.001),
+    ("Elastomers", "Silicone", 1200, 0.025),
+    ("Elastomers", "EPDM", 860, 0.004),
+    ("Elastomers", "Fluoroelastomer", 1850, 0.008),
+    ("Elastomers", "Nitrile rubber", 940, 0.004),
+    ("Foams", "Polystyrene foam", 30, 0.025),
+    ("Foams", "Flexible PU foam", 25, 0.012),
+    ("Foams", "Rigid PU foam", 80, 0.07),
+    ("Foams", "PVC foam", 300, 1.0),
+    ("Foams", "Cork", 35, 0.035),
+    ("Foams", "Aluminium foam", 500, 3.5),
+    ("Foams", "PE foam", 120, 0.03),
+    ("Foams", "Syntactic foam", 160, 3.5),
+    ("Natural Materials", "Oak", 700, 12),
+    ("Natural Materials", "Pine", 500, 9),
+    ("Natural Materials", "Bamboo", 700, 18),
+    ("Natural Materials", "Cortical bone", 1900, 20),
+    ("Natural Materials", "Balsa", 160, 3.5),
+    ("Natural Materials", "Leather", 860, 0.3),
+    ("Natural Materials", "Horn", 1200, 3.5),
+    ("Natural Materials", "Ivory", 1850, 15),
+]
+jitter = rng.normal(1.0, 0.03, (len(catalogue), 2))
+df = pd.DataFrame(
+    {
+        MATERIAL: [row[1] for row in catalogue],
+        FAMILY: [row[0] for row in catalogue],
+        DENSITY: [round(row[2] * jit[0], 1) for row, jit in zip(catalogue, jitter, strict=True)],
+        MODULUS: [round(row[3] * jit[1], 5) for row, jit in zip(catalogue, jitter, strict=True)],
+    }
 )
 
-# Data — Density (kg/m³) vs Young's Modulus (GPa) for common engineering materials
-np.random.seed(42)
+# Plot: reads only df and the constants above
+# Rows without both properties cannot sit on a log-log chart; keep each family's rows together
+df = df.dropna(subset=[DENSITY, MODULUS]).astype({DENSITY: float, MODULUS: float})
+families = list(df[FAMILY].unique())
+df = pd.concat([df[df[FAMILY] == name] for name in families], ignore_index=True)
+family_colors = {name: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, name in enumerate(families)}
+family_sizes = df.groupby(FAMILY, sort=False).size().tolist()
 
-families = {
-    "Metals": {
-        "density": [7850, 2700, 4500, 8900, 8900, 7130, 1740, 19300, 8500, 8800, 7200, 7900, 8440, 7300],
-        "modulus": [200, 69, 116, 117, 200, 108, 45, 411, 100, 110, 170, 193, 205, 50],
-    },
-    "Ceramics": {
-        "density": [3950, 3210, 5680, 3180, 2520, 2500, 2400, 3580, 15600, 4930],
-        "modulus": [370, 450, 200, 310, 460, 70, 65, 300, 680, 450],
-    },
-    "Polymers": {
-        "density": [960, 910, 1140, 1190, 1200, 1370, 1050, 1300, 1050, 1400, 2170, 1250],
-        "modulus": [1.1, 1.5, 2.8, 3.1, 2.4, 2.8, 2.3, 3.6, 3.2, 3.3, 0.5, 3.5],
-    },
-    "Composites": {
-        "density": [1550, 2000, 1380, 1600, 1900, 2100, 2900, 1100],
-        "modulus": [140, 40, 76, 70, 25, 210, 120, 8],
-    },
-    "Elastomers": {
-        "density": [930, 1100, 1240, 920, 1200, 860, 1850, 940],
-        "modulus": [0.003, 0.007, 0.005, 0.001, 0.025, 0.004, 0.008, 0.004],
-    },
-    "Foams": {
-        "density": [30, 25, 80, 300, 35, 500, 120, 160],
-        "modulus": [0.025, 0.012, 0.07, 1.0, 0.035, 3.5, 0.03, 3.5],
-    },
-    "Natural Materials": {
-        "density": [700, 500, 700, 1900, 160, 860, 1200, 1850],
-        "modulus": [12, 9, 18, 20, 3.5, 0.3, 3.5, 15],
-    },
-}
+# Decade ticks (1, 2, ..., 9 per decade) with 1 and 3 labeled, spanning the data
+dec_lo = math.floor(math.log10(df[DENSITY].min()))
+dec_hi = math.ceil(math.log10(df[DENSITY].max()))
+x_ticks = [m * 10**k for k in range(dec_lo, dec_hi + 1) for m in range(1, 10)]
+x_ticks = [t for t in x_ticks if df[DENSITY].min() * 0.9 <= t <= df[DENSITY].max() * 1.1]
+x_major = [m * 10**k for k in range(dec_lo, dec_hi + 1) for m in (1, 3) if m * 10**k in x_ticks]
 
-family_names = list(families.keys())
-FAMILY_COLORS = IMPRINT_PALETTE[: len(family_names)]
+# Same ticks on the modulus axis, so minor y tick labels no longer print on top of each other
+ylo = math.floor(math.log10(df[MODULUS].min()))
+yhi = math.ceil(math.log10(df[MODULUS].max()))
+y_ticks = [m * 10.0**k for k in range(ylo, yhi + 1) for m in range(1, 10)]
+y_ticks = [round(t, 6) for t in y_ticks if df[MODULUS].min() * 0.9 <= t <= df[MODULUS].max() * 1.1]
+y_major = [round(m * 10.0**k, 6) for k in range(ylo, yhi + 1) for m in (1, 3) if round(m * 10.0**k, 6) in y_ticks]
 
-# Style — Imprint palette + theme-adaptive chrome
 custom_style = Style(
     background=PAGE_BG,
     plot_background=PAGE_BG,
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=FAMILY_COLORS,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=tuple(IMPRINT_PALETTE),
     opacity=0.80,
     opacity_hover=0.95,
     title_font_size=66,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
     legend_font_size=44,
     value_font_size=36,
     tooltip_font_size=36,
 )
 
-# Chart — 3200×1800 landscape canvas (hard rule)
-TITLE = "scatter-ashby-material · python · pygal · anyplot.ai"
+# Chart: 3200×1800 landscape canvas
 chart = pygal.XY(
     width=3200,
     height=1800,
     style=custom_style,
-    title=TITLE,
-    x_title="Density (kg/m³)",
-    y_title="Young's Modulus (GPa)",
+    title="scatter-ashby-material · python · pygal · anyplot.ai",
+    x_title=DENSITY,
+    y_title=MODULUS,
     show_legend=True,
     legend_at_bottom=True,
     legend_at_bottom_columns=4,
@@ -124,235 +191,114 @@ chart = pygal.XY(
     truncate_legend=20,
     truncate_label=16,
     show_minor_x_labels=False,
+    show_minor_y_labels=False,
 )
+chart.x_labels = x_ticks
+chart.x_labels_major = x_major
+chart.y_labels = y_ticks
+chart.y_labels_major = y_major
 
-# Restrict x-axis to decade tick marks only — set all sub-decade ticks explicitly
-# so show_minor_x_labels=False can suppress non-major ones
-chart.x_labels = [
-    10,
-    20,
-    30,
-    40,
-    50,
-    60,
-    70,
-    80,
-    90,
-    100,
-    200,
-    300,
-    400,
-    500,
-    600,
-    700,
-    800,
-    900,
-    1000,
-    2000,
-    3000,
-    4000,
-    5000,
-    6000,
-    7000,
-    8000,
-    9000,
-    10000,
-    20000,
-]
-chart.x_labels_major = [30, 100, 300, 1000, 3000, 10000]
-
-# Add data with slight jitter for visual separation within families
-jitter = np.random.normal(1.0, 0.03, (250, 2))
-idx = 0
-for family_name, fdata in families.items():
-    points = []
-    for d, m in zip(fdata["density"], fdata["modulus"], strict=False):
-        jd = d * jitter[idx % 250, 0]
-        jm = m * jitter[idx % 250, 1]
-        idx += 1
-        points.append(
-            {"value": (round(jd, 1), round(jm, 5)), "label": f"{family_name} — ρ={jd:,.0f} kg/m³, E={jm:.3g} GPa"}
-        )
-    chart.add(family_name, points)
+for name in families:
+    members = df[df[FAMILY] == name]
+    chart.add(
+        name,
+        [
+            {"value": (d, m), "label": f"{mat} — ρ={d:,.0f} kg/m³, E={m:.3g} GPa"}
+            for mat, d, m in zip(members[MATERIAL], members[DENSITY], members[MODULUS], strict=True)
+        ],
+    )
 
 # Save interactive HTML before post-processing — preserves pygal's JS tooltips
 with open(f"plot-{THEME}.html", "wb") as f:
     f.write(chart.render())
 
-# Render SVG for post-processing (PNG only)
-svg_bytes = chart.render()
-svg_string = svg_bytes.decode("utf-8")
+# Post-process the SVG for the PNG: family hulls, family labels, guide lines
+svg = chart.render().decode("utf-8")
 
-ET.register_namespace("", "http://www.w3.org/2000/svg")
-ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-root = ET.fromstring(svg_string)
+# Rendered circle centres, in series order, split into one array per family
+dots = list(re.finditer(r'<circle cx="([-\d.e]+)" cy="([-\d.e]+)"', svg))
+all_px = np.array([(float(m.group(1)), float(m.group(2))) for m in dots])
+family_px = np.split(all_px, np.cumsum(family_sizes)[:-1])
 
-# Extract circle positions per series
-series_circles = {}
-for g in root.iter("{http://www.w3.org/2000/svg}g"):
-    cls = g.get("class", "")
-    if cls.startswith("series serie-"):
-        parts = cls.split()
-        serie_idx = int(parts[1].replace("serie-", ""))
-        circles = []
-        for circle in g.iter("{http://www.w3.org/2000/svg}circle"):
-            cx = circle.get("cx")
-            cy = circle.get("cy")
-            if cx and cy:
-                circles.append((float(cx), float(cy)))
-        if circles and serie_idx not in series_circles:
-            series_circles[serie_idx] = circles
+# Data → pixel mapping, fitted on every rendered point in log space
+log_x = np.log10(df[DENSITY].to_numpy())
+log_y = np.log10(df[MODULUS].to_numpy())
+x_fit = np.polyfit(log_x, all_px[:, 0], 1)
+y_fit = np.polyfit(log_y, all_px[:, 1], 1)
 
-# Build convex hull regions group
-hulls_group = ET.Element("{http://www.w3.org/2000/svg}g")
-hulls_group.set("class", "hull-regions")
-
-for serie_idx, circles in series_circles.items():
-    if serie_idx >= len(family_names):
-        continue
-    color = FAMILY_COLORS[serie_idx]
-    pts = np.array(circles)
-
+# Convex hull regions, inserted behind the dots in the same coordinate frame
+hulls = ""
+hull_planes = {}
+x_lo, y_lo = all_px.min(axis=0)
+x_hi, y_hi = all_px.max(axis=0)
+for name, pts in zip(families, family_px, strict=True):
+    color = family_colors[name]
     try:
-        hull = ConvexHull(pts)
-        verts = pts[hull.vertices]
-        centroid = verts.mean(axis=0)
-        dirs = verts - centroid
+        verts = pts[ConvexHull(pts).vertices]
+        dirs = verts - verts.mean(axis=0)
         norms = np.linalg.norm(dirs, axis=1, keepdims=True)
-        norms = np.where(norms == 0, 1, norms)
-        expanded = verts + (dirs / norms) * 22  # 22-px outward padding
-        points_str = " ".join(f"{x:.1f},{y:.1f}" for x, y in expanded)
-        poly = ET.SubElement(hulls_group, "{http://www.w3.org/2000/svg}polygon")
-        poly.set("points", points_str)
-        poly.set("fill", color)
-        poly.set("fill-opacity", "0.14")
-        poly.set("stroke", color)
-        poly.set("stroke-opacity", "0.55")
-        poly.set("stroke-width", "3")
-        poly.set("stroke-linejoin", "round")
+        outline = verts + dirs / np.where(norms == 0, 1, norms) * 22  # outward padding
+        outline = np.clip(outline, [x_lo, y_lo], [x_hi, y_hi])  # keep the region inside the plot area
+        hull_planes[name] = ConvexHull(outline).equations
     except Exception:
-        # Fallback: padded bounding box
-        x0, x1 = pts[:, 0].min() - 18, pts[:, 0].max() + 18
-        y0, y1 = pts[:, 1].min() - 18, pts[:, 1].max() + 18
-        poly = ET.SubElement(hulls_group, "{http://www.w3.org/2000/svg}polygon")
-        poly.set("points", f"{x0:.1f},{y0:.1f} {x1:.1f},{y0:.1f} {x1:.1f},{y1:.1f} {x0:.1f},{y1:.1f}")
-        poly.set("fill", color)
-        poly.set("fill-opacity", "0.14")
-        poly.set("stroke", color)
-        poly.set("stroke-opacity", "0.55")
-        poly.set("stroke-width", "3")
+        x0, y0 = pts.min(axis=0) - 18
+        x1, y1 = pts.max(axis=0) + 18
+        outline = np.array([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+    corners = " ".join(f"{x:.1f},{y:.1f}" for x, y in outline)
+    hulls += (
+        f'<polygon points="{corners}" fill="{color}" fill-opacity="0.14" stroke="{color}" '
+        f'stroke-opacity="0.55" stroke-width="3" stroke-linejoin="round"/>'
+    )
+first_series = svg.rfind('<g class="series serie-0', 0, dots[0].start())
+svg = svg[:first_series] + f'<g class="hull-regions">{hulls}</g>' + svg[first_series:]
 
-# Insert hulls group behind the series dots — find parent of first series group
-series_parent = None
-for g in root.iter("{http://www.w3.org/2000/svg}g"):
-    for child in list(g):
-        if child.get("class", "").startswith("series serie-0"):
-            series_parent = g
-            break
-    if series_parent is not None:
-        break
+# Family labels: below the hull, else left of it, else above it; the first spot clear of other families' regions
+overlay = ""
+for name, pts in zip(families, family_px, strict=True):
+    cx, cy = np.median(pts[:, 0]), np.median(pts[:, 1])
+    spots = [
+        ("middle", cx, pts[:, 1].max() + 60),
+        ("end", pts[:, 0].min() - 25, cy),
+        ("middle", cx, pts[:, 1].min() - 45),
+    ]
+    spots = [spot for spot in spots if y_lo + 30 < spot[2] < y_hi]
+    free = [
+        spot
+        for spot in spots
+        if not any(
+            np.all(planes @ [spot[1] + dx, spot[2] - dy, 1] <= 0)
+            for other, planes in hull_planes.items()
+            if other != name
+            for dx in (-70, 0, 70)
+            for dy in (0, 20, 40)
+        )
+    ]
+    anchor, lx, y = (free or spots)[0]
+    overlay += (
+        f'<text x="{lx:.1f}" y="{y:.1f}" font-family="Helvetica, Arial, sans-serif" '
+        f'font-size="44" font-weight="bold" fill="{family_colors[name]}" text-anchor="{anchor}" '
+        f'stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{name.replace("&", "&amp;").replace("<", "&lt;")}</text>'
+    )
 
-if series_parent is not None:
-    first_series_idx = 0
-    for i, child in enumerate(list(series_parent)):
-        if child.get("class", "").startswith("series"):
-            first_series_idx = i
-            break
-    series_parent.insert(first_series_idx, hulls_group)
-else:
-    root.append(hulls_group)
-
-# Family name labels at cluster centroids
-labels_group = ET.SubElement(root, "{http://www.w3.org/2000/svg}g")
-labels_group.set("class", "family-labels")
-
-label_offsets = {
-    "Metals": (0, -58),
-    "Ceramics": (0, -58),
-    "Polymers": (-100, -55),
-    "Composites": (80, 70),
-    "Elastomers": (-100, -50),
-    "Foams": (120, -50),
-    "Natural Materials": (150, -55),
-}
-
-for serie_idx, circles in series_circles.items():
-    if serie_idx >= len(family_names):
+# Guide lines of constant E/rho: log E = log rho + log index, clipped to the data range
+for index in GUIDE_INDICES:
+    shift = math.log10(index)
+    start = max(log_x.min(), log_y.min() - shift)
+    end = min(log_x.max(), log_y.max() - shift)
+    if start >= end:
         continue
-    name = family_names[serie_idx]
-    color = FAMILY_COLORS[serie_idx]
-    pts = np.array(circles)
-    cx_med = float(np.median(pts[:, 0]))
-    cy_med = float(np.median(pts[:, 1]))
-    ox, oy = label_offsets.get(name, (0, -42))
+    x1, x2 = np.polyval(x_fit, [start, end])
+    y1, y2 = np.polyval(y_fit, [start + shift, end + shift])
+    overlay += (
+        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{INK_MUTED}" '
+        f'stroke-width="3" stroke-dasharray="14,7" opacity="0.55"/>'
+        f'<text x="{x2 - 12:.1f}" y="{y2 - 14:.1f}" font-family="Helvetica, Arial, sans-serif" font-size="36" '
+        f'font-style="italic" fill="{INK_MUTED}" text-anchor="end" stroke="{PAGE_BG}" stroke-width="6" '
+        f'paint-order="stroke">E/ρ = {index:g}</text>'
+    )
 
-    text_el = ET.SubElement(labels_group, "{http://www.w3.org/2000/svg}text")
-    text_el.set("x", f"{cx_med + ox:.1f}")
-    text_el.set("y", f"{cy_med + oy:.1f}")
-    text_el.set("font-family", "Helvetica, Arial, sans-serif")
-    text_el.set("font-size", "28")
-    text_el.set("font-weight", "bold")
-    text_el.set("fill", color)
-    text_el.set("text-anchor", "middle" if ox == 0 else "start")
-    text_el.set("stroke", PAGE_BG)
-    text_el.set("stroke-width", "6")
-    text_el.set("paint-order", "stroke")
-    text_el.text = name
+# Overlay shares the plot group's offset so pixel positions match the circles
+shift_x, shift_y = re.search(r'<g transform="translate\(([-\d.]+),? ([-\d.]+)\)" class="plot">', svg).groups()
+svg = svg.replace("</svg>", f'<g transform="translate({shift_x}, {shift_y})">{overlay}</g></svg>')
 
-# E/ρ performance index guide lines (log-log: slope=1 lines)
-all_cx = [cx for circles in series_circles.values() for cx, cy in circles]
-all_cy = [cy for circles in series_circles.values() for cx, cy in circles]
-
-if all_cx and all_cy:
-    svg_x_min, svg_x_max = min(all_cx), max(all_cx)
-    svg_y_min, svg_y_max = min(all_cy), max(all_cy)
-
-    log_x_min = math.log10(min(d for f in families.values() for d in f["density"]) * 0.9)
-    log_x_max = math.log10(max(d for f in families.values() for d in f["density"]) * 1.1)
-    log_y_min = math.log10(min(m for f in families.values() for m in f["modulus"]) * 0.9)
-    log_y_max = math.log10(max(m for f in families.values() for m in f["modulus"]) * 1.1)
-
-    guides_group = ET.SubElement(root, "{http://www.w3.org/2000/svg}g")
-    guides_group.set("class", "guide-lines")
-
-    for c_val, label_text in [(0.01, "E/ρ = 0.01"), (0.0001, "E/ρ = 10⁻⁴")]:
-        log_c = math.log10(c_val)
-        lx1, ly1 = log_x_min, log_x_min + log_c
-        if ly1 < log_y_min:
-            lx1, ly1 = log_y_min - log_c, log_y_min
-        lx2, ly2 = log_x_max, log_x_max + log_c
-        if ly2 > log_y_max:
-            lx2, ly2 = log_y_max - log_c, log_y_max
-        if ly1 > log_y_max or ly2 < log_y_min:
-            continue
-
-        sx1 = svg_x_min + (lx1 - log_x_min) / (log_x_max - log_x_min) * (svg_x_max - svg_x_min)
-        sy1 = svg_y_max - (ly1 - log_y_min) / (log_y_max - log_y_min) * (svg_y_max - svg_y_min)
-        sx2 = svg_x_min + (lx2 - log_x_min) / (log_x_max - log_x_min) * (svg_x_max - svg_x_min)
-        sy2 = svg_y_max - (ly2 - log_y_min) / (log_y_max - log_y_min) * (svg_y_max - svg_y_min)
-
-        line_el = ET.SubElement(guides_group, "{http://www.w3.org/2000/svg}line")
-        line_el.set("x1", f"{sx1:.1f}")
-        line_el.set("y1", f"{sy1:.1f}")
-        line_el.set("x2", f"{sx2:.1f}")
-        line_el.set("y2", f"{sy2:.1f}")
-        line_el.set("stroke", INK_MUTED)
-        line_el.set("stroke-width", "3")
-        line_el.set("stroke-dasharray", "14,7")
-        line_el.set("opacity", "0.55")
-
-        text_el = ET.SubElement(guides_group, "{http://www.w3.org/2000/svg}text")
-        text_el.set("x", f"{sx2 - 12:.1f}")
-        text_el.set("y", f"{sy2 - 10:.1f}")
-        text_el.set("font-family", "Helvetica, Arial, sans-serif")
-        text_el.set("font-size", "22")
-        text_el.set("fill", INK_MUTED)
-        text_el.set("text-anchor", "end")
-        text_el.set("font-style", "italic")
-        text_el.text = label_text
-
-# Serialize
-final_svg = ET.tostring(root, encoding="unicode", xml_declaration=False)
-
-# Save PNG
-cairosvg.svg2png(bytestring=final_svg.encode("utf-8"), write_to=f"plot-{THEME}.png")
+cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=f"plot-{THEME}.png")

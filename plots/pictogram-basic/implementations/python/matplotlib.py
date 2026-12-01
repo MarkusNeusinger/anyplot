@@ -1,15 +1,16 @@
 """ anyplot.ai
 pictogram-basic: Pictogram Chart (Isotype Visualization)
-Library: matplotlib 3.10.9 | Python 3.13.13
-Quality: 88/100 | Created: 2026-06-03
+Library: matplotlib 3.11.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-11-30
 """
 
 import os
 
-import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import Polygon
+import pandas as pd
+from matplotlib.lines import Line2D
+from matplotlib.patches import Circle, Rectangle
 
 
 # Theme tokens — Imprint palette chrome
@@ -20,22 +21,38 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-BRAND = "#009E73"  # Imprint palette position 1 — always first series
+# Imprint palette — position 1 (brand green) is the single series
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]
 
-# Data — estimated global fruit production (million tonnes), 1 icon = 5 Mt
-categories = ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"]
-values = [43, 32, 27, 18, 23]
-icon_unit = 5
+# Constants
+MAX_ROW_ICONS = 8  # the longest row holds about this many icons
 
+# Columns: set these to your table's column names
+FRUIT = "Fruit"  # role: category
+PRODUCTION = "Production (Mt)"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("production.csv")
+df = pd.DataFrame({FRUIT: ["Apples", "Oranges", "Bananas", "Grapes", "Mangoes"], PRODUCTION: [93, 76, 135, 79, 58]})
+
+# Plot
+df = df.dropna(subset=[PRODUCTION])
+categories = df[FRUIT].tolist()
+values = df[PRODUCTION].astype(float).tolist()
+# One icon = a round unit (1, 2 or 5 times a power of ten) that fits the largest value in about MAX_ROW_ICONS icons
+raw_unit = max(values) / MAX_ROW_ICONS
+magnitude = 10 ** np.floor(np.log10(raw_unit))
+ICON_UNIT = max(m * magnitude for m in (1, 2, 5, 10) if m * magnitude <= raw_unit * 1.0001)
 n_cats = len(categories)
-full_icons = [v // icon_unit for v in values]
-partials = [(v % icon_unit) / icon_unit for v in values]
-max_icons = max(full_icons) + 1  # 9 (8 full + 1 partial for Apples)
+full_icons = [int(v // ICON_UNIT) for v in values]
+partials = [(v % ICON_UNIT) / ICON_UNIT for v in values]
+max_icons = max(full_icons) + 1  # longest row incl. its partial icon
 
 # Layout parameters
 icon_r = 0.33  # icon radius in data units
 x_step = 0.88  # center-to-center horizontal spacing
-y_rows = list(range(n_cats - 1, -1, -1))  # [4, 3, 2, 1, 0] top → bottom
+ROW_GAP = 1.6  # vertical spacing between rows, so the rows fill the equal-aspect canvas
+y_rows = [ROW_GAP * i for i in range(n_cats - 1, -1, -1)]  # top → bottom
 
 # Figure
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
@@ -48,38 +65,32 @@ for row_idx, (n_full, frac) in enumerate(zip(full_icons, partials, strict=True))
     # Full filled icons
     for i in range(n_full):
         ax.add_patch(
-            mpatches.Circle(
-                (i * x_step, y), icon_r, facecolor=BRAND, edgecolor="none", transform=ax.transData, zorder=3
-            )
+            Circle((i * x_step, y), icon_r, facecolor=BRAND, edgecolor="none", transform=ax.transData, zorder=3)
         )
 
     # Partial icon: muted background + left-filled arc polygon
     if frac > 0:
         x_p = n_full * x_step
         ax.add_patch(
-            mpatches.Circle(
+            Circle(
                 (x_p, y), icon_r, facecolor=INK_MUTED, alpha=0.25, edgecolor="none", transform=ax.transData, zorder=2
             )
         )
-        # Build a filled polygon for the left `frac` of the circle
-        # The vertical chord is at x = x_p + icon_r*(2*frac - 1)
-        theta_chord = np.arccos(np.clip(2 * frac - 1, -1.0, 1.0))
-        n_arc = 64
-        theta_arc = np.linspace(theta_chord, 2 * np.pi - theta_chord, n_arc)
-        arc_verts = np.column_stack([x_p + icon_r * np.cos(theta_arc), y + icon_r * np.sin(theta_arc)])
-        # Close with the vertical chord (last arc point back to first)
-        poly_verts = np.vstack([arc_verts, arc_verts[[0]]])
-        ax.add_patch(
-            Polygon(poly_verts, closed=True, facecolor=BRAND, edgecolor="none", transform=ax.transData, zorder=3)
+        # Brand circle clipped to its left `frac` share
+        filled = Circle((x_p, y), icon_r, facecolor=BRAND, edgecolor="none", zorder=3)
+        ax.add_patch(filled)
+        filled.set_clip_path(
+            Rectangle((x_p - icon_r, y - icon_r), 2 * icon_r * frac, 2 * icon_r, transform=ax.transData)
         )
 
     # Value annotation at row end
     x_end = (n_full + (1 if frac > 0 else 0)) * x_step + icon_r + 0.20
-    ax.text(x_end, y, f"{values[row_idx]} Mt", fontsize=9, color=INK_SOFT, va="center", ha="left")
+    ax.text(x_end, y, f"{values[row_idx]:g} Mt", fontsize=9, color=INK_SOFT, va="center", ha="left")
 
 # Axes bounds
 ax.set_xlim(-icon_r * 2.2, (max_icons - 1) * x_step + icon_r + 1.9)
-ax.set_ylim(-0.72, n_cats - 0.28)
+ax.set_ylim(-0.9 * ROW_GAP, (n_cats - 1) * ROW_GAP + 0.9 * ROW_GAP)
+ax.set_aspect("equal", adjustable="datalim")  # keep icons circular whatever the row length
 
 # Category labels on left axis
 ax.set_yticks(y_rows)
@@ -103,7 +114,18 @@ ax.set_title(title, fontsize=title_fs, fontweight="medium", color=INK, pad=12)
 
 # Legend: unit key
 leg = ax.legend(
-    handles=[mpatches.Patch(facecolor=BRAND, label="= 5 million tonnes")],
+    handles=[
+        Line2D(
+            [],
+            [],
+            marker="o",
+            linestyle="none",
+            markersize=9,
+            markerfacecolor=BRAND,
+            markeredgecolor="none",
+            label=f"= {ICON_UNIT:g} million tonnes",
+        )
+    ],
     fontsize=8,
     loc="lower right",
     facecolor=ELEVATED_BG,

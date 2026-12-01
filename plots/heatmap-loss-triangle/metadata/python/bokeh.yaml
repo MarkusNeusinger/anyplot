@@ -2,55 +2,52 @@ library: bokeh
 language: python
 specification_id: heatmap-loss-triangle
 created: '2026-03-09T11:54:02Z'
-updated: '2026-06-03T10:10:03Z'
+updated: '2026-11-30T20:13:38Z'
 generated_by: claude-sonnet
-workflow_run: 26876911760
+workflow_run: 46502276376
 issue: 4581
-language_version: 3.13.13
-library_version: 3.9.0
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-loss-triangle/python/bokeh/plot-dark.html
-quality_score: 93
+quality_score: 86
 review:
   strengths:
-  - 'Correct actuarial loss triangle structure: upper-left actual (solid), lower-right
-    projected (semi-transparent + dashed borders) — all 100 cells annotated with thousands-formatted
-    values'
-  - 'Perfect imprint_seq colormap (green #009E73 → blue #4467A3) with correct normalization;
-    theme-adaptive chrome passes in both light and dark renders'
-  - Development factors footer and x-axis at top are exactly right per actuarial convention
-    and spec requirements
-  - 'Idiomatic bokeh usage: ColumnDataSource + transform-based color mapping + HoverTool
-    with custom tooltips + HTML export — all distinctively bokeh'
-  - Adaptive cell annotation text color (light on dark cells, dark on light cells)
-    shows attention to contrast detail
-  - All font sizes explicitly set; correct title dynamic font sizing for 89-char string
-    (38pt); all text readable in both themes
+  - 'Correct triangle: upper-left observed cells solid with page-colored separators,
+    lower-right projected cells faded with dashed ink borders; the stepped boundary
+    along the latest-evaluation diagonal is visible in both themes'
+  - imprint_seq field ramp with each theme's stops sampled into LinearColorMapper;
+    color bar on the page color in both renders
+  - Every cell label takes ink or page color by WCAG contrast against the fill as
+    drawn, so all 100 thousands-separated values read in both themes
+  - Age-to-age factors sit in a 'Factor' row of the y FactorRange, each placed with
+    bokeh's dodge() transform between the two period columns it links
+  - HoverTool on the two cell renderers with year, period, status and a {0,0}-formatted
+    amount in the HTML
   weaknesses:
-  - The evaluation-date diagonal (boundary between actual and projected cells) is
-    implicit — adding an explicit bold diagonal line or border would sharpen the actuarial
-    storytelling (DE-03)
-  - Development factors subtitle uses 24pt vs 34pt for legend and 42pt for axis labels
-    — the text hierarchy feels slightly inconsistent; raising the factors text to
-    28–30pt or making it more visually distinct would help
-  - 'DE-01 ceiling: the design is strong but doesn''t quite reach publication-ready
-    level — the actual/projected distinction could be even clearer with hatching (in
-    addition to opacity) for the projected region, and the color bar could be wider
-    for easier reading at mobile widths'
+  - 'DQ-03 (both): cumulative paid amounts fall from one period to the next in several
+    rows (2016: 24,263 → 24,060 observed; 2018: 28,951 → 28,516 → 28,331; 2020: 32,192
+    → 31,952 → 31,437), which cumulative payments cannot do → non-decreasing rows.
+    Likely cause: the np.random.normal(1.0, 0.02) multiplier on factors near 1.0 drives
+    the late links below 1; draw the noise on (factor − 1) or clip each link at 1.'
+  - 'Suggestion: thousands separators on the color-bar ticks (5,000 … 40,000) would
+    match the cell labels.'
+  - 'Suggestion: a little more space between the title and the ''Development Period
+    (Years)'' axis title would let the top block breathe.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 — correct
-      Chrome: title "Actuarial Loss Development Triangle · heatmap-loss-triangle · python · bokeh · anyplot.ai" fully visible at top in dark ink; x-axis label "Development Period (Years)" at top per actuarial convention; y-axis label "Accident Year" on left; all labels in dark ink on cream; tick labels (years 2015-2024, dev periods 1-10) clearly readable; color bar titled "Cumulative Claims ($K)" on right with tick labels; legend below with "Actual (Observed)" and "Projected (IBNR Estimate)"; development factors subtitle at bottom.
-      Data: 10×10 heatmap using imprint_seq (brand green #009E73 → blue #4467A3); upper-left triangle shows solid cells (actual/observed); lower-right triangle shows semi-transparent (alpha=0.55) cells with dashed borders (projected/IBNR); each cell annotated with thousands-formatted value; color bar scale ~5000–40000.
-      Legibility verdict: PASS — all text clearly readable, no overflow or clipping.
+      Background: warm off-white #FAF8F1 (sampled), also behind the factor row and the color bar.
+      Chrome: title 'Actuarial Loss Development Triangle · heatmap-loss-triangle · python · bokeh · anyplot.ai' in dark ink; 'Development Period (Years)' and ticks 1-10 above the grid; 'Accident Year' and 2015-2024 plus 'Factor' on the left; color bar 'Cumulative Claims ($K)' 5000-40000 on the right; legend 'Actual (Observed)' / 'Projected (IBNR Estimate)' below; soft footer 'Factor in the bottom row = growth from one period to the next'. All readable.
+      Data: 10x10 grid on the imprint_seq light field ramp (mint → brand green → deep blue); observed cells solid with page-colored separators, projected cells at 55% opacity with dashed borders, muted blue-grey to mauve; every cell carries its thousands-separated value in contrast-chosen ink; bold factors 2.500 … 1.008 in the bottom row, each between the columns it links.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 — correct
-      Chrome: all chrome elements flip correctly to light-on-dark; title, axis labels, tick labels, color bar text, legend text, and development factors subtitle all appear in off-white/light cream tones; no dark-on-dark failures; INK and INK_SOFT tokens correctly applied throughout.
-      Data: imprint_seq colormap (green→blue) identical to light render; projected cells retain semi-transparent + dashed border treatment; cell annotation text colors (fixed light/dark split based on normalized value against cell fill) remain readable because cell fills are theme-independent.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17 (sampled).
+      Chrome: title, axis titles, ticks, legend, footer, factor row and color-bar labels in light ink; no dark-on-dark text.
+      Data: same layout on the dark field ramp (dark olive → brand green → pale blue); projected cells faded with light dashed borders; the diagonal boundary is visible; cell labels switch ink per fill and all read.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -61,83 +58,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 38pt (dynamically scaled for
-          89-char string), axis labels 42pt, tick labels 34pt, cell text 22pt, legend
-          34pt, dev factors 24pt. Readable in both themes.'
+        comment: All sizes set (title 34pt, axis titles 42pt, ticks 34pt, cells and
+          factors 22pt, legend 34pt); every cell label reads in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No overlap: 100 cells each contain one annotation, elements well-spaced,
-          development factors fit on one line.'
+        comment: No text collides; factor row, legend, footer and color bar each have
+          their own space
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All cells clearly colored with imprint_seq; actual cells solid, projected
-          semi-transparent with dashed borders; both visually distinct; color bar
-          present.
+        comment: Cells fill the grid; legend swatches match the solid and the faded
+          dashed cells in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq is colorblind-safe; actual/projected distinction uses
-          redundant encoding (opacity + border style).
+        comment: Lightness ramp plus redundant opacity and dashed border for projected
+          cells; no red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas appropriate for symmetric heatmap; canvas
-          gate passed; heatmap fills ~70% of canvas; balanced margins; color bar balances
-          right side; legend and dev factors add value below.
+        comment: Grid, factor row, color bar and legend use the square canvas; the
+          footer keeps about 50 px from the bottom edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Development Period (Years)'' with unit implied by integer
-          labels; Y-axis: ''Accident Year''; both descriptive and sufficient.'
+        comment: '''Development Period (Years)'', ''Accident Year'', color bar ''Cumulative
+          Claims ($K)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq colormap confirmed: start #009E73 (r=0,g=158,b=115),
-          end #4467A3 (r=68,g=103,b=163). Light bg #FAF8F1, dark bg #1A1A17. All chrome
-          theme-adaptive in both renders.'
+        comment: 'imprint_seq field stops per theme sampled into LinearColorMapper;
+          backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Strong design: opacity-based actual/projected distinction is exactly
-          correct professional actuarial convention; dashed borders add clear redundant
-          visual cue; adaptive cell text contrast shows design care. Clearly above
-          configured defaults.'
+        comment: 'Beyond the baseline: cell ink chosen by WCAG contrast against the
+          fill as drawn, and a clear typographic hierarchy (bold title, italic axis
+          titles, soft tick ink)'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Grid completely removed (correct for heatmap); axis lines and tick
-          marks removed; legend has no border and transparent background; subtle outline
-          border. Clean and refined.
+        comment: 'Beyond the baseline: page-colored separators on actual cells against
+          dashed ink borders on projected cells, no axis lines or ticks, transparent
+          legend'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: The triangle structure + opacity flip creates an immediately legible
-          actual/projected boundary; development factors footer provides quantitative
-          context; color gradient shows magnitude. No explicit diagonal emphasis.
+        passed: false
+        comment: 'Default: the actual/projected contrast is what the Notes ask for;
+          no further focal point'
     spec_compliance:
       score: 15
       max: 15
@@ -147,32 +138,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct triangular matrix heatmap with upper-left actual and lower-right
-          projected.
+        comment: Correct 10x10 loss development triangle heatmap
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: visual distinction actual/projected, cell annotations,
-          dev factors, color intensity, legend, row/column labels all present.'
+        comment: Distinct styling, values with separators, color intensity, legend,
+          row/column labels; factors in a 'Factor' row below the triangle, each centered
+          between the two periods it links (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Rows=accident years 2015-2024, columns=development periods 1-10,
-          y_range reversed for correct chronological order. Triangle logic correct.
+        comment: Rows 2015-2024 top to bottom, columns 1-10 above, every cell at its
+          year and period; color bar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''Actuarial Loss Development Triangle · heatmap-loss-triangle
-          · python · bokeh · anyplot.ai'' — correct format with descriptive prefix.
-          Legend: ''Actual (Observed)'' and ''Projected (IBNR Estimate)''.'
+        comment: Title 'Actuarial Loss Development Triangle · heatmap-loss-triangle
+          · python · bokeh · anyplot.ai'; legend 'Actual (Observed)' / 'Projected
+          (IBNR Estimate)'
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -180,23 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows both actual and projected triangles, development factors, full
-          10x10 grid with varied values, color gradient showing magnitude range.
+        comment: Observed and projected triangles, ten development periods, the factors
+          and the single observed 2024 cell
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Insurance reserving / actuarial data is a real, neutral business
-          scenario. Accident years 2015-2024, realistic development periods.
+        comment: Cumulative paid claims ($K) of an insurance portfolio, neutral and
+          plausible
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Development factors (2.50, 1.45, 1.22... decreasing to 1.008) are
-          realistic for property/casualty insurance tail development. Cumulative amounts
-          in plausible range for small-medium portfolio.
+        comment: Factors 2.500→1.008 fall as typical for paid triangles and the factor
+          row matches dev_factors in the code; amounts 4,299 to 40,038 $K. No Check
+          values in the spec. Cumulative paid amounts fall from one period to the
+          next in several rows (defect line)
     code_quality:
       score: 10
       max: 10
@@ -206,73 +198,71 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → data generation → sources → figure →
-          glyphs → tools → chrome → save. No functions or classes.'
+        comment: Imports → theme → two short helpers (ramp_color as the library prompt
+          gives it, luminance) → column constants → Data → Plot → Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before all random calls.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, time, Path, numpy, all bokeh models,
-          selenium.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean and readable. Separation of actual/projected into separate
-          ColumnDataSources is a deliberate, clean design choice enabling selective
-          HoverTool and Legend.
+        comment: Appropriate complexity; the contrast choice per cell is short and
+          readable
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Uses current bokeh
-          API.
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png with the current bokeh
+          API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: ColumnDataSource, figure with categorical x_range/y_range, rect glyphs,
-          transform-based color mapping, HoverTool, ColorBar with LinearColorMapper,
-          Legend with LegendItem objects, add_layout — all idiomatic bokeh.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: Uses transform('value', mapper) for server-side color computation;
-          separate renderers enabling selective HoverTool per data source; HTML export
-          alongside PNG; interactive tooltips showing status/value. Distinctively
-          bokeh.
+        comment: ColumnDataSource from DataFrames, categorical FactorRange with an
+          extra 'Factor' level for the factor row, transform() with LinearColorMapper,
+          Legend/LegendItem, ColorBar
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: bokeh.transform.dodge offsets the factor glyphs half a category between
+          period columns; HoverTool with a {0,0}-formatted amount in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T20:09:59Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
+  - annotations
   - colorbar
+  - custom-legend
   - hover-tooltips
   - html-export
-  - custom-legend
-  - annotations
   patterns:
   - data-generation
   - matrix-construction
   - columndatasource
-  dataprep:
-  - normalization
+  dataprep: []
   styling:
   - alpha-blending
   - custom-colormap

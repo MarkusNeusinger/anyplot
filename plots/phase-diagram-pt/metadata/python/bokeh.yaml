@@ -2,153 +2,132 @@ library: bokeh
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:51:35Z'
-updated: '2026-06-08T08:33:37Z'
+updated: '2026-11-30T22:43:34Z'
 generated_by: claude-sonnet
-workflow_run: 27124532173
+workflow_run: 46528465049
 issue: 4666
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/bokeh/plot-dark.html
-quality_score: 90
+quality_score: 87
 review:
   strengths:
-  - Realistic Clausius-Clapeyron water phase diagram data with accurate triple point
-    (273.16 K / 611.73 Pa) and critical point (647.1 K / 22.064 MPa) coordinates using
-    actual enthalpies
-  - 'Excellent Bokeh library feature utilization: HoverTool with custom multi-field
-    tooltips on special markers, Span reference lines at critical coordinates, Arrow+NormalHead
-    annotations — all distinctly Bokeh'
-  - Semantically correct Imprint palette usage for phase regions (cyan=ice/solid,
-    blue=liquid/water, ochre=gas/steam, lavender=supercritical) with justified semantic
-    exception overriding canonical order
-  - 'Complete theme-adaptive chrome: all text, grid, backgrounds, annotation box fills,
-    and boundary line colors adapt correctly between light and dark renders'
-  - 'All required spec features present: three phase boundaries (sublimation/vaporization/melting),
-    triple point + critical point with markers and annotations, supercritical region,
-    logarithmic pressure axis, water anomaly negative-slope melting curve'
-  - 'Multi-level visual hierarchy: filled phase regions → boundary lines → boundary
-    curve labels → region labels → special-point annotations with arrows and reference
-    lines'
+  - 'Real water physics: Clausius-Clapeyron sublimation and vaporization curves, with
+    the vaporization enthalpy derived so the liquid-gas curve ends exactly at 647.1
+    K / 22.064 MPa, and a negative-slope melting curve for the water anomaly'
+  - Region fills are polygons bounded by the boundary data, so solid, liquid, gas
+    and supercritical shading meets the curves cleanly in both renders
+  - 'Clear type hierarchy: bold region names, italic boundary labels angled along
+    their curves on page-color boxes, boxed point callouts in INK at sizes that hold
+    up beside the 34pt ticks'
+  - Bokeh-native HoverTool on the triple and critical points with formatted column
+    tooltips, Span annotations and Arrow/NormalHead callouts
+  - Data flows from a tidy DataFrame through ColumnDataSource with column-name constants
   weaknesses:
-  - 'Phase fill alpha (0.18) produces very dark, barely distinguishable region colors
-    in the dark render (#1A1A17 background) — ochre gas becomes near-black brown,
-    blue liquid becomes near-black navy. Use theme-conditional alpha: ~0.30 for dark
-    theme, 0.18 for light.'
-  - Boundary curve labels (Sublimation, Vaporization, Melting) at 22pt italic INK_MUTED
-    are noticeably smaller than tick labels (34pt), creating an inconsistent typographic
-    hierarchy. Increase boundary labels to at least 26-28pt or match tick label size.
-  - outline_line_color = INK_SOFT keeps all 4 spines (full box outline), deviating
-    from style guide recommendation to remove top and right spines. Set p.outline_line_color
-    = None and keep axis lines only via p.xaxis.axis_line_color / p.yaxis.axis_line_color.
-  - Critical Point annotation text (#4467A3 blue) on dark elevated background (#242420)
-    has low contrast (~2.6:1) — consider using a slightly lighter blue or the INK
-    token with a color indicator alternative for better dark-mode readability.
+  - 'SC-03 (both): the y axis starts at about 50 Pa (y_lo = triple_P / 12.2), so the
+    sublimation curve''s points from 200 K to about 246 K (0.16 Pa to 50 Pa, roughly
+    40 % of the 100 solid-gas rows) fall below the axis and are not shown → a lower
+    pressure bound that holds the whole curve (about 0.1 Pa, the minimum of the pressure
+    column). Likely cause: y_lo derived from the triple point instead of df[PRESSURE].min().'
+  - 'Suggestion: start the Critical Point arrow at the edge of its label box; its
+    tail floats in open space to the right of the text.'
+  - 'Suggestion: the critical-pressure Span runs through the whole liquid region;
+    stopping it at the critical point would keep the liquid area quieter.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint surface, not pure white.
-      Chrome: Title "phase-diagram-pt · python · bokeh · anyplot.ai" in bold dark ink, fully readable, spans ~52% of canvas width. X-axis label "Temperature (K)" and Y-axis label "Pressure (Pa)" in italic dark ink, readable. Tick labels (powers-of-10 on log Y, 200–800 on X) in dark INK_SOFT, clear. Grid lines at ~12% alpha, subtle but visible.
-      Data: Four phase regions as semi-transparent filled patches — SOLID (left, cyan #2ABCCD at 18% alpha), LIQUID (upper-middle, blue #4467A3 at 18% alpha), GAS (lower-right large area, ochre #BD8233 at 18% alpha), SUPERCRITICAL FLUID (top-right, lavender #C475FD at 15% alpha). Phase boundaries as INK_SOFT dark lines (~4px). Triple point as red circle (#AE3030) with glow ring, clearly visible. Critical point as blue diamond (#4467A3) with glow ring, clearly visible. Annotation boxes for both special points with ELEVATED_BG backgrounds and arrows. Region labels (SOLID, LIQUID, GAS) in bold semi-transparent ink, clear. Boundary curve labels (Sublimation, Vaporization, Melting) in italic INK_MUTED, angled, smaller than ticks but readable. Reference dotted lines at critical P and T.
-      Legibility verdict: PASS — all text readable against warm off-white background.
+      Background: warm off-white #FAF8F1 page and plot area.
+      Chrome: bold dark title "phase-diagram-pt · python · bokeh · anyplot.ai" (~46% of the width), italic axis titles "Temperature (K)" and "Pressure (Pa)", tick labels 200-800 and 10^2-10^8 in dark grey, subtle grid, no outline box. All readable.
+      Data: log-pressure water diagram. Cyan-tinted SOLID region left, grey-blue LIQUID between the near-vertical melting line (leaning slightly to lower T) and the vaporization curve, ochre GAS below, lavender SUPERCRITICAL FLUID above and right of the critical point. Dark-grey boundary curves meet at a red circular triple point (273.16 K, 611.73 Pa); the vaporization curve ends at a blue diamond critical point (647.1 K, 22.06 MPa). Italic boundary labels on halo boxes, boxed callouts with red and blue arrows, dotted crosshair at the critical coordinates and a dashed edge above it. The sublimation curve leaves the bottom of the axis at about 246 K. Callouts at 28pt and the supercritical label at 30pt read comfortably.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint surface, not pure black.
-      Chrome: Title in bold off-white #F0EFE8, fully readable. Axis labels in off-white, readable. Tick labels in INK_SOFT #B8B7B0 light gray, clearly readable against dark background. Grid lines subtle and visible. No dark-on-dark text failures detected.
-      Data: Phase region fills appear considerably darker due to semi-transparent overlay on near-black — SOLID becomes dark teal, LIQUID becomes dark navy, GAS becomes dark brownish-ochre, SUPERCRITICAL becomes dark purple/indigo. Regions are still hue-distinguishable but much more muted than light render (18% alpha on dark background = near-black fills). Data colors are the same hex values as light render — correct palette consistency. Phase boundary lines appear as light cream (#B8B7B0) lines providing good contrast against the dark fills. Triple point red circle and critical point blue diamond remain clearly visible as colored markers. Triple Point annotation text (#AE3030 red) on #242420 elevated background — readable but modest contrast. Critical Point annotation text (#4467A3 blue) on #242420 — lower contrast (~2.6:1), legible but marginally so.
-      Legibility verdict: PASS overall, with a minor concern that Critical Point annotation blue text has low contrast (~2.6:1) on the dark elevated background. No complete readability failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, tick labels light grey, subtle grid; no dark-on-dark text.
+      Data: same hues and positions as light (teal solid, navy liquid, brown-ochre gas, purple supercritical at a stronger alpha); boundary lines light grey; red triple point and blue critical point identical to light. Callout boxes on the elevated dark fill with light INK text.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels, tick labels all readable in both themes. Boundary
-          curve labels (Sublimation/Vaporization/Melting) at 22pt are noticeably smaller
-          than tick labels (34pt), creating hierarchy inconsistency. All core text
-          is readable.
+        comment: Every text element is at 28pt or larger next to the 34pt ticks, and
+          readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No significant overlaps. Minor crowding around Triple Point annotation
-          near bottom of plot where label box, arrow, and low-pressure region converge.
+        comment: No text collides with text or curves; boundary labels sit on page-color
+          boxes
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Special point markers clearly visible. Phase fills at 18% alpha become
-          very dark/muted in dark render, reducing region color distinctiveness. Boundary
-          lines clearly visible via contrast with fills.
+        comment: 4 px boundary lines, 34/40 px special-point markers with glow rings,
+          region fills distinct in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Phase fills use distinct hue families.
-          No red-green as sole distinguishing signal.
+        comment: Regions differ in hue and lightness and are labeled directly; no
+          red-green signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas is correct 3200x1800. Generous min_border reservations (160/180/110/50).
-          Title at ~52% width well within expected range. Good proportions throughout.
+        comment: 3200x1800, plot fills the canvas, nothing clipped at the canvas edge
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (K) and Pressure (Pa) both include units. Title follows
-          mandated format.
+        comment: Temperature (K) and Pressure (Pa), with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Backgrounds correct (#FAF8F1 light / #1A1A17 dark). Phase region
-          fills use Imprint palette colors with justified semantic exception (ice=cyan,
-          water=blue, gas=ochre, supercritical=lavender). Chrome adapts correctly
-          across both themes.'
+        comment: 'Imprint hues mapped semantically (ice cyan, water blue, steam ochre,
+          supercritical purple); #FAF8F1 / #1A1A17 backgrounds; chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Clear semantic color reasoning for phase fills. Multi-level annotation
-          system. Interactive HoverTool on special markers. Glow rings on markers.
-          Dotted reference lines at critical coordinates. Elevated annotation box
-          fills. Intentional visual hierarchy. Above default.
+        passed: false
+        comment: 'Theme-tuned alpha on semantic region tints and a three-level type
+          hierarchy: bold caps regions, italic angled boundary labels on halo boxes,
+          boxed bold callouts'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid at 12% alpha. Generous margins. Correct background fills.
-          However, outline_line_color = INK_SOFT keeps all 4 spines (full box) rather
-          than the style-guide L-shaped frame.
+        passed: false
+        comment: Boundary labels angled along their curves with page-color halos,
+          glow rings behind the special points
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Phase region labels in regions. Arrow annotations draw attention
-          to the triple and critical points. Reference lines at critical coordinates
-          anchor those points. Clear visual hierarchy from fills to boundaries to
-          annotations. Effective for a scientific diagram.
+        passed: false
+        comment: Shaded supercritical region bounded at the critical coordinates makes
+          the critical point the visual anchor of the upper half
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -156,30 +135,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram with solid, liquid, gas and supercritical
-          regions, all three phase boundaries.
+        comment: P-T phase diagram with three boundaries
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Triple point and critical point marked and annotated. Phase regions
-          labeled. Logarithmic pressure axis. Supercritical region shown. Water anomaly
-          (negative-slope melting curve) correctly implemented.
+        comment: 'Notes and C1-C5 met: log axis with power ticks, distinct annotated
+          triple and critical markers, vaporization ends at the critical point, regions
+          labeled in place, water''s negative melting slope'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: X=Temperature(K), Y=Pressure(Pa) log scale. Full data range 180-800K
-          / 50-5e8 Pa shown.
+        passed: false
+        comment: The y axis starts at about 50 Pa and hides the lower part of the
+          sublimation curve (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is 'phase-diagram-pt · python · bokeh · anyplot.ai' — correct
-          mandated format. No legend needed (regions labeled directly in plot).
+        comment: Mandated title; no legend needed, every region and curve labeled
+          directly
     data_quality:
       score: 15
       max: 15
@@ -189,25 +167,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects covered: sublimation curve, vaporization curve, melting
-          curve (with water anomaly), triple point, critical point, supercritical
-          region, log pressure axis.'
+        comment: Sublimation, vaporization and melting boundaries, triple point, critical
+          point, supercritical region
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real water phase diagram data using Clausius-Clapeyron equations
-          with accurate enthalpies (L_sub=51059 J/mol, L_vap=40700 J/mol). Triple
-          and critical point coordinates are scientifically accurate.
+        comment: Water from Clausius-Clapeyron curves
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature range 180-800K and pressure range 50-5e8 Pa are appropriate
-          for water phase diagram. Log scale correctly handles the ~7 orders of magnitude
-          pressure span.
+        comment: 'Checked: triple point 273.16 K / 611.73 Pa and critical point 647.1
+          K / 22.06 MPa read off the callouts and marker positions; L_vap computed
+          so the curve ends at the critical point; the melting line reaches about
+          265 K at 110 MPa, close to real ice Ih'
     code_quality:
       score: 10
       max: 10
@@ -217,57 +193,53 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Direct procedural code throughout.
+        comment: Top to bottom; x_at/y_at are short helpers above first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — Clausius-Clapeyron equations with fixed physical
-          constants, no random data.
+        comment: Deterministic physics, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports are used: io (BytesIO), os (getenv/path), sys (path
-          manipulation), time (sleep), Path (resolve), numpy, all bokeh models, PIL.Image,
-          selenium.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-organized code. HoverTool is genuine Bokeh interactivity,
-          not simulated.
+        comment: Appropriate complexity, no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png. Uses current Bokeh
-          API.
+        comment: plot-{THEME}.html and .png, current Bokeh 3 API
     library_mastery:
-      score: 10
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Idiomatic figure() construction with toolbar_location=None, min_border
-          reservations, ColumnDataSource for data binding, log axis, patch fills for
-          regions, Selenium-based PNG export.
+        passed: false
+        comment: ColumnDataSource from the tidy df rows, glyphs and tooltips addressed
+          by column constants, log y_axis_type
       - id: LM-02
         name: Distinctive Features
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: HoverTool with multi-field custom tooltips, Span reference lines,
-          Arrow+NormalHead annotations — all distinctly Bokeh features not available
-          in static libraries. Interactive HTML artifact also generated.
+        passed: false
+        comment: HoverTool with column formatters and snap_to_data on the special
+          points, Span annotations, Arrow with NormalHead
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-11-30T22:40:18Z'
 impl_tags:
   dependencies:
   - selenium
@@ -276,10 +248,12 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
+  - patches
   patterns:
-  - columndatasource
   - data-generation
+  - columndatasource
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
+  - publication-ready

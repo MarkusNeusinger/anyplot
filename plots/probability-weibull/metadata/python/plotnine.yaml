@@ -2,130 +2,128 @@ library: plotnine
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:52:08Z'
-updated: '2026-06-07T23:06:22Z'
+updated: '2026-11-30T21:44:32Z'
 generated_by: claude-sonnet
-workflow_run: 27107075990
+workflow_run: 46518676790
 issue: 4668
-language_version: 3.13.13
-library_version: 0.15.5
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Full spec compliance: log-x axis, Weibull-y linearization, fitted line, 63.2%
-    reference, censored/failure distinction, parameter annotations all present'
-  - 'Correct Imprint palette: green first series, lavender second, blue fit line,
-    matte red for characteristic life focal point'
-  - 'Excellent storytelling: red diamond + horizontal/vertical guide lines + annotated
-    connector direct the viewer to eta'
-  - Both themes render correctly with proper chrome adaptation — no dark-on-dark failures
-  - 'Idiomatic plotnine usage: scale_x_log10, grammar-of-graphics layer composition,
-    guide_legend override_aes'
-  - Fully reproducible (seed=42) and clean flat-script code structure
+  - 'Both axes transform idiomatically: scale_x_log10 with 1-2-3-5-7 breaks and scale_y_continuous
+    ticks placed on ln(-ln(1-F)) labelled in percent, so the Weibull fit is a straight
+    line'
+  - Median-rank plotting positions and least-squares fit computed correctly; annotated
+    beta 2.74 and eta 4,663 h agree with where the fit crosses the 63.2% reference
+  - Censored observations clearly distinct (lavender triangles vs green circles) in
+    both themes, with a matching legend via guide_legend(override_aes)
+  - 'Colour-coded annotations at 8 pt: blue parameter summary tied to the fit, red
+    eta label tied to the translucent diamond'
+  - Theme tokens threaded through every chrome element; both renders readable
   weaknesses:
-  - 'Title missing required language token: current is probability-weibull · plotnine
-    · anyplot.ai, must be probability-weibull · python · plotnine · anyplot.ai'
-  - Annotation text (beta/eta/R-squared in upper-left and eta label near diamond)
-    at size=3.5 mm is slightly small at thumbnail scales — consider size=4.0 for better
-    mobile legibility
+  - 'Suggestion: the 63.2% reference could run across the full plot width instead
+    of stopping at eta, so it reads as a reference line in its own right.'
+  - 'Suggestion: censored observations could be marked at their times among the failures
+    (for example a rug on the time axis) instead of a row just above the 1% tick,
+    so they do not suggest a probability.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correctly themed, not pure white.
-      Chrome: Title "probability-weibull · plotnine · anyplot.ai" in bold dark ink at 12pt, fully readable. X-axis label "Time to Failure (hours)" at 10pt dark, Y-axis label "Cumulative Failure Probability" at 10pt dark — both clear. Tick labels at 8pt dark — all readable. Italic caption at bottom in tertiary muted ink. Legend box with elevated #FFFDF6 background and INK_SOFT border.
-      Data: 25 green (#009E73) filled circles (Failure) distributed along the Weibull probability line. 7 lavender (#C475FD) triangles (Censored) at bottom near 1% level. Blue (#4467A3) Weibull regression line with light blue confidence ribbon. Red (#AE3030) diamond focal marker at characteristic life (eta ~4663 hrs). Dashed horizontal and vertical guide lines at 63.2% in muted ink. Blue annotation text (beta, eta, R2) in upper-left. Red text annotation "eta = 4,663 hrs (63.2%)" near diamond with thin connector.
-      First series is #009E73 (brand green) ✓.
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold title 'probability-weibull · python · plotnine · anyplot.ai', axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability', ticks 1,000-10,000 and 1%-99% incl. 63.2%, italic caption 'Turbine blade fatigue-life — 25 failures, 7 censored observations', legend 'Observation' in an elevated box; all dark ink and readable. Blue summary 'β = 2.74 · η = 4,663 hrs · R² = 0.978' upper left and red italic 'η = 4,663 hrs (63.2%)' below the line right of eta, both at tick-label size.
+      Data: 25 green #009E73 circles along a straight blue #4467A3 fit with a pale prediction band; 7 lavender #C475FD triangles in a row just above 1%; dashed 63.2% line and vertical drop guide meet the fit at a translucent red diamond at about 4,663 h, failures around it visible.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correctly themed, not pure black.
-      Chrome: Title in light off-white (#F0EFE8) ink — fully readable. Axis labels in light ink — readable. Tick labels in secondary light ink (#B8B7B0) — readable. Caption in tertiary light muted ink — readable. Legend box with elevated #242420 dark background.
-      Data: All data colors identical to light render — green circles, lavender triangles, blue regression line, red diamond marker, blue confidence ribbon. Chrome adapts to dark theme while data palette stays constant.
-      No dark-on-dark failures observed. Brand green #009E73 clearly visible on dark background.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and caption in light ink, ticks soft light grey, legend box dark elevated; no dark-on-dark text. Annotations readable.
+      Data: categorical colours identical to the light render (green circles, lavender triangles, blue fit, red diamond); band darker on the dark surface but visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Title 12pt, axis labels 10pt, tick labels 8pt all readable in both
-          themes. Annotation text at size=3.5 mm (~10pt) slightly small at thumbnail
-          scale.
+        comment: All text readable in both themes; annotations at 8 pt match the tick
+          labels
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text-on-text or text-on-data collisions in either render.
+        comment: No text collisions; the translucent eta diamond (size 3, alpha 0.6)
+          leaves the neighbouring failures visible
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 32 sparse points with size=2.8 clearly visible. Regression line and
-          diamond focal marker prominent. Appropriate alpha.
+        comment: 25 failures at size 2.8 are prominent for sparse data; legend glyphs
+          (circle, triangle) visible and matching the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender have distinct hue families. Shape redundancy (circle
-          vs triangle) provides CVD-safe encoding.
+        comment: 'Green circles vs lavender triangles: hue plus shape redundancy,
+          CVD-safe'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 3200x1800 landscape canvas. Legend placed right without crowding.
-          Nothing clipped. Canvas gate passed.
+        comment: Landscape 3200x1800 canvas used well; legend right, caption below,
+          nothing clipped or overflowing
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time to Failure (hours) and Cumulative Failure Probability are descriptive
-          with units.
+        comment: 'Time to Failure (hours) and Cumulative Failure Probability: descriptive
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Failure) = #009E73. Second = #C475FD. Fit = #4467A3.
-          Characteristic life = #AE3030 (semantic). Backgrounds #FAF8F1/#1A1A17 correct.'
+        comment: 'Failure #009E73, Censored #C475FD, fit #4467A3, eta #AE3030 (Imprint);
+          backgrounds #FAF8F1 / #1A1A17, chrome flips correctly'
     design_excellence:
-      score: 14
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Strong multi-layer composition with intentional color hierarchy.
-          Blue=fit, green/lavender=data, red=focal. Above default baseline.
+        passed: false
+        comment: 'Colour-coded annotation hierarchy: blue parameter summary matches
+          the fit, red eta label matches its diamond, muted italic caption'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: theme_minimal removes top/right spines. Grid at alpha=0.12 very subtle.
-          Minor grid disabled. Elevated legend background. Caption in italic.
+        passed: false
+        comment: 'Beyond the baseline: dashed drop guide from the 63.2% line to the
+          time axis, elevated legend box, italic centred caption'
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: 63.2% horizontal+vertical guides and red diamond direct viewer to
-          characteristic life. Parameter annotation tells full statistical story.
+        passed: false
+        comment: 'Chosen focal point: eta diamond with connector label at the 63.2%
+          crossing, prediction band showing fit uncertainty'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -133,31 +131,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct Weibull probability plot: log-x axis, linearized Weibull
-          CDF y-axis, fitted line.'
+        comment: 'Correct Weibull probability plot: log time axis, linearized Weibull
+          CDF axis, straight fitted line'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log-scale x-axis, Weibull-linearized y-axis, fitted line with beta+eta,
-          median rank (i-0.3)/(n+0.4), failure/censored distinction, 63.2% reference
-          — all present.
+        comment: 'All Notes and good-version bullets met: log x, ln(-ln(1-F)) y, fit
+          annotated with beta and eta, median ranks (i-0.3)/(n+0.4), censored triangles
+          vs filled circles, 63.2% reference meeting the fit at eta'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=time to failure (hours), Y=cumulative failure probability. Axes
-          span full data range with log-scale breaks.
+        comment: Failures at their time and median-rank position, no displacement;
+          censored points (no plotting position) in a row near the bottom; axes cover
+          all data
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title is 'probability-weibull · plotnine · anyplot.ai' — missing
-          required 'python' language token. Should be 'probability-weibull · python
-          · plotnine · anyplot.ai'. Legend labels (Failure/Censored) match data categories.
+        passed: true
+        comment: Title 'probability-weibull · python · plotnine · anyplot.ai' correct;
+          legend 'Observation' with Failure/Censored
     data_quality:
       score: 15
       max: 15
@@ -167,22 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Failure data, censored data, fitted Weibull line, 95% prediction
-          band, 63.2% reference, focal diamond, full parameter annotation — comprehensive.
+        comment: Shows failures, suspensions, fit, parameter readout and characteristic
+          life
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life with failures and suspensions — realistic
-          reliability engineering context, neutral domain.
+        comment: 'Turbine blade fatigue life with suspensions: plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Time 1000-10000 hours appropriate for turbine blade cycles. 25 failures
-          + 7 censored is realistic for reliability testing.
+        comment: No Check values in the spec. Times about 1,200-8,000 h; fitted beta
+          2.74 and eta 4,663 h near the generating Weibull(2.8, 5000); the 63.2% line
+          meets the fit at about 4,660 h on the axis, matching the annotation
     code_quality:
       score: 10
       max: 10
@@ -192,64 +190,65 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: Flat script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used. scipy.stats used for Weibull generation and
-          linear regression.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean ggplot layer composition, well-organized data preparation flow.
+        comment: Appropriate complexity; no dead code
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with correct dpi=400, width=8, height=4.5
-          units=in.
+        comment: Saves plot-{THEME}.png via plot.save, current API
     library_mastery:
-      score: 9
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: scale_x_log10 (idiomatic log transform). theme_minimal + theme()
-          customization. guide_legend(override_aes=...) for legend control. Fully
-          idiomatic grammar-of-graphics.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: geom_ribbon for confidence band, scale_shape_manual + scale_color_manual
-          + scale_fill_manual trio, guide_legend with override_aes, multi-layer composition.
-          Strong library mastery.
+        passed: false
+        comment: 'Idiomatic grammar layering beyond the prompt: per-layer data frames,
+          scale_x_log10 with custom breaks/labels, scale_y_continuous on the transformed
+          scale, guides(color=guide_legend(override_aes=...))'
+      - id: LM-02
+        name: Distinctive Features
+        score: 1
+        max: 5
+        passed: false
+        comment: Nothing distinctive beyond what the library prompt mandates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-11-30T21:40:34Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
-  - layer-composition
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
   dataprep:
   - regression
+  - cumulative-sum
   styling:
   - alpha-blending
+  - grid-styling

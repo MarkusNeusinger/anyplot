@@ -2,12 +2,12 @@ library: altair
 language: python
 specification_id: phase-diagram-pt
 created: '2026-03-14T14:52:32Z'
-updated: '2026-06-08T08:42:49Z'
+updated: '2026-11-30T22:42:05Z'
 generated_by: claude-sonnet
-workflow_run: 27124631842
+workflow_run: 46528348720
 issue: 4666
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/altair/plot-light.html
@@ -15,94 +15,97 @@ preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 quality_score: 88
 review:
   strengths:
-  - Physically accurate water phase diagram using Clausius-Clapeyron equations — triple
-    point (273.16 K / 611.73 Pa) and critical point (647.1 K / 22.064 MPa) use real-world
-    values
-  - All three phase boundaries correctly implemented including water's anomalous negative-slope
-    solid–liquid boundary
-  - Multi-layer Altair composition with hover-conditional opacity and strokeWidth
-    creates engaging interactive experience
-  - Phase watermark labels at 35% opacity add spatial context tastefully without competing
-    with boundary lines
-  - 'Correct Imprint palette throughout: brand green first, canonical order for remaining
-    positions, appropriate theme-adaptive chrome in both renders'
+  - 'Physically grounded water diagram: Clausius-Clapeyron sublimation and vaporization
+    curves meet the real triple point 273.16 K / 611.73 Pa and end at the critical
+    point 647.1 K / 22.064 MPa; the melting line uses water''s real ice-Ih slope (-7.4e-8
+    K/Pa) and stops near the ice-Ih limit of 210 MPa'
+  - Phase tints are horizontal mark_area bands bounded by the interpolated boundary
+    curves (x/x2 per pressure), so solid, liquid and gas each fill exactly their own
+    area and the supercritical zone beyond 647 K and 22 MPa stays untinted
+  - Region labels SOLID, LIQUID and GAS sit inside their own areas and read clearly
+    in both themes (opacity 0.7 light, 0.95 dark)
+  - Triple and critical point get distinct shapes (diamond, square) with two-line
+    value annotations placed clear of the curves
+  - 'Native Vega-Lite interactivity: a pointerover selection_point drives alt.condition
+    opacity and stroke width on the boundary curves, with tooltips on curves and points
+    in the HTML'
+  - Autosize fit fills the 3200x1800 canvas with balanced margins; log pressure axis
+    with minor ticks per decade
   weaknesses:
-  - configure_view(stroke=INK_SOFT) produces a full four-sided box border; style guide
-    default is to remove top/right spines (L-shaped frame) — consider stroke=None
-    for cleaner aesthetics
-  - Annotation font size at 11px is slightly below the comfortable secondary-text
-    floor of 12px — increase to 12px for better mobile readability
-  - Phase region labels at fontSize=18 create a minor size hierarchy imbalance vs.
-    the 12px axis titles and 11px annotations — reducing to 14–16px would feel more
-    proportional
+  - 'Suggestion: with the grid switched off, values on the ten-decade log axis are
+    harder to read; a subtle major grid per decade (gridOpacity about 0.12) would
+    help without competing with the tints.'
+  - 'Suggestion: the region tints reuse the boundary colors (SOLID region and Solid–Gas
+    curve both #009E73), so one hue means two things; tints in neutral or distinct
+    Imprint positions would separate regions from boundaries.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme background
-      Chrome: Title "phase-diagram-pt · python · altair · anyplot.ai" in bold dark ink (16px); subtitle "Water Pressure–Temperature Phase Diagram" in ink-soft (13px); axis labels "Temperature (K)" and "Pressure (Pa)" at 12px; tick labels at 10px — all readable
-      Data: Three boundary lines — Solid–Gas (#009E73 brand green), Liquid–Gas (#C475FD lavender), Solid–Liquid (#4467A3 blue); phase region fills at 10% opacity in matching colors; watermark phase labels (SOLID/LIQUID/GAS) at 35% opacity; triple point ochre diamond (#BD8233) annotated; critical point red square (#AE3030) annotated
+      Background: warm off-white #FAF8F1, frameless view on the same color, no grid
+      Chrome: bold title 'phase-diagram-pt · python · altair · anyplot.ai' with subtitle 'Water Pressure–Temperature Phase Diagram'; axis titles 'Temperature (K)' and 'Pressure (Pa)'; log y ticks 0.1 to 100,000,000 with minor ticks per decade, x ticks 200-680 every 20 K; legend 'Phase boundary' bottom-right on the elevated fill - all dark text, readable
+      Data: Solid–Gas #009E73, Liquid–Gas #C475FD, Solid–Liquid #4467A3 curves meeting at an ochre diamond triple point (annotated 273.16 K, 611.7 Pa, to its right); red square critical point annotated 647.10 K, 22.06 MPa to its upper left; curve-bounded tints (green solid, grey-blue liquid, lavender gas) at 0.12 opacity, supercritical corner beyond 647 K / 22 MPa untinted; region labels SOLID, LIQUID, GAS inside their areas
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme background
-      Chrome: Title and subtitle switch to light #F0EFE8 and #B8B7B0 ink — fully readable; axis labels, tick labels, and legend text all appear in light tones; no dark-on-dark failures detected
-      Data: Colors identical to light render — green, lavender, blue boundary lines; ochre diamond and red square special markers; phase watermarks visible; annotations in light ink token
+      Background: warm near-black #1A1A17
+      Chrome: title, subtitle, axis titles, ticks and legend text in light tokens; no dark-on-dark text
+      Data: categorical colors identical to the light render; markers outlined in the page color; region labels at 0.95 opacity read clearly (LIQUID blue on the dark navy tint is the lowest contrast but legible at its large bold size)
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set; annotation text at 11px is at the
-          lower edge of comfortable readability at mobile widths
+        comment: Font sizes set at the library prompt's values (title 16, axis titles
+          12, ticks 10, scale 4); all text including the region labels readable in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data element overlaps detected in either render
+        comment: Annotations sit clear of curves and markers; region labels clear
+          of curves; no text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boundary lines at strokeWidth 3.5 well-sized; markers at size=300
-          clearly visible; phase region fills at opacity=0.10 appropriately subtle
+        comment: 3.5-5 px boundary curves and size-300 point markers clearly visible;
+          legend line samples match the curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; boundary lines use distinct hue families;
-          marker shapes provide redundant encoding
+        comment: Imprint hues plus distinct marker shapes and direct labels; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; chart fills space well with balanced margins;
-          legend well-placed at bottom-right
+        comment: Canvas gate passed; autosize fit fills the 3200x1800 canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Temperature (K) and Pressure (Pa) with units; descriptive subtitle
-          adds context
+        comment: Temperature (K) and Pressure (Pa) with units, descriptive subtitle
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series (Solid-Gas) = #009E73; canonical Imprint order through
-          positions 1-5; light #FAF8F1 / dark #1A1A17 backgrounds correct; all chrome
-          tokens flip correctly'
+        comment: 'Solid–Gas first in #009E73, canonical Imprint order, #FAF8F1 / #1A1A17
+          backgrounds, chrome flips correctly'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -110,25 +113,22 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Multi-layer composition, phase watermark labels at 0.35 opacity,
-          hover-highlight with conditional opacity/strokeWidth, distinct marker shapes
-          — clearly above configured defaults
+        comment: Clear title/subtitle/annotation hierarchy; bold watermark region
+          labels tied to their tints
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: false
-        comment: Grid opacity 0.12 and axis/legend styling fully themed, but configure_view(stroke=INK_SOFT)
-          keeps all four borders visible; style guide default is L-shaped (top/right
-          removed)
+        passed: true
+        comment: Tints follow the boundary curves exactly and leave the supercritical
+          corner open; annotations placed on opposite sides of their markers
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Effective visual hierarchy: two focal points prominently marked;
-          phase regions orient the viewer; hover interaction highlights individual
-          curves; water anomaly clearly visible'
+        comment: Curve-bounded phase fields make the three stability regions and the
+          open supercritical corner read at a glance
     spec_compliance:
       score: 15
       max: 15
@@ -138,30 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram with boundary lines, phase region fills,
-          and annotated special points
+        comment: Correct P-T phase diagram
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: three named phase boundaries, phase region
-          labels, triple/critical points marked and annotated, logarithmic pressure
-          axis'
+        comment: Region labels in their areas (C4), distinct annotated special points
+          (C2), log pressure axis with ticks (C1), liquid-gas ending at the critical
+          point (C3), water's negative melting slope (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Temperature(K), Y=Pressure(Pa) log scale, color=phase boundary
-          type; appropriate data ranges
+        comment: T on x, log P on y, curves at their data; tints bounded by the curves;
+          axes fitted to the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format correct; Phase Boundary legend with correct
-          labels; subtitle adds descriptive context
+        comment: Mandated title; legend 'Phase boundary' with reader-facing entries;
+          points and regions directly labeled
     data_quality:
       score: 15
       max: 15
@@ -171,23 +170,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All three boundaries shown; both special points marked; phase regions
-          labeled; water anomaly (negative-slope solid-liquid) correctly implemented
+        comment: All three boundaries, triple point, critical point and all three
+          regions shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Real water thermodynamic data: triple point 273.16K/611.73Pa, critical
-          point 647.1K/22.064MPa; Clausius-Clapeyron equations for boundaries; physically
-          accurate'
+        comment: Water with real triple/critical values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Temperature domain 200-700K and pressure domain 1-2e9 Pa on log scale
-          are canonical ranges for water phase diagram; all values factually correct
+        comment: 'Checked: triple point 273.16 K / 611.7 Pa and critical point 647.10
+          K / 22.06 MPa on axes and labels; sublimation ~0.7 Pa at 210 K; melting
+          slope -7.4e-8 K/Pa gives ~257.6 K at 210 MPa, close to the real ice-Ih limit'
     code_quality:
       score: 10
       max: 10
@@ -197,36 +195,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes; flat sequential structure; importlib pattern
-          is project-standard workaround
+        comment: Flat Imports -> Data -> Plot -> Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Fully deterministic: all data derived from physics constants and
-          equations'
+        comment: Deterministic physics-derived data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: numpy, pandas, PIL for canvas padding, altair
-          via importlib'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean Altair idioms; hover selection is native interactive feature
-          not fake UI; canvas padding follows canonical pattern
+        comment: Region bounds by np.interp per pressure grid; hover selection is
+          native interactivity, not fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Altair 6.x
-          API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with current Altair
+          6 API
     library_mastery:
       score: 7
       max: 10
@@ -236,27 +231,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Excellent use of alt.layer(), resolve_scale(color='independent',
-          shape='independent'), alt.condition for conditional encodings, alt.selection_point
-          — well above default Altair usage
+        comment: alt.layer with resolve_scale(independent), mark_area orient='horizontal'
+          with x/x2 bands, shared Scale objects, escaped fields with explicit types
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: mark_rect for rectangular region fills, lineBreak='\n' in mark_text,
-          alt.condition for dynamic opacity/strokeWidth on hover — meaningfully Altair-specific
+        comment: selection_point on pointerover driving alt.condition opacity/strokeWidth;
+          mark_text lineBreak for two-line annotations
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-11-30T22:37:36Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
+  - annotations
   - layer-composition
   - hover-tooltips
-  - annotations
   - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - interpolation
   styling:
   - alpha-blending
+  - minimal-chrome
+  - edge-highlighting

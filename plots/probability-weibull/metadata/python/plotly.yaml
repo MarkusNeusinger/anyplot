@@ -2,123 +2,109 @@ library: plotly
 language: python
 specification_id: probability-weibull
 created: '2026-03-11T21:53:38Z'
-updated: '2026-06-07T23:05:06Z'
+updated: '2026-11-30T21:42:14Z'
 generated_by: claude-sonnet
-workflow_run: 27106940482
+workflow_run: 46518260069
 issue: 4668
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/probability-weibull/python/plotly/plot-dark.html
-quality_score: 88
+quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance — all required features present: log x-axis, Weibull
-    CDF y-axis, fitted line with beta/eta annotation, median rank plotting positions,
-    censored-vs-failure visual distinction, and 63.2% characteristic life reference
-    line'
-  - 'Excellent data quality: turbine blade fatigue-life scenario is realistic, well-scaled
-    (1000–10000h range, β≈2.44 is physically plausible for fatigue failure), and neutral'
-  - 'Strong library mastery: updatemenus with Show/Hide Band toggle showcases a distinctively
-    Plotly interactive feature; rich hovertemplate with customdata provides meaningful
-    hover tooltips'
-  - 'Perfect code quality: KISS structure, seeded randomness (np.random.seed(42)),
-    clean imports, correct 3200×1800 canvas output'
-  - 'Good data storytelling: B10 life annotation with arrow, 63.2% reference line
-    with characteristic life read-off, and parameter box (β, η, R²) guide viewer through
-    the reliability analysis workflow'
-  - 'Full Imprint palette compliance in both themes — brand green #009E73 for failures,
-    lavender #C475FD for censored, correct warm backgrounds (#FAF8F1 light / #1A1A17
-    dark), all chrome theme-adaptive'
+  - 'All five ''A good version shows'' properties met: log time axis, linearized Weibull
+    axis with probability-paper ticks, failures at their median ranks, fit annotated
+    with beta and eta that agree with the 63.2% crossing, hollow diamonds for suspensions'
+  - 'Idiomatic plotly: add_hline with its built-in annotation, add_vline at eta, array
+    tickvals/ticktext for the Weibull scale, log axis with minor grid'
+  - 'Library-native interactivity: updatemenus band toggle and hovertemplates with
+    customdata showing failure index and probability in the HTML'
+  - Realistic turbine-blade fatigue data (beta 2.44, eta 4625 h) with failures and
+    suspensions; theme tokens threaded through every element
+  - Both band buttons keep the elevated fill and soft ink in both themes, so the controls
+    read correctly on light and dark
   weaknesses:
-  - 'Minor visual crowding: Show Band / Hide Band updatemenus buttons (paper coords
-    x=0.99, y=0.99) are positioned in the upper-right corner where data markers cluster
-    near the 99% probability level — consider moving buttons to below the legend or
-    using x=0.01, y=0.01 to reduce overlap with data'
-  - The 63.2% reference line annotation (annotation_position=bottom left) renders
-    in close proximity to the y-axis tick label area, creating visual clutter at the
-    63.2% level — consider annotation_position=top right or increasing standoff
-  - 'Design Excellence has room to grow: the compositional choices are functional
-    but not exceptional — richer visual hierarchy (e.g., slightly larger data markers
-    with white stroke, slightly bolder fit line, dimmed confidence band) would push
-    toward publication-ready level'
+  - 'CQ-04 (code): lines 197-217 build a ''B10 = …h'' annotation with xref=''x'' at
+    x=b10_life (about 1840) on a log axis, where plotly reads annotation x in log10
+    units, so it lands at 10^1840 and appears in neither render → place it at x=np.log10(b10_life)
+    or delete the block. Likely cause: data-unit x passed to add_annotation on a type=''log''
+    axis.'
+  - 'Suggestion: the top margin t=80 leaves a band of empty space between the one-line
+    title and the plot; t≈60 would give the data that height.'
+  - 'Suggestion: the 90% band''s legend swatch is very faint in the light render;
+    a slightly stronger light-theme fill would make its key easier to match.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface, not pure white.
-      Chrome: Title "probability-weibull · python · plotly · anyplot.ai" centered at top in dark ink, fontsize 16 — fully readable. X-axis label "Time to Failure (hours)" and Y-axis label "Cumulative Failure Probability (Weibull Scale)" in dark ink, fontsize 12 — both readable. Tick labels at fontsize 10 in INK_SOFT — readable, with custom Weibull probability scale (1%–99%) on y-axis. Legend in upper-left with elevated-bg box. Parameter annotation box lower-right with green border. All chrome elements dark on warm-cream — no legibility issues.
-      Data: Failure markers are large filled green circles (#009E73). Censored markers are hollow lavender diamonds (#C475FD) with transparent fill. Fitted line in green (width 3). 90% confidence band is a semi-transparent green shaded area. 63.2% reference horizontal dashed line across the plot. B10 arrow annotation visible. Show Band / Hide Band buttons in upper-right (standard Plotly updatemenus). First data series is #009E73.
-      Legibility verdict: PASS — all text readable on warm-cream background.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'probability-weibull · python · plotly · anyplot.ai' centered in dark ink; axis titles 'Time to Failure (hours)' and 'Cumulative Failure Probability (Weibull Scale)'; log x ticks 6..9, 1000, 2..9, 10k; y probability ticks 1%..99% incl. 63.2%. Legend top-left on the elevated fill; Show Band / Hide Band buttons left-middle, both on the elevated fill with soft-ink labels; Weibull Parameters box (β 2.44, η 4625h, R² 0.9785) bottom right; '63.2% — η ≈ 4625h' label top right over the dotted reference line. All text readable, no collisions.
+      Data: 25 filled #009E73 circles with page-colored outlines, 5 hollow #C475FD diamonds on the fit line, green fit line inside a faint green 90% band, dotted vertical at eta.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface, not pure black.
-      Chrome: Same title, axis labels, and tick labels in light ink (#F0EFE8 / #B8B7B0) — all clearly readable against dark background. No dark-on-dark failures detected. Legend, parameter box, and annotation text all use light-colored fonts. Show Band / Hide Band buttons have elevated-dark background (#242420).
-      Data: Failure marker color (#009E73) and censored marker color (#C475FD) are identical to light render — only chrome flipped. Confidence band uses slightly higher opacity on dark background (rgba(0,158,115,0.16) vs 0.10 on light) for better visibility. This is correct behavior.
-      Legibility verdict: PASS — all text readable on near-black background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, all readable; legend, both band buttons and the parameter box on #242420 with light text — no dark-on-dark and no light-on-light element.
+      Data: identical #009E73 / #C475FD colors to the light render; band slightly more opaque for the dark surface; marker outlines in the dark page color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 16px, axis labels 12px, tick
-          labels 10px). Both themes fully readable. Minor crowding near 63.2% annotation/y-axis
-          tick and buttons in upper-right.
+        comment: Sizes set explicitly (16/12/10); all text readable in both themes,
+          both band buttons keep the elevated fill with soft ink
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 6
         max: 6
         passed: true
-        comment: Show Band/Hide Band updatemenus buttons overlap with data markers
-          in upper-right (near 99% probability level). 63.2% annotation (bottom-left
-          position) creates crowding near y-axis tick labels. Main content still readable.
+        comment: 'No text collides: legend top-left, band buttons left-middle in empty
+          space, 63.2%/eta label top right, parameter box bottom right clear of data'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 data points at size=14 well-adapted to density (~30 points). Fit
-          line width=3 prominent. Confidence band clearly visible without overwhelming
-          data. Hollow diamond markers for censored are distinctive.
+        comment: 30 points at size 14 suit the sparse density; fit line width 3; filled
+          green circles and hollow lavender diamonds distinct; all four legend glyphs
+          visible in both themes (band swatch faint but visible)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs. lavender have distinct luminance and hue. Redundant shape
-          encoding (filled circle vs. hollow diamond) provides CVD-safe distinction
-          beyond color alone.
+        comment: Green vs lavender differ in hue and lightness; shape (filled circle
+          vs hollow diamond) carries censoring redundantly
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). Good margins (l=90, r=40, t=80, b=60).
-          Buttons in upper-right slightly intrude on the data area. Overall layout
-          is good.
+        comment: Canvas gate passed (3200x1800); the drawing fills the canvas, nothing
+          cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X-axis: ''Time to Failure (hours)'' with units. Y-axis: ''Cumulative
-          Failure Probability (Weibull Scale)'' with scale type. Title follows mandated
-          format.'
+        comment: '''Time to Failure (hours)'' with unit; ''Cumulative Failure Probability
+          (Weibull Scale)'''
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: First series (#009E73 brand green for failures) correct. Second series
-          (#C475FD lavender for censored) correct Imprint position 2. Warm backgrounds
-          correct in both themes. All chrome theme-adaptive.
+        comment: '#009E73 first, #C475FD second; backgrounds #FAF8F1/#1A1A17; all
+          chrome theme-correct in both renders'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -126,27 +112,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Good design above library defaults: parameter box with green border,
-          semi-transparent confidence band, B10 arrow annotation. Not yet publication-ready
-          — lacks the signature compositional choices (stronger data-ink ratio, bolder
-          focal elements) to reach 6+.'
+        comment: 'Above baseline: parameter box with brand-tinted border on an elevated
+          fill, page-colored marker outlines separating overlapping failures, band
+          opacity tuned per theme'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Spines removed (showline=False). Subtle grid at 15% opacity with
-          minor grid lines for log scale. Good margins. Clean overall. Some refinement
-          is clearly present.
+        comment: Minor log gridlines chosen for the log time axis; labels and controls
+          placed in empty plot space
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Strong storytelling for a reliability engineering plot: B10 annotation
-          with arrow guides viewer to key engineering quantity, 63.2% reference line
-          marks characteristic life, parameter box shows fit quality (R²=0.9785).
-          Viewer is guided through the reliability analysis workflow.'
+        comment: Dotted vertical at eta drops the 63.2% crossing onto the time axis
+          so the characteristic life is read off directly
     spec_compliance:
       score: 15
       max: 15
@@ -156,31 +138,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Weibull probability plot with log x-axis and linearized Weibull
-          CDF y-axis.
+        comment: 'Correct Weibull probability plot: log time axis, ln(-ln(1-F)) probability
+          axis'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All required features present: log scale, Weibull y-axis (ln(-ln(1-F))),
-          fitted line with beta/eta, median rank (i-0.3)/(n+0.4), censored vs failure
-          distinction (hollow diamond vs filled circle), 63.2% reference line.'
+        comment: 'All Notes met: log x, linearized y, fit annotated with beta and
+          eta, median ranks (i-0.3)/(n+0.4), hollow diamonds for censored, 63.2% reference
+          line; C1-C5 shown'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: time_to_failure, Y: cumulative_probability (Weibull-linearized),
-          is_censored correctly distinguishes marker types.'
+        comment: Failures at their time and median rank; axes cover all data; suspensions
+          shown on the fit line at their suspension time (no plotting position)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''probability-weibull · python · plotly · anyplot.ai'' —
-          correct format. Legend labels (90% Confidence Band, Weibull Fit, Failures,
-          Censored (suspended)) are clear and match data.'
+        comment: Mandated title format; legend entries are reader text
     data_quality:
       score: 15
       max: 15
@@ -190,26 +170,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: failures, censored (suspended) observations,
-          fitted line, confidence band, characteristic life, B10 life. Mix of 25 failures
-          and 5 censored observations is realistic.'
+        comment: Failures and suspensions mixed, fit, characteristic life and Weibull
+          straightness all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Turbine blade fatigue-life data is a canonical reliability engineering
-          scenario. Real, neutral, non-controversial.
+        comment: Turbine blade fatigue life in hours, neutral reliability scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Time range 1000-10000h plausible for turbine blades. β≈2.44 consistent
-          with fatigue failure mode (β=2-3 typical). η≈4625h reasonable. R²=0.9785
-          indicates good fit.
+        comment: 'No Check values in the Notes. Checked: beta=2.44 (fatigue-typical)
+          and eta=4625h come from the linregress; the fit crosses the 63.2% line at
+          the eta vertical, so the annotated values agree with the line'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -217,68 +195,71 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → data generation → fitting → figure → layout
-          → save. No functions or classes.'
+        comment: Top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set before data generation.
+        comment: np.random.seed(42) seeds the global state used by scipy rvs
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os (THEME env var), sys (path fix), numpy, plotly.graph_objects,
-          scipy.stats — all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Appropriate complexity for the task. No over-engineering. Clean,
-          Pythonic code.
+        passed: false
+        comment: Lines 197-217 build a B10 annotation that never appears in either
+          render (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png (width=800, height=450, scale=4 → 3200x1800)
-          and plot-{THEME}.html. Current Plotly API.
+        comment: Saves plot-{THEME}.png 800x450 scale 4 and plot-{THEME}.html; current
+          API
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert Plotly usage: add_trace(), add_hline(), add_vline(), add_annotation(),
-          update_layout(), updatemenus — all idiomatic. hovertemplate with customdata
-          for rich tooltips.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: updatemenus with buttons to toggle confidence band visibility is
-          a distinctively Plotly feature not easily replicated in static libraries.
-          hovertemplate with customdata providing probability values is also Plotly-specific.
+        comment: 'Idiomatic graph_objects: add_hline with its built-in annotation,
+          add_vline, array tickvals/ticktext for the probability paper, log axis with
+          minor grid'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: updatemenus band toggle and hovertemplates with customdata showing
+          failure index and probability in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-11-30T21:38:05Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - manual-ticks
+  - layer-composition
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
   dataprep:
   - regression
+  - cumulative-sum
   styling:
   - alpha-blending
   - edge-highlighting
+  - grid-styling

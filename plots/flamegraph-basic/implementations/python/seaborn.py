@@ -1,16 +1,16 @@
 """ anyplot.ai
 flamegraph-basic: Flame Graph for Performance Profiling
-Library: seaborn 0.13.2 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-08
+Library: seaborn 0.13.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-11-30
 """
 
-import hashlib
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 import seaborn as sns
-from matplotlib.patches import Rectangle
+from matplotlib.ticker import MaxNLocator
 
 
 # Theme-adaptive chrome tokens
@@ -51,6 +51,26 @@ sns.set_theme(
 # the seaborn-native way to build a perceptually smooth multi-stop gradient.
 flame_cmap = sns.blend_palette([IMPRINT_AMBER, IMPRINT_OCHRE, IMPRINT_RED], n_colors=256, as_cmap=True)
 
+# Constants
+N_COLS = 3800  # heatmap columns across the canvas; adjacent bars share cell edges without a seam
+
+
+def color_for(name):
+    # A polynomial hash of the characters (not Python's salted hash()) keeps colors
+    # identical across PYTHONHASHSEED-randomised processes.
+    h = 0
+    for ch in name:
+        h = (h * 131 + ord(ch)) % 65521
+    return 0.18 + (h / 0xFFFF) * 0.78
+
+
+# Columns: set these to your table's column names
+FUNCTION = "Function"  # role: function
+STACK = "Stack"  # role: stack
+SAMPLES = "Samples"  # role: value
+DEPTH = "Stack depth"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("profile.csv")
 # Simulated CPU profiling stacks — ~65 stack traces, 7 depth levels.
 # Models a web-service request handler with realistic bottleneck patterns.
 stacks = {
@@ -119,53 +139,43 @@ stacks = {
     "main;process_request;handle_route;query_database;execute;send_query;await_ack": 20,
 }
 
-total_samples = stacks["main"]
+df = pd.DataFrame({STACK: list(stacks), SAMPLES: list(stacks.values())})
+df[FUNCTION] = df[STACK].str.split(";").str[-1]
 
-# Group frames by depth
-frames = {}
-for stack_path, samples in stacks.items():
-    depth = stack_path.count(";")
-    frames.setdefault(depth, []).append((stack_path, stack_path.split(";")[-1], samples))
+# Plot
+df = df.dropna(subset=[STACK, SAMPLES]).reset_index(drop=True)
+df[DEPTH] = df[STACK].str.count(";")
+root = df.loc[df[DEPTH] == 0, STACK].iloc[0]
+total_samples = int(df.loc[df[STACK] == root, SAMPLES].iloc[0])
+samples_of = dict(zip(df[STACK], df[SAMPLES], strict=True))
 
-# Lay out x-positions: each child sits inside its parent's span, siblings adjacent.
-positions = {"main": (0, total_samples)}
-for depth in sorted(frames):
-    if depth == 0:
+# Lay out x-positions: each child sits inside its parent's span, siblings adjacent
+# (alphabetical by function name; the left-to-right order carries no meaning).
+positions = {root: (0, total_samples)}
+cursors = {root: 0}
+for stack_path in df.sort_values([DEPTH, FUNCTION], kind="stable")[STACK]:
+    if stack_path == root:
         continue
-    children_by_parent = {}
-    for stack_path, func_name, samples in frames[depth]:
-        parent = ";".join(stack_path.split(";")[:-1])
-        children_by_parent.setdefault(parent, []).append((stack_path, func_name, samples))
-    for parent, children in children_by_parent.items():
-        if parent not in positions:
-            continue
-        parent_x, _ = positions[parent]
-        children.sort(key=lambda c: c[1])
-        cursor = parent_x
-        for stack_path, _func_name, samples in children:
-            positions[stack_path] = (cursor, samples)
-            cursor += samples
+    parent = stack_path.rsplit(";", 1)[0]
+    if parent not in positions:
+        continue
+    positions[stack_path] = (cursors.get(parent, positions[parent][0]), samples_of[stack_path])
+    cursors[parent] = positions[stack_path][0] + samples_of[stack_path]
+    cursors[stack_path] = positions[stack_path][0]
 
-max_depth = max(frames)
+max_depth = int(df[DEPTH].max())
 n_rows = max_depth + 1
 
-# Build a 2D grid as the heatmap substrate. Each sample → RES columns so adjacent
-# bars share cell edges with no antialiased seam. Empty regions stay NaN + masked.
-RES = 4
-n_cols = total_samples * RES
+# Build a 2D grid as the heatmap substrate. Every bar edge snaps to one shared column
+# boundary, so adjacent bars share cell edges with no antialiased seam. Empty regions
+# stay NaN + masked.
+RES = N_COLS / total_samples  # heatmap columns per sample
 
-
-def color_for(name):
-    # hashlib so colors stay identical across PYTHONHASHSEED-randomised processes.
-    h = int(hashlib.md5(name.encode()).hexdigest(), 16) & 0xFFFF
-    return 0.18 + (h / 0xFFFF) * 0.78
-
-
-grid = np.full((n_rows, n_cols), np.nan)
+grid = np.full((n_rows, N_COLS), np.nan)
 for stack_path, (x_pos, width) in positions.items():
     depth = stack_path.count(";")
     func_name = stack_path.split(";")[-1]
-    grid[depth, int(x_pos * RES) : int((x_pos + width) * RES)] = color_for(func_name)
+    grid[depth, round(x_pos * RES) : round((x_pos + width) * RES)] = color_for(func_name)
 
 # Flip rows so depth 0 (root) renders at the bottom of the heatmap.
 grid_display = grid[::-1]
@@ -200,15 +210,16 @@ for stack_path, (x_pos, width) in positions.items():
     label = f"{func_name} ({pct:.0f}%)" if fraction > 0.07 else func_name
 
     fs = 7 if fraction > 0.09 else 6
-    samples_per_char = {7: 9.0, 6: 7.6}[fs]
-    max_chars = max(3, int(width / samples_per_char))
+    share_per_char = {7: 0.0095, 6: 0.008}[fs]
+    max_chars = max(3, int(fraction / share_per_char))
     if len(label) > max_chars:
         label = label[: max(3, max_chars - 1)] + "…"
 
     depth = stack_path.count(";")
     r, g, b = flame_cmap(color_for(func_name))[:3]
     luminance = 0.299 * r + 0.587 * g + 0.114 * b
-    text_color = INK if luminance > 0.55 else "#FAF8F1"
+    # Bar fills are theme-invariant, so the label color follows the fill, not the theme.
+    text_color = "#1A1A17" if luminance > 0.55 else "#FAF8F1"
 
     ax.text(
         (x_pos + width / 2) * RES,
@@ -223,50 +234,20 @@ for stack_path, (x_pos, width) in positions.items():
         zorder=5,
     )
 
-# Brand-green outline on the hot path (greatest-width child from root to leaf) —
-# gives the eye an obvious bottleneck focal point at a glance.
-HOT_GREEN = "#009E73"
-hot_path = ["main"]
-current = "main"
-while True:
-    candidates = [
-        (p, w)
-        for p, (_, w) in positions.items()
-        if p.startswith(current + ";") and p.count(";") == current.count(";") + 1
-    ]
-    if not candidates:
-        break
-    current = max(candidates, key=lambda c: c[1])[0]
-    hot_path.append(current)
-
-for stack_path in hot_path:
-    x_pos, width = positions[stack_path]
-    depth = stack_path.count(";")
-    ax.add_patch(
-        Rectangle(
-            (x_pos * RES, max_depth - depth),
-            width * RES,
-            1,
-            fill=False,
-            edgecolor=HOT_GREEN,
-            linewidth=1.5,
-            zorder=4,
-            clip_on=True,
-        )
-    )
-
 # Axes
-ax.set_xlabel("Samples", fontsize=10)
-ax.set_ylabel("Stack depth", fontsize=10)
+ax.set_xlabel(SAMPLES, fontsize=10)
+ax.set_ylabel(DEPTH, fontsize=10)
 ax.set_title("flamegraph-basic · python · seaborn · anyplot.ai", fontsize=12, fontweight="medium", pad=10)
 ax.tick_params(axis="both", labelsize=8, length=0)
 
 ax.set_yticks([i + 0.5 for i in range(n_rows)])
 ax.set_yticklabels([f"D{d}" for d in range(max_depth, -1, -1)])
 
-xtick_positions = np.arange(0, total_samples + 1, 200)
-ax.set_xticks(xtick_positions * RES)
-ax.set_xticklabels([str(int(x)) for x in xtick_positions])
+xtick_positions = [
+    t for t in MaxNLocator(nbins=5, steps=[1, 2, 4, 5, 10]).tick_values(0, total_samples) if t <= total_samples
+]
+ax.set_xticks([t * RES for t in xtick_positions])
+ax.set_xticklabels([str(int(t)) for t in xtick_positions])
 
 # Heatmap forces all spines on; remove top & right per default style.
 sns.despine(ax=ax, top=True, right=True)

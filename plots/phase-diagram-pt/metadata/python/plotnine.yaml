@@ -12,123 +12,116 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/phase-dia
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/phase-diagram-pt/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 90
+quality_score: 79
 review:
   strengths:
-  - Accurate water phase diagram using Clausius-Clapeyron equation with real physical
-    constants (triple point 273.16 K / 611.73 Pa, critical point 647.1 K / 22.064
-    MPa)
-  - 'Sophisticated multi-layer grammar-of-graphics composition: 4 geom_ribbon fills
-    + 3 geom_line curves + geom_point + geom_vline + annotate layers'
-  - Coherent color system — phase region fills match their boundary curve colors using
-    Imprint palette, amber semantic anchor correctly used for triple/critical point
-    markers
-  - Full Imprint palette compliance in both light and dark renders with complete theme-adaptive
-    chrome
-  - 'Perfect spec compliance: all three phase boundaries, triple point, critical point
-    annotated, log-scale pressure axis with human-readable labels, water negative-slope
-    anomaly included'
+  - Accurate water phase diagram from Clausius-Clapeyron with real constants and water's
+    negative melting slope
+  - 'Coordinated Imprint color system: region tints match their boundary curves, amber
+    anchor for the triple and critical points'
+  - Labelled log10 pressure axis (10 Pa … 1 GPa) with unit-aware tick labels
+  - Full theme-adaptive chrome in both renders
   weaknesses:
-  - Annotation text (size=2.8 mm ≈ 8 pt) is small and may become illegible when thumbnail
-    scaled to mobile width (~400 px) — consider increasing to 3.2–3.5 mm
-  - Critical point annotation (ha=right, va=top, placed at T_critical-15, P_critical*0.15)
-    sits close to the Liquid-Gas boundary curve, causing minor visual crowding — shift
-    placement further left or below the curve
+  - 'VQ-01 (both): region labels (annotate size=3.5) and the triple-point, critical-point
+    and SUPERCRITICAL annotations (size=2.8) render at about 3 pt, far below the 8
+    pt tick labels, and are barely readable → region labels about 11 pt, annotations
+    about 9 pt (+6 to +8 pt). Likely cause: annotate size treated as mm while plotnine
+    renders it in points.'
+  - 'Suggestion: map fill to a region column in one geom_ribbon with scale_fill_manual
+    instead of four hand-colored ribbon layers.'
+  - 'Suggestion: extend the solid-region tint to the left edge of the panel; it currently
+    stops at about 233 K where the sublimation curve leaves the 10 Pa limit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white.
-      Chrome: Title "phase-diagram-pt · python · plotnine · anyplot.ai" in dark ink, fully visible across ~80% of plot width. Y-axis label "Pressure" and X-axis label "Temperature (K)" in dark ink. Tick labels (10 Pa through 1 GPa on log scale; 200–600 on temperature) in dark secondary ink. All chrome readable.
-      Data: Three boundary curves — Solid–Gas in brand green (#009E73), Liquid–Gas in lavender (#C475FD), Solid–Liquid in blue (#4467A3). Four phase region fills at alpha=0.15 with matching palette colors. Triple and critical point markers as amber-filled (#DDCC77) circles with dark outline. Region labels SOLID, LIQUID, GAS, SUPERCRITICAL in matching colors at alpha=0.75. Dashed vertical line at critical temperature.
-      Legibility verdict: PASS — all text readable. Annotation text (size=2.8 mm) is small but legible at full canvas size. Minor proximity between Critical Point annotation and the Liquid-Gas boundary curve.
+      Background: warm off-white #FAF8F1.
+      Chrome: mandated title, 'Temperature (K)' / 'Pressure' axis titles, log ticks 10 Pa…1 GPa, legend 'Phase Boundary' (Liquid–Gas, Solid–Gas, Solid–Liquid) at right; all chrome readable.
+      Data: Solid–Gas #009E73, Liquid–Gas #C475FD, Solid–Liquid #4467A3; matching region tints; amber triple and critical markers. Region labels SOLID, LIQUID, GAS, SUPERCRITICAL and the 'Triple Point' / 'Critical Point' coordinate annotations are tiny (about 3 pt) and barely readable. The solid tint starts at ~233 K, leaving a blank strip at the left.
+      Legibility verdict: FAIL (region labels and point annotations too small)
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black.
-      Chrome: Title in light cream ink, fully visible. Axis labels and tick labels in light secondary ink (#B8B7B0 tone). Legend box has elevated dark fill. All chrome correctly flips to light-on-dark — no dark-on-dark failures observed.
-      Data: Boundary curve colors are identical to light render (green, lavender, blue) — data colors held constant across themes as required. Phase region fills at alpha=0.15 are darker but still provide distinct tints differentiating each region. Amber point markers remain visible. Brand green (#009E73) Solid–Gas line clearly visible.
-      Legibility verdict: PASS — all text readable against dark background. Theme adaptation is correct throughout.
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis text and legend; no dark-on-dark chrome.
+      Data: colors identical to light; marker outlines flip light. The same tiny region labels and annotations, even harder to read on the dark tints.
+      Legibility verdict: FAIL (region labels and point annotations too small)
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 25
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 3
         max: 8
-        passed: true
-        comment: All font sizes explicitly set. Annotation size=2.8 mm (~8 pt) is
-          small and may be tight at mobile scale.
+        passed: false
+        comment: Region labels (annotate size=3.5) and the triple/critical/SUPERCRITICAL
+          annotations (size=2.8) render at roughly 3 pt, far below the 8 pt tick reference,
+          and are hard to read in both themes (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Minor proximity between critical point annotation and the Liquid-Gas
-          boundary curve line, but text remains readable.
+        comment: No collisions; critical-point annotation sits below the curve without
+          touching it
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Boundary curves (size=1.5) and point markers (size=4.5) clearly visible.
-          Phase fills at alpha=0.15 appropriately subtle.
+        comment: Boundary curves size 1.5, amber point markers with ink outline (light)
+          / light outline (dark) clearly visible; legend line samples match
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe. Amber markers with dark outline provide
-          additional contrast at special points.
+        comment: Imprint colors are CVD-safe; regions are also identified by text
+          labels, curves by legend
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Plot fills canvas well with balanced margins.
-          Legend positioned correctly at right.
+        comment: Canvas gate passed (3200x1800); plot uses the canvas with a balanced
+          right legend, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Y-axis: ''Pressure'' with units encoded in tick labels (Pa/kPa/MPa/GPa).
-          X-axis: ''Temperature (K)''. Title correct format.'
+        comment: '''Temperature (K)'' and ''Pressure'' with units in the tick labels
+          (Pa…GPa); mandated title'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series Solid-Gas = #009E73 (brand green). Multi-series follows
-          Imprint canonical order. Backgrounds #FAF8F1 / #1A1A17. Chrome fully theme-adaptive
-          in both renders.'
+        comment: 'First curve Solid–Gas #009E73, then #C475FD, #4467A3; region tints
+          from the same positions, amber anchor for special points; backgrounds #FAF8F1
+          / #1A1A17, chrome flips'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 4
         max: 8
         passed: true
-        comment: 'Strong design: phase fills matched to boundary colors, amber semantic
-          anchor for special points, dashed reference line at critical temperature,
-          color-coded region labels — clearly above library defaults.'
+        comment: 'Coordinated region tints matching their boundaries, but the tiny
+          region labels flatten the hierarchy: style-guide baseline only'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
         passed: true
-        comment: Subtle grid (alpha=0.15), minor grid removed, legend background styled
-          with elevated token, axis lines styled. Panel border retained — appropriate
-          for a filled region diagram.
+        comment: Spine and grid rules met; hard-coded label positions, nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Color-coded fills guide the eye to each region; dashed critical temperature
-          line creates a focal point; amber point markers draw attention to triple
-          and critical points. Good visual hierarchy.
+        comment: Amber triple/critical markers act as focal points
     spec_compliance:
       score: 15
       max: 15
@@ -138,31 +131,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-T phase diagram with log-scale pressure axis, all three
-          phase boundary curves.
+        comment: Correct P-T phase diagram with log pressure axis
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All spec features: triple point + annotation, critical point + annotation,
-          phase region labels, supercritical fluid region, water''s anomalous negative
-          melting slope.'
+        comment: Three boundaries, triple and critical points marked and annotated,
+          regions labeled, supercritical region beyond the critical point, log axis,
+          water's negative melting slope
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Temperature on X, pressure (log) on Y. All boundary curves present
-          and physically correct.
+        comment: T on x, P on y (log10); liquid-gas curve ends exactly at the critical
+          point; marks at their data values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'phase-diagram-pt · python · plotnine · anyplot.ai' correct.
-          Legend 'Phase Boundary' with Solid-Gas, Liquid-Gas, Solid-Liquid labels
-          correct.
+        comment: Title 'phase-diagram-pt · python · plotnine · anyplot.ai'; legend
+          'Phase Boundary' with Solid–Gas / Liquid–Gas / Solid–Liquid
     data_quality:
       score: 15
       max: 15
@@ -172,22 +163,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'All aspects shown: 3 boundary curves, 4 phase regions, triple point,
-          critical point, supercritical region.'
+        comment: 'All aspects shown: three curves meeting at the triple point, critical
+          endpoint, four regions'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real water phase diagram using accurate physical constants and Clausius-Clapeyron
-          equation. Neutral scientific context.
+        comment: Real water phase diagram, neutral scientific context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Pressure 10 Pa to 2 GPa, temperature 180–750 K. Latent heats and
-          physical constants accurate. Water negative-slope anomaly correctly modeled.
+        comment: 'Checked: triple point 273.16 K / 612 Pa and critical point 647.1
+          K / 22.1 MPa; L_vap 40700 J/mol puts the curve end at ~19 MPa visually near
+          the marker'
     code_quality:
       score: 10
       max: 10
@@ -197,56 +188,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat: imports → tokens → data → plot layers → save. No functions
-          or classes.'
+        comment: Flat top-to-bottom script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — all data derived from fixed physical constants,
-          no randomness.
+        comment: Deterministic, no randomness
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. No unused imports.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Well-structured. Dynamic title fontsize scaling is a nice touch.
-          No fake UI or over-engineering.
+        comment: Repetitive but straightforward ribbon data frames; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png with dpi=400, width=8, height=4.5. verbose=False
-          suppresses warnings cleanly.
+        comment: Saves plot-{THEME}.png at 3200x1800, current API
     library_mastery:
-      score: 8
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Expert grammar-of-graphics usage: ggplot() + geom layers, scale_y_log10,
-          scale_color_manual, labs, theme_minimal + theme overrides — all idiomatic
-          plotnine.'
-      - id: LM-02
-        name: Distinctive Features
         score: 3
         max: 5
         passed: true
-        comment: Uses geom_ribbon with inherit_aes=False for independent fill layers
-          — a plotnine/ggplot2-specific compositional pattern. Custom log-scale breaks
-          with human-readable labels. Good library-specific usage.
+        comment: Idiomatic ggplot layers and scales; four separate ribbons with hard-coded
+          fills instead of a mapped fill aesthetic
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: Labelled log10 pressure scale with custom breaks, ribbon composition
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  last_kept:
+    pr: 15551
+    code: criterion_below
+    note: '#15551 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Convoluted curve selection by index generator and
+      a redundant curves = df alias (defect line). Do not score lower than the live
+      version on them.'
 impl_tags:
   dependencies: []
   techniques:

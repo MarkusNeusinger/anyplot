@@ -12,109 +12,109 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/flamegrap
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/flamegraph-basic/python/pygal/plot-dark.html
-quality_score: 91
+quality_score: 74
 review:
   strengths:
-  - 'Faithful flame-graph semantics: BFS-built call-stack tree with widths proportional
-    to sample counts, siblings touch via transparent-spacer alignment inside pygal''s
-    HorizontalStackedBar.'
-  - Dark-theme legibility on matte-red bars is now fixed — per-depth label ink switches
-    to INK_LIGHT (#F0EFE8) when perceived bar luminance < 130, so the deepest Depth
-    4–5 bars ('execute_sql', 'walk_dfa') read cleanly in both themes.
-  - 'Theme adaptation is clean: chrome flips correctly between #FAF8F1/#1A1A17 and
-    INK light/dark; warm bar gradient (amber → ochre → matte red) stays identical
-    between renders as the style guide requires.'
-  - 'Warm gradient is sourced from Imprint anchors (#DDCC77, #BD8233, #AE3030) via
-    the Semantic Exception for the Brendan Gregg flame-graph convention, with an in-code
-    rationale — VQ-07 compliant.'
-  - 'Realistic, neutral CPU-profile dataset: 42 stacks across 6 depth levels modelling
-    a web-service request handler.'
-  - In-bar label gating tries 'name (samples)' → plain name → empty, so wide bars
-    stay informative and narrow ones don't overflow; right margin bumped to 90 px
-    so 'send_response' has breathing room.
-  - 'Distinctive pygal usage: SVG post-processing via regex to inject per-row inline
-    label color, leveraging pygal''s open SVG output as a customization surface.'
+  - 'Faithful flame-graph geometry from pygal''s HorizontalStackedBar: one row per
+    depth, root at the bottom, callees within their callers, transparent offset values
+    aligning siblings'
+  - Depth-keyed warm ramp derived from Imprint anchors, as the spec's warm palette
+    asks
+  - Most frames that fit carry their function name, with the sample count on the widest
+    ones
+  - Neutral, realistic web-service CPU profile (42 stacks, 6 depths)
   weaknesses:
-  - 'DE-01/DE-03 ceiling: no hot-path callout, no depth-color scale strip, no annotation
-    on the dominant deep stack — a thin arrow + label at ''db_query;execute_sql''
-    would lift storytelling above current ''faithful display'' level.'
-  - Left vertical axis spine is still visible; matching the style guide's L-shaped
-    frame default (or going spine-less since this is a categorical depth axis) would
-    tighten DE-02.
-  - importlib + sys.path.pop(0) dance to avoid the filename collision works but reads
-    as defensive boilerplate ahead of the chart logic; a top-level module rename or
-    pyproject `tool.pytest`-style entry would be cleaner long-term.
-  - Regex-based SVG label recoloring is clever but fragile — if pygal's SVG label
-    markup changes in a future release, the per-depth ink swap silently no-ops. A
-    short comment noting the pygal version that was probed would help future maintainers.
+  - 'VQ-01 (both): x tick labels in two sizes — 0, 500 and 1000 at 36 px among 56
+    px ticks → one size for all (44 px both). Likely cause: label_font_size=56 vs
+    major_label_font_size=36.'
+  - 'VQ-01 (light): light-ink labels authorize, regex_match, execute_sql and walk_dfa
+    are barely readable on the pale washed-out tan/rose bars → dark ink, or full-opacity
+    bars so the luminance test matches the drawn fill. Likely cause: pygal''s default
+    0.7 opacity lightens the fills the luminance threshold was computed for.'
+  - 'VQ-01 (both): in-bar labels at 30 px read small beside the tick labels → 36 px
+    (+6 px). Likely cause: value_font_size=30.'
+  - 'VQ-07 (both): bars drawn at pygal''s default 0.7 opacity blend with the page,
+    pale in light and muddy olive/brown in dark, so the data colours differ between
+    themes → identical fills. Likely cause: Style without opacity=''1''.'
+  - 'VQ-02, SC-02 (both): log_metrics runs across its bar edge into process_request
+    and the depth 1 labels crowd edge to edge → only labels that fit their bar. Likely
+    cause: px_per_char=18 underestimates the glyph width.'
+  - 'VQ-05, SC-02 (both): send_response overflows past the plot''s right edge (light)
+    and is cut to ''send_res'' (dark) → keep it inside its bar or drop it. Likely
+    cause: the same fit test.'
+  - 'CQ-04 (code): the importlib + sys.path.pop(0) block (lines 16-20) works around
+    a name collision that a plain `import pygal` does not hit → plain imports. Likely
+    cause: defensive boilerplate.'
+  - 'Suggestion: drop the private chart._series_margin override if a public setting
+    gives touching rows.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 (style-guide compliant; not pure white).
-      Chrome: title "flamegraph-basic · python · pygal · anyplot.ai" in dark INK ink at top center; y-axis title "Call Stack Depth" rotated on the left; x-axis title "Samples" centered below; "Depth 0" through "Depth 5" row labels in dark INK on the left; x-axis ticks 0/100/200/.../1000 in dark INK along the bottom — all chrome readable against the cream background.
-      Data: six rows of stacked horizontal bars representing the call-stack profile. Depth 0 is a full-width amber #DDCC77 base labeled "main (1000)". Depth 1 carries "process_request (780)" plus gc_collect / idle_wait / log_metrics in ochre tones. Depth 2 shows "execute_handler (340)", "parse_headers (140)", "route_dispatch (200)", "send_response". Depth 3 surfaces "authorize", "db_query (160)", "regex_match". Depth 4 reaches matte-red #AE3030 with "execute_sql" and "walk_dfa". Depth 5 caps with the narrowest leaf. Colors are sourced from Imprint anchors via the Semantic Exception for the Brendan Gregg flame-graph convention; first-warm-anchor is #DDCC77 (amber) not the default #009E73, justified by the domain convention. Sibling bars touch with only a 1.2 px page-bg stroke. In-bar labels sit on warm bars in dark text where it reads clearly.
-      Legibility verdict: PASS — every text element is readable, no overflow past the canvas frame, title fits at ~70% of plot width as expected for the long mandated string.
+      Background: warm off-white #FAF8F1.
+      Chrome: title in dark monospace at top centre; 'Call Stack Depth' and 'Depth 0'..'Depth 5' at 56 px; x ticks mixed: 100-400 and 600-900 at 56 px but 0, 500 and 1000 visibly smaller (36 px); 'Samples' x title. Readable.
+      Data: six rows of touching bars in a washed-out warm ramp (pale cream root to dusty rose leaves, pygal's 0.7 opacity). Labels: 'main (1000)', 'gc_collect', 'idle_wait', 'log_metrics' (crowded, log_metrics crossing into process_request), 'process_request (780)', 'execute_handler (340)', 'parse_headers (140)', 'route_dispatch (200)', 'send_response' overflowing past the plot's right edge, 'db_query (160)', and light-ink 'authorize', 'regex_match', 'execute_sql', 'walk_dfa' that are barely readable on the pale tan/rose fills.
+      Legibility verdict: FAIL for four light-ink in-bar labels; chrome PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17 (style-guide compliant; not pure black).
-      Chrome: title, axis titles, "Depth 0..5" row labels, and 0–1000 x-axis ticks all render in light INK (#F0EFE8). No dark-on-dark failures on the chrome layer — every chrome element is readable.
-      Data: identical Imprint-anchor warm gradient as the light render (amber #DDCC77 at Depth 0 → ochre #BD8233 mid-stack → matte red #AE3030 at Depth 4–5). The first-attempt weakness (dark text on matte-red bars in dark theme) is resolved: the implementation now precomputes perceived luminance per bar color and switches the in-bar label ink to INK_LIGHT (#F0EFE8) on the deep-red rows, so "execute_sql" and "walk_dfa" are now light text on red rather than dark-on-red. Labels on the bright amber/ochre rows remain dark for contrast there.
-      Legibility verdict: PASS — chrome is theme-correct, in-bar labels are now legible on every depth, both bright and dark bars.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink title, axis titles, ticks; same mixed tick sizes; no dark-on-dark text.
+      Data: the same bars blended into the dark page: muddy olive root, brown middle rows, dark maroon leaves — colours differ from the light render. Light-ink labels readable on the deep rows; 'send_response' cut to 'send_res'.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 30
+      score: 22
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 4
         max: 8
         passed: true
-        comment: All chrome readable in both themes; in-bar label ink now adapts to
-          bar luminance, resolving the dark-theme matte-red weakness from attempt
-          1
+        comment: Tick labels in two sizes (0/500/1000 at 36 px, the rest at 56 px);
+          light-ink labels authorize, regex_match, walk_dfa, execute_sql barely readable
+          on the washed-out bars of the light render; in-bar labels at 30 px (defect
+          lines)
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
         passed: true
-        comment: Adjacent siblings separated by 1.2px page-bg stroke; no text overlaps
-          with data or other text
+        comment: log_metrics label runs across its bar edge into process_request;
+          gc_collect/idle_wait/log_metrics labels crowd edge to edge (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Bar widths proportional to sample counts; in-bar labels gated to
-          fit
+        comment: All frames visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Warm amber/ochre/red gradient + luminance-aware label ink keeps contrast
-          well above the WCAG floor in both themes
+        comment: Warm ramp, no red-green signal
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Canvas 3200x1800 confirmed (no /tmp/anyplot-canvas-gate.txt). margin_right=90
-          gives 'send_response' breathing room
+        comment: send_response label overflows past the plot's right edge in the light
+          render and is cut to 'send_res' in the dark render (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axis labels 'Samples' and 'Call Stack Depth'; title in correct format
+        comment: '''Samples'' and ''Call Stack Depth'''
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Warm gradient derived from Imprint anchors via Semantic Exception
-          (Brendan Gregg convention); chrome theme-correct in both renders
+        comment: 'Bars drawn at pygal''s default 0.7 opacity blend with the page:
+          pale in light, muddy olive/brown in dark, so data colours differ between
+          themes (defect line)'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -122,24 +122,21 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: On-brand and intentional; lacks hot-path callout or depth-color scale
-          strip
+        comment: Monospace typography for the profiler domain, depth-keyed warm ramp
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Grid off, theme-adaptive label ink per depth; left axis spine still
-          visible
+        passed: false
+        comment: Labels spill and crowd, nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Depth-keyed gradient creates real hierarchy guiding the eye downward
-          into the hot path, but no explicit focal annotation
+        comment: Depth ramp draws the eye up the db_query tower
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -147,27 +144,26 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct horizontal stacked bars layered bottom-to-top per stack depth
+        comment: Correct flame graph, no unasked layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Depth levels, proportional widths, in-bar labels, warm palette, siblings
-          touching - all from spec
+        comment: 'C4 missed: labels spill past their bars (send_response, log_metrics)
+          and several are unreadable in light (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Samples on x, depth on y - matches Brendan Gregg convention
+        comment: Callees on callers, x axis 0-1000
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'flamegraph-basic · python · pygal · anyplot.ai' correct; legend
-          appropriately suppressed
+        comment: Title correct; legend N/A
     data_quality:
       score: 15
       max: 15
@@ -177,22 +173,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 42 unique stacks across 6 depth levels with multiple sibling branches
-          at every depth
+        comment: 42 stacks over 6 depths
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Web-service request handler profile is domain-accurate and neutral
+        comment: Neutral web-service profile
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sample counts and parent/child ratios are plausibly proportioned
+        comment: Plausible proportions, totals consistent
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -200,51 +195,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear imports -> data -> tree -> rectangles -> style -> chart ->
-          render
+        comment: Linear structure, two short helpers
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Hardcoded stack/sample list - fully deterministic
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only used imports; importlib indirection justified by filename collision
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Transparent-spacer alignment trick + luminance-aware label ink are
-          appropriately scoped
+        comment: importlib + sys.path.pop(0) block where a plain import works (defect
+          line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{theme}.png + plot-{theme}.html via cairosvg
-    library_features:
-      score: 8
+        comment: plot-{THEME}.png + .html
+    library_mastery:
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: HorizontalStackedBar + per-value dicts + custom Style is pygal-native
+        comment: HorizontalStackedBar with per-value dicts; default
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
-        passed: true
-        comment: Per-value color/label/style overrides + SVG post-processing for per-row
-          label ink + SVG-in-HTML export - genuinely pygal-distinctive
+        passed: false
+        comment: Nothing beyond the documented per-value dict pattern
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 15575
+    code: regression
+    note: '#15575 was kept because the review found it worse than the live version
+      here: in-bar function labels lost on frames wide enough for them (execute_sql,
+      walk_dfa, regex_match, authorize, gc_collect, idle_wait, log_metrics, send_response):
+      the predecessor labelled them, the new fi. Keep these as the live version has
+      them.'
 impl_tags:
   dependencies:
   - cairosvg

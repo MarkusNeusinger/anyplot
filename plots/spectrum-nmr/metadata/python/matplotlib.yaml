@@ -2,125 +2,125 @@ library: matplotlib
 language: python
 specification_id: spectrum-nmr
 created: '2026-03-09T12:51:54Z'
-updated: '2026-06-03T11:55:33Z'
+updated: '2026-11-30T20:28:55Z'
 generated_by: claude-sonnet
-workflow_run: 26882427076
+workflow_run: 46505113696
 issue: 4676
-language_version: 3.13.13
-library_version: 3.10.9
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spectrum-nmr/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - Realistic Lorentzian peak shapes with correct NMR multiplet physics (triplet 1:2:1,
-    quartet 1:3:3:1, singlet) — well beyond a generic line plot
-  - Integration bars with rounded caps and H-count labels (1H, 2H, 3H) add genuine
-    domain value
-  - Path-effect text outlines (withStroke) keep annotation text readable against the
-    spectrum in both themes
-  - 'Complete theme-adaptive chrome: all INK / INK_SOFT / INK_MUTED / ELEVATED_BG
-    tokens correctly applied in light and dark renders'
-  - 'Correct NMR conventions: reversed x-axis, no y-ticks, only bottom spine, no grid'
+  - 'Physically faithful Lorentzian multiplets: triplet 1:2:1 and quartet 1:3:3:1
+    with even J spacing, each line resolved'
+  - Integration bars with 3H/1H/2H counts connect each signal to the ethanol protons
+  - matplotlib.patheffects.withStroke halos in the elevated-surface color keep annotations
+    readable over the trace in both themes
+  - 'NMR conventions handled natively: reversed x limits from the data, MultipleLocator
+    major 1 ppm / minor 0.2 ppm, no y ticks, bottom spine only'
+  - Column constants and a Data block ending in df make the plot code read only the
+    table
   weaknesses:
-  - 'Title missing the required python language token — current: "Ethanol ¹H NMR ·
-    spectrum-nmr · matplotlib · anyplot.ai"; correct: "Ethanol ¹H NMR · spectrum-nmr
-    · python · matplotlib · anyplot.ai"'
-  - TMS annotation offset (42, 28) points right from the 0.00 ppm peak which is already
-    near the right axis edge — text sits within ~5-10 px of the canvas right border;
-    change offset to (-45, 28) to place label to the left of the peak
+  - 'Suggestion: the four peak-region bands at alpha 0.06 add little beyond the annotations
+    and could be dropped for a cleaner field.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct Imprint light surface
-      Chrome: Title "Ethanol ¹H NMR · spectrum-nmr · matplotlib · anyplot.ai" in dark INK (#1A1A17) — clearly readable. Axis labels "Chemical Shift (ppm)" and "Intensity" in INK (#1A1A17) at 10pt — readable. Tick labels in INK_SOFT (#4A4A44) at 8pt — readable. Annotation texts at 9pt semibold with path-effect white stroke outline — readable against spectrum.
-      Data: Brand green (#009E73) Lorentzian spectrum line at linewidth=2.5. Area fill at alpha=0.12 in brand green. Integration bars (2H, 1H, 3H) as thick rounded segments in brand green at alpha=0.75. Peak highlight bands at alpha=0.06. TMS annotation near right canvas edge but pixels appear fully visible.
-      Legibility verdict: PASS — all text readable against light background.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'Ethanol ¹H NMR · spectrum-nmr · python · matplotlib · anyplot.ai' in dark ink at about 68% of the width; x axis 'Chemical Shift (ppm)' reversed 5 to 0 (limits -0.5 to 5) with minor ticks every 0.2 ppm; vertical 'Intensity' label, no y ticks, bottom spine only, no grid. All text readable.
+      Data: one #009E73 trace with a 12% green fill; CH2 quartet near 3.69, OH singlet 2.61, CH3 triplet 1.18 (tallest), TMS singlet 0.00 at the right end; four faint green peak bands; dark annotations with arrows name each group and shift; green integration bars with 2H, 1H, 3H labels below the baseline, now fully clear of the bottom spine; faint italic CH3CH2OH watermark top right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct Imprint dark surface
-      Chrome: Title in light INK (#F0EFE8) — clearly readable against dark background. Axis labels and tick labels in INK_SOFT (#B8B7B0) — readable. Annotation texts with path-effect outlines (ELEVATED_BG #242420) — legible. No dark-on-dark failures detected.
-      Data: Colors identical to light render — brand green (#009E73) spectrum line, fill, and integration bars. The brand green reads well on the near-black surface.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis labels and annotations in light ink, ticks in soft light grey; no dark-on-dark text.
+      Data: the same #009E73 trace, bars and labels as the light render; fill and bands read as dark green tints; integration labels clear of the spine; the watermark is very faint but decorative.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text readable in both themes. Annotation text at 9pt with path-effect
-          outlines is legible at full resolution; slightly small at mobile widths.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, annotations 9 pt semibold
+          with an elevated-surface stroke; all readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No collisions between annotations, integration bars, or spectrum.
+        comment: 'All text clear: integration labels 2H/1H/3H sit fully between the
+          bars and the bottom spine; annotations clear of the trace.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 6000-point spectrum at linewidth=2.5 is crisp. Integration bars at
-          alpha=0.75 are prominent.
+        comment: 6000-point trace at linewidth 2.5 is crisp; integration bars at alpha
+          0.75 prominent in both themes. No legend (single series).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Single-series brand green. Good contrast on both surfaces. CVD-safe.
+        comment: Single brand-green series with strong contrast on both surfaces;
+          no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas correctly 3200x1800 px. TMS annotation sits within ~5-10 px
-          of the right canvas border — tight but pixels appear visible.
+        comment: Fills the 3200x1800 canvas; nothing near the edges; enlarged y range
+          leaves room for the integration row.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Chemical Shift (ppm) and Intensity are descriptive with correct units.
+        comment: '''Chemical Shift (ppm)'' with unit; ''Intensity'' in arbitrary units,
+          permitted by the spec.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. Backgrounds #FAF8F1 / #1A1A17. All chrome
-          tokens flip correctly between themes.'
+        comment: 'Trace #009E73; backgrounds #FAF8F1 / #1A1A17; chrome tokens flip;
+          data colors identical in both renders.'
     design_excellence:
-      score: 16
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Realistic Lorentzian peaks, path-effect annotation outlines, watermark,
-          integration bars, and peak highlight bands show genuine craft.
+        comment: 'Beyond baseline: two-line group/shift annotation typography with
+          withStroke halos and a restrained formula watermark at low alpha.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Three spines removed, no grid, subtle fills, peak bands at alpha=0.06,
-          integration bars with rounded caps.
+        comment: NMR-specific tick density (major 1 ppm, minor 0.2 ppm), left spine
+          and y ticks removed per NMR convention, rounded integration bars; the faint
+          peak bands add mild clutter.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: Integration bars with H-counts, functional-group labels, TMS reference
-          labeled. Clear visual hierarchy connecting structure to spectrum.
+        comment: Integration bars with 3H/1H/2H counts tie each multiplet to the molecule's
+          protons, a hierarchy beyond the Notes.
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -128,29 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct NMR line spectrum on reversed chemical-shift x-axis.
+        comment: Correct NMR line spectrum on a reversed chemical-shift axis.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: X-axis reversed, splitting patterns (triplet/quartet/singlet), peak
-          labels, TMS at 0.00 ppm, clean baseline — all present.
+        comment: 'Reversed x axis, singlet/triplet/quartet splitting, shift labels
+          on key peaks, TMS at 0 ppm, clean low-noise baseline: C1-C5 all present.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Chemical shift on x-axis, intensity on y-axis, all peaks within displayed
-          range.
+        comment: Shift on x, intensity on y; marks at their computed values; x limits
+          from the data, y range padded for labels.
       - id: SC-04
         name: Title & Legend
-        score: 1
+        score: 3
         max: 3
-        passed: false
-        comment: 'Title missing python language token. Current: ''Ethanol ¹H NMR ·
-          spectrum-nmr · matplotlib · anyplot.ai''. Correct: ''Ethanol ¹H NMR · spectrum-nmr
-          · python · matplotlib · anyplot.ai''.'
+        passed: true
+        comment: Title 'Ethanol ¹H NMR · spectrum-nmr · python · matplotlib · anyplot.ai'
+          correct; single series, legend N/A.
     data_quality:
       score: 15
       max: 15
@@ -160,22 +159,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Demonstrates Lorentzian peaks, all four multiplet types, integration
-          bars, TMS reference, baseline noise, reversed-axis convention.
+        comment: Shows singlet, triplet (1:2:1), quartet (1:3:3:1), TMS reference
+          and the reversed-axis convention.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Ethanol 1H NMR is the canonical teaching example in organic chemistry.
-          Completely neutral and universally recognized.
+        comment: Ethanol 1H NMR, the canonical teaching example; neutral.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-5 ppm range correct for ethanol. 6000 points ensures smooth peaks.
-          Realistic intensities and J-coupling constants.
+        comment: No Check values in the Notes; checked shifts CH3 1.18, OH 2.61, CH2
+          3.69, TMS 0.00 in code and on the axis, and multiplet ratios 1:2:1 / 1:3:3:1
+          with even J spacing.
     code_quality:
       score: 10
       max: 10
@@ -185,62 +184,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes.
+        comment: 'Flat script: constants, Data block ending in df, Plot block reading
+          only df; no functions.'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.patheffects, matplotlib.pyplot, matplotlib.ticker,
-          numpy — all used.
+        comment: os, patheffects, pyplot, ticker, numpy, pandas all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Lorentzian math cleanly inlined; annotation and integration loops
-          are concise.
+        comment: Lorentzian sums inlined, short loops for annotations and integration
+          bars; nothing an available call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bare plot.png.
+        comment: Saves plot-{THEME}.png; current API.
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Axes methods throughout. mticker.MultipleLocator, ax.axvspan, ax.fill_between
-          — all idiomatic.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: matplotlib.patheffects.withStroke for annotation outlines, mticker.MultipleLocator
-          for NMR tick spacing, arrowprops with -|> arrowstyle. Distinctive matplotlib-specific
-          techniques used well.
+        comment: 'Axes API throughout: ax.plot, fill_between, axvspan, annotate with
+          arrowprops and offset points, MultipleLocator major/minor.'
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: true
+        comment: matplotlib.patheffects.withStroke for theme-matched text halos; annotate
+          arrowstyle '-|>' with mutation_scale.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-11-30T20:26:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - manual-ticks
+  - layer-composition
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
-  - minimal-chrome
+  - publication-ready

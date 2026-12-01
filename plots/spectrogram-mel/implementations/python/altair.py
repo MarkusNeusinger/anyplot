@@ -1,7 +1,7 @@
 """ anyplot.ai
 spectrogram-mel: Mel-Spectrogram for Audio Analysis
 Library: altair 6.1.0 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-03
+Quality: 67/100 | Updated: 2026-06-03
 """
 
 import os
