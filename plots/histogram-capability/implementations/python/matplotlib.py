@@ -1,7 +1,7 @@
 """anyplot.ai
 histogram-capability: Process Capability Plot with Specification Limits
 Library: matplotlib 3.11.0 | Python 3.13.14
-Quality: 92/100 | Updated: 2026-06-20
+Quality: pending | Updated: 2026-06-20
 """
 
 import os
