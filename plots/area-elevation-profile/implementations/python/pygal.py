@@ -1,15 +1,13 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: pygal 3.1.0 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-10
 """
 
 import os
-import re
-import xml.etree.ElementTree as ET
 
-import cairosvg
 import numpy as np
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -32,35 +30,60 @@ TYPE_COLORS = {
     "town": "#4467A3",  # blue — settlement / trailhead
 }
 
-# Data — Alpine hiking trail elevation profile (120 km transect)
+# Columns: set these to your table's column names
+DISTANCE = "Distance (km)"  # role: distance
+ELEVATION = "Elevation (m)"  # role: elevation
+START_NAME = "Start"  # role: start_name
+END_NAME = "End"  # role: end_name
+LANDMARK_NAME = "Landmark"  # role: landmark_name
+LANDMARK_TYPE = "Landmark type"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("transect.csv")
+# Alpine hiking trail elevation profile (120 km transect), landmarks on their nearest sample
 np.random.seed(42)
-distances_km = np.linspace(0, 120, 200)
-
-base_terrain = (
+km = np.linspace(0, 120, 200)
+terrain = (
     800
-    + 600 * np.sin(distances_km * np.pi / 40) ** 2
-    + 400 * np.sin(distances_km * np.pi / 25 + 1.2) ** 2
-    + 300 * np.exp(-((distances_km - 55) ** 2) / 80)
-    + 500 * np.exp(-((distances_km - 85) ** 2) / 120)
-    - 200 * np.exp(-((distances_km - 30) ** 2) / 50)
+    + 600 * np.sin(km * np.pi / 40) ** 2
+    + 400 * np.sin(km * np.pi / 25 + 1.2) ** 2
+    + 300 * np.exp(-((km - 55) ** 2) / 80)
+    + 500 * np.exp(-((km - 85) ** 2) / 120)
+    - 200 * np.exp(-((km - 30) ** 2) / 50)
 )
-noise = np.random.normal(0, 25, len(distances_km))
-elevation_m = base_terrain + noise
-elevation_m = np.maximum(elevation_m, 650)
+elev = np.maximum(terrain + np.random.normal(0, 25, len(km)), 650)
+landmark_names = [None] * len(km)
+landmark_types = [None] * len(km)
+for name, at_km, kind in [
+    ("Grindelwald", 0, "town"),
+    ("Kleine Scheidegg", 22, "pass"),
+    ("Lauterbrunnen", 38, "valley"),
+    ("Mürren", 55, "summit"),
+    ("Blüemlisalp Hut", 72, "hut"),
+    ("Hohtürli Pass", 85, "pass"),
+    ("Kandersteg", 120, "town"),
+]:
+    i = int(np.argmin(np.abs(km - at_km)))
+    landmark_names[i], landmark_types[i] = name, kind
+df = pd.DataFrame(
+    {
+        DISTANCE: km,
+        ELEVATION: elev,
+        START_NAME: "Grindelwald",
+        END_NAME: "Kandersteg",
+        LANDMARK_NAME: landmark_names,
+        LANDMARK_TYPE: landmark_types,
+    }
+)
 
+# Plot
+marked = df[df[LANDMARK_NAME].notna()].sort_values(DISTANCE)
 landmarks = [
-    {"name": "Grindelwald", "km": 0, "type": "town"},
-    {"name": "Kleine Scheidegg", "km": 22, "type": "pass"},
-    {"name": "Lauterbrunnen", "km": 38, "type": "valley"},
-    {"name": "Mürren", "km": 55, "type": "summit"},
-    {"name": "Blüemlisalp Hut", "km": 72, "type": "hut"},
-    {"name": "Hohtürli Pass", "km": 85, "type": "pass"},
-    {"name": "Kandersteg", "km": 120, "type": "town"},
+    {"name": r[LANDMARK_NAME], "km": float(r[DISTANCE]), "elev": float(r[ELEVATION]), "type": r[LANDMARK_TYPE]}
+    for _, r in marked.iterrows()
 ]
-
-for lm in landmarks:
-    idx = np.argmin(np.abs(distances_km - lm["km"]))
-    lm["elev"] = float(elevation_m[idx])
+y_lo = float(np.floor((df[ELEVATION].min() - 100) / 50) * 50)
+y_hi = float(np.ceil((df[ELEVATION].max() + 50) / 50) * 50)
+x_hi = float(df[DISTANCE].max() * 1.2)
 
 # Title length: 80 chars → fontsize = round(66 × 67 / 80) = 55
 TITLE = "Bernese Oberland Traverse · area-elevation-profile · python · pygal · anyplot.ai"
@@ -71,13 +94,18 @@ custom_style = Style(
     foreground=INK,
     foreground_strong=INK,
     foreground_subtle=INK_MUTED,
-    colors=IMPRINT_PALETTE,
+    guide_stroke_color=INK_MUTED,
+    major_guide_stroke_color=INK_MUTED,
+    colors=(IMPRINT_PALETTE[0], *[TYPE_COLORS.get(lm["type"], IMPRINT_PALETTE[3]) for lm in landmarks], INK_MUTED),
     font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     title_font_size=55,
-    label_font_size=56,
+    label_font_size=44,
     major_label_font_size=44,
-    value_font_size=36,
+    value_font_size=34,
+    value_colors=(INK,) * (len(landmarks) + 2),
+    value_label_font_size=36,
+    value_label_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     legend_font_size=44,
     legend_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
     label_font_family="DejaVu Sans, Helvetica, Arial, sans-serif",
@@ -96,8 +124,8 @@ chart = pygal.XY(
     width=3200,
     height=1800,
     title=TITLE,
-    x_title="Distance (km)",
-    y_title="Elevation (m)",
+    x_title=DISTANCE,
+    y_title=f"{ELEVATION} · vertical exaggeration ~10×",
     style=custom_style,
     fill=True,
     show_dots=False,
@@ -109,8 +137,6 @@ chart = pygal.XY(
     legend_box_size=30,
     value_formatter=lambda x: f"{x:,.0f} m",
     x_value_formatter=lambda x: f"{x:.0f} km",
-    interpolate="cubic",
-    interpolation_precision=300,
     min_scale=5,
     max_scale=10,
     margin_bottom=90,
@@ -119,132 +145,48 @@ chart = pygal.XY(
     margin_top=50,
     spacing=12,
     tooltip_fancy_mode=True,
-    range=(550, 2100),
-    xrange=(0, 125),
+    range=(y_lo, y_hi),
+    xrange=(0, x_hi),
     show_minor_x_labels=False,
     show_minor_y_labels=False,
     truncate_legend=-1,
-    dynamic_print_values=True,
-    print_values=False,
+    print_labels=True,
     show_x_labels=True,
+    x_labels_major_count=8,
     show_y_labels=True,
-    x_labels_major_count=7,
     y_labels_major_count=6,
 )
 
 # Elevation profile — first series uses Imprint position 1 (#009E73)
-profile_data = [
-    {"value": (float(d), float(e)), "label": f"{d:.1f} km — {e:.0f} m"}
-    for d, e in zip(distances_km, elevation_m, strict=True)
-]
-chart.add("Elevation Profile", profile_data)
+chart.add("Elevation profile", list(zip(df[DISTANCE], df[ELEVATION], strict=True)), show_dots=False)
 
-# Landmark markers — colored by type in SVG post-processing below
-landmark_data = [
-    {"value": (float(lm["km"]), lm["elev"]), "label": f"{lm['name']} — {lm['elev']:.0f} m"} for lm in landmarks
-]
-chart.add("Landmarks", landmark_data, fill=False, show_dots=True, dots_size=20, stroke=False)
+# Landmark drop lines: one dashed segment per landmark, from the baseline up to its elevation
+for lm in landmarks:
+    chart.add(
+        lm["name"],
+        [(lm["km"], y_lo), (lm["km"], lm["elev"])],
+        fill=False,
+        show_dots=False,
+        stroke_style={"width": 6, "dasharray": "14,10"},
+    )
 
-# Save interactive HTML with pygal's native tooltip support
-chart.render_to_file(f"plot-{THEME}.html")
-
-# Render SVG for annotation post-processing
-svg_bytes = chart.render()
-SVG_NS = "http://www.w3.org/2000/svg"
-ET.register_namespace("", SVG_NS)
-ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
-root = ET.fromstring(svg_bytes)
-
-parent_map = {child: parent for parent in root.iter() for child in parent}
-circles = sorted(
-    [c for c in root.iter(f"{{{SVG_NS}}}circle") if float(c.get("r", "0")) > 3], key=lambda c: float(c.get("cx", "0"))
+# Landmark dots, colored by type, each labelled with its name and elevation
+chart.add(
+    "Landmarks",
+    [
+        {
+            "value": (lm["km"], lm["elev"]),
+            "color": TYPE_COLORS.get(lm["type"], IMPRINT_PALETTE[3]),
+            "label": f"{lm['name']} · {lm['elev']:,.0f} m",
+        }
+        for lm in landmarks
+    ],
+    fill=False,
+    stroke=False,
+    show_dots=True,
+    dots_size=20,
 )
 
-# Find plot bottom from horizontal guide paths (format: "M0.0 Y h...")
-plot_bottom_y = 0
-for path in root.iter(f"{{{SVG_NS}}}path"):
-    cls = path.get("class", "")
-    d_attr = path.get("d", "")
-    if "guide" in cls and " h" in d_attr:
-        m = re.match(r"M[\d.]+ ([\d.]+) h", d_attr)
-        if m:
-            plot_bottom_y = max(plot_bottom_y, float(m.group(1)))
-
-# Stagger closely-spaced labels to avoid overlap
-label_offsets = {
-    "Grindelwald": -44,
-    "Kleine Scheidegg": -44,
-    "Lauterbrunnen": -44,
-    "Mürren": -56,
-    "Blüemlisalp Hut": -74,
-    "Hohtürli Pass": -44,
-    "Kandersteg": -44,
-}
-
-ns = f"{{{SVG_NS}}}"
-for i, circle in enumerate(circles[: len(landmarks)]):
-    parent_elem = parent_map.get(circle)
-    if parent_elem is None:
-        continue
-
-    cx, cy = float(circle.get("cx", "0")), float(circle.get("cy", "0"))
-    lm = landmarks[i]
-    lm_color = TYPE_COLORS.get(lm["type"], "#BD8233")
-    y_off = label_offsets.get(lm["name"], -44)
-
-    # Override circle fill to landmark-type color for clear visual differentiation
-    circle.set("fill", lm_color)
-    circle.set("stroke", PAGE_BG)
-    circle.set("stroke-width", "3")
-
-    # Text anchor by position along transect
-    if i == 0:
-        anchor, dx = "start", 14
-    elif i == len(landmarks) - 1:
-        anchor, dx = "end", -14
-    else:
-        anchor, dx = "middle", 0
-
-    # Vertical dashed marker line from dot to plot baseline
-    vline = ET.SubElement(parent_elem, f"{ns}line")
-    for attr, val in [("x1", cx), ("y1", cy), ("x2", cx), ("y2", plot_bottom_y)]:
-        vline.set(attr, f"{val:.1f}")
-    vline.set("stroke", lm_color)
-    vline.set("stroke-width", "2.5")
-    vline.set("stroke-dasharray", "8,5")
-    vline.set("opacity", "0.65")
-
-    # Landmark name — bold, colored by type
-    name_el = ET.SubElement(parent_elem, f"{ns}text")
-    name_el.set("x", f"{cx + dx:.1f}")
-    name_el.set("y", f"{cy + y_off:.1f}")
-    name_el.set("text-anchor", anchor)
-    name_el.set("font-size", "32")
-    name_el.set("font-family", "DejaVu Sans, Helvetica, Arial, sans-serif")
-    name_el.set("fill", lm_color)
-    name_el.set("font-weight", "bold")
-    name_el.text = lm["name"]
-
-    # Elevation value — muted secondary label below name
-    elev_el = ET.SubElement(parent_elem, f"{ns}text")
-    elev_el.set("x", f"{cx + dx:.1f}")
-    elev_el.set("y", f"{cy + y_off + 32:.1f}")
-    elev_el.set("text-anchor", anchor)
-    elev_el.set("font-size", "30")
-    elev_el.set("font-family", "DejaVu Sans, Helvetica, Arial, sans-serif")
-    elev_el.set("fill", INK_MUTED)
-    elev_el.text = f"{lm['elev']:.0f} m"
-
-# Vertical exaggeration note — bottom-right, more prominent than previous version
-note_el = ET.SubElement(root, f"{ns}text")
-note_el.set("x", "3080")
-note_el.set("y", f"{plot_bottom_y + 54:.0f}")
-note_el.set("text-anchor", "end")
-note_el.set("font-size", "32")
-note_el.set("font-family", "DejaVu Sans, Helvetica, Arial, sans-serif")
-note_el.set("fill", INK_SOFT)
-note_el.set("font-style", "italic")
-note_el.text = "Vertical exaggeration ~10× for terrain visibility"
-
-# Render final PNG
-cairosvg.svg2png(bytestring=ET.tostring(root, encoding="unicode").encode("utf-8"), write_to=f"plot-{THEME}.png")
+# Save interactive HTML and the static PNG
+chart.render_to_file(f"plot-{THEME}.html")
+chart.render_to_png(f"plot-{THEME}.png")
