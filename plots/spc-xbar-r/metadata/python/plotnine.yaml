@@ -2,118 +2,122 @@ library: plotnine
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:18Z'
-updated: '2026-06-20T13:28:00Z'
+updated: '2026-12-01T22:20:00Z'
 generated_by: claude-sonnet
-workflow_run: 27871690843
+workflow_run: 46756399912
 issue: 4551
-language_version: 3.13.14
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 89
+quality_score: 81
 review:
   strengths:
-  - 'Perfect spec compliance: X-bar and R charts stacked vertically via facet_wrap
-    with correct UCL/LCL/CL/warning limits and out-of-control highlighting'
-  - 'Semantically correct Imprint palette: green (#009E73) for in-control, matte red
-    (#AE3030) for OOC/limits, blue (#4467A3) for center line, amber (#DDCC77) for
-    warning lines'
-  - Shape and size redundancy for OOC points (diamond marker + larger size=4.0) provides
-    CVD-safe dual encoding
-  - Authentic SPC implementation using correct control chart constants (A2=0.577,
-    D3=0, D4=2.114 for n=5)
-  - Right-edge label de-overlap logic prevents label crowding on the control limit
-    annotations
-  - 'Fully theme-adaptive chrome: all text/background/grid tokens flip correctly between
-    light and dark renders'
-  - 'Clean, idiomatic plotnine code: facet_wrap for dual-panel layout, scale_*_identity()
-    for direct aesthetic mapping, layered geoms for line-type differentiation'
-  - 'Perfect code quality: KISS structure, np.random.seed(42), all imports used, correct
-    output filenames'
+  - X-bar and R charts stacked with facet_wrap(ncol=1, scales='free_y') on one shared
+    sample axis, so each sample lines up across both panels
+  - Out-of-control samples double-encoded as larger red diamonds against green circles,
+    readable without relying on red-green alone
+  - 'Clear limit hierarchy: solid blue center line, dashed red control limits, lighter
+    dotted amber warning limits, all computed from the data with the n=5 constants
+    A2, D3, D4'
+  - scale_*_identity() lets precomputed color, size and shape columns drive the marks
+    — idiomatic plotnine for a rule-based highlight
+  - Theme tokens threaded through every chrome element; both renders are fully theme-correct
   weaknesses:
-  - Right-edge labels in the R chart panel are somewhat crowded — the de-overlap min_gap
-    of 30% of chart_range may displace labels significantly from their actual control
-    lines; UWL and LWL labels in the R chart appear close together
-  - In-control data points (geom_point size=2.5) are on the minimum end for a sparse
-    30-point dataset — the density heuristic recommends larger, prominent markers
-    for < 50 points; slightly increasing to size=3.0 would improve visibility
-  - geom_label size=3 (mm, ~8.5pt) for control limit annotations is small relative
-    to the canvas; increasing to size=3.5 or 4 would improve legibility of UCL/CL/LCL/UWL/LWL
-    labels at mobile scale
-  - panel_spacing_y=0.05 makes the two panels very tightly packed — a slightly larger
-    spacing (0.10–0.15) would give the facet headers more breathing room
+  - 'VQ-01 (both): the right-edge limit labels (UCL, UWL, CL, LWL, LCL) render at
+    about 5 pt, well below the 8 pt tick labels, and the amber UWL/LWL text on its
+    #FFFDF6 chip is barely readable in the light render → about 8 pt (+3 pt) and label
+    text with at least 3:1 contrast on its chip (keep the amber line, darken or ink
+    the text). Likely cause: geom_label size=3 with color mapped to #DDCC77.'
+  - 'VQ-02 (both): the ''CL'' label in each panel is half covered by the sample-30
+    point, because the right-aligned label at x = 30.5 reaches back over the last
+    sample → keep the label column clear of the data (labels starting right of the
+    last sample, x range extended to the right). Likely cause: label x = max sample
+    + 0.5 with ha=''right''.'
+  - 'VQ-03 (both): the out-of-control diamonds at sample 8 (X-bar top), sample 19
+    (X-bar bottom) and sample 25 (R top) are cut by the panel frame, their outer corners
+    missing → give the y scale enough expansion that the size-4 diamonds sit fully
+    inside the panel (for example scale_y_continuous(expand=(0.08, 0))). Likely cause:
+    default y expansion with free_y and the enlarged out-of-control markers.'
+  - 'VQ-05 (both): the x axis starts at sample −2, leaving an empty band about three
+    samples wide (~10 % of each panel) left of sample 1 → start the axis about half
+    a sample left of sample 1 (−2.5 samples). Likely cause: scale_x_continuous limits=(min
+    − 3.0, …).'
+  - 'Suggestion: dashed rather than dotted warning lines would match the Notes'' ''lighter
+    dashed lines'' wording more literally while staying subordinate.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface, not pure white.
-      Chrome: Title "CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotnine · anyplot.ai" at 12pt bold is fully visible and spans ~80% of canvas width. Y-axis label "Measurement (mm)" and X-axis label "Sample Number" are clearly readable at 10pt. Tick labels at 8pt are legible. Facet strip headers ("X̄ Chart · Sample Mean (mm)" and "R Chart · Sample Range (mm)") have a slightly elevated background (#FFFDF6) and 9pt bold text — readable. Right-edge control limit labels (UCL, CL, LCL, UWL, LWL) at size=3mm (~8.5pt) are small but legible.
-      Data: In-control points rendered in #009E73 (brand green) as circles — consistent with Imprint[0]. Out-of-control points (sample 8 in X-bar chart, samples 19 and 25 in both charts) rendered in #AE3030 (matte red) as diamond markers — immediately visible. Solid blue center line (#4467A3), dashed red UCL/LCL, dotted amber (#DDCC77) warning limits. Data line in teal (#009E73) with alpha=0.55. Subtle y-axis grid (alpha=0.15), no x-axis grid.
-      Legibility verdict: PASS — all text readable against the warm off-white background; no light-on-light failures.
+      Background: warm off-white #FAF8F1; strip headers on elevated #FFFDF6 with a thin ink outline.
+      Chrome: bold 12 pt title 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotnine · anyplot.ai' spans about 88 % of the width; strips 'X̄ Chart · Sample Mean (mm)' and 'R Chart · Sample Range (mm)'; axis titles 'Sample Number' and 'Measurement (mm)'; ticks 1–29 odd and 24.925–25.025 / 0.00–0.15 all dark and readable. Right-edge limit labels are tiny (about 5 pt); the amber UWL/LWL ones are faint on their light chips; the CL label is half covered by the sample-30 point.
+      Data: 30 samples per panel as #009E73 circles joined by a translucent green line; solid blue center line, dashed red UCL/LCL, dotted amber warning lines; red diamonds at samples 8 and 19 (X-bar) and 25 (R), each cut at the panel frame. Empty band left of sample 1.
+      Legibility verdict: PASS for all chrome text; limit labels small and the amber ones low-contrast (VQ-01 deduction).
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark theme surface, not pure black.
-      Chrome: Title and all labels rendered in light ink (#F0EFE8 / #B8B7B0) — clearly visible against the dark background. Facet strip headers use #242420 elevated background — labels still clearly readable. No dark-on-dark text failures observed. Grid lines are subtly lighter on dark background.
-      Data: All data colors (green in-control #009E73, red OOC #AE3030, blue center line #4467A3, amber warning #DDCC77) are identical to the light render — only chrome (background, text, grid) flipped. The green-vs-red contrast is strong and immediately legible on the dark surface.
-      Legibility verdict: PASS — all text readable against the near-black background; no dark-on-dark failures detected.
+      Background: warm near-black #1A1A17; strips on #242420.
+      Chrome: title, strip, axis and tick text in light ink, all readable; no dark-on-dark text. Limit labels sit on dark chips and are as small as in light, amber ones readable.
+      Data: identical data colors to the light render (#009E73, #4467A3, #AE3030, #DDCC77); the translucent data line reads as darker green on the dark page; same clipped diamonds and same CL label overlap.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 24
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 5
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis 10pt, ticks 8pt,
-          strip 9pt). Right-edge geom_label at size=3mm (~8.5pt) is slightly small
-          but readable. Both themes legible.
+        comment: Title 12 pt, axis titles 10 pt, ticks 8 pt, strips 9 pt set explicitly
+          and readable in both themes; the right-edge limit labels render at about
+          5 pt and the amber UWL/LWL text on its light chip is very faint in the light
+          render (defect line)
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
         passed: true
-        comment: De-overlap logic prevents most crowding. R chart right-edge labels
-          (UWL/LWL/CL) are slightly close given the compressed range scale.
+        comment: The 'CL' label in both panels is half covered by the sample-30 point
+          (defect line); no other text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: In-control circles (size=2.5) and OOC diamonds (size=4) clearly visible.
-          Data line at size=0.9 with alpha=0.55 provides continuity without dominating.
+        comment: Markers and lines well sized for 30 samples; the out-of-control diamonds
+          at samples 8, 19 (X-bar) and 25 (R) are cut by the panel frame (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Shape redundancy (circle vs diamond) for OOC/in-control distinction
-          ensures CVD safety beyond color alone.
+        comment: Out-of-control state carried by shape (diamond vs circle) and size
+          as well as red vs green, so it does not rely on red-green alone
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Correct 3200x1800 canvas. Two panels fill canvas well. Balanced margins.
-          Canvas gate passed.
+        comment: 3200x1800 canvas, panels fill it, nothing overflows; an empty band
+          about three samples wide sits left of sample 1 in both panels (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Measurement (mm)' with units. X-axis 'Sample Number'. Facet
-          headers include measurement units.
+        comment: '''Sample Number'' and ''Measurement (mm)'' with units; strips name
+          the statistic and unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series green #009E73, center line blue #4467A3 (Imprint[2]),
-          OOC/limits red #AE3030 (Imprint[4] semantic), warning amber #DDCC77 (semantic
-          anchor). Light bg #FAF8F1, dark bg #1A1A17. Both renders theme-correct.'
+        comment: 'In-control series #009E73, center line Imprint blue #4467A3, limits
+          and signals #AE3030, warning #DDCC77; backgrounds #FAF8F1/#1A1A17; data
+          colors identical across themes'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -121,25 +125,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Intentional semantic color assignment (green=safe, red=alert, blue=reference,
-          amber=warning). Different linetypes per limit type. Above 'well-configured
-          default' but not FiveThirtyEight level.
+        comment: A deliberate hierarchy of line weights and styles (solid 1.2 CL,
+          dashed 0.9 control limits, dotted 0.6 warning), semantic color roles and
+          elevated strip chips beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No vertical grid, subtle horizontal grid (alpha=0.15), strip backgrounds
-          with elevated fill. Panel borders appropriate for SPC chart. Panel spacing
-          0.05 is tight.
+        comment: Vertical grid removed for a sample-indexed axis, label chips on elevated
+          fill; tight panel spacing and the empty left band keep it from more
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
         passed: true
-        comment: OOC points immediately pop visually (red diamonds vs green circles).
-          Three distinct excursion types shown (mean shift up, mean shift down, variability
-          increase). Viewer instantly identifies process instabilities.
+        comment: Data line de-emphasised (alpha 0.55) so the points and the red diamond
+          signals carry the eye; three distinct signal types (upward shift, downward
+          shift, spread)
     spec_compliance:
       score: 15
       max: 15
@@ -149,30 +152,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct X-bar chart on top + R chart on bottom, stacked via facet_wrap
-          sharing x-axis.
+        comment: X-bar chart over R chart, a correct SPC pair
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: UCL/LCL dashed, center line solid, warning limits (±2σ) dotted, OOC
-          highlighted with different color+shape, 3 OOC events, correct SPC constants.
+        comment: Shared x axis (C1), points joined in order (C2), solid CL and dashed
+          UCL/LCL labeled (C3), OOC highlighted by color+shape (C4), warning limits
+          lighter and subordinate (C5); A2/D3/D4 constants used
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sample IDs on X, measurement values on Y, X-bar in top panel, R in
-          bottom panel.
+        comment: Sample on x, statistic on y per panel, free y scales; every point
+          at its value
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title format: ''CNC Shaft Diameter Monitoring · spc-xbar-r · python
-          · plotnine · anyplot.ai'' — correct Descriptive · spec-id · lang · lib ·
-          anyplot.ai format. Right-edge labels serve as legend.'
+        comment: Title 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotnine
+          · anyplot.ai' correct; direct line labels instead of a legend
     data_quality:
       score: 15
       max: 15
@@ -182,22 +184,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both chart types shown, multiple OOC signal types (mean shift up/down,
-          variability increase), warning limits shown.
+        comment: Both charts, limits, warning limits, and out-of-control signals in
+          each panel
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameter monitoring — real, neutral, professional manufacturing
-          QC scenario. Subgroups of n=5 is standard in SPC.
+        comment: CNC shaft diameter, subgroups of 5 — a real, neutral manufacturing
+          scenario
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: A2=0.577, D3=0, D4=2.114 are correct SPC constants for n=5. 25mm
-          target with 0.02mm process std is realistic for CNC machining.
+        comment: 'Checked: A2=0.577, D3=0, D4=2.114 are the n=5 constants; limits
+          computed from the data (X-bar UCL ~25.028, LCL ~24.969; R UCL ~0.105, LCL
+          0); 25 mm target with 0.02 mm sigma is plausible. No ''Check values:'' in
+          the Notes'
     code_quality:
       score: 10
       max: 10
@@ -207,39 +211,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes. Follows imports → tokens → data → plot → save
-          structure.
+        comment: Reads top to bottom; the per-chart loop writes its rows out in the
+          body; no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All plotnine imports (aes, element_blank, element_line, element_rect,
-          element_text, facet_wrap, geom_hline, geom_label, geom_line, geom_point,
-          ggplot, labs, scale_*_identity, scale_x_continuous, theme, theme_minimal)
-          are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: De-overlap logic is the most complex section but serves a legitimate
-          purpose. Overall clean and readable.
+        comment: Appropriate complexity; the label spacing loop is a short layout
+          pass no call replaces
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png using plot.save(). Current plotnine API
-          used throughout.
+        comment: plot.save(f'plot-{THEME}.png', dpi=400, 8x4.5 in); current API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -247,26 +247,30 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic plotnine: facet_wrap for multi-panel, scale_*_identity()
-          for direct aesthetic mapping, geom_hline with separate dataframes, grammar-of-graphics
-          layering.'
+        comment: Grammar-of-graphics layering with geom_hline from separate data frames,
+          facet_wrap for the panel pair, scale_*_identity for precomputed aesthetics
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: facet_wrap(scales='free_y') for dual SPC panels is a distinctly ggplot2/plotnine
-          approach. scale_*_identity() for programmatic color/shape/size mapping is
-          distinctive. Could further leverage plotnine-specific stat functions.
+        passed: false
+        comment: facet_wrap(scales='free_y') to stack two statistics on one shared
+          sample axis, and identity scales driving color, size and shape from data
+          columns
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T22:16:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - faceting
   - layer-composition
   - annotations
+  - manual-ticks
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending

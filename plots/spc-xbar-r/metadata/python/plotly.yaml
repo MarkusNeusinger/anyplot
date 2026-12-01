@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:12Z'
-updated: '2026-12-01T22:03:36Z'
+updated: '2026-12-01T22:13:12Z'
 generated_by: claude-sonnet
-workflow_run: 46753979705
+workflow_run: 46755886853
 issue: 4551
 language_version: 3.14.10
 library_version: 7.1.0
@@ -20,36 +20,35 @@ review:
   - 'Semantic Imprint use: #009E73 series, matte red #AE3030 for control limits and
     OOC diamonds, amber #DDCC77 for warning limits, ink-soft solid center line; identical
     data colors in both themes'
-  - Control and center lines labeled directly in the right margin in the color of
-    their line
+  - Every limit line (UCL, UWL, CL, LWL, LCL) is labeled directly in the right margin
+    in the color of its line, with a darker amber for the warning labels on the light
+    page
   - Limits computed from the data with the standard A2/D3/D4 constants; values read
-    off the axes match (UCL ≈ 25.07, R UCL ≈ 0.245)
+    off the axes match (X-bar UCL about 25.07, R UCL about 0.245)
   - Plotly spike lines (spikemode='across') and per-trace hovertemplates make the
     HTML a working inspection tool
   weaknesses:
-  - 'SC-04 (both): the amber dotted ±2σ warning lines in both panels have neither
-    a legend entry nor a direct label, while UCL, CL and LCL are labeled → label them
-    in the right margin like the control limits (e.g. ''UWL'' / ''LWL'' or ''±2σ'').
-    Likely cause: the limit-label loops at lines 217 and 288 list only UCL, LCL and
-    CL.'
-  - 'Suggestion: the R chart''s lower warning limit is taken as 2/3 of the distance
-    to the zero-clipped LCL; the unclipped 2σ value (R̄·(1 − 2·d3/d2) ≈ 0.030 mm for
-    n = 5) would sit slightly lower than the drawn ≈ 0.039 mm.'
-  - 'Suggestion: the callout writes the grand mean as X̄ followed by a stray combining
-    overline that renders offset; a plain ''X̿'' or ''Grand mean'' would read cleaner.'
-  - 'Suggestion: the two update_xaxes calls (lines 350–380) share every argument except
-    the title and could be one call plus a title update.'
+  - 'Suggestion: the R chart''s lower warning limit is drawn at 2/3 of the distance
+    to the zero-clipped LCL (about 0.039 mm); the unclipped 2-sigma value R-bar*(1
+    - 2*d3/d2) would sit near 0.030 mm, now that the line is labeled LWL.'
+  - 'Suggestion: in the X-bar panel the UCL and LCL labels are shifted 6 px off their
+    lines to make room for UWL/LWL; anchoring each label at its own line (smaller
+    warning labels, or warning labels on the left margin) would tie label and line
+    more tightly.'
+  - 'Suggestion: the callout writes the grand mean as X-bar followed by a combining
+    overline that renders offset; ''Grand mean'' or a single precomposed symbol would
+    read cleaner.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across canvas and both panels.
-      Chrome: single-line title 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotly · anyplot.ai' top left in dark ink; subplot titles 'X̄ Chart · Sample Means' / 'R Chart · Sample Ranges' (bold + regular); axis titles 'Sample mean (mm)', 'Sample range (mm)', 'Sample number'; ticks in INK_SOFT; subtle grid; left and bottom axis lines only. All readable.
-      Data: #009E73 line with circular markers in both panels; three matte-red diamonds with ink outline at samples 8, 19, 25 with boxed '#8', '#19', '#25' tags; dashed red UCL/LCL, solid dark CL, dotted amber warning lines, faint red/amber zone tints; UCL/CL/LCL labels in the right margin; amber-framed summary callout at the top centre of the X-bar panel; legend top left (X̄, Out of Control).
+      Background: warm off-white #FAF8F1 across the canvas and both panels.
+      Chrome: title 'CNC Shaft Diameter Monitoring · spc-xbar-r · python · plotly · anyplot.ai' top left in dark ink; subplot titles 'X̄ Chart · Sample Means' / 'R Chart · Sample Ranges' (bold + regular); axis titles 'Sample mean (mm)', 'Sample range (mm)', 'Sample number'; ticks in ink-soft; subtle grid; left and bottom axis lines. All readable.
+      Data: #009E73 line with circle markers in both panels; three matte-red diamonds with ink outline at samples 8, 19 and 25 with boxed '#8', '#19', '#25' tags; dashed red UCL/LCL, solid dark CL, dotted amber warning lines, faint red/amber zone tints; right-margin labels UCL, UWL, CL, LWL, LCL in both panels (warning labels in dark amber), tightly stacked in the X-bar panel but not overlapping; amber-framed summary callout top centre; legend top left (X̄, Out of Control).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, subplot titles and axis titles in light ink, ticks in light grey, grid subtle; legend and callout on the elevated #242420 fill with light text. No dark-on-dark text.
-      Data: green series, red OOC diamonds (now with a light outline), red limit lines and amber warning lines identical in hue to the light render; CL line flips to light grey; zone tints darker as expected.
+      Chrome: title, subplot titles and axis titles in light ink, ticks light grey, grid subtle; legend and callout on the elevated #242420 fill with light text. No dark-on-dark text.
+      Data: green series, red OOC diamonds (light outline), red limit lines and amber warning lines identical in hue to the light render; CL line flips to light grey; warning labels in #DDCC77; zone tints darker.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -61,82 +60,84 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set explicitly (title 14 px after the length scaling, axis
-          titles 12, ticks 10, legend 10, limit labels 11); every text element reads
-          clearly in both themes.
+        comment: All sizes set explicitly (title scaled to 14, subplot titles 14,
+          axis titles 12, ticks 10, legend 10, limit labels 11); warning-limit labels
+          use a darker amber (#8A7A1E) on the light page so they stay readable; every
+          text element reads clearly in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: 'No collisions: the summary callout sits in the empty band above
-          the X-bar data, OOC tags clear their diamonds, the right-margin UCL/CL/LCL
-          labels are clear.'
+        comment: 'No collisions: the five right-margin labels of the X-bar panel are
+          stacked tightly (CL/LWL nearly touch) but do not overlap; callout sits in
+          the empty band above the data; OOC tags clear their diamonds.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 30 points at size 8 on a 2.5 px line, OOC diamonds at 14 with an
-          ink outline; legend glyphs match the marks in both themes.
+        comment: 30 points at size 8 on a 2.5 px line; OOC diamonds at size 14 with
+          an ink outline; legend glyphs match the marks in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: OOC points differ from in-control points by hue, shape (diamond)
-          and outline; limits differ by dash style, not by hue alone.
+        comment: OOC points differ by hue, diamond shape and outline; limits differ
+          by dash style and direct labels, not by hue alone.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Two stacked panels fill the canvas; margins hold the title, ticks
-          and the right-hand limit labels; nothing cut off.
+        comment: Two stacked panels fill the 3200x1800 canvas; margins hold the title,
+          ticks and the right-hand limit labels; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Sample mean (mm), Sample range (mm), Sample number: descriptive,
+        comment: 'Sample mean (mm), Sample range (mm), Sample number: descriptive
           with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Series in #009E73; matte red #AE3030 for the alarm limits and OOC
-          (semantic), amber #DDCC77 for the warning limits (caution anchor); #FAF8F1
-          / #1A1A17 backgrounds, theme-correct chrome in both renders.'
+        comment: 'Series #009E73; matte red #AE3030 for control limits and OOC (semantic
+          alarm), amber #DDCC77 for warning lines (caution anchor); #FAF8F1 / #1A1A17
+          backgrounds, theme-correct chrome in both renders.'
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: false
-        comment: 'Decided beyond the baseline: semantic red/amber/ink hierarchy for
-          limits, zone tints between warning and control limits, bold-plus-regular
-          subplot titles, right-margin limit labels colored like their lines.'
+        comment: 'Beyond the baseline: semantic red/amber/ink hierarchy for limits,
+          faint zone tints between warning and control limits, bold-plus-regular subplot
+          titles, margin labels colored like their lines.'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: false
         comment: Line-weight hierarchy (2 px solid CL, 2 px dashed limits, 1.5 px
-          dotted warnings), x range pinned to 0.5–30.5 so zones and lines meet the
+          dotted warnings), x range pinned to 0.5-30.5 so lines and zones meet the
           axis, limit labels aligned in the right margin.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: false
-        comment: 'Focal point chosen by the implementation: OOC diamonds with numbered
-          tags and a summary callout naming the signalling samples.'
+        comment: 'Focal points chosen by the implementation: numbered tags on each
+          OOC diamond and a summary callout naming the signalling samples and the
+          process mean/R-bar.'
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -144,29 +145,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: X-bar/R control chart pair, as specified.
+        comment: X-bar chart over R chart, as specified.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes present: X-bar over R on a shared x-axis, dashed labeled
-          UCL/LCL, solid CL, OOC highlighted by color and marker, lighter dotted warning
-          limits, 3 OOC points, A2/D3/D4 used.'
+        comment: 'All Notes and C1-C5 met: shared x-axis, dashed labeled UCL/LCL,
+          solid distinct CL, OOC highlighted by color and marker, lighter dotted warning
+          limits, 3 OOC points, A2/D3/D4 constants.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Sample number on x (0.5–30.5), means and ranges on y; y-axes fitted
-          to the data and the limits; marks at their values.
+        comment: Sample number on x, means and ranges on y; axes fitted to data and
+          limits; marks at their values; round readable ticks.
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title in the descriptive-prefix format and legend entries correct,
-          but the amber ±2σ warning lines have no key or label (defect line).
+        passed: true
+        comment: Title in descriptive-prefix format; legend entries correct; every
+          limit line (UCL, UWL, CL, LWL, LCL) directly labeled in both panels.
     data_quality:
       score: 15
       max: 15
@@ -176,24 +177,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: OOC signals above the UCL and below the LCL on the X-bar chart, an
-          in-control R chart with variation, warning zones populated.
+        comment: OOC signals above the UCL and below the LCL, warning zones populated,
+          R chart in control with variation (permitted by C6).
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'CNC shaft-diameter subgroups of 5: a real, neutral manufacturing
-          scenario.'
+        comment: 'CNC shaft-diameter subgroups of 5: real, neutral manufacturing scenario.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: UCL = 25.003 + 0.577·0.116 ≈ 25.07 and LCL ≈ 24.94 read
-          off the X-bar axis; R-chart UCL = 2.114·0.116 ≈ 0.245 and LCL 0 read off
-          the R axis; all computed from the data (lines 77–79, 91–97). No check values
-          in the spec.'
+        comment: 'Checked: X-bar UCL = 25.003 + 0.577*0.116 = 25.07 and LCL = 24.94
+          read off the axis; R UCL = 2.114*0.116 = 0.245, LCL 0; all computed from
+          the data (lines 79-81, 93-99). No check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -203,8 +202,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom, imports → constants → data → plot → save; no functions
-          or classes.
+        comment: 'Top to bottom: imports, tokens, data, plot, save; no functions or
+          classes.'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -222,14 +221,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; limits computed with the standard constants,
-          no hand-rolled algorithm an available call replaces.
+        comment: Appropriate complexity; limits from the standard constants; no algorithm
+          an available call replaces.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png via write_image (800×450, scale 4) and plot-{THEME}.html;
+        comment: plot-{THEME}.png via write_image (800x450, scale 4) and plot-{THEME}.html;
           current API.
     library_mastery:
       score: 7
@@ -240,19 +239,19 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Idiomatic make_subplots(shared_xaxes=True, row_heights=…), add_hline
+        comment: Idiomatic make_subplots(shared_xaxes=True, row_heights=...), add_hline
           with row/col, 'x domain' references for margin labels, per-row update_xaxes/update_yaxes.
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
         passed: false
-        comment: Plotly-specific spike lines (spikemode='across') linking samples
-          across the two panels in the HTML, plus hovertemplates per trace.
+        comment: Plotly spike lines (spikemode='across') linking samples across both
+          panels in the HTML, plus per-trace hovertemplates.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T21:59:09Z'
+  rendered_at: '2026-12-01T22:08:58Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -260,13 +259,10 @@ impl_tags:
   - annotations
   - hover-tooltips
   - html-export
-  - reference-lines
-  - shared-axes
   patterns:
   - data-generation
-  - explicit-figure
-  dataprep:
-  - statistical-limits
+  dataprep: []
   styling:
   - publication-ready
-  - alpha-blending
+  - edge-highlighting
+  - grid-styling
