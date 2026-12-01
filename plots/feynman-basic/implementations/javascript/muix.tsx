@@ -5,6 +5,7 @@
 
 import * as React from "react";
 import { ChartsContainer } from "@mui/x-charts/ChartsContainer";
+import { LinePlot, MarkPlot } from "@mui/x-charts/LineChart";
 import { useXScale, useYScale } from "@mui/x-charts/hooks";
 
 const t = window.ANYPLOT_TOKENS;
@@ -19,21 +20,26 @@ const FONT =
 
 // Schematic coordinate domain: equal pixels per unit in x and y (1576 px / 116 units)
 const X_DOMAIN = [-8, 108];
-const Y_HALF_SPAN = (((X_DOMAIN[1] - X_DOMAIN[0]) / (SIZE.width - 24)) * (SIZE.height - 24)) / 2;
+const PX = (SIZE.width - 24) / (X_DOMAIN[1] - X_DOMAIN[0]);
+const Y_HALF_SPAN = ((SIZE.height - 24) / PX) / 2;
 const Y_CENTER = 50;
 const TITLE_Y = 79.5;
 const TIME_AXIS_Y = 23.5;
 const STYLE_KEY_Y = 20.5;
 
+// Geometry in CSS px, converted to data units where used
 const PHOTON_WAVES = 6;
 const PHOTON_AMP_PX = 12;
 const GLUON_LOOPS = 8;
 const GLUON_C_PX = 11;
+const ARROW_LEN_PX = 22;
+const ARROW_HALF_W_PX = 9;
 const KEY_SWATCH_W_PX = 60;
 const KEY_WAVES = 2.5;
 const KEY_AMP_PX = 8;
 const KEY_LOOPS = 4;
 const KEY_LOOP_C_PX = 7;
+const LINE_W = 4.5;
 
 type Kind = "fermion" | "photon" | "gluon" | "boson";
 
@@ -105,207 +111,184 @@ const minVx = Math.min(...VERTICES.map((v) => v.x));
 const maxVx = Math.max(...VERTICES.map((v) => v.x));
 const midVx = (minVx + maxVx) / 2;
 
-function FeynmanCanvas() {
+type Pt = [number, number];
+
+// Wavy photon line from p1 to p2 (data units; amplitude given in px)
+function wavePath(p1: Pt, p2: Pt, waves: number, ampPx: number): Pt[] {
+  const [dx, dy] = [p2[0] - p1[0], p2[1] - p1[1]];
+  const len = Math.hypot(dx, dy);
+  const [ux, uy] = [dx / len, dy / len];
+  const steps = Math.round(waves * 22);
+  return Array.from({ length: steps + 1 }, (_, s) => {
+    const u = s / steps;
+    const off = (ampPx / PX) * Math.sin(u * waves * 2 * Math.PI);
+    return [p1[0] + ux * u * len - uy * off, p1[1] + uy * u * len + ux * off] as Pt;
+  });
+}
+
+// Curly gluon line: prolate cycloid, loops touch the line at both ends
+function loopPath(p1: Pt, p2: Pt, loops: number, cPx: number): Pt[] {
+  const [dx, dy] = [p2[0] - p1[0], p2[1] - p1[1]];
+  const len = Math.hypot(dx, dy);
+  const [ux, uy] = [dx / len, dy / len];
+  const c = cPx / PX;
+  const steps = loops * 24;
+  return Array.from({ length: steps + 1 }, (_, s) => {
+    const u = s / steps;
+    const theta = u * loops * 2 * Math.PI;
+    const along = u * len - c * Math.sin(theta);
+    const perp = c * (1 - Math.cos(theta)) * 0.9;
+    return [p1[0] + ux * along - uy * perp, p1[1] + uy * along + ux * perp] as Pt;
+  });
+}
+
+// Closed arrowhead triangle with its tip at `tip`, pointing along unit vector (ux, uy)
+function arrowHead(tip: Pt, ux: number, uy: number, lenPx = ARROW_LEN_PX, halfPx = ARROW_HALF_W_PX): Pt[] {
+  const [l, w] = [lenPx / PX, halfPx / PX];
+  const base: Pt = [tip[0] - ux * l, tip[1] - uy * l];
+  const [a, b]: [Pt, Pt] = [
+    [base[0] - uy * w, base[1] + ux * w],
+    [base[0] + uy * w, base[1] - ux * w],
+  ];
+  return [tip, a, b, tip];
+}
+
+type Shape = { id: string; color: string; width: number; dash?: string; pts: Pt[] };
+const shapes: Shape[] = [];
+
+PROPAGATORS.forEach((prop, i) => {
+  const [v1, v2] = [vertexMap.get(prop.fromVertex)!, vertexMap.get(prop.toVertex)!];
+  const kind = particleMap.get(prop.particleId)!.type;
+  const color = typeColorMap.get(kind)!;
+  const [p1, p2]: [Pt, Pt] = [[v1.x, v1.y], [v2.x, v2.y]];
+  const id = `prop${i}`;
+  if (kind === "photon") {
+    shapes.push({ id, color, width: LINE_W, pts: wavePath(p1, p2, PHOTON_WAVES, PHOTON_AMP_PX) });
+  } else if (kind === "gluon") {
+    shapes.push({ id, color, width: 3.6, pts: loopPath(p1, p2, GLUON_LOOPS, GLUON_C_PX) });
+  } else if (kind === "boson") {
+    shapes.push({ id, color, width: LINE_W, dash: "14,8", pts: [p1, p2] });
+  } else {
+    // Fermion: straight line, arrowhead centred on it, pointing from -> to
+    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const [ux, uy] = [(p2[0] - p1[0]) / len, (p2[1] - p1[1]) / len];
+    const mid: Pt = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+    const tip: Pt = [mid[0] + (ux * ARROW_LEN_PX * 0.35) / PX, mid[1] + (uy * ARROW_LEN_PX * 0.35) / PX];
+    shapes.push({ id, color, width: LINE_W, pts: [p1, p2] });
+    shapes.push({ id: `${id}-head`, color, width: 3, pts: arrowHead(tip, ux, uy) });
+  }
+});
+
+// Time arrow under the diagram
+shapes.push({ id: "time", color: t.inkSoft, width: 1.5, pts: [[minVx, TIME_AXIS_Y], [maxVx, TIME_AXIS_Y]] });
+shapes.push({ id: "time-head", color: t.inkSoft, width: 1.5, pts: arrowHead([maxVx, TIME_AXIS_Y], 1, 0, 11, 4.5) });
+
+// Style key: one swatch per propagator kind
+const keyX = (idx: number) => minVx + 6 + ((maxVx - minVx - 20) * idx) / (STYLE_KEY.length - 1);
+STYLE_KEY.forEach(({ kind }, idx) => {
+  const color = typeColorMap.get(kind)!;
+  const p1: Pt = [keyX(idx), STYLE_KEY_Y];
+  const p2: Pt = [p1[0] + KEY_SWATCH_W_PX / PX, STYLE_KEY_Y];
+  const id = `key-${kind}`;
+  if (kind === "photon") {
+    shapes.push({ id, color, width: 4, pts: wavePath(p1, p2, KEY_WAVES, KEY_AMP_PX) });
+  } else if (kind === "gluon") {
+    const pts = loopPath(p1, p2, KEY_LOOPS, KEY_LOOP_C_PX).map(([x, y]) => [x, y - (KEY_LOOP_C_PX * 0.9) / PX] as Pt);
+    shapes.push({ id, color, width: 3.2, pts });
+  } else if (kind === "boson") {
+    shapes.push({ id, color, width: 4, dash: "14,8", pts: [p1, p2] });
+  } else {
+    shapes.push({ id, color, width: 4, pts: [p1, p2] });
+    shapes.push({ id: `${id}-head`, color, width: 3, pts: arrowHead(p2, 1, 0) });
+  }
+});
+
+// One shared x array holds every sample; each series fills only its own slice (null elsewhere = gap)
+const vertexPts = interactionVertices.map((v) => [v.x, v.y] as Pt);
+// A null slot after every vertex keeps the vertex series from joining its dots
+const allPts = [...shapes.flatMap((s) => s.pts), ...vertexPts.flatMap((p) => [p, p])];
+const xData = allPts.map((p) => p[0]);
+let cursor = 0;
+const lineSeries = shapes.map((s) => {
+  const data: (number | null)[] = allPts.map(() => null);
+  s.pts.forEach((p, k) => (data[cursor + k] = p[1]));
+  cursor += s.pts.length;
+  return { type: "line" as const, id: s.id, data, color: s.color, showMark: false, curve: "linear" as const };
+});
+const vertexData: (number | null)[] = allPts.map(() => null);
+vertexPts.forEach((p, k) => (vertexData[cursor + 2 * k] = p[1]));
+const series = [
+  ...lineSeries,
+  { type: "line" as const, id: "vertices", data: vertexData, color: t.ink, showMark: true, curve: "linear" as const },
+];
+
+const lineStyles: Record<string, object> = {};
+shapes.forEach((s) => {
+  lineStyles[`& [data-series="${s.id}"]`] = {
+    strokeWidth: s.width,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    ...(s.dash ? { strokeDasharray: s.dash } : {}),
+  };
+});
+lineStyles['& [data-series="vertices"]'] = { strokeWidth: 0 };
+// Filled arrowheads
+shapes.filter((s) => s.id.endsWith("-head")).forEach((s) => {
+  (lineStyles[`& [data-series="${s.id}"]`] as Record<string, unknown>).fill = s.color;
+});
+
+// Interaction-vertex dot drawn through MarkPlot's mark slot
+function VertexDot({ x, y }: { x: number; y: number }) {
+  return <circle cx={x} cy={y} r={9} fill={t.ink} />;
+}
+
+// Text layer: particle symbols, time label, key labels, title (positions from the chart's scales)
+function Labels() {
   const xs = useXScale() as (v: number) => number;
   const ys = useYScale() as (v: number) => number;
 
-  const fermionColor = typeColorMap.get("fermion")!;
-
   return (
     <g fontFamily={FONT}>
-      <defs>
-        <marker
-          id="arrow-fermion"
-          markerWidth="22"
-          markerHeight="20"
-          refX="14"
-          refY="10"
-          orient="auto"
-          markerUnits="userSpaceOnUse"
-        >
-          <path d="M0,0 L22,10 L0,20 Z" fill={fermionColor} />
-        </marker>
-        <marker
-          id="arrow-axis"
-          markerWidth="9"
-          markerHeight="9"
-          refX="7"
-          refY="4.5"
-          orient="auto"
-          markerUnits="userSpaceOnUse"
-        >
-          <path d="M0,0 L9,4.5 L0,9 Z" fill={t.inkSoft} />
-        </marker>
-      </defs>
-
-      {/* Propagator lines and particle symbol labels */}
       {PROPAGATORS.map((prop, i) => {
-        const fromV = vertexMap.get(prop.fromVertex)!;
-        const toV = vertexMap.get(prop.toVertex)!;
+        const [v1, v2] = [vertexMap.get(prop.fromVertex)!, vertexMap.get(prop.toVertex)!];
         const particle = particleMap.get(prop.particleId)!;
-        const color = typeColorMap.get(particle.type)!;
-
-        const x1 = xs(fromV.x);
-        const y1 = ys(fromV.y);
-        const x2 = xs(toV.x);
-        const y2 = ys(toV.y);
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2;
-
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len = Math.hypot(dx, dy);
-        const ux = dx / len;
-        const uy = dy / len;
-        const px = -uy;
-        const py = ux;
-
-        // Label: perpendicular to the line, pointing away from its loop centroid (or up/down off the axis)
+        const [x1, y1, x2, y2] = [xs(v1.x), ys(v1.y), xs(v2.x), ys(v2.y)];
+        const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2];
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const [px, py] = [-(y2 - y1) / len, (x2 - x1) / len];
+        // Perpendicular to the line, pointing away from its loop centroid (or off the axis)
         const centroid = loopCentroid.get(prop.loop);
         const refX = centroid ? xs(centroid.x) : mx;
         const refY = centroid ? ys(centroid.y) : ys(Y_CENTER) + 1;
         const side = (mx - refX) * px + (my - refY) * py >= 0 ? 1 : -1;
-        const labelOffset = particle.type === "fermion" ? 28 : 38;
-        const labelX = mx + side * px * labelOffset;
-        const labelY = my + side * py * labelOffset;
-
-        let lineEl: React.ReactNode;
-        if (particle.type === "photon") {
-          const steps = PHOTON_WAVES * 22;
-          let d = "";
-          for (let s = 0; s <= steps; s++) {
-            const u = s / steps;
-            const offset = PHOTON_AMP_PX * Math.sin(u * PHOTON_WAVES * 2 * Math.PI);
-            const wx = x1 + ux * u * len + px * offset;
-            const wy = y1 + uy * u * len + py * offset;
-            d += `${s === 0 ? "M" : "L"} ${wx.toFixed(1)} ${wy.toFixed(1)} `;
-          }
-          lineEl = <path d={d} stroke={color} strokeWidth={4.5} fill="none" />;
-        } else if (particle.type === "gluon") {
-          // Prolate cycloid: loops touch the line at both vertices
-          const steps = GLUON_LOOPS * 24;
-          let d = "";
-          for (let s = 0; s <= steps; s++) {
-            const u = s / steps;
-            const theta = u * GLUON_LOOPS * 2 * Math.PI;
-            const along = u * len - GLUON_C_PX * Math.sin(theta);
-            const perp = GLUON_C_PX * (1 - Math.cos(theta)) * 0.9;
-            const gx = x1 + ux * along + px * perp;
-            const gy = y1 + uy * along + py * perp;
-            d += `${s === 0 ? "M" : "L"} ${gx.toFixed(1)} ${gy.toFixed(1)} `;
-          }
-          lineEl = <path d={d} stroke={color} strokeWidth={3.6} fill="none" strokeLinejoin="round" />;
-        } else if (particle.type === "boson") {
-          lineEl = (
-            <line
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke={color}
-              strokeWidth={4.5}
-              strokeDasharray="14,8"
-              strokeLinecap="round"
-            />
-          );
-        } else {
-          lineEl = (
-            <g stroke={color} strokeWidth={4.5} strokeLinecap="round">
-              <line x1={x1} y1={y1} x2={mx} y2={my} markerEnd="url(#arrow-fermion)" />
-              <line x1={x2} y1={y2} x2={mx} y2={my} />
-            </g>
-          );
-        }
-
+        const offset = particle.type === "fermion" ? 28 : 38;
         return (
-          <g key={i}>
-            {lineEl}
-            <text
-              x={labelX}
-              y={labelY}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={24}
-              fontWeight={700}
-              fontStyle="italic"
-              fill={color}
-            >
-              {particle.label}
-            </text>
-          </g>
+          <text
+            key={i}
+            x={mx + side * px * offset}
+            y={my + side * py * offset}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={24}
+            fontWeight={700}
+            fontStyle="italic"
+            fill={typeColorMap.get(particle.type)}
+          >
+            {particle.label}
+          </text>
         );
       })}
 
-      {/* Interaction vertex dots */}
-      {interactionVertices.map((v) => (
-        <circle key={v.id} cx={xs(v.x)} cy={ys(v.y)} r={9} fill={t.ink} />
-      ))}
-
-      {/* Time direction axis */}
-      <line
-        x1={xs(minVx)}
-        y1={ys(TIME_AXIS_Y)}
-        x2={xs(maxVx)}
-        y2={ys(TIME_AXIS_Y)}
-        stroke={t.inkSoft}
-        strokeWidth={1.5}
-        markerEnd="url(#arrow-axis)"
-      />
       <text x={xs(maxVx) + 14} y={ys(TIME_AXIS_Y) + 5} fontSize={16} fill={t.inkSoft}>
         {TIME_AXIS_LABEL}
       </text>
 
-      {/* Four-type propagator style key */}
-      {STYLE_KEY.map((item, idx) => {
-        const { kind, label } = item;
-        const color = typeColorMap.get(kind)!;
-        const px = xs(minVx + 6 + ((maxVx - minVx - 20) * idx) / (STYLE_KEY.length - 1));
-        const py = ys(STYLE_KEY_Y);
-        const x2 = px + KEY_SWATCH_W_PX;
+      {STYLE_KEY.map((item, idx) => (
+        <text key={item.kind} x={xs(keyX(idx))} y={ys(STYLE_KEY_Y) + 28} fontSize={15} fill={t.inkSoft}>
+          {item.label}
+        </text>
+      ))}
 
-        let swatchEl: React.ReactNode;
-        if (kind === "fermion") {
-          swatchEl = (
-            <line x1={px} y1={py} x2={x2} y2={py} stroke={color} strokeWidth={4} markerEnd="url(#arrow-fermion)" />
-          );
-        } else if (kind === "photon") {
-          const steps = Math.round(KEY_WAVES * 22);
-          let d = "";
-          for (let s = 0; s <= steps; s++) {
-            const u = s / steps;
-            const wx = px + u * KEY_SWATCH_W_PX;
-            const wy = py + KEY_AMP_PX * Math.sin(u * KEY_WAVES * 2 * Math.PI);
-            d += `${s === 0 ? "M" : "L"} ${wx.toFixed(1)} ${wy.toFixed(1)} `;
-          }
-          swatchEl = <path d={d} stroke={color} strokeWidth={4} fill="none" />;
-        } else if (kind === "gluon") {
-          const steps = KEY_LOOPS * 24;
-          let d = "";
-          for (let s = 0; s <= steps; s++) {
-            const u = s / steps;
-            const theta = u * KEY_LOOPS * 2 * Math.PI;
-            const gx = px + u * KEY_SWATCH_W_PX - KEY_LOOP_C_PX * Math.sin(theta);
-            const gy = py - KEY_LOOP_C_PX * (1 - Math.cos(theta)) * 0.9 + KEY_LOOP_C_PX * 0.9;
-            d += `${s === 0 ? "M" : "L"} ${gx.toFixed(1)} ${gy.toFixed(1)} `;
-          }
-          swatchEl = <path d={d} stroke={color} strokeWidth={3.2} fill="none" strokeLinejoin="round" />;
-        } else {
-          swatchEl = (
-            <line x1={px} y1={py} x2={x2} y2={py} stroke={color} strokeWidth={4} strokeDasharray="14,8" strokeLinecap="round" />
-          );
-        }
-
-        return (
-          <g key={kind}>
-            {swatchEl}
-            <text x={px} y={py + 28} fontSize={15} fill={t.inkSoft}>
-              {label}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Title */}
       <text x={xs(midVx)} y={ys(TITLE_Y)} textAnchor="middle" fontSize={22} fontWeight={600} fill={t.ink}>
         {TITLE}
       </text>
@@ -320,14 +303,16 @@ export default function Chart() {
         width={SIZE.width}
         height={SIZE.height}
         margin={{ top: 12, right: 12, bottom: 12, left: 12 }}
-        series={[]}
-        xAxis={[{ id: "x", scaleType: "linear", min: X_DOMAIN[0], max: X_DOMAIN[1], position: "none" }]}
+        series={series}
+        xAxis={[{ id: "x", scaleType: "linear", data: xData, min: X_DOMAIN[0], max: X_DOMAIN[1], position: "none" }]}
         yAxis={[
           { id: "y", scaleType: "linear", min: Y_CENTER - Y_HALF_SPAN, max: Y_CENTER + Y_HALF_SPAN, position: "none" },
         ]}
         skipAnimation
       >
-        <FeynmanCanvas />
+        <LinePlot sx={lineStyles} skipAnimation />
+        <MarkPlot slots={{ mark: VertexDot }} skipAnimation />
+        <Labels />
       </ChartsContainer>
     </div>
   );
