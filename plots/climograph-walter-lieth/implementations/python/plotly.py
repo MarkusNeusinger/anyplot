@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -15,7 +15,6 @@ sys.path = [p for p in sys.path if p != _here]
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from scipy.interpolate import PchipInterpolator
 
 
 # Theme tokens — Imprint style guide
@@ -71,16 +70,16 @@ temp_mean = df[TEMPERATURE].mean()
 precip_total = df[PRECIPITATION].sum()
 p_break_y = p_to_y(P_BREAK_MM)  # the 100 mm line in temperature-axis units
 
-# Smooth curves via PCHIP interpolation in original units, then transform
+# Fine grid for the fill polygons
 xi = np.arange(n_months, dtype=float)
 xf = np.linspace(0, n_months - 1, 100 * n_months)
 
 t_vals = df[TEMPERATURE].to_numpy(dtype=float)
-p_vals = df[PRECIPITATION].to_numpy(dtype=float)
-t_ok, p_ok = np.isfinite(t_vals), np.isfinite(p_vals)  # a missing month is bridged, not drawn as zero
-t_fine = PchipInterpolator(xi[t_ok], t_vals[t_ok])(xf)
-p_fine_mm = np.clip(PchipInterpolator(xi[p_ok], p_vals[p_ok])(xf), 0, None)
-p_fine = np.array([p_to_y(v) for v in p_fine_mm])
+p_y = np.array([p_to_y(v) for v in df[PRECIPITATION]])
+t_ok, p_ok = np.isfinite(t_vals), np.isfinite(p_y)  # a missing month is bridged, not drawn as zero
+# Linear interpolation of the plotted values: fill edges follow the drawn straight segments exactly
+t_fine = np.interp(xf, xi[t_ok], t_vals[t_ok])
+p_fine = np.interp(xf, xi[p_ok], p_y[p_ok])
 
 
 def extract_segs(x, lo, hi, mask):
