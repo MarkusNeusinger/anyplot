@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 line-parametric: Parametric Curve Plot
 Library: altair 6.3.0 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -20,11 +20,15 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette: gradient runs from position 1 (green) to position 3 (blue);
-# ochre (position 4) marks the start, matte red (position 5) the end
+# Imprint palette: ochre (position 4) marks the start, matte red (position 5) the end
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
-GRADIENT_FROM, GRADIENT_TO = IMPRINT_PALETTE[0], IMPRINT_PALETTE[2]
 MARKER_START, MARKER_END = IMPRINT_PALETTE[3], IMPRINT_PALETTE[4]
+# Imprint sequential ramp for marks (lines on the page), as (position, hex) stops with their own stops per theme
+SEQ_MARKS = (
+    [(0.0, "#009E73"), (0.687, "#024582"), (1.0, "#351E45")]
+    if THEME == "light"
+    else [(0.0, "#6F7E20"), (0.21, "#009E73"), (1.0, "#CDD9FF")]
+)
 
 # Constants
 N_SEG = 100  # a Vega-Lite line takes one color, so each curve is drawn as N_SEG colored pieces
@@ -48,8 +52,8 @@ df = pd.concat(
             {
                 CURVE: "Archimedean Spiral · x = t·cos(t), y = t·sin(t)",
                 T: t_spir,
-                X: t_spir * np.cos(t_spir) / (6 * np.pi),
-                Y: t_spir * np.sin(t_spir) / (6 * np.pi),
+                X: t_spir * np.cos(t_spir),
+                Y: t_spir * np.sin(t_spir),
             }
         ),
     ],
@@ -58,24 +62,25 @@ df = pd.concat(
 
 # Plot: reads only df and the constants above
 ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
-colors_from, colors_to = (
-    np.array([int(GRADIENT_FROM[i : i + 2], 16) for i in (1, 3, 5)]),
-    np.array([int(GRADIENT_TO[i : i + 2], 16) for i in (1, 3, 5)]),
-)
+ramp_pos = [p for p, _ in SEQ_MARKS]
+ramp_rgb = np.array([[int(c[i : i + 2], 16) for i in (1, 3, 5)] for _, c in SEQ_MARKS])
 seg_colors = [
-    "#" + "".join(f"{v:02x}" for v in (colors_from + (colors_to - colors_from) * i / (N_SEG - 1)).astype(int))
+    "#" + "".join(f"{round(np.interp(i / (N_SEG - 1), ramp_pos, ramp_rgb[:, ch])):02x}" for ch in range(3))
     for i in range(N_SEG)
 ]
 
-# Equal axes: one square domain, shared by both panels and both axes, from the data
-limit = df[[X, Y]].abs().to_numpy().max() * PAD
-scale_xy = alt.Scale(domain=[-limit, limit])
 axis_cfg = alt.Axis(labelFontSize=10, titleFontSize=12, domain=False, ticks=False)
-color_scale = alt.Scale(range=[GRADIENT_FROM, GRADIENT_TO])
 
 panels = []
 for k, (name, curve) in enumerate(df.groupby(CURVE, sort=False)):
     t_vals = curve[T].to_numpy()
+    # Equal axes: one square domain per panel, shared by its x and y axes, from the curve's own values
+    limit = curve[[X, Y]].abs().to_numpy().max() * PAD
+    scale_xy = alt.Scale(domain=[-limit, limit])
+    t_lo, t_hi = t_vals[0], t_vals[-1]
+    color_scale = alt.Scale(
+        domain=[t_lo + p * (t_hi - t_lo) for p in ramp_pos], range=[c for _, c in SEQ_MARKS], interpolate="rgb"
+    )
     t_breaks = np.linspace(t_vals[0], t_vals[-1], N_SEG + 1)
 
     # Colored pieces share their end points, so the line stays closed between pieces
@@ -141,7 +146,7 @@ chart = (
             fontSize=16,
             anchor="middle",
             color=INK,
-            subtitle="Color gradient encodes traversal direction: start (green) → end (blue)",
+            subtitle="Color gradient encodes traversal direction: t increases from the start marker to the end marker",
             subtitleFontSize=10,
             subtitleColor=INK_MUTED,
         ),
