@@ -2,128 +2,131 @@ library: bokeh
 language: python
 specification_id: column-stratigraphic
 created: '2026-03-15T22:55:12Z'
-updated: '2026-06-17T00:59:03Z'
-generated_by: claude-opus
-workflow_run: 27658049042
+updated: '2026-12-01T14:01:03Z'
+generated_by: claude-sonnet
+workflow_run: 46660889375
 issue: 4573
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/column-stratigraphic/python/bokeh/plot-dark.html
-quality_score: 94
+quality_score: 88
 review:
   strengths:
-  - Five distinct lithologies each encoded redundantly by Imprint color AND FGDC-style
-    hatch (stipple, dashes, brick crosshatch, circles, diagonal) — colorblind-safe
-    double encoding that reads in both themes
-  - 'K-Pg boundary rendered as a semantic focal point: dashed Imprint-red Span at
-    100 m with a labelled, framed event marker — strong data storytelling and a clear
-    visual anchor'
-  - Geological age brackets (Eocene/Paleocene/Late Cretaceous) on the left with rotated
-    italic labels and bracket lines, formation names cleanly placed to the right of
-    each layer — no overlap
-  - Realistic, neutral Western-Interior section with genuine formation names (Uinta,
-    Wasatch, Green River, Pierre, Niobrara, Dakota) and sensible 0-200 m depths increasing
-    downward per spec convention
-  - Real bokeh interactivity (per-layer HoverTool tooltips) plus interactive HTML
-    artifact — distinctive library features, not faked UI
-  - Canvas exactly 3200x1800 in both renders; toolbar disabled, min_border reservations
-    prevent edge clipping; clean theme-token threading (INK/INK_SOFT/PAGE_BG/ELEVATED_BG)
-    so chrome flips correctly while data colors stay identical
+  - Native Bokeh hatch_pattern fills (stipple sandstone, dashes shale, cross-grid
+    limestone, diagonals siltstone, circles conglomerate) give an FGDC-style encoding
+    readable without color
+  - Depth ticks at every layer contact make each boundary depth readable off the axis
+  - 'Typographic hierarchy: bold formation labels to the right, italic rotated period
+    names with inset brackets on the left'
+  - One quad per lithology from a tidy DataFrame with a single HoverTool exposing
+    lithology, formation, age, top, bottom and thickness in the HTML
+  - Legend leads with brand green Sandstone; red is kept for the K-Pg semantic anchor
   weaknesses:
-  - 'VQ-07 minor: brand green #009E73 is assigned to Sandstone, but the legend''s
-    first entry (by first-appearance order) is Siltstone in amber #BD8233 — the canonical
-    ''first series = #009E73'' rule wants the leading legend swatch to be brand green.
-    Colors are all valid Imprint members so impact is small; consider ordering the
-    legend so the green series leads, or document the semantic mapping.'
-  - 'DE-02/DE-03: a few adjacent depth ticks crowd slightly (150/166/184 and 66/84)
-    given the FixedTicker uses every layer boundary; readable but a touch dense at
-    the bottom of the column.'
+  - 'VQ-01 (dark): the ''K–Pg Boundary (~66 Ma)'' label in #AE3030 on its #242420
+    box reaches only about 2:1 contrast and reads dim beside the other light text
+    → keep the red rule but set the label text to INK (or a lighter box) so it reaches
+    at least 4.5:1. Likely cause: text_color=IMPRINT_RED with background_fill_color=ELEVATED_BG.'
+  - 'VQ-02 (both): the K-Pg label box sits on top of the Fort Union layer and hides
+    part of its stipple and fill (about 300×35 px of the column) → place the label
+    outside the column, e.g. left of it or beside the formation labels. Likely cause:
+    Label x=col_center with background box.'
+  - 'Suggestion: Wasatch Fm usually lies beneath Green River Fm rather than above
+    it; swapping them would make the composite section read truer.'
+  - 'Suggestion: the K-Pg contact could be drawn as the wavy unconformity line the
+    Notes allow instead of a dashed rule.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white ~#FAF8F1 (confirmed, not pure white). Border fill matches.
-      Chrome: dark title "column-stratigraphic · python · bokeh · anyplot.ai" top-left; bold rotated "Depth (m)" y-axis label; y-tick labels (0,22,40,66,84,100,120,150,166,184,200) in soft ink; age labels Eocene/Paleocene/Late Cretaceous rotated italic on left with bracket lines; formation names (Uinta Fm ... Dakota Fm) in dark bold to the right; "Lithology" legend on far right. All text clearly readable. PASS.
-      Data: 10 stacked layers with Imprint fills + hatch — Siltstone amber #BD8233 diagonal, Sandstone #009E73 stipple, Shale #C475FD dashes, Conglomerate #2ABCCD circles, Limestone #4467A3 crosshatch. Brand green #009E73 present (Sandstone). K-Pg dashed red rule + framed label at 100 m.
+      Background: warm off-white #FAF8F1, no frame.
+      Chrome: title 'column-stratigraphic · python · bokeh · anyplot.ai' top-left in near-black bold; 'Depth (m)' bold on the left; depth ticks 0,22,40,66,84,100,120,150,166,184,200 in soft dark grey, increasing downward; italic rotated period names Eocene/Paleocene/Late Cretaceous with grey brackets; bold formation labels to the right of the column; legend 'Lithology' in an elevated box at the right. All readable.
+      Data: single column of 10 quads with dark outlines: Siltstone ochre #BD8233 diagonal hatch, Sandstone #009E73 stipple, Shale #C475FD horizontal dashes, Conglomerate #2ABCCD circles, Limestone #4467A3 cross grid. Legend leads with green Sandstone. Red dashed K-Pg rule at 100 m with a boxed red label over the Fort Union layer.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17 (confirmed, not pure black). Elevated legend/marker panels slightly lighter.
-      Chrome: title, "Depth (m)", ticks, age labels and formation names all in light ink (#F0EFE8 / #B8B7B0) — clearly visible, no dark-on-dark failures. Outline frame visible in soft ink. PASS.
-      Data: identical fill colors and hatch patterns to the light render — only chrome flipped. K-Pg red marker still reads, label box on elevated dark surface. Brand green still visible on the dark surface.
-      Legibility verdict: PASS
+      Background: warm near-black #1A1A17, no frame.
+      Chrome: title, axis title, formation and period labels in light ink; ticks light grey; brackets light grey; legend box #242420 with light text. No dark-on-dark text; the red K-Pg label on its dark box is the dimmest text.
+      Data: identical Imprint fills and hatches as the light render; layer outlines switch to light ink.
+      Legibility verdict: PASS (K-Pg label dim, see weaknesses)
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 8
+        score: 7
         max: 8
-        passed: true
-        comment: All text readable in both themes; explicit pt sizes set (50/42/34pt)
+        passed: false
+        comment: 'All sizes explicit (50/42/34pt, 30pt annotations); everything readable
+          in light; in dark the red K-Pg label on its #242420 box has low contrast
+          (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Formation/age labels and legend cleanly separated, no collisions
+        passed: false
+        comment: The K-Pg label box sits on the Fort Union layer and hides part of
+          its fill and stipple (defect line); no text-on-text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Hatch patterns + fills distinct; thick boundary lines clear
+        comment: Hatches and fills clearly visible in both themes; legend swatches
+          carry the same hatch and fill as the layers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette + redundant hatch encoding = CVD-safe
+        comment: Hatch patterns give a redundant, color-independent lithology encoding
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 3200x1800, balanced, nothing clipped
+        comment: Column, brackets, labels and legend spread across the landscape canvas;
+          narrow column is permitted (C6); nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Depth (m) with units; x-axis correctly hidden for column
+        comment: '''Depth (m)'' with units; x-axis hidden as the column width is schematic'
       - id: VQ-07
         name: Palette Compliance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: All Imprint + correct theme backgrounds, but leading legend swatch
-          is amber Siltstone, not brand green
+        passed: true
+        comment: 'Imprint fills (Sandstone #009E73 leads the legend), red reserved
+          for the K-Pg anchor; backgrounds and chrome theme-correct'
     design_excellence:
-      score: 17
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Polished geological symbology, refined palette, intentional
+        passed: false
+        comment: 'Beyond baseline: bold formation labels vs italic rotated period
+          names give a typographic hierarchy; FGDC-style hatch over Imprint fills'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: Spines/grid removed, generous whitespace; ticks slightly dense at
-          base
+        passed: false
+        comment: 'Beyond baseline: ticks placed at the layer contacts, inset age brackets,
+          no grid or frame, legend in elevated box beside labels'
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 4
         max: 6
-        passed: true
-        comment: K-Pg red anchor + age grouping create clear focal point
+        passed: false
+        comment: 'Self-chosen focal point: the K-Pg boundary in Imprint red with its
+          age, beyond what the Notes require'
     spec_compliance:
       score: 15
       max: 15
@@ -133,25 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Vertical stratigraphic column
+        comment: Vertical stratigraphic column of stacked depth intervals
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 5 patterns, formations, ages, depth scale, boundaries, downward depth
+        comment: 5 lithology hatches, formation labels right, age brackets left, depth
+          axis in m increasing downward, solid layer boundaries — all Notes and C1–C5
+          met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Depth on y, all 10 layers shown
+        comment: Each quad spans exactly top→bottom; ticks at the layer boundaries
+          let every contact depth be read off
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Exact mandated title; legend labels match lithologies
+        comment: Mandated title exact; legend 'Lithology' with readable entries; the
+          red dashed rule is directly labelled
     data_quality:
       score: 15
       max: 15
@@ -161,19 +168,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All plot-type aspects covered
+        comment: 10 layers, 5 lithologies, recurring sandstone/shale, unequal thicknesses,
+          three periods
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Genuine formation names, plausible & neutral
+        comment: Real Western-Interior formation names in a neutral geology context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-200 m, sensible thicknesses
+        comment: 'Checked: depths 0–200 m, thickness 16–30 m per bed, ages ordered
+          youngest on top, K-Pg at the Paleocene/Late Cretaceous contact (100 m);
+          plausible'
     code_quality:
       score: 10
       max: 10
@@ -183,13 +193,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data
+        comment: Deterministic hard-coded section
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,45 +211,49 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Clear comments, real interactivity not fake UI
+        comment: One quad per lithology from the DataFrame and a single HoverTool;
+          no hand-rolled computation
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png + .html
-    library_features:
-      score: 8
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html, current Bokeh 3 API
+    library_mastery:
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource, quad, Span, Legend/LegendItem, add_layout — idiomatic
+        passed: false
+        comment: ColumnDataSource per lithology from the tidy df, quad glyphs, Legend/LegendItem,
+          FixedTicker, Span and Label annotations — idiomatic Bokeh
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
-        passed: true
-        comment: HoverTool tooltips + interactive HTML, Span boundary rule
+        passed: false
+        comment: Native hatch_pattern fills on quad glyphs and a HoverTool reading
+          per-layer thickness from the ColumnDataSource
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T13:56:45Z'
 impl_tags:
   dependencies:
   - selenium
   techniques:
-  - annotations
   - hover-tooltips
-  - html-export
-  - manual-ticks
+  - annotations
   - custom-legend
+  - html-export
   patterns:
-  - data-generation
-  - columndatasource
   - iteration-over-groups
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - groupby-aggregation
   styling:
   - publication-ready
   - minimal-chrome
-  - edge-highlighting
