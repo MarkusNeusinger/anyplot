@@ -2,9 +2,9 @@ library: altair
 language: python
 specification_id: line-cycle-seasonal
 created: '2026-06-15T03:43:05Z'
-updated: '2026-12-01T12:01:05Z'
+updated: '2026-12-01T12:07:31Z'
 generated_by: claude-sonnet
-workflow_run: 46640947592
+workflow_run: 46642211107
 issue: 8658
 language_version: 3.14.10
 library_version: 6.3.0
@@ -12,38 +12,35 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/line-cycl
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/line-cycle-seasonal/python/altair/plot-dark.html
-quality_score: 84
+quality_score: 85
 review:
   strengths:
   - Native layering (lines + mean_rules + dividers) with one shared color scale gives
-    a single legend for both layers
-  - detail encoding draws each month's subseries separately, so no line joins December
-    of one group to January of the next
+    a single legend for both the subseries and the mean layer
+  - detail encoding draws each month's subseries as its own line, so no line joins
+    December of one year group to the next month's group
   - Mean rules drawn as ranged mark_rule (x/x2) span exactly each group's width
-  - labelExpr Vega expression maps numeric tick positions at group centres to month
-    names
-  - autosize fit makes the layered chart fill the 3200x1800 canvas exactly
+  - labelExpr Vega expression maps the numeric tick positions at group centres to
+    month names on one shared quantitative x axis
+  - X domain fitted to the groups (-GAP/2 to last x_end + GAP/2, nice=False) gives
+    equal room left of Jan and right of Dec
   - 'Theme tokens threaded through title, axes and legend: both renders fully readable'
   weaknesses:
-  - 'SC-03 (both): the x scale runs to about 350 while the last (Dec) group ends at
-    324, leaving an empty band of roughly 7 % of the plot width right of Dec, while
-    Jan starts right on the y-axis line → x domain fitted to the groups with equal
-    room at both ends (about -GAP/2 to last x_end + GAP/2). Likely cause: the automatic
-    nice/zero x scale on x_pos (no alt.Scale(domain=..., nice=False)).'
-  - 'Suggestion: hide the axis domain lines (domain=False) for a lighter frame.'
+  - 'Suggestion: the legend entry ''Yearly trend'' labels the per-year subseries values;
+    ''Yearly values'' would describe the green lines more exactly.'
   - 'Suggestion: tooltips with month, year and temperature would aid inspection in
     the HTML version.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, fills the full 3200x1800 canvas.
-      Chrome: bold dark title 'Monthly Temperature Cycles · line-cycle-seasonal · python · altair · anyplot.ai' top-left; y-axis 'Temperature (°C)' with ticks -4..26 in steps of 2; x-axis 'Month' with Jan..Dec centred under each group; subtle horizontal grid, faint dashed vertical dividers; legend box top-right (Yearly trend / Seasonal mean). All readable.
-      Data: 12 groups of 25-year subseries as thin #009E73 lines, each with a thick #C475FD mean rule across the group; seasonal arc from about -2 C (Jan) to 23 C (Jul). Small empty band right of Dec.
+      Background: warm off-white #FAF8F1 filling the full 3200x1800 canvas.
+      Chrome: bold dark title 'Monthly Temperature Cycles · line-cycle-seasonal · python · altair · anyplot.ai' top-left (~65 % of width); y-axis 'Temperature (°C)' with ticks -4..26 in steps of 2; x-axis 'Month' with Jan..Dec centred under each group; subtle horizontal grid, faint dashed vertical dividers centred in the gaps; legend box top-right (Yearly trend / Seasonal mean). All text readable.
+      Data: 12 groups of 25-year subseries as thin #009E73 lines (alpha 0.6), each with a thick #C475FD mean rule spanning the group; seasonal arc from about -2 C (Jan) to 23 C (Jul). Groups now fill the x range with equal half-gap margins left of Jan and right of Dec.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink; grid and dividers subtle but visible; no dark-on-dark.
-      Data: identical green subseries and purple mean rules as in the light render; only chrome flipped.
+      Chrome: title, axis titles, tick labels and legend text in light ink; grid and dashed dividers subtle but visible; no dark-on-dark.
+      Data: identical green subseries and purple mean rules as in the light render; only chrome flipped. Green subseries at alpha 0.6 read darker on the dark page but remain clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -55,8 +52,8 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 16 px (scaled for the long title), axis titles 12 px, tick
-          and legend labels 10 px, all set explicitly; readable in both themes.
+        comment: Title 16 px (length-scaled), axis titles 12 px, tick and legend labels
+          10 px, all explicit; readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
@@ -76,14 +73,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Green vs purple, CVD-safe, plus width/opacity difference.
-      - id: VQ-07
-        name: Palette Compliance
-        score: 2
-        max: 2
-        passed: true
-        comment: 'Subseries #009E73 (Imprint 1), means #C475FD (Imprint 2); backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly.'
+        comment: Green vs purple, CVD-safe, plus width and opacity difference.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
@@ -96,6 +86,13 @@ review:
         max: 2
         passed: true
         comment: '''Month'' and ''Temperature (°C)'' axis titles.'
+      - id: VQ-07
+        name: Palette Compliance
+        score: 2
+        max: 2
+        passed: true
+        comment: 'Subseries #009E73 (Imprint 1), means #C475FD (Imprint 2); backgrounds
+          #FAF8F1 / #1A1A17; chrome flips correctly.'
     design_excellence:
       score: 9
       max: 20
@@ -104,17 +101,17 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
+        passed: false
         comment: 'Style-guide baseline: Imprint colors, theme tokens, explicit sizes;
           nothing beyond it.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: X grid switched off in favour of faint dashed dividers centred in
-          the gaps, with ticks placed at group centres; a grid density chosen for
-          this chart.
+        passed: false
+        comment: 'X grid switched off in favour of faint dashed dividers centred in
+          the gaps, ticks placed at group centres: a grid density chosen for this
+          chart.'
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -122,7 +119,7 @@ review:
         passed: false
         comment: Mean rules are what the Notes prescribe; no further hierarchy chosen.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -138,22 +135,21 @@ review:
         passed: true
         comment: 'C1 calendar order and chronological subseries, C2 mean rule spanning
           each group, C3 shared y axis single panel, C4 gaps + dashed dividers with
-          no joining lines, C5 means in one distinct color/weight: all met.'
+          no joining lines, C5 means in one distinct color and weight: all met.'
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Marks at their values, but the x scale runs on to about 350 while
-          the Dec group ends at 324, leaving an empty band right of Dec, while Jan
-          starts on the axis line (defect line).
+        comment: Marks at their values; x domain fitted to the groups (-GAP/2 to last
+          x_end + GAP/2, nice=False) with equal room at both ends.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title in mandated format with descriptive prefix; legend 'Yearly
-          trend' / 'Seasonal mean' matches the marks.
+          trend' / 'Seasonal mean' keys both mark types.
     data_quality:
       score: 15
       max: 15
@@ -169,19 +165,25 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Monthly temperatures for a temperate climate, 25 years; neutral and
-          plausible.
+        comment: Monthly temperatures for a temperate climate over 25 years; neutral
+          and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -4 to 26 C range plausible; 0.06 C/yr trend plausible. No Check values
-          in the spec.
+        comment: -4 to 26 C range and 0.06 C/yr trend plausible. No Check values in
+          the spec.
     code_quality:
       score: 10
       max: 10
       items:
+      - id: CQ-01
+        name: KISS Structure
+        score: 3
+        max: 3
+        passed: true
+        comment: Top-to-bottom script, no functions.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -194,48 +196,41 @@ review:
         max: 2
         passed: true
         comment: All imports used.
+      - id: CQ-04
+        name: Code Elegance
+        score: 2
+        max: 2
+        passed: true
+        comment: Positions derived from the data with groupby/cumcount; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: Saves plot-{THEME}.png and .html; current Altair 6 API.
-      - id: CQ-01
-        name: KISS Structure
-        score: 3
-        max: 3
-        passed: true
-        comment: Top-to-bottom script, no functions.
-      - id: CQ-04
-        name: Code Elegance
-        score: 2
-        max: 2
-        passed: true
-        comment: Appropriate complexity; positions derived from the data, no fake
-          UI.
     library_mastery:
       score: 6
       max: 10
       items:
+      - id: LM-01
+        name: Idiomatic Usage
+        score: 4
+        max: 5
+        passed: false
+        comment: Layered chart with a shared color scale across layers, detail encoding
+          for per-group lines, ranged x/x2 rules, escaped field constants with typed
+          encodings.
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
         comment: labelExpr Vega expression mapping numeric tick positions to month
-          names; mark_rule with x/x2 ranged rules.
-      - id: LM-01
-        name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: Layered chart with shared color scale across layers, detail encoding
-          for per-group lines, escaped field constants with typed encodings, autosize
-          fit.
+          names.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
-  rendered_at: '2026-12-01T11:57:34Z'
+  rendered_at: '2026-12-01T12:04:49Z'
 impl_tags:
   dependencies:
   - pillow
@@ -245,9 +240,8 @@ impl_tags:
   - html-export
   patterns:
   - data-generation
-  - groupby-aggregation
   dataprep:
-  - time-series
+  - groupby-aggregation
   styling:
   - alpha-blending
   - grid-styling
