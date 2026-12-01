@@ -2,136 +2,130 @@ library: plotly
 language: python
 specification_id: pp-basic
 created: '2026-03-15T20:17:31Z'
-updated: '2026-06-16T19:33:08Z'
-generated_by: claude-opus
-workflow_run: 27641816455
+updated: '2026-12-01T12:35:44Z'
+generated_by: claude-sonnet
+workflow_run: 46646402764
 issue: 4587
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/pp-basic/python/plotly/plot-dark.html
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Correct P-P plot: empirical CDF (i/(n+1)) vs fitted-normal theoretical CDF, both
-    axes pinned to [0,1] with an enforced square aspect ratio (scaleanchor) preserving
-    the diagonal''s meaning.'
-  - 'Strong data storytelling: heavier-right-tail points highlighted as red #AE3030
-    diamonds, a 45-degree neutral reference line, a 95% KS confidence band, and an
-    annotation explaining the detected process drift.'
-  - 'Perfect Imprint palette + theme chrome: brand green #009E73 for in-range points,
-    semantic matte-red #AE3030 for deviations, theme-adaptive neutral reference line
-    and muted band; both #FAF8F1 (light) and #1A1A17 (dark) renders are correct with
-    all text legible.'
-  - Redundant encoding (circle vs diamond, size, color) makes the two series CVD-safe
-    beyond hue alone.
-  - 'Idiomatic plotly with distinctive features: fill=''toself'' confidence band,
-    hovertemplate + customdata tooltips, and HTML export alongside the PNG.'
-  - 'Clean KISS code: linear imports->data->plot->save flow, np.random.seed(42), only
-    used imports, correct write_image at 600x600xscale4 = 2400x2400 square.'
+  - 'Correct P-P construction: points sorted, empirical CDF from the i/(n+1) plotting
+    position against the CDF of a fitted normal (stats.norm.fit), one point per observation
+    at its computed values'
+  - Square unit plot area enforced with yaxis scaleanchor='x', scaleratio=1, both
+    axes 0-1 with 0.2 ticks, so the 45-degree dashed reference line runs corner to
+    corner and stays distinct in both themes (INK dash on light, light dash on dark)
+  - Faint 95% Kolmogorov-Smirnov envelope drawn with go.Scatter fill='toself' at 12%
+    alpha, fainter than the points as the Notes allow
+  - Page-colored 0.6 px marker outlines with opacity 0.75 keep the 200 overlapping
+    points distinguishable along the diagonal
+  - Theme tokens threaded through title, axis titles, ticks, axis lines and legend;
+    both renders fully legible
+  - hovertemplate with customdata shows theoretical/empirical probabilities and the
+    raw observed value in the HTML output
   weaknesses:
-  - 'PIPELINE NOTE (not an implementation defect): the plot_images/plot-light.png
-    and plot-dark.png present at review time were STALE from attempt 1 (red diamonds
-    scattered across x=0.2-0.7, contradicting the annotation). The current committed
-    code confines deviant points to theoretical_cdf>0.8; I regenerated both renders
-    from the current code to review the true output. Ensure impl-merge regenerates
-    the published artifacts from the current code.'
-  - Within-range markers are on the small side (marker size 6.5 for 200 points) —
-    they read as a dense ribbon rather than distinct points. Slightly larger markers
-    (~8-9) would improve individual-point visibility without overplotting.
-  - Design polish is good but not yet publication-exceptional; DE-01/DE-02 could rise
-    with subtler band styling or a touch more typographic hierarchy.
+  - 'CQ-04 (code): the theme tokens GRID (line 23) and MUTED (line 28) are defined
+    but never used; the band fill repeats the INK_MUTED values as literal rgba strings
+    on line 60 → delete GRID and MUTED, or build the fill from the token. Likely cause:
+    tokens kept from a template that drew a grid and a muted band.'
+  - 'Suggestion: the KS envelope assumes fully specified parameters; with mu and sigma
+    fitted from the same sample a Lilliefors critical value would give a tighter band.'
+  - 'Suggestion: the top margin t=80 is a little taller than the one-line title needs
+    (library prompt recommends t=60).'
   image_description: |-
-    NOTE: plot_images/plot-light.png and plot-dark.png were stale (attempt-1 output: red diamonds scattered across the body x=0.2-0.7, inconsistent with the "Heavier right tail" annotation). Verified by running the current code: is_deviant points occur ONLY at theoretical_cdf in [0.83, 0.99]. Descriptions below are of FRESH renders regenerated from the current committed code (2400x2400 each).
-
     Light render (plot-light.png):
-      Background: warm off-white ~#FAF8F1 (not pure white). Correct.
-      Chrome: title "pp-basic · python · plotly · anyplot.ai" in dark ink, centered, fully visible. X label "Theoretical CDF (Normal)", Y label "Empirical CDF", tick labels (0,0.2,...,1) all dark and readable. Legend box top-left with 4 entries readable. Annotation box (red border, light fill) top-right readable. All text readable.
-      Data: in-range points render in brand green #009E73 (circles); tail deviations in matte red #AE3030 (diamonds) confined to the right tail (x>0.8); dashed neutral 45-degree reference line; muted-grey 95% KS confidence band. First series is #009E73. Correct.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "pp-basic · python · plotly · anyplot.ai" centered in dark ink; x title "Theoretical CDF (Normal)", y title "Empirical CDF" in dark ink; tick labels 0-1 in steps of 0.2 in INK_SOFT; L-frame axis lines with outside ticks, no grid; legend top-left on an elevated #FFFDF6 box with a thin INK_SOFT border, entries "95% KS confidence band", "Perfect fit", "Observations". All text readable.
+      Data: 200 brand-green #009E73 circles (opacity 0.75, page-colored outline) running along the diagonal, bowing slightly above it in the 0.15-0.4 range and around 0.85-0.9; black dashed 45-degree reference line corner to corner; faint grey KS envelope around it. Square plot area. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black ~#1A1A17 (not pure black). Correct.
-      Chrome: title, axis labels, ticks all light-colored and clearly readable; legend frame on elevated dark fill; annotation box on dark elevated fill with red border and light text. No dark-on-dark failures.
-      Data: identical data colors to light render (green #009E73 circles, red #AE3030 diamonds); only chrome flipped (reference line now light/white dashed, band darker grey). Data colors identical to light. Correct.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles in light ink, tick labels in light INK_SOFT, light axis lines, legend on #242420 elevated box with light border and light text. No dark-on-dark text.
+      Data: identical #009E73 circles in identical positions (outline now dark page color); reference line flips to light dashed and stays visible; envelope a faint lighter grey. Categorical color identical to light; only chrome flipped.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set (title 16, labels 12, ticks 10), readable in
-          both themes and at mobile scale
+        comment: Title 16, axis titles 12, ticks/legend 10 explicitly set; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: Legend top-left and annotation top-right clear of data; no text collisions
+        comment: Legend top-left clear of points; point overlap along the diagonal
+          handled with alpha and outlines
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Diamonds prominent; in-range markers (size 6.5, 200 pts) a touch
-          small, read as a ribbon
+        comment: Size-8 markers at 0.75 opacity suit 200 points; reference line and
+          band visible; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Redundant shape+size+color encoding; CVD-safe
+        comment: Single green series against neutral line and grey band; no hue-only
+          distinction
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400, balanced margins, good utilization; canvas gate
-          passed
+        comment: 2400x2400 square canvas, square plot area fills it; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive CDF axes (dimensionless 0-1, no units needed)
+        comment: Theoretical CDF (Normal) / Empirical CDF; dimensionless probabilities
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: Imprint green first, semantic red anchor, neutral/muted chrome; both
-          backgrounds theme-correct
+        comment: 'First series #009E73, neutral reference line, muted band; #FAF8F1
+          / #1A1A17 backgrounds'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color use, confidence band, annotation; above
-          configured-default
+        comment: Style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: No grid, L-frame, subtle band, generous whitespace
+        comment: Page-colored marker outlines separate overlapping points; elevated
+          legend box placed in the empty top-left triangle
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Clear focal point on right-tail deviation via color/shape contrast
-          + annotation
+        passed: false
+        comment: Data displayed with the reference line; no hierarchy chosen beyond
+          the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -141,51 +135,56 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct P-P plot, probabilities on both axes
+        comment: P-P plot, one sample vs one distribution; only the diagonal and the
+          allowed faint envelope
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 45-deg line, square aspect, [0,1] axes, i/(n+1) ecdf, fitted-normal
-          theoretical CDF
+        comment: 0-1 axes, 45-degree line, square aspect, i/(n+1) ECDF, fitted normal
+          CDF; C1-C4 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x=theoretical, y=empirical
+        comment: x = theoretical CDF, y = empirical CDF, marks at computed values;
+          axes 0-1 with readable 0.2 ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; legend labels descriptive
+        comment: Mandated title exact; legend keys band, line and points
     data_quality:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: DQ-01
         name: Feature Coverage
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Shows the key deviation-from-diagonal feature via normal+exponential
-          mixture
+        comment: Normal plus exponential skew makes the points bow off the diagonal
+          in the body while ends close on the corners
       - id: DQ-02
         name: Realistic Context
-        score: 4
+        score: 5
         max: 5
         passed: true
-        comment: Process-drift / QC scenario; plausible and neutral
+        comment: 200 slightly skewed samples against a normal reference, as the spec's
+          example; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: CDF values 0-1, sensible
+        comment: No check values; checked ECDF = arange(1,n+1)/(n+1) (line 44), theoretical
+          = norm.cdf at fitted mu/sigma (lines 45-46), KS half-width 1.36/sqrt(200)
+          = 0.096 (line 49), matches the band
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -193,34 +192,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear, no functions/classes
+        comment: Imports -> data -> plot -> save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.go, scipy.stats all used
+        comment: os, numpy, pandas, plotly.graph_objects, scipy.stats all used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: Appropriate complexity; hover is real plotly interactivity, not fake
-          UI
+        comment: Unused GRID and MUTED tokens (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
         comment: plot-{THEME}.png + .html, current API
-    library_features:
-      score: 8
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -228,24 +226,33 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Idiomatic go.Figure/add_trace/update_layout
+        comment: go.Figure/add_trace/update_layout with scaleanchor/scaleratio to
+          lock the square unit plot
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: fill='toself' band, hovertemplate+customdata, HTML export
+        passed: false
+        comment: fill='toself' envelope and hovertemplate with customdata exposing
+          the raw value in the HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T12:32:03Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
-  - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
+  - manual-ticks
   patterns:
   - data-generation
-  dataprep: []
+  - explicit-figure
+  dataprep:
+  - normalization
   styling:
-  - publication-ready
   - alpha-blending
+  - edge-highlighting
+  - minimal-chrome

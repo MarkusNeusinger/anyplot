@@ -1,11 +1,12 @@
 """ anyplot.ai
 funnel-basic: Basic Funnel Chart
-Library: pygal 3.1.0 | Python 3.13.13
-Quality: 87/100 | Updated: 2026-06-16
+Library: pygal 3.1.3 | Python 3.14.10
+Quality: 80/100 | Updated: 2026-12-01
 """
 
 import os
 
+import pandas as pd
 import pygal
 from pygal.style import Style
 
@@ -17,12 +18,21 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series is ALWAYS brand green (#009E73)
-IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030")
+IMPRINT_PALETTE = ("#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314")
 
-# Data — sales conversion funnel, stages ordered largest (top) → smallest (bottom)
-# Deterministic data, no random seed needed
-stages = ["Awareness", "Interest", "Consideration", "Intent", "Purchase"]
-values = [1000, 600, 400, 200, 100]
+# Columns: set these to your table's column names
+STAGE = "Stage"  # role: stage
+VISITORS = "Visitors"  # role: value
+
+# Data: replace this block with your own table, for example df = pd.read_csv("funnel.csv")
+# Sales conversion funnel, stages ordered largest (top) to smallest (bottom)
+df = pd.DataFrame(
+    {STAGE: ["Awareness", "Interest", "Consideration", "Intent", "Purchase"], VISITORS: [1000, 600, 400, 200, 100]}
+)
+
+# Plot: reads only df and the constants above
+stages = df[STAGE].tolist()
+values = df[VISITORS].tolist()
 base_value = values[0]
 
 # Style — pygal's Style carries every theme token. Font sizes are unitless and
@@ -37,7 +47,7 @@ custom_style = Style(
     colors=IMPRINT_PALETTE,
     title_font_size=66,
     label_font_size=56,
-    major_label_font_size=44,
+    major_label_font_size=56,
     legend_font_size=48,
     value_font_size=44,
     tooltip_font_size=40,
