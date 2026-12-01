@@ -1,7 +1,7 @@
 import matrixData from 'src/data/paletteMatrices.json';
 import type { CompPalette } from 'src/sections/palette/types';
 
-export const [DE_T_BAD, DE_T_WARN, DE_T_OK] = matrixData.thresholds; // 5 / 10 / 15 (Petroff 2021)
+export const [DE_T_BAD, DE_T_WARN, DE_T_OK] = matrixData.thresholds; // 5 / 10 / 15, anyplot's own scale
 
 const OKABE_ITO: CompPalette = {
   id: 'okabe',

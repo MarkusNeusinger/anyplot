@@ -20,7 +20,18 @@ describe('LineageSection', () => {
     const okabeLink = screen.getByRole('link', { name: 'jfly.uni-koeln.de' });
     expect(okabeLink).toHaveAttribute('href', 'https://jfly.uni-koeln.de/color/');
 
-    const draculaLink = screen.getByRole('link', { name: 'dracula-palette' });
-    expect(draculaLink).toHaveAttribute('href', 'https://anselmoo.github.io/dracula-palette/');
+    const creditLink = screen.getByRole('link', { name: 'Anselm Hahn' });
+    expect(creditLink).toHaveAttribute('href', 'https://github.com/Anselmoo');
+    expect(screen.getByText(/colour-harmony and chroma input from/)).toHaveTextContent(
+      'colour-harmony and chroma input from Anselm Hahn. perceptual distances in CAM02-UCS (Petroff 2021); CVD via Machado et al. 2009.'
+    );
+    expect(screen.getByRole('link', { name: 'Petroff 2021' })).toHaveAttribute(
+      'href',
+      'https://arxiv.org/abs/2107.02270'
+    );
+    expect(screen.getByRole('link', { name: 'Machado et al. 2009' })).toHaveAttribute(
+      'href',
+      'https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html'
+    );
   });
 });
