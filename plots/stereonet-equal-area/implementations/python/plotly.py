@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: plotly 7.1.0 | Python 3.14.10
 Quality: 83/100 | Updated: 2026-12-01
@@ -55,8 +55,8 @@ feature_types = list(dict.fromkeys(ft_values))
 type_colors = {ft: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, ft in enumerate(feature_types)}
 
 # Equal-area (Schmidt) projection of poles to planes
-# Pole to plane: trend = dip direction, plunge = 90° - dip
-pole_trend_rad = np.radians(df[DIP_DIRECTION].to_numpy())
+# Pole to plane: trend = dip direction + 180° (opposite the dip), plunge = 90° - dip
+pole_trend_rad = np.radians((df[DIP_DIRECTION].to_numpy() + 180) % 360)
 pole_plunge_rad = np.radians(90 - df[DIP].to_numpy())
 pole_r = np.sqrt(2) * np.sin((np.pi / 2 - pole_plunge_rad) / 2)
 pole_x = pole_r * np.sin(pole_trend_rad)
@@ -65,8 +65,7 @@ pole_y = pole_r * np.cos(pole_trend_rad)
 fig = go.Figure()
 
 # Density contours on pole data (Kamb-style KDE).
-# Continuous density → single-polarity imprint_seq (green → blue), with rising alpha
-# so low density fades into the page and the peak reads clearly over the markers.
+# Continuous density → single-polarity imprint_seq (fields stops of the theme).
 finite = np.isfinite(pole_x) & np.isfinite(pole_y)
 xy_poles = np.vstack([pole_x[finite], pole_y[finite]])
 kde = gaussian_kde(xy_poles, bw_method=0.2)
@@ -77,13 +76,12 @@ GX, GY = np.meshgrid(gx, gy)
 Z = kde(np.vstack([GX.ravel(), GY.ravel()])).reshape(grid_n, grid_n)
 Z[GX**2 + GY**2 > 1.0] = np.nan
 
-density_colorscale = [
-    [0.0, "rgba(0,158,115,0.0)"],  # imprint_seq low — transparent green
-    [0.25, "rgba(0,158,115,0.16)"],
-    [0.5, "rgba(0,158,115,0.34)"],
-    [0.75, "rgba(68,103,163,0.50)"],
-    [1.0, "rgba(68,103,163,0.66)"],  # imprint_seq high — blue
-]
+# imprint_seq fields stops: filled contour cells cover the plot
+density_colorscale = (
+    [[0.0, "#66E2B2"], [0.369, "#009E73"], [0.803, "#024582"], [1.0, "#351E45"]]
+    if THEME == "light"
+    else [[0.0, "#404C02"], [0.487, "#009E73"], [1.0, "#CDD9FF"]]
+)
 
 fig.add_trace(
     go.Contour(
