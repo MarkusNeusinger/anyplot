@@ -1,7 +1,7 @@
 """ anyplot.ai
 scatter-constellation-diagram: Digital Modulation Constellation Diagram
-Library: altair 6.2.1 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-18
+Library: altair 6.3.0 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -34,52 +34,65 @@ SEQ_HIGH = "#4467A3"  # Imprint position 3
 # Ideal point color — semantic matte red (Imprint position 5: reference/error anchor)
 IDEAL_COLOR = "#AE3030"
 
-# Data
+# Constants
+SNR_DB = 20  # signal-to-noise ratio of the simulated link
+
+# Columns: set these to your table's column names
+I_RX = "In-Phase (I)"  # role: i
+Q_RX = "Quadrature (Q)"  # role: q
+I_IDEAL = "Ideal I"  # role: ideal_i
+Q_IDEAL = "Ideal Q"  # role: ideal_q
+SYMBOL = "Symbol index"  # role: symbol_index
+
+# Data: replace this block with your own table of received symbols, one row each
 np.random.seed(42)
-ideal_vals = [-3, -1, 1, 3]
-ideal_i, ideal_q = np.meshgrid(ideal_vals, ideal_vals)
-ideal_i = ideal_i.flatten()
-ideal_q = ideal_q.flatten()
+levels = np.array([-3, -1, 1, 3])
+grid_i, grid_q = np.meshgrid(levels, levels)
+grid_i, grid_q = grid_i.flatten(), grid_q.flatten()
 
 n_symbols = 1000
-symbol_indices = np.random.randint(0, 16, size=n_symbols)
+symbol_indices = np.random.randint(0, len(grid_i), size=n_symbols)
+noise_std = np.sqrt(np.mean(grid_i**2 + grid_q**2) / 10 ** (SNR_DB / 10))
 
-snr_db = 20
-snr_linear = 10 ** (snr_db / 10)
-signal_power = np.mean(ideal_i**2 + ideal_q**2)
-noise_std = np.sqrt(signal_power / snr_linear)
-
-received_i = ideal_i[symbol_indices] + np.random.normal(0, noise_std, n_symbols)
-received_q = ideal_q[symbol_indices] + np.random.normal(0, noise_std, n_symbols)
-
-error_vectors = np.sqrt((received_i - ideal_i[symbol_indices]) ** 2 + (received_q - ideal_q[symbol_indices]) ** 2)
-rms_signal = np.sqrt(signal_power)
-evm_pct = np.sqrt(np.mean(error_vectors**2)) / rms_signal * 100
-
-df_received = pd.DataFrame(
+df = pd.DataFrame(
     {
-        "I": received_i,
-        "Q": received_q,
-        "Error Magnitude": error_vectors,
-        "Nearest I": ideal_i[symbol_indices],
-        "Nearest Q": ideal_q[symbol_indices],
+        I_RX: grid_i[symbol_indices] + np.random.normal(0, noise_std, n_symbols),
+        Q_RX: grid_q[symbol_indices] + np.random.normal(0, noise_std, n_symbols),
+        I_IDEAL: grid_i[symbol_indices],
+        Q_IDEAL: grid_q[symbol_indices],
+        SYMBOL: symbol_indices,
     }
 )
-df_ideal = pd.DataFrame({"I": ideal_i, "Q": ideal_q})
 
-# Decision boundaries at midpoints separating the 16-QAM symbol regions
-boundary_vals = [-4, -2, 0, 2, 4]
-boundary_h = pd.DataFrame([{"x": -5.2, "x2": 5.2, "y": v} for v in boundary_vals])
-boundary_v = pd.DataFrame([{"y": -5.2, "y2": 5.2, "x": v} for v in boundary_vals])
+# Plot
+ERROR = "Error Mag."
+df[ERROR] = np.hypot(df[I_RX] - df[I_IDEAL], df[Q_RX] - df[Q_IDEAL])
+ideal = df[[I_IDEAL, Q_IDEAL]].drop_duplicates().reset_index(drop=True)
+rms_signal = np.sqrt(np.mean(ideal[I_IDEAL] ** 2 + ideal[Q_IDEAL] ** 2))
+evm_pct = np.sqrt(np.mean(df[ERROR] ** 2)) / rms_signal * 100
 
-df_evm = pd.DataFrame({"I": [4.0], "Q": [4.5], "label": [f"EVM = {evm_pct:.1f}%"]})
+# Decision boundaries midway between neighbouring ideal levels, plus the outer edges
+ideal_levels = np.sort(ideal[I_IDEAL].unique())
+spacing = ideal_levels[1] - ideal_levels[0]
+boundary_vals = np.concatenate([[ideal_levels[0] - spacing / 2], (ideal_levels[:-1] + ideal_levels[1:]) / 2])
+boundary_vals = np.append(boundary_vals, ideal_levels[-1] + spacing / 2)
+limit = ideal_levels[-1] + 1.25 * spacing
+edge = limit * 0.95
+boundary_h = pd.DataFrame({"x": -edge, "x2": edge, "y": boundary_vals})
+boundary_v = pd.DataFrame({"y": -edge, "y2": edge, "x": boundary_vals})
+
+df_evm = pd.DataFrame({"x": [limit * 0.73], "y": [limit * 0.82], "label": [f"EVM = {evm_pct:.1f}%"]})
+
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+I_F, Q_F, ERR_F = I_RX.translate(ESCAPE), Q_RX.translate(ESCAPE), ERROR.translate(ESCAPE)
+IDEAL_I_F, IDEAL_Q_F = I_IDEAL.translate(ESCAPE), Q_IDEAL.translate(ESCAPE)
 
 # Interactive selection — highlights nearest symbol on hover
-nearest = alt.selection_point(on="pointerover", nearest=True, fields=["I", "Q"], empty=False)
+nearest = alt.selection_point(on="pointerover", nearest=True, fields=[I_F, Q_F], empty=False)
 
 # Equal symmetric domains for accurate constellation geometry (equal aspect ratio)
-scale_x = alt.Scale(domain=[-5.5, 5.5], nice=False)
-scale_y = alt.Scale(domain=[-5.5, 5.5], nice=False)
+scale_x = alt.Scale(domain=[-limit, limit], nice=False)
+scale_y = alt.Scale(domain=[-limit, limit], nice=False)
 
 # Layer: dashed decision boundary grid lines
 h_rules = (
@@ -96,26 +109,34 @@ v_rules = (
 
 # Layer: received symbols, color-coded by error magnitude (imprint_seq)
 received_layer = (
-    alt.Chart(df_received)
-    .mark_circle(size=40)
+    alt.Chart(df)
+    .mark_circle(size=60)
     .encode(
-        x=alt.X("I:Q", title="In-Phase (I)", scale=scale_x),
-        y=alt.Y("Q:Q", title="Quadrature (Q)", scale=scale_y),
+        x=alt.X(I_F, type="quantitative", title=I_RX, scale=scale_x),
+        y=alt.Y(Q_F, type="quantitative", title=Q_RX, scale=scale_y),
         color=alt.Color(
-            "Error Magnitude:Q",
-            scale=alt.Scale(range=[SEQ_LOW, SEQ_HIGH]),
+            ERR_F,
+            type="quantitative",
+            scale=alt.Scale(range=[SEQ_LOW, SEQ_HIGH], interpolate="rgb"),
             legend=alt.Legend(
-                title="Error Mag.", titleFontSize=10, labelFontSize=10, orient="right", gradientLength=100
+                title=ERROR,
+                titleFontSize=12,
+                labelFontSize=12,
+                orient="top-left",
+                direction="horizontal",
+                gradientLength=150,
+                padding=8,
+                offset=6,
             ),
         ),
-        opacity=alt.condition(nearest, alt.value(0.9), alt.value(0.35)),
-        size=alt.condition(nearest, alt.value(120), alt.value(40)),
+        opacity=alt.condition(nearest, alt.value(0.95), alt.value(0.55)),
+        size=alt.condition(nearest, alt.value(160), alt.value(60)),
         tooltip=[
-            alt.Tooltip("I:Q", format=".3f"),
-            alt.Tooltip("Q:Q", format=".3f"),
-            alt.Tooltip("Error Magnitude:Q", format=".3f", title="Error"),
-            alt.Tooltip("Nearest I:Q", format=".0f", title="Ideal I"),
-            alt.Tooltip("Nearest Q:Q", format=".0f", title="Ideal Q"),
+            alt.Tooltip(I_F, type="quantitative", title=I_RX, format=".3f"),
+            alt.Tooltip(Q_F, type="quantitative", title=Q_RX, format=".3f"),
+            alt.Tooltip(ERR_F, type="quantitative", title=ERROR, format=".3f"),
+            alt.Tooltip(IDEAL_I_F, type="quantitative", title=I_IDEAL, format=".0f"),
+            alt.Tooltip(IDEAL_Q_F, type="quantitative", title=Q_IDEAL, format=".0f"),
         ],
     )
     .add_params(nearest)
@@ -123,29 +144,34 @@ received_layer = (
 
 # Layer: ideal constellation points (cross markers, Imprint matte red semantic anchor)
 ideal_layer = (
-    alt.Chart(df_ideal)
-    .mark_point(size=300, filled=False, strokeWidth=3.0)
+    alt.Chart(ideal)
+    .mark_point(size=400, filled=False, strokeWidth=3.5)
     .encode(
-        x="I:Q",
-        y="Q:Q",
+        x=alt.X(IDEAL_I_F, type="quantitative", scale=scale_x),
+        y=alt.Y(IDEAL_Q_F, type="quantitative", scale=scale_y),
         color=alt.value(IDEAL_COLOR),
         shape=alt.value("cross"),
-        tooltip=[alt.Tooltip("I:Q", format=".0f", title="Ideal I"), alt.Tooltip("Q:Q", format=".0f", title="Ideal Q")],
+        tooltip=[
+            alt.Tooltip(IDEAL_I_F, type="quantitative", title=I_IDEAL, format=".0f"),
+            alt.Tooltip(IDEAL_Q_F, type="quantitative", title=Q_IDEAL, format=".0f"),
+        ],
     )
 )
 
 # Layer: EVM annotation
 evm_label = (
     alt.Chart(df_evm)
-    .mark_text(fontSize=13, fontWeight="bold", align="right", font="monospace")
-    .encode(x="I:Q", y="Q:Q", text="label:N", color=alt.value(INK))
+    .mark_text(fontSize=16, fontWeight="bold", align="right", font="monospace")
+    .encode(x=alt.X("x:Q", scale=scale_x), y=alt.Y("y:Q", scale=scale_y), text="label:N", color=alt.value(INK))
 )
 
 chart = (
     alt.layer(h_rules, v_rules, received_layer, ideal_layer, evm_label)
     .properties(
-        width=460,
-        height=460,
+        width=600,
+        height=600,
+        padding=10,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
         background=PAGE_BG,
         title=alt.Title(
             "scatter-constellation-diagram · python · altair · anyplot.ai",
@@ -157,8 +183,8 @@ chart = (
     )
     .configure_view(fill=PAGE_BG, stroke=None)
     .configure_axis(
-        labelFontSize=10,
-        titleFontSize=12,
+        labelFontSize=12,
+        titleFontSize=14,
         tickSize=4,
         domainColor=INK_SOFT,
         tickColor=INK_SOFT,
@@ -170,20 +196,17 @@ chart = (
     .configure_legend(fillColor=ELEVATED_BG, strokeColor=INK_SOFT, labelColor=INK_SOFT, titleColor=INK)
 )
 
-# Save PNG then pad to exact 2400×2400 square canvas
+# Save PNG: the fit autosize makes the chart exactly 2400×2400
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 
 TW, TH = 2400, 2400
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    # Scale an overshoot down as a whole (never crop), then centre on the target canvas
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
 chart.save(f"plot-{THEME}.html")
