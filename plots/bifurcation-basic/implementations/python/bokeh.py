@@ -1,7 +1,7 @@
 """ anyplot.ai
 bifurcation-basic: Bifurcation Diagram for Dynamical Systems
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -24,13 +24,8 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — regime encoding tells the route-to-chaos story.
-# Semantic ordering: stable=brand green, intermediate periods cool blue/lavender,
-# chaos=matte-red (Imprint semantic anchor for instability). First series #009E73.
-IMPRINT_STABLE = "#009E73"  # position 1 — stable fixed point (good/safe → green)
-IMPRINT_PERIOD2 = "#4467A3"  # position 3 — period-2 band
-IMPRINT_PERIOD4 = "#C475FD"  # position 2 — period-4 / higher period
-IMPRINT_CHAOS = "#AE3030"  # position 5 — chaotic regime (instability → red anchor)
+# Imprint palette — one system, one series: every orbit point in position 1.
+IMPRINT_GREEN = "#009E73"  # position 1
 
 # Constants
 BIFURCATION_POINTS = [3.0, 3.449, 3.5699]  # logistic map: period-2, period-4 and the onset of chaos
@@ -57,12 +52,10 @@ for k in range(n_keep):
 df = pd.DataFrame({PARAMETER: np.repeat(r_values, n_keep), STATE: orbit.ravel()})
 
 # Plot — canonical 3200×1800 landscape canvas
-# Regime colour + density-aware alpha per row (np.select, no Python loop).
+# Density-aware alpha per row (np.select, no Python loop).
 regime_cuts = [df[PARAMETER] < point for point in BIFURCATION_POINTS]
-regime_colors = [IMPRINT_STABLE, IMPRINT_PERIOD2, IMPRINT_PERIOD4]
-FILL, ALPHA = "fill", "alpha"
+ALPHA = "alpha"
 marks = df.copy()
-marks[FILL] = np.select(regime_cuts, regime_colors, default=IMPRINT_CHAOS)
 marks[ALPHA] = np.select(regime_cuts, REGIME_ALPHAS[:-1], default=REGIME_ALPHAS[-1])
 source = ColumnDataSource(marks)
 r_lo, r_hi = df[PARAMETER].min(), df[PARAMETER].max()
@@ -86,7 +79,7 @@ p = figure(
     active_scroll="wheel_zoom",
 )
 
-scatter = p.scatter(x=PARAMETER, y=STATE, source=source, size=2, color=FILL, alpha=ALPHA, line_color=None)
+scatter = p.scatter(x=PARAMETER, y=STATE, source=source, size=2, color=IMPRINT_GREEN, alpha=ALPHA, line_color=None)
 
 # HoverTool — Bokeh-distinctive interactive feature (live in the HTML artifact)
 hover = HoverTool(
