@@ -71,8 +71,9 @@ COLORS: list[tuple[str, str]] = [
     ("neutral", "#1A1A17"),  # light-theme ink — totals / baseline (outside the pool)
 ]
 
-# Petroff (2021) 4-step CAM02-UCS distinguishability thresholds, kept in sync
-# with _palette_common.cell_class so the same ΔE cutoffs drive both surfaces.
+# anyplot's own 4-step CAM02-UCS distinguishability scale, inspired by
+# Petroff (2021), which holds no such steps. Kept in sync with
+# _palette_common.cell_class so the same ΔE cutoffs drive both surfaces.
 # (The frontend applies its own tints/legend on top of these thresholds.)
 THRESHOLDS = [5.0, 10.0, 15.0]
 
@@ -102,8 +103,8 @@ def build() -> dict:
         "note": (
             "Pairwise ΔE in CAM02-UCS among the 8 categorical imprint hues plus "
             "the amber and neutral anchors. <5 indistinguishable, <10 weak, "
-            "<15 acceptable, >=15 comfortable (Petroff 2021). The neutral row/"
-            "column uses the light-theme ink #1A1A17."
+            "<15 acceptable, >=15 comfortable (anyplot's own scale, inspired by "
+            "Petroff 2021). The neutral row/column uses the light-theme ink #1A1A17."
         ),
         "labels": labels,
         "hexes": hexes,

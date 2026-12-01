@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 
 import { SectionHeader } from 'src/components/SectionHeader';
 import { proseColumnSx, sectionSx } from 'src/sections/palette/paletteHelpers';
+import { MACHADO_2009, PETROFF_2021, SourceLink } from 'src/sections/palette/SourceLink';
 import type { HistoryEntry } from 'src/sections/palette/types';
 import { colors, textStyle, typography } from 'src/theme';
 
@@ -19,7 +20,7 @@ const HISTORY: HistoryEntry[] = [
     hexes: ['#009E73', '#9418DB', '#B71D27', '#16B8F3', '#99B314', '#D359A7', '#BA843E'],
     summary:
       'anyplot\'s first custom palette — the last one live before v3, and what "anyplot v1 (previous live)" overlays on the wheel above. 7 hues + adaptive neutral. Brand green inherited from Okabe-Ito; the rest from a Petroff-style max-min ΔE search in the muted-paper chroma envelope — separating red from tan and trading the near-yellow for olive-lime so nothing washes out on cream.',
-    href: 'https://arxiv.org/abs/2107.02270',
+    href: PETROFF_2021,
     hrefLabel: 'Petroff 2021 (arXiv)',
   },
   {
@@ -128,21 +129,9 @@ export function LineageSection() {
           }}
         >
           colour-harmony and chroma input from{' '}
-          <Box
-            component="a"
-            href="https://github.com/Anselmoo"
-            target="_blank"
-            rel="noopener noreferrer"
-            sx={{
-              color: 'var(--ink-soft)',
-              textDecoration: 'underline',
-              textDecorationColor: 'var(--rule)',
-              '&:hover': { color: colors.primary, textDecorationColor: colors.primary },
-            }}
-          >
-            Anselm Hahn
-          </Box>
-          . perceptual distances in CAM02-UCS (Petroff 2021); CVD via Machado et al. 2009.
+          <SourceLink href="https://github.com/Anselmoo">Anselm Hahn</SourceLink>. perceptual
+          distances in CAM02-UCS (<SourceLink href={PETROFF_2021}>Petroff 2021</SourceLink>); CVD
+          via <SourceLink href={MACHADO_2009}>Machado et al. 2009</SourceLink>.
         </Box>
       </Box>
     </Box>
