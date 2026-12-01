@@ -1,7 +1,7 @@
 """ anyplot.ai
 dendrogram-basic: Basic Dendrogram
 Library: pygal 3.1.3 | Python 3.14.10
-Quality: 82/100 | Updated: 2026-12-01
+Quality: 84/100 | Updated: 2026-12-01
 """
 
 import os
@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import pygal
 from pygal.style import Style
-from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.cluster.hierarchy import dendrogram, fcluster, linkage
 
 
 # Theme tokens — Imprint palette chrome
@@ -59,55 +59,35 @@ n = len(labels)
 linkage_matrix = linkage(df.to_numpy(dtype=float), method="ward")
 cluster_ids = fcluster(linkage_matrix, t=N_CLUSTERS, criterion="maxclust")
 
-# Leaf order from the tree (iterative traversal), so branches never cross
-leaf_order = []
-stack = [2 * n - 2]
-while stack:
-    node_id = stack.pop()
-    if node_id < n:
-        leaf_order.append(node_id)
-    else:
-        stack.append(int(linkage_matrix[node_id - n, 1]))
-        stack.append(int(linkage_matrix[node_id - n, 0]))
-
-node_x = {leaf_id: pos for pos, leaf_id in enumerate(leaf_order)}
-node_height = dict.fromkeys(range(n), 0.0)
-node_cluster = {leaf_id: int(cluster_ids[leaf_id]) for leaf_id in range(n)}
+# Leaf order and U-shaped links from scipy's own layout; leaf i sits at x = 10 * i + 5, shifted here to i + 0.5 so the y-axis clears the first leaf
+tree = dendrogram(linkage_matrix, no_plot=True)
+leaf_order = tree["leaves"]
+ordered_labels = [labels[i] for i in leaf_order]
+leaf_cluster = {pos: int(cluster_ids[leaf_id]) for pos, leaf_id in enumerate(leaf_order)}
 
 # One palette color per cluster, in order of appearance along the leaves
-cluster_order = list(dict.fromkeys(node_cluster[leaf_id] for leaf_id in leaf_order))
+cluster_order = list(dict.fromkeys(leaf_cluster.values()))
 cluster_colors = {cid: IMPRINT_PALETTE[i] for i, cid in enumerate(cluster_order)}
 cluster_names = {cid: f"Cluster {i + 1}" for i, cid in enumerate(cluster_order)}
 MIXED_COLOR = INK_MUTED  # theme-adaptive, for merges that join different clusters
 
-u_shapes = []
+# Merges at or above the cut that leaves N_CLUSTERS groups join different clusters
+cut_distance = linkage_matrix[-(N_CLUSTERS - 1), 2]
 max_dist = linkage_matrix[:, 2].max()
-for idx in range(len(linkage_matrix)):
-    left = int(linkage_matrix[idx, 0])
-    right = int(linkage_matrix[idx, 1])
-    dist = linkage_matrix[idx, 2]
-    new_node = n + idx
-    node_x[new_node] = (node_x[left] + node_x[right]) / 2
-    node_height[new_node] = dist
 
-    if node_cluster[left] == node_cluster[right]:
-        node_cluster[new_node] = node_cluster[left]
-        color = cluster_colors[node_cluster[left]]
-    else:
-        node_cluster[new_node] = -1
+u_shapes = []
+for xs, ys in zip(tree["icoord"], tree["dcoord"], strict=True):
+    points = [((x - 5) / 10 + 0.5, y) for x, y in zip(xs, ys, strict=True)]
+    dist = max(ys)
+    if dist >= cut_distance:
         color = MIXED_COLOR
+    else:
+        color = cluster_colors[leaf_cluster[round(points[0][0] - 0.5)]]
+    u_shapes.append((color, 5, dist, points))
 
-    # Stroke width scales with merge distance; the minimum keeps the lower branches visible
-    stroke_w = 5 + 8 * (dist / max_dist)
-    points = [
-        (node_x[left], node_height[left]),
-        (node_x[left], dist),
-        (node_x[right], dist),
-        (node_x[right], node_height[right]),
-    ]
-    u_shapes.append((color, stroke_w, dist, points))
-
-ordered_labels = [labels[i] for i in leaf_order]
+# Legend entries follow the clusters along the tree, the between-cluster links last
+legend_order = [*cluster_colors.values(), MIXED_COLOR]
+u_shapes.sort(key=lambda u: legend_order.index(u[0]))
 
 # Title with length-scaled fontsize
 title = "Iris Species Clustering · dendrogram-basic · python · pygal · anyplot.ai"
@@ -151,7 +131,7 @@ chart = pygal.XY(
     show_minor_x_labels=False,
     x_label_rotation=35,
     truncate_label=30,
-    xrange=(-1.0, n),
+    xrange=(0, n),
     range=(0, max_dist * 1.05),
     margin_top=50,
     margin_bottom=80,
@@ -166,9 +146,9 @@ chart = pygal.XY(
 )
 
 # Custom x-axis labels at leaf positions
-chart.x_labels = list(range(n))
-chart.x_labels_major = list(range(n))
-chart.x_value_formatter = lambda x: ordered_labels[int(round(x))] if 0 <= round(x) < n else ""
+chart.x_labels = [i + 0.5 for i in range(n)]
+chart.x_labels_major = [i + 0.5 for i in range(n)]
+chart.x_value_formatter = lambda x: ordered_labels[int(round(x - 0.5))] if 0 <= round(x - 0.5) < n else ""
 
 # Y-axis: whole-number distance ticks up to the largest merge
 y_max_nice = int(np.ceil(max_dist))
