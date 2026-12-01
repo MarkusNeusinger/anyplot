@@ -1,7 +1,7 @@
 """ anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
-Library: letsplot 4.10.1 | Python 3.13.14
-Quality: 94/100 | Updated: 2026-06-17
+Library: letsplot 4.11.0 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 # ruff: noqa: F405
 
@@ -22,18 +22,39 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — matte red (#AE3030) reserved as the unconformity anchor
-ACCENT = "#AE3030"  # Imprint semantic anchor — erosional discontinuity
+# Imprint palette, all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Matte red is reserved for the unconformity, so the lithology fills skip it
+ACCENT = "#AE3030"  # Imprint semantic anchor: erosional discontinuity
+FILL_COLORS = [c for c in IMPRINT_PALETTE if c != ACCENT]
 
 # Pattern ink overlays the saturated fills (constant in both themes)
 PATTERN_INK = "#1A1A17"
 
-# Data - synthetic sedimentary section with 10 layers (depth increasing downward)
-layers = pd.DataFrame(
+# Constants
+# FGDC/USGS-style textures, assigned to the lithologies in order of appearance
+STIPPLE, DASHES, BRICK, TILTED, CIRCLES = "stipple", "dashes", "brick", "tilted", "circles"
+PATTERNS = [STIPPLE, DASHES, BRICK, TILTED, CIRCLES]
+LABEL_X = 1.06  # where the right-hand labels start
+PATTERN_ROWS = 260  # pattern texture grid: units per full section depth, so texture density follows the data's scale
+X_LEFT, X_RIGHT = -0.30, 1.46  # horizontal extent of the schematic page (the column spans 0 to 1)
+
+# Columns: set these to your table's column names
+TOP = "top"  # role: top
+BOTTOM = "bottom"  # role: bottom
+LITHOLOGY = "lithology"  # role: lithology
+FORMATION = "formation"  # role: formation
+AGE = "age"  # role: age
+# True on the layer whose top is an erosional unconformity
+UNCONFORMITY = "unconformity"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("section.csv")
+df = pd.DataFrame(
     {
-        "top": [0, 15, 35, 55, 80, 110, 135, 165, 195, 230],
-        "bottom": [15, 35, 55, 80, 110, 135, 165, 195, 230, 260],
-        "lithology": [
+        TOP: [0, 15, 35, 55, 80, 110, 135, 165, 195, 230],
+        BOTTOM: [15, 35, 55, 80, 110, 135, 165, 195, 230, 260],
+        LITHOLOGY: [
             "Sandstone",
             "Shale",
             "Limestone",
@@ -45,7 +66,7 @@ layers = pd.DataFrame(
             "Siltstone",
             "Sandstone",
         ],
-        "formation": [
+        FORMATION: [
             "Basal Sand Fm",
             "Dark Shale Mbr",
             "Reef Limestone Fm",
@@ -57,7 +78,7 @@ layers = pd.DataFrame(
             "Tidal Flat Mbr",
             "Upper Sand Fm",
         ],
-        "age": [
+        AGE: [
             "Triassic",
             "Triassic",
             "Jurassic",
@@ -69,45 +90,39 @@ layers = pd.DataFrame(
             "Paleogene",
             "Paleogene",
         ],
+        UNCONFORMITY: [False, False, False, False, False, True, False, False, False, False],
     }
 )
 
-layers["thickness"] = layers["bottom"] - layers["top"]
-layers["xmin"] = 0.0
-layers["xmax"] = 1.0
+# Plot: reads only df and the constants above
+layers = df.assign(thickness=df[BOTTOM] - df[TOP], xmin=0.0, xmax=1.0)
+lithologies = list(dict.fromkeys(df[LITHOLOGY]))
+lithology_colors = {lith: FILL_COLORS[i % len(FILL_COLORS)] for i, lith in enumerate(lithologies)}
+lithology_pattern = {lith: PATTERNS[i % len(PATTERNS)] for i, lith in enumerate(lithologies)}
 
-# Lithology fills — Imprint palette (CVD-safe), red withheld for the unconformity.
-# Sandstone is the first categorical series → brand green #009E73.
-lithology_colors = {
-    "Sandstone": "#009E73",  # Imprint 1 — brand green (first series)
-    "Shale": "#C475FD",  # Imprint 2 — lavender
-    "Limestone": "#4467A3",  # Imprint 3 — blue
-    "Siltstone": "#BD8233",  # Imprint 4 — ochre (earth)
-    "Conglomerate": "#2ABCCD",  # Imprint 6 — cyan
-}
-lithology_order = ["Sandstone", "Shale", "Limestone", "Siltstone", "Conglomerate"]
-
-# Generate lithology pattern overlay data (FGDC/USGS-style textures)
-pattern_segments = []  # For line-based patterns (shale dashes, limestone bricks)
-pattern_points = []  # For dot-based patterns (sandstone stipple, conglomerate circles)
+# Lithology pattern overlay data
+unit = (df[BOTTOM].max() - df[TOP].min()) / PATTERN_ROWS
+pattern_segments = []  # line-based patterns (dashes, bricks, tilted dashes)
+pattern_dots = []  # stipple dots
+pattern_circles = []  # open circles
 
 for _, row in layers.iterrows():
-    top, bottom, lith = row["top"], row["bottom"], row["lithology"]
+    top, bottom, kind = row[TOP], row[BOTTOM], lithology_pattern[row[LITHOLOGY]]
     thickness = bottom - top
-    margin = 0.03
+    margin = 0.03 * unit
 
-    if lith == "Shale":
-        # Horizontal dashes - denser pattern
-        spacing = 2.5
+    if kind == DASHES:
+        # Horizontal dashes
+        spacing = 2.5 * unit
         n_lines = max(1, int(thickness / spacing))
         for i in range(n_lines):
             y = top + (i + 0.5) * thickness / n_lines
             for x_start in [0.04, 0.20, 0.36, 0.52, 0.68, 0.84]:
                 pattern_segments.append({"x": x_start, "y": y, "xend": x_start + 0.12, "yend": y})
 
-    elif lith == "Limestone":
-        # Brick pattern: horizontal lines + offset vertical lines - denser
-        spacing = 3.5
+    elif kind == BRICK:
+        # Brick pattern: horizontal lines + offset vertical lines
+        spacing = 3.5 * unit
         n_rows = max(1, int(thickness / spacing))
         for i in range(n_rows + 1):
             y = top + margin + i * (thickness - 2 * margin) / max(n_rows, 1)
@@ -121,9 +136,9 @@ for _, row in layers.iterrows():
                 if 0.02 < vx < 0.98:
                     pattern_segments.append({"x": vx, "y": y_top, "xend": vx, "yend": y_bot})
 
-    elif lith == "Sandstone":
-        # Stipple dots - denser grid
-        spacing_y = 2.8
+    elif kind == STIPPLE:
+        # Stipple dots
+        spacing_y = 2.8 * unit
         spacing_x = 0.08
         n_rows = max(1, int(thickness / spacing_y))
         for i in range(n_rows):
@@ -131,110 +146,110 @@ for _, row in layers.iterrows():
             offset = 0.04 if i % 2 == 0 else 0.0
             x = 0.06 + offset
             while x < 0.96:
-                pattern_points.append({"x": x, "y": y, "shape": "dot"})
+                pattern_dots.append({"x": x, "y": y})
                 x += spacing_x
 
-    elif lith == "Siltstone":
-        # Short tilted dashes - denser
-        spacing_y = 3.5
+    elif kind == TILTED:
+        # Short tilted dashes
+        spacing_y = 3.5 * unit
         n_rows = max(1, int(thickness / spacing_y))
         for i in range(n_rows):
             y = top + (i + 0.5) * thickness / n_rows
             offset = 0.06 if i % 2 == 0 else 0.0
             for x in [0.08 + offset, 0.22 + offset, 0.36 + offset, 0.50 + offset, 0.64 + offset, 0.78 + offset]:
                 if x < 0.95:
-                    pattern_segments.append({"x": x, "y": y - 0.8, "xend": x + 0.06, "yend": y + 0.8})
+                    pattern_segments.append({"x": x, "y": y - 0.8 * unit, "xend": x + 0.06, "yend": y + 0.8 * unit})
 
-    elif lith == "Conglomerate":
-        # Circles (larger dots) - denser
-        spacing_y = 4.5
+    elif kind == CIRCLES:
+        # Circles (larger dots)
+        spacing_y = 4.5 * unit
         n_rows = max(1, int(thickness / spacing_y))
         for i in range(n_rows):
             y = top + (i + 0.5) * thickness / n_rows
             offset = 0.08 if i % 2 == 0 else 0.0
             for x in [0.12 + offset, 0.32 + offset, 0.52 + offset, 0.72 + offset]:
                 if x < 0.95:
-                    pattern_points.append({"x": x, "y": y, "shape": "circle"})
-
-pattern_seg_df = pd.DataFrame(pattern_segments) if pattern_segments else None
-pattern_dot_df = pd.DataFrame([p for p in pattern_points if p["shape"] == "dot"]) if pattern_points else None
-pattern_circle_df = pd.DataFrame([p for p in pattern_points if p["shape"] == "circle"]) if pattern_points else None
+                    pattern_circles.append({"x": x, "y": y})
 
 # Formation labels (right side)
-form_labels = []
-for _, row in layers.iterrows():
-    mid_depth = (row["top"] + row["bottom"]) / 2
-    form_labels.append({"x": 1.06, "y": mid_depth, "label": row["formation"]})
-form_df = pd.DataFrame(form_labels)
+form_df = pd.DataFrame({"x": LABEL_X, "y": (layers[TOP] + layers[BOTTOM]) / 2, "label": layers[FORMATION]})
 
-# Age labels (left side) with bracket indicators
-age_spans = {"Triassic": (0, 35), "Jurassic": (35, 110), "Cretaceous": (110, 195), "Paleogene": (195, 260)}
+# Age labels (left side) with bracket indicators, spans taken from the layers of each age
+age_spans = df.groupby(AGE, sort=False).agg(age_top=(TOP, "min"), age_bottom=(BOTTOM, "max"))
 age_labels = []
 age_brackets = []
-for age_name, (age_top, age_bottom) in age_spans.items():
+for age_name, span in age_spans.iterrows():
+    age_top, age_bottom = span["age_top"], span["age_bottom"]
     age_labels.append({"x": -0.18, "y": (age_top + age_bottom) / 2, "label": age_name})
-    # Bracket lines on left
     age_brackets.append({"x": -0.06, "y": age_top + 1, "xend": -0.06, "yend": age_bottom - 1})
     age_brackets.append({"x": -0.06, "y": age_top + 1, "xend": -0.03, "yend": age_top + 1})
     age_brackets.append({"x": -0.06, "y": age_bottom - 1, "xend": -0.03, "yend": age_bottom - 1})
 age_df = pd.DataFrame(age_labels)
 bracket_df = pd.DataFrame(age_brackets)
 
-# Unconformity wavy line at Jurassic/Cretaceous boundary (110m)
-wavy_x = []
-wavy_y = []
+# Unconformity: wavy line at the top of the flagged layer
+unconformity_depth = layers.loc[layers[UNCONFORMITY], TOP].min()
 n_waves = 20
-for i in range(n_waves + 1):
-    xi = i / n_waves
-    yi = 110 + 1.5 * (1 if (i % 2 == 0) else -1)
-    wavy_x.append(xi)
-    wavy_y.append(yi)
-wavy_df = pd.DataFrame({"x": wavy_x, "y": wavy_y})
+wavy_df = pd.DataFrame(
+    {
+        "x": [i / n_waves for i in range(n_waves + 1)],
+        "y": [unconformity_depth + 1.5 * (1 if i % 2 == 0 else -1) for i in range(n_waves + 1)],
+    }
+)
+unconformity_label = pd.DataFrame({"x": [LABEL_X], "y": [unconformity_depth], "label": ["Unconformity"]})
 
-# Plot assembly
-plot = (
-    ggplot()
-    # Layer rectangles with interactive tooltips
-    + geom_rect(
-        aes(xmin="xmin", xmax="xmax", ymin="top", ymax="bottom", fill="lithology"),
-        data=layers,
-        color=INK,
-        size=1.0,
-        tooltips=layer_tooltips()
-        .format("@top", ".0f")
-        .format("@bottom", ".0f")
-        .format("@thickness", ".0f")
-        .title("@formation")
-        .line("@lithology | @age")
-        .line("Depth: @top–@bottom m")
-        .line("Thickness: @thickness m"),
-    )
+# Remaining age boundaries (not the unconformity, not the surface) as dashed lines
+boundary_depths = [d for d in age_spans["age_top"].iloc[1:] if d != unconformity_depth]
+boundaries = pd.DataFrame({"x": -0.02, "y": boundary_depths, "xend": 1.02, "yend": boundary_depths})
+
+# Plot assembly: layer rectangles with interactive tooltips
+plot = ggplot() + geom_rect(
+    aes(xmin="xmin", xmax="xmax", ymin=TOP, ymax=BOTTOM, fill=LITHOLOGY),
+    data=layers,
+    color=INK,
+    size=1.0,
+    tooltips=layer_tooltips()
+    .title(f"@{FORMATION}")
+    .line(f"@{LITHOLOGY} | @{AGE}")
+    .line(f"Depth: @{TOP}–@{BOTTOM} m")
+    .line("Thickness: @thickness m"),
 )
 
-# Add pattern overlays
-if pattern_seg_df is not None and len(pattern_seg_df) > 0:
+# Pattern overlays
+if pattern_segments:
     plot = plot + geom_segment(
         aes(x="x", y="y", xend="xend", yend="yend"),
-        data=pattern_seg_df,
+        data=pd.DataFrame(pattern_segments),
         color=PATTERN_INK,
         size=0.6,
         alpha=0.55,
         show_legend=False,
     )
 
-if pattern_dot_df is not None and len(pattern_dot_df) > 0:
+if pattern_dots:
     plot = plot + geom_point(
-        aes(x="x", y="y"), data=pattern_dot_df, color=PATTERN_INK, size=1.8, alpha=0.55, shape=16, show_legend=False
+        aes(x="x", y="y"),
+        data=pd.DataFrame(pattern_dots),
+        color=PATTERN_INK,
+        size=1.8,
+        alpha=0.55,
+        shape=16,
+        show_legend=False,
     )
 
-if pattern_circle_df is not None and len(pattern_circle_df) > 0:
+if pattern_circles:
     plot = plot + geom_point(
-        aes(x="x", y="y"), data=pattern_circle_df, color=PATTERN_INK, size=5.0, alpha=0.6, shape=1, show_legend=False
+        aes(x="x", y="y"),
+        data=pd.DataFrame(pattern_circles),
+        color=PATTERN_INK,
+        size=5.0,
+        alpha=0.6,
+        shape=1,
+        show_legend=False,
     )
 
-# Unconformity wavy line at 110m with label (Imprint matte-red anchor)
+# Unconformity wavy line with label (Imprint matte-red anchor)
 plot = plot + geom_line(aes(x="x", y="y"), data=wavy_df, color=ACCENT, size=2.0, show_legend=False)
-unconformity_label = pd.DataFrame({"x": [1.06], "y": [110], "label": ["Unconformity"]})
 plot = plot + geom_text(
     aes(x="x", y="y", label="label"),
     data=unconformity_label,
@@ -246,17 +261,15 @@ plot = plot + geom_text(
 )
 
 # Age boundary dashed lines (non-unconformity)
-non_unconformity_boundaries = pd.DataFrame(
-    {"x": [-0.02, -0.02], "y": [35, 195], "xend": [1.02, 1.02], "yend": [35, 195]}
-)
-plot = plot + geom_segment(
-    aes(x="x", y="y", xend="xend", yend="yend"),
-    data=non_unconformity_boundaries,
-    linetype="dashed",
-    color=INK_MUTED,
-    size=0.6,
-    show_legend=False,
-)
+if boundary_depths:
+    plot = plot + geom_segment(
+        aes(x="x", y="y", xend="xend", yend="yend"),
+        data=boundaries,
+        linetype="dashed",
+        color=INK_MUTED,
+        size=0.6,
+        show_legend=False,
+    )
 
 # Age brackets (left side)
 plot = plot + geom_segment(
@@ -275,7 +288,7 @@ flavor = flavor_high_contrast_light() if THEME == "light" else flavor_high_contr
 # Scales and theme
 plot = (
     plot
-    + scale_fill_manual(values=lithology_colors, name="Lithology", limits=lithology_order)
+    + scale_fill_manual(values=lithology_colors, name="Lithology", limits=lithologies)
     + scale_y_reverse()
     + labs(
         title="column-stratigraphic · python · letsplot · anyplot.ai",
@@ -283,7 +296,7 @@ plot = (
         y="Depth (m)",
         x="",
     )
-    + scale_x_continuous(limits=[-0.30, 1.46])
+    + scale_x_continuous(limits=[X_LEFT, X_RIGHT])
     + flavor
     + theme(
         plot_title=element_text(size=16, face="bold", color=INK, margin=[0, 0, 10, 0]),
