@@ -34,9 +34,11 @@ jobs:
       actions: read         # Required for Claude to read CI results on PRs
     steps:
       # Claude credentials: the repository variable CLAUDE_AUTH picks one mode
-      # per run, and every Claude step below reads this step's outputs, so a
-      # new mode changes only this step. Unset or `subscription`:
-      # CLAUDE_CODE_OAUTH_TOKEN, as before; `api`: ANTHROPIC_API_KEY; `oidc`:
+      # per run, and every Claude step below reads this step's outputs (a mode
+      # with its own secret also stands in their inputs, since an output can't
+      # carry a secret). Unset or `subscription`:
+      # CLAUDE_CODE_OAUTH_TOKEN, as before; `subscription-2`: a second
+      # account's CLAUDE_CODE_OAUTH_TOKEN_2; `api`: ANTHROPIC_API_KEY; `oidc`:
       # workload identity federation with the four CLAUDE_WIF_* variables,
       # which needs `id-token: write` on the job. Each Claude step gets
       # exactly one credential. An unknown value, or a mode whose credential
@@ -50,6 +52,7 @@ jobs:
           CLAUDE_AUTH: ${{ vars.CLAUDE_AUTH }}
           API_KEY_SET: ${{ secrets.ANTHROPIC_API_KEY != '' }}
           OAUTH_TOKEN_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          OAUTH_TOKEN_2_SET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 != '' }}
           WIF_RULE_ID: ${{ vars.CLAUDE_WIF_RULE_ID }}
           WIF_ORG_ID: ${{ vars.CLAUDE_WIF_ORG_ID }}
           WIF_SERVICE_ACCOUNT_ID: ${{ vars.CLAUDE_WIF_SERVICE_ACCOUNT_ID }}
@@ -61,6 +64,7 @@ jobs:
           mode="${CLAUDE_AUTH,,}"
           case "$mode" in
             ''|subscription) mode=subscription ;;
+            subscription-2) [ "$OAUTH_TOKEN_2_SET" = "true" ] || fail "CLAUDE_AUTH is 'subscription-2' but the CLAUDE_CODE_OAUTH_TOKEN_2 secret is missing" ;;
             api) [ "$API_KEY_SET" = "true" ] || fail "CLAUDE_AUTH is 'api' but the ANTHROPIC_API_KEY secret is missing" ;;
             oidc)
               # The federation rule accepts only `…:ref:refs/heads/main`. A
@@ -87,7 +91,7 @@ jobs:
                   echo "workspace_id=$WIF_WORKSPACE_ID"
                 } >> "$GITHUB_OUTPUT"
               fi ;;
-            *) fail "CLAUDE_AUTH must be unset, 'subscription', 'api' or 'oidc', got '${CLAUDE_AUTH//[^A-Za-z0-9 ._-]/?}'" ;;
+            *) fail "CLAUDE_AUTH must be unset, 'subscription', 'subscription-2', 'api' or 'oidc', got '${CLAUDE_AUTH//[^A-Za-z0-9 ._-]/?}'" ;;
           esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "Claude credentials: $mode"
@@ -103,7 +107,7 @@ jobs:
         uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
-          claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
           anthropic_federation_rule_id: ${{ steps.claude_auth.outputs.federation_rule_id }}
           anthropic_organization_id: ${{ steps.claude_auth.outputs.organization_id }}
           anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}
@@ -180,7 +184,7 @@ jobs:
         uses: anthropics/claude-code-action@c84e279f859e2591391e95bd309286eb111c345f  # v1
         with:
           anthropic_api_key: ${{ steps.claude_auth.outputs.mode == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
-          claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          claude_code_oauth_token: ${{ steps.claude_auth.outputs.mode == 'subscription' && secrets.CLAUDE_CODE_OAUTH_TOKEN || steps.claude_auth.outputs.mode == 'subscription-2' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2 || '' }}
           anthropic_federation_rule_id: ${{ steps.claude_auth.outputs.federation_rule_id }}
           anthropic_organization_id: ${{ steps.claude_auth.outputs.organization_id }}
           anthropic_service_account_id: ${{ steps.claude_auth.outputs.service_account_id }}
