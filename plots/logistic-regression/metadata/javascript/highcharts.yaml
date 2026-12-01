@@ -2,9 +2,9 @@ library: highcharts
 language: javascript
 specification_id: logistic-regression
 created: '2026-09-02T02:10:03Z'
-updated: '2026-12-01T08:25:51Z'
+updated: '2026-12-01T08:33:18Z'
 generated_by: claude-sonnet
-workflow_run: 46605773028
+workflow_run: 46607031557
 issue: 3550
 language_version: 22.23.5
 library_version: 13.1.1
@@ -12,50 +12,42 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/logistic-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/highcharts/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/highcharts/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/logistic-regression/javascript/highcharts/plot-dark.html
-quality_score: 85
+quality_score: 87
 review:
   strengths:
   - 'Imprint palette applied correctly: class 0 in brand green #009E73, class 1 in
-    lavender, identical in both themes, with ink curve and amber threshold as theme-adaptive
-    accents'
+    lavender #C475FD, identical in both themes, with the ink curve and amber threshold
+    as theme-adaptive accents'
   - Classes dual-encoded by color and marker shape (squares vs triangles), with an
     ink outline on the lighter lavender class for contrast on both backgrounds
-  - 95% band built from two stacked area series (a transparent lower bound plus a
-    width series), a core-bundle stand-in for arearange that encloses the curve at
-    every x
+  - 95% band computed on the logit scale and mapped back through the sigmoid, so it
+    stays smooth inside 0-1 and encloses the curve at every x
   - Decision threshold as a native yAxis.plotLines entry with its own label, dashed
     and subordinate to the 2.5px curve
   - Y axis padded to -0.07..1.07 with explicit tickPositions so every jittered observation
-    stays visible inside the frame
-  - Seeded LCG data in a neutral marketing-conversion scenario
+    stays inside the frame
+  - palette.colorScheme pinned to the theme, so the HTML defaults follow the render's
+    theme rather than the viewer's OS
   weaknesses:
-  - 'DQ-03 (both): the band comment (lines 31-32) says observations are densest near
-    the midpoint, but x is drawn uniformly over 0-100 (line 45), and the band is a
-    probability-space error clamped to [0,1], so it spans 0 to 0.28 around a curve
-    at 0.003 at x=0 and kinks visibly where the clamp engages near x~33 and x~72 ->
-    compute the band on the logit scale (sigmoid of logit +/- 1.96*se) so it stays
-    smooth inside 0-1, and make the comment match the data. Likely cause: standardError()
-    added in probability space plus clamp01().'
-  - 'CQ-05 (code): palette.colorScheme is not pinned, so in Highcharts 13 the defaults
-    (tooltip, unstyled outlines) follow the viewer''s OS dark mode in plot-light.html/plot-dark.html
-    -> add palette: { colorScheme: t.theme }. Likely cause: the chart options omit
-    the palette key the library prompt requires.'
   - 'Suggestion: fit the curve and its band from the 180 drawn observations (a few
     Newton steps on the two coefficients) instead of plotting the generating sigmoid,
     so the ''Fitted probability'' is fitted.'
+  - 'Suggestion: the band comment (lines 30-33) says observations are sparse toward
+    the extremes, but x is drawn uniformly over 0-100 (line 48); reword it to say
+    the logit-scale error grows with distance from the centre.'
   - 'Suggestion: an annotation with the fitted coefficients or accuracy, which the
     Notes offer as optional.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
       Chrome: bold dark title 'logistic-regression · javascript · highcharts · anyplot.ai' centred at top; y title 'Probability', x title 'Customer Engagement Score' in ink-soft; ticks 0-100 by 5 and 0/0.25/0.5/0.75/1, all readable; subtle grid on both axes; legend centred under the x axis (95% confidence interval, Did not convert (0), Converted (1), Fitted probability).
-      Data: green #009E73 squares at alpha 0.6 jittered around 0 and lavender ink-outlined triangles around 1; black S-curve 2.5px crossing 0.5 at x~52; grey semi-transparent band around the curve, from 0-0.28 at x=0, tight at the midpoint, 0.75-1 at x=100; dashed amber line at 0.5 with a right-aligned label. Y axis runs -0.07..1.07 so all jittered points are visible.
+      Data: green #009E73 squares at alpha 0.6 jittered around 0 and lavender #C475FD ink-outlined triangles around 1; black S-curve 2.5px crossing 0.5 at x~52; smooth grey semi-transparent band around the curve, 0-0.07 at x=0, widest around x=35-65, 0.92-1.0 at x=100, gridlines visible through it; pale amber dashed line at 0.5 with a right-aligned 'Decision threshold (p = 0.5)' label. Y axis -0.07..1.07 keeps all jittered points inside.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, axis titles, ticks, legend and threshold label in light ink, all readable; no dark-on-dark text; grid subtle.
-      Data: the same green squares and lavender triangles as the light render (categorical colors identical; triangle outline flips to light ink); curve flips to off-white; band a lighter translucent grey that leaves the points visible; amber threshold line clearly visible.
+      Chrome: title, axis titles, ticks, legend and threshold label in light ink, all readable; no dark-on-dark text; grid subtle but visible.
+      Data: the same green squares and lavender triangles as the light render (categorical colors identical; the triangle outline flips to light ink); curve flips to off-white; band a lighter translucent grey that leaves points and gridlines visible; amber threshold line clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -67,50 +59,51 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22px, axis titles 16px, ticks, legend and threshold label 14px,
-          all at the library prompt's sizes and readable in both themes
+        comment: Title 22px, axis titles 16px, tick, legend and threshold labels 14px
+          (the library prompt's sizes); all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; the threshold label sits right-aligned
-          above the dashed line in an empty stretch
+          above the dashed line in an empty stretch near x=90-100
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Markers at radius 4.5 suit 180 points; curve 2.5px; all four legend
-          glyphs visible in both themes
+        comment: Markers at radius 4.5 with alpha 0.6 suit 180 points; curve 2.5px;
+          all four legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs lavender is CVD-safe, and the classes also differ by shape
-          (squares vs triangles); lavender triangles carry an ink outline
+        comment: Green vs lavender is CVD-safe, and the classes also differ by marker
+          shape (squares vs triangles)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas, plot area reaches the sides, legend close under
-          the x axis; nothing clipped
+        comment: 3200x1800 canvas; plot area spans the width, legend close under the
+          x axis, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
         comment: '''Customer Engagement Score'' and ''Probability'' are descriptive;
-          the score is unitless'
+          the score is a unitless 0-100 index'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Class 0 = #009E73, class 1 = Imprint position 2 (lavender); curve
-          in ink, threshold in amber; backgrounds #FAF8F1 / #1A1A17'
+        comment: 'Class 0 = #009E73, class 1 = Imprint position 2 #C475FD, identical
+          in both themes; curve in ink, threshold in amber; backgrounds #FAF8F1 /
+          #1A1A17'
     design_excellence:
       score: 11
       max: 20
@@ -119,23 +112,25 @@ review:
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above the baseline: dual encoding of the classes by color and marker
-          shape, and an ink outline only on the lighter lavender class'
+        passed: false
+        comment: 'Above the baseline: color reserved for the observations while the
+          model elements (curve, band) stay in neutral ink, and an ink outline only
+          on the lighter lavender class'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
+        passed: false
         comment: Y range padded to -0.07..1.07 with explicit quarter tickPositions,
           so both jittered rows sit inside the frame clear of the axis line
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: The neutral ink curve is the focal point over the colored classes;
-          the band narrowing at the midpoint draws the eye to the decision region
+        passed: false
+        comment: 'A chosen role split: neutral ink curve and band as the model, colored
+          classes as the evidence, amber accent for the decision rule, the threshold
+          labelled in place'
     spec_compliance:
       score: 15
       max: 15
@@ -145,32 +140,33 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Scatter of binary outcomes + logistic curve + CI band + threshold:
-          the right plot type'
+        comment: 'Scatter of binary outcomes + logistic curve + 95% band + 0.5 threshold:
+          the requested plot type'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes bullets met: y-jitter, two class colors, smooth solid
-          curve, semi-transparent 95% band enclosing the curve, dashed 0.5 line, axis
-          labels, alpha 0.6; C1-C5 all shown'
+        comment: All Notes bullets met (y-jitter, two class colors, smooth solid ~2.5px
+          curve, semi-transparent 95% band, dashed 0.5 line, axis labels, alpha 0.6);
+          C1-C5 shown; the optional coefficient annotation is absent, which deducts
+          nothing
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = engagement, y = outcome/probability; y axis ends at its set limits
-          -0.07..1.07 so every jittered point is visible
+        comment: x = engagement score at exact values, y = outcome/probability; jitter
+          only on y as the Notes ask; axis -0.07..1.07 shows every point; ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches the mandated format; legend names the band, both classes
-          and the curve; the threshold line is labelled directly
+        comment: Title in the mandated format; legend names the band, both classes
+          (reader text) and the curve; the threshold line is labelled directly
     data_quality:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: DQ-01
@@ -178,8 +174,9 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both classes, a middle stretch where they overlap, isolated points
-          on the other side, an S-curve and a band that widens toward the ends
+        comment: Both classes, an overlap stretch around x=40-60, isolated points
+          on the other class's side (converted at x~27, not converted at x~80), an
+          S-curve and a band
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -189,15 +186,16 @@ review:
           business scenario'
       - id: DQ-03
         name: Appropriate Scale
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'Checked: curve crosses 0.5 at x=52 (midpoint constant, line 21)
-          and reaches ~0.003 / ~0.997 at the edges; the band comment misstates the
-          data and the clamped probability-space band kinks at x~33 and x~72 (defect
-          line)'
+        passed: true
+        comment: 'Checked: the curve crosses 0.5 at x=52 (midpoint constant, line
+          21) and reaches ~0.003 / ~0.997 at the edges; the band is computed on the
+          logit scale (lines 34-40), stays smooth inside 0-1 and encloses the curve
+          at every x (0.0-0.07 at x=0, 0.92-1.0 at x=100); logit SEs 0.15/0.03 are
+          plausible for 180 points'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -205,8 +203,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Top to bottom: tokens, data, chart; lcg (harness-sanctioned) and
-          short helpers sigmoid/clamp01/standardError cost nothing'
+        comment: 'Top to bottom: tokens, data, chart; lcg (sanctioned seeded generator)
+          and short math helpers cost nothing'
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -228,11 +226,11 @@ review:
           (not loaded); no fake UI, no dead code
       - id: CQ-05
         name: Output & API
-        score: 0
+        score: 1
         max: 1
-        passed: false
-        comment: Mount-node contract and animation:false correct, but palette.colorScheme
-          is not pinned (defect line)
+        passed: true
+        comment: Mount-node contract, animation:false on chart and series, credits
+          off, palette.colorScheme pinned to t.theme
     library_mastery:
       score: 6
       max: 10
@@ -241,27 +239,27 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic composition of scatter, stacked area and line series, yAxis.plotLines
-          with label, Highcharts.color().setOpacity() for alpha fills
+        passed: false
+        comment: Idiomatic composition of scatter, stacked area (named stack group)
+          and line series, yAxis.plotLines with a built-in label, Highcharts.color().setOpacity()
+          for alpha fills
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
         passed: false
-        comment: plotLines with a built-in label and a named stack group are Highcharts-specific;
+        comment: plotLines with an attached label and a named stack group are Highcharts-specific;
           nothing more distinctive
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b2a03487a3
-  rendered_at: '2026-12-01T08:21:43Z'
+  rendered_at: '2026-12-01T08:29:48Z'
 impl_tags:
   dependencies: []
   techniques:
   - layer-composition
   - manual-ticks
   - annotations
-  - hover-tooltips
   - html-export
   patterns:
   - data-generation
@@ -269,3 +267,4 @@ impl_tags:
   - regression
   styling:
   - alpha-blending
+  - edge-highlighting

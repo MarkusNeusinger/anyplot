@@ -1,7 +1,7 @@
 // anyplot.ai
 // line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 // Library: highcharts 13.1.1 | JavaScript 22.23.5
-// Quality: 86/100 | Updated: 2026-12-01
+// Quality: 87/100 | Updated: 2026-12-01
 //# anyplot-orientation: landscape
 
 const t = window.ANYPLOT_TOKENS;
@@ -62,12 +62,12 @@ const rightLabel = (lbl, bold) => ({
 // Stacked area bands (fills only — no lines, no labels)
 const bandSeries = [
   { name: 'base',    data: dBase,  fill: PAGE_BG        },
-  { name: 'P3-P10',  data: d3_10,  fill: bandFill(0.38) },
-  { name: 'P10-P25', data: d10_25, fill: bandFill(0.25) },
-  { name: 'P25-P50', data: d25_50, fill: bandFill(0.2) },
-  { name: 'P50-P75', data: d50_75, fill: bandFill(0.2) },
-  { name: 'P75-P90', data: d75_90, fill: bandFill(0.25) },
-  { name: 'P90-P97', data: d90_97, fill: bandFill(0.38) },
+  { name: 'P3-P10',  data: d3_10,  fill: bandFill(0.5) },
+  { name: 'P10-P25', data: d10_25, fill: bandFill(0.32) },
+  { name: 'P25-P50', data: d25_50, fill: bandFill(0.14) },
+  { name: 'P50-P75', data: d50_75, fill: bandFill(0.14) },
+  { name: 'P75-P90', data: d75_90, fill: bandFill(0.32) },
+  { name: 'P90-P97', data: d90_97, fill: bandFill(0.5) },
 ].reverse().map(s => ({  // Highcharts stacks area series last-on-bottom, so reverse puts the base lowest
   type: 'areaspline',
   name: s.name,
