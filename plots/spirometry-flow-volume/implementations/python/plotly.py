@@ -1,12 +1,13 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 94/100 | Updated: 2026-06-17
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 
 
@@ -25,68 +26,61 @@ BLUE = "#4467A3"  # PEF landmark
 MUTED = INK_MUTED  # predicted normal reference
 # Flow deficit fill uses Imprint matte red #AE3030 (semantic: loss / obstruction) at low alpha
 
-# Data - Spirometry flow-volume loop for a patient with mild obstruction
-np.random.seed(42)
+# Constants
+FLOW_AXIS = "Flow (L/s)"  # a loop has an expiratory (positive) and an inspiratory (negative) limb on one axis
 
-# Measured values
-fvc = 4.2  # Forced Vital Capacity (L)
-pef = 8.5  # Peak Expiratory Flow (L/s)
-fev1 = 3.1  # FEV1 (L)
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXP = "Expiratory flow (L/s)"  # role: flow_expiratory
+FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
+FEV1 = "FEV1 (L)"  # role: extra
 
-# Predicted normal values
-fvc_pred = 4.8
-pef_pred = 10.2
-
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
+# Spirometry flow-volume loop for a patient with mild obstruction
 n_points = 150
+fvc, pef, fev1, pif = 4.2, 8.5, 3.1, -5.5  # measured FVC (L), PEF (L/s), FEV1 (L), peak inspiratory flow (L/s)
+fvc_pred, pef_pred, pif_pred = 4.8, 10.2, -6.5  # predicted normal values
 
-# Expiratory limb: sharp rise to PEF then roughly linear decline.
-# Normalised so the curve peak lands exactly on the stated PEF value.
-volume_exp = np.linspace(0, fvc, n_points)
-t_exp = volume_exp / fvc
-flow_exp = (1 - t_exp) ** 0.35 * (1 - np.exp(-30 * t_exp))
-flow_exp = np.maximum(flow_exp, 0)
-flow_exp = flow_exp / flow_exp.max() * pef
+# Expiratory limb: sharp rise to PEF then roughly linear decline, peak pinned to the PEF value
+t = np.linspace(0, 1, n_points)
+flow_exp = (1 - t) ** 0.35 * (1 - np.exp(-30 * t))
+flow_pred_exp = (1 - t) ** 0.3 * (1 - np.exp(-35 * t))
 
-# Inspiratory limb: symmetric U-shape below zero line
-volume_insp = np.linspace(fvc, 0, n_points)
-t_insp = np.linspace(0, 1, n_points)
-pif = -5.5  # Peak Inspiratory Flow
-flow_insp = pif * np.sin(np.pi * t_insp)
+# Inspiratory limb: symmetric U-shape below the zero line (sin(pi t) is symmetric in t)
+df = pd.DataFrame(
+    {
+        VOLUME: t * fvc,
+        FLOW_EXP: np.maximum(flow_exp, 0) / flow_exp.max() * pef,
+        FLOW_INSP: pif * np.sin(np.pi * t),
+        VOLUME_PRED: t * fvc_pred,
+        FLOW_PRED_EXP: np.maximum(flow_pred_exp, 0) / flow_pred_exp.max() * pef_pred,
+        FLOW_PRED_INSP: pif_pred * np.sin(np.pi * t),
+        FEV1: fev1,
+    }
+)
 
-# Predicted normal expiratory limb (peak pinned to predicted PEF)
-volume_pred_exp = np.linspace(0, fvc_pred, n_points)
-t_pred_exp = volume_pred_exp / fvc_pred
-flow_pred_exp = (1 - t_pred_exp) ** 0.3 * (1 - np.exp(-35 * t_pred_exp))
-flow_pred_exp = np.maximum(flow_pred_exp, 0)
-flow_pred_exp = flow_pred_exp / flow_pred_exp.max() * pef_pred
+# Plot: reads only df and the constants above
+fvc = df[VOLUME].max()
+fvc_pred = df[VOLUME_PRED].max()
+pef = df[FLOW_EXP].max()
+fev1 = df[FEV1].iloc[0]
+pef_volume = df[VOLUME][df[FLOW_EXP].idxmax()]
 
-# Predicted normal inspiratory limb
-volume_pred_insp = np.linspace(fvc_pred, 0, n_points)
-t_pred_insp = np.linspace(0, 1, n_points)
-pif_pred = -6.5
-flow_pred_insp = pif_pred * np.sin(np.pi * t_pred_insp)
+# Closed loops: expiratory limb out, inspiratory limb back
+volume_measured = np.concatenate([df[VOLUME], df[VOLUME][::-1]])
+flow_measured = np.concatenate([df[FLOW_EXP], df[FLOW_INSP][::-1]])
+volume_predicted = np.concatenate([df[VOLUME_PRED], df[VOLUME_PRED][::-1]])
+flow_predicted = np.concatenate([df[FLOW_PRED_EXP], df[FLOW_PRED_INSP][::-1]])
 
-# Combine into closed loops
-volume_measured = np.concatenate([volume_exp, volume_insp])
-flow_measured = np.concatenate([flow_exp, flow_insp])
-
-volume_predicted = np.concatenate([volume_pred_exp, volume_pred_insp])
-flow_predicted = np.concatenate([flow_pred_exp, flow_pred_insp])
-
-# PEF point now coincides exactly with the curve peak
-pef_idx = np.argmax(flow_exp)
-pef_volume = volume_exp[pef_idx]
-
-# FEV1 volume marker
-fev1_volume = fev1
-
-# Plot
 fig = go.Figure()
 
 # Shaded deficit between predicted and measured expiratory curves (obstruction)
 vol_common = np.linspace(0, min(fvc, fvc_pred), 120)
-flow_pred_interp = np.interp(vol_common, volume_pred_exp, flow_pred_exp)
-flow_meas_interp = np.interp(vol_common, volume_exp, flow_exp)
+flow_pred_interp = np.interp(vol_common, df[VOLUME_PRED], df[FLOW_PRED_EXP])
+flow_meas_interp = np.interp(vol_common, df[VOLUME], df[FLOW_EXP])
 
 fig.add_trace(
     go.Scatter(
@@ -162,16 +156,16 @@ fig.add_annotation(
 # FEV1 vertical reference line
 fig.add_shape(
     type="line",
-    x0=fev1_volume,
-    x1=fev1_volume,
-    y0=-1,
-    y1=np.interp(fev1_volume, volume_exp, flow_exp),
+    x0=fev1,
+    x1=fev1,
+    y0=-0.12 * pef,
+    y1=np.interp(fev1, df[VOLUME], df[FLOW_EXP]),
     line={"color": INK_SOFT, "width": 1.5, "dash": "dashdot"},
 )
 
 fig.add_annotation(
-    x=fev1_volume,
-    y=-1.3,
+    x=fev1,
+    y=-0.15 * pef,
     text=f"FEV₁ = {fev1:.1f} L",
     showarrow=False,
     font={"size": 12, "color": INK_SOFT},
@@ -217,11 +211,11 @@ fig.update_layout(
         "xanchor": "center",
     },
     xaxis={
-        "title": {"text": "Volume (L)", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": VOLUME, "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": False,
         "zeroline": False,
-        "range": [-0.3, max(fvc, fvc_pred) + 0.6],
+        "range": [-0.0625 * fvc_pred, fvc_pred + 0.6],
         "linecolor": INK_SOFT,
         "linewidth": 1.5,
         "ticks": "outside",
@@ -230,7 +224,7 @@ fig.update_layout(
         "dtick": 1,
     },
     yaxis={
-        "title": {"text": "Flow (L/s)", "font": {"size": 12, "color": INK}, "standoff": 12},
+        "title": {"text": FLOW_AXIS, "font": {"size": 12, "color": INK}, "standoff": 12},
         "tickfont": {"size": 10, "color": INK_SOFT},
         "showgrid": True,
         "gridcolor": GRID,

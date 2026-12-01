@@ -2,137 +2,144 @@ library: plotly
 language: python
 specification_id: spirometry-flow-volume
 created: '2026-03-18T22:17:07Z'
-updated: '2026-06-17T04:02:17Z'
-generated_by: claude-opus
-workflow_run: 27664597060
+updated: '2026-12-01T14:41:55Z'
+generated_by: claude-sonnet
+workflow_run: 46668677669
 issue: 4557
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/plotly/plot-dark.html
-quality_score: 94
+quality_score: 83
 review:
   strengths:
-  - 'Closed flow-volume loop is anatomically correct: sharp expiratory rise to PEF
-    then linear decline (upper limb), symmetric U-shaped inspiratory limb below the
-    zero line — exactly what the spec describes.'
-  - 'All required clinical landmarks present: blue diamond PEF marker sitting on the
-    curve peak with an arrow annotation, FEV1 dash-dot reference line + label, and
-    a Spirometry Results box reporting FEV1, FVC, FEV1/FVC (74%), and PEF.'
-  - Dashed muted predicted-normal loop overlaid behind the solid green measured loop,
-    with the gap rendered as a semantic matte-red (#AE3030) Flow Deficit fill — a
-    sophisticated visual that tells the obstruction story.
-  - 'First series is brand green #009E73; PEF blue (#4467A3) and deficit red are from
-    the Imprint palette; backgrounds are correct #FAF8F1 / #1A1A17 and identical data
-    colors carry across both themes (measured/PEF/deficit).'
-  - Both renders are fully legible — title, axis labels, ticks, and all annotation
-    boxes read clearly with no dark-on-dark or light-on-light failures; canvas dimension
-    gate passed.
-  - 'Clean KISS plotly graph_objects code: seeded data, only used imports, idiomatic
-    add_trace/add_annotation/add_shape/add_hline, hovertemplates, fill=''toself'',
-    spline shape, legendrank ordering, scale=4 landscape export with HTML.'
+  - 'Closed loop drawn by plotly traces: sharp rise to PEF, roughly linear decline,
+    U-shaped inspiratory limb below the zero line, measured inside the dashed predicted
+    loop.'
+  - PEF diamond sits exactly on the measured curve maximum (idxmax), with a boxed
+    blue label; FEV₁, FVC, FEV₁/FVC and PEF in a typographically ordered results box
+    that agrees with the loop (width 4.2 L, peak 8.5 L/s).
+  - 'Measured loop at 4 px brand green vs. a 2.5 px dashed muted predicted loop: the
+    two are told apart at once and the measured one dominates.'
+  - 'Theme tokens threaded through every chrome element; both renders fully legible
+    with correct #FAF8F1 / #1A1A17 surfaces.'
+  - Per-trace hovertemplates and legendrank ordering make the HTML view informative.
   weaknesses:
-  - 'Minor: the Predicted Normal line uses the theme-adaptive INK_MUTED token (dark
-    gray #6B6A63 in light, light gray #A8A79F in dark), so its hue flips between themes.
-    It reads as a de-emphasized reference rather than a palette series so impact is
-    small, but the style guide prefers data-series colors to be identical across themes
-    — consider a fixed neutral if strict parity is desired.'
-  - 'Minor: in the dark render the Spirometry Results box and FEV1 label backgrounds
-    have slightly lower contrast against the near-black surface than in light; still
-    readable, but could be nudged for extra punch.'
-  image_description: "Light render (plot-light.png):\n  Background: warm off-white\
-    \ (~#FAF8F1), correct.\n  Chrome: dark title \"spirometry-flow-volume · python\
-    \ · plotly · anyplot.ai\" centered; \"Volume (L)\" x-label and \"Flow (L/s)\"\
-    \ y-label; tick labels in soft ink. All readable.\n  Data: solid brand-green (#009E73)\
-    \ measured loop; dashed gray predicted-normal loop; matte-red (#AE3030, low alpha)\
-    \ Flow Deficit fill between expiratory limbs; blue (#4467A3) diamond PEF marker\
-    \ with boxed \"PEF = 8.5 L/s\" arrow annotation; dash-dot FEV1 reference line\
-    \ + label; top-right Spirometry Results box. First series is #009E73. \n  Legibility\
-    \ verdict: PASS\n\nDark render (plot-dark.png):\n  Background: warm near-black\
-    \ (~#1A1A17), correct.\n  Chrome: light-gray title and labels, light tick labels\
-    \ — all clearly visible, no dark-on-dark.\n  Data: identical green measured loop,\
-    \ blue PEF diamond, and red deficit fill as the light render (only the muted predicted-normal\
-    \ gray flips, plus chrome). Brand green clearly visible.\n  Legibility verdict:\
-    \ PASS"
+  - 'VQ-02, SC-02 (both): the Spirometry Results box (top right, about x 4.1–5.4 L,
+    y 2–9 L/s) covers the descending end of the dashed predicted loop and the end
+    of the deficit band, so the box is not clear of the loop (C4) → place it in the
+    empty region above the predicted loop''s tail or inside the loop''s open upper-right
+    area so no curve passes beneath it. Likely cause: the results annotation at x=0.98,
+    y=0.95 paper.'
+  - 'VQ-02 (both): the PEF label box sits on the predicted loop''s peak, hiding the
+    dashed curve from about 0.7 to 1.45 L at about 10 L/s → the label clear of both
+    curves (e.g. a longer arrow into the empty area above the predicted peak or to
+    the right of it). Likely cause: add_annotation ax=55, ay=-32.'
+  - 'VQ-03 (dark): the Flow Deficit fill, rgba(174,48,48,0.12), is barely distinguishable
+    from #1A1A17 and its legend swatch nearly vanishes on the #242420 legend box →
+    a theme-dependent alpha (about 0.30 on dark) so band and swatch read in both themes.
+    Likely cause: one fillcolor alpha for both themes.'
+  - 'Suggestion: the measured expiratory limb declines roughly linearly although the
+    data comment calls it mild obstruction; a slightly scooped decline would match
+    the ‘Flow Deficit’ story.'
+  - 'Suggestion: the predicted loop could take a fixed mid-grey so its tone matches
+    across themes.'
+  image_description: |-
+    Light render (plot-light.png):
+      Background: warm off-white #FAF8F1.
+      Chrome: dark centered title 'spirometry-flow-volume · python · plotly · anyplot.ai', axis titles 'Volume (L)' and 'Flow (L/s)', soft-ink ticks 0–5 and -6–10, subtle horizontal grid, zero line; legend box bottom left; Spirometry Results box top right. All readable.
+      Data: solid #009E73 measured closed loop (peak 8.5 L/s, FVC 4.2 L), dashed grey predicted loop (peak ~10.2, width 4.8 L), pale red deficit band between expiratory limbs, blue #4467A3 diamond on the peak with boxed 'PEF = 8.5 L/s' label, dash-dot FEV1 line at 3.1 L with label. The PEF box and the results box sit on parts of the predicted loop.
+      Legibility verdict: PASS
+
+    Dark render (plot-dark.png):
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles and ticks, subtle grid, label and legend boxes on #242420; no dark-on-dark text.
+      Data: identical green measured loop and blue PEF diamond as the light render; predicted loop flips to light grey (muted anchor); the deficit band is very faint and its legend swatch nearly invisible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set (title 16, labels 12, ticks 10); readable in
-          both themes and when scaled down.
+        comment: Fonts set explicitly (title 16, axis titles 12, ticks 10, results
+          box 13, legend 10) at the library prompt's sizes; all text readable in both
+          themes.
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 4
         max: 6
-        passed: true
-        comment: PEF box, clinical box, FEV1 label and legend all clear of each other
-          and the data.
+        passed: false
+        comment: The PEF label box sits on the predicted loop's peak and the Spirometry
+          Results box covers the predicted loop's descending end (defect line).
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Measured line width 4, predicted 2.5, PEF marker size 16 — all prominent.
+        passed: false
+        comment: Measured line 4 px, predicted 2.5 px, PEF diamond 16 px are prominent;
+          the Flow Deficit fill and its legend swatch nearly vanish on the dark surface
+          (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/gray/red Imprint colors are CVD-safe; no red-green sole
-          signal.
+        comment: 'Green measured, muted grey dashed predicted, blue PEF: distinguishable
+          by line style as well as hue; no red-green sole signal.'
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; balanced margins, nothing clipped, centered title.
+        comment: Canvas gate passed (3200x1800); the loop fills the plot area, balanced
+          margins, nothing clipped.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Volume (L) and Flow (L/s) with units.
+        comment: Volume (L) and Flow (L/s), with units, as the spec asks.
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint blue/red; correct theme backgrounds.
-          Minor: predicted gray is theme-adaptive.'
+        comment: 'Measured loop #009E73, PEF #4467A3, deficit Imprint red #AE3030;
+          predicted uses the theme-adaptive muted anchor; backgrounds #FAF8F1 / #1A1A17.'
     design_excellence:
-      score: 17
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: Deficit fill, clinical box, landmark diamond + arrow — strong intentional
-          polish.
+        passed: false
+        comment: 'Results box with a bold header and bold values, subscripted FEV₁,
+          elevated-surface label boxes: typographic hierarchy beyond the baseline.'
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: No spines, subtle y-grid only, generous whitespace.
+        passed: false
+        comment: x-grid dropped while the y-grid stays, a page-colored outline around
+          the PEF diamond separating it from the line; spacing otherwise baseline.
       - id: DE-03
         name: Data Storytelling
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Clear PEF focal point; deficit shading communicates obstruction vs
-          predicted.
+        passed: false
+        comment: Shaded band between predicted and measured expiratory limbs draws
+          the eye to the flow shortfall; PEF diamond as the focal point.
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -140,26 +147,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct closed flow-volume loop.
+        comment: Closed flow-volume loop, measured plus predicted.
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: PEF marked, FEV1/FVC/PEF annotated, dashed predicted overlay, closed
-          loop.
+        passed: false
+        comment: PEF marked, FEV1/FVC/PEF values in a box, dashed predicted overlay,
+          closed loop; the values box is not clear of the loop (C4, defect line).
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=volume, Y=flow; expiratory upper, inspiratory lower.
+        comment: Volume on x, flow on y, expiratory above zero, inspiratory below;
+          axes fitted to the data; PEF marker on the curve maximum.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend Measured/Predicted Normal/Flow Deficit.
+        comment: Title in the mandated format; legend Measured / Predicted Normal
+          / Flow Deficit, readable text.
     data_quality:
       score: 15
       max: 15
@@ -169,20 +178,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both limbs, predicted overlay, deficit, landmarks.
+        comment: Sharp rise to PEF, roughly linear decline, U-shaped inspiratory limb,
+          measured inside predicted.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Mild-obstruction case: FVC 4.2, FEV1 3.1, ratio 74%, PEF 8.5 — plausible
-          and neutral.'
+        comment: 'Plausible adult spirometry: FVC 4.2 L vs 4.8 L predicted, PEF 8.5
+          vs 10.2 L/s, PIF 5.5 L/s; neutral clinical content.'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Liters and L/s at sensible magnitudes.
+        comment: 'Checked: PEF 8.5 L/s at the peak, loop width 4.2 L = FVC, FEV1/FVC
+          3.1/4.2 = 74 %; no Check values in the Notes.'
     code_quality:
       score: 10
       max: 10
@@ -192,62 +203,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions/classes.
+        comment: Imports, constants, data, plot, save top to bottom; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) + deterministic curves.
+        comment: Fully deterministic analytic curves.
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects all used.
+        comment: os, numpy, pandas, plotly.graph_objects all used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clear, no fake UI.
+        comment: Appropriate complexity; np.interp for the deficit band; no fake UI.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png + .html, scale=4 landscape.
-    library_features:
-      score: 8
+        comment: plot-{THEME}.png at 800x450 scale 4 plus plot-{THEME}.html; current
+          API.
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: graph_objects with add_trace/add_annotation/add_shape/add_hline.
+        passed: false
+        comment: graph_objects traces with fill='toself', add_annotation with arrow
+          and paper refs, add_shape, add_hline.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: hovertemplate, fill='toself', paper-ref annotations, legendrank,
-          spline shape.
+        passed: false
+        comment: Custom hovertemplates per trace and legendrank ordering for the HTML
+          view.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T14:37:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - reference-lines
-  - fill-between
-  - landmark-marker
+  - layer-composition
+  - hover-tooltips
+  - html-export
   patterns:
   - data-generation
+  - explicit-figure
   dataprep:
   - interpolation
   - normalization
   styling:
-  - publication-ready
-  - theme-adaptive
   - alpha-blending
+  - edge-highlighting
+  - grid-styling
