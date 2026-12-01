@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: plotly 7.1.0 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -13,6 +13,7 @@ import sys
 _script_dir = os.path.dirname(os.path.abspath(__file__))
 sys.path = [p for p in sys.path if p != _script_dir]
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
@@ -33,7 +34,9 @@ BRAND = IMPRINT_PALETTE[0]  # actual remaining-work line
 SCOPE_COLOR = IMPRINT_PALETTE[4]  # scope change event (semantic red — risk/addition)
 
 # Constants
-AHEAD_FILL = "rgba(0,158,115,0.15)"  # brand green tint — ahead of schedule
+AHEAD_FILL = (
+    "rgba(0,158,115,0.15)" if THEME == "light" else "rgba(0,158,115,0.32)"
+)  # brand green tint — ahead of schedule
 BEHIND_FILL = "rgba(221,204,119,0.28)"  # amber tint — behind schedule
 
 # Columns
@@ -59,15 +62,31 @@ df = pd.DataFrame(
 # Plot
 dates = df[DAY].dt.strftime("%Y-%m-%d").tolist()
 
-# Clip to create non-overlapping fill zones on each side of the ideal line
-ahead_y = df[[REMAINING, IDEAL]].min(axis=1).tolist()  # actual clipped to <= ideal (green zone)
-behind_y = df[[REMAINING, IDEAL]].max(axis=1).tolist()  # actual clipped to >= ideal (amber zone)
-ideal_y = df[IDEAL].tolist()
+# Walk the step path of the actual series (hold the value, then jump on the next day) in day-index
+# units, and cut it wherever it crosses the straight ideal line, so each zone ends exactly there.
+day_idx = list(range(len(df)))
+step = [(0.0, float(df[REMAINING].iloc[0]))]
+for i in day_idx[1:]:
+    step += [(float(i), float(df[REMAINING].iloc[i - 1])), (float(i), float(df[REMAINING].iloc[i]))]
+path = [step[0]]
+for (x0, y0), (x1, y1) in zip(step, step[1:], strict=False):
+    d0 = y0 - np.interp(x0, day_idx, df[IDEAL])
+    d1 = y1 - np.interp(x1, day_idx, df[IDEAL])
+    if d0 * d1 < 0:
+        t = d0 / (d0 - d1)
+        path.append((x0 + t * (x1 - x0), y0 + t * (y1 - y0)))
+    path.append((x1, y1))
+path_x = [df[DAY].iloc[0] + pd.Timedelta(days=x) for x, _ in path]
+path_ideal = [float(np.interp(x, day_idx, df[IDEAL])) for x, _ in path]
+path_actual = [y for _, y in path]
 
-# Closed polygons for toself fill (trace the boundary of each zone)
-fill_x = dates + dates[::-1]
-ahead_fill_y = ahead_y + ideal_y[::-1]
-behind_fill_y = behind_y + ideal_y[::-1]
+# Zone polygons: actual clipped to one side of the ideal, closed back along the ideal line
+ahead_y = np.minimum(path_actual, path_ideal).tolist()  # green zone, actual <= ideal
+behind_y = np.maximum(path_actual, path_ideal).tolist()  # amber zone, actual >= ideal
+fill_x = path_x + path_x[::-1]
+ahead_fill_y = ahead_y + path_ideal[::-1]
+behind_fill_y = behind_y + path_ideal[::-1]
+ideal_y = df[IDEAL].tolist()
 
 # Title (46 chars — under 67-char baseline, no fontsize scaling needed)
 title = "burndown-sprint · python · plotly · anyplot.ai"
@@ -97,7 +116,8 @@ fig.add_trace(
         fill="toself",
         fillcolor=AHEAD_FILL,
         mode="none",
-        showlegend=False,
+        name="Ahead of schedule",
+        legendrank=3,
         hoverinfo="none",
         line={"color": "rgba(0,0,0,0)"},
     )
@@ -111,7 +131,8 @@ fig.add_trace(
         fill="toself",
         fillcolor=BEHIND_FILL,
         mode="none",
-        showlegend=False,
+        name="Behind schedule",
+        legendrank=4,
         hoverinfo="none",
         line={"color": "rgba(0,0,0,0)"},
     )
@@ -119,7 +140,9 @@ fig.add_trace(
 
 # Ideal burndown reference line (dashed, theme-adaptive muted)
 fig.add_trace(
-    go.Scatter(x=dates, y=ideal_y, mode="lines", name=IDEAL, line={"color": INK_SOFT, "width": 2, "dash": "dash"})
+    go.Scatter(
+        x=dates, y=ideal_y, mode="lines", name=IDEAL, legendrank=1, line={"color": INK_SOFT, "width": 2, "dash": "dash"}
+    )
 )
 
 # Actual remaining work (step series — horizontal-then-vertical)
@@ -129,6 +152,7 @@ fig.add_trace(
         y=df[REMAINING],
         mode="lines+markers",
         name=REMAINING,
+        legendrank=2,
         line={"color": BRAND, "width": 3.5, "shape": "hv"},
         marker={"color": BRAND, "size": 12, "symbol": "circle"},
     )

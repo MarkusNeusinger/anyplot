@@ -1,7 +1,7 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -112,7 +112,7 @@ scope_rule = (
 )
 scope_label = (
     alt.Chart(scope_df)
-    .mark_text(align="left", dx=6, baseline="top", color=ANYPLOT_AMBER, fontSize=12, fontWeight="bold")
+    .mark_text(align="left", dx=6, baseline="top", color=INK, fontSize=12, fontWeight="bold")
     .encode(x=alt.X(day_f, type="temporal"), y=alt.value(30), text="label:N")
 )
 
