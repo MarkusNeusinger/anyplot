@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-12-01
@@ -10,16 +10,15 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    after_stat,
     coord_fixed,
     element_blank,
     element_rect,
     element_text,
-    geom_density_2d,
     geom_path,
     geom_point,
     geom_segment,
     geom_text,
+    geom_tile,
     ggplot,
     labs,
     scale_alpha_continuous,
@@ -44,8 +43,9 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 SHAPES = ["o", "D", "s", "^", "v", "P", "X", "*"]
 
 # Constants
-R_PRIM = np.sqrt(2)  # primitive circle radius of the Schmidt equal-area net
-VIEW_LIMIT = R_PRIM * 1.31  # half-width of the panel, leaves room for the perimeter labels
+R_PRIM = 1.0  # primitive circle radius; a horizontal line projects to sqrt(2) * sin(45 deg) = 1
+VIEW_LIMIT = R_PRIM * 1.13  # half-width of the panel, leaves room for the perimeter labels
+KAMB_LEVELS = [2, 3, 4, 5, 6, 8, 10, 12]  # contour levels in multiples of sigma above the expected count
 GC_STEP = 10  # every 10th measurement of a feature type gets its great circle
 
 # Columns: set these to your table's column names
@@ -59,6 +59,7 @@ X_END = "x_end"  # role: extra
 Y_END = "y_end"  # role: extra
 LABEL = "label"  # role: extra
 PATH_ID = "path_id"  # role: extra
+SIGMA = "sigma"  # role: extra
 
 # Data: replace this block with your own table, for example df = pd.read_csv("field_measurements.csv")
 # Geological field measurements: strike/dip for bedding, faults and joints
@@ -88,7 +89,7 @@ types = df[FEATURE_TYPE].unique().tolist()
 
 def project(trend, plunge):
     """Schmidt equal-area projection of a lower-hemisphere line (angles in radians)."""
-    r = R_PRIM * np.sin((np.pi / 2 - plunge) / 2)
+    r = R_PRIM * np.sqrt(2) * np.sin((np.pi / 2 - plunge) / 2)
     return r * np.sin(trend), r * np.cos(trend)
 
 
@@ -118,6 +119,40 @@ for ftype in types:
         gc_id += 1
 gc_df = pd.DataFrame(gc_rows)
 
+# Kamb density: count the poles inside a counting circle at every grid node, in multiples of sigma
+pole_r = np.hypot(poles_df[X], poles_df[Y]) / R_PRIM
+pole_theta = 2 * np.arcsin(np.clip(pole_r / np.sqrt(2), 0, 1))
+pole_vec = np.column_stack(
+    [
+        np.sin(pole_theta) * poles_df[X] / (pole_r * R_PRIM + 1e-12),
+        np.sin(pole_theta) * poles_df[Y] / (pole_r * R_PRIM + 1e-12),
+        np.cos(pole_theta),
+    ]
+)
+n_poles = len(poles_df)
+kamb_area = 9 / (n_poles + 9)  # Kamb counting circle as a fraction of the hemisphere
+kamb_sigma = np.sqrt(n_poles * kamb_area * (1 - kamb_area))
+node = np.linspace(-R_PRIM, R_PRIM, 161)
+node_x, node_y = np.meshgrid(node, node)
+node_r = np.hypot(node_x, node_y) / R_PRIM
+node_theta = 2 * np.arcsin(np.clip(node_r / np.sqrt(2), 0, 1))
+node_vec = np.stack(
+    [
+        np.sin(node_theta) * node_x / (node_r * R_PRIM + 1e-12),
+        np.sin(node_theta) * node_y / (node_r * R_PRIM + 1e-12),
+        np.cos(node_theta),
+    ],
+    axis=-1,
+).reshape(-1, 3)
+# Axial data: a pole and its antipode count alike, so clusters at the rim continue across the net
+inside_circle = np.abs(node_vec @ pole_vec.T) >= 1 - kamb_area
+kamb_sigmas = np.where(node_r.ravel() <= 1, (inside_circle.sum(axis=1) - n_poles * kamb_area) / kamb_sigma, 0.0)
+# Contour bands: the number of sigma levels each node reaches; nodes below the first level stay empty
+kamb_df = pd.DataFrame(
+    {X: node_x.ravel(), Y: node_y.ravel(), SIGMA: np.searchsorted(KAMB_LEVELS, kamb_sigmas, "right")}
+)
+kamb_df = kamb_df[kamb_df[SIGMA] > 0]
+
 # Primitive circle
 circle_angles = np.linspace(0, 2 * np.pi, 361)
 prim_df = pd.DataFrame({X: R_PRIM * np.cos(circle_angles), Y: R_PRIM * np.sin(circle_angles)})
@@ -125,7 +160,7 @@ prim_df = pd.DataFrame({X: R_PRIM * np.cos(circle_angles), Y: R_PRIM * np.sin(ci
 # Equal-area net grid: small circles every 30 deg of dip, radial lines every 30 deg of azimuth
 grid_rows = []
 for dip_interval in range(30, 90, 30):
-    r_circle = R_PRIM * np.sin(np.radians(dip_interval) / 2)
+    r_circle = R_PRIM * np.sqrt(2) * np.sin(np.radians(dip_interval) / 2)
     for angle in np.linspace(0, 2 * np.pi, 181):
         grid_rows.append({X: r_circle * np.cos(angle), Y: r_circle * np.sin(angle), PATH_ID: f"dip_{dip_interval}"})
 for az in range(0, 360, 30):
@@ -149,34 +184,19 @@ tick_df = pd.DataFrame(
 card_deg = np.array([0, 90, 180, 270])
 card_df = pd.DataFrame(
     {
-        X: R_PRIM * 1.13 * np.sin(np.radians(card_deg)),
-        Y: R_PRIM * 1.13 * np.cos(np.radians(card_deg)),
+        X: R_PRIM * 1.09 * np.sin(np.radians(card_deg)),
+        Y: R_PRIM * 1.09 * np.cos(np.radians(card_deg)),
         LABEL: ["N", "E", "S", "W"],
     }
 )
 deg_values = np.array([d for d in range(0, 360, 30) if d not in card_deg])
 deg_label_df = pd.DataFrame(
     {
-        X: R_PRIM * 1.1 * np.sin(np.radians(deg_values)),
-        Y: R_PRIM * 1.1 * np.cos(np.radians(deg_values)),
+        X: R_PRIM * 1.07 * np.sin(np.radians(deg_values)),
+        Y: R_PRIM * 1.07 * np.cos(np.radians(deg_values)),
         LABEL: [f"{d}°" for d in deg_values],
     }
 )
-
-# Mean strike/dip per cluster, placed just below the cluster's points
-annot_rows = []
-for ftype in types:
-    sub = poles_df[poles_df[FEATURE_TYPE] == ftype]
-    meas = df[df[FEATURE_TYPE] == ftype]
-    annot_rows.append(
-        {
-            X: sub[X].mean(),
-            Y: sub[Y].min() - 0.12,
-            FEATURE_TYPE: ftype,
-            LABEL: f"{meas[STRIKE].mean():.0f}°/{meas[DIP].mean():.0f}°",
-        }
-    )
-annot_df = pd.DataFrame(annot_rows)
 
 plot = (
     ggplot()
@@ -186,16 +206,9 @@ plot = (
     + geom_path(aes(x=X, y=Y), data=prim_df, color=INK, size=1.2)
     # Perimeter degree ticks
     + geom_segment(aes(x=X, y=Y, xend=X_END, yend=Y_END), data=tick_df, color=INK_SOFT, size=0.6)
-    # Pole concentration density contours
-    + geom_density_2d(
-        aes(x=X, y=Y, alpha=after_stat("level")),
-        data=poles_df,
-        color=INK_MUTED,
-        size=0.6,
-        linetype="dashed",
-        show_legend=False,
-    )
-    + scale_alpha_continuous(range=(0.25, 0.7))
+    # Kamb density contours of the poles
+    + geom_tile(aes(x=X, y=Y, alpha=SIGMA), data=kamb_df, fill=INK_MUTED, show_legend=False)
+    + scale_alpha_continuous(range=(0.1, 0.55))
     # Great circles for representative planes
     + geom_path(aes(x=X, y=Y, color=FEATURE_TYPE, group=PATH_ID), data=gc_df, size=0.9, alpha=0.65)
     # Poles to planes
@@ -204,15 +217,6 @@ plot = (
     + geom_text(aes(x=X, y=Y, label=LABEL), data=card_df, size=7, fontweight="bold", color=INK)
     # Perimeter degree labels
     + geom_text(aes(x=X, y=Y, label=LABEL), data=deg_label_df, size=5, color=INK_SOFT)
-    # Mean strike/dip per cluster
-    + geom_text(
-        aes(x=X, y=Y, label=LABEL, color=FEATURE_TYPE),
-        data=annot_df,
-        size=4.5,
-        fontstyle="italic",
-        fontweight="bold",
-        show_legend=False,
-    )
     + scale_color_manual(
         name="Feature type", values=[IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(types))], limits=types
     )
