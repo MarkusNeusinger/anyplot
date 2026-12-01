@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 scatter-pitch-events: Soccer Pitch Event Map
 Library: altair 6.2.1 | Python 3.13.14
 Quality: 89/100 | Updated: 2026-06-21
@@ -26,19 +26,33 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — canonical positions 1–4 for event categories
-color_domain = ["Pass", "Shot", "Tackle", "Interception"]
-color_range = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions, one per event type in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data
+# Constants
+PITCH_LENGTH = 105  # FIFA standard pitch, metres (x axis)
+PITCH_WIDTH = 68  # FIFA standard pitch, metres (y axis)
+MARGIN = 1.5  # view margin around the touchlines, metres, room for the goals
+MARKER_SHAPES = ["circle", "triangle-right", "triangle-up", "diamond", "square", "cross", "triangle-down", "stroke"]
+PITCH_LINE = "rgba(255,255,255,0.82)"
+
+# Columns: set these to your table's column names
+X_POS = "Pitch x (m)"  # role: x
+Y_POS = "Pitch y (m)"  # role: y
+END_X = "End x (m)"  # role: end_x
+END_Y = "End y (m)"  # role: end_y
+EVENT_TYPE = "Event type"  # role: event_type
+OUTCOME = "Outcome"  # role: outcome
+
+# Data: replace this block with your own table, for example df = pd.read_csv("events.csv")
 np.random.seed(42)
 n_events = 120
 event_types = np.random.choice(["Pass", "Shot", "Tackle", "Interception"], size=n_events, p=[0.50, 0.15, 0.20, 0.15])
 
 x = np.zeros(n_events)
 y = np.zeros(n_events)
-end_x = np.zeros(n_events)
-end_y = np.zeros(n_events)
+end_x = np.full(n_events, np.nan)
+end_y = np.full(n_events, np.nan)
 
 for i, etype in enumerate(event_types):
     if etype == "Pass":
@@ -49,282 +63,255 @@ for i, etype in enumerate(event_types):
     elif etype == "Shot":
         x[i] = np.random.uniform(60, 98)
         y[i] = np.random.uniform(15, 53)
-        # Shorter trajectory (45%) to reduce arrow congestion near goal
-        target_x = 105
-        target_y = 34 + np.random.uniform(-4, 4)
-        end_x[i] = x[i] + 0.45 * (target_x - x[i])
-        end_y[i] = y[i] + 0.45 * (target_y - y[i])
+        # Short trajectory (45% of the way to the goal mouth) keeps the arrows from piling up
+        end_x[i] = x[i] + 0.45 * (105 - x[i])
+        end_y[i] = y[i] + 0.45 * (34 + np.random.uniform(-4, 4) - y[i])
     elif etype == "Tackle":
         x[i] = np.random.uniform(15, 80)
         y[i] = np.random.uniform(5, 63)
-    elif etype == "Interception":
+    else:
         x[i] = np.random.uniform(20, 75)
         y[i] = np.random.uniform(5, 63)
 
-outcomes = np.where(np.random.random(n_events) < 0.65, "Successful", "Unsuccessful")
-df = pd.DataFrame({"x": x, "y": y, "end_x": end_x, "end_y": end_y, "event_type": event_types, "outcome": outcomes})
+outcome = np.where(np.random.random(n_events) < 0.65, "Successful", "Unsuccessful")
+df = pd.DataFrame({X_POS: x, Y_POS: y, END_X: end_x, END_Y: end_y, EVENT_TYPE: event_types, OUTCOME: outcome})
 
-# Per-type marker sizes: smaller passes reduce midfield congestion
-size_map = {"Pass": 110, "Shot": 260, "Tackle": 150, "Interception": 150}
-df["marker_size"] = df["event_type"].map(size_map)
+# Plot: reads only df and the constants above
+ESCAPE = str.maketrans({".": "\\.", "[": "\\[", "]": "\\]", ":": "\\:"})
+fx, fy, fex, fey, fev, fout = (c.translate(ESCAPE) for c in (X_POS, Y_POS, END_X, END_Y, EVENT_TYPE, OUTCOME))
 
-# Arrowhead positions at 85% along each trajectory
-arrows_df = df[df["event_type"].isin(["Pass", "Shot"])].copy()
-arrow_frac = 0.85
-arrows_df["arrow_x"] = arrows_df["x"] + arrow_frac * (arrows_df["end_x"] - arrows_df["x"])
-arrows_df["arrow_y"] = arrows_df["y"] + arrow_frac * (arrows_df["end_y"] - arrows_df["y"])
-dx = arrows_df["end_x"] - arrows_df["x"]
-dy = arrows_df["end_y"] - arrows_df["y"]
-arrows_df["angle"] = np.degrees(np.arctan2(dy, dx))
+event_types_seen = list(dict.fromkeys(df[EVENT_TYPE].dropna()))
+event_colors = [IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i in range(len(event_types_seen))]
+event_shapes = [MARKER_SHAPES[i % len(MARKER_SHAPES)] for i in range(len(event_types_seen))]
+outcome_levels = sorted(df[OUTCOME].dropna().unique())
+outcome_opacity = list(np.linspace(0.92, 0.42, len(outcome_levels)))
+arrow_opacity = list(np.linspace(0.82, 0.38, len(outcome_levels)))
+line_opacity = list(np.linspace(0.52, 0.22, len(outcome_levels)))
 
-# Annotation: deepest shot in the attacking third
-key_shot = df[df["event_type"] == "Shot"].nlargest(1, "x").copy()
-key_shot["callout"] = "Key shot"
+x_scale = alt.Scale(domain=[-MARGIN, PITCH_LENGTH + MARGIN], nice=False, zero=False)
+y_scale = alt.Scale(domain=[-MARGIN, PITCH_WIDTH + MARGIN], nice=False, zero=False)
+x_axis = alt.X("x:Q", scale=x_scale, axis=None)
+y_axis = alt.Y("y:Q", scale=y_scale, axis=None)
 
-# Pitch zones — green gradient with pronounced opacity to highlight attacking third
-zones_data = pd.DataFrame(
+# Pitch geometry from the standard FIFA proportions
+mid_y = PITCH_WIDTH / 2
+box_half, box_depth = 20.16, 16.5  # penalty area
+six_half, six_depth = 9.16, 5.5  # goal area
+goal_half, goal_depth = 3.66, 1.2  # goal mouth, 7.32 m wide
+spot_dist, circle_r = 11, 9.15
+L, Wd = PITCH_LENGTH, PITCH_WIDTH
+
+segments = [(0, 0, L, 0), (0, Wd, L, Wd), (0, 0, 0, Wd), (L, 0, L, Wd), (L / 2, 0, L / 2, Wd)]
+for side, sign in ((0, 1), (L, -1)):
+    box_x, six_x, post_x = side + sign * box_depth, side + sign * six_depth, side - sign * goal_depth
+    segments += [
+        (box_x, mid_y - box_half, box_x, mid_y + box_half),
+        (side, mid_y - box_half, box_x, mid_y - box_half),
+        (side, mid_y + box_half, box_x, mid_y + box_half),
+        (six_x, mid_y - six_half, six_x, mid_y + six_half),
+        (side, mid_y - six_half, six_x, mid_y - six_half),
+        (side, mid_y + six_half, six_x, mid_y + six_half),
+        (post_x, mid_y - goal_half, post_x, mid_y + goal_half),
+        (side, mid_y - goal_half, post_x, mid_y - goal_half),
+        (side, mid_y + goal_half, post_x, mid_y + goal_half),
+    ]
+segments_df = pd.DataFrame(segments, columns=["x", "y", "x2", "y2"])
+
+# Arcs: centre circle, penalty arcs (the part outside the box), corner arcs
+arc_parts = []
+
+
+def arc(name, cx, cy, radius, start, end, points=60):
+    t = np.linspace(start, end, points)
+    arc_parts.append(
+        pd.DataFrame({"arc": name, "order": range(points), "x": cx + radius * np.cos(t), "y": cy + radius * np.sin(t)})
+    )
+
+
+arc("centre", L / 2, mid_y, circle_r, 0, 2 * np.pi)
+reach = np.arccos((box_depth - spot_dist) / circle_r)
+arc("penalty-left", spot_dist, mid_y, circle_r, -reach, reach)
+arc("penalty-right", L - spot_dist, mid_y, circle_r, np.pi - reach, np.pi + reach)
+for i, (cx, cy, start) in enumerate([(0, 0, 0), (0, Wd, -np.pi / 2), (L, 0, np.pi / 2), (L, Wd, np.pi)]):
+    arc(f"corner-{i}", cx, cy, 1, start, start + np.pi / 2, 15)
+arcs_df = pd.concat(arc_parts, ignore_index=True)
+spots_df = pd.DataFrame({"x": [L / 2, spot_dist, L - spot_dist], "y": [mid_y] * 3})
+
+# Pitch thirds: shading deepens towards the attacking end
+thirds_df = pd.DataFrame(
     {
-        "x": [-1.5, 35, 70],
-        "y": [-1.5, -1.5, -1.5],
-        "x2": [35, 70, 106.5],
-        "y2": [69.5, 69.5, 69.5],
+        "x": [-MARGIN, L / 3, 2 * L / 3],
+        "x2": [L / 3, 2 * L / 3, L + MARGIN],
         "fill": ["#1a472a", "#1f5432", "#2d6a3f"],
         "zone_opacity": [0.20, 0.34, 0.58],
+        "label": ["Defensive Third", "Middle Third", "Attacking Third"],
+        "label_x": [L / 6, L / 2, 5 * L / 6],
     }
 )
+thirds_df["y"] = -MARGIN
+thirds_df["y2"] = Wd + MARGIN
+thirds_df["label_y"] = Wd - 3.2
 
-# Zone labels — typographic hierarchy that names each pitch third
-zone_labels_data = pd.DataFrame(
-    {"x": [17.5, 52.5, 87.5], "y": [64.8, 64.8, 64.8], "label": ["Defensive Third", "Middle Third", "Attacking Third"]}
-)
-
-# Pitch markings — standard FIFA dimensions (105m × 68m)
-lines_data = pd.DataFrame(
-    {
-        "x": [0, 0, 105, 0, 52.5, 0, 16.5, 16.5, 0, 5.5, 5.5, 105, 88.5, 88.5, 105, 99.5, 99.5],
-        "y": [0, 0, 0, 68, 0, 13.84, 13.84, 54.16, 24.84, 24.84, 43.16, 13.84, 13.84, 54.16, 24.84, 24.84, 43.16],
-        "x2": [105, 0, 105, 105, 52.5, 16.5, 16.5, 0, 5.5, 5.5, 0, 88.5, 88.5, 105, 99.5, 99.5, 105],
-        "y2": [0, 68, 68, 68, 68, 13.84, 54.16, 54.16, 24.84, 43.16, 43.16, 13.84, 54.16, 54.16, 24.84, 43.16, 43.16],
-    }
-)
-
-theta = np.linspace(0, 2 * np.pi, 60)
-center_circle = pd.DataFrame({"x": 52.5 + 9.15 * np.cos(theta), "y": 34 + 9.15 * np.sin(theta), "order": range(60)})
-
-arc_theta = np.linspace(-0.65, 0.65, 30)
-left_arc = pd.DataFrame({"x": 11 + 9.15 * np.cos(arc_theta), "y": 34 + 9.15 * np.sin(arc_theta), "order": range(30)})
-right_arc = pd.DataFrame(
-    {"x": 94 + 9.15 * np.cos(np.pi - arc_theta), "y": 34 + 9.15 * np.sin(np.pi - arc_theta), "order": range(30)}
-)
-
-corner_arcs = []
-for cx, cy, t_start, t_end in [
-    (0, 0, 0, np.pi / 2),
-    (0, 68, -np.pi / 2, 0),
-    (105, 0, np.pi / 2, np.pi),
-    (105, 68, np.pi, 3 * np.pi / 2),
-]:
-    t = np.linspace(t_start, t_end, 15)
-    corner_arcs.append(pd.DataFrame({"x": cx + 1 * np.cos(t), "y": cy + 1 * np.sin(t), "order": range(15)}))
-
-spots = pd.DataFrame({"x": [52.5, 11, 94], "y": [34, 34, 34]})
-
-# Shared axis config — hidden for pitch diagram
-x_axis = alt.X(
-    "x:Q",
-    scale=alt.Scale(domain=[-1.5, 106.5]),
-    axis=alt.Axis(title=None, labels=False, ticks=False, grid=False, domain=False),
-)
-y_axis = alt.Y(
-    "y:Q",
-    scale=alt.Scale(domain=[-1.5, 69.5]),
-    axis=alt.Axis(title=None, labels=False, ticks=False, grid=False, domain=False),
-)
-
-# Interactive selection: click legend to filter event types (HTML export feature)
-event_select = alt.selection_point(fields=["event_type"], bind="legend")
-
-# Zone background layers — full-domain coverage for clean pitch look
-zone_layers = []
-for _, row in zones_data.iterrows():
-    zone_layers.append(
-        alt.Chart(pd.DataFrame({"x": [row["x"]], "y": [row["y"]], "x2": [row["x2"]], "y2": [row["y2"]]}))
-        .mark_rect(color=row["fill"], opacity=row["zone_opacity"])
-        .encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q")
-    )
-
-# Zone label layer — italic white labels establish typographic hierarchy
-zone_label_layer = (
-    alt.Chart(zone_labels_data)
-    .mark_text(fontSize=8.5, fontStyle="italic", color="rgba(255,255,255,0.52)", align="center", baseline="top")
+zones = (
+    alt.Chart(thirds_df)
+    .mark_rect()
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-1.5, 106.5])),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-1.5, 69.5])),
-        text="label:N",
+        x=alt.X("x:Q", scale=x_scale, axis=None),
+        x2="x2:Q",
+        y=alt.Y("y:Q", scale=y_scale, axis=None),
+        y2="y2:Q",
+        color=alt.Color("fill:N", scale=None),
+        opacity=alt.Opacity("zone_opacity:Q", scale=None),
     )
 )
-
-# Pitch structure — white lines on dark green
+zone_labels = (
+    alt.Chart(thirds_df)
+    .mark_text(fontSize=10, fontStyle="italic", color="rgba(255,255,255,0.6)", align="center", baseline="top")
+    .encode(
+        x=alt.X("label_x:Q", scale=x_scale, axis=None), y=alt.Y("label_y:Q", scale=y_scale, axis=None), text="label:N"
+    )
+)
 pitch_lines = (
-    alt.Chart(lines_data)
-    .mark_rule(color="rgba(255,255,255,0.82)", strokeWidth=1.8)
-    .encode(x="x:Q", y="y:Q", x2="x2:Q", y2="y2:Q")
+    alt.Chart(segments_df).mark_rule(color=PITCH_LINE, strokeWidth=1.8).encode(x=x_axis, y=y_axis, x2="x2:Q", y2="y2:Q")
 )
-circle_layer = (
-    alt.Chart(center_circle)
-    .mark_line(color="rgba(255,255,255,0.82)", strokeWidth=1.8, filled=False)
-    .encode(x=x_axis, y=y_axis, order="order:O")
+pitch_arcs = (
+    alt.Chart(arcs_df)
+    .mark_line(color=PITCH_LINE, strokeWidth=1.8)
+    .encode(x=x_axis, y=y_axis, detail="arc:N", order="order:Q")
 )
-left_arc_layer = (
-    alt.Chart(left_arc)
-    .mark_line(color="rgba(255,255,255,0.82)", strokeWidth=1.8)
-    .encode(x=x_axis, y=y_axis, order="order:O")
+pitch_spots = alt.Chart(spots_df).mark_point(color=PITCH_LINE, size=45, filled=True).encode(x=x_axis, y=y_axis)
+
+# Interactive selection: click the legend to filter event types (HTML export)
+event_select = alt.selection_point(fields=[fev], bind="legend")
+
+event_color = alt.Color(
+    fev,
+    type="nominal",
+    title=EVENT_TYPE,
+    sort=None,
+    scale=alt.Scale(domain=event_types_seen, range=event_colors),
+    legend=alt.Legend(
+        titleFontSize=13, titleFontWeight="bold", labelFontSize=11, symbolSize=180, orient="right", offset=8
+    ),
 )
-right_arc_layer = (
-    alt.Chart(right_arc)
-    .mark_line(color="rgba(255,255,255,0.82)", strokeWidth=1.8)
-    .encode(x=x_axis, y=y_axis, order="order:O")
+event_shape = alt.Shape(
+    fev, type="nominal", title=EVENT_TYPE, sort=None, scale=alt.Scale(domain=event_types_seen, range=event_shapes)
 )
-corner_layers = [
-    alt.Chart(ca).mark_line(color="rgba(255,255,255,0.82)", strokeWidth=1.8).encode(x=x_axis, y=y_axis, order="order:O")
-    for ca in corner_arcs
-]
-spot_layer = (
-    alt.Chart(spots).mark_point(color="rgba(255,255,255,0.88)", size=45, filled=True).encode(x=x_axis, y=y_axis)
+outcome_encoding = alt.Opacity(
+    fout,
+    type="nominal",
+    title=OUTCOME,
+    sort=None,
+    scale=alt.Scale(domain=outcome_levels, range=outcome_opacity),
+    legend=alt.Legend(
+        titleFontSize=13,
+        titleFontWeight="bold",
+        labelFontSize=11,
+        symbolSize=180,
+        symbolType="circle",
+        symbolFillColor=INK_SOFT,
+        orient="right",
+        offset=8,
+    ),
 )
 
-# Direction lines for passes and shots — filtered by interactive selection
+# Direction lines and arrowheads for every event that has an end position
+has_end = f"isValid(datum[{END_X!r}]) && isValid(datum[{END_Y!r}])"
+dx, dy = f"(datum[{END_X!r}] - datum[{X_POS!r}])", f"(datum[{END_Y!r}] - datum[{Y_POS!r}])"
 arrow_lines = (
-    alt.Chart(arrows_df)
+    alt.Chart(df)
     .mark_rule(strokeWidth=1.1)
+    .transform_filter(has_end)
     .transform_filter(event_select)
     .encode(
-        x="x:Q",
-        y="y:Q",
-        x2="end_x:Q",
-        y2="end_y:Q",
-        color=alt.Color("event_type:N", scale=alt.Scale(domain=color_domain, range=color_range), legend=None),
+        x=alt.X(fx, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(fy, type="quantitative", scale=y_scale, axis=None),
+        x2=alt.X2(fex),
+        y2=alt.Y2(fey),
+        color=alt.Color(fev, type="nominal", scale=alt.Scale(domain=event_types_seen, range=event_colors), legend=None),
         opacity=alt.Opacity(
-            "outcome:N", scale=alt.Scale(domain=["Successful", "Unsuccessful"], range=[0.52, 0.22]), legend=None
+            fout, type="nominal", scale=alt.Scale(domain=outcome_levels, range=line_opacity), legend=None
         ),
     )
 )
 arrowheads = (
-    alt.Chart(arrows_df)
+    alt.Chart(df)
     .mark_point(shape="triangle-right", filled=True, size=90, stroke=None)
+    .transform_filter(has_end)
     .transform_filter(event_select)
+    .transform_calculate(
+        head_x=f"datum[{X_POS!r}] + 0.85 * {dx}",
+        head_y=f"datum[{Y_POS!r}] + 0.85 * {dy}",
+        # Vega rotates clockwise on screen while data y points up, hence the minus
+        head_angle=f"-atan2({dy}, {dx}) * 180 / PI",
+    )
     .encode(
-        x=alt.X("arrow_x:Q", scale=alt.Scale(domain=[-1.5, 106.5]), axis=None),
-        y=alt.Y("arrow_y:Q", scale=alt.Scale(domain=[-1.5, 69.5]), axis=None),
-        color=alt.Color("event_type:N", scale=alt.Scale(domain=color_domain, range=color_range), legend=None),
-        angle=alt.Angle("angle:Q", scale=alt.Scale(domain=[-180, 180], range=[-180, 180])),
+        x=alt.X("head_x:Q", scale=x_scale, axis=None),
+        y=alt.Y("head_y:Q", scale=y_scale, axis=None),
+        angle=alt.Angle("head_angle:Q", scale=None),
+        color=alt.Color(fev, type="nominal", scale=alt.Scale(domain=event_types_seen, range=event_colors), legend=None),
         opacity=alt.Opacity(
-            "outcome:N", scale=alt.Scale(domain=["Successful", "Unsuccessful"], range=[0.82, 0.38]), legend=None
+            fout, type="nominal", scale=alt.Scale(domain=outcome_levels, range=arrow_opacity), legend=None
         ),
     )
 )
 
-# Event markers — shape + color + size + opacity encodings with legend-bound selection
+# Event markers: colour + shape per type, opacity per outcome
 event_points = (
     alt.Chart(df)
-    .mark_point(filled=True, stroke="#ffffff", strokeWidth=1.0)
+    .mark_point(filled=True, size=140, stroke="#ffffff", strokeWidth=1.0)
     .add_params(event_select)
     .transform_filter(event_select)
     .encode(
-        x=x_axis,
-        y=y_axis,
-        color=alt.Color(
-            "event_type:N",
-            scale=alt.Scale(domain=color_domain, range=color_range),
-            legend=alt.Legend(
-                title="Event Type",
-                titleFontSize=13,
-                titleFontWeight="bold",
-                labelFontSize=11,
-                symbolSize=180,
-                orient="right",
-            ),
-        ),
-        shape=alt.Shape(
-            "event_type:N",
-            scale=alt.Scale(
-                domain=["Pass", "Shot", "Tackle", "Interception"],
-                range=["circle", "triangle-right", "triangle-up", "diamond"],
-            ),
-            legend=None,
-        ),
-        size=alt.Size("marker_size:Q", scale=alt.Scale(domain=[110, 260], range=[110, 260]), legend=None),
-        opacity=alt.Opacity(
-            "outcome:N",
-            scale=alt.Scale(domain=["Successful", "Unsuccessful"], range=[0.92, 0.42]),
-            legend=alt.Legend(
-                title="Outcome",
-                titleFontSize=13,
-                titleFontWeight="bold",
-                labelFontSize=11,
-                symbolSize=180,
-                orient="right",
-            ),
-        ),
+        x=alt.X(fx, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(fy, type="quantitative", scale=y_scale, axis=None),
+        color=event_color,
+        shape=event_shape,
+        opacity=outcome_encoding,
         tooltip=[
-            alt.Tooltip("event_type:N", title="Event"),
-            alt.Tooltip("outcome:N", title="Outcome"),
-            alt.Tooltip("x:Q", title="X (m)", format=".1f"),
-            alt.Tooltip("y:Q", title="Y (m)", format=".1f"),
+            alt.Tooltip(fev, type="nominal", title=EVENT_TYPE),
+            alt.Tooltip(fout, type="nominal", title=OUTCOME),
+            alt.Tooltip(fx, type="quantitative", title=X_POS, format=".1f"),
+            alt.Tooltip(fy, type="quantitative", title=Y_POS, format=".1f"),
         ],
     )
 )
 
-# Annotation callout — labels the deepest shot to anchor the attacking-third story
-callout_layer = (
-    alt.Chart(key_shot)
+# Callout: the event type that plays deepest in the opponent half, at its deepest event
+deep_type = df.groupby(EVENT_TYPE)[X_POS].mean().idxmax()
+key_event = df[df[EVENT_TYPE] == deep_type].nlargest(1, X_POS).assign(callout=f"Deepest {str(deep_type).lower()}")
+callout = (
+    alt.Chart(key_event)
     .mark_text(
-        align="center", baseline="bottom", fontSize=8.5, fontStyle="italic", fontWeight="bold", color="#C475FD", dy=-8
+        align="center", baseline="bottom", fontSize=10, fontStyle="italic", fontWeight="bold", color="#FFFFFF", dy=-9
     )
     .encode(
-        x=alt.X("x:Q", scale=alt.Scale(domain=[-1.5, 106.5])),
-        y=alt.Y("y:Q", scale=alt.Scale(domain=[-1.5, 69.5])),
+        x=alt.X(fx, type="quantitative", scale=x_scale, axis=None),
+        y=alt.Y(fy, type="quantitative", scale=y_scale, axis=None),
         text="callout:N",
     )
 )
 
-# Compose all layers — inner view sized to maintain FIFA 105:68 pitch proportions
-title_str = "scatter-pitch-events · python · altair · anyplot.ai"
 chart = (
-    alt.layer(
-        *zone_layers,
-        zone_label_layer,
-        pitch_lines,
-        circle_layer,
-        left_arc_layer,
-        right_arc_layer,
-        *corner_layers,
-        spot_layer,
-        arrow_lines,
-        arrowheads,
-        event_points,
-        callout_layer,
-    )
+    alt.layer(zones, zone_labels, pitch_lines, pitch_arcs, pitch_spots, arrow_lines, arrowheads, event_points, callout)
     .properties(
-        width=480,
-        height=315,
+        width=800,
+        height=450,
+        autosize=alt.AutoSizeParams(type="fit", contains="padding"),
+        padding={"left": 44, "right": 44, "top": 10, "bottom": 10},
         background=PAGE_BG,
         title=alt.Title(
-            title_str,
+            "scatter-pitch-events · python · altair · anyplot.ai",
             fontSize=16,
             fontWeight="bold",
             color=INK,
-            subtitle="Match events on a FIFA-standard pitch — shots highlighted in the attacking third",
+            subtitle=f"{len(df)} match events on a {PITCH_LENGTH} × {PITCH_WIDTH} m pitch, shading deepens towards goal",
             subtitleFontSize=11,
             subtitleColor=INK_SOFT,
             subtitlePadding=6,
         ),
     )
     .configure_view(fill=PAGE_BG, strokeWidth=0)
-    .configure_axis(
-        domainColor=INK_SOFT, tickColor=INK_SOFT, gridColor=INK, gridOpacity=0.12, labelColor=INK_SOFT, titleColor=INK
-    )
-    .configure_title(color=INK)
     .configure_legend(
         fillColor=ELEVATED_BG,
         strokeColor=INK_SOFT,
@@ -334,26 +321,18 @@ chart = (
         cornerRadius=6,
         titlePadding=6,
     )
-    .resolve_scale(
-        color="independent", opacity="independent", shape="independent", angle="independent", size="independent"
-    )
-    .interactive()
+    .resolve_scale(color="independent", opacity="independent", shape="independent", angle="independent")
 )
 
-# Save PNG and pad to exact 3200×1800 target
+# Save PNG and HTML
 TW, TH = 3200, 1800
 chart.save(f"plot-{THEME}.png", scale_factor=4.0)
 _img = Image.open(f"plot-{THEME}.png").convert("RGB")
-_w, _h = _img.size
-if _w > TW or _h > TH:
-    raise SystemExit(
-        f"altair vl-convert produced {_w}×{_h}, exceeds target {TW}×{TH}. "
-        f"Shrink chart .properties(width=, height=) values and re-render."
-    )
-if _w < TW or _h < TH:
+if _img.size != (TW, TH):
+    _scale = min(1.0, TW / _img.width, TH / _img.height)
+    _img = _img.resize((round(_img.width * _scale), round(_img.height * _scale)), Image.LANCZOS)
     _canvas = Image.new("RGB", (TW, TH), PAGE_BG)
-    _canvas.paste(_img, ((TW - _w) // 2, (TH - _h) // 2))
+    _canvas.paste(_img, ((TW - _img.width) // 2, (TH - _img.height) // 2))
     _canvas.save(f"plot-{THEME}.png")
 
-# Save interactive HTML
 chart.save(f"plot-{THEME}.html")
