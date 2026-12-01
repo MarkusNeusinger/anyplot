@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 lightcurve-transit: Astronomical Light Curve
 Library: matplotlib 3.11.0 | Python 3.13.14
 Quality: 91/100 | Updated: 2026-06-20
@@ -15,6 +15,7 @@ while _d in sys.path:
 
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
 from matplotlib import patheffects
 from matplotlib.patches import FancyArrowPatch
 from matplotlib.ticker import FormatStrFormatter
@@ -28,41 +29,63 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — position 1 for photometry, position 3 for transit model
-BRAND = "#009E73"  # Imprint position 1 — photometry data
-MODEL_COLOR = "#4467A3"  # Imprint position 3 — transit model curve
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+BRAND = IMPRINT_PALETTE[0]  # photometry data
+MODEL_COLOR = IMPRINT_PALETTE[2]  # transit model curve
 
-# Data
+# Columns: set these to your table's column names
+TIME = "Time (days)"  # role: time
+PERIOD = "Orbital period (days)"  # role: period
+PHASE = "Orbital Phase"  # role: extra
+FLUX = "Relative Flux"  # role: flux
+FLUX_ERR = "Flux uncertainty"  # role: flux_err
+MODEL_FLUX = "Model flux"  # role: model_flux
+
+# Data: replace this block with your own table, for example df = pd.read_csv("lightcurve.csv")
 np.random.seed(42)
-
-transit_center = 0.5
-transit_duration = 0.08
-transit_depth = 0.01
-u1, u2 = 0.3, 0.1
-half_dur = transit_duration / 2.0
 n_points = 500
-
-# Phase-folded observations
+center, duration, depth, u1, u2 = 0.5, 0.08, 0.01, 0.3, 0.1
 phase = np.sort(np.random.uniform(0.0, 1.0, n_points))
-
-# Quadratic limb-darkened transit model for observations
-model_flux = np.ones(n_points)
-in_transit = np.abs(phase - transit_center) < half_dur
-z = np.abs(phase[in_transit] - transit_center) / half_dur
-limb = 1.0 - u1 * (1 - np.sqrt(1 - z**2)) - u2 * (1 - np.sqrt(1 - z**2)) ** 2
-model_flux[in_transit] = 1.0 - transit_depth * limb
-
-# Simulated photometry with realistic noise
+z = np.clip(np.abs(phase - center) / (duration / 2.0), 0.0, 1.0)
+mu = 1 - np.sqrt(1 - z**2)
+# Quadratic limb-darkened transit model; flat baseline outside the transit
+model_flux = np.where(z < 1.0, 1.0 - depth * (1.0 - u1 * mu - u2 * mu**2), 1.0)
 flux_err = np.random.uniform(0.0008, 0.0020, n_points)
 flux = model_flux + np.random.normal(0, 1, n_points) * flux_err
+period = 3.5
+df = pd.DataFrame({TIME: phase * period, PERIOD: period, FLUX: flux, FLUX_ERR: flux_err, MODEL_FLUX: model_flux})
 
-# Smooth model curve for overlay
-phase_smooth = np.linspace(0.0, 1.0, 2000)
-model_smooth = np.ones(2000)
-in_transit_s = np.abs(phase_smooth - transit_center) < half_dur
-z_s = np.abs(phase_smooth[in_transit_s] - transit_center) / half_dur
-limb_s = 1.0 - u1 * (1 - np.sqrt(1 - z_s**2)) - u2 * (1 - np.sqrt(1 - z_s**2)) ** 2
-model_smooth[in_transit_s] = 1.0 - transit_depth * limb_s
+# Plot: reads only df and the constants above
+# Fold the observation times onto one orbital period (phase 0-1)
+df[PHASE] = (df[TIME] % df[PERIOD]) / df[PERIOD]
+df = df.sort_values(PHASE).reset_index(drop=True)
+phase = df[PHASE].to_numpy()
+flux = df[FLUX].to_numpy()
+flux_err = df[FLUX_ERR].to_numpy()
+model_obs = df[MODEL_FLUX].to_numpy()
+baseline = np.nanmax(model_obs)  # the flat out-of-transit level of the model
+in_transit = (model_obs < baseline) & np.isfinite(phase)
+if not in_transit.any():  # no dip in the model: treat its lowest point as the transit
+    in_transit[np.nanargmin(model_obs)] = True
+out_mask = ~in_transit
+
+# Contact points t1/t4: midway between the last baseline point and the first transit point (and back out)
+idx_in = np.flatnonzero(in_transit)
+first_in, last_in = idx_in[0], idx_in[-1]
+t1 = (phase[max(first_in - 1, 0)] + phase[first_in]) / 2
+t4 = (phase[last_in] + phase[min(last_in + 1, len(phase) - 1)]) / 2
+transit_center = (t1 + t4) / 2
+half_dur = (t4 - t1) / 2
+
+# Smooth model curve through the model values, dropping vertically at each contact
+dip_phase = phase[in_transit]
+dip_model = model_obs[in_transit]
+curve_phase = np.concatenate([[phase.min(), dip_phase[0]], dip_phase, [dip_phase[-1], phase.max()]])
+curve_model = np.concatenate([[baseline, baseline], dip_model, [baseline, baseline]])
+min_model = dip_model.min()
+depth = baseline - min_model
+depth_pct = depth / baseline * 100
 
 # Two-panel layout: full light curve + transit zoom (landscape 3200×1800)
 fig, (ax, ax_zoom) = plt.subplots(
@@ -73,7 +96,6 @@ ax_zoom.set_facecolor(PAGE_BG)
 
 # === Main panel: full light curve ===
 
-out_mask = ~in_transit
 ax.errorbar(
     phase[out_mask],
     flux[out_mask],
@@ -106,24 +128,19 @@ ax.errorbar(
     zorder=4,
 )
 
-transit_mask_smooth = np.abs(phase_smooth - transit_center) < half_dur
-ax.plot(phase_smooth, model_smooth, color=MODEL_COLOR, linewidth=1.8, zorder=5, label="Transit model")
-ax.fill_between(
-    phase_smooth[transit_mask_smooth], 1.0, model_smooth[transit_mask_smooth], color=MODEL_COLOR, alpha=0.08, zorder=1
-)
-ax.axhline(y=1.0, color=INK_MUTED, linewidth=0.8, linestyle="--", alpha=0.5, zorder=1)
+ax.plot(curve_phase, curve_model, color=MODEL_COLOR, linewidth=1.8, zorder=5, label="Transit model")
+ax.fill_between(dip_phase, baseline, dip_model, color=MODEL_COLOR, alpha=0.08, zorder=1)
+ax.axhline(y=baseline, color=INK_MUTED, linewidth=0.8, linestyle="--", alpha=0.5, zorder=1)
 
 # Ingress/egress contact markers
-t1 = transit_center - half_dur
-t4 = transit_center + half_dur
 for t_val, label in [(t1, "$t_1$"), (t4, "$t_4$")]:
     ax.axvline(x=t_val, color=INK_MUTED, linewidth=0.6, linestyle=":", alpha=0.6, zorder=1)
-    ax.text(t_val, 1.0055, label, fontsize=9, color=INK_MUTED, ha="center", va="bottom")
+    ax.text(t_val, baseline + 0.55 * depth, label, fontsize=9, color=INK_MUTED, ha="center", va="bottom")
 
 ax.axvspan(transit_center - half_dur * 1.8, transit_center + half_dur * 1.8, color=BRAND, alpha=0.04, zorder=0)
 
-ax.set_xlabel("Orbital Phase", fontsize=10, color=INK)
-ax.set_ylabel("Relative Flux", fontsize=10, color=INK)
+ax.set_xlabel(PHASE, fontsize=10, color=INK)
+ax.set_ylabel(FLUX, fontsize=10, color=INK)
 ax.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 ax.spines["top"].set_visible(False)
 ax.spines["right"].set_visible(False)
@@ -174,16 +191,13 @@ ax_zoom.errorbar(
     zorder=2,
 )
 
-zoom_phase = phase_smooth[transit_mask_smooth]
-zoom_model = model_smooth[transit_mask_smooth]
-ax_zoom.plot(zoom_phase, zoom_model, color=MODEL_COLOR, linewidth=1.8, zorder=5)
-ax_zoom.fill_between(zoom_phase, 1.0, zoom_model, color=MODEL_COLOR, alpha=0.10, zorder=1)
-ax_zoom.axhline(y=1.0, color=INK_MUTED, linewidth=0.8, linestyle="--", alpha=0.5)
+ax_zoom.plot(dip_phase, dip_model, color=MODEL_COLOR, linewidth=1.8, zorder=5)
+ax_zoom.fill_between(dip_phase, baseline, dip_model, color=MODEL_COLOR, alpha=0.10, zorder=1)
+ax_zoom.axhline(y=baseline, color=INK_MUTED, linewidth=0.8, linestyle="--", alpha=0.5)
 
 # Transit depth annotation with double-headed arrow
-min_model = zoom_model.min()
 arrow = FancyArrowPatch(
-    (transit_center - half_dur * 1.6, 1.0),
+    (transit_center - half_dur * 1.6, baseline),
     (transit_center - half_dur * 1.6, min_model),
     arrowstyle="<->",
     color=MODEL_COLOR,
@@ -194,8 +208,8 @@ arrow = FancyArrowPatch(
 ax_zoom.add_patch(arrow)
 df_text = ax_zoom.text(
     transit_center - half_dur * 1.5,
-    (1.0 + min_model) / 2,
-    f"$\\Delta F = {transit_depth * 100:.1f}\\%$",
+    (baseline + min_model) / 2,
+    f"$\\Delta F = {depth_pct:.1f}\\%$",
     fontsize=10,
     color=MODEL_COLOR,
     va="center",
@@ -207,12 +221,12 @@ df_text.set_path_effects([patheffects.withStroke(linewidth=3, foreground=PAGE_BG
 
 for t_val, label in [(t1, "$t_1$"), (t4, "$t_4$")]:
     ax_zoom.axvline(x=t_val, color=INK_MUTED, linewidth=0.6, linestyle=":", alpha=0.6, zorder=1)
-    ax_zoom.text(t_val, 1.004, label, fontsize=9, color=INK_MUTED, ha="center", va="bottom")
+    ax_zoom.text(t_val, baseline + 0.4 * depth, label, fontsize=9, color=INK_MUTED, ha="center", va="bottom")
 
 zoom_margin = half_dur * 2.0
 ax_zoom.set_xlim(transit_center - zoom_margin, transit_center + zoom_margin)
-ax_zoom.set_ylim(min_model - 0.002, 1.006)
-ax_zoom.set_xlabel("Orbital Phase", fontsize=10, color=INK)
+ax_zoom.set_ylim(min_model - 0.2 * depth, baseline + 0.6 * depth)
+ax_zoom.set_xlabel(PHASE, fontsize=10, color=INK)
 ax_zoom.tick_params(axis="both", labelsize=8, colors=INK_SOFT, length=0)
 ax_zoom.tick_params(axis="y", labelleft=False)
 ax_zoom.xaxis.set_major_formatter(FormatStrFormatter("%.2f"))
