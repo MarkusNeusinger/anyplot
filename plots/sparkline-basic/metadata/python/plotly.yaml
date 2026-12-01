@@ -2,50 +2,47 @@ library: plotly
 language: python
 specification_id: sparkline-basic
 created: '2025-12-23T20:44:56Z'
-updated: '2026-06-16T19:45:20Z'
-generated_by: claude-opus
-workflow_run: 27642600563
+updated: '2026-12-01T12:52:29Z'
+generated_by: claude-sonnet
+workflow_run: 46649403683
 issue: 1011
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/sparkline-basic/python/plotly/plot-dark.html
-quality_score: 91
+quality_score: 86
 review:
   strengths:
-  - 'True-to-spec minimalism: no axes, gridlines, ticks, or legend — pure data shape
-    compressed into a wide, short band via the yaxis `domain=[0.36,0.72]` trick, an
-    idiomatic plotly technique.'
-  - Brand-green (#009E73) line with a soft brand-tinted area fill, plus semantic anchor
-    markers — blue peak (#4467A3), red trough (#AE3030), and an emphasized green current
-    endpoint carrying a '$151' value label — give clear visual hierarchy and storytelling.
-  - Markers use a page-background outline ring (3px) so they read crisply against
-    both the line and the fill in both themes.
-  - 'Theme chrome is perfect: warm off-white #FAF8F1 / warm near-black #1A1A17 backgrounds,
-    title in INK token, data colors identical across light and dark renders.'
-  - 'Clean KISS code: seeded RNG, only-used imports, current write_image/write_html
-    API, correct canvas (3200x1800).'
+  - 'Pure sparkline: no axes, ticks, gridlines or legend; the yaxis domain (0.30-0.88)
+    compresses the single straight-segment line into a wide, short band scaled to
+    its own range.'
+  - Min (#AE3030) and max (#4467A3) dots and an emphasized brand-green endpoint with
+    its $151 value sit exactly on the line, each ringed in the page color so they
+    read in both themes.
+  - 'Theme chrome threaded through tokens: #FAF8F1 / #1A1A17 backgrounds, INK title,
+    data colors identical across renders.'
+  - Per-trace hovertemplates give exact day and price values in the interactive HTML.
   weaknesses:
-  - 'VQ-05: the sparkline band sits in the upper-middle of the 16:9 canvas, leaving
-    a large unused empty band across the bottom third — vertically centering the band
-    (e.g. domain ~[0.42,0.66]) would balance the whitespace better. This is the defining
-    wide-short sparkline tradeoff so it is only a minor deduction.'
-  - Line width=4 with spline smoothing reads as a clean moderate line rather than
-    the strictly 'thin' line the spec note suggests; acceptable at this canvas size
-    but slightly heavier than a classic sparkline.
+  - 'VQ-05 (both): the sparkline band fills only the middle of the canvas, leaving
+    an empty band of about a third of the canvas height below it and about 290 px
+    between the title and the line → bring the band and the title closer together
+    and reduce the bottom margin so the whitespace holds the title and little else.
+    Likely cause: yaxis domain [0.3, 0.88] with margin t=120 and title y=0.92.'
+  - 'Suggestion: a small dot on the first point (as the Notes allow) would anchor
+    the start of the trend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) — not pure white. Correct.
-      Chrome: title "sparkline-basic · python · plotly · anyplot.ai" in dark ink, centered top, fully readable. No axes/ticks/grid by design. "$151" endpoint label in brand green, readable.
-      Data: single brand-green (#009E73) spline line with soft green area fill; blue peak marker (#4467A3) upper-left, red trough marker (#AE3030) lower-right, emphasized green current endpoint. First series is #009E73. Correct.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title "sparkline-basic · python · plotly · anyplot.ai" centered at the top in dark ink, readable; no axes, ticks or gridlines by design; "$151" endpoint label in brand green, readable.
+      Data: a single #009E73 line of straight segments with a soft green fill below, in a wide short band across the middle of the canvas; blue #4467A3 max dot upper left, red #AE3030 min dot lower right, larger green endpoint dot; all dots ringed in the page color. Empty band below the sparkline.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) — not pure black. Correct.
-      Chrome: title in light ink (#F0EFE8), fully readable against dark surface. "$151" label in brand green, readable. No dark-on-dark issues.
-      Data: identical to light render — green line + fill, blue peak, red trough, green current endpoint. Data colors unchanged across themes (only chrome flipped). Correct.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title in light ink #F0EFE8, readable; "$151" label in brand green, readable; no dark-on-dark text.
+      Data: identical data colors to the light render (green line and fill tint, blue max, red min, green endpoint); dot rings switch to the dark page color.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -57,73 +54,76 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title (20px) and $151 label (18px) explicitly sized, readable in
-          both themes; well-proportioned title (~45% width).
+        comment: Title 20px (above the 16px reference) and the $151 value label 18px
+          are explicitly sized and readable in both themes; title spans about 47%
+          of the width.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap; $151 label sits clear of markers and line.
+        comment: No text collisions; the $151 label sits clear above the endpoint
+          dot and the line.
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line width 4 and 20-22px markers prominent for sparse 60-point series.
+        comment: 60-point line prominent; min/max/last dots at 20-22px with a page-colored
+          ring read clearly in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/blue/red markers CVD-safe Imprint hues, distinct by position
-          + hue.
+        comment: Blue max vs red min vs green endpoint differ in hue and position;
+          not a red-green-only signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Sparkline band intentionally short, but skewed to upper-middle leaving
-          an empty bottom third.
+        passed: false
+        comment: Taller band (domain 0.30-0.88) uses the canvas better, but an empty
+          band of about a third of the canvas height remains below the sparkline (defect
+          line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes intentionally absent (sparkline spec); descriptive title + $
-          value label provide context.
+        comment: 'N/A: a sparkline has no axes by spec; title in the mandated format.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; markers from Imprint (blue pos3, semantic
-          red pos5); backgrounds #FAF8F1/#1A1A17; identical data colors across themes.'
+        comment: 'Line #009E73; max #4467A3 and min #AE3030 from Imprint; backgrounds
+          #FAF8F1/#1A1A17; data colors identical across themes.'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Spline line, soft area fill, outlined anchor markers, value label
-          — clearly above defaults.
+        passed: false
+        comment: Page-colored rings on the dots, soft brand-tinted fill and an endpoint
+          label in the series color go beyond the baseline.
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No spines/grid/ticks, generous whitespace, marker outline rings for
-          definition.
+        passed: false
+        comment: Marker rings separate the dots from line and fill in both themes;
+          the y-domain compresses the line into a sparkline band.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Peak/trough/current focal points + endpoint value guide the reader
-          to the insight.
+        passed: false
+        comment: 'The current value is the focal point: larger endpoint dot plus its
+          value label, with high and low as secondary anchors.'
     spec_compliance:
       score: 15
       max: 15
@@ -133,26 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct wide-short minimal sparkline.
+        comment: Single-line sparkline, no axes, gridlines or callouts; only Notes-allowed
+          extras (min/max/last dots, fill, last value).
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Line, min/max highlight, last-point highlight, area fill, compact
-          aspect — all optional features present.
+        comment: Wide-short band, no axes/gridlines, line scaled to its own range
+          (C2), dots exactly on the line (C3); first-point dot is optional.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Days->x, prices->y, full series shown.
+        comment: Straight segments join the values; days to x, prices to y; y-range
+          fitted with 15% pad.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend appropriately omitted for single series.
+        comment: Title `sparkline-basic · python · plotly · anyplot.ai`; legend N/A
+          for a single series.
     data_quality:
       score: 15
       max: 15
@@ -162,20 +165,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Trend with peak, trough, and current value — full sparkline feature
-          set.
+        comment: '60 daily closes with a clear peak, a decline, a trough and a late
+          recovery: shows everything a sparkline conveys.'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Daily stock closing prices — neutral business scenario.
+        comment: Daily stock closing prices, neutral business scenario.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Prices ~180 declining to 151 via cumulative returns — plausible.
+        comment: Prices around $150-$200 from 1.8% daily returns; plausible. No Check
+          values in the spec.
     code_quality:
       score: 10
       max: 10
@@ -185,7 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports -> data -> plot -> save, no functions.
+        comment: Imports, theme tokens, data, plot, save top to bottom; no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -197,48 +202,52 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly.graph_objects all used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, appropriate complexity.
+        comment: Appropriate complexity, no dead code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: write_image + write_html, plot-{THEME}.png naming, current API.
-    library_features:
-      score: 8
+        comment: write_image plot-{THEME}.png at 800x450 scale 4 and write_html plot-{THEME}.html.
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Figure traces + update_layout; idiomatic high-level plotly.
+        passed: false
+        comment: go.Scatter traces with fill='tozeroy', markers+text with textposition,
+          axes hidden via visible=False and a yaxis domain to shape the band.
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: yaxis domain compression for the sparkline band, spline smoothing,
-          hovertemplate, fill=tozeroy, HTML export.
+        passed: false
+        comment: Per-trace hovertemplate gives exact values in the HTML view; yaxis
+          domain compression.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T12:49:09Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
-  - html-export
+  - layer-composition
   - hover-tooltips
+  - html-export
   patterns:
   - data-generation
-  dataprep:
-  - cumulative-sum
-  - time-series
+  dataprep: []
   styling:
   - minimal-chrome
   - alpha-blending
+  - edge-highlighting
