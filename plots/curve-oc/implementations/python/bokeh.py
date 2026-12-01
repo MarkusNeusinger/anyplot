@@ -1,16 +1,16 @@
 """ anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 90/100 | Updated: 2026-06-20
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 84/100 | Updated: 2026-12-01
 """
 
-import base64
 import os
 import time
 from math import comb
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BoxAnnotation, ColumnDataSource, Label, Legend, LegendItem, Span
 from bokeh.plotting import figure
@@ -30,27 +30,35 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 ANYPLOT_AMBER = "#DDCC77"  # warning / caution anchor (outside categorical pool)
 
-# Data — binomial CDF: P(accept) = sum C(n,k)*p^k*(1-p)^(n-k), k=0..c
-fraction_defective = np.linspace(0, 0.12, 200)
+# Constants
+AQL = 0.01  # acceptable quality level: fraction defective a lot is accepted at
+LTPD = 0.08  # lot tolerance percent defective: fraction defective a lot is rejected at
 
-plans = [(50, 1), (100, 2), (150, 3)]
-oc_curves = []
-for n, c in plans:
-    pa = np.ones(len(fraction_defective))
-    for i, p_val in enumerate(fraction_defective):
-        if p_val > 0:
-            pa[i] = sum(comb(n, k) * p_val**k * (1 - p_val) ** (n - k) for k in range(c + 1))
-    oc_curves.append(pa)
+# Columns: set these to your table's column names
+FRACTION_DEFECTIVE = "Fraction Defective (p)"  # role: fraction_defective
+PROBABILITY_ACCEPTANCE = "Probability of Acceptance P(a)"  # role: probability_acceptance
+SAMPLE_PLAN = "Sample plan"  # role: sample_plan
 
-# AQL and LTPD reference points
-aql = 0.01
-ltpd = 0.08
+# Data: replace this block with your own table of OC curve points
+# Binomial CDF: P(accept) = sum C(n,k)*p^k*(1-p)^(n-k), k=0..c
+fraction = np.linspace(0, 0.12, 200)
+rows = []
+for n, c in [(50, 1), (100, 2), (150, 3)]:
+    for p_val in fraction:
+        pa = sum(comb(n, k) * p_val**k * (1 - p_val) ** (n - k) for k in range(c + 1))
+        rows.append((p_val, pa, f"n={n}, c={c}"))
+df = pd.DataFrame(rows, columns=[FRACTION_DEFECTIVE, PROBABILITY_ACCEPTANCE, SAMPLE_PLAN])
 
-# Risk values at AQL and LTPD for plan 2 (n=100, c=2)
-n2, c2 = plans[1]
-pa_at_aql = sum(comb(n2, k) * aql**k * (1 - aql) ** (n2 - k) for k in range(c2 + 1))
+# Plot
+plans = list(df[SAMPLE_PLAN].unique())
+x_max = df[FRACTION_DEFECTIVE].max()
+x_end = x_max * 1.04
+
+# Risk values at AQL and LTPD, read off the curve of the risk plan
+risk_rows = df[df[SAMPLE_PLAN] == plans[len(plans) // 2]]
+pa_at_aql = float(np.interp(AQL, risk_rows[FRACTION_DEFECTIVE], risk_rows[PROBABILITY_ACCEPTANCE]))
+pa_at_ltpd = float(np.interp(LTPD, risk_rows[FRACTION_DEFECTIVE], risk_rows[PROBABILITY_ACCEPTANCE]))
 alpha = 1 - pa_at_aql
-pa_at_ltpd = sum(comb(n2, k) * ltpd**k * (1 - ltpd) ** (n2 - k) for k in range(c2 + 1))
 
 # Title font scaling — shrink only when title exceeds 67-char baseline
 title_str = "curve-oc · python · bokeh · anyplot.ai"
@@ -63,9 +71,9 @@ p = figure(
     width=3200,
     height=1800,
     title=title_str,
-    x_axis_label="Fraction Defective (p)",
-    y_axis_label="Probability of Acceptance P(a)",
-    x_range=(-0.003, 0.125),
+    x_axis_label=FRACTION_DEFECTIVE,
+    y_axis_label=PROBABILITY_ACCEPTANCE,
+    x_range=(-x_max * 0.025, x_end),
     y_range=(-0.03, 1.06),
     toolbar_location=None,  # REQUIRED: default toolbar adds ~30-50px, shrinking the PNG
     min_border_bottom=160,  # room for 34pt tick labels + 42pt axis label
@@ -75,20 +83,20 @@ p = figure(
 )
 
 # Shaded risk regions
-producer_risk_zone = BoxAnnotation(left=0, right=aql, fill_color=IMPRINT_PALETTE[0], fill_alpha=0.07)
+producer_risk_zone = BoxAnnotation(left=0, right=AQL, fill_color=IMPRINT_PALETTE[0], fill_alpha=0.07)
 p.add_layout(producer_risk_zone)
 
-consumer_risk_zone = BoxAnnotation(left=ltpd, right=0.125, fill_color=IMPRINT_PALETTE[4], fill_alpha=0.07)
+consumer_risk_zone = BoxAnnotation(left=LTPD, right=x_end, fill_color=IMPRINT_PALETTE[4], fill_alpha=0.07)
 p.add_layout(consumer_risk_zone)
 
-# Zone label — increased alpha for visibility (was 0.35, now 0.65)
+# Zone label
 zone_reject = Label(
-    x=0.086,
+    x=LTPD + (x_end - LTPD) * 0.15,
     y=0.50,
     text="Rejectable\nQuality",
     text_font_size="22pt",
     text_color=IMPRINT_PALETTE[4],
-    text_alpha=0.65,
+    text_alpha=0.9,
     text_font_style="italic",
 )
 p.add_layout(zone_reject)
@@ -96,68 +104,78 @@ p.add_layout(zone_reject)
 # OC curves with distinct line dashes for redundant encoding (3 series)
 line_dashes = ["solid", [12, 6], [6, 4, 2, 4]]
 lines = []
-for i, pa in enumerate(oc_curves):
-    source = ColumnDataSource(data={"p": fraction_defective, "pa": pa})
-    line = p.line("p", "pa", source=source, line_width=4, line_color=IMPRINT_PALETTE[i], line_dash=line_dashes[i])
+for i, plan in enumerate(plans):
+    source = ColumnDataSource(df[df[SAMPLE_PLAN] == plan])
+    line = p.line(
+        FRACTION_DEFECTIVE,
+        PROBABILITY_ACCEPTANCE,
+        source=source,
+        line_width=4,
+        line_color=IMPRINT_PALETTE[i],
+        line_dash=line_dashes[i % len(line_dashes)],
+    )
     lines.append(line)
 
 # AQL vertical reference line
-aql_line = Span(location=aql, dimension="height", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.6)
+aql_line = Span(location=AQL, dimension="height", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.6)
 p.add_layout(aql_line)
 
 aql_label = Label(
-    x=aql + 0.002, y=0.90, text="AQL = 1%", text_font_size="22pt", text_color=INK_SOFT, text_font_style="italic"
+    x=AQL + 0.002, y=0.90, text=f"AQL = {AQL:.0%}", text_font_size="26pt", text_color=INK_SOFT, text_font_style="italic"
 )
 p.add_layout(aql_label)
 
 # LTPD vertical reference line
 ltpd_line = Span(
-    location=ltpd, dimension="height", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.6
+    location=LTPD, dimension="height", line_color=INK_SOFT, line_width=2, line_dash="dashed", line_alpha=0.6
 )
 p.add_layout(ltpd_line)
 
 ltpd_label = Label(
-    x=ltpd + 0.002, y=0.90, text="LTPD = 8%", text_font_size="22pt", text_color=INK_SOFT, text_font_style="italic"
+    x=LTPD + 0.002,
+    y=0.90,
+    text=f"LTPD = {LTPD:.0%}",
+    text_font_size="26pt",
+    text_color=INK_SOFT,
+    text_font_style="italic",
 )
 p.add_layout(ltpd_label)
 
 # Producer's risk (alpha) marker — repositioned above the curve cluster to avoid congestion
-risk_source_alpha = ColumnDataSource(data={"x": [aql], "y": [pa_at_aql]})
+risk_source_alpha = ColumnDataSource(data={"x": [AQL], "y": [pa_at_aql]})
 p.scatter(
     "x", "y", source=risk_source_alpha, size=20, color=ANYPLOT_AMBER, line_color=INK, line_width=2, marker="diamond"
 )
 
 alpha_label = Label(
-    x=aql + 0.005,
+    x=AQL + 0.005,
     y=pa_at_aql + 0.04,
     text=f"α (producer) = {alpha:.3f}",
-    text_font_size="20pt",
+    text_font_size="24pt",
     text_color=INK_SOFT,
     text_font_style="bold",
 )
 p.add_layout(alpha_label)
 
 # Consumer's risk (beta) marker
-risk_source_beta = ColumnDataSource(data={"x": [ltpd], "y": [pa_at_ltpd]})
+risk_source_beta = ColumnDataSource(data={"x": [LTPD], "y": [pa_at_ltpd]})
 p.scatter(
     "x", "y", source=risk_source_beta, size=20, color=IMPRINT_PALETTE[4], line_color=INK, line_width=2, marker="diamond"
 )
 
 beta_label = Label(
-    x=ltpd - 0.030,
+    x=LTPD - 0.030,
     y=pa_at_ltpd + 0.06,
     text=f"β (consumer) = {pa_at_ltpd:.3f}",
-    text_font_size="20pt",
+    text_font_size="24pt",
     text_color=INK_SOFT,
     text_font_style="bold",
 )
 p.add_layout(beta_label)
 
 # Legend
-plan_labels = ["n=50, c=1", "n=100, c=2", "n=150, c=3"]
 legend = Legend(
-    items=[LegendItem(label=lbl, renderers=[ln]) for lbl, ln in zip(plan_labels, lines, strict=True)],
-    location="top_right",
+    items=[LegendItem(label=plan, renderers=[ln]) for plan, ln in zip(plans, lines, strict=True)], location="top_right"
 )
 legend.label_text_font_size = "34pt"
 legend.background_fill_color = ELEVATED_BG
@@ -194,7 +212,7 @@ p.ygrid.grid_line_color = INK
 
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = INK_SOFT
+p.outline_line_color = None
 
 p.xaxis.axis_line_color = INK_SOFT
 p.yaxis.axis_line_color = INK_SOFT
@@ -221,13 +239,14 @@ for arg in (
 driver = webdriver.Chrome(options=opts)
 driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
-time.sleep(3)
-# Use CDP captureScreenshot with explicit clip to guarantee exact W×H output
-# (driver.save_screenshot captures viewport which can be cropped by browser chrome)
-result = driver.execute_cdp_cmd(
-    "Page.captureScreenshot",
-    {"format": "png", "clip": {"x": 0, "y": 0, "width": W, "height": H, "scale": 1}, "captureBeyondViewport": True},
+# Pin the viewport exactly: headless --window-size reserves a phantom title bar
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
 )
-with open(f"plot-{THEME}.png", "wb") as _f:
-    _f.write(base64.b64decode(result["data"]))
+# Paint the page in the theme color so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
+time.sleep(3)
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
