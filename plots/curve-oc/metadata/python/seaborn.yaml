@@ -2,9 +2,9 @@ library: seaborn
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:39:18Z'
-updated: '2026-12-01T21:50:26Z'
+updated: '2026-12-01T21:58:08Z'
 generated_by: claude-sonnet
-workflow_run: 46751985789
+workflow_run: 46753504063
 issue: 4553
 language_version: 3.14.10
 library_version: 0.13.2
@@ -12,37 +12,26 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/seaborn/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 82
+quality_score: 85
 review:
   strengths:
   - Axes-level sns.lineplot with hue on a long-format frame maps the three plans to
     Imprint positions 1-3 with an automatic legend
+  - Acceptance probabilities computed exactly with binom.cdf on a 161-point grid,
+    so every curve is smooth, starts at 1 and never rises
   - AQL and LTPD dashed reference lines named in a band above the curves, and producer's/consumer's
     risk marked with amber points and boxed, arrowed annotations whose alpha and beta
-    values are computed with binom.cdf
+    values come from binom.cdf
   - 'Theme-adaptive chrome threaded through sns.set_theme rc and explicit tokens:
     no dark-on-dark text, elevated legend and annotation boxes in both renders'
-  - Column names and plan parameters are lifted into constants, so the data block
-    is easy to replace
   weaknesses:
-  - 'SC-02 (both): the three OC curves are Monte Carlo means of 5,000 simulated lots
-    per point instead of the binomial CDF the Notes ask for, so they show simulation
-    kinks (the n=50 curve flattens and steps near p=0.065-0.070, the n=80 curve kinks
-    near p=0.045) rather than the smooth, never-rising line the spec''s characteristic
-    section asks for → compute P(accept) exactly with binom.cdf(c, n, p) on 100-200
-    grid points per plan. Likely cause: np.random.binomial outcomes aggregated by
-    sns.lineplot on a 50-point grid.'
-  - 'CQ-04 (code): the data block draws 3 × 50 × 5,000 binomial samples and builds
-    a 750,000-row frame to estimate a probability that the already imported scipy.stats.binom
-    computes exactly → binom.cdf(c, n, x_grid) per plan in a small long-format frame.
-    Likely cause: the simulation loop (lines 57-75).'
-  - 'Suggestion: a light shaded band between AQL and LTPD could make the indifference
-    zone read at a glance.'
+  - 'Suggestion: format the reference labels alike (LTPD = 0.10 next to AQL = 0.02)
+    so the two thresholds read as a pair.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white
-      Chrome: title 'curve-oc · python · seaborn · anyplot.ai' in dark ink at the top centre; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)' and tick labels (0.000-0.200, 0.0-1.0) in dark/soft ink, all readable; subtle horizontal grid; legend 'Sampling Plan' in an elevated box upper right; 'AQL = 0.02' and 'LTPD = 0.1' muted labels above the dashed reference lines
-      Data: three falling OC curves, n=50 c=1 in #009E73 green (first series), n=80 c=2 in #C475FD lavender, n=100 c=2 in #4467A3 blue, with faint CI shading; curves show small simulation kinks (green near p=0.065-0.07); amber #DDCC77 points at (0.02, 0.784) and (0.10, 0.011) with boxed arrowed labels 'Producer's risk α = 0.216' and 'Consumer's risk β = 0.011'
+      Chrome: title 'curve-oc · python · seaborn · anyplot.ai' in dark ink at the top centre; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)' and tick labels (0.000-0.200, 0.0-1.0) in dark/soft ink, all readable; subtle horizontal grid; legend 'Sampling Plan' in an elevated box upper right; muted 'AQL = 0.02' and 'LTPD = 0.1' labels beside the dashed reference lines
+      Data: three smooth falling OC curves, n=50 c=1 in #009E73 green (first series), n=80 c=2 in #C475FD lavender, n=100 c=2 in #4467A3 blue; green and lavender cross near p=0.033; amber #DDCC77 points at (0.02, 0.784) and (0.10, 0.011) on the lavender curve with boxed arrowed labels 'Producer's risk α = 0.216' and 'Consumer's risk β = 0.011'
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
@@ -60,35 +49,36 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 12 pt, axis titles 10 pt, ticks, legend and annotations 8 pt,
-          all explicitly set; every text element reads clearly in both themes
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend, reference labels and
+          annotations 8 pt, all set explicitly; every text element reads clearly in
+          both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
         comment: No text collides with text or data; annotation boxes sit in empty
-          space, AQL/LTPD labels clear of the curves
+          space, AQL/LTPD labels in a band above the curves
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines at 2.5 width clearly visible; amber risk markers prominent;
+        comment: Lines at 2.5 width clearly visible; amber risk points prominent;
           legend line samples match the curves in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/lavender/blue are CVD-distinct; no red-green sole signal; amber
-          markers stand out by size against the lines
+        comment: Green, lavender and blue are CVD-distinct; no red-green sole signal;
+          amber risk points read by size and position on the curve
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); plot fills the canvas, legend sits
+        comment: Canvas gate passed (3200x1800); the plot fills the canvas, legend
           in the empty upper right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
@@ -96,17 +86,17 @@ review:
         max: 2
         passed: true
         comment: '''Fraction Defective (p)'' and ''Probability of Acceptance P(a)''
-          descriptive with notation; title correct'
+          are descriptive with notation'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Imprint positions 1-3 (#009E73, #C475FD, #4467A3) in order; amber
-          #DDCC77 used in its warning/caution anchor role for risk; backgrounds #FAF8F1
-          / #1A1A17; data colours identical across themes'
+          #DDCC77 in its warning/caution anchor role for the risk points; backgrounds
+          #FAF8F1 / #1A1A17; data colours identical across themes'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -114,26 +104,27 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond baseline: rounded elevated-background annotation boxes with
-          muted outlines and a deliberate type hierarchy (12/10/8 pt, medium-weight
-          title and legend title)'
+        comment: 'Beyond baseline: rounded elevated-surface annotation boxes with
+          muted outlines and a deliberate 12/10/8 pt hierarchy with medium-weight
+          title and legend title'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: 'Beyond baseline: tick marks removed (length=0), y-only grid, reference
-          labels pinned to an axes-fraction band above the curves so they never collide
-          with data'
+          labels pinned to an axes-fraction band above the curves so they never meet
+          the data'
       - id: DE-03
         name: Data Storytelling
-        score: 2
+        score: 3
         max: 6
-        passed: false
-        comment: The risk annotations are what the Notes prescribe; no further hierarchy
-          chosen beyond them
+        passed: true
+        comment: Plan choice n=80 vs n=100 at the same c=2 isolates the effect of
+          sample size next to the n=50 c=1 plan, so the discrimination comparison
+          reads; the risk marks themselves are what the Notes prescribe
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -145,21 +136,20 @@ review:
           single-sample plans'
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: AQL/LTPD lines named (C4), producer's and consumer's risk marked
-          on the n=80 curve (C5), three plans in a legend (C1), x 0-0.20 (C3); but
-          the curves are Monte Carlo estimates rather than the binomial CDF the Notes
-          ask for, and show visible simulation kinks instead of the smooth line C2
-          asks for (defect line)
+        passed: true
+        comment: C1 three plans in a legend; C2 smooth exact binomial CDF lines on
+          161 points per plan, starting at 1 and never rising; C3 x 0-0.20; C4 dashed
+          AQL/LTPD lines named; C5 alpha at AQL and beta at LTPD as labeled points
+          on the n=80 curve
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x = fraction defective, y = P(accept), y from 0; axes fit the data
-          with readable ticks; no displacement
+        comment: x = fraction defective, y = P(accept) from 0; axes fit the data with
+          readable ticks; no displacement
       - id: SC-04
         name: Title & Legend
         score: 3
@@ -177,7 +167,7 @@ review:
         max: 6
         passed: true
         comment: Shoulder, steep fall and tail all shown; plans differ in steepness
-          so the discrimination effect reads; risks at both quality levels
+          so discrimination reads; risks at both quality levels
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -190,11 +180,11 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked by hand: n=80, c=2 gives P(a)=0.784 at p=0.02 (alpha 0.216
-          as labeled) and P(a)=0.0106 at p=0.10 (beta 0.011 as labeled); markers sit
-          on the curve; no Check values bullet in the spec'
+        comment: 'Checked: n=80, c=2 gives P(a)=0.784 at p=0.02 (alpha 0.2156, labeled
+          0.216) and P(a)=0.0107 at p=0.10 (beta labeled 0.011), computed with binom.cdf;
+          markers sit on the n=80 curve; no Check values bullet in the spec'
     code_quality:
-      score: 9
+      score: 10
       max: 10
       items:
       - id: CQ-01
@@ -208,7 +198,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42)
+        comment: 'Deterministic: exact binom.cdf on a fixed grid, no randomness'
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -217,11 +207,11 @@ review:
         comment: All imports used (os, plt, numpy, pandas, seaborn, binom)
       - id: CQ-04
         name: Code Elegance
-        score: 1
+        score: 2
         max: 2
-        passed: false
-        comment: 750,000 simulated binomial draws estimate what binom.cdf already
-          imported computes exactly (defect line)
+        passed: true
+        comment: Data block is binom.cdf(c, n, x_grid) per plan in a small long-format
+          frame; appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
@@ -238,29 +228,26 @@ review:
         max: 5
         passed: true
         comment: 'Axes-level sns.lineplot with long-format data and hue mapping, sns.set_theme
-          for chrome: the standard pattern, nothing beyond'
+          rc for chrome: the standard pattern, nothing beyond'
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
         passed: false
-        comment: seaborn's errorbar aggregation is used, but only to aggregate a simulation
-          that replaces the computation the Notes ask for; nothing beyond the default
+        comment: Nothing beyond the default hue-mapped lineplot
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-b9b18037ad
-  rendered_at: '2026-12-01T21:46:39Z'
+  rendered_at: '2026-12-01T21:54:50Z'
 impl_tags:
   dependencies:
   - scipy
   techniques:
   - annotations
+  - layer-composition
   patterns:
-  - data-generation
   - iteration-over-groups
   - explicit-figure
   dataprep: []
   styling:
-  - minimal-chrome
-  - alpha-blending
   - grid-styling

@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
-Library: plotnine 0.15.7 | Python 3.13.14
-Quality: 91/100 | Updated: 2026-06-20
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
@@ -41,122 +41,104 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-IMPRINT = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030"]
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+LINETYPES = ["solid", "dashed", "dashdot"]
 ZONE_ALPHA = 0.09 if THEME == "light" else 0.15
 
-# Data
-fraction_defective = np.linspace(0, 0.15, 200)
+# Constants
+AQL = 0.01  # acceptable quality level: the producer's risk is read here
+LTPD = 0.08  # lot tolerance percent defective: the consumer's risk is read here
 
-sampling_plans = [
-    {"n": 75, "c": 2, "label": "n=75, c=2"},
-    {"n": 120, "c": 1, "label": "n=120, c=1"},
-    {"n": 200, "c": 2, "label": "n=200, c=2"},
-]
+# Columns: set these to your table's column names
+FRACTION = "Fraction Defective (p)"  # role: fraction_defective
+ACCEPT = "Probability of Acceptance P(a)"  # role: probability_acceptance
+PLAN = "Sampling Plan"  # role: sample_plan
 
-rows = []
-for plan in sampling_plans:
-    prob_accept = binom.cdf(plan["c"], plan["n"], fraction_defective)
-    for i, p in enumerate(fraction_defective):
-        rows.append({"fraction_defective": p, "probability_acceptance": prob_accept[i], "plan": plan["label"]})
+# Data: replace this block with your own table, for example df = pd.read_csv("oc_curves.csv")
+grid = np.union1d(np.linspace(0, 0.15, 200), [AQL, LTPD])
+plans = [(75, 2), (120, 1), (200, 2)]  # (sample size n, acceptance number c)
+df = pd.concat(
+    [pd.DataFrame({FRACTION: grid, ACCEPT: binom.cdf(c, n, grid), PLAN: f"n={n}, c={c}"}) for n, c in plans],
+    ignore_index=True,
+)
 
-df = pd.DataFrame(rows)
-plan_order = [p["label"] for p in sampling_plans]
-df["plan"] = pd.Categorical(df["plan"], categories=plan_order, ordered=True)
+# Plot: reads only df and the constants above
+plan_order = df[PLAN].unique().tolist()
+df[PLAN] = pd.Categorical(df[PLAN], categories=plan_order, ordered=True)
+x_max = df[FRACTION].max()
+colors = dict(zip(plan_order, IMPRINT_PALETTE, strict=False))
+linetypes = {plan: LINETYPES[i % len(LINETYPES)] for i, plan in enumerate(plan_order)}
 
-# Discrimination envelope between most lenient (n=75,c=2) and most strict (n=200,c=2)
-envelope_df = df.pivot(index="fraction_defective", columns="plan", values="probability_acceptance").reset_index()
+# Discrimination envelope between the first (most lenient) and last (strictest) plan
+ENV_LOW, ENV_HIGH = "Envelope low", "Envelope high"
+curves = df.pivot_table(index=FRACTION, columns=PLAN, values=ACCEPT, observed=True)
 envelope = pd.DataFrame(
-    {
-        "fraction_defective": envelope_df["fraction_defective"],
-        "ymin": envelope_df["n=200, c=2"],
-        "ymax": envelope_df["n=75, c=2"],
-    }
+    {FRACTION: curves.index, ENV_LOW: curves[plan_order[-1]].to_numpy(), ENV_HIGH: curves[plan_order[0]].to_numpy()}
 )
 
-# AQL and LTPD reference points
-aql = 0.01
-ltpd = 0.08
+# Risks of the reference plan (the first one), read off its curve at AQL and LTPD
+ref = df[df[PLAN] == plan_order[0]].sort_values(FRACTION)
+accept_at = np.interp([AQL, LTPD], ref[FRACTION], ref[ACCEPT])
+risk_points = pd.DataFrame({FRACTION: [AQL, LTPD], ACCEPT: accept_at})
+alpha_risk = 1 - accept_at[0]
+beta_risk = accept_at[1]
 
-# Risk metrics for reference plan (n=75, c=2)
-plan_ref = sampling_plans[0]
-alpha_risk = 1 - binom.cdf(plan_ref["c"], plan_ref["n"], aql)
-beta_risk = binom.cdf(plan_ref["c"], plan_ref["n"], ltpd)
-
-risk_points = pd.DataFrame(
-    [
-        {"fraction_defective": aql, "probability_acceptance": 1 - alpha_risk},
-        {"fraction_defective": ltpd, "probability_acceptance": beta_risk},
-    ]
-)
-
-colors = {p["label"]: c for p, c in zip(sampling_plans, IMPRINT[:3], strict=False)}
-linetypes = {"n=75, c=2": "solid", "n=120, c=1": "dashed", "n=200, c=2": "dashdot"}
-
-# Plot
 plot = (
-    ggplot(df, aes(x="fraction_defective", y="probability_acceptance", color="plan", linetype="plan"))
+    ggplot(df, aes(x=FRACTION, y=ACCEPT, color=PLAN, linetype=PLAN))
     # Shaded quality zones
-    + annotate("rect", xmin=0, xmax=aql, ymin=0, ymax=1.05, fill=IMPRINT[0], alpha=ZONE_ALPHA)
-    + annotate("rect", xmin=ltpd, xmax=0.15, ymin=0, ymax=1.05, fill=IMPRINT[4], alpha=ZONE_ALPHA)
+    + annotate("rect", xmin=0, xmax=AQL, ymin=0, ymax=1.05, fill=IMPRINT_PALETTE[0], alpha=ZONE_ALPHA)
+    + annotate("rect", xmin=LTPD, xmax=x_max, ymin=0, ymax=1.05, fill=IMPRINT_PALETTE[4], alpha=ZONE_ALPHA)
     # Discrimination envelope ribbon — shows range of plan discrimination power
     + geom_ribbon(
-        aes(x="fraction_defective", ymin="ymin", ymax="ymax"),
-        data=envelope,
-        inherit_aes=False,
-        fill=INK_MUTED,
-        alpha=0.06,
+        aes(x=FRACTION, ymin=ENV_LOW, ymax=ENV_HIGH), data=envelope, inherit_aes=False, fill=INK_MUTED, alpha=0.06
     )
     # AQL / LTPD reference lines
-    + geom_vline(xintercept=aql, linetype="dashed", color=INK_SOFT, size=0.5, alpha=0.8)
-    + geom_vline(xintercept=ltpd, linetype="dashed", color=INK_SOFT, size=0.5, alpha=0.8)
+    + geom_vline(xintercept=AQL, linetype="dashed", color=INK_SOFT, size=0.5, alpha=0.8)
+    + geom_vline(xintercept=LTPD, linetype="dashed", color=INK_SOFT, size=0.5, alpha=0.8)
     # OC curves
     + geom_line(size=1.0, alpha=0.9)
-    # Producer's and consumer's risk markers on reference plan
+    # Producer's and consumer's risk markers on the reference plan
     + geom_point(
-        aes(x="fraction_defective", y="probability_acceptance"),
+        aes(x=FRACTION, y=ACCEPT),
         data=risk_points,
         inherit_aes=False,
         size=3,
-        color=IMPRINT[0],
+        color=IMPRINT_PALETTE[0],
         fill=PAGE_BG,
         stroke=1,
         shape="o",
     )
     # AQL / LTPD axis labels
-    + annotate("text", x=aql + 0.002, y=0.05, label="AQL", size=3.5, color=INK_MUTED, fontstyle="italic")
-    + annotate("text", x=ltpd + 0.002, y=0.11, label="LTPD", size=3.5, color=INK_MUTED, fontstyle="italic")
+    + annotate("text", x=AQL + 0.002, y=0.05, label="AQL", size=6.5, color=INK_MUTED, fontstyle="italic", ha="left")
+    + annotate("text", x=LTPD + 0.002, y=0.30, label="LTPD", size=6.5, color=INK_MUTED, fontstyle="italic", ha="left")
     # Risk annotations
     + annotate(
         "text",
-        x=aql + 0.012,
-        y=1 - alpha_risk - 0.07,
+        x=AQL + 0.004,
+        y=1.03,
         label=f"α = {alpha_risk:.2f}",
-        size=3.2,
-        color=IMPRINT[0],
+        size=6.5,
+        color=IMPRINT_PALETTE[0],
         fontweight="bold",
+        ha="left",
     )
     + annotate(
         "text",
-        x=ltpd + 0.007,
-        y=beta_risk + 0.06,
+        x=LTPD + 0.004,
+        y=beta_risk + 0.07,
         label=f"β = {beta_risk:.2f}",
-        size=3.2,
-        color=IMPRINT[0],
+        size=6.5,
+        color=IMPRINT_PALETTE[0],
         fontweight="bold",
+        ha="left",
     )
-    + scale_color_manual(values=colors)
-    + scale_linetype_manual(values=linetypes)
+    + scale_color_manual(values=colors, limits=plan_order)
+    + scale_linetype_manual(values=linetypes, limits=plan_order)
     + scale_x_continuous(
-        breaks=np.arange(0, 0.16, 0.02), labels=lambda lst: [f"{v:.0%}" for v in lst], limits=(0, 0.15)
+        breaks=np.arange(0, x_max * 1.001, x_max / 7.5), labels=lambda lst: [f"{v:.0%}" for v in lst], limits=(0, x_max)
     )
     + scale_y_continuous(breaks=np.arange(0, 1.1, 0.2), limits=(0, 1.05))
-    + labs(
-        x="Fraction Defective (p)",
-        y="Probability of Acceptance P(a)",
-        title="curve-oc · python · plotnine · anyplot.ai",
-        color="Sampling Plan",
-        linetype="Sampling Plan",
-    )
+    + labs(title="curve-oc · python · plotnine · anyplot.ai")
     + guides(color=guide_legend(override_aes={"size": 4, "alpha": 1}))
     + theme_minimal()
     + theme(
