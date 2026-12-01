@@ -1,7 +1,7 @@
 """ anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 78/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -20,10 +20,10 @@ from plotnine import (  # noqa: E402
     geom_text,
     geom_tile,
     ggplot,
-    guide_colorbar,
     labs,
     scale_color_identity,
     scale_fill_gradientn,
+    scale_x_continuous,
     scale_y_reverse,
     theme,
     theme_void,
@@ -159,18 +159,18 @@ plot = (
     ggplot(tiles, aes(x=GROUP, y="row"))
     + geom_tile(aes(fill=VALUE), width=0.92, height=0.92)
     # Element symbol: centre of each tile
-    + geom_text(aes(label=SYMBOL, color="text_color"), size=2.6, fontweight="bold", va="center", ha="center")
+    + geom_text(aes(label=SYMBOL, color="text_color"), size=8, fontweight="bold", va="center", ha="center")
     # Atomic number: top-left corner
     + geom_text(
-        aes(label="number_label", color="text_color"), size=1.7, nudge_x=-0.36, nudge_y=-0.28, va="center", ha="left"
+        aes(label="number_label", color="text_color"), size=5, nudge_x=-0.4, nudge_y=0.3, va="center", ha="left"
     )
     # Property value: bottom centre
-    + geom_text(aes(label="value_label", color="text_color"), size=1.5, nudge_y=0.27, va="center", ha="center")
+    + geom_text(aes(label="value_label", color="text_color"), size=5, nudge_y=-0.3, va="center", ha="center")
     + geom_text(
         data=df_groups,
         mapping=aes(x="x", y="y", label="label"),
         color=INK_SOFT,
-        size=2.0,
+        size=7,
         ha="center",
         va="center",
         inherit_aes=False,
@@ -179,7 +179,7 @@ plot = (
         data=df_periods,
         mapping=aes(x="x", y="y", label="label"),
         color=INK_SOFT,
-        size=2.0,
+        size=7,
         ha="center",
         va="center",
         inherit_aes=False,
@@ -189,10 +189,10 @@ plot = (
         values=[p for p, _ in SEQ_FIELDS],
         na_value=NA_TILE,
         name=VALUE.replace(" ", "\n", 1),
-        guide=guide_colorbar(),
     )
     + scale_color_identity(guide=None)
-    + scale_y_reverse()
+    + scale_x_continuous(expand=(0, 0.5))
+    + scale_y_reverse(expand=(0, 0.5))
     + coord_fixed(ratio=1)
     + labs(title=title)
     + theme_void()
@@ -205,7 +205,7 @@ plot = (
         legend_text=element_text(color=INK_SOFT, size=6),
         legend_title=element_text(color=INK, size=8),
         legend_position="right",
-        plot_margin=0.05,
+        plot_margin=0.02,
     )
 )
 
