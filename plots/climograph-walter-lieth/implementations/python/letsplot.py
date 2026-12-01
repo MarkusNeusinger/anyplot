@@ -1,7 +1,7 @@
 """ anyplot.ai
 climograph-walter-lieth: Walter-Lieth Climate Diagram
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 81/100 | Updated: 2026-12-01
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -15,7 +15,6 @@ from lets_plot import (
     element_line,
     element_rect,
     element_text,
-    geom_hline,
     geom_line,
     geom_point,
     geom_ribbon,
@@ -113,7 +112,7 @@ df_rtick_marks = pd.DataFrame(
 df_rtick_labels = pd.DataFrame(
     {"x": [x_rax + 0.2] * len(right_pos), "y": right_pos, "label": [str(mm) for mm in RIGHT_TICKS_MM]}
 )
-df_rax_title = pd.DataFrame({"x": [x_rax + 1.75], "y": [(y_low + max(right_pos)) / 2], "label": [PRECIPITATION]})
+df_rax_title = pd.DataFrame({"x": [x_rax + 1.15], "y": [(y_low + max(right_pos)) / 2], "label": [PRECIPITATION]})
 
 # Title and header computed from the table
 station = df[STATION].iloc[0]
@@ -147,19 +146,25 @@ plot = (
     + geom_ribbon(aes(ymin="temp", ymax="humid_top"), fill=PRECIP_COLOR, alpha=RIBBON_ALPHA, size=0)
     # Arid fill (red): temperature curve above precipitation curve
     + geom_ribbon(aes(ymin="arid_bottom", ymax="temp"), fill=TEMP_COLOR, alpha=RIBBON_ALPHA, size=0)
-    + geom_hline(yintercept=FREEZING_C, color=INK_SOFT, size=0.5, linetype="dashed")
+    + geom_segment(
+        data=pd.DataFrame({"x": [0.4], "xend": [x_rax], "y": [FREEZING_C], "yend": [FREEZING_C]}),
+        mapping=aes(x="x", xend="xend", y="y", yend="yend"),
+        color=INK_SOFT,
+        size=0.5,
+        linetype="dashed",
+    )
     # Curves: color + linetype keep the legend readable without hue alone
     + geom_line(data=df_lines, mapping=aes(x="x", y="y", color="series", linetype="series"), size=1.2)
     + geom_point(data=df_lines, mapping=aes(x="x", y="y", color="series"), size=2.2)
     + scale_color_manual(values={TEMPERATURE: TEMP_COLOR, PRECIPITATION: PRECIP_COLOR}, name=" ")
     + scale_linetype_manual(values={TEMPERATURE: "solid", PRECIPITATION: "dashed"}, name=" ")
-    + scale_x_continuous(breaks=list(month_pos), labels=list(df[MONTH]), limits=(0.4, n_months + 3.4))
+    + scale_x_continuous(breaks=list(month_pos), labels=list(df[MONTH]), limits=(0.4, n_months + 2.1))
     + scale_y_continuous(name=TEMPERATURE, breaks=left_breaks, limits=(y_low, y_high))
     + geom_segment(data=df_rax_line, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.4)
     + geom_segment(data=df_rtick_marks, mapping=aes(x="x", xend="xend", y="y", yend="yend"), color=INK_SOFT, size=0.4)
-    + geom_text(data=df_rtick_labels, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=3.5, hjust=0)
+    + geom_text(data=df_rtick_labels, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=5, hjust=0)
     + geom_text(
-        data=df_rax_title, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=4.2, angle=270, hjust=0.5
+        data=df_rax_title, mapping=aes(x="x", y="y", label="label"), color=PRECIP_COLOR, size=6, angle=270, hjust=0.5
     )
     + labs(x="", title=title_text, subtitle=subtitle_text)
     + anyplot_theme
