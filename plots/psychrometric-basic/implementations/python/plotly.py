@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 psychrometric-basic: Psychrometric Chart for HVAC
 Library: plotly 6.8.0 | Python 3.13.13
 Quality: 92/100 | Updated: 2026-06-16
@@ -31,12 +31,17 @@ VOL = (196, 117, 253)  # #C475FD lavender — specific-volume lines
 PROC = "#AE3030"  # matte red — highlighted HVAC process (semantic emphasis)
 COMFORT = "#6B6A63" if THEME == "light" else "#A8A79F"  # muted neutral — context region
 
-# Standard sea-level atmosphere
-P_ATM = 101325  # Pa
+# Constants
+P_ATM = 101325  # Pa, standard sea-level atmosphere
+T_MIN, T_MAX = -10, 50  # dry-bulb range of the chart, deg C
+W_MAX = 30.0  # y-axis ceiling, g/kg dry air
+COMFORT_T = (20.0, 26.0)  # ASHRAE comfort zone, dry-bulb range
+COMFORT_RH = (0.30, 0.60)  # ASHRAE comfort zone, relative-humidity range
+PROCESS_STATES = [(32.0, 0.60), (24.0, 0.50)]  # (dry-bulb, RH) start and end of the example process
 
-# Saturation pressure over a fine dry-bulb grid (ASHRAE 2017 Ch.1) — computed ONCE,
+# Data: saturation pressure over a fine dry-bulb grid (ASHRAE 2017 Ch.1), computed once,
 # then np.interp reuses it everywhere instead of re-deriving the formula per loop.
-t_fine = np.linspace(-10, 50, 1200)
+t_fine = np.linspace(T_MIN, T_MAX, 1200)
 t_k = t_fine + 273.15
 p_ws_fine = np.where(
     t_fine >= 0,
@@ -60,7 +65,8 @@ p_ws_fine = np.where(
 )
 w_sat_fine = 0.621945 * p_ws_fine / (P_ATM - p_ws_fine) * 1000  # g/kg
 
-W_MAX = 30.0  # y-axis ceiling
+
+# Plot
 fig = go.Figure()
 
 # --- Relative-humidity curves (10%-90%) — graduated opacity, drawn under saturation ---
@@ -105,7 +111,7 @@ for rh_pct in range(10, 100, 10):
 
 # --- Wet-bulb temperature lines (constant t_wb, labeled near the saturation end) ---
 for t_wb in range(0, 35, 5):
-    t_arr = np.linspace(t_wb, 50, 240)
+    t_arr = np.linspace(t_wb, T_MAX, 240)
     p_ws_wb = float(np.interp(t_wb, t_fine, p_ws_fine))
     w_s_wb = 0.621945 * p_ws_wb / (P_ATM - p_ws_wb)
     w = (w_s_wb - 1.006 * (t_arr - t_wb) / (2501 + 1.86 * t_wb)) * 1000
@@ -143,7 +149,7 @@ for t_wb in range(0, 35, 5):
 
 # --- Constant-enthalpy lines (kJ/kg), labeled at the upper-left saturation end ---
 for h in range(20, 120, 10):
-    t_arr = np.linspace(-10, 50, 300)
+    t_arr = np.linspace(T_MIN, T_MAX, 300)
     w = (h - 1.006 * t_arr) / (2501 + 1.86 * t_arr) * 1000
     w_lid = np.interp(t_arr, t_fine, w_sat_fine)
     mask = (w >= 0) & (w <= W_MAX) & (w <= w_lid + 0.3)
@@ -179,7 +185,7 @@ for h in range(20, 120, 10):
 # --- Constant specific-volume lines (m³/kg dry air) ---
 for v_100 in range(80, 96, 2):
     v = v_100 / 100.0
-    t_arr = np.linspace(-10, 50, 300)
+    t_arr = np.linspace(T_MIN, T_MAX, 300)
     w = (P_ATM * v / (287.042 * (t_arr + 273.15)) - 1) / (1 + 287.042 / 461.524) * 1000
     w_lid = np.interp(t_arr, t_fine, w_sat_fine)
     mask = (w >= 0) & (w <= W_MAX) & (w <= w_lid + 0.3)
@@ -237,8 +243,8 @@ fig.add_trace(
 )
 
 # --- Comfort zone (ASHRAE: 20-26 °C, 30-60% RH) ---
-ct = np.array([20.0, 26.0, 26.0, 20.0])
-crh = np.array([0.30, 0.30, 0.60, 0.60])
+ct = np.array([COMFORT_T[0], COMFORT_T[1], COMFORT_T[1], COMFORT_T[0]])
+crh = np.array([COMFORT_RH[0], COMFORT_RH[0], COMFORT_RH[1], COMFORT_RH[1]])
 p_ws_c = np.interp(ct, t_fine, p_ws_fine)
 cw = 0.621945 * (crh * p_ws_c) / (P_ATM - crh * p_ws_c) * 1000
 fig.add_trace(
@@ -249,11 +255,14 @@ fig.add_trace(
         fillcolor="rgba(107,106,99,0.12)" if THEME == "light" else "rgba(168,167,159,0.14)",
         line={"color": COMFORT, "width": 2.5, "dash": "dash"},
         name="Comfort Zone",
-        hovertemplate="<b>ASHRAE Comfort Zone</b><br>20–26 °C, 30–60% RH<extra></extra>",
+        hovertemplate=(
+            f"<b>ASHRAE Comfort Zone</b><br>{COMFORT_T[0]:.0f}–{COMFORT_T[1]:.0f} °C, "
+            f"{COMFORT_RH[0] * 100:.0f}–{COMFORT_RH[1] * 100:.0f}% RH<extra></extra>"
+        ),
     )
 )
 fig.add_annotation(
-    x=23,
+    x=float(np.mean(COMFORT_T)),
     y=float((cw[1] + cw[2]) / 2),
     text="<b>Comfort<br>Zone</b>",
     showarrow=False,
@@ -262,8 +271,8 @@ fig.add_annotation(
 )
 
 # --- HVAC process path: cooling & dehumidification (32 °C/60% RH → 24 °C/50% RH) ---
-st_t = np.array([32.0, 24.0])
-st_rh = np.array([0.60, 0.50])
+st_t = np.array([state[0] for state in PROCESS_STATES])
+st_rh = np.array([state[1] for state in PROCESS_STATES])
 p_ws_s = np.interp(st_t, t_fine, p_ws_fine)
 st_w = 0.621945 * (st_rh * p_ws_s) / (P_ATM - st_rh * p_ws_s) * 1000
 st_h = 1.006 * st_t + (st_w / 1000) * (2501 + 1.86 * st_t)
@@ -303,7 +312,7 @@ fig.add_annotation(
 fig.add_annotation(
     x=float(st_t[0]),
     y=float(st_w[0]),
-    text="<b>32 °C, 60% RH</b>",
+    text=f"<b>{st_t[0]:.0f} °C, {st_rh[0] * 100:.0f}% RH</b>",
     showarrow=True,
     arrowhead=0,
     arrowwidth=1.5,
@@ -317,7 +326,7 @@ fig.add_annotation(
 fig.add_annotation(
     x=float(st_t[1]),
     y=float(st_w[1]),
-    text="<b>24 °C, 50% RH</b>",
+    text=f"<b>{st_t[1]:.0f} °C, {st_rh[1] * 100:.0f}% RH</b>",
     showarrow=True,
     arrowhead=0,
     arrowwidth=1.5,
@@ -370,7 +379,7 @@ fig.update_layout(
     font={"color": INK},
     xaxis={
         "title": {"text": "Dry-Bulb Temperature (°C)", "font": {"size": 12, "color": INK}},
-        "range": [-10, 50],
+        "range": [T_MIN, T_MAX],
         **axis_common,
     },
     yaxis={
