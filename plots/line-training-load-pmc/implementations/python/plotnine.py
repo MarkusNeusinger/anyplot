@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-training-load-pmc: Training Load Performance Management Chart
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 88/100 | Created: 2026-06-13
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 81/100 | Updated: 2026-12-01
 """
 
 import os
@@ -45,17 +45,29 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
 # Imprint palette — first series always #009E73
-COLOR_CTL = "#009E73"  # Imprint position 1 — CTL/Fitness line
-COLOR_ATL = "#C475FD"  # Imprint position 2 — ATL/Fatigue line
-COLOR_FRESH = "#4467A3"  # Imprint position 3 — positive TSB (fresh, blue)
-COLOR_FATIGUED = "#AE3030"  # Imprint semantic red — negative TSB (fatigued)
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+COLOR_FATIGUED = "#AE3030"  # Imprint red — semantic: negative form (fatigued)
 
-# Data: 180-day training block (Jan–Jun 2024, one athlete)
+# Constants
+TSS_CAP = 35  # daily TSS bars are clipped here so they stay near the baseline
+FORM_FRESH = "TSB > 0 (Fresh)"
+FORM_FATIGUED = "TSB < 0 (Fatigued)"
+TAU_CTL = 42  # days, standard PMC time constant for fitness
+TAU_ATL = 7  # days, standard PMC time constant for fatigue
+
+# Columns: set these to your table's column names
+DATE = "Date"  # role: date
+TSS = "Daily TSS (capped at 35)"  # role: tss
+CTL = "CTL (Fitness)"  # role: ctl
+ATL = "ATL (Fatigue)"  # role: atl
+TSB = "TSB (Form)"  # role: tsb
+
+# Data: replace this block with your own table, for example df = pd.read_csv("pmc.csv")
 np.random.seed(42)
 n_days = 180
 dates = pd.date_range("2024-01-01", periods=n_days, freq="D")
 
-# Weekly training cycles with recovery weeks every 4th week
+# Weekly training cycles with a recovery week every 4th week
 tss_values = np.zeros(n_days)
 for i in range(n_days):
     dow = i % 7
@@ -70,94 +82,83 @@ for i in range(n_days):
         tss_values[i] = max(0.0, np.random.normal(80, 20))
     else:
         tss_values[i] = max(0.0, np.random.normal(40, 12))
-
 tss_values = np.clip(tss_values, 0.0, 200.0)
 
-# Standard PMC EWMA (tau=42 for CTL, tau=7 for ATL)
-ctl_alpha = 1.0 - np.exp(-1.0 / 42)
-atl_alpha = 1.0 - np.exp(-1.0 / 7)
-
+# Standard PMC EWMA; form is previous-day CTL minus previous-day ATL
+ctl_alpha = 1.0 - np.exp(-1.0 / TAU_CTL)
+atl_alpha = 1.0 - np.exp(-1.0 / TAU_ATL)
 ctl = np.zeros(n_days)
 atl = np.zeros(n_days)
 tsb = np.zeros(n_days)
 ctl[0] = tss_values[0] * ctl_alpha
 atl[0] = tss_values[0] * atl_alpha
-
 for i in range(1, n_days):
     ctl[i] = ctl[i - 1] + ctl_alpha * (tss_values[i] - ctl[i - 1])
     atl[i] = atl[i - 1] + atl_alpha * (tss_values[i] - atl[i - 1])
     tsb[i] = ctl[i - 1] - atl[i - 1]
 
-# Cap TSS bars at 35 units so they stay near the baseline without dominating CTL/ATL lines
-tss_capped = np.minimum(tss_values, 35)
+df = pd.DataFrame({DATE: dates, TSS: tss_values, CTL: ctl, ATL: atl, TSB: tsb})
 
-# Base dataframe (TSS bars — capped to sit near the bottom)
-df_tss = pd.DataFrame({"date": dates, "tss": tss_capped})
+# Plot: reads only df and the constants above
+SERIES, LOAD, FORM, LO, HI, LABEL, Y = "Series", "Load", "Form", "lo", "hi", "Label", "y"
+lines = df.melt(id_vars=DATE, value_vars=[CTL, ATL], var_name=SERIES, value_name=LOAD)
+lines[SERIES] = pd.Categorical(lines[SERIES], categories=[CTL, ATL], ordered=True)
 
-# Long-format CTL/ATL lines (ordered: CTL first in legend)
-df_lines = pd.concat(
+# Daily TSS bars, clipped so they stay near the baseline; their legend entry shares the fill scale
+bars = pd.DataFrame({DATE: df[DATE], TSS: np.minimum(df[TSS], TSS_CAP), FORM: TSS})
+# TSB ribbon split at zero: fresh above, fatigued below
+ribbon = pd.concat(
     [
-        pd.DataFrame({"date": dates, "value": ctl, "metric": "CTL (Fitness)"}),
-        pd.DataFrame({"date": dates, "value": atl, "metric": "ATL (Fatigue)"}),
+        pd.DataFrame({DATE: df[DATE], LO: 0.0, HI: df[TSB].clip(lower=0.0), FORM: FORM_FRESH}),
+        pd.DataFrame({DATE: df[DATE], LO: df[TSB].clip(upper=0.0), HI: 0.0, FORM: FORM_FATIGUED}),
     ],
     ignore_index=True,
 )
-df_lines["metric"] = pd.Categorical(df_lines["metric"], categories=["CTL (Fitness)", "ATL (Fatigue)"], ordered=True)
+fill_order = [FORM_FRESH, FORM_FATIGUED, TSS]
+ribbon[FORM] = pd.Categorical(ribbon[FORM], categories=fill_order, ordered=True)
+bars[FORM] = pd.Categorical(bars[FORM], categories=fill_order, ordered=True)
 
-# TSB ribbon data — split into positive (fresh) and negative (fatigued) portions
-df_tsb = pd.concat(
-    [
-        pd.DataFrame({"date": dates, "tsb_ymin": 0.0, "tsb_ymax": np.maximum(tsb, 0.0), "form": "TSB+ (Fresh)"}),
-        pd.DataFrame({"date": dates, "tsb_ymin": np.minimum(tsb, 0.0), "tsb_ymax": 0.0, "form": "TSB− (Fatigued)"}),
-    ],
-    ignore_index=True,
-)
-df_tsb["form"] = pd.Categorical(df_tsb["form"], categories=["TSB+ (Fresh)", "TSB− (Fatigued)"], ordered=True)
-
-# Key training events for annotation
-peak_atl_idx = int(np.argmax(atl))
-min_tsb_idx = int(np.argmin(tsb))
-peak_ctl_idx = int(np.argmax(ctl))
-
-df_events = pd.DataFrame(
+# Callouts: peak ATL, deepest TSB, peak CTL, chosen by rule over df
+rise = 0.08 * df[ATL].max()
+events = pd.DataFrame(
     {
-        "date": [dates[peak_atl_idx], dates[min_tsb_idx], dates[peak_ctl_idx]],
-        "y": [atl[peak_atl_idx] + 7, tsb[min_tsb_idx] - 10, ctl[peak_ctl_idx] + 7],
-        "label": ["Peak Fatigue", "Deepest Fatigue", "Peak Fitness"],
+        DATE: [df.loc[df[ATL].idxmax(), DATE], df.loc[df[TSB].idxmin(), DATE], df.loc[df[CTL].idxmax(), DATE]],
+        Y: [df[ATL].max() + rise, df[TSB].min() - rise, df[CTL].max() + rise],
+        LABEL: ["Peak Fatigue", "Deepest Fatigue", "Peak Fitness"],
     }
 )
 
-# Title — 56 chars, under 67-char baseline, no font scaling needed
 title = "line-training-load-pmc · python · plotnine · anyplot.ai"
-title_n = len(title)
-title_fontsize = max(8, round(12 * 67 / title_n)) if title_n > 67 else 12
+title_fontsize = max(8, round(12 * 67 / len(title))) if len(title) > 67 else 12
 
-# Plot
 plot = (
-    ggplot(df_tss, aes(x="date"))
-    # Daily TSS as light muted bars near the bottom (capped at 35 TSS units)
-    + geom_col(aes(y="tss"), fill=INK_MUTED, alpha=0.25, width=1.0)
+    ggplot(bars, aes(x=DATE))
+    # Daily TSS as light muted bars near the bottom
+    + geom_col(aes(y=TSS, fill=FORM), alpha=0.35, width=1.0, show_legend={"fill": True})
     # TSB ribbon: blue above zero (fresh), red below zero (fatigued)
-    + geom_ribbon(aes(x="date", ymin="tsb_ymin", ymax="tsb_ymax", fill="form"), data=df_tsb, alpha=0.45)
+    + geom_ribbon(aes(x=DATE, ymin=LO, ymax=HI, fill=FORM), data=ribbon, alpha=0.45)
     # Zero reference line separating fresh from fatigued form
-    + geom_hline(yintercept=0, color=INK_SOFT, size=0.7, linetype="dashed")
-    # CTL and ATL smooth trend lines
-    + geom_line(aes(x="date", y="value", color="metric"), data=df_lines, size=1.2)
+    + geom_hline(yintercept=0, color=INK_SOFT, size=0.7, linetype="dashed", show_legend=False)
+    # CTL and ATL trend lines
+    + geom_line(aes(x=DATE, y=LOAD, color=SERIES), data=lines, size=1.2, show_legend={"color": True, "fill": False})
     # Key event callout labels
     + geom_label(
-        aes(x="date", y="y", label="label"),
-        data=df_events,
-        size=2.2,
+        aes(x=DATE, y=Y, label=LABEL),
+        data=events,
+        size=6,
         color=INK_SOFT,
         fill=ELEVATED_BG,
         label_padding=0.15,
         label_size=0.3,
         ha="center",
+        show_legend=False,
     )
-    + scale_color_manual(values={"CTL (Fitness)": COLOR_CTL, "ATL (Fatigue)": COLOR_ATL}, name="")
-    + scale_fill_manual(values={"TSB+ (Fresh)": COLOR_FRESH, "TSB− (Fatigued)": COLOR_FATIGUED}, name="")
+    + scale_color_manual(values={CTL: IMPRINT_PALETTE[0], ATL: IMPRINT_PALETTE[1]}, name="Load")
+    + scale_fill_manual(
+        values={FORM_FRESH: IMPRINT_PALETTE[2], FORM_FATIGUED: COLOR_FATIGUED, TSS: INK_MUTED}, name="Form / daily load"
+    )
     + scale_x_date(date_labels="%b %Y", date_breaks="1 month")
-    + labs(title=title, x="Date", y="Training Stress Score")
+    + labs(title=title, x=DATE, y="Training Stress Score")
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
