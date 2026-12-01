@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 81/100 | Updated: 2026-12-01
@@ -187,8 +187,9 @@ for i, (cx, cy) in enumerate(cum_points):
         lx = cx - 22
         anchor = "end"
     if i == 1:
-        lx = cx + 28
-        ly = cy - 32
+        lx = cx - 22
+        ly = cy - 28
+        anchor = "end"
     # Prevent label from creeping into the title / top margin area
     if ly < y_plot_top + 50:
         ly = cy + 42  # flip below the dot
@@ -196,7 +197,7 @@ for i, (cx, cy) in enumerate(cum_points):
   <circle cx="{cx:.1f}" cy="{cy:.1f}" r="10"
     fill="{COLOR_LINE}" stroke="{PAGE_BG}" stroke-width="3" />
   <text x="{lx:.1f}" y="{ly:.1f}"
-    text-anchor="{anchor}" fill="{COLOR_LINE}"
+    text-anchor="{anchor}" fill="{INK}"
     font-size="32" font-family="sans-serif" font-weight="bold"
     stroke="{PAGE_BG}" stroke-width="8" paint-order="stroke">{pct_val:.0f}%</text>
 '''
@@ -207,14 +208,14 @@ cumulative_svg += "</g>"
 right_edge = bar_centers_x[-1] + 90
 sec_axis_svg = '<g id="secondary-y-axis">'
 
-for pct in [0, 20, 40, 60, 80]:
+for pct in [0, 20, 40, 60, 80, 100]:
     y_pos = y_base - (pct / 100.0) * plot_height
     sec_axis_svg += f'''
   <line x1="{right_edge:.1f}" y1="{y_pos:.1f}"
     x2="{right_edge + 12:.1f}" y2="{y_pos:.1f}"
     stroke="{COLOR_LINE}" stroke-width="2" />
-  <text x="{right_edge + 22:.1f}" y="{y_pos + 12:.1f}"
-    fill="{COLOR_LINE}" font-size="34" font-family="sans-serif"
+  <text x="{right_edge + 22:.1f}" y="{y_pos + 16:.1f}"
+    fill="{COLOR_LINE}" font-size="48" font-family="sans-serif"
     text-anchor="start">{pct}%</text>
 '''
 
