@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
 Library: letsplot 4.11.0 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -131,12 +131,12 @@ fev1_point = pd.DataFrame({VOLUME: [fev1], FLOW: [fev1_flow]})
 plot += geom_point(aes(x=VOLUME, y=FLOW), data=fev1_point, color=FEV1_COLOR, size=6, shape=18)
 plot += geom_label(
     aes(x=VOLUME, y=FLOW, label=LABEL),
-    data=pd.DataFrame({VOLUME: [fev1 + 0.15], FLOW: [fev1_flow + 1.1], LABEL: [f"FEV₁ at {fev1:.1f} L"]}),
-    size=7,
+    data=pd.DataFrame({VOLUME: [fev1 - 0.1], FLOW: [fev1_flow - 1.2], LABEL: [f"FEV₁ at {fev1:.1f} L"]}),
+    size=4.5,
     color=FEV1_COLOR,
     fill=ELEVATED_BG,
     label_padding=0.25,
-    hjust=0,
+    hjust=1,
 )
 plot += geom_point(
     aes(x=VOLUME, y=FLOW),
@@ -151,8 +151,8 @@ plot += geom_point(
 )
 plot += geom_label(
     aes(x=VOLUME, y=FLOW, label=LABEL),
-    data=pd.DataFrame({VOLUME: [pef_volume + 0.18], FLOW: [pef + 0.1], LABEL: [f"PEF {pef:.1f} L/s"]}),
-    size=7,
+    data=pd.DataFrame({VOLUME: [pef_volume + 0.2], FLOW: [pef - 4.0], LABEL: [f"PEF {pef:.1f} L/s"]}),
+    size=4.5,
     color=PEF_COLOR,
     fill=ELEVATED_BG,
     label_padding=0.25,
@@ -162,7 +162,7 @@ plot += geom_label(
 plot += geom_label(
     aes(x=VOLUME, y=FLOW, label=LABEL),
     data=pd.DataFrame({VOLUME: [0.55 * x_max], FLOW: [y_top], LABEL: [clinical_text]}),
-    size=7,
+    size=4.5,
     color=INK,
     fill=ELEVATED_BG,
     label_padding=0.4,

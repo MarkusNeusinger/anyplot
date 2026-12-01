@@ -2,165 +2,167 @@ library: letsplot
 language: python
 specification_id: bifurcation-basic
 created: '2026-03-20T20:31:53Z'
-updated: '2026-06-17T05:35:46Z'
+updated: '2026-12-01T19:56:52Z'
 generated_by: claude-sonnet
-workflow_run: 27667271518
+workflow_run: 46729263425
 issue: 4415
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bifurcation-basic/python/letsplot/plot-dark.html
-quality_score: 92
+quality_score: 84
 review:
   strengths:
-  - Excellent choice of continuous r-value color encoding (imprint_seq) — adds a visual
-    dimension distinguishing stable and chaotic regimes intuitively
-  - Mathematically correct bifurcation values (3.0, 3.449, 3.544, 3.5699) with verified
-    Feigenbaum constant annotation (δ≈4.669)
-  - Density-adaptive point sizing (size=0.4, alpha=0.35) for 220,000 data points creates
-    beautiful visual depth
-  - Full theme-adaptive chrome implementation — both light and dark renders pass all
-    legibility checks
-  - Canvas dimensions correct at 3200×1800; ggsize(800, 450) + scale=4 applied correctly
-  - Use of letsplot-specific sampling_pick() and tooltips parameter shows genuine
-    library mastery
+  - 'Full logistic-map route on 2.5–4.0 with ~220k translucent points at size 0.4:
+    thin stable branches and a banded chaotic texture with clear periodic windows'
+  - Each period-doubling label sits beside its own dashed marker line, above the data,
+    and reads clearly in both themes
+  - sampling_pick(n=len(df)) switches off lets-plot's automatic downsampling so the
+    whole orbit set renders; tooltips='none' keeps the 220k-point HTML responsive
+  - Theme tokens threaded through every text and line element; panel unboxed via element_rect(size=0)
   weaknesses:
-  - Annotation geom_text labels (Period-2, Period-4, Period-8, Chaos) at size=4mm
-    are slightly small for mobile viewports — increasing to 5mm would improve readability
-    without cluttering the dense visualization
-  - Design Excellence not at top level — aesthetic is strong but not yet FiveThirtyEight-level
-    polish; Feigenbaum and period-doubling annotations could use higher contrast (INK
-    instead of INK_SOFT) for stronger visual hierarchy
+  - 'SC-01, VQ-07 (both): the points carry a color channel mapped to r, which the
+    x axis already shows and the -basic spec does not ask for, drawn with the earlier
+    two-stop imprint_seq (#009E73 → #4467A3) the style guide no longer lists → one
+    color, #009E73, for every point (no color mapping). Likely cause: aes(color=R_PARAM)
+    with scale_color_gradient(low=IMPRINT_SEQ_LOW, high=IMPRINT_SEQ_HIGH).'
+  - 'VQ-02 (both): the ''Period-8'' label, set left of its line across r ≈ 3.45–3.54,
+    starts on the dashed Period-4 marker line at r=3.449, which runs through its ''P''
+    → keep it clear of the neighbouring line (e.g. drop it to the Period-4 label''s
+    lower height or set it right of its line). Likely cause: labels_left with hjust=1
+    and LABEL_GAP=0.006 for a label wider than the 0.095 r gap between the two lines.'
+  - 'Suggestion: iterate the logistic map for all r values at once as a numpy array
+    instead of the 220k-step Python double loop.'
+  - 'Suggestion: one of guides(color=''none''), guide=''none'' and show_legend=False
+    is enough.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct theme surface
-      Chrome: Title "bifurcation-basic · python · letsplot · anyplot.ai" bold dark text, ~60% width. Y-axis label "Population (x)" and X-axis label "Growth Rate (r)" in dark INK color. Tick labels in INK_SOFT. Caption in small italic INK_MUTED. All readable.
-      Data: imprint_seq colormap (brand green #009E73 → blue #4467A3) encoding the r parameter value. 220,000 points at size=0.4, alpha=0.35. Dashed INK_SOFT guide lines at Period-2/4/8/Chaos bifurcation values. Staggered text annotations at descending y positions.
+      Background: warm off-white #FAF8F1, panel unboxed (left and bottom axis lines only).
+      Chrome: bold title 'bifurcation-basic · python · letsplot · anyplot.ai' at top left (~60 % width); axis titles 'Growth Rate (r)' and 'Population (x)' in dark ink, tick labels 2.50–4.00 and 0.0–1.0 in soft ink; italic muted caption with the logistic-map formula bottom right; subtle grid. All readable.
+      Data: ~220k tiny translucent points colored by r from #009E73 (single line from x=0.6 at r=2.5) to #4467A3 (chaotic region); splits at 3.0, 3.449, 3.544 marked by thin dashed lines with labels 'Period-2', 'Period-4', 'Period-8' to their left and 'Chaos' right of the 3.5699 line, all above the data. Chaotic region shows banded texture and white periodic windows (period-3 near 3.83). 'Period-8' starts on the Period-4 dashed line.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct dark surface
-      Chrome: Title, axis labels, tick labels all render in light-colored text (INK=#F0EFE8, INK_SOFT=#B8B7B0). Caption in INK_MUTED=#A8A79F. No dark-on-dark failures. Grid lines subtle at rgba(240,239,232,0.15).
-      Data: Same green-to-blue gradient (data colors identical to light render as required — only chrome flips). Brand green #009E73 clearly visible at low r values.
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and bifurcation labels in light ink, ticks in light-grey soft ink, caption muted light grey, dashed marker lines light grey; no dark-on-dark text.
+      Data: the same green → blue gradient as light (unchanged across themes); the branches and the chaotic texture read clearly, periodic windows show as dark stripes.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All sizes explicitly set (title=16, axis_title=12, axis_text=10,
-          caption=9, geom_text=4-4.5mm). Proportions well-balanced. Annotation labels
-          slightly small for mobile viewing but deliberate for density.
+        comment: All sizes set explicitly (title 16, axis titles 12, ticks 10, caption
+          9, labels geom_text 5 mm ≈ 14 pt); all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
         passed: true
-        comment: Staggered y-positions for period-doubling labels avoid collisions.
-          No text-on-data or text-on-text overlap.
+        comment: The 'Period-8' label starts on the dashed Period-4 marker line at
+          r=3.449 (defect line); no other collisions, labels sit above the data
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: size=0.4, alpha=0.35 perfectly adapted to 220,000 density-based points.
-          Logistic map structure crystal-clear.
+        comment: '~220,000 points at size 0.4, alpha 0.35: stable branches read as
+          thin lines, chaotic region as a banded texture'
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green→blue) is CVD-safe and perceptually uniform. Theme-adaptive
-          chrome tokens used for guide lines and annotations.
+        comment: Single-hue-family ramp, good contrast on both pages; no red-green
+          signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200×1800 landscape (canvas gate passed). Plot fills canvas well
-          with balanced margins (30,40,20,20). Nothing cut off.
+        comment: 3200×1800, panel fills the canvas, balanced margins, nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Growth Rate (r) and Population (x) are descriptive with variable
-          symbols. Title matches required format.
+        comment: '''Growth Rate (r)'' and ''Population (x)'' — descriptive with the
+          variable symbols of a dimensionless map'
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
         passed: true
-        comment: 'Single-polarity continuous data uses imprint_seq (#009E73→#4467A3).
-          Backgrounds #FAF8F1 (light) / #1A1A17 (dark). Chrome fully theme-adaptive
-          in both renders.'
+        comment: 'Continuous color uses the earlier two-stop imprint_seq (#009E73
+          → #4467A3), not the theme''s marks stops (defect line); backgrounds and
+          chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Continuous r-value color encoding is thoughtful and adds insight
-          dimension. Feigenbaum annotation, staggered labels, italic caption demonstrate
-          intentional hierarchy. Clearly above configured default; not quite publication
-          level.
+        comment: 'Beyond baseline: bold title over INK labels and INK_SOFT ticks,
+          the map''s formula set as a muted italic caption, labels in INK at a size
+          between ticks and axis titles'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'Good: theme_minimal() base, very low opacity grid (rgba 0.15), minor
-          grid removed, custom axis line/tick weights, explicit plot margins, italic
-          muted caption. Beyond library defaults.'
+        comment: 'Beyond baseline: label placement decided per marker (left of the
+          line, Chaos to the right, Period-4 dropped a step), x/y grid weights tuned;
+          held back by the Period-8 label touching the Period-4 line'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Color gradient on r encodes the stability-to-chaos transition visually.
-          Dashed guide lines and staggered annotations walk viewer through period-doubling
-          cascade. Clear focal point and narrative.
+        passed: false
+        comment: 'Default: the labelled splits are what the Notes ask for; the color-by-r
+          channel is an unasked addition and earns no credit'
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
         passed: true
-        comment: Correct bifurcation diagram via density-based geom_point.
+        comment: Correct bifurcation diagram; an unasked color channel mapped to r
+          on a -basic spec (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Very small markers + low alpha for density; full period cascade;
-          logistic map; all 4 bifurcation points labeled; 250 transient + 100 plotted;
-          r range 2.5-4.0.
+        comment: Tiny translucent points, full cascade, logistic map, labelled splits
+          at 3.0/3.449/3.544 each beside its dashed line, 250 transients discarded,
+          100 kept, r 2.5–4.0 — C1–C5 all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: r on X-axis, x (population) on Y-axis; full range 2.5-4.0 visible.
+        comment: r on x, state on y; axes 2.5–4.0 and 0–1 with round readable ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches exact format. No legend appropriate for continuous
-          color (guide=none).
+        comment: Title in the mandated format; no legend needed (the color only repeats
+          the x axis), marker lines labelled directly
     data_quality:
       score: 15
       max: 15
@@ -170,24 +172,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: stable fixed point, period-2/4/8 cascades, chaotic
-          regime with windows of stability; self-similar structure visible; denser
-          chaotic sampling adds richness.'
+        comment: Fixed point, period 2/4/8, accumulation into chaos and periodic windows
+          (period-3 at r≈3.83) all visible
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Classic logistic map chaos theory / population dynamics; neutral
-          scientific domain; meaningful axis labels.
+        comment: The canonical logistic map, framed as population vs growth rate
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Period-2 at r≈3.0, period-4 at r≈3.449, period-8 at r≈3.544, chaos
-          onset at r≈3.5699, Feigenbaum δ≈4.669 — all mathematically correct; x in
-          [0,1] as required.
+        comment: 'Checked: fixed point at r=2.5 sits at x=0.6 (=1−1/r); first split
+          exactly at the r=3.0 line, second at 3.449, third at 3.544 in the render;
+          x stays in [0, 1]'
     code_quality:
       score: 10
       max: 10
@@ -197,64 +197,64 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → constants → data generation → plot → save; no functions/classes.
+        comment: Imports → constants → data → plot → save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: 'Deterministic: fixed start x=0.5, no randomness in logistic map
-          iteration.'
+        comment: Deterministic iteration from x0=0.5
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used; no unused symbols.
+        comment: Every imported name is used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Sequential iteration is natural for logistic map; clean and readable
-          code.
+        comment: Appropriate complexity; no available call replaces the iteration
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current letsplot API.
+        comment: Saves plot-{THEME}.png (scale=4) and plot-{THEME}.html with the current
+          lets-plot 4 API
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Full ggplot grammar: aes(), geom layers, scales, coord, theme layering;
-          inherit_aes=False for auxiliary geoms; guides(color=none); all idiomatic.'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: sampling_pick(n=220000) is letsplot-specific; tooltips=none is letsplot-specific;
-          HTML export is a letsplot advantage. Core structure is portable to ggplot2
-          with syntax changes so not full 5.
+        comment: Grammar layering with per-layer data frames and inherit_aes=False
+          for the marker and label layers, scale-level format= for ticks
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: sampling_pick(n=len(df)) to switch off lets-plot's automatic downsampling
+          of ~220k points, layer-level tooltips='none'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T19:52:07Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
   - layer-composition
+  - manual-ticks
   - html-export
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep: []
   styling:
   - alpha-blending
   - custom-colormap
-  - grid-styling
