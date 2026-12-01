@@ -1,7 +1,7 @@
-"""anyplot.ai
+""" anyplot.ai
 eye-diagram-basic: Signal Integrity Eye Diagram
 Library: altair 6.3.0 | Python 3.14.10
-Quality: pending | Updated: 2026-12-01
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
