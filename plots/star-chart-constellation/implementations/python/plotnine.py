@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotnine 0.15.7 | Python 3.13.13
 Quality: 88/100 | Updated: 2026-06-17
@@ -28,7 +28,7 @@ from plotnine import (
 )
 
 
-# ── Theme-adaptive chrome (Imprint palette + tokens) ──────────────────────────
+# Theme-adaptive chrome (Imprint palette + tokens)
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
 ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
@@ -36,19 +36,101 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint palette — brand green is the FIRST (and primary) categorical series.
-# Here it draws the constellation stick-figures, the chart's leading data layer.
-BRAND = "#009E73"
-# Stars themselves are rendered in the theme ink: dark engraving on a cream
-# parchment atlas (light), pale warm-white on a night sky (dark). Magnitude is
-# encoded by size + opacity, never colour — keeping Imprint identity intact.
+# Imprint palette: brand green (position 1) draws the constellation stick-figures,
+# the leading data layer. Stars take the theme ink: magnitude is encoded by size
+# and opacity, never by colour.
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 STAR_COLOR = INK
 GRID_COLOR = INK
 
-# ── Data — real star positions (RA in hours, Dec in degrees) ──────────────────
+# Constants
+CENTER_RA_H = 12.0  # stereographic projection centre: right ascension in hours
+CENTER_DEC_DEG = 30.0  # ... and declination in degrees (northern sky)
+RADIUS_LIMIT = 3.5  # circular sky boundary in projection units
+DEC_RINGS = [0, 20, 40, 60]  # declination grid circles, degrees
+RA_STEP_H = 3  # right ascension grid meridians every 3 hours
+LABEL_NUDGE = (0.0, 0.0)
+
+# Display names and (dx, dy) nudges that keep labels off their stars and apart in the crowded
+# circumpolar core (UMa / UMi / Dra / Cas / Per / Aur)
+CONSTELLATION_NAMES = {
+    "Ori": "ORION",
+    "UMa": "URSA MAJOR",
+    "Cas": "CASSIOPEIA",
+    "Leo": "LEO",
+    "Cyg": "CYGNUS",
+    "Sco": "SCORPIUS",
+    "Gem": "GEMINI",
+    "Lyr": "LYRA",
+    "Aql": "AQUILA",
+    "Tau": "TAURUS",
+    "CMa": "CANIS MAJOR",
+    "Per": "PERSEUS",
+    "And": "ANDROMEDA",
+    "Boo": "BOÖTES",
+    "Sgr": "SAGITTARIUS",
+    "Aur": "AURIGA",
+    "CrB": "COR. BOREALIS",
+    "CMi": "CANIS MINOR",
+    "Peg": "PEGASUS",
+    "Vir": "VIRGO",
+    "UMi": "URSA MINOR",
+    "Dra": "DRACO",
+}
+# (dx, dy) nudges to keep labels off their stars and away from each other,
+# especially the crowded circumpolar core (UMa / UMi / Dra / Cas / Per / Aur).
+LABEL_NUDGES = {
+    "Ori": (0.14, -0.34),
+    "UMa": (-0.42, 0.66),
+    "Cas": (-0.30, 0.46),
+    "Leo": (0.05, -0.42),
+    "Cyg": (0.48, 0.10),
+    "Sco": (0.00, -0.44),
+    "Gem": (0.34, -0.36),
+    "Lyr": (-0.62, -0.12),
+    "Aql": (0.62, -0.04),
+    "Tau": (-0.12, -0.44),
+    "CMa": (0.00, -0.42),
+    "Per": (0.54, 0.06),
+    "And": (-0.10, -0.46),
+    "Boo": (-0.66, -0.16),
+    "Sgr": (0.00, -0.42),
+    "Aur": (-0.48, -0.54),
+    "CrB": (0.56, 0.20),
+    "CMi": (0.36, -0.30),
+    "Peg": (-0.32, -0.32),
+    "Vir": (0.05, -0.42),
+    "UMi": (0.72, 0.58),
+    "Dra": (-0.76, 0.46),
+}
+
+
+def project(ra_hours, dec_deg):
+    """Stereographic projection centred on the constants above; x flipped so RA increases right-to-left."""
+    ra_r = np.radians(np.asarray(ra_hours, dtype=float) * 15.0)
+    dec_r = np.radians(np.asarray(dec_deg, dtype=float))
+    ra0 = np.radians(CENTER_RA_H * 15.0)
+    dec0 = np.radians(CENTER_DEC_DEG)
+    cos_c = np.sin(dec0) * np.sin(dec_r) + np.cos(dec0) * np.cos(dec_r) * np.cos(ra_r - ra0)
+    k = 2.0 / (1.0 + cos_c)
+    x = -k * np.cos(dec_r) * np.sin(ra_r - ra0)
+    y = k * (np.cos(dec0) * np.sin(dec_r) - np.sin(dec0) * np.cos(dec_r) * np.cos(ra_r - ra0))
+    return x, y
+
+
+# Columns: set these to your table's column names
+STAR_ID = "Star"  # role: star_id
+RA = "Right ascension (h)"  # role: ra
+DEC = "Declination (°)"  # role: dec
+MAGNITUDE = "Apparent magnitude"  # role: magnitude
+CONSTELLATION = "Constellation"  # role: constellation
+LINKS = "Linked stars"  # role: edges
+
+# Data: replace this block with your own stars table, for example df = pd.read_csv("stars.csv");
+# LINKS holds the stars a row is joined to by a stick-figure line, and a star in no figure has no constellation
 np.random.seed(42)
 
-stars_raw = [
+catalog = [
     # Orion
     ("Betelgeuse", 5.92, 7.41, 0.42, "Ori"),
     ("Rigel", 5.24, -8.20, 0.13, "Ori"),
@@ -167,8 +249,9 @@ stars_raw = [
     ("Thuban", 14.07, 64.38, 3.65, "Dra"),
 ]
 
+
 # Constellation edges (pairs of star names) — drawn as stick-figure lines
-edges_raw = [
+edges = [
     ("Betelgeuse", "Bellatrix"),
     ("Bellatrix", "Mintaka"),
     ("Mintaka", "Alnilam"),
@@ -253,165 +336,87 @@ edges_raw = [
     ("Rastaban", "Thuban"),
 ]
 
+
 # Fainter background stars to give the sky depth (mag 3.5–5.5)
 n_bg = 230
 bg_ra = np.random.uniform(0, 24, n_bg)
 bg_dec = np.random.uniform(-50, 70, n_bg)
 bg_mag = np.random.uniform(3.5, 5.5, n_bg)
-bg_stars = [(f"BG{i}", bg_ra[i], bg_dec[i], bg_mag[i], "bg") for i in range(n_bg)]
+catalog += [(f"BG{i}", bg_ra[i], bg_dec[i], bg_mag[i], None) for i in range(n_bg)]
 
-all_stars = stars_raw + bg_stars
+links = {}
+for a, b in edges:
+    links.setdefault(a, []).append(b)
 
-star_names = [s[0] for s in all_stars]
-ra_hours = np.array([s[1] for s in all_stars])
-dec_deg = np.array([s[2] for s in all_stars])
-magnitudes = np.array([s[3] for s in all_stars])
-constellations = [s[4] for s in all_stars]
+df = pd.DataFrame(catalog, columns=[STAR_ID, RA, DEC, MAGNITUDE, CONSTELLATION])
+df[LINKS] = [links.get(name, []) for name in df[STAR_ID]]
 
-# ── Stereographic projection (centred on RA=12h, Dec=30° — northern sky) ──────
-ra_rad = np.radians(ra_hours * 15.0)
-dec_rad = np.radians(dec_deg)
-ra0 = np.radians(180.0)
-dec0 = np.radians(30.0)
+# Plot: reads only df and the constants above
+# Project every star and clip to the circular sky boundary
+df["x"], df["y"] = project(df[RA], df[DEC])
+df_stars = df[np.hypot(df["x"], df["y"]) < RADIUS_LIMIT].copy()
 
-
-def project(ra_r, dec_r):
-    """Stereographic projection; x flipped so RA increases right-to-left."""
-    cos_c = np.sin(dec0) * np.sin(dec_r) + np.cos(dec0) * np.cos(dec_r) * np.cos(ra_r - ra0)
-    k = 2.0 / (1.0 + cos_c)
-    x = -k * np.cos(dec_r) * np.sin(ra_r - ra0)
-    y = k * (np.cos(dec0) * np.sin(dec_r) - np.sin(dec0) * np.cos(dec_r) * np.cos(ra_r - ra0))
-    return x, y
-
-
-proj_x, proj_y = project(ra_rad, dec_rad)
-
-df_stars = pd.DataFrame(
-    {"x": proj_x, "y": proj_y, "magnitude": magnitudes, "name": star_names, "constellation": constellations}
+# Constellation stick-figure segments
+star_xy = df_stars.set_index(STAR_ID)[["x", "y"]]
+pairs = df_stars[[STAR_ID, LINKS]].explode(LINKS).dropna(subset=[LINKS])
+pairs = pairs[pairs[LINKS].isin(star_xy.index)]
+df_edges = pd.DataFrame(
+    {
+        "x": star_xy.loc[pairs[STAR_ID], "x"].to_numpy(),
+        "y": star_xy.loc[pairs[STAR_ID], "y"].to_numpy(),
+        "xend": star_xy.loc[pairs[LINKS], "x"].to_numpy(),
+        "yend": star_xy.loc[pairs[LINKS], "y"].to_numpy(),
+    }
 )
 
-# Clip to the circular sky boundary
-radius_limit = 3.5
-df_stars = df_stars[np.hypot(df_stars["x"], df_stars["y"]) < radius_limit].copy()
+# Constellation name labels near each group's centroid, nudged off the stars
+named_stars = df_stars[df_stars[CONSTELLATION].notna()]
+centroids = named_stars.groupby(CONSTELLATION, sort=False)[["x", "y"]].mean()
+df_labels = pd.DataFrame(
+    [
+        {
+            "x": row["x"] + LABEL_NUDGES.get(abbr, LABEL_NUDGE)[0],
+            "y": row["y"] + LABEL_NUDGES.get(abbr, LABEL_NUDGE)[1],
+            "label": CONSTELLATION_NAMES.get(abbr, abbr.upper()),
+        }
+        for abbr, row in centroids.iterrows()
+    ]
+)
 
-# ── Constellation stick-figure segments ───────────────────────────────────────
-star_lookup = {row["name"]: (row["x"], row["y"]) for _, row in df_stars.iterrows()}
-edge_data = [
-    {"x": star_lookup[a][0], "y": star_lookup[a][1], "xend": star_lookup[b][0], "yend": star_lookup[b][1]}
-    for a, b in edges_raw
-    if a in star_lookup and b in star_lookup
+# Coordinate grid: declination rings + RA meridians, cut at the sky boundary
+grid_curves = [project(np.linspace(0, 24, 240), np.full(240, dec_grid)) for dec_grid in DEC_RINGS] + [
+    project(np.full(160, ra_h), np.linspace(-50, 70, 160)) for ra_h in range(0, 24, RA_STEP_H)
 ]
-df_edges = pd.DataFrame(edge_data)
-
-# ── Constellation name labels at group centroids (with manual de-clutter) ─────
-named_stars = df_stars[df_stars["constellation"] != "bg"].copy()
-constellation_names = {
-    "Ori": "ORION",
-    "UMa": "URSA MAJOR",
-    "Cas": "CASSIOPEIA",
-    "Leo": "LEO",
-    "Cyg": "CYGNUS",
-    "Sco": "SCORPIUS",
-    "Gem": "GEMINI",
-    "Lyr": "LYRA",
-    "Aql": "AQUILA",
-    "Tau": "TAURUS",
-    "CMa": "CANIS MAJOR",
-    "Per": "PERSEUS",
-    "And": "ANDROMEDA",
-    "Boo": "BOÖTES",
-    "Sgr": "SAGITTARIUS",
-    "Aur": "AURIGA",
-    "CrB": "COR. BOREALIS",
-    "CMi": "CANIS MINOR",
-    "Peg": "PEGASUS",
-    "Vir": "VIRGO",
-    "UMi": "URSA MINOR",
-    "Dra": "DRACO",
-}
-# (dx, dy) nudges to keep labels off their stars and away from each other,
-# especially the crowded circumpolar core (UMa / UMi / Dra / Cas / Per / Aur).
-label_nudge = {
-    "Ori": (0.14, -0.34),
-    "UMa": (-0.42, 0.66),
-    "Cas": (-0.30, 0.46),
-    "Leo": (0.05, -0.42),
-    "Cyg": (0.48, 0.10),
-    "Sco": (0.00, -0.44),
-    "Gem": (0.34, -0.36),
-    "Lyr": (-0.62, -0.12),
-    "Aql": (0.62, -0.04),
-    "Tau": (-0.12, -0.44),
-    "CMa": (0.00, -0.42),
-    "Per": (0.54, 0.06),
-    "And": (-0.10, -0.46),
-    "Boo": (-0.66, -0.16),
-    "Sgr": (0.00, -0.42),
-    "Aur": (-0.48, -0.54),
-    "CrB": (0.56, 0.20),
-    "CMi": (0.36, -0.30),
-    "Peg": (-0.32, -0.32),
-    "Vir": (0.05, -0.42),
-    "UMi": (0.72, 0.58),
-    "Dra": (-0.76, 0.46),
-}
-label_data = []
-for abbr, full_name in constellation_names.items():
-    group = named_stars[named_stars["constellation"] == abbr]
-    if len(group) > 0:
-        dx, dy = label_nudge.get(abbr, (0.0, 0.0))
-        label_data.append({"x": group["x"].mean() + dx, "y": group["y"].mean() + dy, "label": full_name})
-df_labels = pd.DataFrame(label_data)
-
-# ── Coordinate grid: declination rings + RA meridians ─────────────────────────
 grid_segs = []
-for dec_grid in [0, 20, 40, 60]:
-    theta = np.linspace(0, 2 * np.pi, 240)
-    gx, gy = project(theta, np.full_like(theta, np.radians(dec_grid)))
-    bad = np.hypot(gx, gy) >= radius_limit
-    gx[bad] = np.nan
-    for i in range(len(theta) - 1):
-        if not (np.isnan(gx[i]) or np.isnan(gx[i + 1])):
-            grid_segs.append({"x": gx[i], "y": gy[i], "xend": gx[i + 1], "yend": gy[i + 1]})
-for ra_h in range(0, 24, 3):
-    dec_range = np.linspace(np.radians(-50), np.radians(70), 160)
-    gx, gy = project(np.full_like(dec_range, np.radians(ra_h * 15.0)), dec_range)
-    bad = np.hypot(gx, gy) >= radius_limit
-    gx[bad] = np.nan
-    for i in range(len(dec_range) - 1):
-        if not (np.isnan(gx[i]) or np.isnan(gx[i + 1])):
-            grid_segs.append({"x": gx[i], "y": gy[i], "xend": gx[i + 1], "yend": gy[i + 1]})
-df_grid = pd.DataFrame(grid_segs)
+for gx, gy in grid_curves:
+    gx = np.where(np.hypot(gx, gy) >= RADIUS_LIMIT, np.nan, gx)
+    ok = ~(np.isnan(gx[:-1]) | np.isnan(gx[1:]))
+    grid_segs.append(pd.DataFrame({"x": gx[:-1][ok], "y": gy[:-1][ok], "xend": gx[1:][ok], "yend": gy[1:][ok]}))
+df_grid = pd.concat(grid_segs, ignore_index=True)
 
-# RA tick labels along the Dec=-12° parallel
-ra_ticks = []
-for ra_h in range(0, 24, 3):
-    tx, ty = project(np.radians(ra_h * 15.0), np.radians(-12))
-    if np.hypot(tx, ty) < radius_limit - 0.1:
-        ra_ticks.append({"x": tx, "y": ty - 0.16, "label": f"{ra_h}h"})
-df_ra_ticks = pd.DataFrame(ra_ticks)
+# RA tick labels along the Dec=-12° parallel, Dec tick labels along the 3h meridian
+ra_hours_ticks = np.arange(0, 24, RA_STEP_H)
+tx, ty = project(ra_hours_ticks, np.full(len(ra_hours_ticks), -12.0))
+keep = np.hypot(tx, ty) < RADIUS_LIMIT - 0.1
+df_ra_ticks = pd.DataFrame({"x": tx[keep], "y": ty[keep] - 0.16, "label": [f"{h}h" for h in ra_hours_ticks[keep]]})
+tx, ty = project(np.full(len(DEC_RINGS), 3.0), np.array(DEC_RINGS, dtype=float))
+keep = np.hypot(tx, ty) < RADIUS_LIMIT - 0.1
+df_dec_ticks = pd.DataFrame(
+    {"x": tx[keep] + 0.16, "y": ty[keep], "label": [f"{d}°" for d in np.array(DEC_RINGS)[keep]]}
+)
 
-# Dec tick labels along the RA=3h meridian
-dec_ticks = []
-for dec_val in [0, 20, 40, 60]:
-    tx, ty = project(np.radians(3 * 15.0), np.radians(dec_val))
-    if np.hypot(tx, ty) < radius_limit - 0.1:
-        dec_ticks.append({"x": tx + 0.16, "y": ty, "label": f"{dec_val}°"})
-df_dec_ticks = pd.DataFrame(dec_ticks)
-
-# ── Title (mandated format; fontsize scales if it ever runs long) ─────────────
+# Title (mandated format; fontsize scales if it ever runs long)
 TITLE = "star-chart-constellation · python · plotnine · anyplot.ai"
 title_size = round(13 * min(1.0, 67 / len(TITLE)))
 
-# ── Plot ──────────────────────────────────────────────────────────────────────
 plot = (
     ggplot()
     # Coordinate grid (very subtle structural layer)
     + geom_segment(df_grid, aes(x="x", y="y", xend="xend", yend="yend"), color=GRID_COLOR, size=0.3, alpha=0.14)
-    # Constellation stick-figures — Imprint brand green, the leading data series
-    + geom_segment(df_edges, aes(x="x", y="y", xend="xend", yend="yend"), color=BRAND, size=0.7, alpha=0.6)
-    # Stars — magnitude drives both size and opacity (brighter = bigger, opaque)
-    + geom_point(df_stars, aes(x="x", y="y", size="magnitude", alpha="magnitude"), color=STAR_COLOR, stroke=0)
+    # Constellation stick-figures: Imprint brand green, the leading data series
+    + geom_segment(df_edges, aes(x="x", y="y", xend="xend", yend="yend"), color=IMPRINT_PALETTE[0], size=0.7, alpha=0.6)
+    # Stars: magnitude drives both size and opacity (brighter = bigger, opaque)
+    + geom_point(df_stars, aes(x="x", y="y", size=MAGNITUDE, alpha=MAGNITUDE), color=STAR_COLOR, stroke=0)
     + scale_size_continuous(name="Apparent\nmagnitude", range=(5.0, 0.4), breaks=[0, 1, 2, 3, 4, 5])
     + scale_alpha_continuous(name="Apparent\nmagnitude", range=(1.0, 0.45), breaks=[0, 1, 2, 3, 4, 5])
     + guides(size=guide_legend(), alpha=guide_legend())
@@ -429,7 +434,7 @@ plot = (
     + geom_text(df_ra_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=7)
     + geom_text(df_dec_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=7, ha="left")
     + coord_fixed(
-        ratio=1, xlim=(-radius_limit - 0.2, radius_limit + 0.2), ylim=(-radius_limit - 0.2, radius_limit + 0.2)
+        ratio=1, xlim=(-RADIUS_LIMIT - 0.2, RADIUS_LIMIT + 0.2), ylim=(-RADIUS_LIMIT - 0.2, RADIUS_LIMIT + 0.2)
     )
     + labs(title=TITLE)
     + theme_void()
@@ -448,5 +453,5 @@ plot = (
     )
 )
 
-# ── Save (square 2400×2400 px) ────────────────────────────────────────────────
+# Save (square 2400×2400 px)
 plot.save(f"plot-{THEME}.png", dpi=400, width=6, height=6, units="in", verbose=False)
