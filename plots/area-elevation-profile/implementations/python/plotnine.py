@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 area-elevation-profile: Terrain Elevation Profile Along Transect
 Library: plotnine 0.15.9 | Python 3.14.10
 Quality: 85/100 | Updated: 2026-12-01
@@ -70,11 +70,14 @@ elevation = pd.Series(elevation).rolling(window=8, center=True, min_periods=1).m
 elevation[:12] = np.linspace(580, elevation[12], 12)
 elevation[-12:] = np.linspace(elevation[-12], 620, 12)
 
-# Landmarks sit on the nearest sample of the transect; the end points carry the start and end names
+# Landmarks snap to the highest sample (the valley to the lowest) within 5 km of their nominal km,
+# so each named summit or pass sits on the ground's local extreme; the end points carry the start and end names
 landmark_names = {18: "Steinpass", 35: "Gletscherhorn", 50: "Talboden", 62: "Felsalp", 78: "Windspitze", 98: "Moosbach"}
 landmark = np.full(n_points, None, dtype=object)
 for km, name in landmark_names.items():
-    landmark[np.argmin(np.abs(distance - km))] = name
+    window = np.flatnonzero(np.abs(distance - km) <= 5)
+    pick = np.argmin if name == "Talboden" else np.argmax
+    landmark[window[pick(elevation[window])]] = name
 
 df = pd.DataFrame(
     {DISTANCE: distance, ELEVATION: elevation, START_NAME: "Hochfeld", END_NAME: "Niederdorf", LANDMARK: landmark}
@@ -119,7 +122,7 @@ text_layers = [
     geom_text(
         aes(x=DISTANCE, y=LABEL_Y, label=LABEL),
         data=group,
-        size=4,
+        size=7.5,
         color=INK,
         ha=align,
         va="bottom",
@@ -159,7 +162,7 @@ plot = (
         ),
     )
     + scale_x_continuous(expand=(0.03, 0))
-    + coord_cartesian(ylim=(y_min, y_max))
+    + coord_cartesian(ylim=(y_min, y_max), expand=False)
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
