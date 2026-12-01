@@ -2,143 +2,143 @@ library: altair
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:45:14Z'
-updated: '2026-06-17T22:48:40Z'
+updated: '2026-12-01T17:23:18Z'
 generated_by: claude-sonnet
-workflow_run: 27723115314
+workflow_run: 46700776325
 issue: 4412
-language_version: 3.13.14
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/altair/plot-dark.html
-quality_score: 88
+quality_score: 84
 review:
   strengths:
-  - 'Correct Nyquist plot on complex plane with both positive and negative frequency
-    branches using Imprint palette (green #009E73 positive, lavender #C475FD negative)'
-  - 'All spec-required features present: critical point (-1,0) marked with red cross+ring,
-    dashed unit circle reference, direction arrows (triangle markers) on both branches,
-    frequency annotations at gain crossover and phase crossover, 1:1 square aspect
-    ratio'
-  - 'Descriptive axis labels with units: ''Real Part — Re[G(jω)]'' and ''Imaginary
-    Part — Im[G(jω)]'''
-  - Interactive Altair legend with selection highlight (opacity fade) — a genuinely
-    distinctive Altair feature
-  - Fully deterministic data from a realistic third-order control system G(s) = 5/((s+1)(0.5s+1)(0.1s+1))
-  - Theme-adaptive chrome correct in both renders — title, ticks, axis labels flip
-    correctly; data colors identical
-  - Subtitle provides engineering context; gain and phase crossover both annotated
-    for control-theory storytelling
+  - Arrows are Vega-Lite triangle marks rotated by an angle encoding to the curve
+    tangent, so they point along the curve toward increasing frequency on both branches
+  - Gain and phase crossovers computed from the data (|G|=1 and the imaginary sign
+    change) and their labels match the transfer function (ω≈2.7, ω≈5.6)
+  - Critical point (-1,0) as a red cross with a translucent ring, clearly distinct
+    from the circle and diamond crossover markers in both themes
+  - type=fit layout fills the square canvas; all text explicitly sized and theme-correct
+    in both renders
+  - Legend-bound selection_point highlights a branch on click, with tooltips and pan/zoom
+    in the HTML
   weaknesses:
-  - 'Annotation crowding near (-1,0): three annotation labels (Critical Point, ω≈2.7
-    (|G|=1), ω≈5.6 (phase ×)) and two marker types cluster in a small region — slight
-    readability issue, though no hard overlap'
-  - 'DE-02: All four plot spines retained (Altair default frame) — for a complex-plane
-    Nyquist plot keeping the full frame is defensible, but removing top/right spines
-    or making stroke very subtle would lift polish'
-  - 'LM-02: Layer composition and interactive legend are Altair-distinctive, but no
-    use of alt.concat / facet / transform_fold or other higher-level Altair idioms
-    that would elevate library mastery further'
+  - 'SC-02 (both): the phase-crossover label ''ω ≈ 5.6 (phase ×)'' sits about 1.3
+    units (62 px) above its diamond at (-0.26, 0), in open space near the mirror branch,
+    so it does not read as naming that point → place it directly beside the diamond
+    (about 10–15 px offset, −47 px). Likely cause: phase_text dy=-62.'
+  - 'SC-02 (both): the negative-frequency mirror is drawn at the same 2.5 px width
+    and 0.9 opacity as the ω ≥ 0 response, though the spec allows only a faint mirror
+    (C5) → draw the mirror visibly fainter (e.g. opacity about 0.35 and/or a thinner
+    or dashed stroke) so the ω ≥ 0 curve leads. Likely cause: one mark_line with the
+    same strokeWidth/opacity for both branches.'
+  - 'SC-03 (both): both axes run from −5.5 to 5.5 while the data spans Re −1 (with
+    the critical point) to 5 and Im ±3.3, so the left ~40% of the window is empty
+    → equal-extent domains fitted to the data, e.g. Re about [−1.6, 5.5] and Im about
+    [−3.6, 3.6] padded to the same span (−3.9 units on the left). Likely cause: limit
+    = 1.1·max(|Re|,|Im|) used symmetrically for both scales.'
+  - 'Suggestion: a gain-margin or phase-margin reading in the crossover labels (the
+    Notes allow it) would make the stability story explicit.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface
-      Chrome: Title "nyquist-basic · python · altair · anyplot.ai" in bold dark ink (#1A1A17), subtitle in INK_SOFT gray. Axis labels ("Real Part — Re[G(jω)]", "Imaginary Part — Im[G(jω)]") clearly readable. Tick labels in INK_SOFT gray at 10px, legible. Legend box has elevated warm-cream fill with soft stroke.
-      Data: Positive branch in #009E73 (brand green), negative branch in #C475FD (lavender) — mirror curves forming the Nyquist contour. Dashed gray unit circle reference. Red (#AE3030) cross+ring at critical point (-1,0). Ochre (#BD8233) diamond at phase crossover. Green circles at frequency annotation points. Triangle arrow markers on both branches indicate increasing frequency direction.
-      Legibility verdict: PASS — all text readable; annotation area near (-1,0) is slightly crowded but no text is illegible.
+      Background: warm off-white #FAF8F1
+      Chrome: bold dark title "nyquist-basic · python · altair · anyplot.ai" with a gray subtitle typesetting G(s); axis titles "Real" and "Imaginary" in dark bold; gray ticks −5..5 on both axes; subtle grid; legend "Branch" top-right on an elevated cream box — all readable
+      Data: ω ≥ 0 branch in #009E73 and mirror in #C475FD at equal 2.5 px strength; dashed gray unit circle; red cross with translucent ring at (−1, 0) labelled "Critical point (−1, 0)"; green dot at the gain crossover labelled "ω ≈ 2.7 (|G| = 1)"; ochre diamond at (−0.26, 0) with "ω ≈ 5.6 (phase ×)" about 1.3 units above it; four triangle arrows rotated along the curves. Left ~40% of the window is empty
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface
-      Chrome: Title and subtitle use light ink (#F0EFE8 / #B8B7B0). Axis labels, tick labels all rendered in light-colored text — clearly readable against dark background. Legend box uses elevated dark fill (#242420) with soft border.
-      Data: Identical colors to light render — green #009E73 (positive branch), lavender #C475FD (negative branch), red critical point, ochre phase crossover. No color drift between themes. Grid at 10% opacity is subtle and appropriate.
-      Legibility verdict: PASS — no dark-on-dark failures detected. All annotation text, critical point label, frequency labels render in theme-appropriate light tones. Brand green #009E73 clearly visible on dark surface.
+      Background: warm near-black #1A1A17
+      Chrome: title, axis titles and ticks in light ink; subtitle light gray; legend on dark elevated fill with light text; no dark-on-dark text
+      Data: categorical colors identical to the light render (green, lavender, red, ochre); unit circle gray dashed still visible
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set (title=16, subtitle=12, axis=12, labels=10).
-          Both themes readable. Minor: frequency annotations at 10px are at the minimum
-          but legible.'
+        comment: Title 16, subtitle 12, axis titles 12, ticks/legend/annotations 10
+          set explicitly; all text readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Slight crowding of three annotation labels near (-1,0) region but
-          no actual text overlap.
+        comment: Critical-point, gain and phase labels sit in open space; no text
+          touches a curve, arrow or the unit circle
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines (strokeWidth=2.5), markers, arrows, unit circle all clearly
-          visible and sized appropriately for 650-point line data.
+        comment: 2.5 px curves, 200-size arrows, distinct ring+cross, circle and diamond
+          markers all clearly visible; legend line samples match the curves
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green/purple pair is CVD-safe. Critical red and ochre additional
-          markers are also distinguishable.
+        comment: Green/lavender branches differ in lightness; critical point uses
+          shape (cross+ring) as well as red
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 2400x2400 square canvas confirmed. Plot fills canvas well with balanced
-          margins. Legend positioned top-right inside plot area.
+        comment: type=fit layout fills the 2400x2400 canvas; title near the top, axes
+          reach the edges, legend tucked top-right
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both axes labeled with units: ''Real Part — Re[G(jω)]'' and ''Imaginary
-          Part — Im[G(jω)]''. Title format correct.'
+        comment: Axes titled 'Real' and 'Imaginary' exactly as the spec asks (dimensionless
+          complex plane)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green). Second series #C475FD (Imprint
-          position 2). Critical point #AE3030 (semantic red, appropriate). Background
-          #FAF8F1/#1A1A17. Data colors identical across themes. Chrome theme-adaptive.'
+        comment: '#009E73 first, #C475FD second; #AE3030 semantic red for critical
+          point, #BD8233 ochre phase crossover; backgrounds #FAF8F1/#1A1A17; chrome
+          theme-correct'
     design_excellence:
-      score: 13
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above generic defaults: critical point gets dual ring+cross emphasis,
-          phase crossover gets diamond shape, direction arrows add character, subtitle
-          provides engineering context. Not quite publication-quality but clearly
-          thoughtful.'
+        passed: false
+        comment: 'Beyond baseline: subtitle typesets the transfer function, each crossover
+          label takes its marker''s color (ochre phase label beside the ochre diamond),
+          the critical point gets a translucent halo ring under the cross'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Subtle grid (opacity=0.10), dashed unit circle, styled legend box.
-          Full frame retained (defensible for complex plane) but top/right spine removal
-          would lift polish further.
+        passed: false
+        comment: 'Style-guide baseline: subtle 10% grid, no view frame; the left half
+          of the window is empty and the phase label floats away from its marker,
+          so nothing beyond the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Critical point prominently emphasized with multiple markers — the
-          key stability story. Direction arrows guide viewer through frequency traversal.
-          Gain/phase crossover both annotated.
+        passed: false
+        comment: Data displayed; the crossover annotations are spec-required, the
+          full-strength mirror competes with the main branch so no focal hierarchy
+          beyond the Notes
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -146,30 +146,32 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct Nyquist plot on complex plane with both positive and negative
-          frequency branches.
+        comment: Nyquist plot on the complex plane; the negative-frequency mirror
+          is allowed by the spec; no extra layers
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All spec features: critical point (-1,0) marked, unit circle drawn,
-          frequency annotations, direction arrows, 1:1 aspect ratio, ''Real''/''Imaginary''
-          axis labels.'
+        passed: false
+        comment: Critical point, unit circle, arrows along the curve, gain/phase crossover
+          labels, 1:1 aspect, Real/Imaginary labels present; phase-crossover label
+          sits well above its diamond and the mirror is not faint (C4, C5; defect
+          lines)
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Real part on X-axis, Imaginary on Y-axis. Full range [-5.2, 5.2]
-          captures all data.
+        passed: false
+        comment: Real on x, imaginary on y, marks at data values; but both axes run
+          to +/-5.5 while the data spans Re -1..5 and Im +/-3.3, leaving the left
+          ~40% empty (defect line)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''nyquist-basic · python · altair · anyplot.ai''. Legend:
-          ''Frequency Branch'' with correct branch labels.'
+        comment: Title 'nyquist-basic · python · altair · anyplot.ai'; legend 'Branch'
+          with ω ≥ 0 / ω ≤ 0 (mirror); markers labeled directly
     data_quality:
       score: 15
       max: 15
@@ -179,22 +181,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both frequency branches, unit circle, critical point, gain crossover,
-          phase crossover, direction arrows — comprehensive Nyquist feature set.
+        comment: Stable third-order loop with both a gain crossover and a phase crossover
+          inside the unit circle, curve passing near (-1,0)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Real third-order control system G(s)=5/((s+1)(0.5s+1)(0.1s+1)), neutral
-          engineering context, stable system with meaningful stability margins.
+        comment: Textbook third-order plant G(s)=5/((s+1)(0.5s+1)(0.1s+1)), neutral
+          engineering context
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Logarithmically spaced frequencies 0.01–1000 rad/s, transfer function
-          computed correctly, gain K=5 gives realistic gain/phase margins.
+        comment: 'Checked: G(0)=5 (curve starts at Re 5); |G(j2.7)| = 5/(2.88·1.68·1.04)
+          ≈ 1.0 matches the ω≈2.7 label; phase -180° at ω≈5.6 (79.9+70.3+29.2°) with
+          Re ≈ -0.26, where the diamond sits'
     code_quality:
       score: 10
       max: 10
@@ -204,34 +207,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear structure: imports → tokens → data → layers → compose → save.
-          No functions or classes.'
+        comment: 'Top to bottom: tokens, constants, data, layers, save; no functions
+          or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic mathematical formula, no random elements needed.
+        comment: Deterministic transfer function
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: numpy, pandas, altair, PIL, os — all actively used.
+        comment: os, altair, numpy, pandas, PIL all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity for a multi-layer Nyquist chart. Layer composition
-          is clean and well-commented.
+        comment: Arc-length arrow placement and tangent angles are short and nothing
+          available computes them
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Current Altair 6.x
-          API. PIL pad-to-target block present.
+        comment: Saves plot-{THEME}.png and .html; Altair 6 API; canonical fit-to-canvas
+          block
     library_mastery:
       score: 7
       max: 10
@@ -240,29 +243,34 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Correct layer composition, alt.selection_point with alt.condition,
-          proper encoding types (Q/N), configure_* for theme. Strong idiomatic usage.
+        passed: false
+        comment: alt.layer of shared-scale marks, escaped column constants with explicit
+          types, order channel for path order, legend-bound selection via alt.condition
       - id: LM-02
         name: Distinctive Features
         score: 3
         max: 5
-        passed: true
-        comment: Interactive legend with click-to-highlight via selection_point is
-          distinctively Altair. Multi-layer composition (9+ layers) and HTML export
-          also Altair-specific. No use of transforms (transform_fold, transform_calculate)
-          or higher-level Altair idioms.
+        passed: false
+        comment: Vega-Lite angle encoding rotates triangle marks along the curve tangent;
+          selection_point bound to the legend for click-to-highlight; .interactive()
+          pan/zoom and tooltips in HTML
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T17:18:50Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - annotations
   - layer-composition
+  - annotations
+  - custom-markers
+  - interactive-legend
   - hover-tooltips
-  - html-export
   patterns:
   - data-generation
-  dataprep: []
+  dataprep:
+  - complex-arithmetic
   styling:
+  - publication-ready
   - alpha-blending
