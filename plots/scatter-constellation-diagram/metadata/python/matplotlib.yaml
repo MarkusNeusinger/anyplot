@@ -2,56 +2,53 @@ library: matplotlib
 language: python
 specification_id: scatter-constellation-diagram
 created: '2026-03-17T23:20:11Z'
-updated: '2026-06-18T03:14:34Z'
+updated: '2026-12-01T18:12:52Z'
 generated_by: claude-sonnet
-workflow_run: 27733728017
+workflow_run: 46710740629
 issue: 4562
-language_version: 3.13.13
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/scatter-constellation-diagram/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 92
+quality_score: 90
 review:
   strengths:
-  - Correct use of imprint_seq colormap for continuous error-magnitude data (single-polarity)
-    — exactly the right cmap choice per style guide
-  - PowerNorm gamma correction (γ=0.7) compresses the upper range of the error distribution,
-    making spatial spread patterns more visible
-  - matplotlib.patheffects.withStroke on ideal-symbol X markers creates clean ink-outline
-    separation from the scatter layer beneath
-  - All theme-chrome tokens (INK, INK_SOFT, INK_MUTED, ELEVATED_BG) threaded through
-    every element — both renders are theme-correct with zero dark-on-dark or light-on-light
-    failures
-  - 'EVM calculation is technically accurate: 2D complex-baseband noise gives ~14.1%
-    RMS EVM at 20 dB SNR (= sqrt(2/SNR_linear)*100), not the naive 1D approximation'
-  - Alternating decision-region shading (alpha=0.05) and concentric reference circles
-    (alpha=0.25) add visual depth without competing with data
-  - Square 2400×2400 canvas is the right choice for a symmetric I/Q constellation;
-    canvas gate passed
+  - Received symbols take the Imprint sequential marks ramp with the theme's own stops
+    (green to deep blue to violet on light, green to pale blue on dark), so high-error
+    outliers stand out from the page in both renders
+  - mcolors.PowerNorm(gamma=0.7) on the error colour stretches the low-error range
+    where most symbols sit, so the cloud cores and their stragglers read apart
+  - matplotlib.patheffects.withStroke gives the red ideal X markers a page-coloured
+    halo that keeps them recognizable through the dense clouds in both themes
+  - Decision boundaries are derived midway between the ideal levels and drawn dashed
+    and subordinate, with a faint checkerboard of decision regions from fill_between
+    that stays behind the data
+  - EVM and SNR are measured from the data (EVM 14.4 %, SNR 17 dB), consistent with
+    each other and with the visible cloud spread; EVM sits in a boxed label clear
+    of the clouds
+  - Every chrome element (title, labels, ticks, colorbar, legend frame, annotation
+    box) is threaded through the theme tokens; no dark-on-dark or light-on-light text
   weaknesses:
-  - plt.tight_layout() is called before savefig — while the canvas gate passed (2400×2400
-    confirmed), the library guide recommends fig.subplots_adjust() for explicit margin
-    control instead; tight_layout can unpredictably shift subplot boundaries
-  - Concentric circles (radius=0.5, linewidth=0.4, alpha=0.25) around ideal points
-    are barely perceptible in the final render and add visual noise without meaningful
-    informational value — removing them would clean up the plot
-  - 'DE-01/DE-02: the design is polished but slightly below publication-ready — a
-    Y-axis-only subtle grid (alpha=0.08) would improve readability of the Q values
-    without competing with the domain-specific decision boundaries'
+  - 'Suggestion: the colorbar inherits the scatter''s alpha 0.45 and reads washed
+    out; cbar.solids.set_alpha(1) would show the ramp at full strength next to the
+    translucent dots.'
+  - 'Suggestion: the data comment says ''# 20 dB SNR'' but the per-component noise
+    gives 17 dB (as the render honestly reports); dividing noise_std by sqrt(2) would
+    hit the spec''s ~20 dB example.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct PAGE_BG for light theme. No pure white.
-      Chrome: Title "scatter-constellation-diagram · python · matplotlib · anyplot.ai" in dark INK (#1A1A17) at 12pt — readable. Axis labels "In-Phase (I)" and "Quadrature (Q)" at 10pt dark INK — balanced and readable. Tick labels (-4 to 4 on both axes) at 8pt INK_SOFT (#4A4A44) — readable. Colorbar label "Error Magnitude" and ticks at 8pt INK_SOFT — readable.
-      Data: 16 ideal symbols as large red X markers (#AE3030) at ±1, ±3 grid positions. 1200 received symbols as smaller semi-transparent dots (s=32, alpha=0.45) colored with imprint_seq gradient (teal #009E73 to blue #4467A3) encoding error magnitude. Alternating subtle shading (alpha=0.05) delineates 16 decision regions. Dashed gray lines at ±2 and 0 form the decision grid. EVM annotation box "EVM = 14.0%" with elevated bg in bottom-right. SNR italic annotation above it.
-      Legibility verdict: PASS — all text readable, first series is brand-green #009E73 via imprint_seq.
+      Background: warm off-white #FAF8F1 page and axes, square 2400x2400 canvas.
+      Chrome: title "scatter-constellation-diagram · python · matplotlib · anyplot.ai" in dark ink at ~90 % of the width, axis titles "In-Phase (I)" / "Quadrature (Q)", ticks -4..4 on both axes, colorbar "Error Magnitude" 0.2-1.0, legend "Ideal symbols" upper left, italic "SNR = 17 dB | 1200 symbols" upper right, boxed bold "EVM = 14.4%" lower right. All readable.
+      Data: 16 large matte-red (#AE3030) X markers with a page-coloured halo at ±1, ±3; 1200 translucent dots coloured on the Imprint sequential marks ramp (brand green low error → deep blue → violet high error); dashed grey decision lines at -2, 0, 2 and a faint checkerboard of decision regions; equal aspect, symmetric ±5 limits.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct PAGE_BG for dark theme. No pure black.
-      Chrome: Title in light INK (#F0EFE8) — clearly readable against dark background. Axis labels and tick labels in INK_SOFT (#B8B7B0) — readable. Colorbar labels in INK_SOFT — readable. Legend frame uses ELEVATED_BG (#242420) — appropriate contrast. EVM annotation box uses ELEVATED_BG — readable.
-      Data: Received symbol colors are IDENTICAL to light render (imprint_seq teal→blue gradient stays constant — only chrome flips). Ideal symbol red X markers (#AE3030) are identical. Decision region shading and dashed boundaries both adapt via INK_SOFT with alpha. No dark-on-dark failures observed anywhere.
-      Legibility verdict: PASS — no "dark-on-dark" issues, all chrome tokens correctly flipped.
+      Background: warm near-black #1A1A17, regions alternate with a slightly lighter shade.
+      Chrome: title and axis titles in light ink, ticks/colorbar/legend text in light grey, legend and EVM box on the elevated #242420 with light outlines. No dark-on-dark text.
+      Data: identical red X markers (halo now dark), dots on the dark marks ramp (olive → brand green → pale blue) so outliers brighten against the page; same positions as light. Brand green visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -62,85 +59,74 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set: title 12pt (formula applied), axis
-          labels 10pt, ticks 8pt, colorbar 8pt. Readable in both themes at full resolution
-          and mobile scale. No overflow.'
+        comment: Sizes set explicitly (title 12, axis 10, ticks/colorbar/legend 8,
+          EVM 10 bold); readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps. Legend upper-left avoids data. EVM box and SNR
-          text in bottom-right are stacked but not overlapping.
+        comment: Legend, SNR text and EVM box all sit in empty corners clear of the
+          clouds; legend glyph fits its frame
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 1200 symbols at s=32, alpha=0.45 — exactly in the 300+ density range
-          (s=20-50, alpha=0.3-0.5). Ideal symbols at s=350 very prominent. Colorbar
-          clearly visible.
+        comment: 1200 dots at s=32, alpha 0.45 suit the density; ideal X at s=350
+          with halo stays visible in both themes; legend glyph matches the markers
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green to blue) is CVD-safe. Red X markers vs teal scatter
-          have adequate hue and luminance contrast. No red-green sole signal.
+        comment: Red X against green-blue dots differ in hue and lightness; no red-green
+          sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas. Plot fills space well. Colorbar adds right
-          margin naturally. No clipping at any edge. Canvas gate passed.
+        comment: Square canvas suits the equal-aspect I/Q plane; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: In-Phase (I) and Quadrature (Q) are descriptive with units. Title
-          format correct.
+        comment: In-Phase (I) / Quadrature (Q) as the spec asks; colorbar labelled
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq used for continuous error-magnitude data (correct single-polarity
-          cmap). #AE3030 matte red for ideal symbols is the semantic anchor for reference/error.
-          PAGE_BG correct in both themes (#FAF8F1 light, #1A1A17 dark). All chrome
-          tokens theme-adaptive.'
+        comment: imprint_seq marks stops per theme for the continuous error; matte
+          red ideal markers as the spec's reference colour; correct page colours
     design_excellence:
-      score: 14
+      score: 13
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: 'Above defaults: custom imprint_seq colormap encoding error magnitude,
-          PowerNorm gamma correction, patheffects.withStroke on markers, alternating
-          region shading, theme-adaptive annotation boxes. Not yet at 8/8 publication-ready
-          but clearly sophisticated.'
+        comment: 'Clear typographic hierarchy: bold boxed EVM, muted italic SNR secondary
+          line, halo-stroked markers'
       - id: DE-02
         name: Visual Refinement
         score: 4
         max: 6
         passed: true
-        comment: Alpha blending on scatter, spine linewidth 0.6, colorbar outline
-          refined. All 4 spines kept (appropriate for enclosed I/Q plane). No traditional
-          grid (correct — uses domain-specific decision boundaries). Concentric circles
-          add minor visual noise at alpha=0.25.
+        comment: Faint checkerboard of decision regions under dashed boundaries at
+          alpha 0.4; subtle colorbar outline; corners chosen so annotations avoid
+          the clouds
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Clear visual hierarchy: ideal points (large red X) > received symbols
-          (gradient-colored scatter) > boundaries. EVM + SNR annotations quantify
-          the story. Error magnitude colormap narrative (outer points = more error).
-          Viewer immediately sees the signal quality assessment.'
+        comment: Error-magnitude colour plus PowerNorm makes outliers the focal point
+          against the cloud cores; EVM/SNR quantify the quality read
     spec_compliance:
       score: 15
       max: 15
@@ -150,29 +136,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct 16-QAM I/Q constellation scatter plot.
+        comment: 16-QAM I/Q constellation scatter
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Ideal points as large distinct X markers, received symbols as smaller
-          semi-transparent dots, dashed decision boundaries, equal aspect ratio, EVM
-          annotation all present.
+        comment: 'Large ideal markers, small translucent received dots, dashed decision
+          lines midway, equal aspect, symmetric limits centred at origin, axis labels,
+          EVM label: all present (C1-C5)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: I on X-axis, Q on Y-axis, symmetric ±5 limits, origin-centered, equal
-          aspect.
+        comment: Marks at their own I/Q values; symmetric ±5 limits derived from the
+          data; readable ticks; colorbar ticks readable
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''scatter-constellation-diagram · python · matplotlib · anyplot.ai''.
-          Legend: ''Ideal symbols''. Both correct.'
+        comment: Mandated title; legend keys the ideal symbols, colorbar keys the
+          dot colour
     data_quality:
       score: 15
       max: 15
@@ -182,23 +168,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: 16-QAM ideal grid, received cloud per symbol,
-          error magnitude encoding, EVM metric, decision regions, SNR context.'
+        comment: 16 clouds with stragglers near boundaries, decision regions, EVM
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Realistic wireless communications scenario: 20 dB SNR, 1200 symbols,
-          16-QAM modulation — standard SDR/Wi-Fi diagnostic.'
+        comment: '16-QAM at ~17 dB SNR, 1200 symbols: a plausible SDR measurement'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Physically accurate: EVM = sqrt(2/SNR_linear)*100 = 14.1% at 20
-          dB SNR with complex 2D noise. Levels ±1, ±3 are standard for normalized
-          16-QAM.'
+        comment: Levels ±1, ±3; EVM 14.4 % agrees with measured SNR 17 dB (1/sqrt(10^1.7)
+          = 14.1 %) and with the visible spread; no Check values in the spec
     code_quality:
       score: 10
       max: 10
@@ -208,37 +191,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: theme tokens → data → plot elements → style → save. No functions
-          or classes.'
+        comment: Linear Imports → constants → Data → Plot → Save; no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: default_rng(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 5 imports used: os, matplotlib.colors, matplotlib.patheffects,
-          matplotlib.pyplot, numpy, LinearSegmentedColormap.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, Pythonic. Uses zip(strict=True) correctly for Python 3.13.
-          No fake functionality.
+        comment: Boundaries and limits derived from df; no hand-rolled algorithms
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. Current matplotlib
-          API.
+        comment: plot-{THEME}.png, no bbox_inches tight, current API
     library_mastery:
-      score: 8
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -246,30 +225,32 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses Axes methods throughout (ax.scatter, ax.text, ax.axhline, ax.fill_between).
-          fig.colorbar correctly used. mcolors.PowerNorm for normalization. Above
-          default.
+        comment: Axes API throughout, fig.colorbar on the ScalarMappable, LinearSegmentedColormap
+          with positioned stops
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: matplotlib.patheffects.withStroke for marker outlines, mcolors.PowerNorm
-          for gamma-corrected colormap, plt.Circle patches for concentric rings, fill_between
-          for region shading — all matplotlib-specific features used creatively.
+        comment: patheffects.withStroke halo and PowerNorm colour normalisation are
+          matplotlib-specific tools
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T18:08:58Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
-  - patches
+  - annotations
+  - custom-legend
+  - path-effects
   patterns:
   - data-generation
-  - explicit-figure
-  - iteration-over-groups
-  dataprep: []
+  - nested-loops
+  dataprep:
+  - normalization
   styling:
-  - custom-colormap
   - alpha-blending
+  - custom-colormap
   - edge-highlighting
