@@ -2,149 +2,130 @@ library: plotnine
 language: python
 specification_id: eye-diagram-basic
 created: '2026-03-17T23:34:55Z'
-updated: '2026-06-18T02:25:31Z'
+updated: '2026-12-01T18:07:38Z'
 generated_by: claude-sonnet
-workflow_run: 27731855469
+workflow_run: 46709906457
 issue: 4561
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 84
 review:
   strengths:
-  - 'Correct and idiomatic plotnine approach: geom_bin2d with after_stat(''count'')
-    elegantly encodes trace density as a 2D histogram, perfectly suited for an eye
-    diagram visualization'
-  - 'Full spec compliance: all required features implemented including density heatmap
-    coloring, UI time axis, signal levels on voltage axis, NRZ simulation with realistic
-    noise and jitter, and optional eye height/width annotations'
-  - 'Excellent data storytelling: quantitative annotations for eye height (0.87 V)
-    and eye width (0.86 UI) with color-coded dashed lines guide the reader directly
-    to key signal quality metrics'
-  - 'Proper Imprint palette compliance: imprint_seq gradient (brand green #009E73
-    → blue #4467A3) for the continuous density heatmap, all theme-adaptive chrome
-    tokens correctly set for both light and dark renders'
-  - 'Perfect code quality: KISS structure with np.random.seed(42), clean imports,
-    no functions or classes, correct output filenames'
-  - 'Clean visual style: theme_void() removes all spines and grid for an uncluttered
-    engineering visualization, generous whitespace, explicit font sizes throughout'
+  - 'imprint_seq fields ramp with the theme''s own stops via scale_fill_gradientn(values=...),
+    drawn opaque: pale mint to deep violet on light, dark olive to pale blue on dark,
+    so the dense levels stand out and rare excursions recede'
+  - geom_bin2d with after_stat('count') lets the grammar compute the trace density
+    instead of hand-binning
+  - Jitter applied to the transition times before band-limiting, so both eyes fold
+    into continuous crossings at 0, 1 and 2 UI with no seam
+  - Eye height (0.87 V) and width (0.81 UI) derived from the simulated data, colour-keyed
+    to their dashed markers at a legible 8 pt inside the open eye
+  - Theme tokens threaded through every chrome element; both renders fully legible
   weaknesses:
-  - 'Blocky/pixelated heatmap edges: geom_bin2d with bins=(160, 100) produces jagged,
-    staircase-like boundaries at the eye opening edges. Increasing to bins=(240, 150)
-    or bins=(300, 200) would yield smoother density boundaries and improve visual
-    sophistication (DE-01, DE-02)'
-  - 'Eye opening contrast in dark render: The empty eye opening areas render as near-black
-    (#1A1A17) background on the dark theme. While still distinguishable from the surrounding
-    teal/green density data, the contrast is lower than the striking white opening
-    in the light render. Adding a faint panel_grid or a very subtle inner border around
-    the plot area would help in dark mode'
-  - 'Data extends slightly beyond 2.0 UI: Jitter pushes some time values past the
-    nominal 2 UI window, causing the heatmap to extend to ~2.1 UI. Clipping the DataFrame
-    to [0, 2] before plotting with `df = df[(df[''time''] >= 0) & (df[''time''] <=
-    2)]` would contain the data within the expected range (VQ-05)'
+  - 'SC-02 (both): C4 partly missed: the rising and falling edges are straight diagonal
+    ramps between 0 and 1 V around the crossings at 0, 1 and 2 UI, the spec asks for
+    raised-cosine or sigmoid band-limiting instead of straight ramps → S-shaped edges
+    that flatten into the levels. Likely cause: np.convolve with a flat moving-average
+    kernel (np.ones(kernel_len)/kernel_len), which turns each step into a linear ramp.'
+  - 'Suggestion: the unused trace_id column could be dropped from the data frame.'
+  - 'Suggestion: an x-axis break at 2.0 UI is not labelled because the axis ends just
+    below 2; limits=(0, 2) would show the window''s end.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct, not pure white
-      Chrome: Bold dark title "eye-diagram-basic · python · plotnine · anyplot.ai" fully visible at top, spanning ~65% of canvas width. Y-axis label "Voltage (V)" and X-axis label "Time (UI)" in dark ink, clearly readable. Tick labels (0.0, 0.5, 1.0, 1.5, 2.0 on x; 0.0, 0.5, 1.0 on y) all readable in darker secondary-ink color. Legend "Trace Density" with gradient color bar on the right — clearly labeled.
-      Data: 2D density heatmap rendered with imprint_seq gradient (brand green #009E73 for low-density regions at the outer perimeter, transitioning through teal to blue #4467A3 for high-density regions near bit-transition boundaries). Two clear eye openings visible as large white rectangular spaces in the left half and right half of the 2 UI window. Lavender (#C475FD) dashed vertical line marks Eye Height (0.87 V) at t=0.5 UI with annotation text. Ochre (#BD8233) dashed horizontal line marks Eye Width (0.86 UI) at V=0.5 with annotation text. Data extends very slightly beyond x=2.0 UI due to jitter.
-      Legibility verdict: PASS — all text readable, no light-on-light issues
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'eye-diagram-basic · python · plotnine · anyplot.ai' at about 58 % of the width; 'Voltage (V)' (horizontal, left) and 'Time (UI)' in dark ink; ticks 0.0/0.5/1.0 and 0.0-1.5 readable; 'Trace Density' colorbar in an elevated box at the right, ticks 50-200.
+      Data: opaque geom_bin2d density field on the imprint_seq light fields ramp (pale mint low -> #009E73 -> deep blue -> dark violet high). The 0 V and 1 V levels are the darkest bands; both eyes (0-1 and 1-2 UI) are open with page-colored interiors, and the transitions cross as continuous X shapes at 0, 1 and 2 UI with no seam. Edges are straight diagonal ramps. Lavender dashed eye-height marker at 0.5 UI with 'Eye Height 0.87 V', ochre dashed eye-width line at 0.5 V with 'Eye Width 0.81 UI', both labels at about 8 pt inside the first eye.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct, not pure black
-      Chrome: Title in bold near-white text, fully visible. Axis labels and tick labels rendered in light secondary-ink color (#B8B7B0), all readable against the dark background. Legend "Trace Density" box rendered in elevated dark fill (#242420) with light text — readable. No dark-on-dark text failures observed.
-      Data: Density heatmap uses identical imprint_seq colors as the light render (green → blue gradient) — data colors are unchanged between themes, only chrome flips. Eye openings appear as near-black (#1A1A17) voids surrounded by the green/teal density data, with slightly lower contrast than the white openings in the light render but still clearly distinguishable. Lavender and ochre annotation lines and text remain identically colored and visible on the dark background.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures; brand green #009E73 visible in both renders
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles and ticks in light ink, all readable; colorbar box on #242420 with light labels; no dark-on-dark text.
+      Data: dark fields ramp (dark olive low -> #009E73 -> pale blue high): rare excursions recede into the page, the levels glow pale blue, crossings green. Annotation colors identical to the light render.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All font sizes explicitly set; title, axis labels, ticks readable
-          in both themes. Minor deduction: annotation text (size=5 in geom units)
-          is slightly small relative to overall chart scale.'
+        comment: Title 12 pt, axis titles 10 pt, ticks, legend and annotation text
+          at about 8 pt; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or data collisions. Both annotations placed in
-          the eye opening (empty region), avoiding data overlap.
+        comment: No text collisions; annotation labels sit inside the open eye, clear
+          of the density cells and of each other
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Density heatmap clearly visible. Eye openings clearly distinguished
-          in light render (white). Dark render eye openings contrast (near-black on
-          dark background) is good but slightly less dramatic than light render.
+        comment: 240x150 bins resolve the levels, the crossings and the outliers;
+          colorbar visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: imprint_seq (green to blue) is CVD-safe. Annotation colors (lavender,
-          ochre) are distinguishable under all CVD modes.
+        comment: Sequential ramp changes in lightness and hue; lavender and ochre
+          annotations are CVD-distinct
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: 'Canvas dimensions correct (3200x1800). Plot fills canvas well. Minor:
-          data extends slightly past x=2.0 UI due to jitter, axis ticks only show
-          to 2.0 but heatmap extends to ~2.1.'
+        comment: 3200x1800 canvas, the eye fills the panel, colorbar balanced at the
+          right, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Title follows required format. Axes labeled with units: ''Time (UI)''
-          and ''Voltage (V)''.'
+        comment: Time (UI) and Voltage (V)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq used for continuous density data (green #009E73 → blue
-          #4467A3). Plot backgrounds #FAF8F1/#1A1A17 correct. All chrome tokens theme-adaptive.
-          Identical data colors in both renders.'
+        comment: 'imprint_seq fields stops per theme via scale_fill_gradientn, cells
+          opaque; page #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: 'Above defaults: custom Imprint gradient, theme_void clean base,
-          meaningful color-coded annotations. Deduction: blocky geom_bin2d edges (pixelated
-          staircase boundaries) reduce visual sophistication.'
+        comment: 'Style-guide baseline: theme_void, theme tokens, Imprint ramp and
+          palette annotation colors'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: 'theme_void removes all chrome noise (no spines, no grid), generous
-          whitespace. Deduction: pixelated heatmap boundaries from 160x100 bins limit
-          overall polish.'
+        comment: Annotation labels placed inside the open eye on either side of the
+          height marker, clear of the data; hairline axis lines instead of a grid
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Quantitative annotations (eye height 0.87 V, eye width 0.86 UI) directly
-          communicate signal quality metrics. Dual-eye 2-UI window shows signal period.
-          Good storytelling above default.
+        comment: Chose data-derived eye height and width read-outs, colour-keyed to
+          their dashed markers, as the focal reading of the first eye
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -152,30 +133,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Eye diagram correctly implemented as 2D density heatmap showing overlaid
-          trace density.
+        comment: Density eye diagram; only the color bar and the eye height/width
+          annotations the Notes allow
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All features present: density heatmap coloring, UI-labeled time
-          axis, signal voltage levels, NRZ simulation with noise+jitter, smooth transitions
-          (moving average kernel), optional eye height/width annotations.'
+        passed: false
+        comment: C1, C2, C3, C5 met; both eyes fold into continuous crossings, but
+          the moving-average kernel turns each transition into a straight ramp (C4,
+          defect line)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time (UI) on x-axis, Voltage (V) on y-axis. Full 2 UI window displayed
-          with all data visible.
+        comment: Time clipped to the [0, 2] UI window and the axis fitted to it; levels
+          at 0 and 1 V
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''eye-diagram-basic · python · plotnine · anyplot.ai'' —
-          correct format. Legend ''Trace Density'' labels gradient correctly.'
+        comment: Title in the mandated format; colorbar titled Trace Density
     data_quality:
       score: 15
       max: 15
@@ -185,25 +165,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all aspects: density gradient from transitions to stable levels,
-          clear eye opening, jitter effects visible at transition edges, 2 full UI
-          periods shown.'
+        comment: Levels, crossings, jitter and noise bands and outliers into the eye
+          all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'NRZ signal simulation is industry-standard for high-speed serial
-          links. Realistic parameters: noise sigma=0.05 (5% of amplitude), jitter
-          sigma=0.03 UI, 400 traces, moving-average bandwidth limiting.'
+        comment: Simulated NRZ serial link, 400 traces x 150 samples per UI
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-2 UI time window, 0-1 V NRZ levels are physically correct. Eye
-          height 0.87 V and width 0.86 UI indicate a high-quality signal, which is
-          realistic for controlled simulation conditions.
+        comment: 'Checked in code: noise sigma 0.05 (5 % of the 1 V swing), jitter
+          sigma 0.03 UI, levels 0/1 V, 2 UI window; render shows levels at 0 and 1
+          V'
     code_quality:
       score: 10
       max: 10
@@ -213,37 +190,33 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Clean linear structure: imports → theme tokens → data simulation
-          → measurements → plot → save. No functions or classes.'
+        comment: Linear Imports -> Data -> Plot -> Save, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports used. Only os, numpy, pandas, and plotnine components
-          that are actually called.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Title font scaling formula is clean and well-commented.
-          No over-engineering or fake UI elements.
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at correct dimensions using plot.save()
-          with dpi=400.
+        comment: plot.save to plot-{THEME}.png at dpi 400, current API
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
@@ -251,31 +224,28 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: geom_bin2d with after_stat('count') for 2D density is idiomatic grammar-of-graphics.
-          scale_fill_gradient, theme_void, and theme() customization follow plotnine
-          best practices. Annotations use annotate() correctly.
+        comment: geom_bin2d with after_stat('count') lets the grammar compute the
+          density, and scale_fill_gradientn(values=...) places the ramp stops
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
         passed: true
-        comment: after_stat('count') within an aesthetic mapping is a distinctive
-          plotnine/ggplot2 feature for computed statistics. The grammar-of-graphics
-          approach to layering density + annotations for an eye diagram is library-specific
-          and couldn't be replicated identically in matplotlib without significant
-          reimplementation.
+        comment: after_stat mapping of the computed bin count is a grammar idiom;
+          nothing else distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T18:04:15Z'
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - colorbar
+  - annotations
   patterns:
   - data-generation
-  - iteration-over-groups
   dataprep:
   - binning
+  - rolling-window
   styling:
-  - minimal-chrome
   - custom-colormap
-  - alpha-blending

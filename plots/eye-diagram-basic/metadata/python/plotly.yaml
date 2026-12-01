@@ -12,41 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagr
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/eye-diagram-basic/python/plotly/plot-dark.html
-quality_score: 89
+quality_score: 80
 review:
   strengths:
-  - 'Perfect spec compliance: all required features (density heatmap, NRZ simulation,
-    noise, jitter, tanh transitions, eye metrics annotations) implemented correctly'
-  - Vectorized NRZ signal generation using broadcasting is efficient and clean
-  - Eye height/width measurement annotations with bracket lines create an effective
-    focal point that directly communicates signal quality
-  - Theme-adaptive chrome is correctly threaded through all elements; both renders
-    are fully readable with no dark-on-dark failures
-  - Colorbar refined (no outline, transparent background, partial length) avoids the
-    default cluttered look
+  - go.Histogram2d bins the overlaid traces natively with zsmooth
+  - Smooth tanh edges with 3% UI jitter and 5% noise give a clean two-eye pattern
+  - Theme tokens threaded through all chrome; both renders readable
   weaknesses:
-  - 'VQ-07 partial: colorscale imprint_seq is modified from canonical — adds PAGE_BG
-    anchor at position 0.0 and shifts green to 0.35; fix by using [[0.0, #009E73],
-    [1.0, #4467A3]] or if keeping the PAGE_BG anchor for background blending, note
-    it as an intentional density-display design choice'
-  - 'DE-01 at 5/8: design is cohesive but visual composition is primarily driven by
-    the raw histogram output; adding more intentional visual hierarchy could push
-    toward strong design tier'
+  - 'VQ-07 (both): the density ramp is a custom page→#009E73→#4467A3 scale, not the
+    Imprint sequential ramp → SEQ_FIELDS with the theme''s field stops. Likely cause:
+    imprint_seq = [[0.0, PAGE_BG], [0.35, ''#009E73''], [1.0, ''#4467A3'']].'
+  - 'SC-01 (both): dashed reference lines at 0 V and 1 V, which the basic variant
+    excludes → remove them. Likely cause: the add_shape loop over logic_v.'
+  - 'VQ-03 (both): the density field is combed by thin empty vertical stripes, because
+    500 x-bins fall on 300 sample columns → bins no finer than the sample spacing
+    (about 150-300 x-bins). Likely cause: nbinsx=500.'
+  - 'VQ-05 (both): the top margin leaves an empty band of about 130 source px between
+    title and plot → about 60 (−20). Likely cause: margin t=80.'
+  - 'DQ-03 (both): ''Eye Height: 0.99 V'' measures the separation of the mean levels,
+    while the open eye is about 0.7 V → report the inner opening. Likely cause: eye_height
+    = mean_high - mean_low.'
+  - 'Suggestion: drop the unused legend styling in update_layout; the figure has no
+    legend.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct theme surface
-      Chrome: Title "eye-diagram-basic · python · plotly · anyplot.ai" in dark INK (#1A1A17) at 16px, clearly readable at ~70% width; axis labels "Time (UI)" and "Voltage (V)" in INK at 12px; tick labels in INK_SOFT (#4A4A44) at 10px; colorbar label "Trace Density" and ticks in INK_SOFT — all readable
-      Data: Density heatmap transitioning PAGE_BG (zero density) → #009E73 green (medium density) → #4467A3 blue (peak density); two clear eye openings visible; accent green (#009E73) bracket lines mark eye height at t=0.5 and eye width at V=0.5; annotation box with ELEVATED_BG (#FFFDF6) fill and accent border shows "Eye Height: 0.99 V / Eye Width: 0.74 UI"; faint dashed reference lines at 0 V and 1 V
-      Legibility verdict: PASS — all text clearly readable against light background
+      Background: warm off-white #FAF8F1.
+      Chrome: mandated title in dark ink, 'Time (UI)' and 'Voltage (V)' axis titles, ticks and 'Trace Density' colorbar (0-15) in INK_SOFT; all readable. Empty band between title and plot.
+      Data: go.Histogram2d density fading from the page colour through #009E73 to #4467A3; levels at 0 and 1 V; the field is combed by thin vertical empty stripes; faint dashed grey reference lines at 0 V and 1 V; green dotted brackets and a monospace 'Eye Height: 0.99 V / Eye Width: 0.74 UI' box in the first eye.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct theme surface
-      Chrome: Title in light INK (#F0EFE8), axis labels in INK, tick labels in INK_SOFT (#B8B7B0); colorbar title and ticks in INK_SOFT — all readable against dark surface; no dark-on-dark failures detected
-      Data: Density colors identical to light render — #009E73 green at medium density, #4467A3 blue at peak density; same eye pattern and annotation visible; annotation box uses ELEVATED_BG (#242420) with accent green border
-      Legibility verdict: PASS — all text clearly readable against dark background; brand green #009E73 fully visible
+      Background: warm near-black #1A1A17.
+      Chrome: light title, axis titles, ticks and colorbar text; no dark-on-dark text.
+      Data: same density from near-black through #009E73 to blue, same vertical striping, dashed reference lines and metrics box on #242420.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -54,109 +56,99 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title=16px, axis=12px, ticks=10px);
-          balanced proportions in both themes; title at ~70% width as expected for
-          long mandated title
+        comment: All text at style-guide sizes, readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or element collisions; annotation placed cleanly in first
-          eye opening
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: Density heatmap clearly renders the eye pattern; bracket lines and
-          annotation box well-defined in both themes
+        passed: false
+        comment: Density shows a vertical comb of empty columns across the whole field
+          (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green-to-blue sequential cmap provides good luminance separation;
-          no red-green only discrimination
+        comment: Green-blue luminance ramp, CVD-safe
       - id: VQ-05
         name: Layout & Canvas
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: Landscape 3200x1800 correctly set; data fills canvas well; colorbar
-          in right margin; margins appropriate (l=80, r=60, t=80, b=65)
+        passed: false
+        comment: Top margin t=80 leaves an empty band below the title (defect line)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Time (UI) and Voltage (V) both descriptive with units
+        comment: Time (UI), Voltage (V)
       - id: VQ-07
         name: Palette Compliance
         score: 1
         max: 2
         passed: false
-        comment: 'Modified imprint_seq: [[0.0, PAGE_BG], [0.35, #009E73], [1.0, #4467A3]]
-          instead of canonical [[0.0, #009E73], [1.0, #4467A3]]; theme chrome and
-          backgrounds correct'
+        comment: Custom ramp page→#009E73→#4467A3 instead of the Imprint SEQ_FIELDS
+          stops (defect line)
     design_excellence:
-      score: 13
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Above generic default: custom density palette, branded accent annotation
-          box, bracket markers, logic-level reference lines; below strong design tier'
+        passed: false
+        comment: Monospace metrics box on the elevated surface with brand border
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Subtle grid (rgba 0.15), L-shaped frame (mirror=False), colorbar
-          refinement (outlinewidth=0, transparent bgcolor)
+        passed: false
+        comment: Colorbar without outline or background
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Annotation box with bracket lines creates focal point answering signal
-          quality; reference lines provide engineering context
+        passed: false
+        comment: Metrics annotations are the ones the Notes allow; reference lines
+          are excluded and earn nothing
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Histogram2d density heatmap correctly implements eye diagram per
-          spec
+        passed: false
+        comment: Dashed reference lines at 0 V and 1 V, which the basic variant excludes
+          (defect line)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Density coloring, NRZ simulation, Gaussian noise (5%), jitter (3%
-          UI), tanh smooth transitions, eye height/width annotations all present
+        comment: Density, UI axis, levels, smooth edges, metrics
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Time on X in UI, voltage on Y in V, 400 traces spanning 0-2 UI
+        comment: Axes span the data
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; colorbar serves as legend for single-series
-          density
+        comment: Mandated title; colorbar keys density
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -164,22 +156,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows eye openings, crossover transition regions, noise floor, jitter
-          spread, logic levels, 2-UI window
+        comment: Two eyes, crossings, fuzzy levels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: NRZ signal integrity for high-speed serial links is genuine engineering
-          domain; 400-trace overlay realistic for oscilloscope eye capture
+        comment: NRZ serial-link capture
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 0-1V NRZ signal, 3% UI jitter and 5% amplitude noise are textbook-realistic
-          for PCB signal integrity
+        passed: false
+        comment: Eye height reports level separation 0.99 V, not the opening (defect
+          line)
     code_quality:
       score: 10
       max: 10
@@ -189,53 +179,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Flat structure: imports -> tokens -> data generation -> eye metrics
-          -> figure -> save; no functions or classes'
+        comment: Flat script
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: Seeded
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: Only os, numpy, plotly.graph_objects imported, all used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Vectorized NRZ generation using broadcasting and tanh; eye-width
-          gap analysis via np.diff + np.argmax is concise
+        comment: Vectorised waveform and gap search
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current Plotly API
+        comment: plot-{THEME}.png/.html
     library_mastery:
-      score: 7
+      score: 5
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: go.Histogram2d with zsmooth=best is canonical Plotly approach for
-          density heatmaps; add_shape and add_annotation used correctly
+        passed: false
+        comment: go.Histogram2d bins natively, zsmooth, add_shape/add_annotation
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 1
         max: 5
-        passed: true
-        comment: Uses go.Histogram2d density heatmap with zsmooth (not replicable
-          in matplotlib without manual binning), interactive HTML with hovertemplate,
-          colorbar with inline title
+        passed: false
+        comment: Nothing beyond hover template and zsmooth
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  last_kept:
+    pr: 15987
+    code: criterion_below
+    note: '#15987 was kept because it scored below the live version''s re-score on
+      these criteria: LM-01 3 < 4: go.Heatmap over precomputed counts, add_shape/add_annotation;
+      default. Do not score lower than the live version on them.'
 impl_tags:
   dependencies: []
   techniques:
