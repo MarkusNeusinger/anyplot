@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: seaborn 0.13.2 | Python 3.14.10
 Quality: 80/100 | Updated: 2026-11-30
@@ -31,141 +31,196 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette — canonical order, first series always #009E73
 FERMION = "#009E73"  # Imprint position 1 (brand green) — electrons
 PHOTON = "#C475FD"  # Imprint position 2 (lavender)    — photons
-GLUON = "#4467A3"  # Imprint position 3 (blue)         — gluons (reference only)
-SCALAR = "#BD8233"  # Imprint position 4 (ochre)        — scalar bosons (reference only)
+GLUON = "#4467A3"  # Imprint position 3 (blue)         — gluons
+SCALAR = "#BD8233"  # Imprint position 4 (ochre)        — scalar boson (Higgs)
 
 IMPRINT_PALETTE = [FERMION, PHOTON, GLUON, SCALAR, "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 sns.set_theme(style="white", rc={"figure.facecolor": PAGE_BG, "axes.facecolor": PAGE_BG, "text.color": INK})
 sns.set_palette(IMPRINT_PALETTE)
 
-# Data: the diagram's schematic geometry — Compton scattering (e⁻ + γ → e⁻ + γ)
-# t-channel: incoming electron absorbs the photon (v1), propagates as a virtual
-# electron, then emits the scattered photon at v2
-v1 = np.array([0.30, 0.58])  # absorption vertex
-v2 = np.array([0.70, 0.58])  # emission vertex
+# Constants
+STYLE = {
+    "fermion": {"color": FERMION, "name": "Fermion\n(solid + arrow)"},
+    "photon": {"color": PHOTON, "name": "Photon\n(wavy)"},
+    "gluon": {"color": GLUON, "name": "Gluon\n(curly)"},
+    "scalar": {"color": SCALAR, "name": "Scalar Boson\n(dashed)"},
+}
 
-e_in = np.array([0.05, 0.90])  # incoming electron endpoint
-e_out = np.array([0.95, 0.90])  # outgoing electron endpoint
-g_in = np.array([0.05, 0.22])  # incoming photon endpoint
-g_out = np.array([0.95, 0.22])  # outgoing photon endpoint
+
+def line_path(p0, p1, kind, n=600):
+    """Points of a propagator from p0 to p1: straight, wavy (photon) or looped (gluon)."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    d = p1 - p0
+    length = np.linalg.norm(d)
+    u, nrm = d / length, np.array([-d[1], d[0]]) / length
+    t = np.linspace(0, 1, n)
+    cycles = max(2, round(length / 0.75))
+    phase = 2 * np.pi * cycles * t
+    along, side = t * length, np.zeros(n)
+    if kind == "photon":
+        side = 0.26 * np.sin(phase)
+    elif kind == "gluon":
+        along = t * length - 0.30 * np.sin(phase)
+        side = 0.30 * (1 - np.cos(phase)) - 0.30
+    pts = p0 + np.outer(along, u) + np.outer(side, nrm)
+    return pd.DataFrame({"x": pts[:, 0], "y": pts[:, 1]})
+
+
+# Data: schematic geometry of gluon fusion gg -> H -> gamma gamma (positions are laid out, not measured)
+# Left top-quark triangle A, B, C; Higgs line C -> D; right top-quark triangle D, E, F
+points = {
+    "g1": (1.2, 7.0),
+    "g2": (1.2, 0.8),
+    "A": (4.6, 5.7),
+    "B": (4.6, 2.1),
+    "C": (7.3, 3.9),
+    "D": (10.7, 3.9),
+    "E": (13.4, 5.7),
+    "F": (13.4, 2.1),
+    "y1": (16.8, 7.0),
+    "y2": (16.8, 0.8),
+}
+# (from, to, particle type, label); the quark arrows run around each loop in one direction
+propagators = [
+    ("g1", "A", "gluon", "$g$"),
+    ("g2", "B", "gluon", "$g$"),
+    ("A", "C", "fermion", "$t$"),
+    ("C", "B", "fermion", "$t$"),
+    ("B", "A", "fermion", "$t$"),
+    ("C", "D", "scalar", "$H$"),
+    ("D", "E", "fermion", "$t$"),
+    ("E", "F", "fermion", "$t$"),
+    ("F", "D", "fermion", "$t$"),
+    ("E", "y1", "photon", r"$\gamma$"),
+    ("F", "y2", "photon", r"$\gamma$"),
+]
+vertex_names = ["A", "B", "C", "D", "E", "F"]
 
 # Plot: reads only the geometry above
 # Canvas — landscape 3200 × 1800 px
 fig, ax = plt.subplots(figsize=(8, 4.5), dpi=400, facecolor=PAGE_BG)
 ax.set_facecolor(PAGE_BG)
 
-arrow_kw = {"arrowstyle": "-|>", "color": FERMION, "lw": 2.5, "mutation_scale": 18}
+loop_centers = {name: np.mean([points[v] for v in vs], axis=0) for name, vs in {"left": "ABC", "right": "DEF"}.items()}
+label_kw = {"fontsize": 10, "fontweight": "bold", "ha": "center", "va": "center"}
 
-# Fermion lines with directional arrows
-ax.annotate("", xy=v1, xytext=e_in, arrowprops=arrow_kw)  # e⁻(in) → v1
-ax.annotate("", xy=v2, xytext=v1, arrowprops=arrow_kw)  # v1 → v2 (virtual e⁻)
-ax.annotate("", xy=e_out, xytext=v2, arrowprops=arrow_kw)  # v2 → e⁻(out)
-
-# Incoming photon wavy line
-t = np.linspace(0, 1, 400)
-d_gin = v1 - g_in
-perp_gin = np.array([-d_gin[1], d_gin[0]]) / np.linalg.norm(d_gin)
-wave_gin = 0.018 * np.sin(2 * np.pi * 7 * t)
-gamma_in_df = pd.DataFrame(
-    {"x": g_in[0] + t * d_gin[0] + wave_gin * perp_gin[0], "y": g_in[1] + t * d_gin[1] + wave_gin * perp_gin[1]}
-)
-sns.lineplot(data=gamma_in_df, x="x", y="y", ax=ax, color=PHOTON, linewidth=2.5, sort=False, legend=False)
-
-# Outgoing photon wavy line
-d_gout = g_out - v2
-perp_gout = np.array([-d_gout[1], d_gout[0]]) / np.linalg.norm(d_gout)
-wave_gout = 0.018 * np.sin(2 * np.pi * 7 * t)
-gamma_out_df = pd.DataFrame(
-    {"x": v2[0] + t * d_gout[0] + wave_gout * perp_gout[0], "y": v2[1] + t * d_gout[1] + wave_gout * perp_gout[1]}
-)
-sns.lineplot(data=gamma_out_df, x="x", y="y", ax=ax, color=PHOTON, linewidth=2.5, sort=False, legend=False)
+for src, dst, kind, label in propagators:
+    p0, p1 = np.array(points[src]), np.array(points[dst])
+    color = STYLE[kind]["color"]
+    if kind == "scalar":
+        path = pd.DataFrame({"x": [p0[0], p1[0]], "y": [p0[1], p1[1]]})
+        sns.lineplot(
+            data=path, x="x", y="y", ax=ax, color=color, linewidth=2.5, linestyle="--", legend=False, estimator=None
+        )
+    else:
+        sns.lineplot(
+            data=line_path(p0, p1, kind),
+            x="x",
+            y="y",
+            ax=ax,
+            color=color,
+            linewidth=2.5,
+            sort=False,
+            legend=False,
+            estimator=None,
+        )
+    mid, step = (p0 + p1) / 2, (p1 - p0) / np.linalg.norm(p1 - p0)
+    if kind == "fermion":  # arrowhead at the middle of the line, pointing along the flow
+        ax.annotate(
+            "",
+            xy=mid + 0.12 * step,
+            xytext=mid - 0.12 * step,
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": color,
+                "lw": 2.5,
+                "mutation_scale": 18,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
+        )
+        centre = loop_centers["left" if src in "ABC" else "right"]
+        away = mid - centre
+        pos = mid + 0.75 * away / np.linalg.norm(away)
+    elif kind == "scalar":
+        pos = mid + np.array([0, 0.6])
+    elif src in points and dst.startswith("y"):
+        pos = p1 + np.array([0.6, 0.35 if p1[1] > 3 else -0.35])
+    else:
+        pos = p0 + np.array([-0.6, 0.4 if p0[1] > 3 else -0.4])
+    ax.text(pos[0], pos[1], label, color=color, **label_kw)
 
 # Interaction vertex dots
-vertex_df = pd.DataFrame({"x": [v1[0], v2[0]], "y": [v1[1], v2[1]]})
-sns.scatterplot(data=vertex_df, x="x", y="y", ax=ax, color=FERMION, s=100, zorder=5, legend=False)
-
-# Particle labels
-lkw_e = {"fontsize": 10, "fontweight": "bold", "ha": "center", "va": "center", "color": FERMION}
-lkw_g = {"fontsize": 10, "fontweight": "bold", "ha": "center", "va": "center", "color": PHOTON}
-ax.text(e_in[0] - 0.04, e_in[1] + 0.04, r"$e^-$", **lkw_e)
-ax.text(e_out[0] + 0.04, e_out[1] + 0.04, r"$e^-$", **lkw_e)
-ax.text(g_in[0] - 0.04, g_in[1] - 0.04, r"$\gamma$", **lkw_g)
-ax.text(g_out[0] + 0.04, g_out[1] - 0.04, r"$\gamma$", **lkw_g)
-ax.text(0.50, 0.63, r"$e^-$ (virtual)", fontsize=8, color=FERMION, ha="center", va="bottom", style="italic")
+vertex_df = pd.DataFrame([points[v] for v in vertex_names], columns=["x", "y"])
+sns.scatterplot(
+    data=vertex_df, x="x", y="y", ax=ax, color=FERMION, s=100, zorder=5, legend=False, edgecolor=PAGE_BG, linewidth=1.2
+)
 
 # Time arrow
 ax.annotate(
     "",
-    xy=(0.90, 0.12),
-    xytext=(0.10, 0.12),
+    xy=(13.0, -0.5),
+    xytext=(5.0, -0.5),
     arrowprops={"arrowstyle": "-|>", "color": INK_MUTED, "lw": 1.5, "mutation_scale": 12},
 )
-ax.text(0.50, 0.08, "time", fontsize=8, color=INK_MUTED, ha="center", style="italic")
+ax.text(9.0, -0.95, "time", fontsize=8, color=INK_MUTED, ha="center", style="italic")
 
 # Separator between main diagram and reference legend
-ax.plot([0.03, 0.97], [0.03, 0.03], color=INK_SOFT, lw=0.5, alpha=0.4)
+ax.plot([0.5, 17.5], [-1.45, -1.45], color=INK_SOFT, lw=0.5, alpha=0.4)
 
-# Elevated card background for reference legend (visual separation)
+# Elevated card background for the line-style key
 legend_card = mpatches.FancyBboxPatch(
-    (0.01, -0.21),
-    0.98,
-    0.23,
+    (0.0, -3.6),
+    18.0,
+    2.05,
     boxstyle="round,pad=0.0",
     facecolor=ELEVATED_BG,
     edgecolor=INK_SOFT,
     linewidth=0.5,
-    alpha=1.0,
     transform=ax.transData,
     zorder=0.5,
 )
 ax.add_patch(legend_card)
 
-# === Reference legend: all 4 particle line styles ===
-ref_y = -0.07
-ref_spans = [(0.05, 0.18), (0.30, 0.43), (0.55, 0.68), (0.80, 0.93)]
-ref_names = ["Fermion\n(solid + arrow)", "Photon\n(wavy)", "Gluon\n(curly)", "Scalar Boson\n(dashed)"]
-ref_cols = [FERMION, PHOTON, GLUON, SCALAR]
+# Key: one glyph per line style
+key_y = -2.3
+key_spans = [(1.0, 3.8), (5.6, 8.4), (10.2, 13.0), (14.4, 17.2)]
+for (x0, x1), (kind, style) in zip(key_spans, STYLE.items(), strict=True):
+    color = style["color"]
+    if kind == "fermion":
+        ax.annotate(
+            "",
+            xy=(x1, key_y),
+            xytext=(x0, key_y),
+            arrowprops={"arrowstyle": "-|>", "color": color, "lw": 2.5, "mutation_scale": 15},
+        )
+    elif kind == "scalar":
+        glyph = pd.DataFrame({"x": [x0, x1], "y": [key_y, key_y]})
+        sns.lineplot(
+            data=glyph, x="x", y="y", ax=ax, color=color, linewidth=2.5, linestyle="--", legend=False, estimator=None
+        )
+    else:
+        sns.lineplot(
+            data=line_path((x0, key_y), (x1, key_y), kind),
+            x="x",
+            y="y",
+            ax=ax,
+            color=color,
+            linewidth=2.5,
+            sort=False,
+            legend=False,
+            estimator=None,
+        )
+    ax.text(
+        (x0 + x1) / 2, key_y - 0.35, style["name"], fontsize=8, ha="center", va="top", color=color, fontweight="bold"
+    )
 
-# Fermion reference
-ax.annotate(
-    "",
-    xy=(ref_spans[0][1], ref_y),
-    xytext=(ref_spans[0][0], ref_y),
-    arrowprops={"arrowstyle": "-|>", "color": FERMION, "lw": 2.5, "mutation_scale": 15},
-)
-
-# Photon reference — wavy
-tr = np.linspace(0, 1, 300)
-xs0, xs1 = ref_spans[1]
-photon_ref = pd.DataFrame({"x": xs0 + tr * (xs1 - xs0), "y": ref_y + 0.018 * np.sin(2 * np.pi * 4 * tr)})
-sns.lineplot(data=photon_ref, x="x", y="y", ax=ax, color=PHOTON, linewidth=2.5, sort=False, legend=False)
-
-# Gluon reference — curly (cycloid parameterization)
-tg = np.linspace(0, 1, 1000)
-xs0, xs1 = ref_spans[2]
-span_g = xs1 - xs0
-n_coils = 4
-r_coil = span_g / (2 * np.pi * n_coils) * 4.0
-phase_g = 2 * np.pi * n_coils * tg
-gluon_ref = pd.DataFrame(
-    {"x": xs0 + tg * span_g + r_coil * np.sin(phase_g), "y": ref_y + r_coil * (1 - np.cos(phase_g))}
-)
-sns.lineplot(data=gluon_ref, x="x", y="y", ax=ax, color=GLUON, linewidth=2.5, sort=False, legend=False)
-
-# Scalar boson reference — dashed
-xs0, xs1 = ref_spans[3]
-boson_ref = pd.DataFrame({"x": [xs0, xs1], "y": [ref_y, ref_y]})
-sns.lineplot(data=boson_ref, x="x", y="y", ax=ax, color=SCALAR, linewidth=2.5, linestyle="--", legend=False)
-
-# Reference labels below each style
-for (xs0, xs1), name, col in zip(ref_spans, ref_names, ref_cols, strict=False):
-    ax.text((xs0 + xs1) / 2, ref_y - 0.05, name, fontsize=8, ha="center", va="top", color=col, fontweight="bold")
-
-# Title — 66 chars, within 67-char baseline so no scaling needed
-title = "Compton Scattering · feynman-basic · python · seaborn · anyplot.ai"
+# Title
+title = "Gluon Fusion to Higgs · feynman-basic · python · seaborn · anyplot.ai"
 ax.set_title(title, fontsize=12, fontweight="medium", color=INK, pad=12)
-ax.set_xlim(-0.05, 1.05)
-ax.set_ylim(-0.24, 1.02)
+ax.set_xlim(-2.0, 20.0)
+ax.set_ylim(-3.7, 7.6)
+ax.set_aspect("equal", adjustable="box")
 ax.axis("off")
 sns.despine(ax=ax, left=True, bottom=True)
 
