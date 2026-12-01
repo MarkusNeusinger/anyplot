@@ -1,7 +1,7 @@
 """ anyplot.ai
 chord-basic: Basic Chord Diagram
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 93/100 | Created: 2026-06-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -26,28 +26,49 @@ from plotnine import (
 # Theme tokens (see prompts/default-style-guide.md "Theme-adaptive Chrome")
 THEME = os.getenv("ANYPLOT_THEME", "light")
 PAGE_BG = "#FAF8F1" if THEME == "light" else "#1A1A17"
-ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
-INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — abstract entities, canonical order, first series #009E73
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD"]
+# Imprint palette — canonical order, first series #009E73
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data — annual migration flows between 6 continents (thousands of people / year)
-# Square directed matrix: M[i, j] = flow FROM entity i TO entity j (diagonal = 0)
-continents = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
-flow_matrix = np.array(
+# Columns: set these to your table's column names
+SOURCE = "Origin"  # role: source
+TARGET = "Destination"  # role: target
+VALUE = "Flow (thousand people / year)"  # role: value
+
+# Data: annual migration flows between 6 continents; replace with your own edge list,
+# for example df = pd.read_csv("flows.csv")
+names = ["Africa", "Asia", "Europe", "N. America", "S. America", "Oceania"]
+# flows[i][j] = flow FROM names[i] TO names[j] (diagonal = 0, no self-flow)
+flows = [
+    [0, 35, 90, 40, 5, 8],
+    [20, 0, 110, 130, 10, 45],
+    [25, 30, 0, 70, 15, 30],
+    [10, 35, 40, 0, 25, 12],
+    [4, 8, 55, 60, 0, 5],
+    [3, 25, 20, 15, 2, 0],
+]
+df = pd.DataFrame(
     [
-        [0, 35, 90, 40, 5, 8],  # Africa -> ...
-        [20, 0, 110, 130, 10, 45],  # Asia -> ...
-        [25, 30, 0, 70, 15, 30],  # Europe -> ...
-        [10, 35, 40, 0, 25, 12],  # N. America -> ...
-        [4, 8, 55, 60, 0, 5],  # S. America -> ...
-        [3, 25, 20, 15, 2, 0],  # Oceania -> ...
-    ],
-    dtype=float,
+        {SOURCE: names[i], TARGET: names[j], VALUE: flows[i][j]}
+        for i in range(len(names))
+        for j in range(len(names))
+        if flows[i][j] > 0
+    ]
 )
+
+# Plot: reads only df and the constants above
+# Columns of the polygon and label tables derived below
+PX, PY, GID = "x", "y", "gid"
+ENTITY = "Continent"
+
+continents = list(dict.fromkeys(df[SOURCE].tolist() + df[TARGET].tolist()))
 n = len(continents)
+flow_matrix = np.nan_to_num(
+    df.pivot_table(index=SOURCE, columns=TARGET, values=VALUE, sort=False, aggfunc="sum")
+    .reindex(index=continents, columns=continents)
+    .to_numpy()
+)
 
 # Chord layout — each entity occupies an arc proportional to its total outflow,
 # subdivided into one slice per destination (d3-style chord geometry)
@@ -75,7 +96,7 @@ for i in range(n):
 # Radii: ribbons attach at R_IN; the entity arc band sits between R_IN and R_OUT
 R_IN = 1.0
 R_OUT = 1.08
-R_LABEL = 1.22
+R_LABEL = 1.14
 
 # Outer entity arc bands (filled annular sectors)
 arc_x, arc_y, arc_gid, arc_entity = [], [], [], []
@@ -91,7 +112,7 @@ for i in range(n):
     arc_gid.extend([f"arc{i}"] * len(xs))
     arc_entity.extend([continents[i]] * len(xs))
 
-arcs_df = pd.DataFrame({"x": arc_x, "y": arc_y, "gid": arc_gid, "entity": arc_entity})
+arcs_df = pd.DataFrame({PX: arc_x, PY: arc_y, GID: arc_gid, ENTITY: arc_entity})
 
 # Ribbons — one per entity pair, ends curve through the circle centre.
 # The dominant flow direction gives the ribbon its colour (its source entity).
@@ -131,36 +152,38 @@ for i in range(n):
         rib_gid.extend([rid] * len(px))
         rib_entity.extend([continents[src]] * len(px))
 
-ribbons_df = pd.DataFrame({"x": rib_x, "y": rib_y, "gid": rib_gid, "entity": rib_entity})
+ribbons_df = pd.DataFrame({PX: rib_x, PY: rib_y, GID: rib_gid, ENTITY: rib_entity})
 
 # Entity labels at the arc midpoints
 mid = (group_a0 + group_a1) / 2
-labels_df = pd.DataFrame({"x": R_LABEL * np.cos(mid), "y": R_LABEL * np.sin(mid), "entity": continents})
+labels_df = pd.DataFrame({PX: R_LABEL * np.cos(mid), PY: R_LABEL * np.sin(mid), ENTITY: continents})
+# Anchor each label on the side facing away from the ring so long names never reach inward
+labels_df["ha"] = np.where(np.cos(mid) > 0.3, "left", np.where(np.cos(mid) < -0.3, "right", "center"))
+labels_df["va"] = np.where(np.abs(np.cos(mid)) <= 0.3, np.where(np.sin(mid) > 0, "bottom", "top"), "center")
+label_layers = [
+    geom_text(g, aes(x=PX, y=PY, label=ENTITY), color=INK, size=9, fontweight="bold", ha=ha, va=va)
+    for (ha, va), g in labels_df.groupby(["ha", "va"])
+]
 
 # Keep the legend / fill order stable
-cat = pd.Categorical(continents, categories=continents, ordered=True)
-arcs_df["entity"] = pd.Categorical(arcs_df["entity"], categories=continents)
-ribbons_df["entity"] = pd.Categorical(ribbons_df["entity"], categories=continents)
+arcs_df[ENTITY] = pd.Categorical(arcs_df[ENTITY], categories=continents)
+ribbons_df[ENTITY] = pd.Categorical(ribbons_df[ENTITY], categories=continents)
 
-# Plot
 plot = (
     ggplot()
-    + geom_polygon(arcs_df, aes(x="x", y="y", group="gid", fill="entity"), color=PAGE_BG, size=0.2)
-    + geom_polygon(ribbons_df, aes(x="x", y="y", group="gid", fill="entity"), color=PAGE_BG, size=0.15, alpha=0.6)
-    + geom_text(labels_df, aes(x="x", y="y", label="entity"), color=INK, size=6.5, fontweight="bold")
-    + scale_fill_manual(values=IMPRINT_PALETTE, limits=list(cat.categories))
-    + coord_fixed(ratio=1, xlim=(-1.4, 1.4), ylim=(-1.4, 1.4))
-    + labs(title="chord-basic · python · plotnine · anyplot.ai", fill="Continent")
+    + geom_polygon(arcs_df, aes(x=PX, y=PY, group=GID, fill=ENTITY), color=PAGE_BG, size=0.2)
+    + geom_polygon(ribbons_df, aes(x=PX, y=PY, group=GID, fill=ENTITY), color=PAGE_BG, size=0.15, alpha=0.6)
+    + label_layers
+    + scale_fill_manual(values=IMPRINT_PALETTE, limits=continents)
+    + coord_fixed(ratio=1, xlim=(-1.45, 1.45), ylim=(-1.45, 1.45))
+    + labs(title="chord-basic · python · plotnine · anyplot.ai")
     + theme_void()
     + theme(
         figure_size=(6, 6),
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
-        legend_background=element_rect(fill=ELEVATED_BG, color=INK_SOFT),
-        legend_key=element_rect(fill=ELEVATED_BG, color=ELEVATED_BG),
-        plot_title=element_text(size=12, color=INK, ha="center"),
-        legend_title=element_text(size=10, color=INK),
-        legend_text=element_text(size=9, color=INK_SOFT),
+        legend_position="none",
+        plot_title=element_text(size=12, color=INK, ha="center", margin={"t": 12, "b": 8}),
     )
 )
 

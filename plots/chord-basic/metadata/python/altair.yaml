@@ -12,53 +12,43 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/chord-bas
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/chord-basic/python/altair/plot-dark.html
-quality_score: 90
+quality_score: 84
 review:
   strengths:
-  - 'Genuinely sophisticated from-scratch chord diagram in Altair (a grammar-of-graphics
-    library with no native chord support): outer arc-ring polygons, quadratic-bezier
-    chord ribbons, and per-entity angular layout all hand-computed.'
-  - 'First categorical series Europe is brand green #009E73 and the full Imprint canonical
-    palette (positions 1-6) is applied; data colors are identical across light and
-    dark renders with only chrome flipping.'
-  - 'Backgrounds are exactly theme-correct (#FAF8F1 light / #1A1A17 dark); all chrome
-    (title, subtitle, color-coded entity labels, muted totals, Top Flows callout)
-    is readable in both themes with no dark-on-dark or light-on-light failures.'
-  - 'Real interactivity for an interactive library: alt.selection_point on pointerover
-    highlights chords, plus per-chord tooltips (From/To/Flow) — no fake/simulated
-    UI.'
-  - 'Strong spec compliance: bidirectional flows render as separate ribbons, chord
-    width is proportional to value, each entity has a distinct color, and entity totals
-    are annotated.'
-  - Direct color-coded labeling replaces a redundant legend cleanly; chrome is refined
-    (no axes, no grid, generous whitespace, arc gaps).
-  - Canvas lands exactly on the 2400x2400 square target via pad-only (no crop); KISS
-    top-level script, deterministic data, clean imports.
+  - Chord ribbons and arc ring are computed polygons handed to Altair as data, so
+    Altair draws every mark
+  - Arc length grows with total flow, chord widths are proportional at both ends,
+    and bidirectional pairs are separate chords
+  - 'One Imprint color per continent with Europe in #009E73, translucent chords, entity-colored
+    labels in place of a legend, identical data colors in both themes'
+  - selection_point hover with conditional opacity and From/To/Flow tooltips in the
+    HTML
+  - The ring fills the square canvas with all labels inside it
   weaknesses:
-  - The central chord tangle is visually busy — with 15 overlapping translucent ribbons
-    it is hard to trace an individual corridor end-to-end. This is partly inherent
-    to chord diagrams, but slightly higher gap spacing or stronger major/minor contrast
-    would aid readability.
-  - The major/minor visual hierarchy (opacity 0.6 vs 0.45) is subtle and barely perceptible
-    in the static PNG, so the 'dominant corridors highlighted' storytelling promise
-    lands weakly without the hover interaction.
-  - The circle sits slightly low-and-center of the square canvas, leaving more whitespace
-    at the upper-right; the Top Flows callout fills it but balance is imperfect.
+  - 'SC-01 (both): a ''Top Flows'' callout listing the two strongest corridors sits
+    top left, an annotation of the strongest flow the basic variant excludes (C5)
+    → remove it. Likely cause: the top-flow callout text layer.'
+  - 'SC-01 (both): chords are split into major (opacity 0.6) and minor (0.45) groups
+    to highlight dominant corridors, a highlight the basic variant excludes (C5) →
+    one opacity for all chords. Likely cause: the major/minor chord layers built from
+    value_threshold.'
+  - 'Suggestion: once the callout is gone, the subtitle could state the unit instead
+    of promising highlighted corridors.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1) — not pure white, correct.
-      Chrome: title "chord-basic · python · altair · anyplot.ai" in near-black, large and crisp; grey subtitle "Migration between continents — dominant corridors highlighted" readable; "Top Flows" callout (bold black heading + two grey flow lines) top-left, readable; entity labels printed in their own entity colors (Europe green, North America purple, Asia blue, Africa amber, South America red, Oceania teal) with muted-grey "(NNNk)" totals beneath — all clearly legible.
-      Data: six colored outer arcs around the ring; chord ribbons colored by source. First series Europe = #009E73 brand green confirmed. Imprint palette throughout.
-      Legibility verdict: PASS — all text crisp against the off-white surface.
+      Background: warm off-white #FAF8F1.
+      Chrome: bold near-black title, grey subtitle "Migration between continents — dominant corridors highlighted", a "Top Flows" callout top left (Africa → Europe: 55k, South America → North America: 50k), entity labels in their own colors with grey totals such as "(239k)" beneath; all readable.
+      Data: six arcs sized by total flow, 15 chords colored by source with Europe in #009E73; the top 30 % of flows drawn at higher opacity than the rest. The ring fills the square canvas well.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17) — not pure black, correct.
-      Chrome: title in off-white (#F0EFE8), subtitle and Top Flows lines in soft/muted grey, all clearly readable; entity labels remain in their identical entity colors with muted-grey totals — readable, no dark-on-dark failure.
-      Data: arc and chord colors are identical to the light render (only chrome flipped). Europe green #009E73 reads well on the dark surface; all six entity colors remain distinct.
-      Legibility verdict: PASS — no dark-on-dark text; all elements distinguishable.
+      Background: warm near-black #1A1A17.
+      Chrome: off-white title, light-grey subtitle, callout and totals, entity labels in identical colors; no dark-on-dark text.
+      Data: arc and chord colors identical to the light render, translucent chords distinguishable on the dark surface.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
@@ -66,102 +56,96 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All text explicitly sized and readable in both themes; entity labels,
-          totals, title, subtitle, and callout all crisp.
+        comment: All text explicitly sized and readable in both themes
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: No text collisions; central ribbon tangle is busy but inherent to
-          chord diagrams and handled with translucency.
+        comment: No text collisions; chord crossings expected (C6)
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Arcs and chords visible; major/minor opacity differentiation present
-          but subtle in static PNG.
+        comment: Arcs and chords clearly visible
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint CVD-safe palette; no red-green-only signal.
+        comment: Imprint palette, labelled entities
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exact 2400x2400 square via pad-only; gate passed. Minor vertical
-          offset only.
+        comment: Ring fills the square canvas well, labels inside the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Mandated title format with descriptive subtitle; color-coded labels
-          stand in for axes/legend.
+        comment: Mandated title with descriptive subtitle; totals carry the k unit
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; full Imprint canonical order; backgrounds
-          exact; both renders theme-correct.'
+        comment: 'Europe #009E73, Imprint order, theme-correct backgrounds'
     design_excellence:
-      score: 15
+      score: 10
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 7
+        score: 5
         max: 8
-        passed: true
-        comment: From-scratch bezier chords, arc ring, totals, callout — well above
-          generic defaults.
+        passed: false
+        comment: Entity-colored bold labels with muted totals give a clear hierarchy
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: No axes/grid, arc gaps, generous whitespace.
+        passed: false
+        comment: Arc gaps and a gap between ring and chord ends
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Top Flows callout + major/minor hierarchy guide the eye, though hierarchy
-          is subtle in PNG.
+        passed: false
+        comment: The Top Flows callout and the major/minor opacity split are additions
+          the basic variant excludes and earn no credit
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
         name: Plot Type
-        score: 5
+        score: 3
         max: 5
-        passed: true
-        comment: Correct chord diagram.
+        passed: false
+        comment: Top Flows callout and a major/minor chord highlight are unasked additions
+          on a -basic spec (C5)
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Distinct entity colors, proportional widths, bidirectional separate
-          chords, hover tooltips.
+        comment: Distinct colors, proportional widths, bidirectional chords, hover
+          tooltips
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: source/target/value mapped correctly.
+        comment: Arc length from totals, chord widths from values
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format exact; color-coded labels serve as legend.
+        comment: Mandated title; colored labels act as the key
     data_quality:
       score: 15
       max: 15
@@ -171,19 +155,19 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Multiple entities, bidirectional flows, varying widths, totals.
+        comment: Six entities, 15 flows, bidirectional pairs
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Continent migration flows — plausible and neutral.
+        comment: Continental migration, neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 12-55k flow values, sensible totals.
+        comment: 12-55k flows, totals consistent with the data
     code_quality:
       score: 10
       max: 10
@@ -193,50 +177,59 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top-level script, no functions/classes.
+        comment: Top-level script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Deterministic hardcoded data.
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, altair, numpy, pandas, PIL all used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; real interactivity, no fake UI.
+        comment: Needed geometry only, real interactivity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; pad-only to target.
-    library_features:
-      score: 7
+        comment: plot-{THEME}.png and .html, pad-only
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Layer composition, encodings, scales, selection_point — idiomatic
-          given the constraint.
+        passed: false
+        comment: Layered charts, shared scales, order/detail encodings, alt.condition
+          on a selection
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: Interactive hover selection + tooltips + layered Vega-Lite; distinctive
-          Altair usage.
+        passed: false
+        comment: selection_point hover highlight with tooltips; the major/minor split
+          is an excluded addition and earns nothing
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  last_kept:
+    pr: 15867
+    code: regression
+    note: '#15867 was kept because the review found it worse than the live version
+      here: The ring is smaller on the canvas (about 60 % of the width instead of
+      about 65 %) with wide empty bands above and below (layout, both renders). Keep
+      these as the live version has them.'
 impl_tags:
   dependencies:
   - pillow
