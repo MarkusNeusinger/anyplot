@@ -2,9 +2,9 @@ library: plotly
 language: python
 specification_id: heatmap-risk-matrix
 created: '2026-03-17T21:53:52Z'
-updated: '2026-12-01T20:57:41Z'
+updated: '2026-12-01T21:05:26Z'
 generated_by: claude-sonnet
-workflow_run: 46741720825
+workflow_run: 46743770019
 issue: 4567
 language_version: 3.14.10
 library_version: 7.1.0
@@ -25,108 +25,122 @@ review:
     delineating every cell in both themes
   - Rich per-risk hovertemplate (likelihood term, impact term, score, zone, category)
     in the HTML output
+  - Risk labels drawn in the theme's INK token read clearly on every cell tint in
+    both themes
   weaknesses:
-  - 'VQ-01 (dark): the Financial risk labels (Budget Overrun, Market Shift, Vendor
-    Failure, Regulatory) are drawn in #4467A3 on the dark-brown and olive cell tints,
-    about 2:1 contrast, and read faintly → a label color with at least 3:1 against
-    the cell, e.g. INK text or a page-colored text halo on the category label. Likely
-    cause: textfont color set to the category color for every theme.'
+  - 'VQ-02 (both): the end of the ''Vendor Failure'' label touches the left tip of
+    the Regulatory diamond in the shared Unlikely×Major cell → clear it by at least
+    4 px. Likely cause: the two-risk JITTER offsets (-0.20, +0.20)/(+0.20, -0.02)
+    put the Regulatory marker beside the ''top center'' label of the adjacent Moderate
+    cell; a smaller horizontal jitter offset or a ''top left'' label for the jittered
+    marker would clear it.'
+  - 'VQ-03 (both): the Risk Zones legend swatches are drawn at opacity 0.55 while
+    the cell tints are 0.20–0.25, so the swatches are visibly more saturated than
+    the cells they explain (e.g. Low #72C9AF swatch vs pale #C4E4D6 cell on light)
+    → swatch opacity equal to the cell alpha of the theme. Likely cause: marker opacity
+    0.55 in the zone legend traces.'
   - 'Suggestion: the band between the subtitle and the top row of cells is wide; the
     grid could start higher and grow.'
-  - 'Suggestion: a slightly larger subtitle would balance the 16 pt title.'
+  - 'Suggestion: the Medium and High cell tints are close at alpha 0.20–0.25; a slightly
+    stronger tint would make the zone steps read faster.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, not pure white.
-      Chrome: title 'heatmap-risk-matrix · python · plotly · anyplot.ai' in dark ink with a muted subtitle 'Enterprise Risk Assessment — Likelihood vs Impact Matrix', set with a clear top margin; axis titles 'Impact Severity →' and '← Likelihood'; tick terms Negligible→Catastrophic and Rare→Almost Certain in soft ink; legend box on the elevated surface with Operational/Technical/Financial and a 'Risk Zones' group (Low 1–4, Medium 5–9, High 10–16, Critical 20–25). All readable.
-      Data: 5x5 grid of pale tints — green bottom-left, amber, ochre, rose-red top-right — separated by page-colored gutters; bold score numbers in the bottom-right corner of every cell, clear of all labels; 12 risks as green squares (Operational, #009E73), lavender circles (Technical), blue diamonds (Financial) with ink outlines thicker in higher zones; bold category-colored name labels; no text collisions.
+      Chrome: title 'heatmap-risk-matrix · python · plotly · anyplot.ai' in dark ink with muted subtitle 'Enterprise Risk Assessment — Likelihood vs Impact Matrix'; axis titles 'Impact Severity →' and '← Likelihood'; tick terms Negligible→Catastrophic and Rare→Almost Certain in soft ink; legend on the elevated surface with Operational/Technical/Financial and a 'Risk Zones' group (Low 1–4, Medium 5–9, High 10–16, Critical 20–25). All readable.
+      Data: 5x5 grid of pale tints — green bottom-left, cream, beige, rose top-right — separated by page-colored gutters; bold muted score numbers in each cell's bottom-right corner; 12 risks as green squares (Operational, #009E73), lavender circles (Technical), blue diamonds (Financial) with ink outlines thicker in higher zones; all risk labels bold dark ink. 'Vendor Failure' label ends against the Regulatory diamond tip; zone legend swatches are more saturated than the cells.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, not pure black.
-      Chrome: title, subtitle, axis titles, ticks and legend flip to light ink; legend on #242420; no dark-on-dark chrome.
-      Data: zone tints become deep green, olive, brown and maroon; marker colors identical to the light render, outlines flip to light ink; brand green clearly visible. The blue Financial labels (Budget Overrun, Market Shift, Vendor Failure, Regulatory) read faintly on the brown/olive cells.
-      Legibility verdict: PASS with a weakness (blue Financial labels low-contrast on dark cells)
+      Chrome: title, subtitle, axis titles, ticks and legend flip to light ink; legend on #242420; no dark-on-dark text.
+      Data: zone tints become deep green, olive, brown and maroon; marker fills identical to the light render, outlines flip to light ink; brand green clearly visible; risk labels in light ink, readable on every cell.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: 'All sizes explicit; but Financial labels in #4467A3 on the dark-brown/olive
-          cells of the dark render read with low contrast (defect line)'
+        passed: true
+        comment: Sizes explicit; risk labels in INK, title, ticks and legend all readable
+          on every cell tint in both themes
       - id: VQ-02
         name: No Overlap
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 'No text collisions: score numbers moved to the cell bottom-right,
-          clear of every risk label; Vendor Failure label sits close to but clear
-          of the Regulatory diamond'
+        passed: false
+        comment: The 'Vendor Failure' label's last letter touches the left tip of
+          the Regulatory diamond in the shared Unlikely×Major cell (defect line);
+          all other text clear
       - id: VQ-03
         name: Element Visibility
-        score: 6
+        score: 5
         max: 6
-        passed: true
-        comment: 22 px markers with ink outlines are prominent for 12 sparse risks;
-          legend glyphs match marks in both themes
+        passed: false
+        comment: 22 px outlined markers prominent for 12 sparse risks; category legend
+          glyphs match the marks; but the Risk Zones swatches are drawn at opacity
+          0.55 while the cells are at 0.20–0.25, so the swatches do not match the
+          cell tints (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Category encoded by shape and color; zone severity by outline width;
-          no red-green as sole signal
+        comment: Category double-encoded by shape and color; zone severity also shown
+          by score numbers and outline width; no red-green as sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square canvas well used; title has breathing room at the top; legend
-          fits on the right; nothing cut off
+        comment: Square 2400×2400 canvas; grid and legend fill it with nothing cut
+          off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Impact Severity →'' and ''← Likelihood'' descriptive and directional;
-          ordinal scale needs no unit'
+        comment: '''Impact Severity →'' and ''← Likelihood'' are descriptive and directional;
+          an ordinal scale needs no unit'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'Categories use Imprint positions 1–3 (#009E73, #C475FD, #4467A3);
-          zones use green/amber/ochre/red per the spec''s traffic-light gradient (semantic
-          exception); backgrounds #FAF8F1/#1A1A17; chrome flips correctly'
+          the zones use green / amber anchor / ochre / matte red as the traffic-light
+          semantic exception the spec asks for; backgrounds #FAF8F1 / #1A1A17; chrome
+          flips correctly'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: 'Beyond baseline: per-cell score numbers in muted ink as a quiet
-          secondary layer, elevated legend surface with grouped zone section'
+        passed: false
+        comment: 'Beyond the baseline: per-cell score numbers in bold muted ink as
+          a quiet secondary layer, a muted subtitle and an elevated legend surface
+          with a titled zone group'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Page-colored cell gutters, score numbers tucked into a consistent
-          bottom-right corner clear of every label, labels placed by cell parity
+        passed: false
+        comment: Page-colored gutters between the cells, score numbers tucked into
+          one consistent bottom-right corner, labels alternating top/bottom by impact
+          parity to break row crowding
       - id: DE-03
         name: Data Storytelling
         score: 3
         max: 6
-        passed: true
-        comment: Outline width grows with zone severity, so Cyber Attack in the critical
-          cell carries the heaviest marker and draws the eye
+        passed: false
+        comment: Marker outline width grows with zone severity, so Cyber Attack in
+          the Critical cell carries the heaviest outline and draws the eye
     spec_compliance:
       score: 15
       max: 15
@@ -136,30 +150,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 5x5 risk matrix with zone-colored cells and labeled risk markers
-          — correct type
+        comment: 5x5 risk matrix with score-colored cells and labeled risk markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Gradient by score, descriptive tick terms in order, labeled markers,
-          jitter in the shared Unlikely×Major cell, zone legend with ranges, page-colored
-          gutters delineate every cell — all present
+        comment: Gradient by score, descriptive tick terms in order (C1), page-colored
+          gutters delineate every cell, labeled markers, jitter in the shared Unlikely×Major
+          cell, zone legend with ranges (C3), category legend (C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Impact on x, Likelihood on y; each marker inside its own cell, jitter
-          stays within the cell
+        comment: Impact on x, Likelihood on y; every marker sits inside its own cell,
+          the jitter stays within the cell
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; legend names categories and Risk Zones with
-          score ranges
+        comment: Title 'heatmap-risk-matrix · python · plotly · anyplot.ai' correct;
+          legend names categories and Risk Zones with score ranges
     data_quality:
       score: 15
       max: 15
@@ -169,23 +182,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Risks in all zones except an empty Critical 25 (allowed), three categories,
+        comment: Risks in Low-adjacent, Medium, High and Critical cells, three categories,
           one shared cell showing jitter
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Enterprise risk register (Supply Chain, Data Breach, Cyber Attack…)
-          — realistic and neutral
+        comment: Enterprise risk register (Supply Chain, Data Breach, Cyber Attack,
+          Budget Overrun…) — realistic and neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: every cell score equals likelihood × impact (e.g. Likely×Catastrophic
-          = 20, Critical; Almost Certain×Moderate = 15, High); zone boundaries 4/9/16
-          match the legend'
+        comment: 'Checked: every cell number equals likelihood × impact (Likely×Catastrophic
+          = 20 Critical, Almost Certain×Moderate = 15 High, Rare×Catastrophic = 5
+          Medium); zone bounds 4/9/16 match the legend ranges'
     code_quality:
       score: 10
       max: 10
@@ -195,7 +208,7 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Top to bottom; one short zone_of helper above first use
+        comment: Reads top to bottom; one short zone_of helper above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -213,13 +226,14 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; jitter table and groupby cumcount are compact
+        comment: Appropriate complexity; jitter table with groupby cumcount is compact
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current plotly API
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html with the current plotly
+          API
     library_mastery:
       score: 6
       max: 10
@@ -228,31 +242,31 @@ review:
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Idiomatic go.Figure with add_shape(layer='below'), per-trace legendgroup,
-          hovertemplate
+        passed: false
+        comment: Idiomatic go.Figure with add_shape(layer='below'), per-trace legendgroup
+          and hovertemplate
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
+        passed: false
         comment: legendgrouptitle builds a two-section legend (categories + Risk Zones)
-          natively; rich hovertemplate per risk in the HTML
+          natively; rich per-risk hovertemplate in the HTML
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
-  rendered_at: '2026-12-01T20:53:49Z'
+  rendered_at: '2026-12-01T21:01:51Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - manual-ticks
   - custom-legend
+  - layer-composition
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - iteration-over-groups
-  - explicit-figure
   dataprep: []
   styling:
   - alpha-blending

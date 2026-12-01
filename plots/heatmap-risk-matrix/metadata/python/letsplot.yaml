@@ -2,53 +2,57 @@ library: letsplot
 language: python
 specification_id: heatmap-risk-matrix
 created: '2026-03-17T21:56:02Z'
-updated: '2026-06-20T06:29:22Z'
+updated: '2026-12-01T21:07:58Z'
 generated_by: claude-sonnet
-workflow_run: 27862039334
+workflow_run: 46743785161
 issue: 4567
-language_version: 3.13.14
-library_version: 4.10.1
+language_version: 3.14.10
+library_version: 4.11.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/letsplot/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/letsplot/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/letsplot/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-risk-matrix/python/letsplot/plot-dark.html
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - 'Full spec compliance: all 5 required features implemented (zone gradient, descriptive
-    axis labels, per-cell jitter, zone legend, grid lines)'
-  - Semantic color mapping for risk zones uses Imprint palette members correctly (green=safe,
-    amber=caution, ochre=elevated, red=critical)
-  - Categorical series correctly follows Imprint order (Technical=#009E73 first, Financial=#C475FD,
-    Operational=#4467A3)
-  - Realistic IT project management scenario with 15 well-distributed risk items across
-    all four risk zones
-  - layer_tooltips() with structured .line() chains adds genuine interactive value
-    to the HTML export
-  - Theme-adaptive chrome correctly implemented in both light and dark renders — no
-    dark-on-dark failures
+  - Page-colored tile gutters delineate all 25 cells cleanly in both themes
+  - Risk names in geom_label boxes on the elevated surface stay readable on every
+    zone color in both renders
+  - Zone legend with score ranges (Low 1–4 … Critical 20–25) agrees with the cell
+    colors; Category legend explains marker colors
+  - layer_tooltips().line() adds name, category and score to the HTML tooltips
+  - Vectorised jitter slots via groupby().cumcount() keep co-located risks inside
+    their cell
+  - Marker size by risk score draws the eye to the red Critical corner
   weaknesses:
-  - 'Label crowding in the top-right Critical zone: Data Breach, Server Outage, and
-    Cyber Attack labels are tightly packed near x=3-5, y=5 — increase label y-buffer
-    or reduce label font size to size=6 for cells with 2+ items or extend y-limit
-    to [0.3, 5.7]'
-  - DE-01 could reach 6/8 by adding thin ink-colored stroke outline to category markers
-    (stroke=0.8) for better definition of ochre/lavender markers against mid-tone
-    zone backgrounds at smaller display sizes
-  - DE-02 could reach 6/6 by increasing legend and plot margin padding slightly to
-    give more breathing room around the chart frame
+  - 'VQ-03 (both): the Technical ''Power Outage'' marker is drawn in #009E73 on the
+    Low cell, whose fill is the same #009E73, and disappears (only its label shows)
+    → a marker that stands apart from its cell, e.g. a page- or ink-colored outline
+    on every marker (stroke about 1 in INK/PAGE_BG). Likely cause: category_colors
+    gives Technical IMPRINT_PALETTE[0], identical to the Low zone color, and geom_point
+    has no stroke.'
+  - 'VQ-02 (both): risk markers cover the cell score digits (''15'', ''20'', ''25'',
+    ''12'', ''10'' half hidden) → digits fully readable beside the markers, e.g. smaller
+    digits placed in a cell corner. Likely cause: geom_text for score_label at the
+    cell center, same position as the unjittered markers.'
+  - 'VQ-01 (dark): the cell score digits in rgba(255,255,255,0.28) read faint on the
+    #DDCC77 Medium cells (''5'' in Almost Certain / Negligible) → a contrast of at
+    least 3:1 on every zone fill. Likely cause: SCORE_TEXT white at 0.28 alpha for
+    the dark theme.'
+  - 'Suggestion: the x-axis line floats far below the grid with no y-axis partner;
+    dropping it (axis_line=element_blank()) would tighten the frame.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light surface
-      Chrome: Title "heatmap-risk-matrix · python · letsplot · anyplot.ai" in bold dark ink, fully readable. Subtitle in muted ink, readable. Axis labels "Likelihood" (x) and "Impact" (y) in bold dark text, readable. Y-axis ticks (Negligible, Minor, Moderate, Major, Catastrophic) and X-axis ticks (Rare, Unlikely, Possible, Likely, Almost Certain) in secondary ink color, readable. Legend text in secondary ink, readable.
-      Data: Zone tiles in green (#009E73 Low), amber-yellow (#DDCC77 Medium), ochre-brown (#BD8233 High), matte-red (#AE3030 Critical). Category markers in #009E73 (Technical, first series), #C475FD (Financial), #4467A3 (Operational). Semi-transparent score numbers in each cell. Marker sizes scale with risk score (range 4-12).
-      Legibility verdict: PASS — all text readable against light background, no light-on-light failures.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'heatmap-risk-matrix · python · letsplot · anyplot.ai' bold dark ink, muted subtitle, bold axis titles Likelihood / Impact, tick terms Rare..Almost Certain and Negligible..Catastrophic in soft ink, Risk Level and Category legends on elevated boxes; all readable.
+      Data: 5x5 tiles in green #009E73 / amber #DDCC77 / ochre #BD8233 / red #AE3030 by L x I, separated by page-colored gutters; ghosted score digits per cell; 15 markers in #009E73 (Technical), #C475FD (Financial), #4467A3 (Operational) sized by score; names in light boxes. The Technical 'Power Outage' marker on the green Low cell is invisible; markers cover several score digits.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark surface
-      Chrome: Title, subtitle, axis labels, axis ticks all render in light cream tones (#F0EFE8 / #B8B7B0). All text clearly readable against the dark background. Legend text is light-colored. No dark-on-dark failures detected.
-      Data: Zone fill colors identical to light render (green/amber/ochre/red unchanged). Category marker colors identical (green/lavender/blue). Score numbers in cells render as faint semi-transparent white, discernible. Risk labels render in cream/light text (INK token adapts to #F0EFE8 on dark).
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures.
+      Background: warm near-black #1A1A17.
+      Chrome: title, subtitle, axis titles, ticks and legend text in light ink; legends on #242420 boxes; no dark-on-dark text.
+      Data: tile and marker colors identical to the light render; gutters in the dark page color; risk names in dark boxes with light text, readable on every zone; score digits in faint white, weak on the amber cells.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 26
@@ -59,59 +63,59 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: All font sizes explicitly set (axis_title=12, axis_text=10, plot_title=16,
-          geom_text sizes per layer). Readable in both themes. Minor deduction for
-          label density in crowded cells.
+        comment: 'Sizes set explicitly (title 16, axis titles 12, ticks 10, risk labels
+          6 in elevated boxes) and readable in both themes; the cell score digits
+          in white at 0.28 alpha read faint on the #DDCC77 Medium cells of the dark
+          render (defect line)'
       - id: VQ-02
         name: No Overlap
-        score: 4
-        max: 6
-        passed: true
-        comment: Alternating y-nudge reduces collisions meaningfully but top-right
-          Critical zone (Data Breach/Server Outage/Cyber Attack near x=3-5, y=5) remains
-          visually tight. Main content readable.
-      - id: VQ-03
-        name: Element Visibility
         score: 5
         max: 6
         passed: true
-        comment: Markers sized by risk score (range=[4,12]) clearly visible. Semi-transparent
-          score text in cells adds context. Minor deduction for smallest markers (size~4)
-          being subtly small in low-risk cells.
+        comment: Risk labels in their boxes collide with nothing, but the risk markers
+          sit on the cell score digits and cover half of '15', '20', '25', '12', '10'
+          (defect line)
+      - id: VQ-03
+        name: Element Visibility
+        score: 4
+        max: 6
+        passed: true
+        comment: Markers sized 4-12 by score and visible on most cells, but the Technical
+          'Power Outage' marker (#009E73) on the Low cell (#009E73) is invisible in
+          both renders (defect line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Technical/Financial/Operational use three perceptually distinct Imprint
-          hues. No red-green as sole signal for categorical layer. Zone gradient distinguishable
-          under CVD.
+        comment: Three distinct Imprint hues for categories; the zone gradient is
+          backed by zone names in the legend and score digits, so red-green is not
+          the sole signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas correctly chosen for 5x5 symmetric grid.
-          Plot fills ~75% of canvas with balanced margins. Legend positioned clearly
-          to the right. No waste or cramping.
+        comment: Square 2400x2400 canvas suits the 5x5 grid; grid and both legends
+          use the canvas with balanced margins; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Both axes use descriptive labels with full tick text (Rare to Almost
-          Certain; Negligible to Catastrophic). Title and subtitle informative.
+        comment: Likelihood / Impact axis titles with descriptive tick terms; subtitle
+          explains score and size
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'Zone fills use Imprint semantic mapping (green=Low, amber=Medium,
-          ochre=High, red=Critical). Categorical series correctly uses #009E73 first
-          (Technical), then #C475FD (Financial), #4467A3 (Operational). Backgrounds
-          are #FAF8F1/#1A1A17. Chrome is theme-adaptive in both renders.'
+        comment: 'Zones use semantic anchors green #009E73, amber #DDCC77, ochre #BD8233,
+          red #AE3030 (labels Low..Critical make the mapping obvious); categories
+          take Imprint positions 1-3 in order; backgrounds #FAF8F1 / #1A1A17; tile
+          gutters in the page color in both themes'
     design_excellence:
-      score: 13
+      score: 11
       max: 20
       items:
       - id: DE-01
@@ -119,27 +123,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Intentional hierarchy: green-to-red zone gradient communicates risk
-          severity immediately. Semi-transparent score numbers overlay is a thoughtful
-          detail. Marker size encoding by risk score adds third dimension. Above configured-default
-          level but not publication-ready.'
+        comment: 'Raised from 4: label boxes in the elevated surface token at 0.9
+          alpha keep names readable on every zone color; ghosted score digits form
+          a quiet second layer under the markers'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Grid blanked (appropriate for heatmap). White cell borders provide
-          clean delineation. Custom legend with zone ranges well-formatted. Some refinement
-          visible above defaults.
+        comment: 'Raised from 2: page-colored 1.5-width gutters between tiles replace
+          grid lines and read as a clean matrix in both themes; panel frame dropped'
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Green-to-red zone gradient creates immediate risk narrative. Large
-          markers in Critical zone draw eye to highest-priority risks (Cyber Attack
-          score=25, Server Outage score=20). Marker size scaling reinforces story.
-          Above default display level.
+        comment: 'Raised from 2: marker size by risk score makes Cyber Attack and
+          Server Outage the focal points in the red corner'
     spec_compliance:
       score: 15
       max: 15
@@ -149,32 +149,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 5x5 grid heatmap with zone-colored tiles and overlaid labeled markers.
-          Exactly matches spec.
+        comment: 5x5 risk matrix heatmap with labeled risk markers
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All features present: green-yellow-orange-red gradient, Likelihood
-          axis with Rare-Almost Certain labels, Impact axis with Negligible-Catastrophic
-          labels, labeled markers with per-cell jitter, zone legend with score ranges,
-          white grid borders delineating cells.'
+        comment: 'All Notes met: green-yellow-orange-red gradient by L x I, descriptive
+          axis terms in order, labeled markers with per-cell jitter logic, zone legend
+          with ranges, delineated cells; C1-C5 shown (C4''s marker visibility gap
+          is scored in VQ-03)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=Likelihood, Y=Impact correctly mapped. All 15 risk items visible
-          across full range of both axes.
+        comment: Likelihood on x, Impact on y, every marker at its cell; no displacement
+          of marks (only label positions are offset)
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: ''heatmap-risk-matrix · python · letsplot · anyplot.ai''
-          correct. Legend shows Risk Level (zone fills with score ranges) and Category
-          (marker colors). Labels correct.'
+        comment: Title in the mandated format; Risk Level legend with ranges and Category
+          legend for marker colors; size explained in the subtitle
     data_quality:
       score: 15
       max: 15
@@ -184,26 +182,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All four risk zones populated. Multiple items per cell demonstrates
-          jitter. All five likelihood and impact levels represented. Full 5x5 space
-          explored.
+        comment: All four zones populated, 15 risks across all five levels of each
+          axis, three categories; no two risks share a cell, so jitter is not triggered
+          (a condition the data does not meet, no deduction)
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: IT project management scenario with 15 real risk items (Server Outage,
-          Data Breach, Budget Overrun, Cyber Attack, etc.) across Technical, Financial,
-          Operational categories. Standard enterprise risk management context, neutral.
+        comment: Plausible, neutral IT project risk register (Server Outage, Data
+          Breach, Scope Creep, Currency Risk)
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Risk scores are correct products of likelihood x impact. Zone boundaries
-          (1-4, 5-9, 10-16, 20-25) align with ISO 31000-style standard thresholds.
-          Individual risk assignments realistic (e.g., Cyber Attack L=5, I=5, score=25
-          Critical).
+        comment: 'Checked: Cyber Attack 5x5=25 sits in Critical red, Server Outage
+          4x5=20 Critical, Scope Creep 5x2=10 High, Power Outage 2x1=2 Low; zone thresholds
+          4/9/16/25 match the Notes'
     code_quality:
       score: 10
       max: 10
@@ -213,36 +209,35 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear: imports → tokens → data → plot → save. No functions or classes.'
+        comment: Imports -> tokens -> data -> plot -> save; one short zone_of helper
+          above its first use
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: Fully deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, pandas, lets_plot — all used, none extra.
+        comment: os, numpy, pandas, lets_plot all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, readable code. Jitter mechanism via cell-count dictionary
-          is concise and correct. Label-nudge logic serves clear visual purpose. No
-          fake interactivity.
+        comment: groupby().cumcount() for the jitter slot and rank() for the label
+          stagger; no hand-written loops
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html using current letsplot
-          API.
+        comment: ggsave plot-{THEME}.png (scale=4) and plot-{THEME}.html
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -250,31 +245,31 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: Uses ggplot grammar correctly with layered geoms, scale_*_manual(),
-          labs(), custom theme() with element_* functions, ggsize(), ggsave(scale=4).
-          Uses layer_tooltips().line() — letsplot-idiomatic tooltip builder pattern.
+        comment: 'Raised from 3: layered grammar with geom_tile/geom_text/geom_point/geom_label,
+          scale_*_manual with breaks and labels, theme() with element_* tokens'
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: layer_tooltips() with structured .line() chains is distinctly lets-plot.
-          Dual PNG+HTML output leverages library's interactive nature. scale_size(range=[4,12],
-          guide='none') is idiomatic. Not fully exploiting interactive capabilities
-          beyond tooltips.
+        passed: false
+        comment: 'Raised from 1: layer_tooltips().line() builder for the HTML tooltips
+          and geom_label with label_size/label_padding, both lets-plot features'
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-4339a11435
+  rendered_at: '2026-12-01T21:03:34Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
+  - annotations
   - hover-tooltips
   - html-export
+  - layer-composition
   - manual-ticks
   patterns:
   - data-generation
-  - matrix-construction
-  - iteration-over-groups
   dataprep:
   - binning
   styling:
   - alpha-blending
+  - edge-highlighting
