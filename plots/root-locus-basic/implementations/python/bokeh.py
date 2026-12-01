@@ -1,7 +1,7 @@
 """ anyplot.ai
 root-locus-basic: Root Locus Plot for Control Systems
-Library: bokeh 3.9.1 | Python 3.13.14
-Quality: 89/100 | Updated: 2026-06-18
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 # Remove the script's own directory from sys.path so that `import bokeh` resolves
@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import ColumnDataSource, HoverTool, Label, Range1d, Span
 from bokeh.plotting import figure
@@ -34,71 +35,75 @@ INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 
-# Imprint categorical palette — hybrid-v3 sort order
-BRAND = "#009E73"  # position 1 — branch 1 (real-axis locus)
-LAVENDER = "#C475FD"  # position 2 — branches 2 & 3 (complex conjugate pair)
-BLUE = "#4467A3"  # position 3 — breakaway annotation
-MATTE_RED = "#AE3030"  # position 5 — stability boundary (semantic: error/bad)
+# Imprint palette: all eight positions in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+REAL_COLOR = IMPRINT_PALETTE[0]  # branch that stays on the real axis
+COMPLEX_COLOR = IMPRINT_PALETTE[1]  # conjugate pair of complex branches
+STABILITY_COLOR = IMPRINT_PALETTE[4]  # semantic: stability boundary (danger)
 
-# Data — Transfer function G(s) = 1 / (s(s+1)(s+3))
-# Open-loop poles at s = 0, -1, -3; no zeros
-open_loop_poles = np.array([0.0, -1.0, -3.0])
+# Constants
+DAMPING_RATIOS = [0.2, 0.4, 0.6, 0.8]  # constant-damping guide rays
+NATURAL_FREQUENCIES = [1, 2, 3, 4]  # constant-ωn guide arcs
+COMPLEX_TOL = 1e-3  # an imaginary part above this makes a branch complex
 
-# Characteristic equation: s³ + 4s² + 3s + K = 0
+# Columns: set these to your table's column names
+REAL = "Real Axis (σ)"  # role: real
+IMAG = "Imaginary Axis (jω)"  # role: imaginary
+GAIN = "Gain K"  # role: gain
+BRANCH = "Branch"  # role: branch
+
+# Data: replace this block with your own table, for example df = pd.read_csv("locus.csv")
+# Closed-loop poles of G(s) = 1 / (s(s+1)(s+3)) under unity feedback: s³ + 4s² + 3s + K = 0
+open_loop_denominator = [1, 4, 3, 0]
 gains = np.concatenate(
-    [np.linspace(0, 0.5, 200), np.linspace(0.5, 5, 600), np.linspace(5, 20, 600), np.linspace(20, 80, 600)]
+    [np.linspace(0, 0.5, 200), np.linspace(0.5, 5, 600), np.linspace(5, 20, 600), np.linspace(20, 30, 400)]
+)
+roots = np.array([np.sort_complex(np.roots(open_loop_denominator[:-1] + [k])) for k in gains])
+df = pd.DataFrame(
+    {
+        REAL: roots.real.T.ravel(),
+        IMAG: roots.imag.T.ravel(),
+        GAIN: np.tile(gains, roots.shape[1]),
+        BRANCH: np.repeat([f"Branch {b + 1}" for b in range(roots.shape[1])], len(gains)),
+    }
 )
 
-all_roots = np.zeros((len(gains), 3), dtype=complex)
-for i, k in enumerate(gains):
-    all_roots[i] = np.sort_complex(np.roots([1, 4, 3, k]))
+# Plot: reads only df and the constants above
+branches = {name: rows.sort_values(GAIN) for name, rows in df.groupby(BRANCH, sort=False)}
 
-# Organise into branches
-n_branches = 3
-branch_real, branch_imag, branch_gain, branch_id = [], [], [], []
-branch_colors_map = [BRAND, LAVENDER, LAVENDER]
+# Open-loop poles are the closed-loop poles at the lowest gain
+poles = df[df[GAIN] == df[GAIN].min()]
+poles = poles[poles[IMAG].abs() < COMPLEX_TOL].drop_duplicates(subset=REAL)
 
-for b in range(n_branches):
-    branch_real.extend(all_roots[:, b].real)
-    branch_imag.extend(all_roots[:, b].imag)
-    branch_gain.extend(gains)
-    branch_id.extend([f"Branch {b + 1}"] * len(gains))
+# Real-axis locus: segments left of an odd number of real poles
+edges = sorted(poles[REAL], reverse=True) + [df[REAL].min()]
+real_segments = [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2)]
 
-branch_real = np.array(branch_real)
-branch_imag = np.array(branch_imag)
-branch_gain = np.array(branch_gain)
-colors = [c for b in range(n_branches) for c in [branch_colors_map[b]] * len(gains)]
+# Imaginary-axis crossings: interpolate where a branch's real part changes sign
+crossings = []
+for rows in branches.values():
+    re, im, k = rows[REAL].to_numpy(), rows[IMAG].to_numpy(), rows[GAIN].to_numpy()
+    for i in np.flatnonzero(re[:-1] * re[1:] < 0):
+        t = re[i] / (re[i] - re[i + 1])
+        crossings.append((0.0, im[i] + t * (im[i + 1] - im[i]), k[i] + t * (k[i + 1] - k[i])))
+crossings = pd.DataFrame(crossings, columns=[REAL, IMAG, GAIN])
 
-source = ColumnDataSource(
-    data={"real": branch_real, "imag": branch_imag, "gain": branch_gain, "branch": branch_id, "color": colors}
-)
-pole_source = ColumnDataSource(data={"real": open_loop_poles, "imag": np.zeros_like(open_loop_poles)})
+# Plot frame in px (canvas 3200x1800 minus the border reservations); equal data units per px
+FRAME_W, FRAME_H = 2970, 1530
+x_lo = df[REAL].min() * 1.05
+y_hi = df[IMAG].abs().max() * 1.15
 
-# Key engineering values (Routh criterion for s³ + 4s² + 3s + K = 0)
-w_crit = np.sqrt(3)
-crossing_source = ColumnDataSource(data={"real": [0.0, 0.0], "imag": [w_crit, -w_crit]})
-
-# Breakaway point: dK/ds = 0 → 3s² + 8s + 3 = 0
-breakaway_s = (-8 + np.sqrt(28)) / 6
-breakaway_K = -(breakaway_s**3 + 4 * breakaway_s**2 + 3 * breakaway_s)
-centroid = open_loop_poles.sum() / len(open_loop_poles)
-
-# Title — adaptive fontsize for longer strings (46 chars < 67 → default 50pt)
 title = "root-locus-basic · python · bokeh · anyplot.ai"
-n = len(title)
-title_fontsize = f"{round(50 * 67 / n)}pt" if n > 67 else "50pt"
+title_fontsize = f"{round(50 * 67 / len(title))}pt" if len(title) > 67 else "50pt"
 
-y_max = max(abs(branch_imag)) * 1.15
-
-# Plot
 p = figure(
-    width=3200,
-    height=1800,
+    frame_width=FRAME_W,
+    frame_height=FRAME_H,
     title=title,
-    x_axis_label="Real Axis (σ)",
-    y_axis_label="Imaginary Axis (jω)",
-    x_range=Range1d(-5.5, 1.5),
-    y_range=Range1d(-y_max, y_max),
+    x_axis_label=REAL,
+    y_axis_label=IMAG,
+    x_range=Range1d(x_lo, x_lo + 2 * y_hi * FRAME_W / FRAME_H),
+    y_range=Range1d(-y_hi, y_hi),
     match_aspect=True,
     toolbar_location=None,  # prevents toolbar adding ~30-50px above canvas in PNG
     min_border_bottom=160,  # room for 34pt x-tick labels + 42pt x-axis label
@@ -107,154 +112,149 @@ p = figure(
     min_border_right=50,
 )
 
-# Damping ratio guide lines — increased alpha (was 0.25, now 0.5) for better utility
-for zeta in [0.2, 0.4, 0.6, 0.8]:
-    r_max = 5.0
-    x_end = -r_max * zeta
-    y_end = r_max * np.sqrt(1 - zeta**2)
-    p.line(x=[0, x_end], y=[0, y_end], line_color=INK_MUTED, line_width=1.5, line_alpha=0.5, line_dash="dotted")
-    p.line(x=[0, x_end], y=[0, -y_end], line_color=INK_MUTED, line_width=1.5, line_alpha=0.5, line_dash="dotted")
-    lx = -4.5 * zeta
-    ly = 4.5 * np.sqrt(1 - zeta**2)
-    p.add_layout(
-        Label(x=lx, y=ly + 0.15, text=f"ζ={zeta}", text_font_size="24pt", text_color=INK_MUTED, text_alpha=0.9)
-    )
-
-# Natural frequency arcs — labels placed at arc midpoint to avoid legend overlap
-for wn in [1, 2, 3, 4]:
-    theta = np.linspace(np.pi / 2, np.pi, 60)
-    arc_x = wn * np.cos(theta)
-    arc_y = wn * np.sin(theta)
-    p.line(
-        x=arc_x.tolist(), y=arc_y.tolist(), line_color=INK_MUTED, line_width=1.5, line_alpha=0.45, line_dash="dotted"
-    )
-    p.line(
-        x=arc_x.tolist(), y=(-arc_y).tolist(), line_color=INK_MUTED, line_width=1.5, line_alpha=0.45, line_dash="dotted"
-    )
-    # Label at leftmost point of arc; ωn=1 shifted up to avoid overlap with centroid annotation
+# Constant-damping rays, each ending where it leaves the view; its label sits at that end
+for zeta in DAMPING_RATIOS:
+    sin_t = np.sqrt(1 - zeta**2)
+    r_end = min(abs(x_lo), y_hi / sin_t)
+    x_end, y_end = -r_end * zeta, r_end * sin_t
+    for sign in (1, -1):
+        p.line(
+            x=[0, x_end], y=[0, sign * y_end], line_color=INK_MUTED, line_width=1.5, line_alpha=0.5, line_dash="dotted"
+        )
     p.add_layout(
         Label(
-            x=-wn - 0.1,
-            y=(0.55 if wn == 1 else 0.25),
+            x=x_end,
+            y=y_end,
+            text=f"ζ={zeta}",
+            text_font_size="24pt",
+            text_color=INK_MUTED,
+            text_baseline="top",
+            y_offset=-4,
+        )
+    )
+
+# Constant natural-frequency arcs, labelled on the upper arc at 135°
+theta = np.linspace(np.pi / 2, np.pi, 60)
+for wn in [w for w in NATURAL_FREQUENCIES if w * np.sin(np.radians(135)) < y_hi * 0.9]:
+    for sign in (1, -1):
+        p.line(
+            x=(wn * np.cos(theta)).tolist(),
+            y=(sign * wn * np.sin(theta)).tolist(),
+            line_color=INK_MUTED,
+            line_width=1.5,
+            line_alpha=0.45,
+            line_dash="dotted",
+        )
+    p.add_layout(
+        Label(
+            x=wn * np.cos(np.radians(135)),
+            y=wn * np.sin(np.radians(135)),
             text=f"ωn={wn}",
             text_font_size="22pt",
             text_color=INK_MUTED,
-            text_alpha=0.9,
+            text_align="right",
+            x_offset=-8,
         )
     )
 
-# Real-axis locus segments: [-1, 0] and (-∞, -3]
-p.segment(
-    x0=[-1], y0=[0], x1=[0], y1=[0], line_color=BRAND, line_width=6, line_alpha=0.55, legend_label="Real-axis locus"
-)
-p.segment(x0=[-5.5], y0=[0], x1=[-3], y1=[0], line_color=BRAND, line_width=6, line_alpha=0.55)
+# Locus branches: the ones that stay real take the brand color, complex ones share the second position
+hover_targets = []
+for rows in branches.values():
+    is_complex = rows[IMAG].abs().max() > COMPLEX_TOL
+    hover_targets.append(
+        p.scatter(
+            x=REAL,
+            y=IMAG,
+            source=ColumnDataSource(rows),
+            size=10,
+            color=COMPLEX_COLOR if is_complex else REAL_COLOR,
+            alpha=0.75,
+            line_color=None,
+            legend_label="Complex branches" if is_complex else "Real-axis locus",
+        )
+    )
 
-# Locus branches (size increased from 6 to 10 for better visibility)
-scatter = p.scatter(
-    x="real",
-    y="imag",
-    source=source,
-    size=10,
-    color="color",
-    alpha=0.75,
-    line_color=None,
-    legend_label="Complex branches",
-)
+    # Direction arrow for increasing gain, two thirds along the branch
+    j = len(rows) * 2 // 3
+    dx = rows[REAL].iloc[j + 20] - rows[REAL].iloc[j]
+    dy = rows[IMAG].iloc[j + 20] - rows[IMAG].iloc[j]
+    p.scatter(
+        x=[rows[REAL].iloc[j]],
+        y=[rows[IMAG].iloc[j]],
+        size=28,
+        marker="triangle",
+        color=COMPLEX_COLOR if is_complex else REAL_COLOR,
+        angle=[np.arctan2(dy, dx) - np.pi / 2],
+        alpha=0.9,
+    )
+
+# Real-axis locus segments
+for x0, x1 in real_segments:
+    p.segment(
+        x0=[x0],
+        y0=[0],
+        x1=[x1],
+        y1=[0],
+        line_color=REAL_COLOR,
+        line_width=6,
+        line_alpha=0.55,
+        legend_label="Real-axis locus",
+    )
 
 # Open-loop poles (× markers)
 p.scatter(
-    x="real", y="imag", source=pole_source, size=45, marker="x", color=INK, line_width=5, legend_label="Open-loop poles"
+    x=REAL,
+    y=IMAG,
+    source=ColumnDataSource(poles),
+    size=45,
+    marker="x",
+    color=INK,
+    line_width=5,
+    legend_label="Open-loop poles",
 )
 
-# Stability boundary crossings
+# Imaginary-axis crossings: the stability boundary
 p.scatter(
-    x="real",
-    y="imag",
-    source=crossing_source,
+    x=REAL,
+    y=IMAG,
+    source=ColumnDataSource(crossings),
     size=35,
     marker="diamond",
-    color=MATTE_RED,
+    color=STABILITY_COLOR,
     line_color=PAGE_BG,
     line_width=3,
-    legend_label="Stability crossing (K=12)",
+    legend_label="Imaginary-axis crossing",
 )
-
-# Breakaway point
-p.scatter(
-    x=[breakaway_s],
-    y=[0],
-    size=30,
-    marker="square",
-    color=BLUE,
-    line_color=PAGE_BG,
-    line_width=3,
-    legend_label=f"Breakaway (K={breakaway_K:.2f})",
-)
-
-# Imaginary axis — stability boundary
 p.add_layout(
-    Span(location=0, dimension="height", line_color=MATTE_RED, line_width=2.5, line_alpha=0.25, line_dash="dashed")
+    Span(
+        location=0, dimension="height", line_color=STABILITY_COLOR, line_width=2.5, line_alpha=0.25, line_dash="dashed"
+    )
 )
-
-# Direction arrows indicating increasing gain on each branch
-for b in range(n_branches):
-    arrow_idx = len(gains) * 2 // 3
-    r = all_roots[arrow_idx, b]
-    r_next = all_roots[min(arrow_idx + 20, len(gains) - 1), b]
-    dx = r_next.real - r.real
-    dy = r_next.imag - r.imag
-    length = np.sqrt(dx**2 + dy**2)
-    if length > 0.01:
-        p.scatter(
-            x=[r.real],
-            y=[r.imag],
-            size=28,
-            marker="triangle",
-            color=branch_colors_map[b],
-            angle=[np.arctan2(dy, dx) - np.pi / 2],
-            alpha=0.9,
+if len(crossings):
+    top = crossings.loc[crossings[IMAG].idxmax()]
+    p.add_layout(
+        Label(
+            x=top[REAL],
+            y=top[IMAG],
+            text=f"K={top[GAIN]:.0f}, ω={top[IMAG]:.2f}",
+            text_font_size="26pt",
+            text_color=STABILITY_COLOR,
+            text_font_style="bold",
+            x_offset=-30,
+            y_offset=20,
+            text_align="right",
         )
-
-# Engineering annotations at key control theory points
-p.add_layout(
-    Label(
-        x=-1.5,
-        y=w_crit + 0.3,
-        text=f"jω-crossing: K=12, ω=√3≈{w_crit:.2f}",
-        text_font_size="26pt",
-        text_color=MATTE_RED,
-        text_font_style="bold",
     )
-)
-
-p.add_layout(
-    Label(
-        x=breakaway_s + 0.05,
-        y=-0.55,
-        text=f"Breakaway: σ={breakaway_s:.3f}, K={breakaway_K:.2f}",
-        text_font_size="24pt",
-        text_color=BLUE,
-        text_font_style="bold",
-    )
-)
-
-p.add_layout(
-    Label(
-        x=centroid - 0.05,
-        y=0.35,
-        text=f"Centroid σ={centroid:.2f}",
-        text_font_size="22pt",
-        text_color=INK_MUTED,
-        text_font_style="italic",
-    )
-)
-p.scatter(x=[centroid], y=[0], size=18, marker="circle", color=INK_MUTED, line_color=PAGE_BG, line_width=2, alpha=0.7)
 
 # HoverTool (active in HTML preview)
 p.add_tools(
     HoverTool(
-        renderers=[scatter],
-        tooltips=[("Pole", "@real{0.00} + @imag{0.00}j"), ("Gain K", "@gain{0.00}"), ("Branch", "@branch")],
+        renderers=hover_targets,
+        tooltips=[
+            ("Pole", f"@{{{REAL}}}{{0.00}} + @{{{IMAG}}}{{0.00}}j"),
+            (GAIN, f"@{{{GAIN}}}{{0.00}}"),
+            (BRANCH, f"@{{{BRANCH}}}"),
+        ],
         point_policy="snap_to_data",
         mode="mouse",
     )
@@ -294,7 +294,7 @@ p.xaxis.ticker.desired_num_ticks = 10
 p.yaxis.ticker.desired_num_ticks = 10
 
 p.legend.location = "top_right"
-p.legend.label_text_font_size = "28pt"
+p.legend.label_text_font_size = "34pt"
 p.legend.label_text_color = INK_SOFT
 p.legend.background_fill_alpha = 0.92
 p.legend.background_fill_color = ELEVATED_BG
@@ -302,43 +302,37 @@ p.legend.border_line_color = INK_SOFT
 p.legend.border_line_width = 2
 p.legend.glyph_width = 40
 p.legend.glyph_height = 40
-p.legend.spacing = 8
-p.legend.padding = 15
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 p.legend.margin = 20
 
 # Save HTML (interactive catalog artifact)
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome — Chrome's viewport is ~143 px shorter than the OS
-# window due to browser chrome overhead even in headless mode; add a vertical buffer
-# then crop to the exact canvas size so the post-render gate sees the right dimensions.
+# Screenshot with headless Chrome, viewport pinned to the canvas via CDP
 W, H = 3200, 1800
-RENDER_H = H + 300
-
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{RENDER_H}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, RENDER_H)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw_path = f"plot-{THEME}_raw.png"
-driver.save_screenshot(raw_path)
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-
-from PIL import Image
-
-
-img = Image.open(raw_path)
-img = img.crop((0, 0, W, H))
-img.save(f"plot-{THEME}.png")
-Path(raw_path).unlink()

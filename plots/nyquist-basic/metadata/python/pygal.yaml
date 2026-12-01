@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: nyquist-basic
 created: '2026-03-20T22:44:57Z'
-updated: '2026-12-01T17:24:42Z'
+updated: '2026-12-01T17:33:08Z'
 generated_by: claude-sonnet
-workflow_run: 46701421302
+workflow_run: 46703063135
 issue: 4412
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,52 +12,52 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-b
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/nyquist-basic/python/pygal/plot-dark.html
-quality_score: 76
+quality_score: 80
 review:
   strengths:
-  - Square 2400x2400 canvas with equal +/-2.5 ranges keeps the unit circle circular
-  - Large semantic-red critical point at (-1,0) is told apart from curve and markers
-    in both themes
-  - Data computed from G(s)=2/[s(s+1)(s+2)] on 800 log-spaced frequencies; the real-axis
-    crossing sits at -1/3 as the transfer function requires
-  - Per-point tooltip labels give every curve point its w value in the HTML output
-  - Grid colours set from INK_MUTED so the guides stay visible on the dark page
+  - Frequency values typeset in the static render with print_labels and per-point
+    label dicts, placed at the gain crossover (ω=0.75, |G|≈1) and phase crossover
+    (ω=1.414, -1/3 on the real axis)
+  - Direction arrows drawn as connected chevron series pointing along increasing ω,
+    sharing one legend entry
+  - Both curves trimmed to the ±2.5 window so nothing crosses the title, tick labels
+    or legend
+  - Theme tokens thread through every chrome element; both renders read cleanly
   weaknesses:
-  - 'SC-02 (both): frequency values at the key points exist only as hover tooltips,
-    so the PNG shows six unlabelled ochre dots and no frequency value, and each direction
-    ''arrow'' is three unconnected dots (tip plus two wings off the curve) that read
-    as stray points → typeset the w values as visible text at their points and draw
-    each arrowhead as a connected chevron (a short stroked series per arrow). Likely
-    cause: labels passed only as point ''label'' tooltips; arrow series added with
-    stroke=False.'
-  - 'VQ-02, VQ-05 (both): the dashed negative-frequency mirror leaves the plot area
-    and crosses the title through ''basic'', and the positive curve runs past the
-    x tick row and through the legend band → keep both curves inside the +/-2.5 window.
-    Likely cause: points outside WINDOW are handed to pygal, which does not clip lines
-    to the plot area; drop them from the plotted series.'
-  - 'VQ-03 (both): three of six frequency markers cannot be seen: w=2 lies under the
-    w=2 arrow-tip dot, and w=5 and w=10 stack on the origin → markers that stay visible
-    (no arrow at a marker frequency, no two markers on one spot). Likely cause: ARROW_FREQUENCIES
-    and KEY_FREQUENCIES both hold 2.0; KEY_FREQUENCIES reaches into the bunched high-frequency
-    tail.'
-  - 'Suggestion: labelling the gain crossover (w~0.75) and phase crossover (w~1.41)
-    with the margins read there would make the frequency labels carry the stability
-    story.'
+  - 'SC-02 (both): the unit circle renders as a horizontal ellipse (~671 px wide ×
+    ~608 px tall), so the 1:1 aspect the Notes ask for (C1, C3) is not met → equal
+    pixels per unit on both axes (height/width ratio of the circle 1.0, now ~0.91).
+    Likely cause: equal range/xrange of ±2.5 on a plot area that is wider than tall
+    because the bottom legend and x title take height; widen the y range (or narrow
+    the x range) by the plot area''s aspect, or move the legend off the bottom.'
+  - 'VQ-02 (both): the vertical zero axis runs through the ''1'' of the ''ω = 1.414''
+    label, and the ω=1.7 and ω=3 chevrons pile onto each other and the curve next
+    to the ω=1.414 marker near the origin → labels and arrows clear of each other
+    and of the axis line. Likely cause: ARROW_FREQUENCIES 1.7 and 3.0 fall in the
+    high-frequency tail bunched at the origin; the label''s default offset to the
+    right of its dot.'
+  - 'VQ-03 (both): the response curve and the chevrons render about 2-3 px wide, barely
+    heavier than the dashed unit circle, and the #4467A3 chevrons are faint on the
+    dark page → main curve clearly the heaviest line (about 2× the circle). Likely
+    cause: stroke_style width 6/7 not taking effect over Style stroke_width=2.5 at
+    this scale; raise the series stroke widths.'
+  - 'Suggestion: reading the gain margin (GM = 3) and phase margin into the crossover
+    labels would carry the stability story the Notes allow.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, square 2400x2400.
-      Chrome: title 'nyquist-basic · python · pygal · anyplot.ai' dark and readable (the lilac mirror line crosses it at 'basic'); axis titles 'Real'/'Imaginary' and ticks -2.4..2.4 dark and readable; muted dashed grid; zero axes drawn; two-row legend at the bottom readable.
-      Data: green #009E73 positive-frequency curve from the bottom edge up through (-0.6,-0.2) to the origin; lilac #C475FD dashed mirror from the top edge; gray dashed unit circle; large red critical point at (-1,0); ochre frequency dots without text; blue three-dot arrow clusters. The green curve runs past the tick row into the legend band.
+      Background: warm off-white #FAF8F1, 2400x2400 square canvas.
+      Chrome: title 'nyquist-basic · python · pygal · anyplot.ai' at top, 'Real' / 'Imaginary' axis titles, ticks -2.4..2.4 every 0.4, dotted grid, solid zero axes through the origin; legend at bottom in three columns. All text dark and readable.
+      Data: #009E73 positive-frequency curve from the bottom of the window up to the origin, dashed lilac #C475FD mirror from the top, large red #AE3030 dot at (-1,0), dashed grey unit circle (slightly wider than tall), four ochre markers with labels ω = 0.5, 0.75, 1, 1.414, four blue chevron arrows along the curve pointing toward the origin. The y=0 axis crosses the 'ω = 1.414' label; two chevrons crowd near the origin. Lines are thin.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, ticks and legend in light ink and readable; grid in muted gray dashes, visible; no dark-on-dark text.
-      Data: same categorical colours as the light render (green, lilac, red, ochre, blue; muted circle in its dark tone); same overflow of the curves into the title and legend margins.
+      Chrome: title, axis titles, tick labels and legend in light ink, readable; grid subtle. No dark-on-dark text.
+      Data: identical series colors to the light render (green curve, lilac mirror, red critical point, ochre markers, blue chevrons); unit circle in the light muted grey. Blue chevrons are faint on the dark page but visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 26
+      score: 28
       max: 30
       items:
       - id: VQ-01
@@ -65,54 +65,50 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All sizes set in Style (title 66, ticks 44 at the pygal reference,
-          legend 44); every text readable in both themes
+        comment: Title 66, ticks/legend 44, value labels 40 px; all text readable
+          in both themes
       - id: VQ-02
         name: No Overlap
-        score: 4
+        score: 5
         max: 6
         passed: false
-        comment: The dashed negative-frequency mirror crosses the title through 'basic'
-          and the positive curve runs past the x tick row into the legend band (defect
-          line)
+        comment: The y=0 axis line runs through the 'ω = 1.414' label, and the ω=1.7
+          and ω=3 chevrons pile onto the curve beside that label (defect line)
       - id: VQ-03
         name: Element Visibility
         score: 5
         max: 6
         passed: false
-        comment: 'Three of six frequency markers cannot be seen: w=2 lies under the
-          w=2 arrow-tip dot, w=5 and w=10 stack on the origin (defect line)'
+        comment: Response curve and chevrons render about 2-3 px wide, barely heavier
+          than the dashed unit circle; blue chevrons are faint on the dark page (defect
+          line)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Hue families well separated, dashed vs solid strokes back up colour;
-          no red-green-only signal
+        comment: Green curve, red critical point, ochre markers, dashed lines distinguish
+          series beyond hue
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: Square canvas suits the 1:1 plane and the drawing fills it, but the
-          curves overflow the plot area into the title and legend margins (defect
-          line)
+        passed: true
+        comment: Square canvas, plot fills it; the empty right half is the plane the
+          curve does not reach (C6 permission)
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Real'' and ''Imaginary'' as the spec asks; the complex plane carries
-          no unit'
+        comment: Real / Imaginary as the spec asks
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, Imprint positions 2-4 for mirror, frequency
-          markers and arrows, semantic red for the critical point, muted unit circle;
-          grid from INK_MUTED; backgrounds #FAF8F1/#1A1A17; chrome theme-correct in
-          both renders'
+        comment: 'First series #009E73, Imprint order, semantic red for the critical
+          point, correct page colors, identical data colors in both themes'
     design_excellence:
       score: 8
       max: 20
@@ -121,24 +117,23 @@ review:
         name: Aesthetic Sophistication
         score: 4
         max: 8
-        passed: true
-        comment: The style-guide baseline (Imprint, theme tokens, explicit sizes),
-          nothing decided beyond it
+        passed: false
+        comment: 'Style-guide baseline: theme tokens, Imprint palette, explicit sizes'
       - id: DE-02
         name: Visual Refinement
         score: 2
         max: 6
-        passed: true
-        comment: Baseline grid and spacing; nothing beyond
+        passed: false
+        comment: Default pygal grid and legend; nothing beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 2
         max: 6
-        passed: true
-        comment: Data displayed; the large critical-point marker is what the Notes
-          ask for, no hierarchy chosen beyond it
+        passed: false
+        comment: The annotated crossovers are what the Notes ask for; no hierarchy
+          chosen beyond them
     spec_compliance:
-      score: 12
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -146,29 +141,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Nyquist plot on pygal.XY with the allowed mirror and axes through
-          the origin; no unasked layers
+        comment: Nyquist curve on pygal.XY with only the elements the Notes ask for
+          plus the allowed faint mirror and origin axes
       - id: SC-02
         name: Required Features
-        score: 1
+        score: 3
         max: 4
         passed: false
-        comment: 'C4 missed: frequency values exist only as hover tooltips (no text
-          in the PNG), and the ''arrows'' are loose three-dot clusters that do not
-          read as arrows (defect line)'
+        comment: 'C1/C3 missed: the plot area is wider than tall with equal ±2.5 ranges,
+          so the unit circle is an ellipse (~671×608 px) and the aspect is not 1:1
+          (defect line). Critical point, unit circle, arrows and frequency labels
+          present'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Real on x, imaginary on y, equal +/-2.5 window keeps the circle round;
-          marks at their computed values
+        comment: Real on x, imaginary on y; marks at computed values; curve trimmed
+          to the window rather than displaced
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title in the mandated format; six legend entries name every series
+        comment: Mandated title; legend names every series, arrows share one entry
     data_quality:
       score: 15
       max: 15
@@ -179,7 +175,7 @@ review:
         max: 6
         passed: true
         comment: Stable third-order loop passing near (-1,0), real-axis crossing inside
-          the unit circle, high-frequency approach to the origin, low-frequency asymptote
+          the unit circle, low-frequency asymptote leaving the window
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -191,9 +187,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: real-axis crossing near -1/3 (phase crossover w=sqrt2,
-          GM=3); w=0.5 marker at (-1.13,-1.33), |G|=1.74; w=1 marker at (-0.6,-0.2),
-          |G|=0.63; all computed from G(jw)'
+        comment: 'Checked: ω=0.75 marker at (-0.84,-0.54), |G|≈1.00 (gain crossover);
+          ω=1.414 marker at (-1/3, 0) (phase crossover, GM=3); computed from G(jω)'
     code_quality:
       score: 10
       max: 10
@@ -221,14 +216,13 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no written-out algorithm an available call
-          computes
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and .html with current pygal API
+        comment: plot-{THEME}.png and .html, current pygal API
     library_mastery:
       score: 5
       max: 10
@@ -237,28 +231,28 @@ review:
         name: Idiomatic Usage
         score: 3
         max: 5
-        passed: true
-        comment: Correct pygal.XY with Style and per-series options; nothing beyond
-          the baseline
+        passed: false
+        comment: pygal.XY with Style and per-series options; baseline
       - id: LM-02
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: Per-point 'label' dicts give each of the 200 curve points its w tooltip
-          in the HTML, plus per-series stroke_style dasharray
+        passed: false
+        comment: print_labels with per-point label dicts typesets the ω values in
+          the static render; per-series stroke_style dasharray; title=None series
+          share one legend entry
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T17:20:06Z'
+  rendered_at: '2026-12-01T17:29:20Z'
 impl_tags:
   dependencies: []
   techniques:
-  - layer-composition
-  - hover-tooltips
+  - annotations
   - html-export
   patterns:
   - data-generation
+  - iteration-over-groups
   dataprep: []
   styling:
-  - grid-styling
+  - minimal-chrome
