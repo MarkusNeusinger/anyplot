@@ -2,136 +2,135 @@ library: plotly
 language: python
 specification_id: psychrometric-basic
 created: '2026-03-15T21:52:08Z'
-updated: '2026-06-16T23:18:54Z'
-generated_by: claude-opus
-workflow_run: 27653554341
+updated: '2026-12-01T13:28:15Z'
+generated_by: claude-sonnet
+workflow_run: 46655453455
 issue: 4583
-language_version: 3.13.13
-library_version: 6.8.0
+language_version: 3.14.10
+library_version: 7.1.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/plotly/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/plotly/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/plotly/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/psychrometric-basic/python/plotly/plot-dark.html
-quality_score: 92
+quality_score: 88
 review:
   strengths:
-  - 'Complete spec coverage: prominent green saturation curve, RH curves (10-90%),
-    dashed cyan wet-bulb lines, dotted ochre enthalpy lines, dash-dot lavender specific-volume
-    lines, shaded comfort zone, and a highlighted red cooling-and-dehumidification
-    process path with labeled state points (32 C/60% RH to 24 C/50% RH).'
-  - Each psychrometric property family gets a distinct Imprint hue AND a distinct
-    dash style (solid/dash/dot/dash-dot), giving robust redundant encoding that holds
-    up under CVD and in both themes.
-  - Property lines are labeled directly on the chart (per spec) using small theme-adaptive
-    background boxes, with deliberate label-offset logic documented in comments to
-    avoid collisions in the dense central region.
-  - 'Physically accurate: ASHRAE 2017 saturation-pressure formulas at 101.325 kPa,
-    graduated RH-curve opacity, and a precomputed saturation grid reused via np.interp.'
-  - 'Strong plotly idiom: graph_objects with per-trace hovertemplate + customdata
-    for rich interactive tooltips, rotated annotations (textangle), arrow annotations
-    for the process path, and HTML export.'
-  - 'Both renders are theme-correct (#FAF8F1 / #1A1A17), canvas is exactly 3200x1800,
-    and the title follows the mandated descriptive-prefix format.'
+  - Every psychrometric family is told apart twice, by its own Imprint hue and its
+    own dash style (solid RH, dashed wet-bulb, dotted enthalpy, dash-dot specific
+    volume), in both themes
+  - 'Physically computed: ASHRAE saturation-pressure formulas at 101325 Pa on one
+    precomputed grid reused with np.interp; state points and comfort zone sit at their
+    true humidity ratios'
+  - Prominent 5 px green saturation curve over RH curves with graduated opacity, so
+    the boundary and the red process path read first
+  - Process arrow now follows the cooling-and-dehumidification segment from 32 °C/60
+    % RH to 24 °C/50 % RH, with both state callouts clear of the property labels
+  - Per-family plotly hovertemplates with customdata add enthalpy and RH readouts
+    in the HTML
   weaknesses:
-  - 'The central region (~20-26 C, 8-13 g/kg) is crowded: the ''Comfort Zone'' label,
-    the ''24 C, 50% RH'' state-point label, the red process arrow, and the 15 deg/20
-    deg wet-bulb labels cluster together. They remain legible thanks to background
-    boxes, but the area is visually busy (VQ-02). Consider nudging the wet-bulb labels
-    or the state-point callouts slightly further apart.'
-  - Some property labels (wet-bulb, specific-volume, enthalpy) sit at ~11px (44 source-px)
-    which is on the small side for the densest zones; readable at full resolution
-    but tight when scaled toward mobile width (VQ-01).
-  - The red double-headed process arrow and the diagonal red process line both occupy
-    the same central space and read as slightly redundant; a single clearer directional
-    cue would sharpen the storytelling focal point (DE-03).
+  - 'VQ-02 (both): the ''Comfort Zone'' label box hides the zone''s left dashed edge
+    at 20 °C between about 4.5 and 8 g/kg, so the polygon''s outline breaks under
+    the label → label clear of the zone''s outline, inside the shaded area. Likely
+    cause: the annotation anchored at 40 % of the zone''s width and 22 % of its height
+    with a two-line 14 px label on a LABEL_BG plate.'
+  - 'Suggestion: label the odd RH curves (10/30/50/70/90 %) too, for example at the
+    right edge where the chart has open space.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), correct.
-      Chrome: centered title "psychrometric-basic · python · plotly · anyplot.ai" in dark ink, fully visible. X-axis "Dry-Bulb Temperature (°C)" (-10..50) and Y-axis "Humidity Ratio (g/kg dry air)" (0..30) labels and gray tick labels all readable. Subtle grid. Top-left legend frame with all six entries readable.
-      Data: prominent thick green (#009E73) saturation curve as upper boundary; blue RH curves labeled 10/20/40/60/80%; cyan dashed wet-bulb lines labeled 0/5/15/20/25/30 deg; ochre dotted enthalpy lines labeled 20/40/60/80/100 (rotated); lavender dash-dot specific-volume lines (0.82, 0.84...) at right; gray-dashed shaded comfort-zone polygon with "Comfort Zone" label; red process path with two state-point callouts. First series is #009E73.
-      Legibility verdict: PASS (central region busy but every label has a background box and stays readable).
+      Background: warm off-white #FAF8F1, 3200x1800.
+      Chrome: centred title 'psychrometric-basic · python · plotly · anyplot.ai' in dark ink; x-axis 'Dry-Bulb Temperature (°C)' -10..50 and y-axis 'Humidity Ratio (g/kg dry air)' 0..30 with grey ticks; subtle grid; framed legend top-left in the empty area above the saturation curve with seven entries. All text readable.
+      Data: thick green #009E73 saturation curve as the upper boundary; blue RH curves with graduated opacity labelled 20/40/60/80 %; cyan dashed wet-bulb lines labelled 0°-30°; ochre dotted enthalpy lines labelled 20-100 (rotated); lavender dash-dot specific-volume lines labelled 0.80/0.84/0.88/0.92; grey dashed shaded comfort-zone polygon (20-26 °C, 30-60 % RH) with a two-line 'Comfort Zone' label whose plate covers the zone's left edge; red process segment 32 °C/60 % RH (~18.1 g/kg) to 24 °C/50 % RH (~9.3 g/kg) with an arrow along it pointing to the end state and two red callouts clear of other labels.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), correct.
-      Chrome: title, axis labels, and tick labels in light ink (#F0EFE8 / #B8B7B0) all clearly readable; no dark-on-dark failures. Legend frame uses elevated dark fill, text readable.
-      Data: identical data colors to the light render (green saturation, blue RH, cyan wet-bulb, ochre enthalpy, lavender volume, red process, muted comfort zone). RH labels use a slightly brighter blue variant for legibility on dark while the curve color itself is unchanged. Only chrome flipped.
-      Legibility verdict: PASS (brand green and all property hues read well on the near-black surface).
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles and ticks in light ink; legend on an elevated dark fill with light text; no dark-on-dark text.
+      Data: identical family colors to the light render (green saturation, blue RH, cyan wet-bulb, ochre enthalpy, lavender volume, red process); only chrome, label plates, the comfort-zone neutral and the RH label tint (lighter blue) flip. Same layout and the same Comfort Zone plate over the zone's left edge.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set and readable in both themes; some property labels
-          small (~11px) in densest zones.
+        comment: Font sizes set explicitly (title 16, axis titles 12, ticks/legend
+          10, line labels 11-14 px, all at or above their references); every label
+          readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 5
         max: 6
-        passed: true
-        comment: Central comfort-zone/process/wet-bulb labels crowd together but stay
-          legible via background boxes.
+        passed: false
+        comment: The 'Comfort Zone' label box hides the zone's left dashed edge between
+          about 4.5 and 8 g/kg (defect line); state callouts, 0.84 and 60% labels
+          now clear
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Lines differentiated by color, dash style, and width; saturation
-          curve prominent.
+        comment: Saturation 5 px, property lines 1.5-2 px with family alphas, process
+          path 4.5 px with 15 px state markers; legend glyphs visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint hues plus redundant dash encoding; good contrast
-          both themes.
+        comment: Each family has its own hue and its own dash pattern, so no family
+          relies on hue alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Exactly 3200x1800; nothing clipped; balanced proportions.
+        comment: Chart fills the 3200x1800 canvas; legend in the empty area above
+          the saturation curve; nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Descriptive axis labels with units; correct title.
+        comment: '''Dry-Bulb Temperature (°C)'' and ''Humidity Ratio (g/kg dry air)''
+          with units'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; all property families use Imprint members;
-          backgrounds theme-correct.'
+        comment: 'Saturation #009E73 first; families in Imprint hues (#4467A3, #2ABCCD,
+          #BD8233, #C475FD), process #AE3030; backgrounds #FAF8F1/#1A1A17; chrome
+          theme-correct'
     design_excellence:
-      score: 15
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Thoughtful per-family color+dash, graduated RH opacity, label background
-          boxes — well above generic defaults.
+        passed: false
+        comment: 'Beyond baseline: redundant hue + dash encoding per family, RH curves
+          in graduated opacity, theme-adaptive label plates and a brighter RH label
+          tint on dark'
       - id: DE-02
         name: Visual Refinement
-        score: 5
-        max: 6
-        passed: true
-        comment: Subtle grid, clean axis lines, theme-adaptive label chrome.
-      - id: DE-03
-        name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Clear focal point via red process path and comfort zone, though arrow
-          + line are slightly redundant.
+        passed: false
+        comment: Labels placed per family (wet-bulb down-right, enthalpy up-left rotated
+          to the lines, volume labels staggered along their lines), legend parked
+          in the empty area above saturation
+      - id: DE-03
+        name: Data Storytelling
+        score: 3
+        max: 6
+        passed: false
+        comment: Graduated-opacity lattice and muted line weights make the green saturation
+          curve and the red process the focal layer
     spec_compliance:
       score: 15
       max: 15
@@ -141,27 +140,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct psychrometric chart.
+        comment: Psychrometric chart at one pressure; only the families, process path
+          and comfort zone the spec asks for
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Saturation, RH, wet-bulb, enthalpy, specific volume, comfort zone,
-          process path, direct labels all present.
+        comment: Saturation prominent, RH 10-90 %, wet-bulb, enthalpy, specific volume
+          lines, direct labels per family, process arrow along the segment between
+          two state points, shaded comfort zone (C1-C5 met)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Dry-bulb x, humidity ratio y; full -10..50 C range shown.
+        comment: Dry-bulb on x (-10..50 °C), humidity ratio on y (0..30 g/kg); marks
+          at computed values; ticks every 5
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Mandated title format with descriptive prefix; legend labels match
-          traces.
+        comment: Title 'psychrometric-basic · python · plotly · anyplot.ai'; legend
+          names each family with its unit
     data_quality:
       score: 15
       max: 15
@@ -171,20 +173,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All psychrometric property families represented.
+        comment: Saturation, RH 10-90 %, wet-bulb 0-30 °C, enthalpy 20-110 kJ/kg,
+          specific volume 0.80-0.94 m³/kg, comfort zone and a cooling-and-dehumidification
+          process
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: ASHRAE formulas, sea-level pressure, realistic HVAC process and ASHRAE
-          comfort zone.
+        comment: ASHRAE comfort zone and a real cooling-coil process at sea-level
+          pressure
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: -10..50 C and 0..30 g/kg are sensible domain ranges.
+        comment: 'Checked off the axes and the code: saturation ≈ 27.3 g/kg at 30
+          °C, ≈ 14.7 g/kg at 20 °C; 32 °C/60 % → ≈ 18.1 g/kg and 24 °C/50 % → ≈ 9.3
+          g/kg, computed from ASHRAE formulas at 101325 Pa'
     code_quality:
       score: 10
       max: 10
@@ -194,50 +200,56 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Linear script, no functions/classes.
+        comment: 'Top to bottom: imports, tokens, constants, data, plot loops, layout,
+          save; no functions or classes'
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (computed from formulas, no RNG).
+        comment: Deterministic, computed from formulas
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, numpy, plotly all used.
+        comment: os, numpy, plotly.graph_objects all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, well-commented, no fake UI.
+        comment: Saturation grid computed once and reused via np.interp; no dead code,
+          no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and .html; current API.
-    library_features:
-      score: 9
+        comment: Saves plot-{THEME}.png at 800x450 scale 4 and plot-{THEME}.html
+    library_mastery:
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: graph_objects, add_trace, add_annotation, update_layout — idiomatic
-          plotly.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Per-trace hovertemplate + customdata tooltips, rotated/arrow annotations,
-          HTML export.
+        passed: false
+        comment: go.Scatter traces per family, fill='toself' for the comfort polygon,
+          data-referenced arrow annotation (axref/ayref='x'/'y')
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: false
+        comment: Per-family hovertemplates fed by customdata show values the chart
+          does not print (enthalpy along RH and saturation curves, RH and enthalpy
+          at the state points)
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-a25892e7d1
+  rendered_at: '2026-12-01T13:24:25Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -245,12 +257,12 @@ impl_tags:
   - custom-legend
   - hover-tooltips
   - html-export
+  - layer-composition
   patterns:
   - data-generation
   - iteration-over-groups
   dataprep:
   - interpolation
   styling:
-  - publication-ready
   - alpha-blending
-  - grid-styling
+  - publication-ready
