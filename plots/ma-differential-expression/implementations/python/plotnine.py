@@ -1,7 +1,7 @@
 """ anyplot.ai
 ma-differential-expression: MA Plot for Differential Expression
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -26,6 +26,7 @@ from plotnine import (
     scale_color_manual,
     scale_shape_manual,
     scale_size_manual,
+    scale_x_continuous,
     stat_smooth,
     theme,
     theme_minimal,
@@ -43,6 +44,7 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Semantic Imprint palette: green=gain, matte-red=loss, muted=background noise
 COLOR_UP = "#009E73"  # Imprint position 1 — upregulation (positive/gain)
 COLOR_DOWN = "#AE3030"  # Imprint position 5 — downregulation (loss/error)
+COLOR_LOESS = "#4467A3"  # Imprint position 3 — smoothing curve
 COLOR_NS = INK_MUTED  # theme-adaptive muted — non-significant genes
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
@@ -110,6 +112,9 @@ score = df[LOG_FC].abs() * np.sqrt(df[MEAN_EXPR] + 1)
 df_labels = df.loc[score.nlargest(N_LABELS).index].copy()
 df_labels["label_y"] = df_labels[LOG_FC] + np.where(df_labels[LOG_FC] > 0, 0.7, -0.7)
 
+X_END = df[MEAN_EXPR].max()
+loess_end = df.loc[df[MEAN_EXPR] > X_END - 0.5, LOG_FC].mean()  # local average at the right end, where the label sits
+
 plot = (
     ggplot(df, aes(x=MEAN_EXPR, y=LOG_FC, color=CATEGORY, shape=CATEGORY))
     + geom_point(aes(alpha=CATEGORY, size=CATEGORY), stroke=0)
@@ -117,19 +122,18 @@ plot = (
     + geom_hline(yintercept=FOLD_THRESHOLD, linetype="dashed", color=INK_SOFT, size=0.5)
     + geom_hline(yintercept=-FOLD_THRESHOLD, linetype="dashed", color=INK_SOFT, size=0.5)
     + annotate(
-        "label",
-        x=df[MEAN_EXPR].max(),
+        "text",
+        x=X_END + 0.25,
         y=FOLD_THRESHOLD,
-        label=" ±2-fold threshold ",
-        size=4.5,
+        label="±2-fold\nthreshold",
+        size=7,
         color=INK_SOFT,
-        fill=ELEVATED_BG,
-        alpha=0.9,
-        label_size=0,
-        ha="right",
-        va="center",
+        ha="left",
+        va="bottom",
+        lineheight=0.9,
     )
-    + stat_smooth(aes(group=1), method="lowess", color="#4467A3", size=1.8, se=False, span=0.3, linetype="solid")
+    + annotate("text", x=X_END + 0.25, y=loess_end, label="LOESS", size=7, color=COLOR_LOESS, ha="left", va="bottom")
+    + stat_smooth(aes(group=1), method="lowess", color=COLOR_LOESS, size=1.8, se=False, span=0.3, linetype="solid")
     + geom_text(
         aes(x=MEAN_EXPR, y="label_y", label=GENE),
         data=df_labels,
@@ -139,6 +143,7 @@ plot = (
         inherit_aes=False,
         show_legend=False,
     )
+    + scale_x_continuous(breaks=np.arange(0, X_END + 1, 3), expand=(0.01, 0, 0.17, 0))
     + scale_color_manual(values=level_colors, limits=levels)
     + scale_alpha_manual(values=level_alpha, limits=levels)
     + scale_shape_manual(values=level_shape, limits=levels)
