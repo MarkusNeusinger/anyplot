@@ -12,45 +12,57 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-p
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/heatmap-periodic-table/python/bokeh/plot-dark.html
-quality_score: 88
+quality_score: 76
 review:
   strengths:
-  - Per-tile luminance computation (_lum() with proper sRGB linearisation) for adaptive
-    dark/light tile text — professional and correct
-  - Amber border focal highlights on He (highest IE=2372) and Fr (lowest IE=393) provide
-    a natural data storytelling entry point
-  - 'Correct Imprint sequential colormap (#009E73 → #4467A3) for single-polarity continuous
-    data; both themes pass readability checks with no dark-on-dark or light-on-light
-    failures'
-  - CDP viewport override (Emulation.setDeviceMetricsOverride) ensures exact 2400×2400
-    screenshot; outline_line_alpha=0 suppresses bokeh dark-mode frame artefact
-  - 'Full spec compliance: canonical 18x7 layout, detached f-block rows, grey tiles
-    for missing data (Z=104-118), all tile text layers (symbol, atomic number, IE
-    value) present'
+  - Canonical 18-group layout with lanthanide and actinide rows set apart below and
+    a gap at group 3
+  - Missing-value elements Z=104-118 drawn as greyed tiles with muted text at their
+    places
+  - Per-tile luminance computation decides the tile text color
+  - Table, title and color bar fill the square canvas
   weaknesses:
-  - IE value text on tiles at 13pt is slightly small for a 2400px canvas; bumping
-    to 15-16pt would improve legibility without causing overlap
-  - No visual separator (thin horizontal rule or text label) between the main periodic
-    table body and the detached f-block rows; a 'Lanthanides' / 'Actinides' label
-    would add clarity
-  - No annotation explaining what the amber border highlights on He/Fr represent —
-    a small p.text() label ('Highest IE' / 'Lowest IE') near those tiles would complete
-    the storytelling
+  - 'SC-02 (both): tiles are tall rectangles of about 85x128 px, not the equal squares
+    the spec asks for → square tiles (height = width). Likely cause: x_range span
+    18.4 and y_range span 10.6 drawn into a frame of nearly equal width and height.'
+  - 'VQ-07 (both): the fill uses the earlier two-stop imprint_seq #009E73 → #4467A3,
+    identical in both themes → the current imprint_seq fields stops of each theme.
+    Likely cause: IMPRINT_SEQ built with _lerp_hex between two fixed stops.'
+  - 'VQ-07 (dark): a thin light line runs along the canvas edge and a grey rectangle
+    frames the plot area on the #1A1A17 page → no line. Likely cause: the page is
+    not painted in PAGE_BG before the screenshot.'
+  - 'VQ-04 (both): the ramp spans little luminance, so tiles between about 400 and
+    900 kJ/mol all read as nearly the same green-teal → a ramp with a wide luminance
+    range (the current fields stops). Likely cause: the two-stop ramp of two mid-luminance
+    colors.'
+  - 'VQ-01 (both): atomic numbers and values at 13pt (about 17 px) read small on the
+    tiles beside the 20pt symbols, well below the 34pt tick reference → about 16pt
+    (+3 pt). Likely cause: text_font_size="13pt" on the number and value glyphs.'
+  - 'DQ-03 (both): the lowest-energy highlight and its comment name Fr (393) while
+    the data''s minimum is Cs (376) → outline the element with the minimum value.
+    Likely cause: FOCAL_Z = {2, 87} typed by hand.'
+  - 'CQ-01 (code): line 50 `def _lin(c)` is defined inside `_lum()` → inline it or
+    move it to the top level. Likely cause: a nested helper.'
+  - 'CQ-04 (code): lines 59-179 list one element symbol per line (121 lines) → one
+    space-separated string with `.split()`. Likely cause: formatter-expanded list
+    literal.'
+  - 'Suggestion: a short label for the amber outlines (highest and lowest value) would
+    explain the highlight.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white
-      Chrome: Title "heatmap-periodic-table · python · bokeh · anyplot.ai" in dark #1A1A17 ink, prominently centered at top — readable. Colorbar title "First Ionization Energy (kJ/mol)" and tick labels (400–2200+) in dark ink — readable.
-      Data: Imprint sequential colormap (#009E73 → #4467A3) applied to 103 IE-valued elements. Grey tiles (#C8C6BE) for Z=104–118. Per-tile luminance-adaptive text (dark ink on light tiles, #F0EFE8 on dark tiles). Amber (#DDCC77) border highlights on He (group 18, period 1) and Fr (group 1, period 7).
-      Legibility verdict: PASS — all text readable, no light-on-light failures
+      Background: warm off-white #FAF8F1; a faint 1 px darker line along the left canvas edge.
+      Chrome: title "heatmap-periodic-table · python · bokeh · anyplot.ai" in dark ink near the top edge, about 82 % of the width. Color bar near the bottom titled "First Ionization Energy (kJ/mol)", ticks 400-2200, all readable.
+      Data: 118 tiles in the canonical 18-group layout with lanthanide and actinide rows set apart below, gap at group 3. Tiles are tall rectangles (about 85x128 px), not squares. Fill runs a two-stop ramp #009E73 to #4467A3; most tiles between 400 and 900 kJ/mol look nearly the same green-teal, only He, Ne, F read clearly blue. Z=104-118 are grey #C8C6BE tiles with muted text. All tile text white (every tile is darker than the switch threshold). Amber outlines on He and Fr.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct, not pure black
-      Chrome: Title in near-white #F0EFE8 — clearly readable against dark background. Colorbar title and tick labels in INK_SOFT (#B8B7B0) — readable. No dark-on-dark failures observed.
-      Data: Tile colors identical to light render — only chrome flips. Grey tiles use #3C3B36 (dark theme), visually distinct from #1A1A17 background. Amber borders on He/Fr clearly visible. Per-tile adaptive text color continues to work correctly in dark mode.
-      Legibility verdict: PASS — all text readable, no dark-on-dark failures
+      Background: warm near-black #1A1A17, but a thin light line runs around the canvas edge and a thin grey rectangle frames the plot area.
+      Chrome: title, color-bar title and ticks in light ink, readable; no dark-on-dark text.
+      Data: the same tiles with identical fills to the light render (the ramp has no dark-theme stops). Missing tiles dark grey #3C3B36 with muted text. Amber outlines on He and Fr visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 27
       max: 30
       items:
       - id: VQ-01
@@ -58,78 +70,70 @@ review:
         score: 7
         max: 8
         passed: true
-        comment: Title, colorbar, and tile symbol text readable in both themes. IE
-          values at 13pt slightly small but readable at full resolution.
+        comment: Sizes explicit; atomic numbers and values at 13pt read small on the
+          tiles (defect line)
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Three text layers per tile (symbol, atomic number, IE value) non-overlapping;
-          minor crowding in dense transition metal rows but no actual collisions.
+        comment: No text collisions
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All 103+ IE-colored tiles render correctly with Imprint sequential
-          gradient. Grey tiles for Z=104-118 clearly distinct. Amber focal highlights
-          visible.
+        comment: All tiles visible
       - id: VQ-04
         name: Color Accessibility
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Per-tile luminance-adaptive text ensures contrast. Sequential colormap
-          CVD-safe. No red-green as sole signal.
+        passed: false
+        comment: Ramp spans little luminance; low and mid values are hard to tell
+          apart (defect line)
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Correct 2400x2400 square canvas. Min border bottom=330 for colorbar.
-          F-block rows offset below. No edge clipping.
+        comment: Table, title and color bar fill the canvas
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Axes correctly hidden. Colorbar labeled with property name and units.
+        comment: Axes hidden by design; color bar titled with unit
       - id: VQ-07
         name: Palette Compliance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: 'Imprint sequential (#009E73 → #4467A3) for single-polarity continuous
-          data. Backgrounds #FAF8F1 / #1A1A17.'
+        passed: false
+        comment: Earlier two-stop imprint_seq, identical in both themes; dark render
+          shows a light edge line and a frame outline (defect lines)
     design_excellence:
-      score: 12
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Luminance-adaptive tile text (sRGB linearisation) and amber focal
-          highlights show professional intentional design. No period/group labels
-          or descriptive subtitle.
+        comment: The style-guide baseline
       - id: DE-02
         name: Visual Refinement
+        score: 2
+        max: 6
+        passed: true
+        comment: 'Baseline: hidden axes, page-colored tile gaps'
+      - id: DE-03
+        name: Data Storytelling
         score: 3
         max: 6
         passed: true
-        comment: Axes hidden, PAGE_BG tile borders, outline_line_alpha=0 for dark
-          mode. No visual separator between main body and f-block rows.
-      - id: DE-03
-        name: Data Storytelling
-        score: 4
-        max: 6
-        passed: true
-        comment: Amber highlights on IE extremes (He/Fr) create focal points. IE values
-          enable direct reading. Missing annotation explaining the highlights.
+        comment: Amber outlines on two extremes give focal points
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,32 +141,27 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct periodic table heatmap with canonical 18x7 layout and detached
-          f-block rows.
+        comment: Periodic-table heatmap in canonical layout
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All required features present: canonical layout, f-block rows, square
-          tiles, sequential colormap, symbol+atomic number+IE value on tiles, colorbar,
-          adaptive text, grey tiles for missing data.'
+        passed: false
+        comment: 'C2 missed: tiles are tall rectangles, not squares (defect line)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 103 elements with IE data mapped; Z=104-118 as grey tiles; grid positions
-          accurate.
+        comment: Positions correct; round color-bar ticks
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title 'heatmap-periodic-table · python · bokeh · anyplot.ai' matches
-          format. Colorbar serves as legend.
+        comment: Mandated title; color bar is the key
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -170,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Full 118 elements, canonical layout, colormap encoding, adaptive
-          text, focal highlights, per-tile IE values.
+        comment: Full table with missing-value tiles
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: First ionization energy in kJ/mol with accurate data (He=2372, Fr=393).
-          Neutral scientific context.
+        comment: Real first ionization energies
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: IE range 376-2372 kJ/mol is physically correct.
+        passed: false
+        comment: Values checked (He 2372, Cs 376, Fr 393) are right, but the lowest-value
+          highlight and its comment name Fr while Cs is the minimum (defect line)
     code_quality:
-      score: 9
+      score: 8
       max: 10
       items:
       - id: CQ-01
@@ -194,53 +192,59 @@ review:
         score: 2
         max: 3
         passed: true
-        comment: Three helper functions (_lerp_hex, _lum, _build_grid) present. Justified
-          by complexity but departs from pure flat-script.
+        comment: Nested def _lin inside _lum (defect line)
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: All data hardcoded; fully deterministic.
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports are used.
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Single-pass data loop, unified ColumnDataSource, CDP viewport override.
+        passed: false
+        comment: 121-line one-symbol-per-line list (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png correctly. Current Bokeh
-          API.
+        comment: plot-{THEME}.html and .png
     library_mastery:
-      score: 9
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 3
         max: 5
         passed: true
-        comment: ColumnDataSource with vector field references, Range1d, ColorBar
-          with add_layout, toolbar_location=None, Selenium PNG export — all idiomatic.
+        comment: ColumnDataSource with field references; precomputed fills instead
+          of a linear_cmap transform
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 1
         max: 5
         passed: true
-        comment: CDP override for exact viewport, outline_line_alpha=0 for dark-mode
-          fix, vector text-color field from ColumnDataSource, horizontal ColorBar
-          positioning.
+        comment: Generic glyph usage
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  last_kept:
+    pr: 15774
+    code: regression
+    note: '#15774 was kept because the review found it worse than the live version
+      here: Layout: the predecessor filled the canvas top to bottom; the new drawing
+      leaves empty bands of about 380 px above the title and 400 px below the color
+      bar (top and bottom of the canvas, both renders). Keep these as the live version
+      has them.'
 impl_tags:
   dependencies:
   - selenium
