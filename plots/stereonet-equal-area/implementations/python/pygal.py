@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
 Library: pygal 3.1.3 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -31,8 +31,8 @@ IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABC
 DENSITY = "#AE3030"  # matte red - pole-concentration "hotspot" emphasis
 
 # Constants
-SIGMA = 0.12  # Gaussian kernel width of the pole-density estimate (net radius = 1)
-LEVEL_SHARES = (0.25, 0.5, 0.75, 0.9)  # contour levels as shares of the peak density
+SIGMA_LEVELS = (2, 4, 6)  # Kamb contour levels in standard deviations above the expected count
+KAMB_SIGMAS = 3  # counting circle sized so that 3 sigma of count is significant (Kamb 1959)
 
 
 def clip_to_circle(x, y):
@@ -103,16 +103,30 @@ for name in types:
         for a, b in zip(pole_r * np.sin(pole_trend), pole_r * np.cos(pole_trend), strict=True)
     ]
 
-# Pole-density estimate + contour extraction
-# Gaussian density on the projected poles. pygal has no contour primitive, so a
-# small marching-squares pass emits the iso-level crossing segments directly -
-# pygal's allow_interruptions then strings the disconnected segments together.
+# Kamb pole-density estimate + contour extraction
+# Counting circle of hemisphere fraction a = k^2 / (N + k^2) (k = 3 sigma); each grid
+# node counts the poles inside it (axial data, so the antipode counts too). Expected
+# count E = N a, sigma = sqrt(N a (1 - a)); contours sit at E + 2, 4, 6 sigma. pygal has
+# no contour primitive, so a small marching-squares pass emits the iso-level crossing
+# segments directly - pygal's allow_interruptions then strings them together.
 all_poles = np.array([p for name in types for p in pole_series[name]])
-gx = gy = np.linspace(-1, 1, 110)
+n_poles = len(all_poles)
+area = KAMB_SIGMAS**2 / (n_poles + KAMB_SIGMAS**2)
+expected = n_poles * area
+sigma = np.sqrt(n_poles * area * (1 - area))
+
+
+def net_vectors(x, y):
+    """Unit vectors (east, north, down) of net points; poles and grid share this."""
+    psi = 2 * np.arcsin(np.clip(np.hypot(x, y) / np.sqrt(2), 0, 1))
+    r = np.maximum(np.hypot(x, y), 1e-12)
+    return np.stack([np.sin(psi) * x / r, np.sin(psi) * y / r, np.cos(psi)], axis=-1)
+
+
+gx = gy = np.linspace(-1, 1, 260)
 gxx, gyy = np.meshgrid(gx, gy)
-density = np.zeros_like(gxx)
-for px, py in all_poles:
-    density += np.exp(-((gxx - px) ** 2 + (gyy - py) ** 2) / (2 * SIGMA**2))
+cosines = np.abs(net_vectors(gxx, gyy) @ net_vectors(all_poles[:, 0], all_poles[:, 1]).T)
+density = (cosines >= 1 - area).sum(axis=-1).astype(float)
 density[gxx**2 + gyy**2 > 1.0] = 0.0  # mask outside the primitive circle
 
 
@@ -143,8 +157,8 @@ def contour_segments(d, level):
 
 
 contour_data = []
-for share in LEVEL_SHARES:
-    for p0, p1 in contour_segments(density, share * density.max()):
+for k in SIGMA_LEVELS:
+    for p0, p1 in contour_segments(density, expected + k * sigma):
         if contour_data:
             contour_data.append(None)
         x0, y0 = clip_to_circle(*p0)
