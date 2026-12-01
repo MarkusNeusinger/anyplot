@@ -1,7 +1,7 @@
 """ anyplot.ai
 sparkline-basic: Basic Sparkline
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 89/100 | Updated: 2026-06-16
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -35,7 +35,14 @@ BRAND = "#009E73"  # Imprint position 1 — always the first series
 LOW = "#AE3030"  # Imprint position 5 — semantic anchor for the minimum
 HIGH = "#4467A3"  # Imprint position 3 — the maximum (high extreme)
 
-# Data — simulated daily sales trend with seasonality and noise
+# Columns: set these to your table's column names
+DAY = "Day"  # role: extra
+SALES = "Daily sales"  # role: values
+POINT_TYPE = "Point type"  # role: extra
+FILL_BASE = "Fill baseline"  # role: extra
+
+# Data: replace this block with your own table, for example df = pd.read_csv("sales.csv")
+# Simulated daily sales trend with seasonality and noise
 np.random.seed(42)
 n_points = 50
 
@@ -44,36 +51,28 @@ seasonal = 2 * np.sin(np.linspace(0, 4 * np.pi, n_points))
 noise = np.random.randn(n_points) * 0.8
 sales = 100 + trend * 10 + seasonal * 5 + noise * 3
 
-df = pd.DataFrame({"day": range(n_points), "sales": sales})
+df = pd.DataFrame({DAY: range(n_points), SALES: sales})
 
-# Baseline for the subtle area fill — sits just below the lowest value so the
-# tinted band hugs the line rather than swelling from a zero baseline.
-fill_base = df["sales"].min() - (df["sales"].max() - df["sales"].min()) * 0.15
+# Plot: reads only df and the constants above
+# Baseline for the subtle area fill: just below the lowest value so the tinted
+# band hugs the line rather than swelling from a zero baseline.
+df[FILL_BASE] = df[SALES].min() - (df[SALES].max() - df[SALES].min()) * 0.15
 
 # Highlight the min, max, and the two endpoints for reference
-min_idx = int(df["sales"].idxmin())
-max_idx = int(df["sales"].idxmax())
+min_idx = int(df[SALES].idxmin())
+max_idx = int(df[SALES].idxmax())
+last_idx = len(df) - 1
 
-highlight_df = pd.DataFrame(
-    {
-        "day": [min_idx, max_idx, 0, n_points - 1],
-        "sales": [
-            df.loc[min_idx, "sales"],
-            df.loc[max_idx, "sales"],
-            df.loc[0, "sales"],
-            df.loc[n_points - 1, "sales"],
-        ],
-        "type": ["min", "max", "endpoint", "endpoint"],
-    }
-)
+highlight_df = df.loc[[min_idx, max_idx, 0, last_idx]].copy()
+highlight_df[POINT_TYPE] = ["min", "max", "endpoint", "endpoint"]
 
-# Plot — minimal sparkline: subtle area fill, thin brand line, highlighted
+# Minimal sparkline: subtle area fill, thin brand line, highlighted
 # extremes/endpoints. The ribbon adds quiet storytelling without chrome.
 plot = (
-    ggplot(df, aes(x="day", y="sales"))
-    + geom_ribbon(aes(ymin=fill_base, ymax="sales"), fill=BRAND, alpha=0.12)
+    ggplot(df, aes(x=DAY, y=SALES))
+    + geom_ribbon(aes(ymin=FILL_BASE, ymax=SALES), fill=BRAND, alpha=0.12)
     + geom_line(color=BRAND, size=1.3)
-    + geom_point(data=highlight_df, mapping=aes(x="day", y="sales", color="type"), size=4.5)
+    + geom_point(data=highlight_df, mapping=aes(x=DAY, y=SALES, color=POINT_TYPE), size=4.5)
     + scale_color_manual(values={"min": LOW, "max": HIGH, "endpoint": INK_MUTED})
     + labs(title="sparkline-basic · python · plotnine · anyplot.ai")
     + theme(
