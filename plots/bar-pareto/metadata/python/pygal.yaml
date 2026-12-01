@@ -2,9 +2,9 @@ library: pygal
 language: python
 specification_id: bar-pareto
 created: '2026-03-20T07:29:26Z'
-updated: '2026-12-01T22:47:57Z'
+updated: '2026-12-01T22:54:44Z'
 generated_by: claude-sonnet
-workflow_run: 46762294827
+workflow_run: 46763679787
 issue: 4550
 language_version: 3.14.10
 library_version: 3.1.3
@@ -12,121 +12,120 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/bar-paret
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/bar-pareto/python/pygal/plot-dark.html
-quality_score: 81
+quality_score: 84
 review:
   strengths:
-  - pygal draws the bars from the data through pygal.Bar with chart.add(), print_values
-    and rounded_bars, and the overlays are now drawn in the plot group's own coordinates,
-    so every cumulative marker sits centered over its bar
+  - pygal draws the bars from the data through pygal.Bar with chart.add(), print_values,
+    value_formatter and rounded_bars, and the overlays are drawn in the plot group's
+    own coordinates so every cumulative marker sits centered over its bar
   - Vital-few bars in brand green against trivial-many in muted gray, split where
     the cumulative line crosses 80%, make the 80/20 reading immediate
-  - 'Theme tokens threaded through Style and the overlays: value labels in INK, page-colored
-    halos and marker outlines, so both renders read cleanly'
+  - 'Theme tokens threaded through Style and the overlays: INK labels with page-colored
+    halos and marker outlines read cleanly in both themes'
   - Data block ends in a tidy df with column constants; the cumulative share falls
     out of pandas cumsum
   weaknesses:
-  - 'VQ-01 (dark): the 30% and 50% cumulative labels are drawn in #4467A3 on top of
-    the dark green Scratches and Dents bars and read with low contrast → give them
-    a contrast against the bar fill (e.g. INK text with the halo, or a halo in the
-    bar color''s contrast). Likely cause: text fill=COLOR_LINE with a PAGE_BG halo
-    placed over the bars.'
-  - 'VQ-02 (both): the 50% label at Dents crosses the cumulative line segment rising
-    to Misalignment → place it clear of the line by at least a few px. Likely cause:
-    the i == 1 special case (lx = cx + 28, ly = cy - 32).'
-  - 'VQ-05 (both): secondary-axis tick labels at 34 px are visibly smaller than the
-    primary-axis tick labels at 48 px → 48 px (+14 px). Likely cause: font-size="34"
-    in the secondary-axis tick loop.'
-  - 'SC-03 (both): the secondary axis carries ticks 0–80% only, so the 100% end the
-    line reaches has no tick to read off → add the 100% tick at the axis top. Likely
-    cause: for pct in [0, 20, 40, 60, 80].'
+  - 'VQ-03 (both): the Vital Few and Trivial Many legend swatches are drawn opaque
+    (#009E73 and INK_MUTED) while pygal renders the bars at its default translucent
+    fill, so the swatches do not match the bar tones (dark: bright green swatch vs
+    dark-green bars; light: dark-gray swatch vs light-gray bars) → give swatches and
+    bars the same fill opacity. Likely cause: pygal Style default opacity on the bars;
+    set Style(opacity="1") or fill-opacity on the legend rects.'
+  - 'VQ-05 (both): the secondary axis title ''Cumulative %'' at 42 px is roughly two-thirds
+    the size of the primary y title ''Frequency (Count)'' → match the primary y-title
+    size (about +20 px). Likely cause: font-size="42" on the secondary-axis title
+    text.'
   - 'Suggestion: reuse the first regex pass over the bar rects for the geometry instead
     of matching them a second time.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1.
-      Chrome: title 'bar-pareto · python · pygal · anyplot.ai' centered at top, dark ink; left axis 'Frequency (Count)' with ticks 0-140, x axis 'Defect Type' with 8 rotated category labels; right secondary axis in blue with ticks 0%-80% and rotated title 'Cumulative %'; bottom legend (Vital Few, Trivial Many, Cumulative %, 80% Threshold) below the axis title. All readable.
-      Data: 4 vital-few bars (Scratches 142, Dents 98, Misalignment 84, Cracks 56) in #009E73, 4 trivial-many bars in muted gray, count labels above each bar; blue #4467A3 cumulative line with one marker centered over each bar (30, 50, 68, 79, 88, 94, 98, 100%), reaching the tallest bar's top at 100%; amber dashed 80% line across the plot. The 50% label touches the line segment.
+      Chrome: title 'bar-pareto · python · pygal · anyplot.ai' centered at top in dark ink; left axis 'Frequency (Count)' with ticks 0-140, x axis 'Defect Type' with 8 rotated category labels; right secondary axis in blue #4467A3 with ticks 0%-100% at the same 48 px as the primary ticks and a rotated, smaller 'Cumulative %' title; legend (Vital Few, Trivial Many, Cumulative %, 80% Threshold) at the bottom. All readable.
+      Data: 4 vital-few bars (Scratches 142, Dents 98, Misalignment 84, Cracks 56) in translucent #009E73, 4 trivial-many bars in muted gray, count labels above each bar; blue cumulative line with one marker centered over each bar (30, 50, 68, 79, 88, 94, 98, 100%) labelled in bold dark ink with page halo; amber dashed 80% line across the plot. Legend swatches are opaque and differ in tone from the translucent bars.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title, axis titles, tick labels and legend text in light ink; no dark-on-dark text. Secondary axis in the same blue.
-      Data: bar, line and threshold colors identical to the light render; trivial bars in the dark INK_MUTED gray; value labels in light ink. The 30% and 50% labels in blue over the green bars read with low contrast but are legible.
-      Legibility verdict: PASS (low-contrast 30%/50% labels noted)
+      Chrome: title, axis titles, tick labels, legend text in light ink; secondary axis in the same blue; no dark-on-dark text.
+      Data: bar, line and threshold colors identical to the light render; trivial bars in the dark muted gray; cumulative labels in light ink with dark halo, clearly legible on the green bars.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 27
+      score: 28
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'Font sizes set explicitly; chrome readable in both themes. The 30%/50%
-          cumulative labels in #4467A3 sit on the green bars and read with low contrast
-          in the dark render (defect line).'
+        comment: Font sizes explicit; all text readable in both themes; cumulative
+          labels now in INK with page-colored halo, legible on the green bars in dark.
       - id: VQ-02
         name: No Overlap
-        score: 5
-        max: 6
-        passed: true
-        comment: The 50% label crosses the cumulative line segment between Dents and
-          Misalignment (defect line); everything else clear.
-      - id: VQ-03
-        name: Element Visibility
         score: 6
         max: 6
         passed: true
+        comment: 'No collisions: the 50% label sits left of its marker, clear of the
+          line segment.'
+      - id: VQ-03
+        name: Element Visibility
+        score: 5
+        max: 6
+        passed: false
         comment: Bars, line, 10 px markers with page-colored outline and the dashed
-          80% line all clearly visible in both themes; legend glyphs match the marks.
+          80% line visible in both themes. The Vital Few / Trivial Many legend swatches
+          are opaque while the bars render translucent, so swatch and bar tones differ
+          (defect line).
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
         comment: Green vs gray split differs in lightness; blue line and amber dashes
-          differ in hue and dash style.
+          differ in hue and dash pattern; no red-green signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 3
         max: 4
-        passed: true
-        comment: Good canvas use, legend below the axis, nothing clipped. Secondary-axis
-          tick labels (34 px) are visibly smaller than the primary ones (48 px) (defect
-          line).
+        passed: false
+        comment: Good canvas use, nothing clipped, secondary ticks now match the primary
+          at 48 px. The secondary axis title 'Cumulative %' is much smaller than the
+          primary y title (defect line).
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Frequency (Count)'', ''Defect Type'', ''Cumulative %''.'
+        comment: '''Frequency (Count)'', ''Defect Type'', ''Cumulative %'' — descriptive,
+          with units.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73, line Imprint #4467A3, threshold anyplot amber
-          #DDCC77, trivial bars INK_MUTED; backgrounds #FAF8F1 / #1A1A17; data colors
-          identical across themes.'
+        comment: 'First series #009E73, line Imprint #4467A3, threshold amber anchor
+          #DDCC77, trivial bars muted anchor; backgrounds #FAF8F1 / #1A1A17; data
+          colors identical across themes.'
     design_excellence:
-      score: 11
+      score: 12
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 4
+        score: 5
         max: 8
         passed: true
-        comment: 'Style-guide baseline: theme tokens, Imprint colors, explicit sizes;
-          nothing beyond.'
+        comment: 'Beyond baseline: bold halo-backed cumulative labels and a deliberate
+          green/muted two-tone bar scheme set a clear typographic and color hierarchy.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: Page-colored halos behind the cumulative labels and page-colored
-          marker outlines separate them from bars and line; rounded bars.
+          marker outlines separate them from bars and line; rounded bars; grid dropped
+          for a cleaner field.
       - id: DE-03
         name: Data Storytelling
         score: 4
@@ -136,7 +135,7 @@ review:
           where the cumulative line crosses 80%, a focal hierarchy chosen beyond the
           Notes.
     spec_compliance:
-      score: 14
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -151,23 +150,22 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Descending sort, cumulative line on secondary axis, 80% reference
-          line, markers centered over each bar, both y axes labeled (C1-C4 met).
+        comment: Descending sort, cumulative line on secondary 0-100% axis, 80% reference
+          line, markers centered over bar tops, both y axes labeled (C1-C4 met).
       - id: SC-03
         name: Data Mapping
-        score: 2
+        score: 3
         max: 3
         passed: true
-        comment: Bars from zero; 100% maps to the tallest bar top. The secondary axis
-          carries ticks only up to 80%, so its top end (100%) has no tick to read
-          off (defect line).
+        comment: Bars from zero; secondary axis 0-100% with a 100% tick at the top
+          the line reaches.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title exact; legend names Vital Few, Trivial Many, Cumulative %,
-          80% Threshold.
+        comment: Title exact 'bar-pareto · python · pygal · anyplot.ai'; legend names
+          Vital Few, Trivial Many, Cumulative %, 80% Threshold.
     data_quality:
       score: 15
       max: 15
@@ -184,15 +182,15 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Manufacturing defect types, neutral.
+        comment: Manufacturing defect types, neutral and plausible.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Counts 9-142; checked cumulative values in the render against the
-          data: 142/480=29.6% → 30%, 466/480 → 98%, last point 100%. No Check values
-          in the spec.'
+        comment: 'Counts 9-142 (total 480). Checked cumulative values against data:
+          142/480=29.6% → 30%, 240/480 → 50%, 380/480=79.2% → 79%, last point 100%.
+          No Check values in the spec.'
     code_quality:
       score: 10
       max: 10
@@ -214,20 +212,20 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: All imports used.
+        comment: All imports (os, re, cairosvg, pandas, pygal, Style) used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
         comment: Cumulative share via pandas cumsum; SVG post-processing needed for
-          the secondary axis.
+          the secondary axis pygal.Bar lacks.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: plot-{THEME}.png and plot-{THEME}.html.
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html; current API.
     library_mastery:
       score: 4
       max: 10
@@ -238,17 +236,17 @@ review:
         max: 5
         passed: true
         comment: pygal.Bar with Style, x_labels, add(), print_values, value_formatter,
-          rounded_bars; the overlays are hand-written SVG.
+          rounded_bars; the cumulative overlay is hand-written SVG. Default.
       - id: LM-02
         name: Distinctive Features
         score: 1
         max: 5
-        passed: false
+        passed: true
         comment: Nothing beyond what the library prompt mandates; js disabled.
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
-  rendered_at: '2026-12-01T22:44:07Z'
+  rendered_at: '2026-12-01T22:51:12Z'
 impl_tags:
   dependencies: []
   techniques:
@@ -256,11 +254,10 @@ impl_tags:
   - annotations
   - custom-legend
   - html-export
-  - manual-ticks
   patterns:
-  - iteration-over-groups
+  - explicit-figure
   dataprep:
   - cumulative-sum
   styling:
-  - publication-ready
+  - alpha-blending
   - minimal-chrome
