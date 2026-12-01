@@ -2,9 +2,9 @@ library: plotnine
 language: python
 specification_id: curve-oc
 created: '2026-03-19T20:37:44Z'
-updated: '2026-12-01T22:01:35Z'
+updated: '2026-12-01T22:08:51Z'
 generated_by: claude-sonnet
-workflow_run: 46752781792
+workflow_run: 46755543275
 issue: 4553
 language_version: 3.14.10
 library_version: 0.15.9
@@ -12,71 +12,65 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-oc/
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-oc/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 86
+quality_score: 89
 review:
   strengths:
-  - Correct binomial OC curves via scipy.stats.binom.cdf, with α and β read off the
-    reference curve (np.interp) rather than placed by hand
+  - Correct binomial OC curves via scipy.stats.binom.cdf, with alpha and beta read
+    off the reference curve by np.interp rather than placed by hand
   - Semantic accept/reject zones (green up to AQL, red past LTPD) plus named AQL/LTPD
     lines frame the inspection decision
-  - Hollow risk markers and bold α/β labels in the reference plan's color tie the
-    risks to one plan
-  - Redundant color + linetype encoding on the curves and full theme-adaptive chrome
-    in both renders
+  - Hollow risk markers and bold alpha/beta labels in the reference plan's color tie
+    the risks to one plan
+  - Redundant color + linetype encoding, with legend line samples that show each line
+    type, and full theme-adaptive chrome in both renders
   - 'Idiomatic plotnine layering: one long frame mapped to color/linetype, per-layer
     data with inherit_aes=False, geom_ribbon envelope from a pivot_table'
   weaknesses:
-  - 'VQ-01 (both): the AQL/LTPD and α/β annotations are set at 6.5 pt, below the 8
-    pt tick-label reference; the muted italic AQL and LTPD labels read small beside
-    the 8 pt ticks → 8 pt (+1.5 pt). Likely cause: annotate("text", size=6.5).'
-  - 'VQ-03 (both): the legend keys are thick solid color bars (override size 4) that
-    hide the dashed and dash-dot line types the curves use, and they sit on page-shade
-    key tiles offset inside the legend box → line samples at the curves'' width showing
-    each line type, keys on the legend''s own fill. Likely cause: guide_legend(override_aes={"size":
-    4}) and no legend_key=element_rect(fill=ELEVATED_BG, color="none").'
-  - 'Suggestion: label or drop the faint grey discrimination-envelope ribbon; nothing
-    tells the reader what that shading is.'
+  - 'Suggestion: label the faint grey discrimination-envelope ribbon (for example
+    in a caption or a direct label) so the reader knows what the shading is.'
+  - 'Suggestion: name the green and red zones directly ("accept" / "reject") to make
+    the shading self-explaining.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1, no pure white.
-      Chrome: title 'curve-oc · python · plotnine · anyplot.ai' in dark ink at top, axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)' dark, tick labels 0%–14% and 0.0–1.0 in soft ink, left/bottom axis lines only, faint horizontal grid. Legend 'Sampling Plan' boxed at upper right inside the red zone. AQL/LTPD italic muted labels and bold green 'α = 0.04' / 'β = 0.05' labels readable, smaller than the ticks.
-      Data: three OC curves — n=75 c=2 in #009E73 solid, n=120 c=1 in #C475FD dashed, n=200 c=2 in #4467A3 dash-dot; pale green zone 0–1 %, pale red zone 8–15 %, faint grey envelope between the green and blue curves; dashed vertical lines at 1 % and 8 %; hollow green risk markers at (1 %, 0.96) and (8 %, 0.05).
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'curve-oc · python · plotnine · anyplot.ai' in dark ink; axis titles 'Fraction Defective (p)' and 'Probability of Acceptance P(a)'; ticks 0%-14% and 0.0-1.0 in soft ink; left/bottom axis lines only; faint horizontal grid. Borderless legend 'Sampling Plan' on the elevated fill at upper right with line samples (solid, dashed, dash-dot). Italic muted 'AQL' / 'LTPD' and bold green 'α = 0.04' / 'β = 0.05' at 8 pt, all readable.
+      Data: three OC curves - n=75 c=2 #009E73 solid, n=120 c=1 #C475FD dashed, n=200 c=2 #4467A3 dash-dot; pale green zone 0-1 %, pale red zone 8-15 %, faint grey envelope between the green and blue curves; dashed vertical lines at 1 % and 8 %; hollow green risk markers at (1 %, 0.96) and (8 %, 0.05).
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black #1A1A17, no pure black.
-      Chrome: title, axis titles and ticks in light ink, all readable; legend box on #242420 with light text; no dark-on-dark text. Legend keys sit on small darker tiles.
-      Data: curve colors identical to the light render; zones appear as dark green and dark maroon tints; dashed reference lines light grey; green risk markers and labels clearly visible.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title, axis titles, ticks and legend text in light ink, all readable; legend on #242420 with keys on the same fill; no dark-on-dark text.
+      Data: curve colors identical to the light render; zones as dark green and dark maroon tints; reference lines light grey; green risk markers and labels clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
-        passed: false
-        comment: All theme sizes set (12/10/8/8 pt) and readable in both themes; the
-          AQL/LTPD and α/β annotations at 6.5 pt sit below the 8 pt tick reference
-          and the muted italic AQL/LTPD read small (defect line).
+        passed: true
+        comment: All sizes set (12/10/8/8 pt, annotations 8 pt); every title, tick,
+          AQL/LTPD and alpha/beta label is readable in both themes.
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with other text or data in either render; the α/β
-          labels sit clear of the curves and the legend sits in the empty right of
-          the red zone.
+        comment: No text collides with text or data in either render; the alpha/beta
+          labels sit clear of the curves and the legend sits in empty space in the
+          reject zone. The near-coincidence of the n=120 and n=200 curves at the top
+          left is permitted by the spec.
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
-        passed: false
-        comment: Curves at size 1.0 suit 200-point lines and risk markers are prominent,
-          but the legend keys are thick solid bars that do not show the curves' dashed/dash-dot
-          line types, on page-shade key tiles (defect line).
+        passed: true
+        comment: Curves at size 1.0 suit 200-point lines; risk markers prominent;
+          legend keys are line samples showing each curve's line type on the legend's
+          own fill in both themes.
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -89,25 +83,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800). The panel fills the canvas, margins
-          hold title, ticks and axis titles only, legend inside the panel near the
-          data.
+        comment: Canvas gate passed (3200x1800). The panel fills the canvas; margins
+          hold only title, ticks and axis titles; legend inside the panel in empty
+          space.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: '''Fraction Defective (p)'' with % ticks and ''Probability of Acceptance
-          P(a)'' — descriptive with notation.'
+        comment: '''Fraction Defective (p)'' with percent ticks and ''Probability
+          of Acceptance P(a)'': descriptive with notation.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
         comment: 'First series #009E73, then #C475FD and #4467A3 in canonical Imprint
-          order; red zone uses the #AE3030 anchor for the reject side; backgrounds
-          #FAF8F1 / #1A1A17; chrome flips correctly; data colors identical across
-          themes.'
+          order; the reject zone uses the #AE3030 anchor semantically; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes.'
     design_excellence:
       score: 12
       max: 20
@@ -117,26 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Beyond the baseline: semantic quality zones in green (accept) and
-          red (reject) at low alpha, hollow page-filled risk markers in the reference
-          plan''s color, bold green risk labels tied to that plan — a decided color
-          scheme for this chart.'
+        comment: 'Beyond the baseline: semantic accept (green) and reject (red) zones
+          at low alpha, hollow page-filled risk markers and bold risk labels in the
+          reference plan''s color: a decided color scheme for this chart.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
         comment: x grid removed for a chart whose vertical references are the AQL/LTPD
-          lines, only a faint y grid; legend placed in the empty tail region. Beyond
-          baseline but the legend key tiles are not refined.
+          lines, only a faint y grid; legend placed in the empty tail region.
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
         passed: true
-        comment: 'Focal point chosen: the reference plan''s risks are emphasised with
-          markers and bold labels, the accept/reject zones frame the decision, and
-          the faint envelope shows the spread of discrimination between plans.'
+        comment: 'Focal point chosen: the reference plan''s risks emphasised with
+          markers and bold labels, accept/reject zones frame the decision, a faint
+          envelope shows the discrimination spread between the plans.'
     spec_compliance:
       score: 15
       max: 15
@@ -146,30 +137,31 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct OC curve: P(accept) vs fraction defective, multiple sampling
+        comment: 'Correct OC curve: P(accept) vs fraction defective for several single-sample
           plans.'
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: 'All Notes and good-version bullets met: binomial CDF, AQL/LTPD vertical
-          lines named, α at AQL and β at LTPD as labeled points on the reference curve,
-          ≥2 plans, smooth lines, x range 0–15 %.'
+        comment: 'All Notes and good-version bullets met: binomial CDF, named AQL/LTPD
+          vertical lines, alpha at AQL and beta at LTPD as labeled points on the reference
+          curve, three plans, smooth lines, x range 0-15 %.'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: x 0–15 % fraction defective, y 0–1 probability (whole probability
-          scale, the plot-type convention); round ticks every 2 % and 0.2.
+        comment: x 0-15 % fraction defective, y the whole probability scale 0-1; round
+          ticks every 2 % and 0.2; curves at their computed values.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
         comment: Title 'curve-oc · python · plotnine · anyplot.ai' correct; legend
-          'Sampling Plan' with readable plan labels.
+          'Sampling Plan' with readable plan labels; AQL/LTPD lines and risk points
+          labeled directly.
     data_quality:
       score: 15
       max: 15
@@ -179,24 +171,24 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Three plans with clearly different steepness (n=75 c=2 lenient vs
-          n=120 c=1 and n=200 c=2 steep), shoulder, fall and tail all shown; AQL and
-          LTPD both inside the range.
+        comment: Three plans with clearly different steepness; shoulder, fall and
+          tail shown; AQL and LTPD both inside the range.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Acceptance sampling for lot inspection with realistic plans (n=75/120/200,
-          c=1/2), AQL 1 %, LTPD 8 %.
+        comment: Acceptance sampling for incoming lot inspection with realistic plans
+          (n=75/120/200, c=1/2), AQL 1 %, LTPD 8 %.
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 'Checked: α = 1 − binom.cdf(2, 75, 0.01) ≈ 0.040 and β = binom.cdf(2,
-          75, 0.08) ≈ 0.055, both matching the labels 0.04 / 0.05 and the marker heights
-          (~0.96 and ~0.05 on the axis); every curve starts at 1.0 and decreases monotonically.'
+        comment: 'Checked: alpha = 1 - binom.cdf(2, 75, 0.01) = 0.0397 and beta =
+          binom.cdf(2, 75, 0.08) = 0.0548, matching the labels 0.04 / 0.05 and the
+          marker heights (~0.96, ~0.05); every curve starts at 1.0 and falls monotonically.
+          Values come from the computation, not placed by hand.'
     code_quality:
       score: 10
       max: 10
@@ -206,8 +198,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Imports → tokens → data → plot → save, top to bottom, no functions
-          or classes.
+        comment: Imports, tokens, data, plot, save, top to bottom; no functions or
+          classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -234,7 +226,7 @@ review:
         passed: true
         comment: Saves plot-{THEME}.png at 400 dpi, 8x4.5 in; current plotnine API.
     library_mastery:
-      score: 6
+      score: 7
       max: 10
       items:
       - id: LM-01
@@ -242,21 +234,21 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: 'Idiomatic grammar of graphics: one long data frame mapped to color
-          and linetype, layered geoms with per-layer data and inherit_aes=False, ordered
-          Categorical for legend order, scale_*_manual with limits, theme system.'
+        comment: 'Idiomatic grammar of graphics: one long frame mapped to color and
+          linetype, per-layer data with inherit_aes=False, ordered Categorical for
+          legend order, scale_*_manual with limits, theme system.'
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 3
         max: 5
         passed: true
-        comment: geom_ribbon between two pivoted plan columns for the discrimination
-          envelope and guide_legend(override_aes=...) — plotnine/ggplot-specific layering
-          beyond the mandated theme block.
+        comment: 'geom_ribbon between two pivoted plan columns for the discrimination
+          envelope and guide_legend(override_aes=...): ggplot-style layering beyond
+          the mandated theme block.'
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
-  rendered_at: '2026-12-01T21:57:47Z'
+  rendered_at: '2026-12-01T22:05:28Z'
 impl_tags:
   dependencies:
   - scipy
@@ -266,10 +258,10 @@ impl_tags:
   - manual-ticks
   patterns:
   - data-generation
-  - long-to-wide
   dataprep:
+  - long-to-wide
   - interpolation
   styling:
   - alpha-blending
+  - minimal-chrome
   - grid-styling
-  - edge-highlighting

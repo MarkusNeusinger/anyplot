@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:08Z'
-updated: '2026-12-01T22:04:39Z'
+updated: '2026-12-01T22:11:28Z'
 generated_by: claude-sonnet
-workflow_run: 46754379629
+workflow_run: 46756067318
 issue: 4551
 language_version: 3.14.10
 library_version: 3.11.2
@@ -12,43 +12,37 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 85
+quality_score: 87
 review:
   strengths:
-  - Limit labels (UCL, LCL, CL=value) on page-colored text bboxes cleanly interrupt
-    their lines and stay readable in both themes
-  - Out-of-control samples marked with a larger matte-red X over the green line, a
-    color-plus-shape signal
-  - Correct n=5 constants with limits computed from the data and a realistic CNC shaft-diameter
-    scenario
-  - Theme tokens threaded through every chrome element; both renders readable
-  - 'Idiomatic matplotlib: sharex with gridspec height_ratios, axhline/axhspan, FormatStrFormatter,
-    subplots_adjust without tight bbox'
+  - R chart now draws its D3·R̄ = 0 lower control limit as a dashed red line labeled
+    'LCL', and its y-axis reaches 0, so both panels carry labeled UCL, CL and LCL
+  - Limit labels (UCL, LCL, CL=value) sit on page-colored text bboxes that cleanly
+    interrupt their lines and stay readable in both themes
+  - Out-of-control samples 8, 19 and 25 are marked with a larger matte-red X over
+    the green line, a color-plus-shape signal; the R legend lists only marks the panel
+    shows
+  - Correct n=5 constants (A2=0.577, D3=0, D4=2.114) with every limit computed from
+    the data, in a realistic CNC shaft-diameter scenario
+  - 'Idiomatic matplotlib: plt.subplots(sharex=True, gridspec_kw height_ratios), axhline/axhspan,
+    FormatStrFormatter, subplots_adjust on the fixed canvas; theme tokens threaded
+    through every chrome element'
   weaknesses:
-  - 'SC-02 (both): the R chart shows no LCL line or label although D3·R̄ = 0 is a
-    computed limit (C3 asks for labeled UCL and LCL in each panel), and the y-axis
-    starts near 0.03 so zero is off the axis → draw the dashed LCL at 0 with an ''LCL''
-    label and let the R axis reach 0. Likely cause: the `if r_lcl > 0:` guard around
-    ax2.axhline and no ax2.text for the LCL.'
-  - 'SC-04 (both): the R-chart legend lists ''Out-of-Control'' although no R sample
-    is out of control, so the key names a mark the panel does not show → add the R
-    scatter and its legend entry only when r_ooc selects a point. Likely cause: ax2.scatter
-    with label=''Out-of-Control'' on an empty selection.'
-  - 'Suggestion: draw the warning limits dashed rather than dotted to match the Notes''
-    wording ''lighter dashed lines''.'
-  - 'Suggestion: give the legends framealpha=1 so the amber warning line does not
-    show through the R-panel legend text in the dark render.'
+  - 'Suggestion: draw the warning limits dashed rather than dotted, to follow the
+    Notes'' wording ''lighter dashed lines'' literally.'
+  - 'Suggestion: give the legends framealpha=1 so the R-panel UCL dashes do not show
+    faintly through the legend frame in the dark render.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1 on figure and both axes.
-      Chrome: title 'spc-xbar-r · python · matplotlib · anyplot.ai' in dark ink, centered; axis titles 'Sample Mean, X̄ (mm)', 'Sample Range, R (mm)', 'Sample Number' dark; ticks in soft ink; limit labels UCL/LCL (bold red) and CL=25.002 / CL=0.116 (grey) on page-colored boxes at the right end of their lines; legends upper left in each panel. All readable.
-      Data: X-bar line and circles in #009E73, three red X markers at samples 8, 19, 25 (OOC); R line with green squares, no OOC; dashed red UCL/LCL, solid grey center lines, dotted amber warning limits, faint green/amber/red zone bands. R chart has a UCL only, no LCL at 0.
+      Chrome: title 'spc-xbar-r · python · matplotlib · anyplot.ai' (12 pt) dark ink, centered; axis titles 'Sample Mean, X̄ (mm)', 'Sample Range, R (mm)', 'Sample Number' dark; ticks in soft ink; bold red UCL/LCL labels and grey CL=25.002 / CL=0.116 labels on page-colored boxes at the right end of their lines; legends upper left in each panel. All readable.
+      Data: X-bar line with circles in #009E73, three matte-red X markers at samples 8, 19 and 25 (out of control); R line with green squares, no OOC, legend lists only 'Sample Range'; dashed red UCL/LCL in both panels (R LCL at 0 on the axis floor, labeled), solid grey center lines, dotted amber warning limits, faint green/amber/red zone bands.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title and axis titles in light ink; ticks, legend text and CL labels in light soft ink; no dark-on-dark text. Label boxes take the dark page color.
-      Data: same #009E73 line and #AE3030 X markers as the light render; center lines light grey; amber warning lines visible. The amber warning line faintly shows through the R legend's 'Out-of-Control' text.
+      Chrome: title and axis titles in light ink; ticks, legend text and CL labels in light soft ink; no dark-on-dark text; label boxes take the dark page color.
+      Data: same #009E73 line/markers and #AE3030 X markers and limit lines as the light render; center lines light grey; amber warning lines visible; R LCL at 0 visible and labeled.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -81,15 +75,15 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Out-of-control signal is encoded by both color and an X marker, so
-          it does not rely on red-green alone
+        comment: Out-of-control signal encoded by color and X marker, not red-green
+          alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; the two panels fill the canvas with a right margin
-          kept for the limit labels
+        comment: Canvas gate passed; panels fill the canvas with a right margin reserved
+          for the limit labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -101,9 +95,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Data in #009E73, OOC in Imprint matte red #AE3030 (bad), warning
-          limits in amber #DDCC77; backgrounds #FAF8F1/#1A1A17; data colors identical
-          across themes'
+        comment: 'Data #009E73, OOC Imprint matte red #AE3030, warnings amber; backgrounds
+          #FAF8F1/#1A1A17; data colors identical across themes'
     design_excellence:
       score: 11
       max: 20
@@ -113,15 +106,15 @@ review:
         score: 5
         max: 8
         passed: false
-        comment: Semantic green/amber/red zone bands, grey center lines against green
-          data, bold red limit labels give a deliberate hierarchy beyond the baseline
+        comment: Grey center lines against green data, bold red limit labels and subordinate
+          amber warnings give a deliberate hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: false
         comment: Limit labels on page-colored boxes break their lines cleanly; right
-          margin reserved for them; tight 3:2 panel spacing
+          margin reserved for them via the x-limit; 3:2 panel heights
       - id: DE-03
         name: Data Storytelling
         score: 3
@@ -130,7 +123,7 @@ review:
         comment: Zone bands frame the 1/2/3-sigma regions so the eye goes to the excursions
           at samples 8, 19, 25
     spec_compliance:
-      score: 13
+      score: 15
       max: 15
       items:
       - id: SC-01
@@ -141,25 +134,23 @@ review:
         comment: X-bar chart on top, R chart below, shared x-axis
       - id: SC-02
         name: Required Features
-        score: 3
+        score: 4
         max: 4
-        passed: false
-        comment: 'C3 missed in the R panel: the R-chart LCL (0) is neither drawn nor
-          labeled and sits below the visible axis floor (defect line); all other Notes
-          and C bullets met'
+        passed: true
+        comment: 'All Notes and C bullets met: R chart now draws and labels its LCL
+          at 0; warning limits drawn (dotted, see suggestion)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every point at its sample number and value; axes cover all data
+        comment: Every point at its sample number and value; R axis reaches 0
       - id: SC-04
         name: Title & Legend
-        score: 2
+        score: 3
         max: 3
-        passed: false
-        comment: Title format correct; the R-panel legend lists an Out-of-Control
-          entry with no such mark in that panel (defect line)
+        passed: true
+        comment: Title format correct; legends list only marks their panel shows
     data_quality:
       score: 15
       max: 15
@@ -169,8 +160,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Both charts, three OOC signals in the X-bar chart, none in R (permitted),
-          warning limits, zones
+        comment: Both charts, three OOC signals in X-bar, none in R (permitted), warning
+          limits
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -183,8 +174,7 @@ review:
         max: 4
         passed: true
         comment: 'Checked: A2=0.577, D3=0, D4=2.114 for n=5; X-bar limits ≈24.935/25.069
-          = X̄̄ ± A2·R̄ with R̄=0.116; R UCL ≈0.245 = 2.114×0.116; values computed,
-          not placed'
+          = X̄̄ ± A2·R̄ with R̄=0.116; R UCL ≈0.245 = 2.114×0.116; computed, not placed'
     code_quality:
       score: 10
       max: 10
@@ -228,9 +218,8 @@ review:
         score: 4
         max: 5
         passed: false
-        comment: Axes API throughout, plt.subplots(sharex=True, gridspec_kw height_ratios),
-          axhline/axhspan for limits and zones, FormatStrFormatter, text bbox for
-          label knock-outs
+        comment: Axes API, plt.subplots(sharex=True, gridspec_kw height_ratios), axhline/axhspan,
+          FormatStrFormatter, text bbox knock-outs
       - id: LM-02
         name: Distinctive Features
         score: 2
@@ -241,18 +230,16 @@ review:
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T22:00:56Z'
+  rendered_at: '2026-12-01T22:08:12Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
-  - layer-composition
   patterns:
   - data-generation
   - explicit-figure
   dataprep: []
   styling:
   - alpha-blending
-  - edge-highlighting
   - grid-styling

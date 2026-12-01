@@ -2,134 +2,130 @@ library: pygal
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:49:31Z'
-updated: '2026-06-20T13:11:47Z'
+updated: '2026-12-01T22:08:52Z'
 generated_by: claude-sonnet
-workflow_run: 27871742237
+workflow_run: 46755591908
 issue: 4551
-language_version: 3.13.14
+language_version: 3.14.10
 library_version: 3.1.3
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/pygal/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/pygal/plot-dark.html
-quality_score: 90
+quality_score: 85
 review:
   strengths:
-  - 'Perfect Imprint palette semantic mapping: brand green for in-control data, matte
-    red (semantic anchor) for out-of-control, blue (Imprint pos. 3) for statistical
-    control limits, amber (semantic anchor) for warning limits — exactly the right
-    color vocabulary for the domain'
-  - Correct SPC implementation with standard A2/D3/D4 constants, realistic CNC scenario,
-    and three distinct OOC injection scenarios that demonstrate the chart's detection
-    capability
-  - Pygal per-point dict syntax used masterfully to give OOC points both a different
-    color and larger size (redundant encoding), maximizing accessibility
-  - Full theme adaptation via pygal Style object — foreground/foreground_strong/foreground_subtle
-    correctly set for both light and dark surfaces; center line uses INK token so
-    it adapts to the surface
-  - HTML output with two interactive pygal SVGs stacked vertically, leveraging pygal's
-    native interactivity for the web gallery
+  - 'Semantic Imprint mapping: brand green data, matte red error anchor for out-of-control
+    points, blue control limits, amber caution anchor for warning limits'
+  - OOC points use pygal per-point value dicts for a different color and a larger
+    dot, a redundant encoding
+  - Control limits computed with standard A2/D3/D4 constants; values in the legend
+    match the render
+  - Theme tokens threaded through the pygal Style, including guide strokes, so grid
+    and text read in both themes
   weaknesses:
-  - Amber warning limits (#DDCC77) against cream background (#FAF8F1) have inherently
-    low contrast (known Imprint tradeoff); consider adding a thin INK-colored stroke
-    around the warning limit lines to improve visibility on the light surface
-  - The R chart's empty OOC series (no ranges exceed UCL in synthetic data) creates
-    a legend entry with a red swatch but no corresponding data points in the chart
-    — not incorrect but slightly confusing; could suppress the legend entry when ooc_r_pts
-    is empty
+  - 'SC-02 (both): the shared sample axis does not line up across the panels — sample
+    1 sits about 25 px further right in the X-bar panel than in the R panel, converging
+    at sample 30 → identical x positions for each sample in both panels (0 px offset).
+    Likely cause: pygal sizes the plot area from the y tick label width, and ''25.100''
+    is wider than ''0.110'' while margin_left is the same.'
+  - 'CQ-04 (code): the HTML style string is not an f-string but uses doubled braces,
+    so plot-{THEME}.html contains ''.spc{{width:100%;...}}'' and the max-width rule
+    never applies → single braces in that line. Likely cause: the ''.spc{{...}}''
+    line copied from the neighbouring f-string.'
+  - 'Suggestion: the R panel''s ''Out of Control'' legend entry has no points in this
+    data; it could be dropped when the panel has no signal.'
+  - 'Suggestion: the amber warning limits are faint on the light page; a slightly
+    wider stroke would keep them subordinate but easier to find.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct Imprint light surface
-      Chrome: Title "spc-xbar-r · python · pygal · anyplot.ai" in dark ink, clearly readable. Axis labels "X̄ (mm)", "R (mm)", "Sample Number" in dark INK, clearly readable. Tick labels (1-30 on x-axis, numeric mm values on y-axis) in dark INK_MUTED, readable. Legend entries with colored swatches and dark text labels, readable.
-      Data: Brand green #009E73 line for sample means (top) and ranges (bottom). Three OOC points in matte red #AE3030 at larger size (samples 8, 19, 25 in X-bar chart). Dashed blue #4467A3 UCL/LCL lines. Solid near-black center line. Dashed amber #DDCC77 warning limits (slightly low contrast on cream bg, but visible).
-      Legibility verdict: PASS — all text elements readable; amber limits slightly subtle but within acceptable range
+      Background: warm off-white #FAF8F1 across both stacked panels, thin muted divider between them.
+      Chrome: title 'spc-xbar-r · python · pygal · anyplot.ai' centered in dark ink; y titles 'X̄ (mm)' and 'R (mm)', x title 'Sample Number'; tick labels and legend all at one size (44 px) in dark ink; dotted muted grid. All readable.
+      Data: #009E73 line with dots for sample means (top) and ranges (bottom); samples 8, 19, 25 in larger #AE3030 dots; dashed #4467A3 UCL/LCL; solid near-black CL; amber #DDCC77 dash-dot warning limits (faint but visible). R LCL at 0 on the axis floor.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct Imprint dark surface
-      Chrome: Title renders in light cream #F0EFE8 via foreground_strong=INK — clearly legible against dark background. Axis labels adapt to light foreground — readable. Tick labels rendered in muted-light #A8A79F via foreground_subtle=INK_MUTED — visible against dark background. No dark-on-dark text failures observed. Legend entries in light ink — readable.
-      Data: Data colors identical to light render — brand green #009E73 line, matte red #AE3030 OOC points, blue #4467A3 control limit lines, amber #DDCC77 warning limits. Center line correctly uses INK=#F0EFE8 in dark mode (cream/near-white) — distinguishable from dark background.
-      Legibility verdict: PASS — theme adaptation correctly implemented via pygal Style tokens; all major text elements readable against dark surface
+      Background: warm near-black #1A1A17.
+      Chrome: title, axis titles, ticks and legend in light ink; grid dotted in muted grey, visible. No dark-on-dark text.
+      Data: identical data colors to light (green, red OOC, blue limits, amber warnings); CL flips to light ink as chrome.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All text correctly sized and theme-adaptive; amber warning limit
-          labels have inherently lower contrast on cream bg (known Imprint tradeoff)
+        comment: Ticks, legend and major labels all at the library reference 44 px;
+          title 66 px; readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping elements in either render; 30 tick labels well-spaced
+        comment: No text collides with other text or data in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Green data line, red OOC dots (larger 17px), dashed UCL/LCL, dashed
-          amber warnings all clearly distinguishable
+        comment: 14 px dots on 30 sparse points, larger red OOC dots, dashed limits
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: OOC uses both color change AND size change (redundant encoding);
-          amber for warning, red for error — CVD-safe Imprint anchors
+        comment: OOC encoded by color and larger size; no red-green-only signal
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800 canvas via composited 2x900px panels; generous margins;
-          divider line cleanly separates panels
+        comment: Two 3200x900 panels fill the 3200x1800 canvas; nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: X-bar (mm) and R (mm) with units; Sample Number on shared x-axis;
-          correct title format
+        comment: X̄ (mm), R (mm), Sample Number with units
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 correct; OOC #AE3030 semantic anchor; control
-          limits #4467A3 Imprint pos. 3; warnings #DDCC77 amber anchor; correct backgrounds'
+        comment: '#009E73 data, #AE3030 error anchor for OOC, #4467A3 limits, amber
+          anchor for warnings; correct backgrounds in both themes'
     design_excellence:
-      score: 12
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Well-thought-out semantic color mapping, professional dual-panel
-          layout, clear typographic hierarchy; raised from default 4
+        passed: false
+        comment: Semantic color vocabulary (red error, amber caution, blue limits,
+          ink center line) chosen for the SPC domain
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
-        passed: true
-        comment: Differentiated linestyles and dash patterns, rounded linecaps; limited
-          by pygal spine control constraints; raised from default 2
+        passed: false
+        comment: Distinct dash patterns separate control limits (long dash) from warning
+          limits (dash-dot), rounded caps
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: OOC points create immediate focal points; dual-panel design tells
-          complete X-bar/R story; legend values include actual CL/UCL/LCL numbers;
-          raised from default 2
+        passed: false
+        comment: Legend entries carry the computed CL/UCL/LCL values so the limits
+          read without the axis
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -137,30 +133,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct SPC X-bar/R chart with X-bar on top, R on bottom, sharing
-          x-axis interpretation
+        comment: X-bar chart on top, R chart below
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: UCL/LCL dashed and labeled; center line solid; +-2sigma warning limits
-          shown; OOC highlighted different color+size; 3 OOC scenarios injected; standard
-          SPC constants A2=0.577, D3=0.0, D4=2.114
+        passed: false
+        comment: 'Dashed labeled UCL/LCL, solid CL, lighter dashed warnings, OOC highlighted;
+          Sample positions do not line up exactly across the two panels: sample 1
+          sits about 25 px further right in the X-bar panel than in the R panel (defect
+          line, C1)'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: 'X: sample numbers 1-30; Y-top: means in mm; Y-bottom: ranges in
-          mm; all 30 samples visible'
+        comment: Every point at its sample number and value; R axis from zero
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title spc-xbar-r · python · pygal · anyplot.ai correct; legend entries
-          include actual computed CL/UCL/LCL values
+        comment: Mandated title; legend entries name each line
     data_quality:
       score: 15
       max: 15
@@ -170,26 +164,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Demonstrates all SPC X-bar/R features: control limits computation
-          from A2/D3/D4, warning limits at +-2/3 sigma, OOC detection, realistic process
-          scenarios'
+        comment: Three X-bar OOC signals, warning and control limits in both panels
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameter measurements (25.00mm ± 0.02mm sigma) is an archetypal
-          SPC use case; OOC scenarios (tool wear, recalibration overshoot, material
-          batch change) are genuine manufacturing failure modes
+        comment: CNC shaft diameter, 30 subgroups of 5
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 30 samples with subgroup size 5 is textbook SPC; measurement scale
-          and R values realistic for precision machining
+        comment: 'Checked: UCL 25.001+0.577*0.046=25.027, LCL 24.974, R UCL 2.114*0.046=0.098,
+          LCL 0 — all match render and code'
     code_quality:
-      score: 10
+      score: 9
       max: 10
       items:
       - id: CQ-01
@@ -197,62 +187,61 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat top-level script, no functions or classes
+        comment: Flat script, no functions
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imports (io, os, sys, cairosvg, numpy, pygal, PIL) are used
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
-        score: 2
+        score: 1
         max: 2
-        passed: true
-        comment: Color slot alignment documented inline; sys.path.pop(0) workaround
-          explained; per-point OOC dict syntax clean
+        passed: false
+        comment: The HTML <style> block is a plain string with doubled braces, so
+          it emits '.spc{{...}}' and the max-width rule is invalid (defect line)
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: Saves plot-{THEME}.png and plot-{THEME}.html
     library_mastery:
-      score: 9
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: 'Excellent pygal idioms: XY chart type, Style object for all theming,
-          stroke_style dict, dots_size, explicit_size=True, legend_at_bottom with
-          columns, js=[] to disable default animations'
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
-        passed: true
-        comment: Per-point color override via dict values is pygal distinctive point-level
-          styling API; cairosvg compositing for panel layout; interactive SVG HTML
-          output; slightly below max as composite approach bypasses pygal native layout
-          engine
+        passed: false
+        comment: pygal.XY with per-series stroke_style dasharray dicts and Style tokens
+      - id: LM-02
+        name: Distinctive Features
+        score: 2
+        max: 5
+        passed: false
+        comment: Per-point value dicts override color and dots_size for OOC points
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  rendered_at: '2026-12-01T22:05:24Z'
 impl_tags:
   dependencies:
-  - cairosvg
   - pillow
   techniques:
   - subplots
+  - layer-composition
   - html-export
   patterns:
   - data-generation
   dataprep: []
-  styling: []
+  styling:
+  - grid-styling
