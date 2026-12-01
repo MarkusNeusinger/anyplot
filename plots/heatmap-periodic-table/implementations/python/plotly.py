@@ -1,7 +1,7 @@
 """anyplot.ai
 heatmap-periodic-table: Periodic Table Property Heatmap
 Library: plotly 7.1.0 | Python 3.13.13
-Quality: 85/100 | Updated: 2026-12-01
+Quality: pending | Updated: 2026-12-01
 """
 
 import os
