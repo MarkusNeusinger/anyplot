@@ -1,7 +1,7 @@
 """ anyplot.ai
 bar-pareto: Pareto Chart with Cumulative Line
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 86/100 | Updated: 2026-12-01
+Quality: 88/100 | Updated: 2026-12-01
 """
 
 import os
@@ -155,7 +155,7 @@ p.text(
     source=ColumnDataSource(df[vital_mask]),
     y_range_name="pct",
     y_offset=-26,
-    text_font_size="24pt",
+    text_font_size="32pt",
     text_color=LINE_COLOR,
     text_font_style="bold",
     text_align="center",
@@ -171,8 +171,9 @@ p.add_layout(
         dimension="width",
         line_color=AMBER,
         line_dash="dashed",
-        line_width=3,
+        line_width=5,
         line_alpha=0.9,
+        level="underlay",
         y_range_name="pct",
     )
 )
@@ -184,7 +185,7 @@ p.add_layout(
         y=THRESHOLD,
         text=f"{THRESHOLD}% threshold",
         text_font_size="26pt",
-        text_color=AMBER,
+        text_color=INK_SOFT,
         text_font_style="bold",
         text_align="right",
         x_offset=-10,
