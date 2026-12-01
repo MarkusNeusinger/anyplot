@@ -2,51 +2,47 @@ library: muix
 language: javascript
 specification_id: feynman-basic
 created: '2026-08-20T19:11:55Z'
-updated: '2026-10-24T09:08:14Z'
-generated_by: gemini-4-argon
-adopted_from: 5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69 (5b2bcb3e5e4dc5b3685a669c07cf3ab1b9918f69)
-workflow_run: 40080174726
+updated: '2026-12-01T15:08:19Z'
+generated_by: claude-sonnet
+workflow_run: 46673985294
 issue: 4667
-language_version: 22.23.3
-library_version: 9.16.0
+language_version: 22.23.5
+library_version: 9.18.1
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/muix/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/muix/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/muix/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/feynman-basic/javascript/muix/plot-dark.html
-quality_score: 86
+quality_score: 81
 review:
   strengths:
-  - 'Composes the diagram from MUI X building blocks the idiomatic way: an empty-series
-    ChartsContainer supplies linear x/y scales, and useXScale/useYScale map the schematic
-    vertex coordinates to pixels, so the custom SVG layer stays inside the MUI X composition
-    API'
-  - 'All particle conventions are correct: the e⁻ and μ⁻ arrows point forward in time
-    and the e⁺ and μ⁺ arrows point backward, so the fermion flow runs unbroken through
-    both vertices; the photon is a clean sinusoid that starts and ends exactly on
-    the vertex dots'
-  - Particle labels are bold and drawn in the color of their own line (e⁻/e⁺/μ⁻/μ⁺
-    in brand green next to the outer line ends, γ* above the wave), which ties each
-    symbol to its propagator at a glance
-  - Symmetric s-channel layout of e⁺e⁻ → γ* → μ⁺μ⁻ with a labeled time arrow and a
-    four-style key (solid arrowed, wavy, curly, dashed), all chrome threaded through
-    the ink/inkSoft tokens so both themes read cleanly
+  - 'Gluon fusion into a Higgs boson decaying to two photons, drawn with all four
+    line styles in one diagram as the spec''s example asks: curly gluons, solid arrowed
+    top quarks, dashed Higgs, wavy photons'
+  - Arrows in both closed top-quark triangles run around the loop in one direction,
+    so the fermion flow is unbroken through every vertex
+  - Particle labels are bold italic in the color of their own line and set perpendicular
+    to each side, outside its triangle, so each symbol reads against its propagator
+  - Equal pixels per unit in x and y keep the triangles undistorted; chrome threaded
+    through ink/inkSoft tokens reads cleanly in both themes
   weaknesses:
-  - 'Suggestion: the key spreads its four entries across the full canvas width, about
-    475 px apart; grouping them closer together under the diagram would read more
-    clearly as one key.'
-  - 'Suggestion: the scalar-boson key swatch ends in a short dash fragment; a dash
-    pattern that divides the 60 px swatch evenly would end it cleanly.'
+  - 'LM-01 (code): every mark (propagator paths, arrowheads, vertex dots, labels,
+    key) is raw SVG drawn by the file inside FeynmanCanvas (lines 142-306) beside
+    an empty series=[] (line 323); MUI X supplies only the linear scales → no MUI
+    X series type draws propagators, so the library does not take the data. Likely
+    cause: ChartsContainer used as a scale provider only.'
+  - 'Suggestion: the four key entries spread across the full canvas width; grouping
+    them closer together would read more clearly as one key.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas, no axes, ticks or grid (permitted for a schematic diagram).
-      Chrome: bold dark title "feynman-basic · javascript · muix · anyplot.ai" centered at the top (~30% of width); a thin inkSoft time arrow running left to right under the diagram labeled "time"; a four-entry line-style key along the bottom (green arrowed solid "Fermion (e⁻, q, …)", purple wave "Photon (γ)", blue loops "Gluon (g)", ochre dashed "Scalar boson (H)"), all text dark and readable.
-      Data: s-channel e⁺e⁻ → μ⁺μ⁻. Four green (#009E73) fermion lines with filled arrowheads at their midpoints: e⁻ (top left) points into the left vertex, e⁺ (bottom left) points away from it (antiparticle), μ⁻ (top right) points out, μ⁺ (bottom right) points back into the right vertex. A purple wavy photon line labeled γ* joins two near-black vertex dots. Bold particle labels in their line color sit at the outer line ends.
+      Background: warm off-white #FAF8F1 across the 3200x1800 canvas, no axes, ticks or grid (permitted).
+      Chrome: bold dark title 'feynman-basic · javascript · muix · anyplot.ai' centered at top; a thin inkSoft time arrow labeled 'time' under the diagram; a four-entry key along the bottom (green arrowed solid 'Fermion (t)', purple wave 'Photon (γ)', blue loops 'Gluon (g)', ochre dashed 'Scalar boson (H)'); all text dark and readable.
+      Data: gg → H → γγ. Two blue curly gluon lines (g) enter from the left into the left corners of a green (#009E73) top-quark triangle with arrows circulating one way; a dashed ochre H line joins its right corner to the left corner of a second green triangle; two purple wavy photons (γ) leave its right corners. Six near-black vertex dots; every propagator labeled in its own color.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17.
-      Chrome: title in light ink, time arrow and its label and the key labels in light inkSoft; no dark-on-dark text anywhere.
-      Data: line colors identical to the light render (green fermions, purple photon, blue and ochre key swatches); vertex dots flip to off-white ink and stay clearly visible; arrowheads and particle labels identical.
+      Chrome: title in light ink, time arrow, its label and key labels in light inkSoft; no dark-on-dark text.
+      Data: line and label colors identical to the light render; vertex dots flip to off-white ink and stay visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
@@ -58,22 +54,22 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: Title 22 px, particle labels 24 px bold, key/time labels 15–16 px
-          CSS (x2 device scale) — within the muix prompt's sizes and readable in both
-          themes
+        comment: Title 22 px bold, particle labels 24 px bold italic, time and key
+          labels 15-16 px CSS at 2x device scale; all readable in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collides with lines or other text; γ* clears the wave crest
+        comment: No text collides with lines or other text; every particle label clears
+          its own line
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: 4.5 px strokes, 22 px arrowheads, 9 px vertex dots; key swatches
-          visible in both themes
+          visible and matching the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
@@ -86,8 +82,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: 3200x1800, symmetric diagram, nothing clipped; empty space is permitted
-          by the spec
+        comment: 3200x1800, symmetric diagram uses the width, nothing clipped; empty
+          space is permitted by the spec
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -99,27 +95,26 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'Fermions #009E73 first, then Imprint positions 2–4 for photon/gluon/boson;
-          correct backgrounds in both themes'
+        comment: 'Fermions #009E73 first, then Imprint positions 2-4 for photon, gluon,
+          boson; #FAF8F1 / #1A1A17 backgrounds, chrome flips correctly'
     design_excellence:
-      score: 10
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
         score: 5
         max: 8
-        passed: true
-        comment: Particle labels bold and colored to match their own lines; vertex
-          dots in ink so the interaction points read as neutral nodes
+        passed: false
+        comment: Bold italic particle symbols colored like their own line, neutral
+          ink vertex dots, equal pixels per unit so the triangles are not distorted
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 4
         max: 6
-        passed: true
-        comment: Labels placed at the free line ends outside the diagram, arrowheads
-          exactly at line midpoints, photon wave count chosen so it lands on both
-          vertices
+        passed: false
+        comment: Fermion labels placed perpendicular to each side and away from the
+          loop centroid, gluon loops shaped so they touch the line at both vertices
       - id: DE-03
         name: Data Storytelling
         score: 2
@@ -135,15 +130,16 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Standard Feynman diagram; line-style key and time label are allowed
-          by the spec
+        comment: Standard Feynman diagram; time label and line-style key are the extras
+          the spec allows
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Solid arrowed fermions, wavy photon, vertex dots, per-propagator
-          labels, time direction, styles distinguishable by shape — all present
+        comment: All four line styles in the one diagram, closed-loop arrows in one
+          direction, dots at every interaction vertex, every propagator labeled, time
+          arrow and key present
       - id: SC-03
         name: Data Mapping
         score: 3
@@ -156,7 +152,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Title format correct; key labels readable text with particle examples
+        comment: Title format correct; key labels are readable text with particle
+          symbols
     data_quality:
       score: 15
       max: 15
@@ -166,21 +163,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Fermion/antifermion arrow convention, photon propagator, two vertices;
-          using only some styles is permitted
+        comment: 'Fermion loops, scalar propagator, external gluons and photons: all
+          aspects of the plot type shown'
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: e⁺e⁻ → γ* → μ⁺μ⁻, the textbook QED process
+        comment: Textbook particle-physics process
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Checked arrow directions per particle/antiparticle and that each
-          label sits by its own line; no numeric scale applies
+        comment: 'Checked: both top triangles'' arrows circulate in one direction
+          (a→b→c→a, d→e→f→d), gluons enter at two corners, H joins the third corners,
+          photons leave; 6 interaction vertices and 11 propagators as the spec''s
+          example'
     code_quality:
       score: 10
       max: 10
@@ -190,8 +189,8 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat constants/data/plot blocks; the single FeynmanCanvas component
-          is required to call the scale hooks
+        comment: Flat constants, data and plot blocks; the FeynmanCanvas component
+          is what the scale hooks require
       - id: CQ-02
         name: Reproducibility
         score: 2
@@ -209,7 +208,7 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Wave/loop paths are hand-built because no library call draws them;
+        comment: Wave and loop paths are hand-built because no MUI X call draws them;
           complexity proportionate
       - id: CQ-05
         name: Output & API
@@ -217,37 +216,38 @@ review:
         max: 1
         passed: true
         comment: Default-exports a component sized to ANYPLOT_SIZE with skipAnimation;
-          harness writes plot-{theme}.png/html
+          the harness writes plot-{theme}.png/html
     library_mastery:
-      score: 6
+      score: 0
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
-        max: 5
-        passed: true
-        comment: ChartsContainer composition with position:'none' axes and useXScale/useYScale
-          for a custom SVG layer — the MUI X composition idiom
-      - id: LM-02
-        name: Distinctive Features
-        score: 2
+        score: 0
         max: 5
         passed: false
-        comment: Uses MUI X's scale hooks to place custom SVG, little else distinctive
+        comment: The file draws every mark as raw SVG beside an empty series=[]; MUI
+          X supplies only the scales (defect line)
+      - id: LM-02
+        name: Distinctive Features
+        score: 0
+        max: 5
+        passed: false
+        comment: The file draws the data, so no library feature is credited
   verdict: APPROVED
   model: claude-opus-5-5
-  criteria_version: qc-899b86ffde.aqr-869a70087c.sg-c73b4641dd.lib-f7283eb626
-  rendered_at: '2026-10-24T09:05:44Z'
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-0b6f7f31f9
+  rendered_at: '2026-12-01T15:05:15Z'
+  drawn_by_file: no_data
 impl_tags:
   dependencies: []
   techniques:
-  - annotations
   - custom-legend
-  - layer-composition
-  - html-export
+  - annotations
   patterns:
+  - data-generation
   - iteration-over-groups
   dataprep: []
   styling:
   - minimal-chrome
+  - publication-ready
