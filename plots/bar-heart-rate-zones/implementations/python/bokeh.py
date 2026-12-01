@@ -1,7 +1,7 @@
 """anyplot.ai
 bar-heart-rate-zones: Time in Heart Rate Zones Bar Chart
 Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 91/100 | Created: 2026-06-14
+Quality: pending | Created: 2026-06-14
 """
 
 import os
