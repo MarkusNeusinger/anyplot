@@ -1,7 +1,7 @@
 """ anyplot.ai
 star-chart-constellation: Star Chart with Constellations
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 76/100 | Updated: 2026-12-01
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
@@ -14,6 +14,7 @@ from plotnine import (
     element_blank,
     element_rect,
     element_text,
+    geom_path,
     geom_point,
     geom_segment,
     geom_text,
@@ -47,12 +48,12 @@ GRID_COLOR = INK
 CENTER_RA_H = 12.0  # stereographic projection centre: right ascension in hours
 CENTER_DEC_DEG = 30.0  # ... and declination in degrees (northern sky)
 RADIUS_LIMIT = 3.5  # circular sky boundary in projection units
+RA_LABEL_GAP = 0.2  # distance of the RA labels outside the boundary
+DEC_LABEL_RA_H = 12.0  # meridian that carries the declination tick labels
 DEC_RINGS = [0, 20, 40, 60]  # declination grid circles, degrees
 RA_STEP_H = 3  # right ascension grid meridians every 3 hours
-LABEL_NUDGE = (0.0, 0.0)
 
-# Display names and (dx, dy) nudges that keep labels off their stars and apart in the crowded
-# circumpolar core (UMa / UMi / Dra / Cas / Per / Aur)
+# Display names of the constellations
 CONSTELLATION_NAMES = {
     "Ori": "ORION",
     "UMa": "URSA MAJOR",
@@ -77,32 +78,9 @@ CONSTELLATION_NAMES = {
     "UMi": "URSA MINOR",
     "Dra": "DRACO",
 }
-# (dx, dy) nudges to keep labels off their stars and away from each other,
-# especially the crowded circumpolar core (UMa / UMi / Dra / Cas / Per / Aur).
-LABEL_NUDGES = {
-    "Ori": (0.14, -0.34),
-    "UMa": (-0.42, 0.66),
-    "Cas": (-0.30, 0.46),
-    "Leo": (0.05, -0.42),
-    "Cyg": (0.48, 0.10),
-    "Sco": (0.00, -0.44),
-    "Gem": (0.34, -0.36),
-    "Lyr": (-0.62, -0.12),
-    "Aql": (0.62, -0.04),
-    "Tau": (-0.12, -0.44),
-    "CMa": (0.00, -0.42),
-    "Per": (0.54, 0.06),
-    "And": (-0.10, -0.46),
-    "Boo": (-0.66, -0.16),
-    "Sgr": (0.00, -0.42),
-    "Aur": (-0.48, -0.54),
-    "CrB": (0.56, 0.20),
-    "CMi": (0.36, -0.30),
-    "Peg": (-0.32, -0.32),
-    "Vir": (0.05, -0.42),
-    "UMi": (0.72, 0.58),
-    "Dra": (-0.76, 0.46),
-}
+LABEL_CHAR_W = 0.088  # approximate label width per character, projection units
+LABEL_H = 0.17  # approximate label height, projection units
+LABEL_REACH = 0.45  # farthest a label may sit from its centroid
 
 
 def project(ra_hours, dec_deg):
@@ -128,8 +106,6 @@ LINKS = "Linked stars"  # role: edges
 
 # Data: replace this block with your own stars table, for example df = pd.read_csv("stars.csv");
 # LINKS holds the stars a row is joined to by a stick-figure line, and a star in no figure has no constellation
-np.random.seed(42)
-
 catalog = [
     # Orion
     ("Betelgeuse", 5.92, 7.41, 0.42, "Ori"),
@@ -337,12 +313,24 @@ edges = [
 ]
 
 
-# Fainter background stars to give the sky depth (mag 3.5–5.5)
-n_bg = 230
-bg_ra = np.random.uniform(0, 24, n_bg)
-bg_dec = np.random.uniform(-50, 70, n_bg)
-bg_mag = np.random.uniform(3.5, 5.5, n_bg)
-catalog += [(f"BG{i}", bg_ra[i], bg_dec[i], bg_mag[i], None) for i in range(n_bg)]
+# Further bright catalogue stars that belong to no stick figure
+catalog += [
+    ("Hamal", 2.12, 23.46, 2.00, None),
+    ("Menkar", 3.04, 4.09, 2.53, None),
+    ("Diphda", 0.73, -17.99, 2.04, None),
+    ("Alphard", 9.46, -8.66, 1.98, None),
+    ("Kornephoros", 16.50, 21.49, 2.77, None),
+    ("Rasalhague", 17.58, 12.56, 2.07, None),
+    ("Sabik", 17.17, -15.72, 2.43, None),
+    ("Enif", 21.74, 9.88, 2.39, None),
+    ("Alderamin", 21.31, 62.59, 2.45, None),
+    ("Fomalhaut", 22.96, -29.62, 1.16, None),
+    ("Alphirk", 21.48, 70.56, 3.23, None),
+    ("Algenubi", 9.76, 23.77, 2.97, None),
+    ("Acubens", 8.97, 11.86, 4.25, None),
+    ("Tarf", 8.28, 9.19, 3.52, None),
+    ("Dziban", 15.00, 61.51, 3.50, None),
+]
 
 links = {}
 for a, b in edges:
@@ -369,23 +357,9 @@ df_edges = pd.DataFrame(
     }
 )
 
-# Constellation name labels near each group's centroid, nudged off the stars
-named_stars = df_stars[df_stars[CONSTELLATION].notna()]
-centroids = named_stars.groupby(CONSTELLATION, sort=False)[["x", "y"]].mean()
-df_labels = pd.DataFrame(
-    [
-        {
-            "x": row["x"] + LABEL_NUDGES.get(abbr, LABEL_NUDGE)[0],
-            "y": row["y"] + LABEL_NUDGES.get(abbr, LABEL_NUDGE)[1],
-            "label": CONSTELLATION_NAMES.get(abbr, abbr.upper()),
-        }
-        for abbr, row in centroids.iterrows()
-    ]
-)
-
 # Coordinate grid: declination rings + RA meridians, cut at the sky boundary
 grid_curves = [project(np.linspace(0, 24, 240), np.full(240, dec_grid)) for dec_grid in DEC_RINGS] + [
-    project(np.full(160, ra_h), np.linspace(-50, 70, 160)) for ra_h in range(0, 24, RA_STEP_H)
+    project(np.full(300, ra_h), np.linspace(-60, 89, 300)) for ra_h in range(0, 24, RA_STEP_H)
 ]
 grid_segs = []
 for gx, gy in grid_curves:
@@ -394,16 +368,60 @@ for gx, gy in grid_curves:
     grid_segs.append(pd.DataFrame({"x": gx[:-1][ok], "y": gy[:-1][ok], "xend": gx[1:][ok], "yend": gy[1:][ok]}))
 df_grid = pd.concat(grid_segs, ignore_index=True)
 
-# RA tick labels along the Dec=-12° parallel, Dec tick labels along the 3h meridian
-ra_hours_ticks = np.arange(0, 24, RA_STEP_H)
-tx, ty = project(ra_hours_ticks, np.full(len(ra_hours_ticks), -12.0))
-keep = np.hypot(tx, ty) < RADIUS_LIMIT - 0.1
-df_ra_ticks = pd.DataFrame({"x": tx[keep], "y": ty[keep] - 0.16, "label": [f"{h}h" for h in ra_hours_ticks[keep]]})
-tx, ty = project(np.full(len(DEC_RINGS), 3.0), np.array(DEC_RINGS, dtype=float))
+# Circular sky boundary
+angle = np.linspace(0, 2 * np.pi, 361)
+df_boundary = pd.DataFrame({"x": RADIUS_LIMIT * np.cos(angle), "y": RADIUS_LIMIT * np.sin(angle)})
+
+# RA tick labels just outside the boundary, where each meridian first enters the disc from the south
+dec_sweep = np.linspace(-60, 89, 600)
+ra_rows = []
+for ra_h in range(0, 24, RA_STEP_H):
+    mx, my = project(np.full(len(dec_sweep), float(ra_h)), dec_sweep)
+    inside = np.flatnonzero(np.hypot(mx, my) < RADIUS_LIMIT)
+    if len(inside):
+        px, py = mx[inside[0]], my[inside[0]]
+        scale = (RADIUS_LIMIT + RA_LABEL_GAP) / np.hypot(px, py)
+        ra_rows.append({"x": px * scale, "y": py * scale, "label": f"{ra_h}h"})
+df_ra_ticks = pd.DataFrame(ra_rows)
+
+# Dec tick labels on the 21h meridian, just inside the next ring's crossing
+tx, ty = project(np.full(len(DEC_RINGS), DEC_LABEL_RA_H), np.array(DEC_RINGS, dtype=float))
 keep = np.hypot(tx, ty) < RADIUS_LIMIT - 0.1
 df_dec_ticks = pd.DataFrame(
-    {"x": tx[keep] + 0.16, "y": ty[keep], "label": [f"{d}°" for d in np.array(DEC_RINGS)[keep]]}
+    {"x": tx[keep] + 0.06, "y": ty[keep] + 0.1, "label": [f"{d}°" for d in np.array(DEC_RINGS)[keep]]}
 )
+
+# Constellation names at the free spot nearest each group's centroid: the label box must clear the
+# stars, the figure lines, the tick labels and the labels already placed (only labels move, never stars)
+named_stars = df_stars[df_stars[CONSTELLATION].notna()]
+centroids = named_stars.groupby(CONSTELLATION, sort=False)[["x", "y"]].mean()
+obstacles = [df_stars[["x", "y"]].to_numpy()]
+for t in np.linspace(0, 1, 25):
+    obstacles.append(df_edges[["x", "y"]].to_numpy() * (1 - t) + df_edges[["xend", "yend"]].to_numpy() * t)
+obstacles.append(df_dec_ticks[["x", "y"]].to_numpy() + [0.15, 0.0])
+obstacles.append(df_dec_ticks[["x", "y"]].to_numpy() + [0.3, 0.0])
+obstacles = np.vstack(obstacles)
+offsets = [(0.0, 0.0)] + [
+    (r * np.cos(a), r * np.sin(a))
+    for r in np.linspace(0.12, LABEL_REACH, 6)
+    for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)
+]
+placed, label_rows = [], []
+for abbr, row in centroids.iterrows():
+    text = CONSTELLATION_NAMES.get(abbr, abbr.upper())
+    half_w, half_h = LABEL_CHAR_W * len(text) / 2 + 0.04, LABEL_H / 2 + 0.03
+    best = None
+    for dx, dy in offsets:
+        cx, cy = row["x"] + dx, row["y"] + dy
+        hits = np.sum((np.abs(obstacles[:, 0] - cx) < half_w) & (np.abs(obstacles[:, 1] - cy) < half_h))
+        clash = sum(abs(cx - px) < half_w + pw and abs(cy - py) < half_h + ph for px, py, pw, ph in placed)
+        corner = np.hypot(abs(cx) + half_w, abs(cy) + half_h) > RADIUS_LIMIT
+        cost = hits + 50 * clash + 50 * corner + 2 * np.hypot(dx, dy)
+        if best is None or cost < best[0]:
+            best = (cost, cx, cy)
+    placed.append((best[1], best[2], half_w, half_h))
+    label_rows.append({"x": best[1], "y": best[2], "label": text})
+df_labels = pd.DataFrame(label_rows)
 
 # Title (mandated format; fontsize scales if it ever runs long)
 TITLE = "star-chart-constellation · python · plotnine · anyplot.ai"
@@ -411,6 +429,8 @@ title_size = round(13 * min(1.0, 67 / len(TITLE)))
 
 plot = (
     ggplot()
+    # Circular sky boundary
+    + geom_path(df_boundary, aes(x="x", y="y"), color=INK_SOFT, size=0.6)
     # Coordinate grid (very subtle structural layer)
     + geom_segment(df_grid, aes(x="x", y="y", xend="xend", yend="yend"), color=GRID_COLOR, size=0.3, alpha=0.14)
     # Constellation stick-figures: Imprint brand green, the leading data series
@@ -434,7 +454,9 @@ plot = (
     + geom_text(df_ra_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=7)
     + geom_text(df_dec_ticks, aes(x="x", y="y", label="label"), color=INK_MUTED, size=7, ha="left")
     + coord_fixed(
-        ratio=1, xlim=(-RADIUS_LIMIT - 0.2, RADIUS_LIMIT + 0.2), ylim=(-RADIUS_LIMIT - 0.2, RADIUS_LIMIT + 0.2)
+        ratio=1,
+        xlim=(-RADIUS_LIMIT - RA_LABEL_GAP - 0.15, RADIUS_LIMIT + RA_LABEL_GAP + 0.15),
+        ylim=(-RADIUS_LIMIT - RA_LABEL_GAP - 0.15, RADIUS_LIMIT + RA_LABEL_GAP + 0.15),
     )
     + labs(title=TITLE)
     + theme_void()
@@ -444,10 +466,12 @@ plot = (
         plot_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         panel_background=element_rect(fill=PAGE_BG, color=PAGE_BG),
         plot_title=element_text(color=INK_SOFT, size=title_size, ha="center", va="top", margin={"b": 12}),
-        legend_position="right",
+        legend_position=(0.995, 0.03),
+        legend_direction="vertical",
+        legend_key_spacing_y=0.5,
         legend_background=element_rect(fill=ELEVATED_BG, color=INK_MUTED),
-        legend_title=element_text(color=INK, size=9, ha="left"),
-        legend_text=element_text(color=INK_SOFT, size=8),
+        legend_title=element_text(color=INK, size=7, ha="left"),
+        legend_text=element_text(color=INK_SOFT, size=7),
         legend_key=element_blank(),
         plot_margin=0.01,
     )
