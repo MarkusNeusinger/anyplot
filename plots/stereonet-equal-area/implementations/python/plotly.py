@@ -1,12 +1,13 @@
 """ anyplot.ai
 stereonet-equal-area: Structural Geology Stereonet (Equal-Area Projection)
-Library: plotly 6.8.0 | Python 3.13.13
-Quality: 92/100 | Updated: 2026-06-16
+Library: plotly 7.1.0 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
 import os
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 from scipy.stats import gaussian_kde
 
@@ -20,57 +21,54 @@ INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 RULE = "rgba(26,26,23,0.15)" if THEME == "light" else "rgba(240,239,232,0.15)"
 
-# Imprint categorical palette — feature types are abstract, so canonical order.
-# Bedding takes the brand green (always-first series).
-IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233"]
+# Imprint palette: all eight positions in canonical order; feature types take them in order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
-# Data - Field measurements from a structural geology mapping campaign
-np.random.seed(42)
+# Columns: set these to your table's column names
+STRIKE = "Strike (°)"  # role: strike
+DIP = "Dip (°)"  # role: dip
+DIP_DIRECTION = "Dip direction (°)"  # role: dip_direction
+FEATURE_TYPE = "Feature type"  # role: feature_type
 
-# Bedding planes: NE-striking, moderate SE dip
-bedding_strike = np.random.normal(45, 8, 20)
-bedding_dip = np.random.normal(30, 5, 20)
+# Data: replace this block with your own table, for example df = pd.read_csv("measurements.csv")
+# Field measurements from a structural geology mapping campaign
+rng = np.random.default_rng(42)
+groups = [
+    # name, count, mean strike, sd strike, mean dip, sd dip
+    ("Bedding", 20, 45, 8, 30, 5),  # NE-striking, moderate SE dip
+    ("Joint Set 1", 15, 0, 10, 80, 5),  # N-S striking, steep E dip
+    ("Joint Set 2", 12, 90, 12, 75, 8),  # E-W striking, steep S dip
+    ("Fault", 8, 130, 15, 55, 10),  # NW-SE striking, moderate dip
+]
+df = pd.DataFrame(
+    {
+        FEATURE_TYPE: np.repeat([g[0] for g in groups], [g[1] for g in groups]),
+        STRIKE: np.concatenate([rng.normal(g[2], g[3], g[1]) for g in groups]) % 360,
+        DIP: np.clip(np.concatenate([rng.normal(g[4], g[5], g[1]) for g in groups]), 0, 90),
+    }
+)
+df[DIP_DIRECTION] = (df[STRIKE] + 90) % 360
 
-# Joint set 1: N-S striking, steep E dip
-joint1_strike = np.random.normal(0, 10, 15)
-joint1_dip = np.random.normal(80, 5, 15)
-
-# Joint set 2: E-W striking, steep S dip
-joint2_strike = np.random.normal(90, 12, 12)
-joint2_dip = np.random.normal(75, 8, 12)
-
-# Faults: NW-SE striking, moderate dip
-fault_strike = np.random.normal(130, 15, 8)
-fault_dip = np.random.normal(55, 10, 8)
-
-strikes = np.concatenate([bedding_strike, joint1_strike, joint2_strike, fault_strike])
-dips = np.concatenate([bedding_dip, joint1_dip, joint2_dip, fault_dip])
-feature_types = ["Bedding"] * 20 + ["Joint Set 1"] * 15 + ["Joint Set 2"] * 12 + ["Fault"] * 8
-strikes = strikes % 360
-dips = np.clip(dips, 0, 90)
-
-type_colors = {
-    "Bedding": IMPRINT_PALETTE[0],
-    "Joint Set 1": IMPRINT_PALETTE[1],
-    "Joint Set 2": IMPRINT_PALETTE[2],
-    "Fault": IMPRINT_PALETTE[3],
-}
+# Plot
+ft_values = df[FEATURE_TYPE].astype(str).to_numpy()
+feature_types = list(dict.fromkeys(ft_values))
+type_colors = {ft: IMPRINT_PALETTE[i % len(IMPRINT_PALETTE)] for i, ft in enumerate(feature_types)}
 
 # Equal-area (Schmidt) projection of poles to planes
-# Pole to plane: trend = dip direction = strike + 90°, plunge = 90° - dip
-pole_trend_rad = np.radians((strikes + 90) % 360)
-pole_plunge_rad = np.radians(90 - dips)
+# Pole to plane: trend = dip direction, plunge = 90° - dip
+pole_trend_rad = np.radians(df[DIP_DIRECTION].to_numpy())
+pole_plunge_rad = np.radians(90 - df[DIP].to_numpy())
 pole_r = np.sqrt(2) * np.sin((np.pi / 2 - pole_plunge_rad) / 2)
 pole_x = pole_r * np.sin(pole_trend_rad)
 pole_y = pole_r * np.cos(pole_trend_rad)
 
-# Plot
 fig = go.Figure()
 
 # Density contours on pole data (Kamb-style KDE).
 # Continuous density → single-polarity imprint_seq (green → blue), with rising alpha
 # so low density fades into the page and the peak reads clearly over the markers.
-xy_poles = np.vstack([pole_x, pole_y])
+finite = np.isfinite(pole_x) & np.isfinite(pole_y)
+xy_poles = np.vstack([pole_x[finite], pole_y[finite]])
 kde = gaussian_kde(xy_poles, bw_method=0.2)
 grid_n = 150
 gx = np.linspace(-1.02, 1.02, grid_n)
@@ -154,11 +152,18 @@ fig.add_trace(
 
 # Great circles for representative planes (subset to avoid clutter)
 gc_alpha = np.linspace(0, np.pi, 180)
-gc_indices = list(range(0, 20, 5)) + list(range(20, 35, 7)) + list(range(35, 47, 6)) + list(range(47, 55, 4))
+# Three evenly spaced planes per feature type
+gc_indices = [
+    i
+    for ft in feature_types
+    for i in np.flatnonzero((ft_values == ft) & finite)[
+        np.linspace(0, ((ft_values == ft) & finite).sum() - 1, 3).round().astype(int)
+    ]
+]
 
 for idx in gc_indices:
-    trend_rad = np.radians((strikes[idx] + 90) % 360)
-    plunge_rad = np.radians(90 - dips[idx])
+    trend_rad = pole_trend_rad[idx]
+    plunge_rad = pole_plunge_rad[idx]
     cos_p, sin_p = np.cos(plunge_rad), np.sin(plunge_rad)
     cos_t, sin_t = np.cos(trend_rad), np.sin(trend_rad)
 
@@ -186,9 +191,9 @@ for idx in gc_indices:
             x=gc_proj_x.tolist(),
             y=gc_proj_y.tolist(),
             mode="lines",
-            line={"color": type_colors[feature_types[idx]], "width": 2.0},
+            line={"color": type_colors[ft_values[idx]], "width": 2.0},
             opacity=0.65,
-            legendgroup=feature_types[idx],
+            legendgroup=ft_values[idx],
             showlegend=False,
             hoverinfo="skip",
         )
@@ -196,9 +201,9 @@ for idx in gc_indices:
 
 # Plot poles by feature type with Plotly customdata + hovertemplate.
 # Marker edge matches the page bg for a clean halo that separates overlapping poles.
-for feat_type in ["Bedding", "Joint Set 1", "Joint Set 2", "Fault"]:
-    mask = np.array([t == feat_type for t in feature_types])
-    customdata = np.column_stack([strikes[mask], dips[mask], (strikes[mask] + 90) % 360])
+for feat_type in feature_types:
+    mask = ft_values == feat_type
+    customdata = df.loc[mask, [STRIKE, DIP, DIP_DIRECTION]].to_numpy()
     fig.add_trace(
         go.Scatter(
             x=pole_x[mask].tolist(),
@@ -244,7 +249,7 @@ for deg in range(0, 360, 30):
         y=1.075 * np.cos(rad),
         text=f"{deg}°",
         showarrow=False,
-        font={"size": 10, "color": INK_MUTED},
+        font={"size": 12, "color": INK_MUTED},
         xanchor="center",
         yanchor="middle",
     )
@@ -263,6 +268,7 @@ fig.update_layout(
     updatemenus=[
         {
             "type": "buttons",
+            "active": -1,
             "direction": "left",
             "buttons": [
                 {"label": "Show Density", "method": "update", "args": [{"visible": density_visible_on}]},
@@ -299,14 +305,14 @@ fig.update_layout(
     },
     yaxis={"showgrid": False, "zeroline": False, "showticklabels": False, "showline": False, "range": [-1.2, 1.2]},
     legend={
-        "title": {"text": "Feature Type", "font": {"size": 13, "color": INK}},
+        "title": {"text": FEATURE_TYPE, "font": {"size": 13, "color": INK}},
         "font": {"size": 12, "color": INK_SOFT},
         "bgcolor": ELEVATED_BG,
         "bordercolor": INK_SOFT,
         "borderwidth": 1,
-        "x": 0.99,
-        "y": 0.99,
-        "xanchor": "right",
+        "x": 0.01,
+        "y": 1.03,
+        "xanchor": "left",
         "yanchor": "top",
     },
     paper_bgcolor=PAGE_BG,
@@ -315,15 +321,16 @@ fig.update_layout(
     margin={"l": 20, "r": 20, "t": 70, "b": 20},
 )
 
-# Annotation highlighting dominant bedding cluster
-bedding_pole_x = pole_x[:20].mean()
-bedding_pole_y = pole_y[:20].mean()
+# Annotation highlighting dominant bedding cluster (first feature type), offset in pixels
+bedding = (ft_values == feature_types[0]) & finite
 fig.add_annotation(
-    x=bedding_pole_x + 0.28,
-    y=bedding_pole_y - 0.18,
-    ax=bedding_pole_x,
-    ay=bedding_pole_y,
-    text="Dominant NE-striking<br>bedding fabric",
+    x=pole_x[bedding].mean(),
+    y=pole_y[bedding].mean(),
+    ax=10,
+    ay=70,
+    axref="pixel",
+    ayref="pixel",
+    text=f"Dominant {feature_types[0].lower()} fabric<br>(mean strike {df.loc[bedding, STRIKE].mean():.0f}°)",
     showarrow=True,
     arrowhead=2,
     arrowsize=1,
