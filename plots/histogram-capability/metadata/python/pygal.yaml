@@ -12,128 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/histogram
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/pygal/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/pygal/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/histogram-capability/python/pygal/plot-dark.html
-quality_score: 82
+quality_score: 76
 review:
   strengths:
-  - Correct Imprint palette with justified semantic exception (red for spec limit
-    danger boundaries)
-  - Cp/Cpk values embedded directly in title — clever integration of annotation requirement
-    without needing separate text elements
-  - 'All required spec features present: histogram, normal fit, LSL, USL, Target,
-    Mean'
-  - Realistic shaft-diameter scenario with plausible Cp/Cpk values (1.49/1.45)
-  - 'Perfect code quality: flat script, seeded RNG, clean imports, idiomatic pygal
-    with CSS customization'
-  - Both light and dark renders fully theme-correct — chrome flips, data colors stay
-    constant
+  - Native pygal.Histogram bins with the fit scaled to the counts
+  - Cp/Cpk computed from data and shown in the title line
+  - Theme-correct chrome and identical data colors in both renders
   weaknesses:
-  - LSL and USL reference lines render as visually wide solid bars rather than thin
-    dashed vertical lines as specified — the spec_lw=0.0008 value does not produce
-    hair-thin lines in pygal.Histogram; they appear as prominent colored columns spanning
-    the full height
-  - Target (10.00) and Mean (10.002) lines are extremely narrow (target_lw=0.0020
-    / mean_lw=0.0005) and nearly indistinguishable from each other near x≈10.000;
-    the two thin vertical strips overlap and are hard to read individually
-  - Tick labels and legend text are slightly small relative to the 3200×1800 canvas
-    — major_label_font_size=44 and legend_font_size=44 feel under-scaled for confident
-    mobile readability
-  - 'Design excellence is modest: no shading of out-of-spec regions, no annotation
-    boxes within the plot area for Cp/Cpk (title inclusion is pragmatic but the spec
-    asks for plot annotations), minimal visual storytelling beyond color coding'
+  - 'VQ-03 (both): LSL and USL are wide hatched columns and the target is a wide blue
+    band merged with the mean strip that covers the central histogram bars, and the
+    lavender fit bars cover the histogram → thin reference lines that leave the bars
+    readable. Likely cause: spec_lw/target_lw half widths and fill on the fit series.'
+  - 'SC-03 (both): the reference marks sit off their tick values: the target band
+    centres near 9.997 instead of 10.000, LSL near 9.947, USL near 10.047 → each line
+    at its value. Likely cause: xrange=(lsl - 3*sigma, usl + 3*sigma) with pygal tick
+    placement not aligned to the bins.'
+  - 'SC-02 (both): the normal fit is a filled stepped area of 60 bars, not a curve
+    drawn over the histogram → outline-only fit. Likely cause: fit added as filled
+    Histogram bins.'
+  - 'Suggestion: Cp/Cpk could sit as a text block in the empty margin inside the plot.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct light theme surface.
-      Chrome: Title "histogram-capability · python · pygal · anyplot.ai | Cp = 1.49 · Cpk = 1.45" in dark ink, readable. X-axis label "Shaft Diameter (mm)" and Y-axis label "Frequency" both clear. Y-axis tick labels (0–36 in steps of 4) and X-axis tick labels (9.950–10.050) readable. Legend at bottom with 6 labeled entries in two rows, text legible.
-      Data: Green (#009E73) histogram bars form a bell-shaped distribution centered near 10.000. Lavender (#C475FD) semi-transparent normal fit overlay covers the histogram smoothly. LSL (9.95) and USL (10.05) appear as wide reddish-brown (#AE3030) tall bars at the left and right edges of the data range. Target (10.00) and Mean (10.002) appear as very narrow vertical bands (blue and near-black) near x=10.000 — they almost merge visually. Y-axis grid lines are subtle.
-      Legibility verdict: PASS — all chrome elements readable on the warm off-white surface.
+      Background: warm off-white #FAF8F1.
+      Chrome: same title with Cp = 1.49 · Cpk = 1.45, axis titles 'Shaft Diameter (mm)' / 'Frequency', ticks 9.950-10.050 and 0-36 at 44 px, two-row bottom legend. All readable.
+      Data: green histogram overlaid by 60 lavender fit bars; LSL and USL as wide hatched pale-red columns near 9.947 and 10.047; a wide blue target band around 9.995-9.998 and a dark mean strip beside it, both covering the central bars.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 — correct dark theme surface.
-      Chrome: Title and all axis/tick labels render in warm light ink (#F0EFE8 equivalent). No dark-on-dark failures observed. Legend text at bottom appears light-colored and readable. Y-axis grid lines subtle on the dark surface.
-      Data: Data colors are identical to the light render — green histogram, lavender normal fit, red LSL/USL bars, blue Target, near-neutral Mean. The LSL/USL bars appear as muted dark-red columns. The Target and Mean thin lines near 10.000 are visible, with Target appearing as a lighter (near-white/blue) thin band and Mean as a darker narrow band.
-      Legibility verdict: PASS — all elements readable; no dark-on-dark issues detected.
+      Background: warm near-black #1A1A17.
+      Chrome: light ink text throughout; no dark-on-dark.
+      Data: same colors; limits as dark-red columns; target band dark blue, mean strip light grey.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 25
+      score: 27
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title, axis labels readable in both renders; tick labels (major_label_font_size=44)
-          and legend (legend_font_size=44) slightly small for 3200×1800 canvas — minor
-          readability gap at mobile scale
+        comment: Title 66, ticks/legend 44 px at the style-guide reference; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlapping text or elements in either render
+        comment: No text collisions; legend and axis labels clear of the data
       - id: VQ-03
         name: Element Visibility
-        score: 4
+        score: 3
         max: 6
         passed: true
-        comment: Histogram and normal fit clearly visible; Target and Mean lines are
-          extremely narrow and nearly overlap at x≈10.000; LSL/USL render as wide
-          bars rather than thin reference lines
+        comment: LSL/USL drawn as wide hatched columns, a wide blue target band that
+          merges with the mean strip and covers the central bars, and normal-fit bars
+          covering the histogram (defect lines)
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette is CVD-safe; semantic red for danger boundaries is
-          acceptable
+        comment: Green/lavender/red/amber distinct; red limits backed by legend labels
       - id: VQ-05
         name: Layout & Canvas
-        score: 3
+        score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; title fits well; no overflow; legend clean at
-          bottom; LSL/USL wide-bar rendering occupies too much plot real estate
+        comment: Plot fills the canvas; legend in two rows at the bottom; nothing
+          overflows
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'X: ''Shaft Diameter (mm)'', Y: ''Frequency'' — units present; title
-          conforms to spec-id · lang · lib · anyplot.ai format with Cp/Cpk appended'
+        comment: '''Shaft Diameter (mm)'' and ''Frequency'', units present'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; semantic exception #AE3030 for LSL/USL justified;
-          backgrounds #FAF8F1/#1A1A17 correct; chrome flips correctly'
+        comment: 'First series #009E73; red limits, blue target, ink mean; backgrounds
+          correct'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
         passed: true
-        comment: Thoughtful semantic color mapping; CSS axis-line removal; Cp/Cpk
-          in title; above default but no shading for out-of-spec regions
+        comment: 'Style-guide baseline: explicit sizes, theme tokens, semibold title;
+          nothing beyond'
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Axis lines removed via CSS; Y-grid subtle; legend clean; CSS inline
-          customization shows effort
+        passed: false
+        comment: 'Spines and axis lines removed, subtle y-grid: the baseline'
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Color coding guides the eye; Cp/Cpk in title contextualizes the chart;
-          no out-of-spec region shading or focal emphasis
+        passed: false
+        comment: Data displayed; no hierarchy beyond the Notes
     spec_compliance:
-      score: 15
+      score: 12
       max: 15
       items:
       - id: SC-01
@@ -141,26 +127,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: histogram with overlaid normal distribution and vertical
-          specification references'
+        comment: Histogram with fitted normal and spec-limit lines
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Histogram, normal fit, LSL, USL, Target, Mean, Cp/Cpk all present
+        comment: 'C1 partly missed: the normal fit is a filled stepped area of 120
+          bars, not a curve over the bars; LSL/USL/target and Cp/Cpk present'
       - id: SC-03
         name: Data Mapping
-        score: 3
+        score: 1
         max: 3
-        passed: true
-        comment: X=shaft diameter (mm), Y=frequency; full data range shown
+        passed: false
+        comment: 'Reference marks sit off the tick values: target band centred near
+          9.997 instead of 10.000, LSL near 9.947, USL near 10.047 (defect line)'
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches required format; legend labels all 6 series correctly
+        comment: Title format correct with Cp/Cpk appended; legend labels readable
+          with values
     data_quality:
       score: 15
       max: 15
@@ -170,22 +158,20 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Full capability plot: histogram, fit curve, LSL/USL, Target, Mean,
-          Cp/Cpk'
+        comment: Histogram, fit, both limits, target, mean and indices all shown
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Shaft diameter manufacturing scenario is highly realistic; LSL=9.95/USL=10.05/target=10.00
-          are plausible tolerances
+        comment: Shaft diameter with 9.95/10.05 tolerance is realistic
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Values in mm range for shaft, Cp=1.49/Cpk=1.45 are realistic Six
-          Sigma indices
+        comment: 'Checked: Cp=1.49, Cpk=1.45 computed from the data with ddof=1 sigma;
+          mean 10.002 near target'
     code_quality:
       score: 10
       max: 10
@@ -195,52 +181,58 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions or classes
+        comment: Flat script Imports -> Data -> Plot -> Save
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All imports used: os, sys, numpy, pygal, pygal.style.Style, scipy.stats'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Documented sys.path.pop(0) trick; organized CSS list; clean data
-          pipeline
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html correctly
+        comment: plot-{THEME}.png and .html saved
     library_mastery:
-      score: 6
+      score: 4
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 4
+        score: 3
         max: 5
         passed: true
-        comment: Native pygal.Histogram with (height, start, end) tuple format; Style
-          object used properly; CSS customization idiomatic
+        comment: Native pygal.Histogram (height, start, end) tuples and Style; default
       - id: LM-02
         name: Distinctive Features
-        score: 2
+        score: 1
         max: 5
         passed: false
-        comment: HTML interactive output (pygal's signature feature); native histogram
-          format; x/y_value_formatter — good use but not comprehensive exploitation
-          of pygal's SVG/interaction capabilities
+        comment: HTML interactive output and value formatters; nothing beyond the
+          library prompt
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-1cb5b1110b
+  last_kept:
+    pr: 16167
+    code: criterion_below
+    note: '#16167 was kept because it scored below the live version''s re-score on
+      these criteria: CQ-04 1 < 2: Dead CSS: .serie-1 opacity set twice and .serie-3/4/5
+      opacity 1 rules with no effect (defect line). Do not score lower than the live
+      version on them.'
 impl_tags:
   dependencies:
   - scipy
