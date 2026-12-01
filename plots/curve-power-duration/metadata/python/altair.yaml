@@ -2,132 +2,107 @@ library: altair
 language: python
 specification_id: curve-power-duration
 created: '2026-06-13T22:04:28Z'
-updated: '2026-06-13T22:22:55Z'
+updated: '2026-12-01T10:28:58Z'
 generated_by: claude-sonnet
-workflow_run: 27480124749
+workflow_run: 46626037734
 issue: 8647
-language_version: 3.13.13
-library_version: 6.2.1
+language_version: 3.14.10
+library_version: 6.3.0
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/curve-power-duration/python/altair/plot-dark.html
-quality_score: 89
+quality_score: 86
 review:
   strengths:
-  - 'Perfect spec compliance: log-x axis, empirical MMP curve, dashed CP model overlay,
-    vertical reference markers at 5s/1min/5min/20min, CP asymptote annotation — all
-    implemented'
-  - 'Correct Imprint palette: brand green (#009E73) for MMP Curve as first series,
-    lavender (#C475FD) for CP Model as second series, correct canonical order'
-  - 'Full theme-adaptive chrome: PAGE_BG, ELEVATED_BG, INK, INK_SOFT, INK_MUTED tokens
-    all defined and applied to configure_axis, configure_title, configure_legend —
-    no dark-on-dark failures in either render'
-  - Idiomatic Altair layer composition with multiple mark types (mark_line, mark_point,
-    mark_rule, mark_text), custom strokeDash encoding per series as redundant encoding,
-    and transform_filter for subset layers
-  - Custom labelExpr for human-readable tick labels on log axis is a sophisticated
-    Altair technique, and alt.value(6) for pixel-coordinate reference label placement
-    is appropriately idiomatic
-  - 'Clean KISS structure: no functions or classes, linear procedural code, proper
-    canvas padding via PIL post-render with explicit SystemExit on overflow'
-  - 'Realistic cyclist data matching spec exactly: CP = 280 W, W'' = 20,000 J, Pmax
-    = 1,100 W; model correctly shown from 1 min onward where it is valid'
+  - Human-readable log time axis (1 s … 5 h) from a labelExpr generated out of TICK_LABELS,
+    with the x domain ending exactly at the data with nice=False
+  - CP model drawn as its own dashed lavender layer above the empirical line, so it
+    stays distinguishable where the two curves coincide
+  - Legend with stroke symbols shows the solid green and dashed lavender lines the
+    entries explain
+  - transform_fold + isValid filter reshape the two series inside Vega-Lite; strokeDash
+    encoding gives solid vs dashed from one encoding
+  - Muted ink hierarchy keeps the reference rules and CP label behind the data in
+    both themes
+  - Tooltips on duration, power and series in the HTML output
   weaknesses:
-  - 'DE-01 moderate (5/8): Design is technically correct and clean but could push
-    further — e.g. a subtle gradient area fill under the MMP curve to visually anchor
-    the decay shape, or fill-between shading from the CP asymptote to the model line
-    to emphasise the W'' zone'
-  - 'DE-02 moderate (3/6): Spines are effectively removed via domainWidth=0 and stroke=None
-    on configure_view, but no explicit removal of top/right axis domain lines — the
-    result is still cleaner than default but could benefit from setting domainOpacity=0
-    explicitly for both axes'
-  - 'DE-03 (4/6): The overlap zone between MMP Curve data points and CP Model dashed
-    line (1–20 min region) creates visual ambiguity — dashed line exists but the green
-    points and lavender dashes overlap heavily; a slightly thicker dashed line (strokeWidth=2.5
-    for the model vs 3 for MMP) or reduced marker opacity in the overlap zone would
-    improve readability of that region'
-  - 'VQ-02 minor (5/6): Reference labels at top of chart (''5 s'', ''1 min'', ''5
-    min'', ''20 min'') are placed at alt.value(6) which puts them at the very top
-    of the plot area where the flat 1100W MMP curve also sits — vertically crowded
-    but not overlapping in the rendered output'
-  - Legend label has trailing double-space in 'CP Model  (P = CP + W′/t)' (two spaces
-    before the parenthesis) which renders correctly in Altair but is cosmetically
-    unclean in the code
+  - 'DQ-03 (both): the empirical curve sits flat at about 1,104 W for the first 16
+    points (2 s to ~25 s), so a rider holds sprint power for 25 s, while the spec
+    expects a steep fall over the first seconds → let power decay from the 1 s peak
+    (e.g. 5 s at ~90 %, 30 s at ~60-70 % of peak). Likely cause: np.minimum(p_max,
+    cp + w_prime / durations) clips the hyperbola at Pmax until t ≈ 24 s.'
+  - 'Suggestion: a small W′ ≈ 20 kJ note next to the CP label would complete the CP/W′
+    decomposition the description names.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 across the full 3200x1800 canvas and chart area — correct, no pure white
-      Chrome: Title "curve-power-duration · python · altair · anyplot.ai" bold dark text (~65-70% width) clearly readable. Y-axis label "Power (W)" and X-axis label "Duration" dark ink, readable. Tick labels (1,200 / 1,000 / 800 ... / 200 on Y; 1 s / 5 s / 30 s / 1 min / 5 min / 20 min / 1 h / 5 h on X) in secondary ink, all readable. Legend in top-right with light elevated background showing "MMP Curve" and "CP Model (P = CP + W'/t)".
-      Data: Brand green #009E73 MMP Curve dominates — flat at Pmax ~1100W from 1s to ~30s, then steep monotonic decay toward CP~280W over 5h, with filled circular markers at each of the 50 data points. Lavender #C475FD CP model appears as a dashed line from 1 min onward, converging smoothly to the CP=280W asymptote. Vertical dashed reference rules in INK_MUTED at 5s, 1min, 5min, 20min with corresponding labels at top of chart area. Horizontal dashed CP asymptote in INK_SOFT at 280W with "CP = 280 W" annotation at right.
-      Legibility verdict: PASS — all text clearly readable on warm off-white background, no light-on-light issues
+      Background: warm off-white #FAF8F1 across the full 3200x1800 canvas; chart fills it.
+      Chrome: bold dark title 'curve-power-duration · python · altair · anyplot.ai' (~47% width), 'Power (W)' and 'Duration' axis titles in dark ink, y ticks 300-1,200 and x ticks 1 s/5 s/30 s/1 min/5 min/20 min/1 h/5 h in soft ink; legend top-right on an elevated panel with stroke glyphs (solid green, dashed lavender); all readable.
+      Data: #009E73 empirical curve with 50 filled markers, flat ~1,104 W from 2 s to ~25 s then decaying to ~285 W at 5 h; #C475FD dashed CP model from 1 min drawn above the green line and visible along the whole tail; dashed muted vertical rules at 5 s, 1 min, 5 min, 20 min with labels at the top; dashed CP asymptote at ~281 W labelled 'CP ≈ 280 W'. x axis ends at 5 h.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black #1A1A17 across entire canvas — correct, no pure black
-      Chrome: Title in light off-white (#F0EFE8) clearly visible against dark background. Y-axis and X-axis labels in light ink readable. Tick labels in secondary light gray (#B8B7B0) clearly readable. Legend in elevated dark background (#242420) with light label text — no dark-on-dark failures. Reference labels at chart top in tertiary light gray (#A8A79F) readable. "CP = 280 W" annotation in light muted tone readable against dark background.
-      Data: Data colors are identical to light render — brand green #009E73 MMP Curve and lavender #C475FD CP Model dashed line unchanged between themes. Only chrome elements (background, text, grid, legend fill) have flipped to dark variants. The CP asymptote dashed rule is in INK_SOFT (#B8B7B0), clearly visible on dark background.
-      Legibility verdict: PASS — all text readable against warm near-black background, chrome correctly adapted, no dark-on-dark failures detected
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink, ticks and annotation labels in light grey, legend on a #242420 panel; no dark-on-dark text.
+      Data: green and lavender identical to the light render; only chrome flipped.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: 'All text readable in both themes. Title 16px, axis labels 12px,
-          tick/legend 10px — well-calibrated. Minor: reference labels at top of chart
-          are slightly crowded in the flat Pmax region but still readable.'
+        comment: Title 16, axis titles 12, ticks/legend/annotations 10 at scale 4;
+          every text element readable in both themes.
       - id: VQ-02
         name: No Overlap
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: 'No actual text-on-text or text-on-data overlap. Minor: reference
-          labels at alt.value(6) are in close vertical proximity to the flat 1100W
-          MMP segment at short durations.'
+        comment: 'No text collisions: reference labels sit right of their rules, CP
+          label above the asymptote clear of the tail points, legend in the empty
+          top-right.'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: 50 data points with size=40 markers — appropriate for medium density.
-          Both series clearly visible with redundant stroke-dash encoding. CP asymptote
-          and reference rules at appropriate opacity.
+        comment: 50 points at size 40 with a 2 px line suit the density; legend uses
+          stroke glyphs, the model entry shows the dashed lavender line it explains.
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green + lavender is CVD-safe; strokeDash adds redundant encoding
-          beyond color. No red-green pairs as sole signal.
+        comment: Green vs lavender plus solid vs dashed stroke; CVD-safe, no red-green
+          signal.
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. 3200x1800 output achieved via width=620 height=320
-          scale=4.0 + PIL padding. Title ~65-70% width. Good proportions with generous
-          whitespace in padded areas.
+        comment: autosize fit fills the 3200x1800 canvas; x domain ends at the 5 h
+          data end; title ~47% width; balanced axis labels; nothing cut off.
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Y-axis 'Power (W)' has units. X-axis 'Duration' is descriptive. Title
-          exactly matches required format 'curve-power-duration · python · altair
-          · anyplot.ai'.
+        comment: '''Power (W)'' with unit and ''Duration'' with readable duration
+          ticks.'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73 (brand green) for MMP Curve. Second series
-          #C475FD (lavender) for CP Model — canonical Imprint order. Backgrounds #FAF8F1
-          / #1A1A17. All 8 chrome tokens properly adapted.'
+        comment: '#009E73 empirical first, #C475FD model second; backgrounds #FAF8F1/#1A1A17;
+          chrome flips correctly.'
     design_excellence:
-      score: 12
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -135,27 +110,24 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: 'Above baseline: Imprint palette with custom strokeDash redundant
-          encoding, layered annotations (reference rules, CP asymptote, text labels),
-          multiple mark types in layer composition. Lacks further refinements like
-          area fill under the curve or W'' shading.'
+        comment: 'Slightly above baseline: three-level ink hierarchy (INK title, INK_SOFT
+          CP rule, INK_MUTED reference rules and labels) keeps annotations behind
+          the data.'
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: domainWidth=0 and stroke=None effectively suppress spine/frame. Y-axis-only
-          grid at 0.12 opacity is subtle. Legend uses elevated background with PAGE_BG
-          stroke border. Above default of 2 but not maximally refined.
+        comment: x grid switched off so the dashed reference rules are the only verticals;
+          reference labels offset beside their rules at the top; scales fitted with
+          nice=False.
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: 'Clear focal point on the decaying MMP curve. Visual hierarchy: bright
-          green primary, lavender secondary, muted reference lines tertiary. CP asymptote
-          explicitly annotated as the physiological limit. Overlap of MMP points and
-          CP model line in 1-20 min zone slightly reduces clarity of the story.'
+        passed: false
+        comment: Data displayed with the annotations the Notes ask for; no hierarchy
+          chosen beyond them.
     spec_compliance:
       score: 15
       max: 15
@@ -165,33 +137,30 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct power-duration curve with log-x axis. Empirical MMP curve
-          as primary, CP model as dashed overlay.
+        comment: Correct power-duration curve on a log time axis with CP model overlay.
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Log-x axis with human-readable labels (1s, 5s, 30s, 1min, 5min, 20min,
-          1h, 5h). Empirical MMP curve. CP model overlay (dashed). Reference vertical
-          markers at 5s, 1min, 5min, 20min with labels. CP horizontal asymptote with
-          annotation.
+        comment: C1 log axis with 1 s…5 h labels, C2 monotone empirical curve, C3
+          dashed model above the empirical line and distinguishable in the tail, C4
+          rules at 5 s/1 min/5 min/20 min, C5 labelled CP asymptote.
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=duration_s on log scale [1, 18000]. Y=power_w in watts [200, 1200].
-          Both series cover appropriate domains.
+        comment: Marks at their values; x ends at 1 s and 5 h, y 225-1,224 W fitted
+          to the 281-1,112 W data.
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title is exactly 'curve-power-duration · python · altair · anyplot.ai'.
-          Legend entries 'MMP Curve' and 'CP Model (P = CP + W\u2019/t)' are descriptive.
+        comment: Title exact; legend entries are reader text.
     data_quality:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: DQ-01
@@ -199,24 +168,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows full decay from Pmax ceiling (1100W) to CP asymptote (280W).
-          Empirical and modeled series. Reference durations. CP asymptote annotation.
-          Model correctly starts at 60s where it is valid.
+        comment: Sprint peak, steep decay, long tail, model from 1 min, CP asymptote,
+          all four reference durations.
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 'Well-trained cyclist: CP=280W, W''=20000J, Pmax=1100W matches spec
-          example values. Plausible for elite amateur/professional cyclist. Neutral
-          context.'
+        comment: Well-trained cyclist, CP 280 W, W' 20 kJ, Pmax 1,100 W; neutral and
+          plausible.
       - id: DQ-03
         name: Appropriate Scale
-        score: 4
+        score: 3
         max: 4
         passed: true
-        comment: Duration 1s-18000s (5h), 50 log-spaced points. Power 200-1200W range.
-          Noise level (2% + 3W floor) realistic for empirical MMP data.
+        comment: 'Checked: peak ~1,112 W at 1 s, CP label 280 W, tail ~285 W at 5
+          h, monotone via np.minimum.accumulate. But the curve stays flat at ~1,104
+          W from 2 s to ~25 s (defect line).'
     code_quality:
       score: 10
       max: 10
@@ -226,67 +194,69 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: No functions or classes. Linear procedural structure. sys.path manipulation
-          at top is the only non-data code.
+        comment: Imports → constants → Data → Plot → Save at top level, no functions
+          or classes.
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) ensures deterministic output.
+        comment: np.random.seed(42).
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: sys, os, altair, numpy, pandas, PIL.Image — all imported and used.
+        comment: All imports used.
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. Layer composition cleanly structured. Canvas
-          padding block follows library guide exactly.
+        comment: np.minimum.accumulate, labelExpr generated from TICK_LABELS; no dead
+          code.
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png and plot-{THEME}.html. Uses Altair 6.2.1 current
-          API.
+        comment: Saves plot-{THEME}.png and .html with the Altair 6 API.
     library_mastery:
-      score: 9
+      score: 7
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
-        max: 5
-        passed: true
-        comment: Proper encoding types (Q, N). Layer composition pattern. configure_*
-          for global styling. alt.Title for structured title. Tooltip encoding. transform_filter
-          for subset layers.
-      - id: LM-02
-        name: Distinctive Features
         score: 4
         max: 5
         passed: true
-        comment: 'labelExpr for custom log-axis tick labels is sophisticated Altair
-          technique. alt.value() for pixel-coordinate positioning. StrokeDash encoding
-          with categorical domain/range mapping. transform_filter in layer context.
-          Minor: could further leverage Altair''s selection/parameter system for interactivity.'
+        comment: Declarative layering, transform_fold + transform_filter('isValid')
+          reshaping inside Vega-Lite, configure_* chrome, autosize fit.
+      - id: LM-02
+        name: Distinctive Features
+        score: 3
+        max: 5
+        passed: true
+        comment: labelExpr for human-readable log ticks, strokeDash encoding with
+          a categorical range, stroke-type legend symbols, alt.value pixel positioning,
+          HTML tooltips.
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-27200aa4e8
+  rendered_at: '2026-12-01T10:25:42Z'
 impl_tags:
   dependencies:
   - pillow
   techniques:
-  - layer-composition
   - annotations
+  - layer-composition
+  - manual-ticks
   - hover-tooltips
   - html-export
-  - manual-ticks
   patterns:
   - data-generation
+  - wide-to-long
   dataprep: []
   styling:
   - grid-styling
+  - alpha-blending

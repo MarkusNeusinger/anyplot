@@ -12,130 +12,114 @@ preview_url_light: https://storage.googleapis.com/anyplot-images/plots/gauge-act
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/gauge-activity-rings/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 87
+quality_score: 85
 review:
   strengths:
-  - Clean activity rings design using Imprint palette correctly (green outer, lavender
-    middle, blue inner)
-  - Rounded end caps implemented via Circle patches at both endpoints of each arc
-    — gives the iconic wearable-tracker look
-  - Background tracks at alpha=0.15 clearly show remaining progress without competing
-    with the arcs
-  - Center summary 79% provides strong focal point; "Daily Goals" subtitle adds context
-  - Per-ring labels use matching ring colors with value/goal/unit/percent — informative
-    and visually cohesive
-  - Square 2400×2400 canvas appropriate for symmetric rings; no bbox_inches=tight
-    drift
-  - 'Theme adaptation is correct: INK and INK_MUTED tokens used for chrome text, data
-    colors constant across both renders'
-  - Code is clean, flat, and fully deterministic (no random seed needed — data is
-    hardcoded)
+  - Wedge patches with width= draw each progress arc as a true annular sector starting
+    at 12 o'clock and sweeping clockwise, with Circle patches giving the rounded end
+    caps
+  - Faint full-circle tracks in each ring's own color at 15% alpha stay visible on
+    both surfaces
+  - 'Clear typographic hierarchy: bold 22pt center average over a soft subtitle, and
+    per-ring labels set in the ring''s own hue with value, goal, unit and percent'
+  - Theme tokens (INK, INK_MUTED) carry all text; Imprint data colors identical in
+    both renders
   weaknesses:
-  - Daily Goals subtitle at fontsize=9 may be too small for mobile display (~8 CSS
-    px at 400px width) — increase to at least 11pt
-  - Per-ring bottom labels at fontsize=10 similarly risk mobile illegibility (~9 CSS
-    px at 400px width) — increase to 11-12pt
-  - 'INK_SOFT token (#4A4A44 light / #B8B7B0 dark) is defined in the style guide but
-    not declared in the code — minor token hygiene issue, though has no visual impact
-    since ax.axis(off) suppresses all chrome'
-  - 'DE-01 ceiling: no emphasis on the nearly-complete ring (Exercise at 93%) — a
-    subtle highlight glow or slightly brighter color could add storytelling lift'
+  - 'Suggestion: the per-ring label rows align their columns with literal spaces,
+    so the value and percent columns drift and the Stand row sits indented; separate
+    fig.text calls at fixed x positions would line the columns up.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white #FAF8F1 — correct, not pure white.
-      Chrome: Title "gauge-activity-rings · python · matplotlib · anyplot.ai" is clearly readable in dark ink (#1A1A17) against the cream surface. Center "79%" in bold dark ink is the dominant focal point. "Daily Goals" subtitle in muted warm gray (#6B6A63) is visible but small (9pt). Bottom metric labels in ring colors are legible.
-      Data: Three concentric rings. Outer = Move in brand green #009E73 (~70% arc). Middle = Exercise in lavender #C475FD (~93% arc, nearly complete). Inner = Stand in blue #4467A3 (~75% arc). Background tracks at 15% alpha visible. Rounded end caps cleanly rendered.
-      Legibility verdict: PASS — all text readable; minor concern that 9pt subtitle and 10pt bottom labels are small but not unreadable at full resolution.
+      Background: warm off-white #FAF8F1.
+      Chrome: title 'gauge-activity-rings · python · matplotlib · anyplot.ai' in dark ink, about 75% of the width; bold '79%' in the center with 'Daily Goals' (9pt, tertiary gray #6B6A63) beneath; three colored 10pt label rows below the rings — all readable.
+      Data: outer Move ring #009E73 at 70%, middle Exercise #C475FD at 93%, inner Stand #4467A3 at 75%, each from 12 o'clock clockwise with rounded caps over a 15% alpha track of its own color.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Near-black #1A1A17 — correct, not pure black.
-      Chrome: Title readable in near-white (#F0EFE8). Center "79%" clearly visible in light ink. "Daily Goals" in muted gray (#A8A79F) — visible. Bottom labels use ring colors (green/lavender/blue), all clearly visible against dark background. No dark-on-dark failure detected.
-      Data: Identical Imprint palette colors — green, lavender, blue — unchanged from light render. Background tracks are slightly more prominent due to dark surface contrast, but remain subtle and appropriate. Rounded caps identical.
-      Legibility verdict: PASS — all chrome elements adapt correctly; no dark-on-dark issues observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title and '79%' in light ink, 'Daily Goals' in muted gray #A8A79F; label rows in ring colors — no dark-on-dark text.
+      Data: same green, lavender and blue as the light render; tracks read as dim tints of each ring color.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 8
         max: 8
         passed: true
-        comment: Title and center % clearly readable in both themes. Daily Goals subtitle
-          (9pt) and metric labels (10pt) risk mobile illegibility at ~400px display
-          width (~8-9 CSS px). Both themes pass legibility at full resolution.
+        comment: 'All sizes set explicitly: title 12pt, center 22pt bold, subtitle
+          9pt, per-ring labels 10pt; all at or above the 8pt reference and readable
+          in both themes'
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text overlaps rings or other text. Center labels are entirely
-          within the inner ring void. Bottom labels are well-spaced.
+        comment: 'No collisions: center text sits inside the innermost ring''s hole,
+          label rows below the rings are well separated'
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: All three rings clearly visible. Background tracks at 15% alpha show
-          remaining progress. Rounded caps visible. 3-item data density appropriate.
+        comment: Three thick arcs, rounded caps and 15% alpha tracks clearly visible
+          on both surfaces
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Imprint palette CVD-safe. Three colors (green/lavender/blue) perceptually
-          distinct. No red-green sole signal.
+        comment: Green, lavender and blue are CVD-distinct; each ring is also named
+          by a label
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Square 2400x2400 canvas appropriate. Canvas gate passed. Rings centered.
-          Labels below with fig.subplots_adjust. Good proportions.
+        comment: Square 2400x2400 canvas, rings centered and large, labels below,
+          nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Title format correct. Per-ring labels include metric name, value,
-          goal, unit, and percentage — informative.
+        comment: N/A for axes (no axes on a ring chart); per-ring labels carry the
+          units (kcal, min, hr)
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73. Next two in canonical order: lavender #C475FD,
-          blue #4467A3. Light bg #FAF8F1, dark bg #1A1A17. Data colors identical across
-          themes.'
+        comment: 'First ring #009E73, then #C475FD and #4467A3 in Imprint order; backgrounds
+          #FAF8F1 / #1A1A17; data colors identical across themes'
     design_excellence:
-      score: 14
+      score: 9
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
         passed: true
-        comment: Well above generic defaults. Imprint palette deliberate. Rounded
-          caps add polish. Center % is an intentional design element. Colored metric
-          labels reinforce ring identity. Lacks emphasis on standout metric.
+        comment: 'Deliberate typographic hierarchy: 22pt bold headline over a soft
+          secondary subtitle, and per-ring labels set in each ring''s own hue'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: All axes suppressed (appropriate for this chart type). Generous whitespace.
-          fig.subplots_adjust controls margins. Clean, minimal composition with no
-          chartjunk.
+        passed: false
+        comment: Clean composition, but the label rows are spaced with literal blanks,
+          so their columns do not line up; nothing refined beyond the baseline
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: Center 79% provides clear focal point. Outer-to-inner ring ordering
-          matches primary-to-tertiary metric hierarchy. No extra emphasis on the nearly-complete
-          Exercise ring (93%) which is a missed storytelling opportunity.
+        passed: false
+        comment: Center average is the optional headline the Notes offer; no hierarchy
+          chosen beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -145,29 +129,29 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Activity rings chart with concentric radial progress arcs — exactly
-          as specified.
+        comment: Concentric activity rings with partial arcs, as specified
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Partial arcs from 90deg (12 o'clock), clockwise sweep, rounded caps,
-          background tracks, center label, per-ring labels, square aspect.
+        comment: Arcs start at 12 o'clock and sweep clockwise, rounded caps, faint
+          full-circle tracks, outer-to-inner order, equal widths, square aspect, per-ring
+          labels; C1-C4 met, C5's over-goal case does not arise in this data
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Move 420/600, Exercise 28/30, Stand 9/12 — all correct. Outer-to-inner
-          ordering.
+        comment: Sweeps are 70%, 93%, 75% of a full turn (420/600, 28/30, 9/12), matching
+          the labels
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: 'Title: gauge-activity-rings · python · matplotlib · anyplot.ai.
-          Colored metric labels correct.'
+        comment: Title is exactly 'gauge-activity-rings · python · matplotlib · anyplot.ai';
+          colored labels name each ring
     data_quality:
       score: 15
       max: 15
@@ -177,22 +161,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 3 rings (canonical count), background tracks, rounded caps, clockwise
-          from top, center summary, per-ring labels with full detail.
+        comment: Three rings at different completion levels show the arc, track, caps
+          and center summary; no metric exceeds its goal, so the conditional over-goal
+          label does not apply
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Fitness tracker data (Move/Exercise/Stand) consistent with Apple
-          Watch-style daily goals. Values are realistic.
+        comment: Daily Move/Exercise/Stand goals with realistic kcal/min/hr values
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 70%, 93%, 75% completion rates — varied and interesting, within plausible
-          daily ranges.
+        comment: 'Checked: 420/600 = 70%, 28/30 = 93%, 9/12 = 75%, mean 79% — computed
+          in code and shown in the render'
     code_quality:
       score: 10
       max: 10
@@ -202,36 +186,34 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat procedural code, no functions or classes.
+        comment: Flat top-to-bottom script, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic — hardcoded data, no random elements.
+        comment: Deterministic hard-coded data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: os, matplotlib.pyplot, numpy, matplotlib.patches (Circle, Wedge)
-          — all used.
+        comment: os, pyplot, numpy, Circle, Wedge — all used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity. zip with strict=False. No fake UI. Clean
-          iteration over rings.
+        comment: Appropriate complexity; Wedge with width= draws each annulus sector
+          directly
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png at dpi=400. No bbox_inches=tight. Correct
-          API.
+        comment: Saves plot-{THEME}.png at dpi=400 with the current API
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
@@ -239,17 +221,23 @@ review:
         score: 4
         max: 5
         passed: true
-        comment: fig/ax subplots pattern, ax.add_patch() for shapes, fig.text() for
-          figure-level labels, fig.subplots_adjust() for margins. All idiomatic.
+        comment: Idiomatic fig/ax with add_patch, Wedge(width=) for annular sectors
+          and fig.text for figure-level labels
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: Uses matplotlib.patches.Wedge for arcs and Circle for caps — distinctive
-          patch-based rendering. The Wedge+Circle combination for rounded arcs is
-          clever matplotlib-specific technique not available in simpler APIs.
+        passed: false
+        comment: matplotlib.patches.Wedge's width parameter gives a native annulus
+          sector, combined with Circle caps for rounded ends
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  last_kept:
+    pr: 15687
+    code: no_visible_improvement
+    note: '#15687 was kept because the review saw no visible improvement over the
+      live version.'
 impl_tags:
   dependencies: []
   techniques:
