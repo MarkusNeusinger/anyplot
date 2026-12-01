@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 feynman-basic: Feynman Diagram for Particle Interactions
 Library: letsplot 4.11.0 | Python 3.14.10
 Quality: 86/100 | Updated: 2026-12-01
@@ -26,7 +26,6 @@ from lets_plot import (
     ggsize,
     labs,
     layer_tooltips,
-    scale_color_identity,
     theme,
     theme_void,
     xlim,
@@ -191,7 +190,6 @@ plot = (
         arrow=arrow(angle=20, length=12, type="closed"),
         tooltips=layer_tooltips().line("@particle"),
     )
-    + scale_color_identity()
     # Gluons (curly, looped) and photons (wavy) as paths
     + geom_path(data=gluon_df, mapping=aes(x=X, y=Y, group=GROUP), size=2.5, color=GLUON_COLOR)
     + geom_path(data=photon_df, mapping=aes(x=X, y=Y, group=GROUP), size=2.5, color=PHOTON_COLOR)
