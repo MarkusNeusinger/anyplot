@@ -1,7 +1,7 @@
 """ anyplot.ai
 spc-xbar-r: Statistical Process Control Chart (X-bar/R)
 Library: seaborn 0.13.2 | Python 3.14.10
-Quality: 85/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -160,7 +160,7 @@ for ax, (label, value) in zip(g.axes[:, 0], panels, strict=True):
     ax.set_xlim(df[SAMPLE_ID].min() - 0.5, df[SAMPLE_ID].max() + 0.5)
     ax.margins(y=0.08)  # room for the out-of-control diamonds at the panel edge
     ax.set_ylabel(value, fontsize=10, color=INK)
-    ax.legend(fontsize=8, loc="upper right", framealpha=0.9)
+    ax.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1), borderaxespad=0, framealpha=0.9)
     ax.tick_params(axis="both", labelsize=8)
     ax.text(
         0.01,
@@ -185,7 +185,7 @@ g.axes[0, 0].set_xlabel("")
 # Spine cleanup and canvas finalization — 3200×1800 px (figsize=(8,4.5), dpi=400)
 sns.despine(fig=g.figure, top=True, right=True)
 g.figure.set_size_inches(8, 4.5)
-plt.subplots_adjust(hspace=0.12, left=0.11, right=0.97, top=0.92, bottom=0.11)
+plt.subplots_adjust(hspace=0.12, left=0.09, right=0.84, top=0.92, bottom=0.11)
 
 # Save
 plt.savefig(f"plot-{THEME}.png", dpi=400, facecolor=PAGE_BG)
