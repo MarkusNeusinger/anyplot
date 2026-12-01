@@ -1,7 +1,7 @@
 """ anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: altair 6.3.0 | Python 3.14.10
-Quality: 83/100 | Updated: 2026-12-01
+Quality: 85/100 | Updated: 2026-12-01
 """
 
 import os
@@ -29,7 +29,7 @@ DISTRIBUTION = "Theoretical distribution"  # role: theoretical_distribution
 
 # Data: replace this block with your own table, for example df = pd.read_csv("blood_pressure.csv")
 np.random.seed(42)
-observed = np.concatenate([np.random.normal(50, 10, 160), np.random.exponential(5, 40) + 55])
+observed = np.concatenate([np.random.normal(120, 15, 160), np.random.exponential(7.5, 40) + 127])
 df = pd.DataFrame({OBSERVED: observed, DISTRIBUTION: "Normal"})
 
 # Plot: reads only df and the constants above
