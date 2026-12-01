@@ -1,7 +1,7 @@
 """ anyplot.ai
 curve-oc: Operating Characteristic (OC) Curve
 Library: bokeh 3.10.2 | Python 3.14.10
-Quality: 84/100 | Updated: 2026-12-01
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -94,7 +94,7 @@ zone_reject = Label(
     x=LTPD + (x_end - LTPD) * 0.15,
     y=0.50,
     text="Rejectable\nQuality",
-    text_font_size="22pt",
+    text_font_size="30pt",
     text_color=IMPRINT_PALETTE[4],
     text_alpha=0.9,
     text_font_style="italic",
@@ -121,7 +121,7 @@ aql_line = Span(location=AQL, dimension="height", line_color=INK_SOFT, line_widt
 p.add_layout(aql_line)
 
 aql_label = Label(
-    x=AQL + 0.002, y=0.90, text=f"AQL = {AQL:.0%}", text_font_size="26pt", text_color=INK_SOFT, text_font_style="italic"
+    x=AQL + 0.002, y=0.90, text=f"AQL = {AQL:.0%}", text_font_size="32pt", text_color=INK_SOFT, text_font_style="italic"
 )
 p.add_layout(aql_label)
 
@@ -135,7 +135,7 @@ ltpd_label = Label(
     x=LTPD + 0.002,
     y=0.90,
     text=f"LTPD = {LTPD:.0%}",
-    text_font_size="26pt",
+    text_font_size="32pt",
     text_color=INK_SOFT,
     text_font_style="italic",
 )
@@ -144,14 +144,14 @@ p.add_layout(ltpd_label)
 # Producer's risk (alpha) marker — repositioned above the curve cluster to avoid congestion
 risk_source_alpha = ColumnDataSource(data={"x": [AQL], "y": [pa_at_aql]})
 p.scatter(
-    "x", "y", source=risk_source_alpha, size=20, color=ANYPLOT_AMBER, line_color=INK, line_width=2, marker="diamond"
+    "x", "y", source=risk_source_alpha, size=36, color=ANYPLOT_AMBER, line_color=INK, line_width=3, marker="diamond"
 )
 
 alpha_label = Label(
     x=AQL + 0.005,
     y=pa_at_aql + 0.04,
     text=f"α (producer) = {alpha:.3f}",
-    text_font_size="24pt",
+    text_font_size="32pt",
     text_color=INK_SOFT,
     text_font_style="bold",
 )
@@ -160,14 +160,14 @@ p.add_layout(alpha_label)
 # Consumer's risk (beta) marker
 risk_source_beta = ColumnDataSource(data={"x": [LTPD], "y": [pa_at_ltpd]})
 p.scatter(
-    "x", "y", source=risk_source_beta, size=20, color=IMPRINT_PALETTE[4], line_color=INK, line_width=2, marker="diamond"
+    "x", "y", source=risk_source_beta, size=36, color=IMPRINT_PALETTE[4], line_color=INK, line_width=3, marker="diamond"
 )
 
 beta_label = Label(
-    x=LTPD - 0.030,
-    y=pa_at_ltpd + 0.06,
+    x=LTPD + 0.003,
+    y=pa_at_ltpd + 0.17,
     text=f"β (consumer) = {pa_at_ltpd:.3f}",
-    text_font_size="24pt",
+    text_font_size="32pt",
     text_color=INK_SOFT,
     text_font_style="bold",
 )

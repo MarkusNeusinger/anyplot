@@ -2,48 +2,54 @@ library: matplotlib
 language: python
 specification_id: spc-xbar-r
 created: '2026-03-19T21:47:08Z'
-updated: '2026-06-20T13:06:38Z'
+updated: '2026-12-01T22:04:39Z'
 generated_by: claude-sonnet
-workflow_run: 27871449830
+workflow_run: 46754379629
 issue: 4551
-language_version: 3.13.14
-library_version: 3.11.0
+language_version: 3.14.10
+library_version: 3.11.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/matplotlib/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spc-xbar-r/python/matplotlib/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 93
+quality_score: 85
 review:
   strengths:
-  - Excellent zone shading with semantic color coding (green/amber/red) that immediately
-    communicates the severity framework to readers
-  - Perfect spec compliance — both X-bar and R charts with UCL/LCL dashed lines, warning
-    limits, center line, and prominently highlighted out-of-control points
-  - Correct SPC constants (A2=0.577, D3=0.0, D4=2.114 for n=5) with realistic CNC
-    machining scenario and properly injected process shifts
-  - 'Clean theme-adaptive chrome: both light (#FAF8F1) and dark (#1A1A17) renders
-    fully readable with no dark-on-dark failures'
-  - 'Idiomatic matplotlib: sharex=True for linked axes, gridspec_kw height_ratios,
-    subplots_adjust without bbox_inches tight, axes-method API throughout'
+  - Limit labels (UCL, LCL, CL=value) on page-colored text bboxes cleanly interrupt
+    their lines and stay readable in both themes
+  - Out-of-control samples marked with a larger matte-red X over the green line, a
+    color-plus-shape signal
+  - Correct n=5 constants with limits computed from the data and a realistic CNC shaft-diameter
+    scenario
+  - Theme tokens threaded through every chrome element; both renders readable
+  - 'Idiomatic matplotlib: sharex with gridspec height_ratios, axhline/axhspan, FormatStrFormatter,
+    subplots_adjust without tight bbox'
   weaknesses:
-  - LM-02 could be elevated with more distinctively matplotlib-specific features (e.g.,
-    PathEffects for limit line labels, FancyArrowPatch, or mpl.patches for zone legends)
-    rather than generic axhspan + text
-  - DE-03 could be strengthened by a single callout annotation on the most dramatic
-    out-of-control event (the large spike at sample 25 in the X-bar chart) to explicitly
-    narrate the process instability story
+  - 'SC-02 (both): the R chart shows no LCL line or label although D3·R̄ = 0 is a
+    computed limit (C3 asks for labeled UCL and LCL in each panel), and the y-axis
+    starts near 0.03 so zero is off the axis → draw the dashed LCL at 0 with an ''LCL''
+    label and let the R axis reach 0. Likely cause: the `if r_lcl > 0:` guard around
+    ax2.axhline and no ax2.text for the LCL.'
+  - 'SC-04 (both): the R-chart legend lists ''Out-of-Control'' although no R sample
+    is out of control, so the key names a mark the panel does not show → add the R
+    scatter and its legend entry only when r_ooc selects a point. Likely cause: ax2.scatter
+    with label=''Out-of-Control'' on an empty selection.'
+  - 'Suggestion: draw the warning limits dashed rather than dotted to match the Notes''
+    wording ''lighter dashed lines''.'
+  - 'Suggestion: give the legends framealpha=1 so the amber warning line does not
+    show through the R-panel legend text in the dark render.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — confirmed, not pure white.
-      Chrome: Title "spc-xbar-r · python · matplotlib · anyplot.ai" at fontsize=12 is clearly readable in dark ink (#1A1A17). Both Y-axis labels ("Sample Mean, X̄ (mm)" and "Sample Range, R (mm)") and X-axis label ("Sample Number") are readable in dark ink at fontsize=10. Tick labels at fontsize=8 are legible. Inline right-margin annotations (UCL, LCL, CL=value) at fontsize=8 are small but readable. Legend in each panel styled with themed facecolor/edgecolor — text readable.
-      Data: Main data lines and markers in brand green (#009E73); out-of-control points overlaid as larger red X markers (#AE3030). UCL/LCL as dashed red lines; warning limits as dotted amber (#DDCC77) lines; center lines as solid grey. Zone shading (green/amber/red bands) provides clear visual hierarchy.
-      Legibility verdict: PASS — all text readable against light background.
+      Background: warm off-white #FAF8F1 on figure and both axes.
+      Chrome: title 'spc-xbar-r · python · matplotlib · anyplot.ai' in dark ink, centered; axis titles 'Sample Mean, X̄ (mm)', 'Sample Range, R (mm)', 'Sample Number' dark; ticks in soft ink; limit labels UCL/LCL (bold red) and CL=25.002 / CL=0.116 (grey) on page-colored boxes at the right end of their lines; legends upper left in each panel. All readable.
+      Data: X-bar line and circles in #009E73, three red X markers at samples 8, 19, 25 (OOC); R line with green squares, no OOC; dashed red UCL/LCL, solid grey center lines, dotted amber warning limits, faint green/amber/red zone bands. R chart has a UCL only, no LCL at 0.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — confirmed, not pure black.
-      Chrome: Title and axis labels rendered in light cream (#F0EFE8 / INK), clearly visible against dark background. Tick labels in lighter secondary color (#B8B7B0 / INK_SOFT) — readable, no dark-on-dark failures. Inline limit annotations (UCL, LCL, CL=) also in INK_SOFT — visible. Legend text in INK_SOFT against elevated-dark (#242420) legend box — readable.
-      Data: Brand green (#009E73) and matte red (#AE3030) data colors are identical to the light render — only chrome (background, text, grid, legend box) has flipped. Zone shading visible with same semantic color coding.
-      Legibility verdict: PASS — all text readable against dark background, no dark-on-dark failures observed.
+      Background: warm near-black #1A1A17.
+      Chrome: title and axis titles in light ink; ticks, legend text and CL labels in light soft ink; no dark-on-dark text. Label boxes take the dark page color.
+      Data: same #009E73 line and #AE3030 X markers as the light render; center lines light grey; amber warning lines visible. The amber warning line faintly shows through the R legend's 'Out-of-Control' text.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
       score: 30
@@ -54,80 +60,77 @@ review:
         score: 8
         max: 8
         passed: true
-        comment: All font sizes explicitly set (title 12pt, axis labels 10pt, ticks/legend
-          8pt). Readable in both light and dark themes. Proportions well-balanced.
+        comment: Title 12 pt, axis titles 10 pt, ticks/legend/limit labels 8 pt; readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No overlap between text elements, data, or legend in either render.
+        comment: Limit labels sit on page-colored boxes that clear their lines; no
+          text collisions in either render
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Main line+marker clearly visible; OOC points highlighted with larger
-          X markers (s=110/100). Appropriate for 30 data points.
+        comment: 30 points with 5 px markers, OOC points as larger red X; legend glyphs
+          visible in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: 'CVD-safe: OOC points use both color (red) AND shape (X marker) —
-          redundant encoding prevents green-red CVD ambiguity.'
+        comment: Out-of-control signal is encoded by both color and an X marker, so
+          it does not rely on red-green alone
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed. Two-panel layout with height_ratios 3:2 fills
-          canvas well. Right margin reserved for inline limit labels.
+        comment: Canvas gate passed; the two panels fill the canvas with a right margin
+          kept for the limit labels
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: 'Both Y-axes include units: ''Sample Mean, X̄ (mm)'' and ''Sample
-          Range, R (mm)''. X-axis: ''Sample Number''. Title in correct format.'
+        comment: Sample Mean, X̄ (mm); Sample Range, R (mm); Sample Number
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First data series is brand green #009E73. OOC uses semantic anchor
-          #AE3030 (correct role: error/bad). Warning limits use amber #DDCC77 (correct
-          role: warning). Backgrounds correct (#FAF8F1 / #1A1A17). Data colors identical
-          across themes.'
+        comment: 'Data in #009E73, OOC in Imprint matte red #AE3030 (bad), warning
+          limits in amber #DDCC77; backgrounds #FAF8F1/#1A1A17; data colors identical
+          across themes'
     design_excellence:
-      score: 15
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: 'Strong design: zone shading with semantic green/amber/red encoding,
-          intentional color hierarchy for limit lines vs data, well above library
-          defaults.'
+        passed: false
+        comment: Semantic green/amber/red zone bands, grey center lines against green
+          data, bold red limit labels give a deliberate hierarchy beyond the baseline
       - id: DE-02
         name: Visual Refinement
-        score: 5
+        score: 3
         max: 6
-        passed: true
-        comment: Spines removed (top+right), subtle y-only grid (alpha=0.12), themed
-          legend, subplots_adjust for clean margins, close panel spacing.
+        passed: false
+        comment: Limit labels on page-colored boxes break their lines cleanly; right
+          margin reserved for them; tight 3:2 panel spacing
       - id: DE-03
         name: Data Storytelling
-        score: 4
+        score: 3
         max: 6
-        passed: true
-        comment: Zone shading and OOC red-X highlighting create clear visual hierarchy.
-          Viewer immediately sees danger zones and out-of-control events. No narrative
-          annotation on the peak event.
+        passed: false
+        comment: Zone bands frame the 1/2/3-sigma regions so the eye goes to the excursions
+          at samples 8, 19, 25
     spec_compliance:
-      score: 15
+      score: 13
       max: 15
       items:
       - id: SC-01
@@ -135,30 +138,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: 'Correct: X-bar on top, R on bottom, vertically stacked pair sharing
-          x-axis.'
+        comment: X-bar chart on top, R chart below, shared x-axis
       - id: SC-02
         name: Required Features
-        score: 4
+        score: 3
         max: 4
-        passed: true
-        comment: 'All present: UCL/LCL dashed, center line solid, warning limits dotted,
-          OOC highlighted. Standard constants A2/D3/D4 used. 3 injected out-of-control
-          points.'
+        passed: false
+        comment: 'C3 missed in the R panel: the R-chart LCL (0) is neither drawn nor
+          labeled and sits below the visible axis floor (defect line); all other Notes
+          and C bullets met'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=sample ID, Y_top=sample means, Y_bottom=sample ranges. All 30 data
-          points shown.
+        comment: Every point at its sample number and value; axes cover all data
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title 'spc-xbar-r · python · matplotlib · anyplot.ai' matches required
-          format. Legends correctly label 'Sample Mean'/'Sample Range' and 'Out-of-Control'.
+        passed: false
+        comment: Title format correct; the R-panel legend lists an Out-of-Control
+          entry with no such mark in that panel (defect line)
     data_quality:
       score: 15
       max: 15
@@ -168,23 +169,22 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all SPC aspects: zone bands (1-sigma, 2-sigma, 3-sigma), both
-          chart types, OOC detection in action.'
+        comment: Both charts, three OOC signals in the X-bar chart, none in R (permitted),
+          warning limits, zones
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: CNC shaft diameter measurements (target 25.0 mm, std 0.05 mm, n=5
-          subgroups) — genuine manufacturing quality control scenario, neutral topic.
+        comment: CNC shaft diameters, 25.000 mm nominal, subgroups of 5; neutral
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Correct SPC constants (A2=0.577, D3=0.0, D4=2.114 for n=5). R-chart
-          correctly omits LCL when D3=0. Diameter values and process variation realistic
-          for CNC machining.
+        comment: 'Checked: A2=0.577, D3=0, D4=2.114 for n=5; X-bar limits ≈24.935/25.069
+          = X̄̄ ± A2·R̄ with R̄=0.116; R UCL ≈0.245 = 2.114×0.116; values computed,
+          not placed'
     code_quality:
       score: 10
       max: 10
@@ -194,61 +194,60 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: 'Linear flow: imports → tokens → data → X-bar plot → R chart → save.
-          No functions or classes.'
+        comment: Linear Imports → Data → Plot → Save, no functions or classes
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: np.random.seed(42) set.
+        comment: np.random.seed(42)
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: 'All 4 imports used: os (ANYPLOT_THEME), matplotlib.pyplot, matplotlib.ticker
-          (FormatStrFormatter), numpy.'
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Clean, appropriately complex for a dual-panel SPC chart. Zone shading
-          inlined as noted in comments.
+        comment: Appropriate complexity; no fake UI
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves as plot-{THEME}.png. No bbox_inches='tight'. No deprecated
-          API.
+        comment: Saves plot-{THEME}.png, current API, no bbox_inches='tight'
     library_mastery:
-      score: 8
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
-        score: 5
+        score: 4
         max: 5
-        passed: true
-        comment: Axes-method API throughout. sharex=True, gridspec_kw height_ratios,
-          subplots_adjust, ticker.FormatStrFormatter, plt.setp batch styling — all
-          idiomatic.
+        passed: false
+        comment: Axes API throughout, plt.subplots(sharex=True, gridspec_kw height_ratios),
+          axhline/axhspan for limits and zones, FormatStrFormatter, text bbox for
+          label knock-outs
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: axhspan for zone shading, mixed ax.plot+ax.scatter overlay for line
-          with selectively highlighted OOC points, gridspec_kw height_ratios for non-equal
-          panel sizes. Good but not reaching PathEffects or FancyArrow territory.
+        passed: false
+        comment: axhspan zone bands and a line plus selective scatter overlay; nothing
+          more distinctive
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
+  rendered_at: '2026-12-01T22:00:56Z'
 impl_tags:
   dependencies: []
   techniques:
   - subplots
   - annotations
+  - layer-composition
   patterns:
   - data-generation
   - explicit-figure

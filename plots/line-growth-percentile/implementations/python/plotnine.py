@@ -1,7 +1,7 @@
 """ anyplot.ai
 line-growth-percentile: Pediatric Growth Chart with Percentile Curves
 Library: plotnine 0.15.9 | Python 3.14.10
-Quality: 87/100 | Updated: 2026-12-01
+Quality: 86/100 | Updated: 2026-12-01
 """
 
 import os
@@ -29,7 +29,6 @@ from plotnine import (
     ggplot,
     labs,
     scale_alpha_manual,
-    scale_fill_manual,
     scale_x_continuous,
     theme,
     theme_minimal,
@@ -96,12 +95,12 @@ df_labels = pd.DataFrame({AGE: last[AGE].iloc[0], WEIGHT: last[PCT_COLS].iloc[0]
 df_patient = df.dropna(subset=[PATIENT])
 df_end = df_patient.iloc[[-1]]
 
-age_max = df[AGE].max()
+age_min, age_max = df[AGE].min(), df[AGE].max()
+age_step = (age_max - age_min) / 12  # twelve tick intervals; the same step is the room kept for the right-margin labels
 title = "line-growth-percentile · python · plotnine · anyplot.ai"
 plot = (
     ggplot()
-    + geom_ribbon(df_bands, aes(x=AGE, ymin="ymin", ymax="ymax", fill="band", alpha="band"))
-    + scale_fill_manual(values=dict.fromkeys(band_names, BOYS_BLUE))
+    + geom_ribbon(df_bands, aes(x=AGE, ymin="ymin", ymax="ymax", alpha="band"), fill=BOYS_BLUE)
     + scale_alpha_manual(values=band_alpha)
     + geom_line(df_edges, aes(x=AGE, y=WEIGHT, group="percentile"), color=BOYS_BLUE, size=0.5, alpha=0.5)
     + geom_line(df_median, aes(x=AGE, y=WEIGHT), color=BOYS_BLUE, size=2.5)
@@ -121,7 +120,9 @@ plot = (
         nudge_y=0.9,
     )
     + labs(x=AGE, y=WEIGHT, title=title)
-    + scale_x_continuous(breaks=np.arange(0, age_max + 1, 3), limits=(df[AGE].min(), age_max + 3))
+    + scale_x_continuous(
+        breaks=np.arange(age_min, age_max + age_step / 2, age_step), limits=(age_min, age_max + age_step)
+    )
     + theme_minimal()
     + theme(
         figure_size=(8, 4.5),
