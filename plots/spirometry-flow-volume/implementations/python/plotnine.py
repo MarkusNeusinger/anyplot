@@ -1,7 +1,7 @@
 """ anyplot.ai
 spirometry-flow-volume: Spirometry Flow-Volume Loop
-Library: plotnine 0.15.7 | Python 3.13.13
-Quality: 91/100 | Updated: 2026-06-17
+Library: plotnine 0.15.9 | Python 3.14.10
+Quality: 87/100 | Updated: 2026-12-01
 """
 
 import os
@@ -25,9 +25,11 @@ from plotnine import (
     guide_legend,
     guides,
     labs,
+    scale_alpha_manual,
     scale_color_manual,
     scale_fill_manual,
     scale_linetype_manual,
+    scale_size_manual,
     scale_x_continuous,
     scale_y_continuous,
     theme,
@@ -50,104 +52,118 @@ PREDICTED = "#C475FD"  # Imprint position 2 (violet) — predicted normal refere
 DEFICIT = "#DDCC77"  # amber anchor — caution / deficit
 PEF_RED = "#AE3030"  # Imprint position 5 (matte red) — PEF emphasis
 
-# Clinical parameters
-fvc, fev1, pef = 4.8, 3.6, 9.5
-fvc_pred, pef_pred = 5.2, 10.5
+# Constants
+FEV1_SHARE = 0.75  # FEV1 as a share of FVC; the loop has no time axis, so it is reported as a number only
+MEASURED = "Measured"
+PREDICTED_NORMAL = "Predicted normal"
+DEFICIT_LABEL = "Deficit vs predicted"
+
+# Columns: set these to your table's column names
+VOLUME = "Volume (L)"  # role: volume
+FLOW_EXP = "Expiratory flow (L/s)"  # role: flow_expiratory
+FLOW_INSP = "Inspiratory flow (L/s)"  # role: flow_inspiratory
+VOLUME_PRED = "Predicted volume (L)"  # role: volume_predicted
+FLOW_PRED_EXP = "Predicted expiratory flow (L/s)"  # role: flow_predicted_expiratory
+FLOW_PRED_INSP = "Predicted inspiratory flow (L/s)"  # role: flow_predicted_inspiratory
+
+# Data: replace this block with your own table, for example df = pd.read_csv("spirometry.csv")
 n = 150
-
-# Measured loop data
-vol_exp_m = np.linspace(0, fvc, n)
-t_m = vol_exp_m / fvc
 k = 2.5
-flow_exp_m = pef * (4 * t_m * np.exp(-k * t_m) / (4 * (1 / k) * np.exp(-1))) * (1 - t_m**1.5)
-flow_exp_m[0] = 0
-peak_idx_m = np.argmax(flow_exp_m)
-flow_exp_m[:peak_idx_m] = np.linspace(0, flow_exp_m[peak_idx_m], peak_idx_m)
-flow_exp_m = flow_exp_m / flow_exp_m.max() * pef
 
-vol_insp_m = np.linspace(fvc, 0, n)
-flow_insp_m = -6.0 * np.sin(np.pi * np.linspace(0, 1, n))
-flow_insp_m[0] = 0
-flow_insp_m[-1] = 0
 
-vol_m = np.concatenate([vol_exp_m, vol_insp_m])
-flow_m = np.concatenate([flow_exp_m, flow_insp_m])
+def expiratory(volume, fvc, pef):
+    # Sharp rise to PEF, then a roughly linear decline to FVC
+    t = volume / fvc
+    flow = pef * (4 * t * np.exp(-k * t) / (4 * (1 / k) * np.exp(-1))) * (1 - t**1.5)
+    peak = np.argmax(flow)
+    flow[:peak] = np.linspace(0, flow[peak], peak)
+    return flow / flow.max() * pef
 
-# Predicted normal loop data
-vol_exp_p = np.linspace(0, fvc_pred, n)
-t_p = vol_exp_p / fvc_pred
-flow_exp_p = pef_pred * (4 * t_p * np.exp(-k * t_p) / (4 * (1 / k) * np.exp(-1))) * (1 - t_p**1.5)
-flow_exp_p[0] = 0
-peak_idx_p = np.argmax(flow_exp_p)
-flow_exp_p[:peak_idx_p] = np.linspace(0, flow_exp_p[peak_idx_p], peak_idx_p)
-flow_exp_p = flow_exp_p / flow_exp_p.max() * pef_pred
 
-vol_insp_p = np.linspace(fvc_pred, 0, n)
-flow_insp_p = -6.8 * np.sin(np.pi * np.linspace(0, 1, n))
-flow_insp_p[0] = 0
-flow_insp_p[-1] = 0
-
-vol_p = np.concatenate([vol_exp_p, vol_insp_p])
-flow_p = np.concatenate([flow_exp_p, flow_insp_p])
-
-# Ribbon: shaded deficit between measured and predicted expiratory limbs
-flow_pred_interp = np.interp(vol_exp_m, vol_exp_p, flow_exp_p)
-df_ribbon = pd.DataFrame(
+vol_m = np.linspace(0, 4.8, n)
+vol_p = np.linspace(0, 5.2, n)
+df = pd.DataFrame(
     {
-        "volume": vol_exp_m,
-        "flow_measured": flow_exp_m,
-        "flow_predicted": flow_pred_interp,
-        "fill_label": "Deficit vs predicted",
+        VOLUME: vol_m,
+        FLOW_EXP: expiratory(vol_m, 4.8, 9.5),
+        FLOW_INSP: -6.0 * np.sin(np.pi * vol_m / 4.8),
+        VOLUME_PRED: vol_p,
+        FLOW_PRED_EXP: expiratory(vol_p, 5.2, 10.5),
+        FLOW_PRED_INSP: -6.8 * np.sin(np.pi * vol_p / 5.2),
     }
 )
 
-# Main loop data
-df = pd.concat(
-    [
-        pd.DataFrame({"volume": vol_m, "flow": flow_m, "type": "Measured"}),
-        pd.DataFrame({"volume": vol_p, "flow": flow_p, "type": "Predicted normal"}),
-    ],
-    ignore_index=True,
+# Plot: reads only df and the constants above
+flow_loop = "Flow (L/s)"
+measured = pd.DataFrame(
+    {
+        VOLUME: np.concatenate([df[VOLUME], df[VOLUME][::-1]]),
+        flow_loop: np.concatenate([df[FLOW_EXP], df[FLOW_INSP][::-1]]),
+        "type": MEASURED,
+    }
+)
+predicted = pd.DataFrame(
+    {
+        VOLUME: np.concatenate([df[VOLUME_PRED], df[VOLUME_PRED][::-1]]),
+        flow_loop: np.concatenate([df[FLOW_PRED_EXP], df[FLOW_PRED_INSP][::-1]]),
+        "type": PREDICTED_NORMAL,
+    }
+)
+loops = pd.concat([predicted, measured], ignore_index=True)
+
+# Deficit between the measured and the predicted expiratory limb
+df_ribbon = pd.DataFrame(
+    {
+        VOLUME: df[VOLUME],
+        "flow_measured": df[FLOW_EXP],
+        "flow_predicted": np.interp(df[VOLUME], df[VOLUME_PRED], df[FLOW_PRED_EXP]),
+        "fill_label": DEFICIT_LABEL,
+    }
 )
 
-# PEF marker
-pef_vol = vol_m[peak_idx_m]
-pef_flow = flow_m[peak_idx_m]
-df_pef = pd.DataFrame({"volume": [pef_vol], "flow": [pef_flow], "label": [f"PEF = {pef:.1f} L/s"]})
-
+# PEF is the highest point of the measured expiratory limb
+peak = df[FLOW_EXP].idxmax()
+pef, fvc = df[FLOW_EXP].max(), df[VOLUME].max()
+fev1 = FEV1_SHARE * fvc
+df_pef = pd.DataFrame({VOLUME: [df[VOLUME][peak]], flow_loop: [pef], "label": [f"PEF = {pef:.1f} L/s"]})
 clinical_text = f"FVC = {fvc:.1f} L\nFEV₁ = {fev1:.1f} L\nPEF = {pef:.1f} L/s\nFEV₁/FVC = {fev1 / fvc:.0%}"
 
-# Plot
+# Axis ranges from the data, with room for the legend above and the callout below
+x_max = max(df[VOLUME].max(), df[VOLUME_PRED].max())
+y_min = min(df[FLOW_INSP].min(), df[FLOW_PRED_INSP].min())
+y_max = max(df[FLOW_EXP].max(), df[FLOW_PRED_EXP].max())
+y_pad = 0.07 * (y_max - y_min)
+
 plot = (
-    ggplot(df, aes(x="volume", y="flow", color="type", linetype="type"))
+    ggplot(loops, aes(x=VOLUME, y=flow_loop, color="type", linetype="type", size="type", alpha="type"))
     + geom_ribbon(
         data=df_ribbon,
-        mapping=aes(x="volume", ymin="flow_measured", ymax="flow_predicted", fill="fill_label"),
+        mapping=aes(x=VOLUME, ymin="flow_measured", ymax="flow_predicted", fill="fill_label"),
         inherit_aes=False,
         alpha=0.30,
         color="none",
     )
     + geom_hline(yintercept=0, color=INK, size=0.5, alpha=0.55)
-    + geom_path(size=1.4, alpha=0.95, show_legend=True)
-    + geom_point(data=df_pef, mapping=aes(x="volume", y="flow"), color=PEF_RED, size=5, alpha=0.95, inherit_aes=False)
+    + geom_path(show_legend=True)
+    + geom_point(data=df_pef, mapping=aes(x=VOLUME, y=flow_loop), color=PEF_RED, size=5, alpha=0.95, inherit_aes=False)
     + geom_text(
         data=df_pef,
-        mapping=aes(x="volume", y="flow", label="label"),
+        mapping=aes(x=VOLUME, y=flow_loop, label="label"),
         color=PEF_RED,
-        size=5.2,
+        size=8.5,
         ha="left",
         va="bottom",
-        nudge_x=0.35,
-        nudge_y=1.4,
+        nudge_x=0.05 * x_max,
+        nudge_y=0.15 * pef,
         fontweight="bold",
         inherit_aes=False,
     )
     + annotate(
         "label",
-        x=0.25,
-        y=-3.6,
+        x=0.88 * x_max,
+        y=0.75 * df[FLOW_INSP].min(),
         label=clinical_text,
-        size=5.0,
+        size=8,
         color=INK,
         fill=ELEVATED_BG,
         ha="left",
@@ -155,17 +171,21 @@ plot = (
         label_size=0.3,
         label_padding=0.4,
     )
-    + scale_color_manual(name="Curve", values={"Measured": BRAND, "Predicted normal": PREDICTED})
-    + scale_linetype_manual(name="Curve", values={"Measured": "solid", "Predicted normal": "dashed"})
-    + scale_fill_manual(name=" ", values={"Deficit vs predicted": DEFICIT})
+    + scale_color_manual(name="Curve", values={MEASURED: BRAND, PREDICTED_NORMAL: PREDICTED})
+    + scale_linetype_manual(name="Curve", values={MEASURED: "solid", PREDICTED_NORMAL: "dashed"})
+    + scale_size_manual(name="Curve", values={MEASURED: 1.4, PREDICTED_NORMAL: 0.9})
+    + scale_alpha_manual(name="Curve", values={MEASURED: 0.95, PREDICTED_NORMAL: 0.7})
+    + scale_fill_manual(name=" ", values={DEFICIT_LABEL: DEFICIT})
     + guides(
         color=guide_legend(order=1),
         linetype=guide_legend(order=1),
+        size=guide_legend(order=1),
+        alpha=guide_legend(order=1),
         fill=guide_legend(order=2, override_aes={"alpha": 0.5}),
     )
-    + scale_x_continuous(name="Volume (L)", breaks=np.arange(0, 6, 1), minor_breaks=[])
-    + scale_y_continuous(name="Flow (L/s)", breaks=np.arange(-8, 12, 2), minor_breaks=[])
-    + coord_cartesian(xlim=(-0.3, 6.0), ylim=(-8, 11.5))
+    + scale_x_continuous(minor_breaks=[])
+    + scale_y_continuous(minor_breaks=[])
+    + coord_cartesian(xlim=(-0.058 * x_max, 1.154 * x_max), ylim=(y_min - y_pad, y_max + y_pad))
     + labs(title="spirometry-flow-volume · python · plotnine · anyplot.ai")
     + theme_minimal()
     + theme(
@@ -177,7 +197,7 @@ plot = (
         panel_grid_minor=element_blank(),
         legend_title=element_text(size=10, weight="bold", color=INK),
         legend_text=element_text(size=9, color=INK_SOFT),
-        legend_position=(0.82, 0.76),
+        legend_position=(0.86, 0.9),
         legend_box="vertical",
         legend_background=element_rect(fill=ELEVATED_BG + "CC", color=INK_SOFT, size=0.4),
         legend_key=element_rect(fill="none", color="none"),

@@ -2,87 +2,85 @@ library: plotnine
 language: python
 specification_id: spirometry-flow-volume
 created: '2026-03-18T22:17:02Z'
-updated: '2026-06-17T04:16:52Z'
-generated_by: claude-opus
-workflow_run: 27664797524
+updated: '2026-12-01T15:05:22Z'
+generated_by: claude-sonnet
+workflow_run: 46673720292
 issue: 4557
-language_version: 3.13.13
-library_version: 0.15.7
+language_version: 3.14.10
+library_version: 0.15.9
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/plotnine/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/spirometry-flow-volume/python/plotnine/plot-dark.png
 preview_html_light: null
 preview_html_dark: null
-quality_score: 91
+quality_score: 87
 review:
   strengths:
-  - 'Exact spec compliance: closed flow-volume loop with sharp expiratory rise to
-    PEF, symmetric U-shaped inspiratory limb, dashed predicted-normal overlay, and
-    a clinical callout box with FVC/FEV1/PEF/ratio.'
-  - 'First series is brand green #009E73 (measured), predicted normal is Imprint violet
-    #C475FD with a redundant dashed linetype — CVD-safe double encoding.'
-  - 'Strong plotnine grammar usage: geom_path for the loop, geom_ribbon for the amber
-    deficit band, layered geom_point + geom_text for the matte-red PEF focal point,
-    guides(override_aes) to merge color+linetype legends.'
-  - 'Both themes render correctly — warm #FAF8F1 / #1A1A17 backgrounds, theme-adaptive
-    ink, elevated legend and annotation boxes; data colors identical across themes.'
-  - 'Clear data storytelling: red PEF marker as focal point and amber deficit ribbon
-    visually communicate the measured-vs-predicted impairment.'
+  - Closed flow-volume loop with a sharp expiratory rise to PEF, a U-shaped inspiratory
+    limb and a dashed predicted-normal overlay, all from geom_path over tidy long
+    loop data
+  - Color, linetype, size and alpha mapped to the curve type with same-named manual
+    scales, so plotnine merges them into one 'Curve' legend
+  - Measured loop drawn last, thicker and opaque; predicted loop thinner and lighter,
+    so the measured loop stays the more prominent
+  - Amber geom_ribbon between the expiratory limbs makes the shortfall against predicted
+    the focal point
+  - 'Both themes correct: warm backgrounds, theme-adaptive ink, elevated legend and
+    callout boxes, identical data colors'
   weaknesses:
-  - Clinical callout box text (annotate size=5.0) and the PEF label (size=5.2) are
-    on the small side — readable at full 3200px but borderline when scaled to ~400px
-    mobile width; consider bumping ~10-15%.
-  - The fill legend for 'Deficit vs predicted' uses a blank name ' ' which leaves
-    a small empty header gap above that swatch — minor cosmetic awkwardness in the
-    legend block.
+  - 'Suggestion: give the fill legend a real title or join it to the ''Curve'' block
+    so the empty band between ''Predicted normal'' and ''Deficit vs predicted'' closes.'
+  - 'Suggestion: set the PEF label closer to its red point; with nudge_y=0.15*pef
+    it floats above the predicted peak.'
   image_description: |-
     Light render (plot-light.png):
-      Background: warm off-white (#FAF8F1), not pure white. Correct.
-      Chrome: bold dark title "spirometry-flow-volume · python · plotnine · anyplot.ai" fully visible; axis titles "Volume (L)" / "Flow (L/s)" and tick labels in dark soft-ink, all readable. Subtle ~15% grid. Legend in elevated #FFFDF6 box top-right. Clinical callout box bottom-left with dark text on light fill, readable.
-      Data: measured loop solid brand green #009E73; predicted-normal loop dashed violet #C475FD; amber #DDCC77 deficit ribbon between expiratory limbs; matte-red #AE3030 PEF point + "PEF = 9.5 L/s" label at apex. First series is #009E73. Correct.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: bold dark title 'spirometry-flow-volume · python · plotnine · anyplot.ai' fully visible; 'Volume (L)' / 'Flow (L/s)' and tick labels (x 0–6, y -5–10) in dark ink, readable; subtle grid; dark zero-flow line. 'Curve' legend top right in an elevated box (Measured solid, Predicted normal dashed, Deficit vs predicted swatch, with an empty band between the parts); clinical callout (FVC 4.8 L, FEV₁ 3.6 L, PEF 9.5 L/s, FEV₁/FVC 75%) bottom right, clear of the loop.
+      Data: measured loop solid #009E73, thick and on top; predicted loop thinner, lighter dashed #C475FD beneath it; amber #DDCC77 band between the expiratory limbs; matte-red PEF point on the measured apex (1.35 L, 9.5 L/s) with a bold red 'PEF = 9.5 L/s' label above right. First series is #009E73.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: warm near-black (#1A1A17), not pure black. Correct.
-      Chrome: light-ink title and labels clearly visible against dark bg; tick labels in light soft-ink — no dark-on-dark failures. Grid subtle. Legend and clinical callout boxes use elevated #242420 fill with light text, both readable.
-      Data: colors identical to light render — green measured, violet dashed predicted, amber ribbon, red PEF marker. Only chrome flipped. Confirmed.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: light-ink title, axis titles and soft-light ticks, all readable; no dark-on-dark text. Legend and callout use the dark elevated fill with light text.
+      Data: same green, violet (reads deeper at alpha 0.7 over the dark page), amber band and red PEF as the light render; only chrome flipped. Brand green clearly visible.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 29
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: Fonts explicitly set and readable in both themes; clinical box +
-          PEF label slightly small for mobile
+        comment: All text explicitly sized and readable in both themes; callout at
+          8 and PEF label at 8.5 sit level with the 9 pt ticks
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text/data collisions; legend and callout box sit in clear space
+        comment: No text collides with text or data; legend sits above the predicted
+          descent, callout below the loop
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
-        comment: Line size 1.4 and PEF point size 5 are prominent for this sparse-curve
-          data
+        comment: Lines at 1.4/0.9 and a size-5 PEF point are prominent for these smooth
+          curves; legend glyphs match the marks in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Green vs violet CVD-safe plus redundant solid/dashed linetype encoding
+        comment: Green vs violet is CVD-safe and doubled by solid vs dashed
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed; nothing clipped; balanced proportions
+        comment: 3200x1800 canvas, the loop fills the panel, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
@@ -94,33 +92,33 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; violet position 2; amber + matte-red used
-          as semantic anchors; backgrounds theme-correct in both renders'
+        comment: 'Measured #009E73, predicted Imprint position 2 #C475FD, amber anchor
+          for the deficit band; #FAF8F1 / #1A1A17 backgrounds, chrome theme-correct'
     design_excellence:
-      score: 14
+      score: 11
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 6
+        score: 5
         max: 8
-        passed: true
-        comment: Custom Imprint palette, focal PEF point, deficit ribbon, clinical
-          callout — intentional hierarchy
+        passed: false
+        comment: 'Bold red PEF label, elevated callout box with subscripted FEV₁ and
+          the derived FEV₁/FVC ratio: typography decided beyond the baseline'
       - id: DE-02
         name: Visual Refinement
-        score: 4
+        score: 2
         max: 6
-        passed: true
-        comment: theme_minimal removes top/right spines, subtle grid, elevated legend
-          frame
+        passed: false
+        comment: Spine and grid rules met; the legend keeps an empty band between
+          its two parts, nothing refined beyond the baseline
       - id: DE-03
         name: Data Storytelling
         score: 4
         max: 6
-        passed: true
-        comment: Red PEF focal point + amber deficit ribbon communicate measured-vs-predicted
-          impairment
+        passed: false
+        comment: The amber deficit band between the expiratory limbs makes the shortfall
+          against predicted the focal point, beyond the Notes
     spec_compliance:
       score: 15
       max: 15
@@ -130,26 +128,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct closed flow-volume loop
+        comment: Closed flow-volume loop
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: PEF marker, FEV1/FVC/PEF annotations, dashed predicted overlay, distinct
-          styling — all present
+        comment: 'All Notes and A-good-version bullets met: PEF point on the measured
+          peak, clinical text box clear of the loop, dashed predicted loop thinner
+          and lighter under the measured one'
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Volume on x, flow on y; expiratory positive, inspiratory negative
+        comment: Marks at their data values; axes fitted to both loops with zero flow
+          line
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: Title matches mandated format; legend labels Measured/Predicted normal/Deficit
+        comment: Mandated title; one merged 'Curve' legend plus the deficit swatch
     data_quality:
       score: 15
       max: 15
@@ -159,21 +159,21 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: Shows expiratory + inspiratory limbs, PEF, predicted reference, and
-          deficit
+        comment: Expiratory peak and decline, U-shaped inspiratory limb, predicted
+          overlay, PEF and clinical values
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: Clinically plausible neutral values (FVC 4.8, FEV1 3.6, PEF 9.5,
-          ratio 75%)
+        comment: Plausible adult spirometry test against predicted normals
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: Sensible L and L/s ranges for spirometry
+        comment: FVC 4.8 L agrees with the loop width, PEF 9.5 L/s with the marked
+          peak, FEV₁/FVC 75 % plausible (no Check values in the spec)
     code_quality:
       score: 10
       max: 10
@@ -183,13 +183,13 @@ review:
         score: 3
         max: 3
         passed: true
-        comment: Flat script, no functions/classes
+        comment: Top-to-bottom; one short data helper in the Data block
       - id: CQ-02
         name: Reproducibility
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic (linspace/analytic curves, no RNG)
+        comment: Deterministic
       - id: CQ-03
         name: Clean Imports
         score: 2
@@ -201,41 +201,47 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity, no fake UI
+        comment: Appropriate complexity
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.png via plot.save
-    library_features:
-      score: 8
+        comment: plot-{THEME}.png via plot.save
+    library_mastery:
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: Grammar-of-graphics layering, manual scales, theme tokens
+        passed: false
+        comment: Tidy long data with aesthetics mapped by type and same-named manual
+          scales merging into one legend
       - id: LM-02
         name: Distinctive Features
-        score: 4
+        score: 2
         max: 5
-        passed: true
-        comment: geom_ribbon, geom_path, scale_linetype_manual, guides(override_aes)
-          layered composition
+        passed: false
+        comment: geom_ribbon between the limbs and guide_legend override_aes for the
+          band swatch
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-46a4077b7e
+  rendered_at: '2026-12-01T15:02:11Z'
 impl_tags:
   dependencies: []
   techniques:
   - annotations
+  - legends
   - layer-composition
-  - custom-legend
   patterns:
   - data-generation
+  - wide-to-long
   dataprep:
   - interpolation
   styling:
   - publication-ready
   - alpha-blending
+  - theme-adaptive
