@@ -2,132 +2,128 @@ library: bokeh
 language: python
 specification_id: burndown-sprint
 created: '2026-06-14T22:43:31Z'
-updated: '2026-06-14T23:00:19Z'
+updated: '2026-12-01T11:05:29Z'
 generated_by: claude-sonnet
-workflow_run: 27514089078
+workflow_run: 46631646337
 issue: 8654
-language_version: 3.13.13
-library_version: 3.9.1
+language_version: 3.14.10
+library_version: 3.10.2
 preview_url_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/bokeh/plot-light.png
 preview_url_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/bokeh/plot-dark.png
 preview_html_light: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/bokeh/plot-light.html
 preview_html_dark: https://storage.googleapis.com/anyplot-images/plots/burndown-sprint/python/bokeh/plot-dark.html
-quality_score: 86
+quality_score: 83
 review:
   strengths:
-  - Step series (p.step mode='after') correctly models discrete work completion —
-    spec-appropriate chart type
-  - 'Full spec coverage: ideal burndown, step series, weekend BoxAnnotation shading,
-    scope change Span + Label, legend distinguishing both series'
-  - 'Idiomatic Bokeh usage: ColumnDataSource, BoxAnnotation, Span, and Label models
-    used appropriately'
-  - Complete theme adaptation — all INK/INK_SOFT/PAGE_BG tokens applied to every chrome
-    element (title, axis labels, tick labels, grid, legend)
-  - 'Semantic Imprint palette use: green (#009E73) for actual, blue (#4467A3) for
-    ideal (structural reference), red (#AE3030) for scope change (bad/risk)'
+  - Native p.step(mode='after') renders the actual work as discrete day-end drops,
+    with dots marking each day's value
+  - Weekend bands derived from the data (consecutive Sat/Sun runs) as BoxAnnotations
+    line up exactly with the flat Jun 6-7 segment
+  - Ahead/behind reading made explicit with direct annotations in green below and
+    red above the ideal line
+  - Scope-change Span and label are generated for every non-zero scope_change row,
+    so every scope shift is marked
+  - 'Complete theme-token chrome: title, axis labels, ticks, grid and legend readable
+    on both #FAF8F1 and #1A1A17'
   weaknesses:
-  - Scope change annotation text at 22pt is undersized relative to the chart hierarchy
-    (tick labels are 34pt, axis labels 42pt) — consider 28-30pt for clearer event
-    marking
-  - Scope change Span line uses SCOPE_CLR (#AE3030) in both themes; the dark-theme
-    lighter variant (#D06060) was applied only to the Label text but not to the Span
-    line — the line can be harder to distinguish from the weekend box right-edge in
-    the dark render
-  - The spec requires 'keep the ahead/behind-schedule reading obvious through color
-    or annotation' — the chart relies on implicit visual comparison without a legend
-    note or subtitle clarifying which direction is ahead vs behind
+  - 'SC-04 (both): the grey weekend band has no legend entry or direct label, so a
+    reader cannot tell it marks non-working days → give it a key or a direct ''Weekend''
+    label. Likely cause: BoxAnnotation added without a Label or legend item.'
+  - 'Suggestion: the 2.5 px dot-dash scope Span reads as a hairline beside the 5 px
+    step line; a slightly heavier line would carry the event better.'
+  - 'Suggestion: x ticks every three days make individual sprint days harder to read
+    off; daily ticks would match the data''s grain.'
   image_description: |-
     Light render (plot-light.png):
-      Background: Warm off-white (#FAF8F1) — correct anyplot light surface, not pure white.
-      Chrome: Title "Sprint Burndown · burndown-sprint · python · bokeh · anyplot.ai" in dark ink, occupies ~70% of canvas width. X-axis label "Sprint Day" and Y-axis label "Remaining Story Points" in dark ink at 42pt. Tick labels (Jun 01/2026, Jun 04, Jun 07, Jun 10; 0-40 pts) in INK_SOFT. Legend box (top-right) shows "Ideal Burndown" and "Actual Remaining" with correct line styles.
-      Data: Actual Remaining — solid green (#009E73) step line (line_width=5) with 18px dots with white-halo edges; Ideal Burndown — dashed blue (#4467A3) line from (Jun 1, 40) to (Jun 12, 0); Weekend shading — subtle light gray band over Jun 6-7; Scope change — dotdash red vertical line at Jun 8 with italic annotation "+8 pts scope added" in red at y=33.
-      Legibility verdict: PASS — all title, axis, and tick text clearly readable against the warm off-white background. No light-on-light failures.
+      Background: warm off-white #FAF8F1, not pure white.
+      Chrome: title 'Sprint Burndown · burndown-sprint · python · bokeh · anyplot.ai' in dark ink (~64% width); x label 'Sprint day', y label 'Remaining story points'; ticks Jun 01/2026, Jun 04, Jun 07, Jun 10 and 0-40 in soft ink; legend top-right on elevated fill with 'Ideal Burndown' (dashed blue sample) and 'Actual Remaining' (green sample). All readable.
+      Data: green #009E73 step line with day dots falling 40 -> 22, flat over the grey weekend band (Jun 6-7), jumping to 30 on Jun 8 at a red dot-dash vertical line labelled '+8 pts scope added', then down to 0 on Jun 12. Dashed blue #4467A3 ideal line from 40 to 0. Green italic 'Below the ideal line: ahead of schedule' bottom-left, red italic 'Above the ideal line: behind schedule' upper-right.
+      Legibility verdict: PASS
 
     Dark render (plot-dark.png):
-      Background: Warm near-black (#1A1A17) — correct anyplot dark surface, not pure black.
-      Chrome: Title and axis labels render in light ink (#F0EFE8), tick labels in secondary ink (#B8B7B0). Legend box uses ELEVATED_BG (#242420) fill with INK_SOFT border. No dark-on-dark failures observed.
-      Data: Green step line and dots identical in color to light render (#009E73 — unchanged); blue dashed ideal line (#4467A3 — unchanged); weekend shading BoxAnnotation creates a slightly darker band (INK fill_alpha=0.10, which on dark bg darkens to near-invisible — the band is present but subtly different); scope change Span line uses #AE3030 for both themes (annotation label gets lighter #D06060 in dark mode, but the Span line itself does not); the remaining-work jump from 22 to 30 at Jun 8 is clearly visible in the step series.
-      Legibility verdict: PASS — all primary chrome elements (title, axis labels, tick labels, legend) readable against dark background. The scope change Span line (#AE3030) is marginally less prominent in the dark render adjacent to the weekend box, but still present.
+      Background: warm near-black #1A1A17, not pure black.
+      Chrome: title and axis labels in light ink, ticks and legend text in light soft ink; legend box on #242420. No dark-on-dark text.
+      Data: green step line and blue dashed ideal identical to light; weekend band a lighter grey; scope line, its label and the 'behind' annotation in lightened red #D06060 for contrast; brand green clearly visible.
+      Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 30
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 7
+        score: 8
         max: 8
         passed: true
-        comment: All primary chrome readable in both themes; scope annotation at 22pt
-          is slightly small relative to 34pt tick labels
+        comment: Title 50pt, axis 42pt, ticks/legend 34pt, annotations 28pt; all readable
+          in both themes
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text or data element overlaps observed in either render
+        comment: No text collides with text or data in either render
       - id: VQ-03
         name: Element Visibility
-        score: 5
+        score: 6
         max: 6
         passed: true
-        comment: Step line and dots prominent; scope change Span line partially visually
-          merged with weekend box right-edge in dark render
+        comment: Step line, day dots, dashed ideal line, weekend band and scope line
+          visible in both themes; legend line samples match the marks
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: CVD-safe Imprint palette; line-style redundancy (solid vs dashed)
-          distinguishes actual from ideal
+        comment: Solid vs dashed line style backs up the green/blue split; red always
+          carries text too
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Canvas gate passed (3200x1800); generous min_border margins; no overflow
-          or clipping
+        comment: Canvas gate passed (3200x1800); plot fills the canvas with balanced
+          margins, nothing clipped
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Sprint Day / Remaining Story Points descriptive; title format correct
-          with descriptive prefix
+        comment: '''Sprint day'' and ''Remaining story points'' from the column constants'
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'First series #009E73; Imprint positions 3 and 5 used semantically;
-          backgrounds #FAF8F1/#1A1A17 correct'
+        comment: 'Actual #009E73, ideal Imprint #4467A3, scope/behind in Imprint red
+          (annotation text lightened on dark as theme-adaptive annotation); backgrounds
+          #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 8
       max: 20
       items:
       - id: DE-01
         name: Aesthetic Sophistication
-        score: 5
+        score: 4
         max: 8
-        passed: true
-        comment: Intentional semantic color use; clean professional styling; multiple
-          contextual visual elements coordinated well
+        passed: false
+        comment: The style-guide baseline, nothing beyond it
       - id: DE-02
         name: Visual Refinement
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: outline_line_color=None removes 4-sided border; x-grid removed; y-grid
-          subtle at alpha=0.12; clean legend
+        passed: false
+        comment: Spine and grid rules met (no outline, no x-grid, subtle y-grid),
+          nothing beyond
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Weekend shading explains flat segments; scope annotation contextualizes
-          work jump; ahead/behind reading not explicitly annotated per spec guidance
+        passed: false
+        comment: Annotations present are those the Notes ask for; no hierarchy chosen
+          beyond them
     spec_compliance:
-      score: 15
+      score: 14
       max: 15
       items:
       - id: SC-01
@@ -135,28 +131,28 @@ review:
         score: 5
         max: 5
         passed: true
-        comment: Correct burndown chart with step series and ideal reference line
+        comment: Step burndown with straight ideal guideline
       - id: SC-02
         name: Required Features
         score: 4
         max: 4
         passed: true
-        comment: Step series, ideal line, weekend shading, scope change marker+annotation,
-          legend — all present
+        comment: Step series, dashed ideal, weekend band, scope Span + label, legend,
+          and ahead/behind annotations all present (C1-C5)
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: X=sprint dates, Y=remaining story points; scope change at Jun 8 shows
-          22→30 jump
+        comment: Dates on x, remaining points on y from 0; steps change at the day
+          values
       - id: SC-04
         name: Title & Legend
-        score: 3
+        score: 2
         max: 3
-        passed: true
-        comment: Title 'Sprint Burndown · burndown-sprint · python · bokeh · anyplot.ai'
-          correct; legend labels clear
+        passed: false
+        comment: Title format correct; legend names actual and ideal, but the weekend
+          shading has no key or label (defect line)
     data_quality:
       score: 15
       max: 15
@@ -166,22 +162,23 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: 'Shows all burndown chart aspects: actual vs ideal, weekends, scope
-          change event'
+        comment: Shows burndown vs ideal, a weekend stall, a scope jump, running above
+          the ideal and completion
       - id: DQ-02
         name: Realistic Context
         score: 5
         max: 5
         passed: true
-        comment: 10-working-day sprint Jun 1-12, 40 story points, +8 scope addition,
-          completes at 0 — realistic and neutral
+        comment: 'Two-week software sprint, 40 story points, +8 added mid-sprint:
+          plausible and neutral'
       - id: DQ-03
         name: Appropriate Scale
         score: 4
         max: 4
         passed: true
-        comment: 0-40 story point range; sprint length and velocity plausible for
-          a software team
+        comment: 'No Check values in the spec; checked: ideal runs 40 -> 0 from Jun
+          1 to Jun 12, jump 22 -> 30 on Jun 8 matches the +8 scope change, weekend
+          Jun 6-7 is Sat-Sun'
     code_quality:
       score: 10
       max: 10
@@ -197,57 +194,58 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Fully deterministic hardcoded data — no random seed needed
+        comment: Deterministic data
       - id: CQ-03
         name: Clean Imports
         score: 2
         max: 2
         passed: true
-        comment: All imported modules are used in the script
+        comment: All imports used
       - id: CQ-04
         name: Code Elegance
         score: 2
         max: 2
         passed: true
-        comment: Appropriate complexity; no fake UI; clear variable naming
+        comment: Appropriate complexity; weekend bands and scope markers derived from
+          the data
       - id: CQ-05
         name: Output & API
         score: 1
         max: 1
         passed: true
-        comment: Saves plot-{THEME}.html and plot-{THEME}.png; uses current Bokeh
-          3.9.1 API
+        comment: Saves plot-{THEME}.html and plot-{THEME}.png, current Bokeh 3 API
     library_mastery:
-      score: 7
+      score: 6
       max: 10
       items:
       - id: LM-01
         name: Idiomatic Usage
         score: 4
         max: 5
-        passed: true
-        comment: ColumnDataSource, figure with proper params, p.step for burndown,
-          output_file+save pattern — all idiomatic
+        passed: false
+        comment: ColumnDataSource with column-name glyph args, native p.step(mode='after')
+          for the burndown, datetime axis
       - id: LM-02
         name: Distinctive Features
-        score: 3
+        score: 2
         max: 5
-        passed: true
-        comment: BoxAnnotation (weekend shading), Span (scope change line), Label
-          (annotation), HTML export — multiple Bokeh-specific models used effectively
+        passed: false
+        comment: Bokeh annotation models BoxAnnotation (weekend band), Span (scope
+          line) and Label placed in data coordinates
   verdict: APPROVED
+  model: claude-opus-5-5
+  criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-d1e55bc6e3
+  rendered_at: '2026-12-01T11:01:21Z'
 impl_tags:
   dependencies:
   - selenium
-  - pillow
   techniques:
   - annotations
   - html-export
   patterns:
-  - columndatasource
   - data-generation
+  - columndatasource
   dataprep:
   - time-series
   styling:
-  - alpha-blending
-  - edge-highlighting
+  - publication-ready

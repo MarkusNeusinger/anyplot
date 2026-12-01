@@ -4,6 +4,7 @@ import { SectionHeader } from 'src/components/SectionHeader';
 import matrixData from 'src/data/paletteMatrices.json';
 import { DeltaEMatrix } from 'src/sections/palette/DeltaEMatrix';
 import { proseColumnSx, sectionSx } from 'src/sections/palette/paletteHelpers';
+import { PETROFF_2021, SourceLink } from 'src/sections/palette/SourceLink';
 import { textStyle, typography } from 'src/theme';
 
 const DE_LEGEND: { label: string; bg: string }[] = [
@@ -62,8 +63,9 @@ export function DeltaESection() {
             ))}
           </Box>
           <Box sx={{ mt: 0.75 }}>
-            thresholds: Petroff 2021 · amber + neutral (light-theme ink) sit outside the categorical
-            pool
+            thresholds: our own, inspired by{' '}
+            <SourceLink href={PETROFF_2021}>Petroff 2021</SourceLink> · amber + neutral (light-theme
+            ink) sit outside the categorical pool
           </Box>
         </Box>
       </Box>

@@ -1,24 +1,17 @@
 """ anyplot.ai
 burndown-sprint: Agile Sprint Burndown Chart
-Library: bokeh 3.9.1 | Python 3.13.13
-Quality: 86/100 | Created: 2026-06-14
+Library: bokeh 3.10.2 | Python 3.14.10
+Quality: 83/100 | Updated: 2026-12-01
 """
 
-import io
 import os
-import sys
 import time
-from datetime import date, datetime, timezone
 from pathlib import Path
 
-
-# Remove current dir from sys.path so bokeh.py doesn't shadow the bokeh package
-sys.path = [p for p in sys.path if p != "" and not (os.path.isfile(os.path.join(p, "bokeh.py")) if p else False)]
-
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import BoxAnnotation, ColumnDataSource, Label, Span
 from bokeh.plotting import figure
-from PIL import Image
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
@@ -30,71 +23,66 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Imprint palette — canonical order, theme-independent
+# Imprint palette: canonical order, theme-independent
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 BRAND = IMPRINT_PALETTE[0]  # actual remaining (green)
 IDEAL_CLR = IMPRINT_PALETTE[2]  # ideal burndown (blue)
-SCOPE_CLR = IMPRINT_PALETTE[4]  # scope change marker (red — semantic: bad/risk)
-# Lighter red for dark theme to meet WCAG large-text 3:1 contrast against #1A1A17
-SCOPE_ANNOTATION_CLR = SCOPE_CLR if THEME == "light" else "#D06060"
+# Red for scope change and "behind"; lighter on the dark page to keep 3:1 contrast
+SCOPE_CLR = IMPRINT_PALETTE[4] if THEME == "light" else "#D06060"
 
+# Constants
+WEEKEND_FIRST = 5  # weekday number of Saturday: non-working days start here
+DAY_MS = 86_400_000
 
-# Data: 10-working-day sprint Jun 1–12 2026, weekends Jun 6–7
-# Scope change on Jun 8: +8 pts added, so remaining jumps from 22 → 30
-sprint_dates = [
-    date(2026, 6, 1),  # Mon WD1 — sprint start
-    date(2026, 6, 2),  # Tue WD2
-    date(2026, 6, 3),  # Wed WD3
-    date(2026, 6, 4),  # Thu WD4
-    date(2026, 6, 5),  # Fri WD5
-    date(2026, 6, 6),  # Sat — weekend (flat)
-    date(2026, 6, 7),  # Sun — weekend (flat)
-    date(2026, 6, 8),  # Mon WD6 — scope added (+8 pts)
-    date(2026, 6, 9),  # Tue WD7
-    date(2026, 6, 10),  # Wed WD8
-    date(2026, 6, 11),  # Thu WD9
-    date(2026, 6, 12),  # Fri WD10 — sprint end
-]
-remaining = [40, 36, 32, 25, 22, 22, 22, 30, 22, 14, 7, 0]
+# Columns: set these to your table's column names
+DAY = "Sprint day"  # role: day
+REMAINING = "Remaining story points"  # role: remaining
+IDEAL = "Ideal remaining"  # role: ideal
+SCOPE_CHANGE = "Scope change"  # role: scope_change
 
-n = len(sprint_dates)
-ideal = [40 * (1 - i / (n - 1)) for i in range(n)]
+# Data: replace this block with your own table, for example df = pd.read_csv("sprint.csv")
+# 10-working-day sprint Jun 1-12 2026 with 40 points; +8 points added on Jun 8 (22 -> 30)
+df = pd.DataFrame(
+    {
+        DAY: pd.date_range("2026-06-01", "2026-06-12"),
+        REMAINING: [40, 36, 32, 25, 22, 22, 22, 30, 22, 14, 7, 0],
+        SCOPE_CHANGE: [0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0],
+    }
+)
+df[IDEAL] = df[REMAINING].iloc[0] * (1 - df.index / (len(df) - 1))
 
-dates_ms = [datetime(d.year, d.month, d.day, tzinfo=timezone.utc).timestamp() * 1000 for d in sprint_dates]
-weekend_start_ms = datetime(2026, 6, 6, tzinfo=timezone.utc).timestamp() * 1000
-weekend_end_ms = datetime(2026, 6, 7, tzinfo=timezone.utc).timestamp() * 1000 + 86_400_000
-scope_ms = datetime(2026, 6, 8, tzinfo=timezone.utc).timestamp() * 1000
-
-# Title — 63 chars, under 67 baseline, so title_pt stays at 50
+# Plot: reads only df and the constants above
 TITLE = "Sprint Burndown · burndown-sprint · python · bokeh · anyplot.ai"
-title_pt = max(34, round(50 * 67 / len(TITLE))) if len(TITLE) > 67 else 50
-
-# Plot
-source = ColumnDataSource(data={"dates": dates_ms, "remaining": remaining, "ideal": ideal})
+top = df[[REMAINING, IDEAL]].max().max()
+day_ms = df[DAY].astype("datetime64[ns]").astype("int64") // 1_000_000
 
 p = figure(
     width=3200,
     height=1800,
     x_axis_type="datetime",
     title=TITLE,
-    x_axis_label="Sprint Day",
-    y_axis_label="Remaining Story Points",
+    x_axis_label=DAY,
+    y_axis_label=REMAINING,
     toolbar_location=None,
     min_border_bottom=160,
     min_border_left=180,
     min_border_top=110,
     min_border_right=80,
 )
+p.y_range.start = 0
 
-# Weekend shading (subtle band — flat segments in the burndown fall on weekends)
-p.add_layout(
-    BoxAnnotation(left=weekend_start_ms, right=weekend_end_ms, fill_color=INK, fill_alpha=0.10, line_color=None)
-)
+# Weekend shading: each run of consecutive non-working days is one band
+weekend = df[DAY].dt.day_of_week >= WEEKEND_FIRST
+for _, run in df[weekend].groupby((~weekend).cumsum()):
+    left = run[DAY].iloc[0].value // 1_000_000
+    p.add_layout(BoxAnnotation(left=left, right=left + len(run) * DAY_MS, fill_color=INK, fill_alpha=0.10))
 
-# Ideal burndown — straight reference line (blue dashed)
+source = ColumnDataSource(df)
+
+# Ideal burndown: straight dashed reference line
 p.line(
-    x="dates",
-    y="ideal",
+    x=DAY,
+    y=IDEAL,
     source=source,
     line_color=IDEAL_CLR,
     line_width=3.5,
@@ -102,51 +90,59 @@ p.line(
     legend_label="Ideal Burndown",
 )
 
-# Actual remaining — step series (green, mode=after: steps down at day-end)
-p.step(
-    x="dates",
-    y="remaining",
-    source=source,
-    mode="after",
-    line_color=BRAND,
-    line_width=5,
-    legend_label="Actual Remaining",
-)
+# Actual remaining: step series that drops at each day-end, with a dot per day
+p.step(x=DAY, y=REMAINING, source=source, mode="after", line_color=BRAND, line_width=5, legend_label="Actual Remaining")
+p.scatter(x=DAY, y=REMAINING, source=source, size=18, color=BRAND, line_color=PAGE_BG, line_width=2.5)
 
-# Day-end dots on actual remaining for each data point
-p.scatter(x="dates", y="remaining", source=source, size=18, color=BRAND, line_color=PAGE_BG, line_width=2.5)
+# Scope changes: a vertical line and a label on every day the total scope shifts
+for _, change in df[df[SCOPE_CHANGE] != 0].iterrows():
+    at = change[DAY].value // 1_000_000
+    p.add_layout(Span(location=at, dimension="height", line_color=SCOPE_CLR, line_width=2.5, line_dash="dotdash"))
+    p.add_layout(
+        Label(
+            x=at + 3_600_000,
+            y=change[REMAINING] + 0.08 * top,
+            text=f"{change[SCOPE_CHANGE]:+g} pts scope added",
+            text_color=SCOPE_CLR,
+            text_font_size="28pt",
+            text_font_style="italic",
+        )
+    )
 
-# Scope change vertical marker (red dotdash line)
-p.add_layout(Span(location=scope_ms, dimension="height", line_color=SCOPE_CLR, line_width=2.5, line_dash="dotdash"))
-
-# Scope change annotation — lighter red on dark theme for WCAG 3:1 contrast
+# Ahead / behind reading: below the ideal line is ahead, above it is behind
 p.add_layout(
     Label(
-        x=scope_ms + 3_600_000,  # 1 hr right of the span
-        y=33,
-        text="+8 pts scope added",
-        text_color=SCOPE_ANNOTATION_CLR,
-        text_font_size="22pt",
+        x=day_ms.iloc[0] + 0.3 * DAY_MS,
+        y=0.12 * top,
+        text="Below the ideal line: ahead of schedule",
+        text_color=BRAND,
+        text_font_size="28pt",
+        text_font_style="italic",
+    )
+)
+p.add_layout(
+    Label(
+        x=day_ms.iloc[-1],
+        y=0.65 * top,
+        text="Above the ideal line: behind schedule",
+        text_align="right",
+        text_color=SCOPE_CLR,
+        text_font_size="28pt",
         text_font_style="italic",
     )
 )
 
-# Y-axis floor at 0
-p.y_range.start = 0
-
-# Style — theme-adaptive chrome
+# Style: theme-adaptive chrome
 p.background_fill_color = PAGE_BG
 p.border_fill_color = PAGE_BG
-p.outline_line_color = None  # remove 4-sided border; axes provide L-shaped frame
+p.outline_line_color = None
 
-p.title.text_font_size = f"{title_pt}pt"
+p.title.text_font_size = "50pt"
 p.title.text_color = INK
-
 p.xaxis.axis_label_text_font_size = "42pt"
 p.yaxis.axis_label_text_font_size = "42pt"
 p.xaxis.major_label_text_font_size = "34pt"
 p.yaxis.major_label_text_font_size = "34pt"
-
 p.xaxis.axis_label_text_color = INK
 p.yaxis.axis_label_text_color = INK
 p.xaxis.major_label_text_color = INK_SOFT
@@ -156,39 +152,45 @@ p.yaxis.axis_line_color = INK_SOFT
 p.xaxis.major_tick_line_color = INK_SOFT
 p.yaxis.major_tick_line_color = INK_SOFT
 
-p.xgrid.grid_line_color = None  # no x-grid for cleaner time-series look
+p.xgrid.grid_line_color = None
 p.ygrid.grid_line_color = INK
 p.ygrid.grid_line_alpha = 0.12
 
+p.legend.location = "top_right"
 p.legend.background_fill_color = ELEVATED_BG
 p.legend.border_line_color = INK_SOFT
 p.legend.label_text_color = INK_SOFT
 p.legend.label_text_font_size = "34pt"
-p.legend.location = "top_right"
+p.legend.glyph_height = 40
+p.legend.glyph_width = 60
+p.legend.label_standoff = 16
+p.legend.spacing = 12
+p.legend.padding = 20
 
-# Save HTML (interactive catalog artifact)
+# Save: interactive HTML, then a headless Chrome screenshot at the exact canvas size
 output_file(f"plot-{THEME}.html")
 save(p)
 
-# Screenshot with headless Chrome — window taller than target so browser chrome
-# overhead doesn't clip the figure; PIL crops to exact 3200×1800 canvas.
-FIG_W, FIG_H = 3200, 1800
-WIN_W, WIN_H = FIG_W, FIG_H + 200
+W, H = 3200, 1800
 opts = Options()
 for arg in (
     "--headless=new",
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    "--force-device-scale-factor=1",
-    f"--window-size={WIN_W},{WIN_H}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(WIN_W, WIN_H)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw = driver.get_screenshot_as_png()
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-Image.open(io.BytesIO(raw)).crop((0, 0, FIG_W, FIG_H)).save(f"plot-{THEME}.png")
