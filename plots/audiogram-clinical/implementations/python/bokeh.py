@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 audiogram-clinical: Clinical Audiogram
 Library: bokeh 3.10.2 | Python 3.14.10
 Quality: 84/100 | Updated: 2026-12-01
@@ -6,6 +6,7 @@ Quality: 84/100 | Updated: 2026-12-01
 
 import os
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import pandas as pd
@@ -27,21 +28,35 @@ INK_MUTED = "#6B6A63" if THEME == "light" else "#A8A79F"
 # Imprint palette: all eight positions in canonical order
 IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
 
+# Ordered severity ramp (semantic exception: good = brand green, bad = matte red, neutral grey midpoint)
+BAND_RAMP = [(0.0, "#009E73"), (0.5, "#6B6A63" if THEME == "light" else "#686762"), (1.0, "#AE3030")]
+
+
+def ramp_color(stops, t):
+    """The hex at t (0 to 1) along (position, hex) stops, blended linearly in sRGB."""
+    t = min(max(t, 0.0), 1.0)
+    (p0, c0), (p1, c1) = next((a, b) for a, b in pairwise(stops) if t <= b[0])
+    share = (t - p0) / (p1 - p0)
+    return "#" + "".join(
+        f"{round(int(c0[i : i + 2], 16) * (1 - share) + int(c1[i : i + 2], 16) * share):02X}" for i in (1, 3, 5)
+    )
+
+
 # Constants
 # Clinical ear colors (semantic exception): red = right ear, blue = left ear (Imprint positions 5 and 3)
 COLOR_RIGHT = IMPRINT_PALETTE[4]
 COLOR_LEFT = IMPRINT_PALETTE[2]
 Y_LABEL = "Hearing Level (dB HL)"
-# Severity bands in dB HL: (start, end, Imprint fill, label, fill alpha light, fill alpha dark).
-# Dark alphas are balanced per hue so no band dominates and the red Profound band still shows.
+# Severity bands in dB HL: (start, end, label), ordered normal to profound; each takes one step of BAND_RAMP.
 SEVERITY_BANDS = [
-    (-10, 25, "#009E73", "Normal", 0.09, 0.13),
-    (25, 40, "#99B314", "Mild", 0.09, 0.13),
-    (40, 55, "#BD8233", "Moderate", 0.09, 0.14),
-    (55, 70, "#DDCC77", "Mod. Severe", 0.09, 0.12),
-    (70, 90, "#C475FD", "Severe", 0.09, 0.08),
-    (90, 120, "#AE3030", "Profound", 0.09, 0.22),
+    (-10, 25, "Normal"),
+    (25, 40, "Mild"),
+    (40, 55, "Moderate"),
+    (55, 70, "Mod. Severe"),
+    (70, 90, "Severe"),
+    (90, 120, "Profound"),
 ]
+BAND_ALPHA = 0.16 if THEME == "light" else 0.22
 
 # Columns: set these to your table's column names
 FREQUENCY = "Frequency (Hz)"  # role: frequency
@@ -83,9 +98,9 @@ p = figure(
 
 # Severity band shading and labels at the right edge of each band
 last_row = df.loc[df[FREQUENCY].idxmax()]
-for start, end, color, band_label, alpha_light, alpha_dark in SEVERITY_BANDS:
-    alpha = alpha_light if THEME == "light" else alpha_dark
-    p.add_layout(BoxAnnotation(bottom=start, top=end, fill_color=color, fill_alpha=alpha, line_color=None))
+for i, (start, end, band_label) in enumerate(SEVERITY_BANDS):
+    color = ramp_color(BAND_RAMP, i / (len(SEVERITY_BANDS) - 1))
+    p.add_layout(BoxAnnotation(bottom=start, top=end, fill_color=color, fill_alpha=BAND_ALPHA, line_color=None))
     y_mid = (start + end) / 2
     if min(abs(last_row[RIGHT] - y_mid), abs(last_row[LEFT] - y_mid)) < 4:
         y_mid += 4  # step clear of the markers at the highest test frequency
@@ -112,18 +127,18 @@ p.scatter(
     y=RIGHT,
     source=source,
     marker="circle",
-    size=24,
+    size=36,
     fill_color=PAGE_BG,
     fill_alpha=1.0,
     line_color=COLOR_RIGHT,
-    line_width=3,
+    line_width=4,
     legend_label=RIGHT,
 )
 
 # Left ear: X markers + dashed connecting line
 p.line(x=FREQUENCY, y=LEFT, source=source, line_color=COLOR_LEFT, line_width=4, line_dash="dashed")
 p.scatter(
-    x=FREQUENCY, y=LEFT, source=source, marker="x", size=24, line_color=COLOR_LEFT, line_width=3, legend_label=LEFT
+    x=FREQUENCY, y=LEFT, source=source, marker="x", size=36, line_color=COLOR_LEFT, line_width=4, legend_label=LEFT
 )
 
 # X-axis: ticks at the test frequencies with kHz shorthand; y-axis gridlines every 10 dB
