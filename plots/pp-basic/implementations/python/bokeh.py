@@ -1,20 +1,19 @@
-""" anyplot.ai
+"""anyplot.ai
 pp-basic: Probability-Probability (P-P) Plot
 Library: bokeh 3.9.1 | Python 3.13.13
 Quality: 93/100 | Updated: 2026-06-16
 """
 
-import io
 import os
 import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from bokeh.io import output_file, save
 from bokeh.models import Band, ColorBar, ColumnDataSource, HoverTool, LinearColorMapper
 from bokeh.plotting import figure
 from bokeh.transform import transform
-from PIL import Image
 from scipy import stats
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -36,44 +35,56 @@ ramp_t = np.linspace(0, 1, 128)[:, None]
 div_rgb = np.vstack([red_rgb * (1 - ramp_t) + mid_rgb * ramp_t, mid_rgb * (1 - ramp_t) + blue_rgb * ramp_t])
 IMPRINT_DIV256 = ["#%02X%02X%02X" % tuple(c) for c in div_rgb.round().astype(int)]
 
-# Data — manufacturing QC: bolt tensile strength (right-skewed vs. normal reference)
+# Constants
+DISTRIBUTIONS = {"normal": stats.norm}  # theoretical distributions the plot can fit, by name
+
+# Columns: set these to your table's column names
+OBSERVED = "Bolt tensile strength (MPa)"  # role: observed
+DISTRIBUTION = "Theoretical distribution"  # role: theoretical_distribution
+
+# Data: replace this block with your own table, for example df = pd.read_csv("bolts.csv")
+# Manufacturing QC: bolt tensile strength (right-skewed vs. a normal reference)
 np.random.seed(42)
 bolt_strength = np.random.normal(loc=850, scale=45, size=200) + np.random.exponential(scale=15, size=200)
-observed_sorted = np.sort(bolt_strength)
-n = len(observed_sorted)
+df = pd.DataFrame({OBSERVED: bolt_strength, DISTRIBUTION: "normal"})
 
-mu, sigma = stats.norm.fit(observed_sorted)
-empirical_cdf = np.arange(1, n + 1) / (n + 1)
-theoretical_cdf = stats.norm.cdf(observed_sorted, loc=mu, scale=sigma)
-deviation = empirical_cdf - theoretical_cdf
+# Plot: reads only df and the constants above
+DEVIATION = "Empirical − Theoretical"
+THEORETICAL = "Theoretical cumulative probability"
+EMPIRICAL = "Empirical cumulative probability"
+RANK = "Rank"
+UPPER = "KS upper bound"
+LOWER = "KS lower bound"
+
+dist_name = str(df[DISTRIBUTION].iloc[0])
+dist = DISTRIBUTIONS.get(dist_name, stats.norm)
+pp = df.dropna(subset=[OBSERVED]).sort_values(OBSERVED).reset_index(drop=True)
+n = len(pp)
+params = dist.fit(pp[OBSERVED])
+pp[RANK] = np.arange(1, n + 1)
+pp[EMPIRICAL] = pp[RANK] / (n + 1)
+pp[THEORETICAL] = dist.cdf(pp[OBSERVED], *params)
+pp[DEVIATION] = pp[EMPIRICAL] - pp[THEORETICAL]
 
 # Kolmogorov-Smirnov 95% confidence band, clipped to [0, 1]
 ks_bound = 1.36 / np.sqrt(n)
 band_x = np.linspace(0, 1, 200)
-band_source = ColumnDataSource(
-    data={"x": band_x, "upper": np.clip(band_x + ks_bound, 0, 1), "lower": np.clip(band_x - ks_bound, 0, 1)}
+band = pd.DataFrame(
+    {THEORETICAL: band_x, UPPER: np.clip(band_x + ks_bound, 0, 1), LOWER: np.clip(band_x - ks_bound, 0, 1)}
 )
+band_source = ColumnDataSource(band)
+source = ColumnDataSource(pp)
 
-source = ColumnDataSource(
-    data={
-        "theoretical": theoretical_cdf,
-        "empirical": empirical_cdf,
-        "deviation": deviation,
-        "strength": observed_sorted,
-        "rank": np.arange(1, n + 1),
-    }
-)
-
-max_dev = float(np.max(np.abs(deviation)))
+max_dev = float(pp[DEVIATION].abs().max())
 color_mapper = LinearColorMapper(palette=IMPRINT_DIV256, low=-max_dev, high=max_dev)
 
-# Plot — square canvas preserves the diagonal's visual meaning
+# Figure — square canvas preserves the diagonal's visual meaning
 p = figure(
     width=2400,
     height=2400,
     title="pp-basic · python · bokeh · anyplot.ai",
-    x_axis_label="Theoretical Cumulative Probability (Normal Fit)",
-    y_axis_label="Empirical Cumulative Probability",
+    x_axis_label=f"{THEORETICAL} ({dist_name.capitalize()} fit)",
+    y_axis_label=EMPIRICAL,
     x_range=(-0.02, 1.02),
     y_range=(-0.02, 1.02),
     toolbar_location=None,
@@ -84,10 +95,10 @@ p = figure(
 )
 
 # KS confidence band (muted structural layer, sits behind the data)
-band = Band(
-    base="x",
-    upper="upper",
-    lower="lower",
+ks_band = Band(
+    base=THEORETICAL,
+    upper=UPPER,
+    lower=LOWER,
     source=band_source,
     fill_alpha=0.10,
     fill_color=MUTED,
@@ -95,18 +106,18 @@ band = Band(
     line_alpha=0.3,
     line_width=2,
 )
-p.add_layout(band)
+p.add_layout(ks_band)
 
 # 45-degree reference line — perfect-fit baseline (neutral anchor)
 p.line([0, 1], [0, 1], line_color=INK, line_width=4, line_dash="dashed", line_alpha=0.55)
 
 # Data points colored by signed deviation from the diagonal
 scatter = p.scatter(
-    x="theoretical",
-    y="empirical",
+    x=THEORETICAL,
+    y=EMPIRICAL,
     source=source,
     size=22,
-    fill_color=transform("deviation", color_mapper),
+    fill_color=transform(DEVIATION, color_mapper),
     fill_alpha=0.65,
     line_color=MUTED,  # soft ink ring keeps near-zero-deviation points legible
     line_alpha=0.7,
@@ -117,11 +128,11 @@ scatter = p.scatter(
 hover = HoverTool(
     renderers=[scatter],
     tooltips=[
-        ("Bolt Strength", "@strength{0.1} MPa"),
-        ("Rank", "@rank / 200"),
-        ("Theoretical P", "@theoretical{0.000}"),
-        ("Empirical P", "@empirical{0.000}"),
-        ("Deviation", "@deviation{+0.000}"),
+        (OBSERVED, f"@{{{OBSERVED}}}{{0.1}}"),
+        (RANK, f"@{{{RANK}}}"),
+        (THEORETICAL, f"@{{{THEORETICAL}}}{{0.000}}"),
+        (EMPIRICAL, f"@{{{EMPIRICAL}}}{{0.000}}"),
+        (DEVIATION, f"@{{{DEVIATION}}}{{+0.000}}"),
     ],
     mode="mouse",
 )
@@ -130,7 +141,7 @@ p.add_tools(hover)
 # Colorbar legend for the continuous deviation encoding
 color_bar = ColorBar(
     color_mapper=color_mapper,
-    title="Empirical − Theoretical",
+    title=DEVIATION,
     title_text_font_size="30pt",
     title_text_color=INK_SOFT,
     title_text_font_style="normal",
@@ -178,7 +189,6 @@ p.border_fill_color = PAGE_BG
 output_file(f"plot-{THEME}.html", title="pp-basic · python · bokeh · anyplot.ai")
 save(p)
 
-# Window is taller than the canvas so bokeh fills it; crop to the exact dims.
 W, H = 2400, 2400
 opts = Options()
 for arg in (
@@ -186,14 +196,21 @@ for arg in (
     "--no-sandbox",
     "--disable-dev-shm-usage",
     "--disable-gpu",
-    f"--window-size={W},{H + 200}",
+    f"--window-size={W},{H}",
     "--hide-scrollbars",
 ):
     opts.add_argument(arg)
 driver = webdriver.Chrome(options=opts)
-driver.set_window_size(W, H + 200)
+driver.set_window_size(W, H)
 driver.get(f"file://{Path(f'plot-{THEME}.html').resolve()}")
+# Pin the viewport exactly; headless Chrome reserves a phantom title-bar height otherwise
+driver.execute_cdp_cmd(
+    "Emulation.setDeviceMetricsOverride", {"width": W, "height": H, "deviceScaleFactor": 1, "mobile": False}
+)
+# Paint the page in the theme colour so the anti-aliased canvas edge shows no white line
+driver.execute_script(
+    "document.documentElement.style.background = arguments[0]; document.body.style.background = arguments[0];", PAGE_BG
+)
 time.sleep(3)
-raw = driver.get_screenshot_as_png()
+driver.save_screenshot(f"plot-{THEME}.png")
 driver.quit()
-Image.open(io.BytesIO(raw)).crop((0, 0, W, H)).save(f"plot-{THEME}.png")
