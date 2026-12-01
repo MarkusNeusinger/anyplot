@@ -1,4 +1,4 @@
-""" anyplot.ai
+"""anyplot.ai
 column-stratigraphic: Stratigraphic Column with Lithology Patterns
 Library: plotnine 0.15.7 | Python 3.13.13
 Quality: 94/100 | Updated: 2026-06-17
@@ -10,7 +10,6 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
-    annotate,
     coord_cartesian,
     element_blank,
     element_line,
@@ -41,12 +40,29 @@ ELEVATED_BG = "#FFFDF6" if THEME == "light" else "#242420"
 INK = "#1A1A17" if THEME == "light" else "#F0EFE8"
 INK_SOFT = "#4A4A44" if THEME == "light" else "#B8B7B0"
 
-# Data - synthetic sedimentary borehole section (Western US)
-layers = pd.DataFrame(
+# Imprint palette: all eight positions, in canonical order
+IMPRINT_PALETTE = ["#009E73", "#C475FD", "#4467A3", "#BD8233", "#AE3030", "#2ABCCD", "#954477", "#99B314"]
+
+# Constants
+UNCONFORMITY_RED = "#AE3030"  # Imprint matte red, reserved for the unconformity
+COL_WIDTH = 3.5  # schematic column width, in plot units
+# One pattern per lithology, assigned in order of first appearance and cycled
+STIPPLE, DASHES, BRICK, RANDOM, CLASTS, FINE = range(6)
+PATTERNS = [STIPPLE, DASHES, BRICK, RANDOM, CLASTS, FINE]
+
+# Columns: set these to your table's column names
+TOP = "top"  # role: top
+BOTTOM = "bottom"  # role: bottom
+LITHOLOGY = "lithology"  # role: lithology
+FORMATION = "formation"  # role: formation
+AGE = "age"  # role: age
+
+# Data: replace this block with your own table, for example df = pd.read_csv("section.csv")
+df = pd.DataFrame(
     {
-        "top": [0, 12, 28, 45, 58, 72, 95, 115, 138, 160],
-        "bottom": [12, 28, 45, 58, 72, 95, 115, 138, 160, 180],
-        "lithology": [
+        TOP: [0, 12, 28, 45, 58, 72, 95, 115, 138, 160],
+        BOTTOM: [12, 28, 45, 58, 72, 95, 115, 138, 160, 180],
+        LITHOLOGY: [
             "Sandstone",
             "Shale",
             "Limestone",
@@ -58,7 +74,7 @@ layers = pd.DataFrame(
             "Mudstone",
             "Sandstone",
         ],
-        "formation": [
+        FORMATION: [
             "Frontier Fm",
             "Frontier Fm",
             "Madison Fm",
@@ -70,7 +86,7 @@ layers = pd.DataFrame(
             "Sundance Fm",
             "Sundance Fm",
         ],
-        "age": [
+        AGE: [
             "Late Cretaceous",
             "Late Cretaceous",
             "Early Cretaceous",
@@ -85,54 +101,55 @@ layers = pd.DataFrame(
     }
 )
 
-# Derived columns for grammar-of-graphics mapping
-layers["mid"] = (layers["top"] + layers["bottom"]) / 2
-layers["thickness"] = layers["bottom"] - layers["top"]
-
-# Column geometry
+# Plot: reads only df and the constants above
+layers = df.copy()
+layers["mid"] = (layers[TOP] + layers[BOTTOM]) / 2
+layers["thickness"] = layers[BOTTOM] - layers[TOP]
 col_left = 0.0
-col_right = 3.5
+col_right = COL_WIDTH
 layers["x_center"] = (col_left + col_right) / 2
 
-# Lithology fills - Imprint palette (Sandstone = brand green, position 1).
-# Position 5 (matte red #AE3030) is reserved for the unconformity focal point.
-lith_colors = {
-    "Sandstone": "#009E73",
-    "Shale": "#C475FD",
-    "Limestone": "#4467A3",
-    "Siltstone": "#BD8233",
-    "Conglomerate": "#2ABCCD",
-    "Mudstone": "#954477",
-}
+# Lithology fills in order of first appearance; matte red is skipped (unconformity only)
+lith_names = layers[LITHOLOGY].unique().tolist()
+fill_palette = [c for c in IMPRINT_PALETTE if c != UNCONFORMITY_RED]
+lith_colors = {lith: fill_palette[i % len(fill_palette)] for i, lith in enumerate(lith_names)}
+layers["width"] = col_right - col_left
 
-# Unconformity depth (J/K boundary between Kootenai Fm and Morrison Fm)
-unconformity_depth = 95.0
+# Unconformity: the age change directly below the thickest layer (first on ties), if any
+age_change = layers[AGE] != layers[AGE].shift(-1)
+age_change.iloc[-1] = False
+unconformity_depth = None
+if age_change.any():
+    unconformity_depth = float(layers.loc[layers.loc[age_change, "thickness"].idxmax(), BOTTOM])
 
-# Generate FGDC/USGS-style pattern overlays inline (flat KISS structure)
+# FGDC/USGS-style pattern overlays, generated per layer
 np.random.seed(42)
 dot_rows = []
 circle_rows = []
 seg_rows = []
 
 for _, row in layers.iterrows():
-    top_val, bot_val, lith = row["top"], row["bottom"], row["lithology"]
+    top_val, bot_val = row[TOP], row[BOTTOM]
     thickness = bot_val - top_val
+    if pd.isna(thickness):
+        continue
+    pattern = PATTERNS[lith_names.index(row[LITHOLOGY]) % len(PATTERNS)]
 
-    if lith == "Sandstone":  # stipple dots
+    if pattern == STIPPLE:
         n = int(thickness * 5)
         xs = np.random.uniform(col_left + 0.3, col_right - 0.3, n)
         ys = np.random.uniform(top_val + 0.5, bot_val - 0.5, n)
         for px, py in zip(xs, ys, strict=True):
             dot_rows.append({"x": px, "y": py})
 
-    elif lith == "Shale":  # horizontal dashes
+    elif pattern == DASHES:
         y_pos = top_val + 1.0
         while y_pos < bot_val - 0.3:
             for x_start in np.arange(col_left + 0.3, col_right - 0.3, 0.8):
                 seg_rows.append({"x": x_start, "y": y_pos, "xend": x_start + 0.45, "yend": y_pos})
             y_pos += 2.5
 
-    elif lith == "Limestone":  # brick (staggered horizontal + vertical lines)
+    elif pattern == BRICK:
         y_pos = top_val + 2.0
         ridx = 0
         while y_pos < bot_val - 1.0:
@@ -143,7 +160,7 @@ for _, row in layers.iterrows():
             y_pos += 4.0
             ridx += 1
 
-    elif lith == "Siltstone":  # short random dashes
+    elif pattern == RANDOM:
         n = int(thickness * 8)
         xs = np.random.uniform(col_left + 0.3, col_right - 0.3, n)
         ys = np.random.uniform(top_val + 0.5, bot_val - 0.5, n)
@@ -151,47 +168,68 @@ for _, row in layers.iterrows():
         for px, py, dx in zip(xs, ys, dxs, strict=True):
             seg_rows.append({"x": px, "y": py, "xend": px + dx, "yend": py + 0.3})
 
-    elif lith == "Conglomerate":  # open clasts
+    elif pattern == CLASTS:
         n = int(thickness * 2.5)
         xs = np.random.uniform(col_left + 0.5, col_right - 0.5, n)
         ys = np.random.uniform(top_val + 1.0, bot_val - 1.0, n)
         for px, py in zip(xs, ys, strict=True):
             circle_rows.append({"x": px, "y": py})
 
-    elif lith == "Mudstone":  # fine horizontal dashes
+    elif pattern == FINE:
         y_pos = top_val + 0.7
         while y_pos < bot_val - 0.3:
             for x_start in np.arange(col_left + 0.3, col_right - 0.3, 0.5):
                 seg_rows.append({"x": x_start, "y": y_pos, "xend": x_start + 0.22, "yend": y_pos})
             y_pos += 1.8
 
-dots_df = pd.DataFrame(dot_rows)
-circles_df = pd.DataFrame(circle_rows)
-lines_df = pd.DataFrame(seg_rows)
+dots_df = pd.DataFrame(dot_rows, columns=["x", "y"])
+circles_df = pd.DataFrame(circle_rows, columns=["x", "y"])
+lines_df = pd.DataFrame(seg_rows, columns=["x", "y", "xend", "yend"])
 
 # Formation labels (one per formation, at its midpoint) on the right flank
-form_groups = layers.groupby("formation", sort=False).agg({"top": "min", "bottom": "max"}).reset_index()
-form_groups["mid"] = (form_groups["top"] + form_groups["bottom"]) / 2
+form_groups = layers.groupby(FORMATION, sort=False).agg({TOP: "min", BOTTOM: "max"}).reset_index()
+form_groups["mid"] = (form_groups[TOP] + form_groups[BOTTOM]) / 2
 form_groups["x"] = col_right + 0.3
 
 # Age labels (one per age, at its midpoint) on the left flank with bracket lines
-age_groups = layers.groupby("age", sort=False).agg({"top": "min", "bottom": "max"}).reset_index()
-age_groups["mid"] = (age_groups["top"] + age_groups["bottom"]) / 2
+age_groups = layers.groupby(AGE, sort=False).agg({TOP: "min", BOTTOM: "max"}).reset_index()
+age_groups["mid"] = (age_groups[TOP] + age_groups[BOTTOM]) / 2
 age_groups["x"] = col_left - 0.55
-age_groups["ymin"] = age_groups["top"] + 0.6
-age_groups["ymax"] = age_groups["bottom"] - 0.6
+age_groups["ymin"] = age_groups[TOP] + 0.6
+age_groups["ymax"] = age_groups[BOTTOM] - 0.6
 age_groups["bracket_x"] = col_left - 0.25
 
 # Layer boundary lines
-boundaries = sorted(set(layers["top"].tolist() + layers["bottom"].tolist()))
+boundaries = sorted(set(layers[TOP].tolist() + layers[BOTTOM].tolist()))
 boundary_df = pd.DataFrame(
     {"x": [col_left] * len(boundaries), "xend": [col_right] * len(boundaries), "y": boundaries, "yend": boundaries}
 )
 
 # Unconformity wavy line
 wavy_x = np.linspace(col_left - 0.15, col_right + 0.15, 60)
-wavy_y = unconformity_depth + np.sin(wavy_x * 8) * 0.8
-wavy_df = pd.DataFrame({"x": wavy_x[:-1], "y": wavy_y[:-1], "xend": wavy_x[1:], "yend": wavy_y[1:]})
+wavy_depths = [] if unconformity_depth is None else [unconformity_depth]
+wavy_df = pd.concat(
+    [
+        pd.DataFrame(
+            {
+                "x": wavy_x[:-1],
+                "y": d + np.sin(wavy_x[:-1] * 8) * 0.8,
+                "xend": wavy_x[1:],
+                "yend": d + np.sin(wavy_x[1:] * 8) * 0.8,
+            }
+        )
+        for d in wavy_depths
+    ]
+    or [pd.DataFrame(columns=["x", "y", "xend", "yend"], dtype=float)],
+    ignore_index=True,
+)
+unconf_label_df = pd.DataFrame(
+    {"x": [col_right + 0.3] * len(wavy_depths), "y": wavy_depths, "label": ["Unconformity"] * len(wavy_depths)}
+)
+
+# Axis extents: room for age labels on the left and formation labels on the right
+x_min, x_max = col_left - 3.6, col_right + 3.7
+depth_min, depth_max = layers[TOP].min(), layers[BOTTOM].max()
 
 # Build plot using plotnine grammar of graphics
 plot = (
@@ -199,7 +237,7 @@ plot = (
     # Layer fills - grammar-driven aesthetic mapping
     + geom_tile(
         data=layers,
-        mapping=aes(x="x_center", y="mid", width=col_right - col_left, height="thickness", fill="lithology"),
+        mapping=aes(x="x_center", y="mid", width="width", height="thickness", fill=LITHOLOGY),
         color=INK,
         size=0.7,
         alpha=0.62,
@@ -218,11 +256,9 @@ plot = (
     + geom_segment(
         data=wavy_df, mapping=aes(x="x", y="y", xend="xend", yend="yend"), color="#AE3030", size=1.8, alpha=0.95
     )
-    + annotate(
-        "text",
-        x=col_right + 0.3,
-        y=unconformity_depth,
-        label="Unconformity",
+    + geom_text(
+        data=unconf_label_df,
+        mapping=aes(x="x", y="y", label="label"),
         ha="left",
         size=4.2,
         color="#AE3030",
@@ -234,7 +270,7 @@ plot = (
     # Formation labels (plotnine-native styled text with elevated background)
     + geom_label(
         data=form_groups,
-        mapping=aes(x="x", y="mid", label="formation"),
+        mapping=aes(x="x", y="mid", label=FORMATION),
         ha="left",
         size=3.7,
         fontstyle="italic",
@@ -245,18 +281,13 @@ plot = (
     )
     # Age labels on the left flank
     + geom_text(
-        data=age_groups,
-        mapping=aes(x="x", y="mid", label="age"),
-        ha="right",
-        size=3.6,
-        fontweight="bold",
-        color=INK_SOFT,
+        data=age_groups, mapping=aes(x="x", y="mid", label=AGE), ha="right", size=3.6, fontweight="bold", color=INK_SOFT
     )
     # Scales - grammar-driven fill mapping
     + scale_fill_manual(values=lith_colors, name="Lithology")
-    + scale_x_continuous(limits=(-3.6, 7.2), breaks=[])
-    + scale_y_continuous(trans="reverse", name="Depth (m)", breaks=list(range(0, 200, 20)))
-    + coord_cartesian(xlim=(-3.6, 7.2), ylim=(185, -5))
+    + scale_x_continuous(limits=(x_min, x_max), breaks=[])
+    + scale_y_continuous(trans="reverse", name="Depth (m)", breaks=list(range(0, int(depth_max) + 20, 20)))
+    + coord_cartesian(xlim=(x_min, x_max), ylim=(depth_max + 5, depth_min - 5))
     + labs(title="column-stratigraphic · python · plotnine · anyplot.ai", x="")
     + guides(fill=guide_legend(nrow=2))
     # Theme - theme-adaptive chrome over a 2400×2400 square canvas
