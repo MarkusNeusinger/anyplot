@@ -2,9 +2,9 @@ library: matplotlib
 language: python
 specification_id: heatmap-periodic-table
 created: '2026-06-15T05:33:44Z'
-updated: '2026-12-01T12:25:31Z'
+updated: '2026-12-01T12:32:55Z'
 generated_by: claude-sonnet
-workflow_run: 46643493486
+workflow_run: 46646177174
 issue: 8659
 language_version: 3.14.10
 library_version: 3.11.2
@@ -16,8 +16,8 @@ quality_score: 85
 review:
   strengths:
   - imprint_seq built with LinearSegmentedColormap.from_list from the theme's own
-    fields stops, so the ramp runs light→dark on the light page and dark→bright on
-    the dark page
+    SEQ_FIELDS stops, so the ramp runs light→dark on the light page and dark→bright
+    on the dark page
   - Luminance-switched tile text keeps symbols, numbers and values readable from pale
     mint to violet and from olive to pale blue
   - Tile positions come from dense ranks of group and period, and the f-block placeholder
@@ -27,82 +27,82 @@ review:
   - Colorbar ticks combine MaxNLocator round values with the exact data extremes 0.70
     and 3.98
   weaknesses:
-  - 'VQ-01 (both): the colorbar label at 5.5 pt and its tick labels at 4.5 pt read
-    small, well below the style guide''s 10 pt axis-label and 8 pt tick references,
-    although the band below the f-block rows leaves room → about 8 pt label (+2.5
-    pt) and 6.5 pt ticks (+2 pt). Likely cause: cbar.set_label(fontsize=5.5) and cbar.ax.tick_params(labelsize=4.5).'
+  - 'VQ-01 (both): the group indices 1–18 and period indices 1–7 at 3.6 pt and the
+    ''highest (3.98)'' / ''lowest (0.70)'' callouts at 3.2 pt sit well below the 8
+    pt tick reference and read small at the table''s edges → about 6 pt (+2.4 to +2.8
+    pt). Likely cause: ax.text(..., fontsize=3.6) for the indices and ax.annotate(...,
+    fontsize=3.2).'
   - 'Suggestion: tighten the empty row between period 7 and the f-block rows slightly
     so the tiles, and with them the tile text, can grow.'
   image_description: |-
     Light render (plot-light.png):
       Background: warm off-white #FAF8F1, correct.
-      Chrome: title "Electronegativity · heatmap-periodic-table · python · matplotlib · anyplot.ai" in dark ink, about 66% of the width; group indices 1–18 above and period indices 1–7 at left in muted grey; "Lanthanides"/"Actinides" rotated labels; colorbar below with ticks 0.70, 1.20 … 3.60, 3.98 and label "Electronegativity (Pauling scale)". All readable; colorbar label and ticks small.
-      Data: 118 equal square tiles in the canonical layout, f-block rows detached below with dashed placeholder tiles (La–Lu 57–71, Ac–Lr 89–103) at group 3. imprint_seq light fields ramp: pale mint (Fr, Cs) → #009E73 → deep blue → dark violet (F). Dark text on light tiles, light text on N/O/F/Cl/Br/Kr. Grey outlined tiles for noble gases He/Ne/Ar/Rn, Pm/Eu/Tb/Yb/Lr and 104–118. Small callouts "highest (3.98)" above F and "lowest (0.70)" below Fr.
+      Chrome: title 'Electronegativity · heatmap-periodic-table · python · matplotlib · anyplot.ai' in dark ink at about 66% of the width; group indices 1–18 above and period indices 1–7 at left in small muted grey; rotated 'Lanthanides'/'Actinides' labels; horizontal colorbar below with ticks 0.70, 1.20 … 3.60, 3.98 and label 'Electronegativity (Pauling scale)' at a comfortable size. All readable; indices and extreme callouts small.
+      Data: 118 equal square tiles in the canonical layout, f-block rows detached below with dashed placeholder tiles (La–Lu 57–71, Ac–Lr 89–103) at group 3. imprint_seq light fields ramp: pale mint (Fr, Cs) → #009E73 → deep blue → dark violet (F). Dark text on light tiles, light text on N/O/F/Cl/Br/Kr. Grey outlined tiles for He/Ne/Ar/Rn, Pm/Eu/Tb/Yb/Lr and 104–118. Small callouts 'highest (3.98)' above F and 'lowest (0.70)' below Fr.
       Legibility verdict: PASS
 
     Dark render (plot-dark.png):
       Background: warm near-black #1A1A17, correct.
       Chrome: title, indices, row labels and colorbar label/ticks in light inks; no dark-on-dark text.
-      Data: same layout; continuous ramp uses the dark fields stops: dark olive (Fr) → #009E73 → pale blue (F), so high values stand out. Light text on the olive/green tiles, dark text on the pale O/F/N/Cl/Br tiles. Grey tiles #3A3A37 with outline clearly distinct from both page and ramp.
+      Data: same layout; the continuous ramp uses the dark fields stops: dark olive (Fr) → #009E73 → pale blue (F). Light text on olive/green tiles, dark text on the pale O/F/N/Cl/Br tiles. Grey tiles #3A3A37 with outline clearly distinct from page and ramp.
       Legibility verdict: PASS
   criteria_checklist:
     visual_quality:
-      score: 28
+      score: 29
       max: 30
       items:
       - id: VQ-01
         name: Text Legibility
-        score: 6
+        score: 7
         max: 8
-        passed: true
-        comment: Symbols bold and clear in both themes, luminance-switched tile text
-          readable; the colorbar label (5.5 pt) and its tick labels (4.5 pt) sit well
-          below the 10/8 pt references and read small although the space below the
-          table leaves room (defect line)
+        passed: false
+        comment: Tile symbols bold and clear, luminance-switched tile text readable
+          in both themes, colorbar label 8 pt / ticks 6.5 pt now read well; the group/period
+          indices (3.6 pt) and extreme callouts (3.2 pt) read small (defect line)
       - id: VQ-02
         name: No Overlap
         score: 6
         max: 6
         passed: true
-        comment: No text collisions; extreme callouts sit in empty space above F and
-          below Fr
+        comment: No text collisions; the highest/lowest callouts sit in empty space
+          above F and below Fr
       - id: VQ-03
         name: Element Visibility
         score: 6
         max: 6
         passed: true
         comment: All 118 tiles visible; grey no-value tiles outlined and distinct
-          in both themes
+          from page and ramp in both themes
       - id: VQ-04
         name: Color Accessibility
         score: 2
         max: 2
         passed: true
-        comment: Lightness-monotone sequential ramp, no red-green signal, adaptive
-          text contrast
+        comment: Lightness-monotone sequential ramp, no red-green signal, luminance-switched
+          tile text
       - id: VQ-05
         name: Layout & Canvas
         score: 4
         max: 4
         passed: true
-        comment: Equal-aspect table fills the canvas height; colorbar and labels fully
-          inside; nothing cut off
+        comment: Equal-aspect table fills the canvas height; colorbar and all labels
+          inside the canvas, nothing cut off
       - id: VQ-06
         name: Axis Labels & Title
         score: 2
         max: 2
         passed: true
-        comment: Colorbar labeled 'Electronegativity (Pauling scale)'; group and period
-          indices labeled
+        comment: Colorbar labeled 'Electronegativity (Pauling scale)'; group 1-18
+          and period 1-7 indices labeled
       - id: VQ-07
         name: Palette Compliance
         score: 2
         max: 2
         passed: true
-        comment: 'imprint_seq with the fields stops of each theme (mint→green→blue→violet
-          light, olive→green→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
+        comment: 'imprint_seq from the theme''s SEQ_FIELDS stops (mint→#009E73→blue→violet
+          light, olive→#009E73→pale blue dark); backgrounds #FAF8F1 / #1A1A17'
     design_excellence:
-      score: 11
+      score: 10
       max: 20
       items:
       - id: DE-01
@@ -110,23 +110,23 @@ review:
         score: 5
         max: 8
         passed: true
-        comment: Considered typographic hierarchy inside each tile (bold symbol, corner
-          number, small value), dashed f-block placeholder tiles carrying the series'
-          symbol and number range
+        comment: Typographic hierarchy inside each tile (bold symbol, corner number,
+          small value) and dashed group-3 placeholder tiles carrying the series' symbol
+          and number ranges, beyond the style-guide baseline
       - id: DE-02
         name: Visual Refinement
         score: 3
         max: 6
         passed: true
-        comment: Thin muted outlines only on the no-value tiles, rotated series labels
-          beside the detached rows, colorbar ticks including the data extremes
+        comment: Thin muted outlines only on no-value tiles, rotated Lanthanides/Actinides
+          labels beside the detached rows, colorbar ticks that include the data extremes
       - id: DE-03
         name: Data Storytelling
-        score: 3
+        score: 2
         max: 6
-        passed: true
-        comment: Highest/lowest callouts located from the data anchor the scale's
-          ends at F and Fr, guiding the eye along the diagonal trend
+        passed: false
+        comment: 'Default: the colormap carries the trend; the highest/lowest callouts
+          are an annotation layer the spec does not request and earn no credit'
     spec_compliance:
       score: 15
       max: 15
@@ -142,24 +142,24 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: C1 canonical 18x7 layout with detached f-rows and group-3 gap; C2
-          equal square tiles with small gap; C3 symbol prominent, number top-left,
-          value below, luminance-switched text; C4 sequential map + labeled colorbar;
-          C5 grey tiles for missing values
+        comment: C1 18x7 layout with detached f-rows and group-3 gap; C2 equal square
+          tiles with small gap; C3 symbol prominent, number top-left, value below,
+          luminance-switched text; C4 sequential map + labeled colorbar; C5 grey tiles
+          for missing values — all met
       - id: SC-03
         name: Data Mapping
         score: 3
         max: 3
         passed: true
-        comment: Every element at its group/period; colorbar ticks readable, extremes
-          0.70/3.98 marked
+        comment: Every element at its group/period from dense ranks; colorbar ticks
+          readable with extremes 0.70/3.98
       - id: SC-04
         name: Title & Legend
         score: 3
         max: 3
         passed: true
-        comment: '''Electronegativity · heatmap-periodic-table · python · matplotlib
-          · anyplot.ai''; colorbar is the key'
+        comment: Title 'Electronegativity · heatmap-periodic-table · python · matplotlib
+          · anyplot.ai'; colorbar is the key
     data_quality:
       score: 15
       max: 15
@@ -169,8 +169,8 @@ review:
         score: 6
         max: 6
         passed: true
-        comment: All 118 elements, missing values, both f-series and the trend with
-          its anomalies
+        comment: All 118 elements, missing values, both f-series and the diagonal
+          trend with its anomalies
       - id: DQ-02
         name: Realistic Context
         score: 5
@@ -182,8 +182,8 @@ review:
         score: 4
         max: 4
         passed: true
-        comment: Checked F 3.98, O 3.44, Cs 0.79, Fr 0.70, Au 2.54, Kr 3.00 against
-          the standard Pauling table; noble gases He/Ne/Ar without value
+        comment: No Check values in the spec; checked F 3.98, O 3.44, Cs 0.79, Fr
+          0.70, Au 2.54, Kr 3.00, Xe 2.60 against the Pauling table
     code_quality:
       score: 10
       max: 10
@@ -211,7 +211,8 @@ review:
         score: 2
         max: 2
         passed: true
-        comment: Tile positions from dense ranks of group/period; no fake UI
+        comment: Positions from dense ranks of group/period; no fake UI; nothing a
+          shorter call replaces
       - id: CQ-05
         name: Output & API
         score: 1
@@ -233,26 +234,26 @@ review:
         name: Distinctive Features
         score: 2
         max: 5
-        passed: true
-        comment: MaxNLocator to pick round colorbar ticks merged with the data extremes;
-          LinearSegmentedColormap with positioned stops
+        passed: false
+        comment: MaxNLocator round colorbar ticks merged with the exact data extremes
+          (the positioned LinearSegmentedColormap is mandated)
   verdict: APPROVED
   model: claude-opus-5-5
   criteria_version: qc-5ab8f49b1a.aqr-60cf7fd770.sg-461c4c05fa.lib-9e27273498
-  rendered_at: '2026-12-01T12:21:45Z'
+  rendered_at: '2026-12-01T12:29:49Z'
 impl_tags:
   dependencies: []
   techniques:
   - colorbar
   - annotations
-  - custom-colormap
   - patches
-  - manual-ticks
   patterns:
+  - data-generation
   - iteration-over-groups
-  - dataset-loading
+  - explicit-figure
   dataprep:
   - normalization
   styling:
   - publication-ready
+  - custom-colormap
   - minimal-chrome
