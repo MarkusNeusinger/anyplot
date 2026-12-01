@@ -88,6 +88,8 @@ df_bands["band"] = pd.Categorical(df_bands["band"], categories=band_names, order
 # Long format: one line per percentile edge, the median drawn separately and thicker
 df_edges = df.melt(id_vars=AGE, value_vars=edge_cols, var_name="percentile", value_name=WEIGHT)
 
+df_median = df.melt(id_vars=AGE, value_vars=[MEDIAN], value_name=WEIGHT)
+
 # Right-margin labels at the last age, patient visits as their own table
 last = df.iloc[[-1]]
 df_labels = pd.DataFrame({AGE: last[AGE].iloc[0], WEIGHT: last[PCT_COLS].iloc[0].to_numpy(), "label": PCT_COLS})
@@ -102,7 +104,7 @@ plot = (
     + scale_fill_manual(values=dict.fromkeys(band_names, BOYS_BLUE))
     + scale_alpha_manual(values=band_alpha)
     + geom_line(df_edges, aes(x=AGE, y=WEIGHT, group="percentile"), color=BOYS_BLUE, size=0.5, alpha=0.5)
-    + geom_line(df, aes(x=AGE, y=MEDIAN), color=BOYS_BLUE, size=2.5)
+    + geom_line(df_median, aes(x=AGE, y=WEIGHT), color=BOYS_BLUE, size=2.5)
     + geom_text(df_labels, aes(x=AGE, y=WEIGHT, label="label"), ha="left", size=5.5, color=INK_SOFT, nudge_x=0.6)
     + geom_line(df_patient, aes(x=PATIENT_AGE, y=PATIENT), color=PATIENT_COLOR, size=1.5)
     + geom_point(df_patient, aes(x=PATIENT_AGE, y=PATIENT), color=PATIENT_COLOR, fill=PAGE_BG, size=4, stroke=1.0)
